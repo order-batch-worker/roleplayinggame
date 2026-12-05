@@ -1,0 +1,15 @@
+# --- Star Lineage MP local work/backups ---
+_backup_*/
+*.bak_*
+*.zip
+step1_*.py
+step8*.py
+step9_*.py
+step10_*.py
+step11*.py
+patch_mp_*.py
+fix_mp_*.py
+mp_hooks.txt
+mp_core_detail.txt
+__pycache__/
+.DS_Store

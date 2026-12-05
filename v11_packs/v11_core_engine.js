@@ -1,0 +1,2010 @@
+/* MP_STEP8D_PATCHED */
+function slEnsureChoicesShuffled(arr) {
+  if (!Array.isArray(arr) || arr.length <= 1) return arr;
+  var hasCorrect = arr.some(function(x) { return x && typeof x === "object" && x.correct === true; });
+  var items = hasCorrect ? arr.slice() : arr.map(function(x, idx) {
+    if (x && typeof x === "object" && "text" in x) return { text: x.text, correct: !!x.correct };
+    return { text: String(x), correct: idx === 0 };
+  });
+  for (var i = items.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = items[i]; items[i] = items[j]; items[j] = t;
+  }
+  return items;
+}
+
+// v11.0 Core Engine (全単元×4要素①②③④各5問・20,540問対応＆無停止分割ロード版)
+(function() {
+  window.SL = window.SL || {};
+
+  var ALL_GRADES = ["小1","小2","小3","小4","小5","小6","中1","中2","中3"];
+  var PLAYER_GRADE_OPTIONS = ["小1","小2","小3","小4","小5","小6","中1","中2","中3","先生・大人"];
+  var SUBJECTS = (window.SL.DB && window.SL.DB.SUBJECTS) ? window.SL.DB.SUBJECTS : [
+    "国語","算数・数学","外国語・英語","社会","理科","図画工作・美術",
+    "音楽","体育・保健体育","生活","情報・技術","家庭","情報（小・探究）"
+  ];
+
+  // ①→②→③→④ の順に攻撃力・消費ひらめきP・解放レベルが上昇
+  var HIRAMEKI_TIERS = [
+    { tier: 1, field: "k1", name: "① 個別の知識や技能", shortName: "①個別知技", unlockLv: 1, ipCost: 2, powerMult: 1.00 },
+    { tier: 2, field: "k2", name: "② 知識及び技能に関する統合的な理解", shortName: "②統合理解", unlockLv: 3, ipCost: 4, powerMult: 1.45 },
+    { tier: 3, field: "t1", name: "③ 個別の思考力、判断力、表現力等", shortName: "③個別思判表", unlockLv: 6, ipCost: 6, powerMult: 2.00 },
+    { tier: 4, field: "t2", name: "④ 思考力、判断力、表現力等の総合的な発揮", shortName: "④総合発揮", unlockLv: 10, ipCost: 9, powerMult: 2.70 }
+  ];
+
+  var DIFF_LABELS = { 1: "かんたん", 2: "ふつう", 3: "むずかしい", 4: "ちょうむず" };
+
+  function esc(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function shorten(str, maxLen) {
+    var s = String(str || "").replace(/\s+/g, " ").trim();
+    return s.length > maxLen ? s.slice(0, maxLen) + "…" : s;
+  }
+
+  // ---- 分割クイズパック（V11_PACKS: 4段階①②③④各5問 ＋ QUIZ_PACKS: v10既存2,072問）集約 ----
+  var QUIZ_BY_UNIT = {};
+  var QUIZ_BY_UNIT_TIER = {};
+  var V11_UNITS_COVERED = {};
+  var TOTAL_CONCRETE_QUIZZES = 0;
+  var _indexedSig = "";
+
+  
+function slShuffleArray(arr) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function slBuildChoices(rawChoices, ansIdx) {
+  if (!Array.isArray(rawChoices)) return [];
+  var idx = (typeof ansIdx === "number" && ansIdx >= 0) ? ansIdx : 0;
+  var items = [];
+  for (var i = 0; i < rawChoices.length; i++) {
+    var item = rawChoices[i];
+    if (item && typeof item === "object" && "text" in item) {
+      items.push({ text: String(item.text), correct: !!item.correct });
+    } else {
+      items.push({ text: String(item), correct: i === idx });
+    }
+  }
+  return slShuffleArray(items);
+}
+
+function rebuildQuizIndex(force) {
+    var v11Packs = window.SL.V11_PACKS || [];
+    var legacyPacks = window.SL.QUIZ_PACKS || [];
+    var sig = "v11:" + v11Packs.length + ":";
+    for (var s1 = 0; s1 < v11Packs.length; s1++) sig += (Array.isArray(v11Packs[s1]) ? v11Packs[s1].length : 0) + ",";
+    sig += "|v10:" + legacyPacks.length + ":";
+    for (var s2 = 0; s2 < legacyPacks.length; s2++) sig += (Array.isArray(legacyPacks[s2]) ? legacyPacks[s2].length : 0) + ",";
+    if (!force && sig === _indexedSig && TOTAL_CONCRETE_QUIZZES > 0) return;
+    _indexedSig = sig;
+
+    QUIZ_BY_UNIT = {};
+    QUIZ_BY_UNIT_TIER = {};
+    V11_UNITS_COVERED = {};
+    TOTAL_CONCRETE_QUIZZES = 0;
+
+    // 1) v11 4要素①②③④専用パック ([unitId, tier, question, choices, explain])
+    for (var p1 = 0; p1 < v11Packs.length; p1++) {
+      var arr1 = v11Packs[p1];
+      if (!Array.isArray(arr1)) continue;
+      for (var i1 = 0; i1 < arr1.length; i1++) {
+        var row = arr1[i1];
+        if (!Array.isArray(row) || row.length < 5) continue;
+        var uid = row[0], tier = row[1] || 1;
+        var qObj = { u: uid, t: tier, d: tier, q: row[2], c: row[3], a: (typeof row[5] === 'number' ? row[5] : 0), e: row[4] };
+        var tk = uid + "_" + tier;
+        if (!QUIZ_BY_UNIT_TIER[tk]) QUIZ_BY_UNIT_TIER[tk] = [];
+        QUIZ_BY_UNIT_TIER[tk].push(qObj);
+        if (!QUIZ_BY_UNIT[uid]) QUIZ_BY_UNIT[uid] = [];
+        QUIZ_BY_UNIT[uid].push(qObj);
+        V11_UNITS_COVERED[uid] = true;
+        TOTAL_CONCRETE_QUIZZES++;
+      }
+    }
+
+    // 2) v10 既存パック（未移行単元のフォールバック＆互換用）
+    for (var p2 = 0; p2 < legacyPacks.length; p2++) {
+      var arr2 = legacyPacks[p2];
+      if (!Array.isArray(arr2)) continue;
+      for (var i2 = 0; i2 < arr2.length; i2++) {
+        var q2 = arr2[i2];
+        if (!q2 || !q2.u) continue;
+        if (V11_UNITS_COVERED[q2.u]) continue;
+        if (!QUIZ_BY_UNIT[q2.u]) QUIZ_BY_UNIT[q2.u] = [];
+        QUIZ_BY_UNIT[q2.u].push(q2);
+        TOTAL_CONCRETE_QUIZZES++;
+      }
+    }
+  }
+  rebuildQuizIndex();
+
+  // ---- 全1,027単元の学年マッピング（小1〜中3）----
+  function getUnitGrades(u) {
+    if (!u) return [];
+    var g = u.grade || "";
+    if (ALL_GRADES.indexOf(g) !== -1) return [g];
+    if (g === "中・地理") return ["中1", "中2"];
+    if (g === "中・歴史") {
+      // 現代史（19〜23）は中3でも出題対象に含める
+      var itm = u.item || "";
+      if (/^(19|20|21|22|23)\b/.test(itm)) return ["中2", "中3"];
+      return ["中1", "中2"];
+    }
+    if (g === "中・公民") return ["中3"];
+    // 中学校の共通教材・学年指定があるもの
+    var txt = (u.domain || "") + " " + (u.item || "");
+    if (/1年共通教材|（1年）/.test(txt)) return ["中1"];
+    if (/2年共通教材|（2年）/.test(txt)) return ["中2"];
+    if (/3年共通教材|（3年）/.test(txt)) return ["中3"];
+    if (g.indexOf("中・") === 0 || u.school === "中学校") {
+      return ["中1", "中2", "中3"];
+    }
+    return ALL_GRADES.slice();
+  }
+
+  function unitMatchesGrades(u, selectedGrades) {
+    if (!selectedGrades || selectedGrades.length === 0) return true;
+    var uGrades = getUnitGrades(u);
+    for (var i = 0; i < uGrades.length; i++) {
+      if (selectedGrades.indexOf(uGrades[i]) !== -1) return true;
+    }
+    return false;
+  }
+
+  function getUnitDifficultyRank(u) {
+    var g = u.grade || "";
+    var idx = ALL_GRADES.indexOf(g);
+    if (idx !== -1) {
+      if (idx <= 1) return 1; // 小1・小2
+      if (idx <= 3) return 2; // 小3・小4
+      if (idx <= 5) return 3; // 小5・小6
+      return 4;               // 中1〜中3
+    }
+    if (g === "中・地理" || g === "中・歴史") return 3;
+    return 4;
+  }
+
+  // 単元名と節名を分かりやすく分離表示用に変換
+  function formatUnitAndSection(u) {
+    var domain = String(u.domain || "").trim();
+    var item = String(u.item || "").trim();
+    var unitLabel = domain || u.subject;
+    var sectionLabel = item || ("No." + u.id);
+    // "数と式｜1章 正の数・負の数" のように「｜」を含む場合はそのまま単元として見やすく
+    return {
+      gradeLabel: u.grade + (ALL_GRADES.indexOf(u.grade) === -1 ? ("（" + getUnitGrades(u).join("・") + "）") : ""),
+      subject: u.subject,
+      unitLabel: unitLabel,
+      sectionLabel: sectionLabel
+    };
+  }
+
+  // 選択した希望学年に含まれる全単元一覧を取得
+  function getUnitsForSelection(selectedGrades, subjectName) {
+    if (!window.SL.DB || !window.SL.DB.filter) return [];
+    var all = subjectName ? window.SL.DB.filter({ subject: subjectName }) : window.SL.DB.filter({});
+    var out = [];
+    for (var i = 0; i < all.length; i++) {
+      if (unitMatchesGrades(all[i], selectedGrades)) out.push(all[i]);
+    }
+    return out;
+  }
+
+  // ---- 状態管理（所属学年・希望出題学年［複数］・ひP・全単元走破履歴）----
+  function calcBaseMaxIp(lv) {
+    return 8 + Math.max(0, (lv || 1) - 1) * 2;
+  }
+
+  function ensureUnitIp(u) {
+    if (!u) return;
+    var expected = calcBaseMaxIp(u.lv || 1);
+    if (typeof u.maxIp !== "number" || isNaN(u.maxIp) || u.maxIp < 6) u.maxIp = expected;
+    if (typeof u.ip !== "number" || isNaN(u.ip)) u.ip = u.maxIp;
+    u.ip = Math.max(0, Math.min(u.maxIp, u.ip));
+  }
+
+  function sanitizeQuizGrades(arr, fallbackPlayerGrade) {
+    var clean = [];
+    if (Array.isArray(arr)) {
+      for (var i = 0; i < ALL_GRADES.length; i++) {
+        if (arr.indexOf(ALL_GRADES[i]) !== -1) clean.push(ALL_GRADES[i]);
+      }
+    }
+    if (clean.length === 0) {
+      if (fallbackPlayerGrade && ALL_GRADES.indexOf(fallbackPlayerGrade) !== -1) {
+        clean = [fallbackPlayerGrade];
+      } else {
+        clean = ALL_GRADES.slice();
+      }
+    }
+    return clean;
+  }
+
+  function ensureStateV9() {
+    if (!window.SL.State) return;
+    var st = window.SL.State.get();
+    if (!st) return;
+    if (!st.playerGrade) st.playerGrade = "中1";
+    st.quizGrades = sanitizeQuizGrades(st.quizGrades, st.playerGrade);
+    if (!st.subjCorrect || typeof st.subjCorrect !== "object") st.subjCorrect = {};
+    if (!st.askedUnitId || typeof st.askedUnitId !== "object") st.askedUnitId = {};
+    if (!st.unitDecks || typeof st.unitDecks !== "object") st.unitDecks = {};
+    if (!st.unitQQueues || typeof st.unitQQueues !== "object") st.unitQQueues = {};
+    if (!st.unitTierQueues || typeof st.unitTierQueues !== "object") st.unitTierQueues = {};
+    if (!st.solvedUnitIds || typeof st.solvedUnitIds !== "object") st.solvedUnitIds = {};
+    if (!Array.isArray(st.acquiredCompetencies)) st.acquiredCompetencies = [];
+    var all = (st.party || []).concat(st.wagon || []);
+    for (var i = 0; i < all.length; i++) ensureUnitIp(all[i]);
+  }
+
+  function formatGradesSummary(grades) {
+    if (!grades || grades.length === 0) return "全学年";
+    if (grades.length === ALL_GRADES.length) return "全学年(小1〜中3)";
+    if (grades.length === 6 && grades[0] === "小1" && grades[5] === "小6") return "小学校すべて";
+    if (grades.length === 3 && grades[0] === "中1" && grades[2] === "中3") return "中学校すべて";
+    if (grades.length <= 3) return grades.join("・");
+    return grades[0] + "〜" + grades[grades.length - 1] + "(" + grades.length + "学年)";
+  }
+
+  function updateGradeTopButton() {
+    var btn = document.getElementById("btn-grade");
+    if (!btn || !window.SL.State) return;
+    ensureStateV9();
+    var st = window.SL.State.get();
+    var gs = st.quizGrades || ALL_GRADES;
+    var shortTxt = gs.length === ALL_GRADES.length
+      ? "全学年"
+      : (gs.length === 1 ? gs[0] : (gs[0] + "他" + (gs.length - 1)));
+    btn.textContent = "学年:" + shortTxt;
+  }
+
+  // ---- 全単元・全節から漏れなく出題するクイズ選出エンジン ----
+  // 正解数が増えるほど難しい単元・問題へステップアップしつつ、
+  // 選択した学年の全教科・全単元・全節を漏れなく走破するデッキを構築
+  function pickQuizByUnit(unitOrId, tierObj) {
+    ensureStateV9();
+    rebuildQuizIndex();
+    var st = window.SL.State.get();
+    var unit = (unitOrId && typeof unitOrId === "object")
+      ? unitOrId
+      : (window.SL.DB && window.SL.DB.getById ? window.SL.DB.getById(Number(unitOrId)) : null);
+    if (!unit) return null;
+    var reqTier = (tierObj && tierObj.tier) ? tierObj.tier : (typeof tierObj === "number" ? tierObj : 1);
+    var meta = formatUnitAndSection(unit);
+    meta.unitId = unit.id;
+
+
+    // 1) v11 4段階専用プール（①個別知技 / ②統合理解 / ③個別思判表 / ④総合発揮 各5問）を最優先で出題！
+    var tierKey = unit.id + "_" + reqTier;
+    var tierList = QUIZ_BY_UNIT_TIER[tierKey];
+    if (tierList && tierList.length > 0) {
+      var tQueue = st.unitTierQueues[tierKey];
+      if (!Array.isArray(tQueue) || tQueue.length === 0) {
+        tQueue = [];
+        for (var tqi = 0; tqi < tierList.length; tqi++) tQueue.push(tqi);
+        for (var tqs = tQueue.length - 1; tqs > 0; tqs--) {
+          var tqr = Math.floor(Math.random() * (tqs + 1));
+          var tqt = tQueue[tqs]; tQueue[tqs] = tQueue[tqr]; tQueue[tqr] = tqt;
+        }
+        st.unitTierQueues[tierKey] = tQueue;
+      }
+      var tqIdx = tQueue.shift();
+      var pickedTQ = tierList[tqIdx] || tierList[0];
+      var tChoices = [];
+      for (var tc = 0; tc < pickedTQ.c.length; tc++) {
+        tChoices.push({ text: pickedTQ.c[tc], correct: tc === (pickedTQ.a || 0) });
+      }
+      for (var tm = tChoices.length - 1; tm > 0; tm--) {
+        var trr = Math.floor(Math.random() * (tm + 1));
+        var ttt = tChoices[tm]; tChoices[tm] = tChoices[trr]; tChoices[trr] = ttt;
+      }
+      return {
+        unit: unit,
+        meta: meta,
+        isConcrete: true,
+        isTierMatched: true,
+        diff: reqTier,
+        question: pickedTQ.q,
+        explain: pickedTQ.e,
+        choices: tChoices
+      };
+    }
+
+    // 2) 未移行単元は既存クイズパック（v10 2,072問）から重複なく出題
+    var concreteList = QUIZ_BY_UNIT[unit.id];
+    if (concreteList && concreteList.length > 0) {
+      var qQueue = st.unitQQueues[unit.id];
+      if (!Array.isArray(qQueue) || qQueue.length === 0) {
+        qQueue = [];
+        for (var qi = 0; qi < concreteList.length; qi++) qQueue.push(qi);
+        for (var qs = qQueue.length - 1; qs > 0; qs--) {
+          var qr = Math.floor(Math.random() * (qs + 1));
+          var qt = qQueue[qs]; qQueue[qs] = qQueue[qr]; qQueue[qr] = qt;
+        }
+        st.unitQQueues[unit.id] = qQueue;
+      }
+      var qIdx = qQueue.shift();
+      var pickedQ = concreteList[qIdx] || concreteList[0];
+      var choices = [];
+      for (var c = 0; c < pickedQ.c.length; c++) {
+        choices.push({ text: pickedQ.c[c], correct: c === pickedQ.a });
+      }
+      for (var m = choices.length - 1; m > 0; m--) {
+        var rr = Math.floor(Math.random() * (m + 1));
+        var tt = choices[m]; choices[m] = choices[rr]; choices[rr] = tt;
+      }
+      return {
+        unit: unit,
+        meta: meta,
+        isConcrete: true,
+        diff: pickedQ.d || getUnitDifficultyRank(unit),
+        question: pickedQ.q,
+        explain: pickedQ.e,
+        choices: choices
+      };
+    }
+
+    // 2) Part 2〜5 未反映の単元に対する安全フォールバック（絶対に止まらず全1,027単元が動作）
+    //    k1（学習内容のキーワード）から具体的な学習ポイントを問う4択を生成
+    var k1Points = String(unit.k1 || "").split(/\n+/).map(function(x) {
+      return x.replace(/^[・\-\s]+/, "").trim();
+    }).filter(function(x) { return x.length > 4; });
+    var rightPoint = k1Points.length > 0 ? shorten(k1Points[0], 54) : shorten(unit.k2 || unit.item, 54);
+
+    // 同教科の他単元から誤答候補を3つ収集
+    var sameSubjUnits = window.SL.DB.filter({ subject: unit.subject });
+    var distractors = [];
+    var guard = 0;
+    while (distractors.length < 3 && guard < 120) {
+      guard++;
+      var cand = sameSubjUnits[Math.floor(Math.random() * sameSubjUnits.length)];
+      if (!cand || cand.id === unit.id) continue;
+      var cpList = String(cand.k1 || "").split(/\n+/).map(function(x) {
+        return x.replace(/^[・\-\s]+/, "").trim();
+      }).filter(function(x) { return x.length > 4; });
+      var candTxt = cpList.length > 0 ? shorten(cpList[0], 54) : shorten(cand.k2 || cand.item, 54);
+      if (candTxt === rightPoint) continue;
+      var dup = false;
+      for (var d = 0; d < distractors.length; d++) {
+        if (distractors[d].text === candTxt) dup = true;
+      }
+      if (!dup) distractors.push({ text: candTxt, correct: false });
+    }
+    var fbChoices = [{ text: rightPoint, correct: true }].concat(distractors);
+    for (var f = fbChoices.length - 1; f > 0; f--) {
+      var rf = Math.floor(Math.random() * (f + 1));
+      var tf = fbChoices[f]; fbChoices[f] = fbChoices[rf]; fbChoices[rf] = tf;
+    }
+
+    return {
+      unit: unit,
+      meta: meta,
+      isConcrete: false,
+      diff: getUnitDifficultyRank(unit),
+      question: "『" + shorten(unit.item, 36) + "』を学ぶときに、中心として身に付ける具体的な知識・技能・ポイントはどれ？",
+      explain: "この節（" + unit.item + "）の重要ポイントです。",
+      choices: fbChoices
+    };
+  }
+
+  function pickNextUnitQuiz(subjectName, tierObj) {
+    ensureStateV9();
+    rebuildQuizIndex();
+    var st = window.SL.State.get();
+    var grades = st.quizGrades;
+    var units = getUnitsForSelection(grades, subjectName);
+    if (units.length === 0) return null;
+    var reqTier = (tierObj && tierObj.tier) ? tierObj.tier : 1;
+
+    var deckKey = subjectName + "|t" + reqTier + "|" + grades.join(",");
+    var deck = st.unitDecks[deckKey];
+
+    if (!Array.isArray(deck) || deck.length === 0) {
+      // 全単元を「やさしい（低学年・前半単元）→むずかしい（高学年・後半単元）」の4段階グループに分け、
+      // 各グループ内はシャッフルして並べることで：
+      // 1) 最初は簡単な単元から始まる
+      // 2) 正解を重ねるほど難しい単元へ進む
+      // 3) 選択学年の全単元・全節が重複なく100%出題される！
+      var buckets = [[], [], [], []];
+      var sorted = units.slice().sort(function(a, b) { return a.id - b.id; });
+      for (var i = 0; i < sorted.length; i++) {
+        var bIdx = Math.min(3, Math.floor((i * 4) / sorted.length));
+        buckets[bIdx].push(sorted[i].id);
+      }
+      deck = [];
+      for (var b = 0; b < 4; b++) {
+        var arr = buckets[b];
+        for (var s = arr.length - 1; s > 0; s--) {
+          var r = Math.floor(Math.random() * (s + 1));
+          var tmp = arr[s]; arr[s] = arr[r]; arr[r] = tmp;
+        }
+        for (var k = 0; k < arr.length; k++) deck.push(arr[k]);
+      }
+      // 前回最後の単元と先頭が被らないように調整
+      var lastId = st.askedUnitId[subjectName];
+      if (deck.length > 1 && deck[0] === lastId) {
+        var swap = deck[0]; deck[0] = deck[1]; deck[1] = swap;
+      }
+      st.unitDecks[deckKey] = deck;
+    }
+
+    // 正解数に応じて、序盤は先頭側（簡単）、後半は後ろ側（難）へ自然に進む（shiftで順番消費）
+    var unitId = deck.shift();
+    st.askedUnitId[subjectName] = unitId;
+    var unit = window.SL.DB.getById(unitId) || units[0];
+    return pickQuizByUnit(unit, tierObj);
+  }
+
+  // 正解時にその単元の資質・能力をプレーヤーに習得させる
+  function acquireCompetency(quizObj, tierObj) {
+    ensureStateV9();
+    var st = window.SL.State.get();
+    var unit = quizObj.unit;
+    var compText = unit ? (unit[tierObj.field] || unit.k2 || "") : quizObj.explain;
+    var unitTitle = unit ? (unit.grade + "｜" + unit.subject + "｜" + unit.item) : "";
+    var unitId = unit ? unit.id : 0;
+
+    st.solvedUnitIds[unitId] = true;
+    var isNewUnitMaster = false;
+    if (unitId && window.SL.State.master) {
+      isNewUnitMaster = window.SL.State.master(unitId);
+    }
+
+    var compKey = unitId + "_" + tierObj.tier;
+    var exists = false;
+    for (var i = 0; i < st.acquiredCompetencies.length; i++) {
+      if (st.acquiredCompetencies[i].key === compKey) { exists = true; break; }
+    }
+    var statBonusMsg = "";
+    if (!exists) {
+      st.acquiredCompetencies.push({
+        key: compKey,
+        unitId: unitId,
+        grade: unit ? unit.grade : "",
+        subject: unit ? unit.subject : "",
+        domain: unit ? unit.domain : "",
+        section: unit ? unit.item : "",
+        unitTitle: unitTitle,
+        tier: tierObj.tier,
+        tierName: tierObj.name,
+        text: compText
+      });
+      if (st.acquiredCompetencies.length % 3 === 0 && st.party && st.party[0]) {
+        st.party[0].wis = (st.party[0].wis || 10) + 1;
+        statBonusMsg = "（資質・能力の蓄積で " + st.party[0].name + " の『ちえ』が +1 あがった！）";
+      }
+      window.SL.State.markDirty();
+    }
+    return {
+      isNew: !exists,
+      isNewUnitMaster: isNewUnitMaster,
+      unitTitle: unitTitle,
+      text: compText,
+      statBonusMsg: statBonusMsg
+    };
+  }
+
+  // ---- 所属学年 ＆ クイズ出題希望学年（複数学年選択）設定モーダル ----
+  function openGradeSetupModal(mode, onConfirm, opts) {
+    var modalOverlay = document.getElementById("modal-overlay");
+    if (!modalOverlay) return;
+    opts = opts || {};
+    ensureStateV9();
+    var st = window.SL.State.get();
+    var isNew = mode === "new";
+
+    var tempPlayerGrade = opts.initialPlayerGrade || st.playerGrade || "中1";
+    var tempQuizGrades = sanitizeQuizGrades(
+      opts.initialQuizGrades || (isNew ? [ALL_GRADES.indexOf(tempPlayerGrade) !== -1 ? tempPlayerGrade : "中1"] : st.quizGrades),
+      tempPlayerGrade
+    );
+
+    // UI側の modalOpen フラグと整合させるため、既存モーダル開閉を利用
+    modalOverlay.classList.add("open");
+
+    function render() {
+      var targetUnits = getUnitsForSelection(tempQuizGrades, null);
+      var subjSet = {};
+      for (var i = 0; i < targetUnits.length; i++) subjSet[targetUnits[i].subject] = true;
+      var subjCount = Object.keys(subjSet).length;
+
+      var pBtns = "";
+      for (var p = 0; p < PLAYER_GRADE_OPTIONS.length; p++) {
+        var pg = PLAYER_GRADE_OPTIONS[p];
+        var sel = (pg === tempPlayerGrade);
+        pBtns += '<button type="button" class="grade-chip' + (sel ? ' selected' : '') + '" data-pgrade="' + esc(pg) + '">' +
+          (sel ? '✔ ' : '') + esc(pg) + '</button>';
+      }
+
+      var qBtns = "";
+      for (var q = 0; q < ALL_GRADES.length; q++) {
+        var qg = ALL_GRADES[q];
+        var on = (tempQuizGrades.indexOf(qg) !== -1);
+        var gCnt = getUnitsForSelection([qg], null).length;
+        qBtns += '<button type="button" class="grade-chip' + (on ? ' multi-on' : '') + '" data-qgrade="' + esc(qg) + '">' +
+          (on ? '☑ ' : '☐ ') + esc(qg) + '<br><span style="font-size:9px;opacity:0.85;">' + gCnt + '単元</span></button>';
+      }
+
+      var heroBadge = (isNew && opts.heroName) ? ("（主人公：" + esc(opts.heroName) + "）") : "";
+      modalOverlay.innerHTML =
+        '<div class="menu-head">' +
+          '<h2>' + (isNew ? ('STEP 2/3：所属学年＆出題学年を選ぼう' + heroBadge) : '🎓 所属学年・クイズ出題希望学年の設定') + '</h2>' +
+          '<button type="button" class="menu-close" id="grade-modal-close">' + (isNew ? '← 名前へもどる' : '✕ とじる') + '</button>' +
+        '</div>' +
+        '<div class="modal-body">' +
+          '<div class="stat-card">' +
+            '<div style="font-weight:700;color:#5eead4;margin-bottom:4px;">① あなたの所属学年（1つ選択）</div>' +
+            '<div class="grade-grid">' + pBtns + '</div>' +
+          '</div>' +
+          '<div class="stat-card">' +
+            '<div style="font-weight:700;color:#fde047;margin-bottom:4px;">② クイズ出題希望の学年（複数学年を自由に選択OK！）</div>' +
+            '<div style="font-size:10.5px;color:#cbd5e1;margin-bottom:4px;">選んだ学年の<strong>全教科・全単元・全節</strong>からクイズが出題されます。</div>' +
+            '<div class="grade-preset-row">' +
+              '<button type="button" class="grade-preset-btn" data-preset="mine">自分の学年のみ</button>' +
+              '<button type="button" class="grade-preset-btn" data-preset="upto">所属学年以下すべて</button>' +
+              '<button type="button" class="grade-preset-btn" data-preset="elem">小学校すべて</button>' +
+              '<button type="button" class="grade-preset-btn" data-preset="jh">中学校すべて</button>' +
+              '<button type="button" class="grade-preset-btn" data-preset="all">全学年(小1〜中3)</button>' +
+            '</div>' +
+            '<div class="grade-grid">' + qBtns + '</div>' +
+            '<div style="margin-top:6px;padding:6px 8px;background:#0b1326;border:1px solid #3b82f6;border-radius:5px;font-size:11px;color:#93c5fd;">' +
+              '📚 選択中：<strong>' + esc(formatGradesSummary(tempQuizGrades)) + '</strong><br>' +
+              '▶ 出題範囲：<strong>' + subjCount + '教科・全' + targetUnits.length + '単元（全節）</strong>から漏れなく出題！' +
+            '</div>' +
+            '<div id="grade-err" style="color:#f87171;font-size:11px;margin-top:4px;"></div>' +
+          '</div>' +
+          '<button type="button" class="action-btn gold" id="grade-modal-ok" style="width:100%;padding:9px;font-size:13px;">' +
+            (isNew ? '▶ この学年設定でつぎへ（難易度を選ぶ）' : '✔ この学年設定を保存する') +
+          '</button>' +
+        '</div>';
+
+      document.getElementById("grade-modal-close").addEventListener("click", function() {
+        modalOverlay.classList.remove("open");
+        modalOverlay.innerHTML = "";
+        window.SL.Audio.playSE("cancel");
+        if (opts.onBack) opts.onBack();
+      });
+
+      // 所属学年クリック
+      var pEls = modalOverlay.querySelectorAll("[data-pgrade]");
+      for (var a = 0; a < pEls.length; a++) {
+        (function(btn) {
+          btn.addEventListener("click", function() {
+            var picked = btn.getAttribute("data-pgrade");
+            tempPlayerGrade = picked;
+            // 新規開始時は、選んだ所属学年を自動的に希望学年の基本に合わせる（複数追加はその後自由に可能）
+            if (isNew) {
+              if (ALL_GRADES.indexOf(picked) !== -1) tempQuizGrades = [picked];
+              else tempQuizGrades = ALL_GRADES.slice();
+            } else if (ALL_GRADES.indexOf(picked) !== -1 && tempQuizGrades.indexOf(picked) === -1) {
+              tempQuizGrades.push(picked);
+              tempQuizGrades = sanitizeQuizGrades(tempQuizGrades, picked);
+            }
+            window.SL.Audio.playSE("cursor");
+            render();
+          });
+        })(pEls[a]);
+      }
+
+      // 出題希望学年トグル（複数選択）
+      var qEls = modalOverlay.querySelectorAll("[data-qgrade]");
+      for (var b = 0; b < qEls.length; b++) {
+        (function(btn) {
+          btn.addEventListener("click", function() {
+            var g = btn.getAttribute("data-qgrade");
+            var idx = tempQuizGrades.indexOf(g);
+            if (idx !== -1) {
+              tempQuizGrades.splice(idx, 1);
+            } else {
+              tempQuizGrades.push(g);
+              tempQuizGrades = sanitizeQuizGrades(tempQuizGrades, tempPlayerGrade);
+            }
+            window.SL.Audio.playSE("cursor");
+            render();
+          });
+        })(qEls[b]);
+      }
+
+      // プリセットボタン
+      var prEls = modalOverlay.querySelectorAll("[data-preset]");
+      for (var c = 0; c < prEls.length; c++) {
+        (function(btn) {
+          btn.addEventListener("click", function() {
+            var pr = btn.getAttribute("data-preset");
+            var pIdx = ALL_GRADES.indexOf(tempPlayerGrade);
+            if (pr === "mine") {
+              tempQuizGrades = pIdx !== -1 ? [tempPlayerGrade] : ALL_GRADES.slice();
+            } else if (pr === "upto") {
+              tempQuizGrades = pIdx !== -1 ? ALL_GRADES.slice(0, pIdx + 1) : ALL_GRADES.slice();
+            } else if (pr === "elem") {
+              tempQuizGrades = ["小1","小2","小3","小4","小5","小6"];
+            } else if (pr === "jh") {
+              tempQuizGrades = ["中1","中2","中3"];
+            } else if (pr === "all") {
+              tempQuizGrades = ALL_GRADES.slice();
+            }
+            window.SL.Audio.playSE("cursor");
+            render();
+          });
+        })(prEls[c]);
+      }
+
+      // 決定ボタン
+      document.getElementById("grade-modal-ok").addEventListener("click", function() {
+        if (tempQuizGrades.length === 0) {
+          window.SL.Audio.playSE("wrong");
+          document.getElementById("grade-err").textContent = "※ クイズ出題希望の学年を1つ以上選んでください！";
+          return;
+        }
+        tempQuizGrades = sanitizeQuizGrades(tempQuizGrades, tempPlayerGrade);
+        modalOverlay.classList.remove("open");
+        modalOverlay.innerHTML = "";
+        window.SL.Audio.playSE("confirm");
+
+        if (isNew) {
+          if (onConfirm) onConfirm(tempPlayerGrade, tempQuizGrades);
+        } else {
+          st.playerGrade = tempPlayerGrade;
+          st.quizGrades = tempQuizGrades;
+          window.SL.State.markDirty();
+          updateGradeTopButton();
+          if (window.SL.UI) {
+            window.SL.UI.updateHUD();
+            window.SL.UI.showToast("学年設定を更新しました（" + formatGradesSummary(tempQuizGrades) + "）");
+          }
+          if (onConfirm) onConfirm(tempPlayerGrade, tempQuizGrades);
+        }
+      });
+    }
+
+    render();
+  }
+
+  // ---- window.SL.State パッチ（ひP・レベルアップ解放・学年保持）----
+  (function patchState() {
+    var S = window.SL.State;
+    if (!S || S._v9Patched) return;
+    S._v9Patched = true;
+
+    if (S.ITEM_DEFS) {
+      if (S.ITEM_DEFS["ちえのしずく"]) S.ITEM_DEFS["ちえのしずく"].desc = "味方1人のMPを25・ひらめきPを8回復する。";
+      if (S.ITEM_DEFS["星くずの霊薬"]) S.ITEM_DEFS["星くずの霊薬"].desc = "味方全員のHP・MP・ひらめきPを大きく回復する。";
+    }
+
+    var origHealAll = S.healAll;
+    S.healAll = function() {
+      origHealAll.apply(this, arguments);
+      ensureStateV9();
+      var st = S.get();
+      var all = (st.party || []).concat(st.wagon || []);
+      for (var i = 0; i < all.length; i++) all[i].ip = all[i].maxIp;
+    };
+
+    var origGrantExpAll = S.grantExpAll;
+    S.grantExpAll = function(expGain) {
+      ensureStateV9();
+      var st = S.get();
+      var all = (st.party || []).concat(st.wagon || []);
+      var prevLvs = [];
+      for (var i = 0; i < all.length; i++) prevLvs.push({ u: all[i], lv: all[i].lv || 1 });
+      var logs = origGrantExpAll.apply(this, arguments) || [];
+      for (var j = 0; j < prevLvs.length; j++) {
+        var u = prevLvs[j].u;
+        var oldLv = prevLvs[j].lv;
+        ensureUnitIp(u);
+        if ((u.lv || 1) > oldLv) {
+          var newMax = calcBaseMaxIp(u.lv);
+          var gain = Math.max(2, newMax - u.maxIp);
+          u.maxIp = Math.max(newMax, u.maxIp + gain);
+          u.ip = u.maxIp;
+          logs.push(u.name + " の ひらめきP上限が +" + gain + " あがり全回復！（ひP " + u.maxIp + "）");
+          for (var t = 0; t < HIRAMEKI_TIERS.length; t++) {
+            var tier = HIRAMEKI_TIERS[t];
+            if (oldLv < tier.unlockLv && u.lv >= tier.unlockLv) {
+              logs.push("★ " + u.name + " は 新たなひらめき『" + tier.name + "』を おぼえた！");
+            }
+          }
+        }
+      }
+      return logs;
+    };
+
+    ["reset", "loadFromSlot", "load", "importJSON", "addCustomAlly", "recruitMonster"].forEach(function(fnName) {
+      if (typeof S[fnName] === "function") {
+        var orig = S[fnName];
+        S[fnName] = function() {
+          var res = orig.apply(this, arguments);
+          ensureStateV9();
+          updateGradeTopButton();
+          return res;
+        };
+      }
+    });
+
+    ensureStateV9();
+  })();
+
+  // ---- 新規ゲーム開始フローに「STEP 2/3 所属学年＆出題学年選択」を組み込み ----
+  function patchNewGameFlow() {
+    var oldBtn = document.getElementById("btn-new-game");
+    if (!oldBtn || oldBtn._v9Bound) return;
+
+    // 既存リスナーをクリーンに差し替え
+    var newBtn = oldBtn.cloneNode(true);
+    newBtn._v9Bound = true;
+    oldBtn.parentNode.replaceChild(newBtn, oldBtn);
+
+    function startV9NewGame(initName, initPlayerGrade, initQuizGrades) {
+      window.SL.Audio.unlock();
+      window.SL.UI.openNameModal("new", function(pickedName) {
+        openGradeSetupModal("new", function(pGrade, qGrades) {
+          window.SL.UI.openDifficultyModal("new", function(pickedDiff) {
+            window.SL.State.reset(pickedName || "アルト");
+            var st = window.SL.State.get();
+            st.playerGrade = pGrade;
+            st.quizGrades = sanitizeQuizGrades(qGrades, pGrade);
+            window.SL.State.setDifficulty(pickedDiff || "normal");
+            ensureStateV9();
+            updateGradeTopButton();
+
+            var dObj = window.SL.State.getDifficulty();
+            var hName = window.SL.State.getHeroName();
+            var slotNo = window.SL.State.getActiveSlot();
+            var totUnits = getUnitsForSelection(st.quizGrades, null).length;
+
+            // タイトル画面を閉じてゲーム開始
+            var tOv = document.getElementById("title-overlay");
+            if (tOv) tOv.classList.add("hidden");
+            var exBtn = document.getElementById("btn-exit");
+            if (exBtn) exBtn.classList.remove("hidden");
+
+            // Engine内部の inTitle を解除するため enterLoadedGame と同等経路で開始
+            // （reset済みstateを一時スロット化せずに安全遷移）
+            if (window.SL.Engine && window.SL.Engine.enterLoadedGame) {
+              // enterLoadedGame は inTitle=false, BGM開始, HUD更新を行う
+              window.SL.Engine.enterLoadedGame(slotNo, "新規冒険");
+            }
+            window.SL.UI.say("物語のはじまり【" + hName + "｜" + pGrade + "】", [
+              "所属学年：【" + pGrade + "】／ 出題希望学年：【" + formatGradesSummary(st.quizGrades) + "】（全" + totUnits + "単元・全節）",
+              hName + "、難易度『" + dObj.name + "』で冒険スタート！\n※学年設定や難易度は、画面上の「学年」ボタンやMENU『きろく』からいつでも変更できます。",
+              "バトルで『★ひらめき』を使うと、選んだ学年の全教科・全単元・全節から具体的なクイズが出題されるぞ！ さあ旅立とう！"
+            ]);
+          }, {
+            heroName: pickedName + "・" + pGrade,
+            onBack: function() { startV9NewGame(pickedName, pGrade, qGrades); }
+          });
+        }, {
+          heroName: pickedName,
+          initialPlayerGrade: initPlayerGrade,
+          initialQuizGrades: initQuizGrades,
+          onBack: function() { startV9NewGame(pickedName, initPlayerGrade, initQuizGrades); }
+        });
+      }, initName || "アルト");
+    }
+
+    newBtn.addEventListener("click", function() { startV9NewGame("アルト"); });
+  }
+
+  // ---- 上部バーに「学年:〇〇」ボタンを追加 ----
+  function installGradeTopButton() {
+    var ctrl = document.querySelector(".topbar-controls");
+    if (!ctrl || document.getElementById("btn-grade")) return;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "btn-grade";
+    btn.className = "top-btn grade-btn";
+    btn.textContent = "学年:中1";
+    ctrl.insertBefore(btn, ctrl.firstChild);
+
+    btn.addEventListener("click", function() {
+      window.SL.Audio.unlock();
+      if (window.SL.Battle && window.SL.Battle.isActive()) {
+        window.SL.UI.showToast("バトル終了後に学年設定を変更できます！");
+        return;
+      }
+      openGradeSetupModal("change");
+    });
+    updateGradeTopButton();
+  }
+
+  // ---- window.SL.Battle をv9全単元・全節対応へアップグレード ----
+  (function upgradeBattleV9() {
+    var overlay, partyRow, enemyPill, enemyHpFill, enemyCanvas, logBox, cmdBox, subPanel;
+    var active = false;
+    var enemy = null;
+    var onBattleEnd = null;
+    var actingIdx = 0;
+    var turnLocked = false;
+    var atkBuff = 1.0;
+    var defBuff = 1.0;
+    var sparkBonus = 0;
+    var zoneType = "field";
+    var roundCount = 0;
+    var battleSessionId = 0;
+    var pendingTimer = null;
+    var lastBattleActionAt = 0;
+
+    function clearBattleTimer() {
+      if (pendingTimer !== null) {
+        clearTimeout(pendingTimer);
+        pendingTimer = null;
+      }
+    }
+    function delayMs(base) {
+      var spd = window.SL.State.get().battleSpeed || 1;
+      return Math.max(90, Math.floor(base / spd));
+    }
+    function wait(ms, fn) {
+      clearBattleTimer();
+      var sid = battleSessionId;
+      lastBattleActionAt = Date.now();
+      pendingTimer = setTimeout(function() {
+        pendingTimer = null;
+        if (!active || sid !== battleSessionId) return;
+        lastBattleActionAt = Date.now();
+        try {
+          fn();
+        } catch (e) {
+          console.error("Battle timer callback error:", e);
+          recoverTurn();
+        }
+      }, delayMs(ms));
+    }
+    function recoverTurn() {
+      if (!active) return;
+      clearBattleTimer();
+      try {
+        if (!enemy || enemy.hp <= 0) {
+          showContinueBtn("victory");
+          return;
+        }
+        if (allPartyDead()) {
+          handleDefeat();
+          return;
+        }
+        var nextIdx = findNextAlive(0);
+        if (nextIdx === -1) {
+          handleDefeat();
+          return;
+        }
+        actingIdx = nextIdx;
+        showCommands();
+      } catch (e) {
+        console.error("Battle recoverTurn fallback:", e);
+        endBattle("escaped");
+      }
+    }
+    function setLog(msg) {
+      if (window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.onBattleLog) { window.SL.MP.Bridge.onBattleLog(msg); }
+      logBox.textContent = msg;
+      logBox.scrollTop = 0;
+    }
+
+    // 敵の教科属性を「選択中の希望学年に存在する教科」の中から確実に決定
+    function pickValidEnemyAttr(preferredSubj) {
+      ensureStateV9();
+      var grades = window.SL.State.get().quizGrades;
+      if (preferredSubj && getUnitsForSelection(grades, preferredSubj).length > 0) {
+        return preferredSubj;
+      }
+      var avail = [];
+      for (var i = 0; i < SUBJECTS.length; i++) {
+        if (getUnitsForSelection(grades, SUBJECTS[i]).length > 0) avail.push(SUBJECTS[i]);
+      }
+      return avail.length > 0 ? avail[Math.floor(Math.random() * avail.length)] : (preferredSubj || SUBJECTS[0]);
+    }
+
+    function renderParty() {
+      ensureStateV9();
+      var st = window.SL.State.get();
+      if (window.SL.PartyUI && window.SL.PartyUI.renderRow) {
+        window.SL.PartyUI.renderRow(partyRow, st, actingIdx, turnLocked, esc, ensureUnitIp);
+        return;
+      }
+      var html = "";
+      var _mpSlots = Math.max(4, Math.min(6, st.party.length));
+      for (var i = 0; i < _mpSlots; i++) {
+        var u = st.party[i];
+        if (!u) {
+          html += '<div class="bp-card" style="opacity:0.25;"><div class="bp-name">---</div><div class="bp-nums"><span>HP --/--</span><span>MP --/--</span></div></div>';
+          continue;
+        }
+        ensureUnitIp(u);
+        var cls = "bp-card";
+        if (!turnLocked && i === actingIdx) cls += " active-turn";
+        if (u.hp <= 0) cls += " dead";
+        else if (u.hp <= u.maxHp * 0.3) cls += " low-hp";
+        html += '<div class="' + cls + '">' +
+          '<div class="bp-name">' + esc(u.name) + ' <span style="font-size:10px;color:#93c5fd;">Lv' + u.lv + '</span></div>' +
+          '<div class="bp-nums"><span>HP ' + u.hp + '/' + u.maxHp + '</span><span>MP ' + u.mp + '/' + u.maxMp + '</span></div>' +
+          '<div class="bp-ip-row"><span>ひP</span><span>' + u.ip + '/' + u.maxIp + '</span></div>' +
+        '</div>';
+      }
+      partyRow.innerHTML = html;
+    }
+
+    function renderEnemy() {
+      var attrSubj = enemy.attrSubject || enemy.subject || "国語";
+      var col = (window.SL.DB && window.SL.DB.SUBJECT_COLORS && window.SL.DB.SUBJECT_COLORS[attrSubj]) || "#3b82f6";
+      var dObj = window.SL.State.getDifficulty();
+      var diffBadge = dObj.id !== "normal"
+        ? '<span class="badge" style="background:' + dObj.color + ';font-size:9px;">' + esc(dObj.shortName) + '</span>'
+        : '';
+      enemyPill.innerHTML =
+        '<span class="badge" style="background:' + col + '">属性:' + esc(attrSubj) + '</span>' +
+        '<span>' + esc(enemy.name) + '</span>' +
+        '<span style="color:#fde047;font-size:9.5px;">⚡2倍</span>' +
+        diffBadge +
+        (sparkBonus > 0 ? '<span style="color:#4ade80;font-size:9.5px;">★勧誘UP</span>' : '');
+      var pct = Math.max(0, Math.min(100, Math.round((enemy.hp / enemy.maxHp) * 100)));
+      enemyHpFill.style.width = pct + "%";
+      if (window.SL.EnemyUI && window.SL.EnemyUI.update) window.SL.EnemyUI.update(enemy, enemyHpFill);
+    }
+
+    function flashEnemy() {
+      enemyCanvas.classList.add("hit");
+      setTimeout(function() { enemyCanvas.classList.remove("hit"); }, 140);
+    }
+
+    function findNextAlive(startIdx) {
+      var party = window.SL.State.get().party;
+      for (var i = startIdx; i < party.length; i++) {
+        if (party[i].hp > 0) return i;
+      }
+      return -1;
+    }
+    function allPartyDead() { return findNextAlive(0) === -1; }
+
+    function showCommands() {
+      ensureStateV9();
+      var st = window.SL.State.get();
+      var u = st.party[actingIdx];
+      if (!u || u.hp <= 0) { advanceTurn(); return; }
+      ensureUnitIp(u);
+      turnLocked = false;
+      subPanel.classList.remove("open", "hirameki-mode");
+      subPanel.innerHTML = "";
+      cmdBox.style.display = "grid";
+      if (window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.onTurnShowCommands) {
+        window.SL.MP.Bridge.onTurnShowCommands(actingIdx, st, enemy);
+      }
+      renderParty();
+      setLog("▶ " + u.name + " は どうする？（ひP：" + u.ip + "/" + u.maxIp + "｜出題：" + formatGradesSummary(st.quizGrades) + "）");
+
+      var canSpark = u.ip >= HIRAMEKI_TIERS[0].ipCost;
+      cmdBox.innerHTML =
+        '<button type="button" class="bcmd-btn" data-act="attack">⚔ たたかう</button>' +
+        '<button type="button" class="bcmd-btn spark" data-act="spark"' + (canSpark ? '' : ' style="opacity:0.55;"') + '>★ ひらめき<br><small style="font-size:9.5px;">ひP ' + u.ip + '/' + u.maxIp + '</small></button>' +
+        '<button type="button" class="bcmd-btn" data-act="magic">✨ じゅもん</button>' +
+        '<button type="button" class="bcmd-btn" data-act="item">🎒 どうぐ</button>' +
+        '<button type="button" class="bcmd-btn" data-act="defend">🛡 ぼうぎょ<br><small style="font-size:9.5px;color:#38bdf8;">ひP+2</small></button>' +
+        '<button type="button" class="bcmd-btn" data-act="run"' + (enemy.isBoss ? ' disabled' : '') + '>💨 にげる</button>';
+
+      var btns = cmdBox.querySelectorAll(".bcmd-btn");
+      window.SL._mpCoreRunCmd = function(cmd) {
+        if (!cmd || !active) return;
+        var a = cmd.act;
+        if (a === 'hirameki') {
+          var d = cmd.data || {};
+          var sub = d.subject || '国語';
+          var tIdx = Math.max(0, Math.min(HIRAMEKI_TIERS.length - 1, Number(d.tier || 1) - 1));
+          openHiramekiQuiz(st.party[actingIdx], sub, HIRAMEKI_TIERS[tIdx]);
+          return;
+        }
+        if (a === 'skill') { handleCommand('magic', cmd.data || {}); return; }
+        handleCommand(a, cmd.data || { remote: true });
+      };
+      window.SL._mpCoreShowCmds = showCommands;
+      window.SL._mpCoreRenderParty = renderParty;
+      for (var i = 0; i < btns.length; i++) {
+        (function(btn) {
+          btn.addEventListener("click", function() {
+            if (turnLocked) return;
+            window.SL.Audio.playSE("confirm");
+            handleCommand(btn.getAttribute("data-act"));
+          });
+        })(btns[i]);
+      }
+    }
+
+    function hideCommands() {
+      turnLocked = true;
+      cmdBox.style.display = "none";
+      subPanel.classList.remove("open", "hirameki-mode");
+      renderParty();
+    }
+
+    function handleCommand(act, _mpRemoteData) {
+      if (!_mpRemoteData && window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.onLocalCommand) {
+        var _mpChk = window.SL.MP.Bridge.onLocalCommand(act);
+        if (_mpChk && _mpChk.handled && !_mpChk.allowLocal) return;
+      }
+      var st = window.SL.State.get();
+      var u = st.party[actingIdx];
+      ensureUnitIp(u);
+      var eff = window.SL.State.getEffectiveStats(u);
+
+      if (act === "attack") {
+        hideCommands();
+        var baseDmg = Math.max(1, Math.floor((eff.atk * atkBuff * 1.18) - enemy.def * 0.45));
+        var crit = Math.random() < 0.12;
+        var dmg = crit ? Math.floor(baseDmg * 1.8) + 4 : Math.max(1, baseDmg + Math.floor(Math.random() * 5) - 2);
+        var applyNormalAtk = function (finishBoost) {
+          var finalDmg = finishBoost ? Math.max(enemy.hp, Math.floor(dmg * 2.2) + 15) : dmg;
+          enemy.hp = Math.max(0, enemy.hp - finalDmg);
+          if (finishBoost) {
+            enemy.gold = Math.floor((enemy.gold || 10) * 1.3);
+            enemy.exp = Math.floor((enemy.exp || 10) * 1.25);
+          }
+          var gainedIp = (u.ip < u.maxIp) ? 1 : 0;
+          u.ip = Math.min(u.maxIp, u.ip + (finishBoost ? 2 : 1));
+          if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "normal", unit: u, enemy: enemy, crit: crit, finish: finishBoost, dmg: finalDmg }); } else { window.SL.Audio.playSE((crit || finishBoost) ? "crit" : "hit"); }
+          flashEnemy();
+          renderEnemy();
+          renderParty();
+          setLog(u.name + " の こうげき！" + (finishBoost ? "\n⚔️ とどめの一撃クイズ炸裂！！" : (crit ? "\nこんしんの いちげき！！" : "")) + "\n" + enemy.name + " に " + finalDmg + " のダメージ！" + (gainedIp ? "（ひP+1）" : ""));
+          wait(750, checkAfterPlayerAction);
+        };
+        if (window.SL.V12 && window.SL.V12.maybeFinishingBlowQuiz) {
+          window.SL.V12.maybeFinishingBlowQuiz(enemy, dmg, applyNormalAtk);
+        } else {
+          applyNormalAtk(false);
+        }
+      } else if (act === "spark") {
+        if (u.ip < HIRAMEKI_TIERS[0].ipCost) {
+          window.SL.Audio.playSE("wrong");
+          setLog("ひらめきPが 足りない！（最低 " + HIRAMEKI_TIERS[0].ipCost + " ひP 必要／現在 " + u.ip + " ひP）\n「たたかう(+1)」「ぼうぎょ(+2)」や「ちえのしずく」で回復しよう！");
+          return;
+        }
+        openHiramekiSubjectSelect(u);
+      } else if (act === "magic") {
+        openSkillMenu(u);
+      } else if (act === "item") {
+        openItemMenu(u);
+      } else if (act === "defend") {
+        hideCommands();
+        u._defending = true;
+        var defGain = Math.min(2, u.maxIp - u.ip);
+        u.ip = Math.min(u.maxIp, u.ip + 2);
+        renderParty();
+        setLog(u.name + " は みをまもり 集中した！" + (defGain > 0 ? "（ひP +" + defGain + " 回復！）" : ""));
+        wait(650, checkAfterPlayerAction);
+      } else if (act === "run") {
+        if (enemy.isBoss) return;
+        hideCommands();
+        if (Math.random() < 0.78) {
+          window.SL.Audio.playSE("run");
+          setLog("パーティは うまく にげきった！");
+          wait(700, function() { endBattle("escaped"); });
+        } else {
+          setLog("しかし まわりこまれてしまった！");
+          wait(650, enemyTurn);
+        }
+      }
+    }
+
+    // Step 1: 教科選択（選択学年の全単元数＆済カウンターを表示）
+    function openHiramekiSubjectSelect(u) {
+      cmdBox.style.display = "none";
+      var st = window.SL.State.get();
+      var grades = st.quizGrades;
+      var enemyAttr = enemy.attrSubject || enemy.subject;
+
+      var html =
+        '<div class="bquiz-prompt">★ひらめき【1/3 教科選択】 対象：' + esc(formatGradesSummary(grades)) + ' ｜ ひP:' + u.ip + '/' + u.maxIp + '\n' +
+        '敵の属性：【' + esc(enemyAttr) + '】→ 一致する教科で攻撃力２倍！</div>' +
+        '<div class="hirameki-subj-grid">';
+
+      for (var i = 0; i < SUBJECTS.length; i++) {
+        var sName = SUBJECTS[i];
+        var sUnits = getUnitsForSelection(grades, sName);
+        var tot = sUnits.length;
+        var solved = 0;
+        for (var k = 0; k < sUnits.length; k++) {
+          if (st.solvedUnitIds && st.solvedUnitIds[sUnits[k].id]) solved++;
+        }
+        var isWeak = (sName === enemyAttr && tot > 0);
+        html += '<button type="button" class="hsubj-btn' + (isWeak ? ' weak-match' : '') + '" data-hsubj="' + esc(sName) + '"' + (tot === 0 ? ' disabled' : '') + '>' +
+          (isWeak ? '⚡' : '') + esc(sName) +
+          '<br><span style="font-size:8.5px;opacity:0.92;">' +
+            (tot === 0 ? '該当なし' : ('済' + solved + '/' + tot + '単元' + (isWeak ? ' 2倍' : ''))) +
+          '</span></button>';
+      }
+      html += '</div><button type="button" class="bcmd-btn" id="hsubj-cancel" style="width:100%;">← もどる</button>';
+      subPanel.innerHTML = html;
+      subPanel.classList.add("open", "hirameki-mode");
+
+      document.getElementById("hsubj-cancel").addEventListener("click", function() {
+        window.SL.Audio.playSE("cancel");
+        showCommands();
+      });
+
+      var sBtns = subPanel.querySelectorAll("[data-hsubj]");
+      for (var j = 0; j < sBtns.length; j++) {
+        (function(btn) {
+          btn.addEventListener("click", function() {
+            if (btn.disabled) return;
+            window.SL.Audio.playSE("confirm");
+            openHiramekiTierSelect(u, btn.getAttribute("data-hsubj"));
+          });
+        })(sBtns[j]);
+      }
+    }
+
+    // Step 2: レベル解放済みの ひらめき段階（①〜④）選択
+    function openHiramekiTierSelect(u, chosenSubject) {
+      var lv = u.lv || 1;
+      var enemyAttr = enemy.attrSubject || enemy.subject;
+      var isWeak = (chosenSubject === enemyAttr);
+      var unlocked = [];
+      var nextLockedLv = null;
+      for (var i = 0; i < HIRAMEKI_TIERS.length; i++) {
+        if (lv >= HIRAMEKI_TIERS[i].unlockLv) unlocked.push(HIRAMEKI_TIERS[i]);
+        else if (nextLockedLv === null) nextLockedLv = HIRAMEKI_TIERS[i].unlockLv;
+      }
+
+      var html =
+        '<div class="bquiz-prompt">★ひらめき【2/3 技の選択】 ' + esc(chosenSubject) +
+        (isWeak ? ' ⚡属性一致(攻撃力2倍！)' : '') +
+        '\n現在Lv.' + lv + ' ／ ひP: ' + u.ip + '/' + u.maxIp + '</div>';
+
+      for (var k = 0; k < unlocked.length; k++) {
+        var t = unlocked[k];
+        var canPay = u.ip >= t.ipCost;
+        html += '<button type="button" class="htier-btn tier-' + t.tier + '" data-htier="' + t.tier + '"' + (canPay ? '' : ' disabled') + '>' +
+          '<span>' + esc(t.name) + ' <span style="color:#fde68a;font-size:10px;">（威力×' + t.powerMult.toFixed(2) + '）</span></span>' +
+          '<span class="htier-cost">' + (canPay ? ('消費 ' + t.ipCost + ' ひP') : ('ひP不足(' + t.ipCost + ')')) + '</span>' +
+        '</button>';
+      }
+      if (nextLockedLv !== null) {
+        html += '<div style="font-size:10px;color:#94a3b8;margin:3px 0 6px;">※ 経験値を貯めて Lv.' + nextLockedLv + ' に上がると、さらに強力な「ひらめき」が解放されます。</div>';
+      }
+      html += '<button type="button" class="bcmd-btn" id="htier-back" style="width:100%;">← 教科を選び直す</button>';
+      subPanel.innerHTML = html;
+      subPanel.classList.add("open", "hirameki-mode");
+
+      document.getElementById("htier-back").addEventListener("click", function() {
+        window.SL.Audio.playSE("cancel");
+        openHiramekiSubjectSelect(u);
+      });
+
+      var tBtns = subPanel.querySelectorAll("[data-htier]");
+      var tierChosen = false;
+      for (var m = 0; m < tBtns.length; m++) {
+        (function(btn) {
+          btn.addEventListener("click", function() {
+            if (tierChosen) return;
+            var tNum = parseInt(btn.getAttribute("data-htier"), 10);
+            var tierCheck = HIRAMEKI_TIERS[tNum - 1];
+            if (!tierCheck || u.ip < tierCheck.ipCost) return;
+            tierChosen = true;
+            var tierObj = HIRAMEKI_TIERS[tNum - 1];
+            if (!tierObj || u.ip < tierObj.ipCost) return;
+            u.ip = Math.max(0, u.ip - tierObj.ipCost);
+            window.SL.State.markDirty();
+            renderParty();
+            window.SL.Audio.playSE("confirm");
+            openHiramekiQuiz(u, chosenSubject, tierObj);
+          });
+        })(tBtns[m]);
+      }
+    }
+
+    // Step 3: 学年・教科・単元・節を明示した4択クイズ出題
+    function openHiramekiQuiz(u, chosenSubject, tierObj, _swapPreset) {
+      var quiz = (_swapPreset && _swapPreset.quiz) ? _swapPreset.quiz : pickNextUnitQuiz(chosenSubject, tierObj);
+      if (!quiz) { showCommands(); return; }
+      var _swapSession = (_swapPreset && _swapPreset.session)
+        ? _swapPreset.session
+        : ((window.SL.QuizSwap && window.SL.QuizSwap.isAllowed && window.SL.QuizSwap.isAllowed())
+            ? window.SL.QuizSwap.createSession(quiz, { subject: chosenSubject, tierObj: tierObj })
+            : null);
+      var eff = window.SL.State.getEffectiveStats(u);
+      var enemyAttr = enemy.attrSubject || enemy.subject;
+      var isWeak = (chosenSubject === enemyAttr);
+      var m = quiz.meta;
+
+      hideCommands();
+
+      var prevModal = document.getElementById("sl-battle-quiz-modal");
+      if (prevModal) prevModal.remove();
+
+      var modal = document.createElement("div");
+      modal.id = "sl-battle-quiz-modal";
+      modal.style.cssText = [
+        "position:fixed",
+        "inset:0",
+        "z-index:99999",
+        "background:rgba(4,8,20,0.94)",
+        "display:flex",
+        "align-items:flex-start",
+        "justify-content:center",
+        "padding:14px",
+        "box-sizing:border-box",
+        "overflow-y:auto"
+      ].join(";");
+
+      if (quiz && Array.isArray(quiz.choices)) { quiz.choices = slEnsureChoicesShuffled(quiz.choices); }
+var choicesHtml = "";
+      for (var i = 0; i < quiz.choices.length; i++) {
+        choicesHtml +=
+          '<button type="button" class="choice-btn" data-hq="' + i + '" style="' +
+            'display:block;width:100%;min-height:56px;margin:10px 0;padding:14px 18px;' +
+            'font-size:clamp(17px,2.1vw,21px);font-weight:700;line-height:1.5;' +
+            'text-align:left;border-radius:12px;cursor:pointer;' +
+          '">' + (i + 1) + '. ' + esc(quiz.choices[i].text) + '</button>';
+      }
+
+      modal.innerHTML =
+        '<div style="' +
+          'width:min(860px,97vw);margin:auto;max-height:none;' +
+          'background:#0f172a;color:#f8fafc;border:2.5px solid #60a5fa;' +
+          'border-radius:16px;padding:22px 24px;box-shadow:0 24px 60px rgba(0,0,0,0.75);' +
+        '">' +
+          '<div class="quiz-meta-box" style="padding:10px 12px;margin-bottom:14px;font-size:clamp(14px,1.7vw,16px);">' +
+            '<div class="quiz-meta-row" style="gap:8px;flex-wrap:wrap;">' +
+              '<span class="qm-tag qm-grade" style="font-size:14px;padding:4px 9px;">学年：' + esc(m.gradeLabel) + '</span>' +
+              '<span class="qm-tag qm-subj" style="font-size:14px;padding:4px 9px;">教科：' + esc(m.subject) + '</span>' +
+              '<span class="qm-tag qm-tier" style="font-size:14px;padding:4px 9px;">' + esc(tierObj.shortName) + '</span>' +
+              (isWeak ? '<span class="qm-tag qm-weak" style="font-size:14px;padding:4px 9px;">⚡属性一致2倍</span>' : '') +
+              ((window.SL.QuizSwap && window.SL.QuizSwap.renderBadgeHtml) ? window.SL.QuizSwap.renderBadgeHtml(quiz, { large: true }) : '') +
+            '</div>' +
+            '<div style="margin-top:6px;"><span class="qm-unit">【単元】</span>' + esc(m.unitLabel) + '</div>' +
+            '<div style="margin-top:2px;"><span class="qm-sec">【節】</span>' + esc(m.sectionLabel) + '</div>' +
+          '</div>' +
+          '<div class="bquiz-prompt" style="font-size:clamp(19px,2.4vw,24px);line-height:1.7;margin-bottom:16px;color:#fef08a;">' +
+            esc(quiz.question) +
+          '</div>' +
+          '<div id="sl-bq-swap-host" style="display:none;"></div>' +
+          '<div id="sl-bq-choices">' + choicesHtml + '</div>' +
+          '<div id="sl-bq-feedback" style="display:none;margin-top:16px;padding:16px 18px;background:#172554;border:2px solid #38bdf8;border-radius:12px;"></div>' +
+        '</div>';
+
+      document.body.appendChild(modal);
+      if (_swapSession && window.SL.QuizSwap && window.SL.QuizSwap.mountBar) {
+        window.SL.QuizSwap.mountBar(modal.querySelector("#sl-bq-swap-host"), _swapSession, function(res, sess) {
+          openHiramekiQuiz(u, chosenSubject, tierObj, { quiz: res.quiz, session: sess });
+        });
+      }
+
+      var qBtns = modal.querySelectorAll("[data-hq]");
+      var quizAnswered = false;
+      for (var j = 0; j < qBtns.length; j++) {
+        (function(idx) {
+          qBtns[idx].addEventListener("click", function() {
+            if (quizAnswered) return;
+            quizAnswered = true;
+            if (window.SL.QuizSwap && window.SL.QuizSwap.disableIn) window.SL.QuizSwap.disableIn(modal);
+
+            var picked = quiz.choices[idx];
+            var rightChoice = quiz.choices[0];
+            for (var r = 0; r < quiz.choices.length; r++) {
+              if (quiz.choices[r].correct) { rightChoice = quiz.choices[r]; break; }
+            }
+
+            for (var b = 0; b < qBtns.length; b++) {
+              qBtns[b].disabled = true;
+              if (quiz.choices[b].correct) {
+                qBtns[b].style.background = "#14532d";
+                qBtns[b].style.borderColor = "#4ade80";
+                qBtns[b].style.color = "#dcfce7";
+              } else if (b === idx) {
+                qBtns[b].style.background = "#7f1d1d";
+                qBtns[b].style.borderColor = "#f87171";
+                qBtns[b].style.color = "#fee2e2";
+              } else {
+                qBtns[b].style.opacity = "0.5";
+              }
+            }
+
+            if (picked.correct) {
+              window.SL.Audio.playSE("spark");
+            } else {
+              window.SL.Audio.playSE("wrong");
+            }
+
+            var fb = document.getElementById("sl-bq-feedback");
+            fb.style.display = "block";
+            fb.innerHTML =
+              '<div style="font-size:clamp(20px,2.5vw,25px);font-weight:800;margin-bottom:8px;color:' + (picked.correct ? '#86efac' : '#fca5a5') + ';">' +
+                (picked.correct ? '⭕ 大正解！！' : '❌ 不正解… 正解は「' + esc(rightChoice.text) + '」') +
+              '</div>' +
+              '<div style="font-size:clamp(16px,2vw,19px);line-height:1.7;color:#e0f2fe;margin-bottom:14px;">' +
+                '📘 <strong>解説：</strong>' + esc(quiz.explain || "考え方の筋道を確認しよう。") +
+              '</div>' +
+              '<button type="button" id="sl-bq-next" style="' +
+                'display:block;width:100%;min-height:54px;padding:12px 18px;' +
+                'font-size:clamp(18px,2.1vw,21px);font-weight:800;' +
+                'background:#2563eb;color:#ffffff;border:2px solid #93c5fd;border-radius:12px;cursor:pointer;' +
+              '">つぎへ ▶（戦闘に戻る）</button>';
+
+            document.getElementById("sl-bq-next").addEventListener("click", function() {
+              modal.remove();
+              var st = window.SL.State.get();
+              if (window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.recordQuizOutcomeDirect) {
+                window.SL.MP.Bridge.recordQuizOutcomeDirect(u, !!picked.correct, null, { subject: chosenSubject, tier: tierObj && tierObj.name });
+              }
+
+              if (picked.correct) {
+                st.subjCorrect[chosenSubject] = (st.subjCorrect[chosenSubject] || 0) + 1;
+                var compRes = acquireCompetency(quiz, tierObj);
+                sparkBonus = Math.min(0.45, sparkBonus + 0.35);
+
+                var lvScale = 1.0 + Math.max(0, (u.lv || 1) - 1) * 0.08;
+                var isGen3 = (st.generation || 1) >= 3;
+                var genBonus = isGen3 ? 1.15 : 1.0;
+                var dObj = window.SL.State.getDifficulty();
+                var rawPow = (eff.atk * 0.72 + eff.wis * 0.92) * atkBuff * lvScale * tierObj.powerMult * genBonus * (dObj.sparkBonusMult || 1.0);
+                var defCut = enemy.def * (dObj.id === "master" ? 0.14 : 0.24);
+                var weakMult = isWeak ? 2.0 : 1.0;
+                var dmg = Math.max(4, Math.floor(Math.max(3, rawPow - defCut) * weakMult));
+
+                enemy.hp = Math.max(0, enemy.hp - dmg);
+                if (isGen3) {
+                  var pList = st.party;
+                  for (var h = 0; h < pList.length; h++) {
+                    if (pList[h].hp > 0) pList[h].hp = Math.min(pList[h].maxHp, pList[h].hp + 18);
+                  }
+                }
+
+                if (window.SL.Audio && window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "hirameki", tier: tierObj.tier, subject: chosenSubject, weak: isWeak, dmg: dmg, unit: u, enemy: enemy }); }
+                flashEnemy();
+                renderEnemy();
+                renderParty();
+
+                var logLines = [
+                  "★ 正解！『" + tierObj.name + "』が ひらめいた！",
+                  "（" + m.gradeLabel + "／" + m.subject + "／" + shorten(m.sectionLabel, 28) + "）",
+                  (isWeak ? "⚡ 敵の弱点属性【" + chosenSubject + "】を突いた！ 攻撃力２倍！！" : ""),
+                  enemy.name + " に " + dmg + " のダメージ！" + (isGen3 ? "（三代の光：全員HP+18）" : ""),
+                  "📘 資質・能力が身についた！：" + shorten(compRes.text, 56) + (compRes.statBonusMsg ? "\n" + compRes.statBonusMsg : "")
+                ].filter(function(l) { return l; });
+
+                setLog(logLines.join("\n"));
+                wait(1200, checkAfterPlayerAction);
+              } else {
+                if (window.SL.Audio && window.SL.Audio.playSE) window.SL.Audio.playSE("atk_miss");
+                setLog(
+                  "✕ 不正解… ミス！ " + enemy.name + " に ダメージを与えられなかった！（0ダメージ）\n" +
+                  "（正解：「" + rightChoice.text + "」／" + quiz.explain + "）"
+                );
+                wait(1200, checkAfterPlayerAction);
+              }
+            });
+          });
+        })(j);
+      }
+    }
+
+    function openSkillMenu(u) {
+      cmdBox.style.display = "none";
+      var skills = u.skills || [];
+      var html = '<div style="font-size:11px;color:#93c5fd;margin-bottom:5px;">' + esc(u.name) + ' の じゅもん・とくぎ（MP: ' + u.mp + '/' + u.maxMp + '）</div>';
+      for (var i = 0; i < skills.length; i++) {
+        var sName = skills[i];
+        var sk = window.SL.Monsters.SKILLS[sName];
+        if (!sk) continue;
+        var can = (u.mp >= sk.mp) && !sk.fieldOnly;
+        html += '<button type="button" class="choice-btn" data-sk="' + esc(sName) + '"' + (can ? '' : ' disabled style="opacity:0.45;"') + '>' +
+          esc(sName) + (sk.fieldOnly ? '【移動専用】' : ('（MP ' + sk.mp + '）')) + '— ' + esc(sk.desc) + '</button>';
+      }
+      html += '<button type="button" class="bcmd-btn" id="sk-cancel" style="width:100%;margin-top:4px;">← もどる</button>';
+      subPanel.innerHTML = html;
+      subPanel.classList.add("open");
+      document.getElementById("sk-cancel").addEventListener("click", function() { window.SL.Audio.playSE("cancel"); showCommands(); });
+      var sBtns = subPanel.querySelectorAll("[data-sk]");
+      var skPicked = false;
+      for (var j = 0; j < sBtns.length; j++) {
+        (function(btn) {
+          btn.addEventListener("click", function() {
+            if (skPicked) return;
+            var sName = btn.getAttribute("data-sk");
+            var sk = window.SL.Monsters.SKILLS[sName];
+            if (!sk || sk.fieldOnly || u.mp < sk.mp) return;
+            skPicked = true;
+            hideCommands();
+            u.mp -= sk.mp;
+            executeSkill(u, sName, sk);
+          });
+        })(sBtns[j]);
+      }
+    }
+
+    function executeSkill(u, sName, sk) {
+      var party = window.SL.State.get().party;
+      var eff = window.SL.State.getEffectiveStats(u);
+      if (sk.type === "heal_one") {
+        var target = u, minRatio = 2;
+        for (var i = 0; i < party.length; i++) {
+          if (party[i].hp > 0 && (party[i].hp / party[i].maxHp) < minRatio) { minRatio = party[i].hp / party[i].maxHp; target = party[i]; }
+        }
+        var amt = sk.power + Math.floor(eff.wis * 0.6);
+        target.hp = Math.min(target.maxHp, target.hp + amt);
+        if (window.SL.FX && window.SL.FX.playSpellFX) { window.SL.FX.playSpellFX(sName, { side:"party", target:target, targetIdx:party.indexOf(target), all:false }); } else { window.SL.Audio.playSE("heal"); } renderParty();
+        setLog(u.name + " は " + sName + " を となえた！\n" + target.name + " のHPが " + amt + " かいふくした！");
+        wait(800, checkAfterPlayerAction);
+      } else if (sk.type === "heal_all") {
+        var amtA = sk.power + Math.floor(eff.wis * 0.5);
+        for (var j = 0; j < party.length; j++) if (party[j].hp > 0) party[j].hp = Math.min(party[j].maxHp, party[j].hp + amtA);
+        if (window.SL.FX && window.SL.FX.playSpellFX) { window.SL.FX.playSpellFX(sName, { side:"party", all:true }); } else { window.SL.Audio.playSE("heal"); } renderParty();
+        setLog(u.name + " は " + sName + " を となえた！\n味方全員のHPが " + amtA + " かいふくした！");
+        wait(850, checkAfterPlayerAction);
+      } else if (sk.type === "heal_full_all") {
+        for (var jf = 0; jf < party.length; jf++) if (party[jf].hp > 0) party[jf].hp = party[jf].maxHp;
+        if (window.SL.FX && window.SL.FX.playSpellFX) { window.SL.FX.playSpellFX(sName, { side:"party", all:true }); } else { window.SL.Audio.playSE("heal"); } renderParty();
+        setLog(u.name + " は " + sName + " を となえた！\n生きている味方全員のHPが 完全回復した！");
+        wait(850, checkAfterPlayerAction);
+      } else if (sk.type === "heal_revive_all") {
+        for (var jr = 0; jr < party.length; jr++) party[jr].hp = party[jr].maxHp;
+        if (window.SL.FX && window.SL.FX.playSpellFX) { window.SL.FX.playSpellFX(sName, { side:"party", all:true }); } else { window.SL.Audio.playSE("revive"); } renderParty();
+        setLog(u.name + " は " + sName + " を ささげた！\n倒れた仲間もよみがえり、全員のHPが完全回復した！");
+        wait(900, checkAfterPlayerAction);
+      } else if (sk.type === "revive") {
+        var deadAlly = null;
+        for (var d = 0; d < party.length; d++) if (party[d].hp <= 0) { deadAlly = party[d]; break; }
+        if (deadAlly) {
+          deadAlly.hp = Math.max(1, Math.floor(deadAlly.maxHp * sk.power));
+          if (window.SL.FX && window.SL.FX.playSpellFX) { window.SL.FX.playSpellFX(sName, { side:"party", target:deadAlly, targetIdx:party.indexOf(deadAlly), all:false }); } else { window.SL.Audio.playSE("revive"); } renderParty();
+          setLog(u.name + " は " + sName + " を となえた！\n" + deadAlly.name + " が いきかえった！");
+        } else {
+          setLog(u.name + " は " + sName + " を となえたが、たおれている仲間はいなかった！");
+        }
+        wait(850, checkAfterPlayerAction);
+      } else if (sk.type === "magic") {
+        var dmgM = Math.max(5, Math.floor(sk.power + eff.wis * 0.95 - enemy.def * 0.2));
+        enemy.hp = Math.max(0, enemy.hp - dmgM);
+        if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "magic", skill: sName, power: sk.power, dmg: dmgM, unit: u, enemy: enemy }); } else { window.SL.Audio.playSE("magic"); } flashEnemy(); renderEnemy();
+        setLog(u.name + " の " + sName + "！\n" + enemy.name + " に " + dmgM + " のダメージ！");
+        wait(800, checkAfterPlayerAction);
+      } else if (sk.type === "phys") {
+        var dmgP = Math.max(4, Math.floor((eff.atk * atkBuff * sk.mult) - enemy.def * 0.35));
+        enemy.hp = Math.max(0, enemy.hp - dmgP);
+        if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "phys", skill: sName, mult: sk.mult, dmg: dmgP, unit: u, enemy: enemy }); } else { window.SL.Audio.playSE("crit"); } flashEnemy(); renderEnemy();
+        setLog(u.name + " の とくぎ「" + sName + "」！\n" + enemy.name + " に " + dmgP + " のダメージ！");
+        wait(800, checkAfterPlayerAction);
+      } else if (sk.type === "buff_atk") {
+        atkBuff = Math.min(1.8, atkBuff * sk.power);
+        if (window.SL.FX && window.SL.FX.playSpellFX) { window.SL.FX.playSpellFX(sName, { side:"party", all:true }); } else { window.SL.Audio.playSE("buff_atk"); }
+        setLog(u.name + " は " + sName + " を となえた！\n味方全員の こうげき力が あがった！");
+        wait(800, checkAfterPlayerAction);
+      } else if (sk.type === "buff_def") {
+        defBuff = Math.min(1.8, defBuff * sk.power);
+        if (window.SL.FX && window.SL.FX.playSpellFX) { window.SL.FX.playSpellFX(sName, { side:"party", all:true }); } else { window.SL.Audio.playSE("buff_def"); }
+        setLog(u.name + " は " + sName + " を となえた！\n味方全員の しゅび力が あがった！");
+        wait(800, checkAfterPlayerAction);
+      } else {
+        setLog(u.name + " は " + sName + " を となえた！");
+        wait(650, checkAfterPlayerAction);
+      }
+    }
+
+    function openItemMenu(u) {
+      cmdBox.style.display = "none";
+      var st = window.SL.State.get();
+      var defs = window.SL.State.ITEM_DEFS;
+      var usable = [];
+      for (var i = 0; i < st.items.length; i++) {
+        var it = st.items[i];
+        if (defs[it.name] && defs[it.name].usableBattle && it.qty > 0) usable.push(it);
+      }
+      var html = '<div style="font-size:11px;color:#93c5fd;margin-bottom:5px;">つかう どうぐを えらぼう</div>';
+      if (usable.length === 0) {
+        html += '<div style="font-size:11.5px;color:#94a3b8;padding:6px;">戦闘中につかえる どうぐがない！</div>';
+      } else {
+        for (var j = 0; j < usable.length; j++) {
+          html += '<button type="button" class="choice-btn" data-bi="' + esc(usable[j].name) + '">' +
+            esc(usable[j].name) + '（残り' + usable[j].qty + '）— ' + esc(defs[usable[j].name].desc) + '</button>';
+        }
+      }
+      html += '<button type="button" class="bcmd-btn" id="bi-cancel" style="width:100%;margin-top:4px;">← もどる</button>';
+      subPanel.innerHTML = html;
+      subPanel.classList.add("open");
+      document.getElementById("bi-cancel").addEventListener("click", function() { window.SL.Audio.playSE("cancel"); showCommands(); });
+      var bBtns = subPanel.querySelectorAll("[data-bi]");
+      var itemUsed = false;
+      for (var k = 0; k < bBtns.length; k++) {
+        (function(btn) {
+          btn.addEventListener("click", function() {
+            if (itemUsed) return;
+            var name = btn.getAttribute("data-bi");
+            var def = defs[name];
+            if (!def || !window.SL.State.consumeItem(name)) return;
+            itemUsed = true;
+            hideCommands();
+            var party = st.party;
+            if (def.type === "heal_hp") {
+              var tgt = u, minR = 2;
+              for (var p = 0; p < party.length; p++) {
+                if (party[p].hp > 0 && party[p].hp / party[p].maxHp < minR) { minR = party[p].hp / party[p].maxHp; tgt = party[p]; }
+              }
+              tgt.hp = Math.min(tgt.maxHp, tgt.hp + def.power);
+              window.SL.Audio.playSE("heal"); renderParty();
+              setLog(u.name + " は " + name + " を つかった！\n" + tgt.name + " のHPが " + def.power + " かいふくした！");
+            } else if (def.type === "heal_mp") {
+              u.mp = Math.min(u.maxMp, u.mp + def.power);
+              u.ip = Math.min(u.maxIp, u.ip + 8);
+              window.SL.Audio.playSE("heal"); renderParty();
+              setLog(u.name + " は " + name + " を つかった！\n" + u.name + " のMPが " + def.power + "・ひらめきPが 8 かいふくした！");
+            } else if (def.type === "elixir_all") {
+              for (var ep = 0; ep < party.length; ep++) {
+                if (party[ep].hp > 0) {
+                  party[ep].hp = Math.min(party[ep].maxHp, party[ep].hp + def.power);
+                  party[ep].mp = Math.min(party[ep].maxMp, party[ep].mp + 40);
+                  party[ep].ip = Math.min(party[ep].maxIp, party[ep].ip + 12);
+                }
+              }
+              window.SL.Audio.playSE("heal"); renderParty();
+              setLog(u.name + " は " + name + " を つかった！\n味方全員のHP・MP・ひらめきPが大きく回復した！");
+            } else if (def.type === "revive") {
+              var deadA = null;
+              for (var d = 0; d < party.length; d++) if (party[d].hp <= 0) { deadA = party[d]; break; }
+              if (deadA) {
+                deadA.hp = deadA.maxHp; window.SL.Audio.playSE("heal"); renderParty();
+                setLog(u.name + " は " + name + " を つかった！\n" + deadA.name + " が 全快で いきかえった！");
+              } else {
+                window.SL.State.addItem(name, 1);
+                setLog("たおれている 仲間はいなかった！（消費しなかった）");
+              }
+            }
+            wait(750, checkAfterPlayerAction);
+          });
+        })(bBtns[k]);
+      }
+    }
+
+    function checkAfterPlayerAction() {
+      if (enemy.hp <= 0) { handleVictory(); return; }
+      advanceTurn();
+    }
+    function advanceTurn() {
+      var next = findNextAlive(actingIdx + 1);
+      if (next !== -1) { actingIdx = next; showCommands(); }
+      else {
+        hideCommands();
+        setLog(enemy.name + " の ようすを うかがっている…");
+        wait(600, enemyTurn);
+      }
+    }
+
+    function enemyTurn() {
+      if (window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.onBattleStateTick) { window.SL.MP.Bridge.onBattleStateTick(enemy, window.SL.State.get(), null, 'enemy'); }
+      hideCommands();
+      roundCount++;
+      var party = window.SL.State.get().party;
+      var alive = [];
+      for (var i = 0; i < party.length; i++) if (party[i].hp > 0) alive.push(party[i]);
+      if (alive.length === 0) { handleDefeat(); return; }
+      var tgt = alive[Math.floor(Math.random() * alive.length)];
+      var effTgt = window.SL.State.getEffectiveStats(tgt);
+      var dObj = window.SL.State.getDifficulty();
+      var useSkill = enemy.skills.length > 0 && Math.random() < (enemy.isBoss ? dObj.skillRateBoss : dObj.skillRateNormal);
+      var dmg = 0, msg = "", usedSkillName = "", wasDefending = !!tgt._defending;
+      if (useSkill) {
+        var sName = enemy.skills[Math.floor(Math.random() * enemy.skills.length)]; usedSkillName = sName;
+        dmg = Math.max(2, Math.floor((enemy.atk * 1.25) - (effTgt.def * defBuff * 0.48)));
+        if (tgt._defending) dmg = Math.max(1, Math.floor(dmg * 0.5));
+        msg = enemy.name + " の 「" + sName + "」！\n" + tgt.name + " は " + dmg + " のダメージをうけた！";
+      } else {
+        dmg = Math.max(1, Math.floor((enemy.atk * 1.05) - (effTgt.def * defBuff * 0.52)) + Math.floor(Math.random() * 3) - 1);
+        if (tgt._defending) dmg = Math.max(1, Math.floor(dmg * 0.5));
+        msg = enemy.name + " の こうげき！\n" + tgt.name + " は " + dmg + " のダメージをうけた！";
+      }
+
+  function triggerScreenShake() {
+    var shell = document.getElementById("app") || document.querySelector(".game-shell") || document.body;
+    var ov = document.getElementById("battle-overlay");
+    [shell, ov].forEach(function(el) {
+      if (!el) return;
+      el.classList.remove("screen-shake");
+      el.classList.remove("shake-hit");
+    });
+    void (shell ? shell.offsetWidth : 0);
+    if (shell) {
+      shell.classList.add("screen-shake");
+      setTimeout(function() { if (shell) shell.classList.remove("screen-shake"); }, 400);
+    }
+    if (ov) {
+      ov.classList.add("shake-hit");
+      setTimeout(function() { if (ov) ov.classList.remove("shake-hit"); }, 400);
+    }
+  }
+
+      var resolveEnemyHit = function (actualDmg, blocked) {
+        if (blocked) {
+          msg = enemy.name + " の こうげき！\n🛡️ クイズ正解！ひらめき障壁でダメージを完全無効化した！";
+        }
+        tgt.hp = Math.max(0, tgt.hp - actualDmg);
+        if (window.SL.Audio.playDamageSE) { window.SL.Audio.playDamageSE(Object.assign({ enemy: enemy, target: tgt, dmg: actualDmg, blocked: !!blocked, defending: wasDefending, skill: usedSkillName, ko: (!blocked && tgt.hp <= 0) }, { _v12EnemyDmg:1, targetIdx:party.indexOf(tgt), skill:usedSkillName, isMagic:(!!usedSkillName && !blocked && !/たいあたり|かみつき|ひっかく|体当たり|噛みつき|突進|なぐる|たたく/.test(usedSkillName)) })); } else { window.SL.Audio.playSE(blocked ? "spark" : "damage"); }
+        if (!blocked && actualDmg > 0) {
+          triggerScreenShake();
+        }
+        if (!blocked && tgt.hp <= 0) msg += "\n" + tgt.name + " は ちからつきた…！";
+
+        if (enemy.allSubjects && roundCount % 2 === 0) {
+          var nextAttr = pickValidEnemyAttr(null);
+          enemy.attrSubject = nextAttr;
+          renderEnemy();
+          msg += "\n⚡ " + enemy.name + " の教科属性が【" + nextAttr + "】に変化した！";
+        }
+        renderParty(); setLog(msg);
+        for (var k = 0; k < party.length; k++) party[k]._defending = false;
+        wait(1050, function() {
+          if (allPartyDead()) handleDefeat();
+          else { actingIdx = findNextAlive(0); showCommands(); }
+        });
+      };
+      if (window.SL.V12 && window.SL.V12.maybeEnemyDefenseQuiz) {
+        window.SL.V12.maybeEnemyDefenseQuiz(enemy, tgt, dmg, roundCount, resolveEnemyHit);
+      } else {
+        resolveEnemyHit(dmg, false);
+      }
+    }
+
+    function handleVictory() {
+      enemyCanvas.classList.add("defeated");
+      if (window.SL.Audio.playVictorySequence) { window.SL.Audio.playVictorySequence(enemy); } else { window.SL.Audio.playSE("fanfare"); }
+      var st = window.SL.State.get();
+      st.battlesWon = (st.battlesWon || 0) + 1;
+      if (enemy.isBoss && window.SL.State.getDifficultyId() === "master") st.masterBossWins = (st.masterBossWins || 0) + 1;
+      window.SL.State.addGold(enemy.gold);
+      var lvLogs = window.SL.State.grantExpAll(enemy.exp);
+      var lines = [enemy.name + " を やっつけた！", enemy.exp + " の けいけんち と " + enemy.gold + "G を てにいれた！"];
+      for (var i = 0; i < lvLogs.length; i++) lines.push(lvLogs[i]);
+      if (Math.random() < 0.25) {
+        var dropName = enemy.maxHp >= 60 ? "特上かいふく草" : "かいふく草";
+        window.SL.State.addItem(dropName, 1);
+        lines.push(enemy.name + " は 「" + dropName + "」を おとしていった！");
+      }
+      renderParty();
+      var pages = [];
+      for (var pIdx = 0; pIdx < lines.length; pIdx += 4) {
+        pages.push(lines.slice(pIdx, pIdx + 4).join("\n"));
+      }
+      var curPage = 0;
+      function finishVictoryFlow() {
+        var sp = enemy.species;
+        var totalAllies = st.party.length + st.wagon.length;
+        var dObjV = window.SL.State.getDifficulty();
+        var rate = (sp.recruitRate || 0) + sparkBonus + (dObjV.recruitBonus || 0);
+        if (!enemy.isBoss && totalAllies < 12 && Math.random() < rate) askRecruit(sp);
+        else showContinueBtn("victory");
+      }
+      function showVictoryPage() {
+        setLog(pages[curPage]);
+        if (curPage < pages.length - 1) {
+          var nextClicked = false;
+          subPanel.innerHTML =
+            '<button type="button" class="bcmd-btn spark" id="btl-log-next-btn" style="width:100%;">' +
+            '▼ つづきをよむ（' + (curPage + 1) + '/' + pages.length + '）</button>';
+          subPanel.classList.add("open");
+          document.getElementById("btl-log-next-btn").addEventListener("click", function() {
+            if (nextClicked) return;
+            nextClicked = true;
+            window.SL.Audio.playSE("confirm");
+            curPage += 1;
+            showVictoryPage();
+          });
+        } else {
+          subPanel.classList.remove("open");
+          subPanel.innerHTML = "";
+          wait(900, finishVictoryFlow);
+        }
+      }
+      showVictoryPage();
+    }
+
+    function askRecruit(sp) {
+      window.SL.Audio.playSE("recruit");
+      enemyCanvas.classList.remove("defeated");
+      setLog("なんと！ " + sp.name + "（属性:" + sp.subject + "）が 目をかがやかせて\nいっしょに旅をしたそうに こちらをみている！");
+      subPanel.innerHTML =
+        '<div style="font-size:12px;color:#fde68a;font-weight:700;margin-bottom:6px;">' + esc(sp.name) + '（愛称：' + esc(sp.nick) + '）を なかまにしますか？</div>' +
+        '<button type="button" class="choice-btn selected" id="rec-yes">▶ はい、なかまにする！</button>' +
+        '<button type="button" class="choice-btn" id="rec-no">　 いいえ、みおくる</button>';
+      subPanel.classList.add("open");
+      var recDone = false;
+      document.getElementById("rec-yes").addEventListener("click", function() {
+        if (recDone) return;
+        recDone = true;
+        var res = window.SL.State.recruitMonster(sp);
+        subPanel.classList.remove("open"); window.SL.Audio.playSE("chest"); renderParty();
+        setLog(res.ok ? (sp.nick + "（" + sp.name + "）が " + (res.where === "party" ? "戦闘パーティに 加わった！" : "馬車（控え枠）へ 向かった！")) : "馬車がいっぱいだった…！");
+        wait(1100, function() { endBattle("victory"); });
+      });
+      document.getElementById("rec-no").addEventListener("click", function() {
+        if (recDone) return;
+        recDone = true;
+        subPanel.classList.remove("open"); window.SL.Audio.playSE("cancel");
+        setLog(sp.name + " は さみしそうに さっていった…。");
+        wait(850, function() { endBattle("victory"); });
+      });
+    }
+
+    function showContinueBtn(result) {
+      var contClicked = false;
+      subPanel.innerHTML = '<button type="button" class="bcmd-btn spark" id="btl-done-btn" style="width:100%;">▼ つぎへすすむ（A / Enter）</button>';
+      subPanel.classList.add("open");
+      document.getElementById("btl-done-btn").addEventListener("click", function() {
+        if (contClicked) return;
+        contClicked = true;
+        window.SL.Audio.playSE("confirm");
+        endBattle(result);
+      });
+    }
+
+    function handleDefeat() {
+      window.SL.Audio.playSE("wrong");
+      var st = window.SL.State.get();
+      var homeToAltar = st.visitedZooms && st.visitedZooms.indexOf("star_altar") !== -1;
+      var homeToTogo = st.visitedZooms && st.visitedZooms.indexOf("togo_city") !== -1;
+      var dObjD = window.SL.State.getDifficulty();
+      var lossRate = dObjD.defeatGoldLoss !== undefined ? dObjD.defeatGoldLoss : 0.5;
+      var goldNote = lossRate <= 0 ? "（難易度やさしい特典：所持金は減らなかった！）" : "（所持金が半分になった）";
+      var destMsg = homeToAltar ? "星の祭壇の巫女の祈りにみちびかれ もどった。" : (homeToTogo ? "統合の都トーゴの宿へ はこばれた。" : "母セラの祈りにみちびかれ マナビアの自宅へ もどった。");
+      setLog("パーティは ぜんめつしてしまった…！\n" + destMsg + goldNote);
+      if (lossRate > 0) st.gold = Math.floor(st.gold * (1 - lossRate));
+      window.SL.State.healAll();
+      if (homeToAltar) { st.mapId = "star_altar"; st.x = 7; st.y = 10; st.dir = "up"; }
+      else if (homeToTogo) { st.mapId = "togo_city"; st.x = 8; st.y = 13; st.dir = "up"; }
+      else { st.mapId = "manabia_home"; st.x = 5; st.y = 4; st.dir = "down"; }
+      wait(1300, function() { showContinueBtn("defeat"); });
+    }
+
+    function endBattle(result) {
+      battleSessionId++;
+      clearBattleTimer();
+      active = false;
+      turnLocked = false;
+      overlay.classList.remove("open");
+      subPanel.classList.remove("open", "hirameki-mode");
+      var st = window.SL.State.get();
+      var m = window.SL.Maps.get(st.mapId);
+      if (m && (m.id || m.bgm)) window.SL.Audio.playBGM(m.id || m.bgm);
+      if (window.SL.Ach) try { window.SL.Ach.checkAll(); } catch (e) {}
+      try { window.SL.UI.updateHUD(); } catch (e) {}
+      if (window.SL.Engine && window.SL.Engine.clearAllInputs) window.SL.Engine.clearAllInputs();
+      var cb = onBattleEnd; onBattleEnd = null;
+      if (cb) {
+        try { cb(result); } catch (e) { console.error("onBattleEnd callback error:", e); }
+      }
+    }
+
+    function start(species, bgType, callback) {
+      ensureStateV9();
+      battleSessionId++;
+      clearBattleTimer();
+      lastBattleActionAt = Date.now();
+      active = true;
+      enemy = window.SL.Monsters.createEnemy(species);
+      // 敵の属性は選択学年に存在する教科へ自動適合（弱点2倍が必ず狙える！）
+      enemy.attrSubject = pickValidEnemyAttr(enemy.subject);
+      onBattleEnd = callback || null;
+      atkBuff = 1.0; defBuff = 1.0; sparkBonus = 0; roundCount = 0;
+      zoneType = bgType || "field";
+
+      overlay.className = "open";
+      if (enemy.isSuperBoss) overlay.classList.add("bg-superboss");
+      else if (enemy.isLastBoss) overlay.classList.add("bg-lastboss");
+      else if (enemy.isBoss) overlay.classList.add("bg-boss");
+      else if (zoneType === "hidden_dungeon_1") overlay.classList.add("bg-hidden1");
+      else if (zoneType === "hidden_dungeon_2") overlay.classList.add("bg-hidden2");
+      else if (zoneType === "hidden_dungeon_3") overlay.classList.add("bg-hidden3");
+      else if (zoneType === "demon_castle_1f") overlay.classList.add("bg-castle");
+      else if (zoneType === "shrine_wisdom" || zoneType.indexOf("tower_") === 0) overlay.classList.add("bg-shrine");
+
+      enemyCanvas.classList.remove("hit", "defeated");
+      window.SL.Monsters.drawMonster(enemyCanvas, species);
+      renderEnemy();
+      actingIdx = findNextAlive(0);
+      renderParty();
+
+      if (window.SL.Audio.playBattleBGM) { window.SL.Audio.playBattleBGM(enemy); } else { window.SL.Audio.playBGM(enemy.isSuperBoss ? "superboss" : (enemy.isLastBoss ? "lastboss" : (enemy.isBoss ? "boss" : "battle"))); }
+      hideCommands();
+      setLog((enemy.isBoss ? "【ボス出現！】" : "") + enemy.name + "（属性：" + enemy.attrSubject + "）が あらわれた！");
+      wait(850, showCommands);
+    }
+
+    // 戦闘フリーズ自動検知ウォッチドッグ（コマンドもサブパネルも閉じたまま待機タイマー無しの異常を自動復旧）
+    setInterval(function() {
+      if (!active || !cmdBox || !subPanel) return;
+      if (window.SL.V12 && window.SL.V12.isOpen && window.SL.V12.isOpen()) { lastBattleActionAt = Date.now(); return; }
+      var cmdVisible = cmdBox.style.display !== "none" && cmdBox.innerHTML.trim() !== "";
+      var subVisible = subPanel.classList.contains("open") && subPanel.innerHTML.trim() !== "";
+      if (!cmdVisible && !subVisible && pendingTimer === null) {
+        if (Date.now() - lastBattleActionAt > 2500) {
+          console.warn("Battle watchdog triggered auto-recovery.");
+          recoverTurn();
+        }
+      }
+    }, 1500);
+
+    window.SL.Battle = {
+      init: function() {
+        overlay = document.getElementById("battle-overlay");
+        partyRow = document.getElementById("battle-party-row");
+        enemyPill = document.getElementById("enemy-info-pill");
+        enemyHpFill = document.getElementById("enemy-hp-fill");
+        enemyCanvas = document.getElementById("enemy-canvas");
+        logBox = document.getElementById("battle-log");
+        cmdBox = document.getElementById("battle-cmd-grid");
+        subPanel = document.getElementById("battle-subpanel");
+      },
+      isActive: function() { return active; },
+      getEnemy: function() { return enemy; },
+      start: start,
+      recoverTurn: recoverTurn,
+      triggerConfirmKey: function() {
+        if (!active) return;
+        var bqNext = document.getElementById("sl-bq-next");
+        if (bqNext) { bqNext.click(); return; }
+        var logNext = document.getElementById("btl-log-next-btn");
+        if (logNext) { logNext.click(); return; }
+        var doneBtn = document.getElementById("btl-done-btn");
+        if (doneBtn) { doneBtn.click(); return; }
+        var recYes = document.getElementById("rec-yes");
+        if (recYes) { recYes.click(); return; }
+      }
+    };
+  })();
+
+  // ---- MENU「つよさ」「きろく」に学年設定＆資質・能力カードを追加 ----
+  function decorateMenu() {
+    var body = document.getElementById("menu-body");
+    var tabs = document.getElementById("menu-tabs");
+    if (!body || !tabs) return;
+    var activeTabEl = tabs.querySelector(".menu-tab.active");
+    if (!activeTabEl) return;
+    var tid = activeTabEl.getAttribute("data-tab");
+
+    ensureStateV9();
+    var st = window.SL.State.get();
+
+    if (tid === "status" && !body.querySelector("#v9-status-card")) {
+      var h = st.party[0];
+      var lv = h.lv || 1;
+      var unlockedNames = [];
+      for (var i = 0; i < HIRAMEKI_TIERS.length; i++) {
+        if (lv >= HIRAMEKI_TIERS[i].unlockLv) unlockedNames.push(HIRAMEKI_TIERS[i].shortName);
+      }
+      var targetUnits = getUnitsForSelection(st.quizGrades, null);
+      var solvedInRange = 0;
+      for (var u = 0; u < targetUnits.length; u++) {
+        if (st.solvedUnitIds && st.solvedUnitIds[targetUnits[u].id]) solvedInRange++;
+      }
+      var comps = st.acquiredCompetencies || [];
+
+      var card = document.createElement("div");
+      card.id = "v9-status-card";
+      card.className = "stat-card";
+      var html =
+        '<div class="stat-row"><span class="stat-label">所属学年</span><span class="stat-val" style="color:#5eead4;">' + esc(st.playerGrade) + '</span></div>' +
+        '<div class="stat-row"><span class="stat-label">出題希望学年</span><span class="stat-val" style="color:#fde047;">' + esc(formatGradesSummary(st.quizGrades)) + '</span></div>' +
+        '<div class="stat-row"><span class="stat-label">希望学年の走破数</span><span class="stat-val" style="color:#93c5fd;">' + solvedInRange + ' / ' + targetUnits.length + ' 単元</span></div>' +
+        '<div class="stat-row"><span class="stat-label">ひらめきポイント（ひP）</span><span class="stat-val" style="color:#38bdf8;">' + h.ip + ' / ' + h.maxIp + '</span></div>' +
+        '<div class="stat-row"><span class="stat-label">解放済みひらめき</span><span class="stat-val" style="color:#fde047;">' + esc(unlockedNames.join(" → ")) + '</span></div>' +
+        '<div class="stat-row"><span class="stat-label">4段階×5問(20問)完備単元</span><span class="stat-val" style="color:#fde047;">' + Object.keys(V11_UNITS_COVERED).length + ' / 1,027 単元（総' + TOTAL_CONCRETE_QUIZZES + '問）</span></div>' +
+        '<div class="stat-row"><span class="stat-label">身につけた資質・能力</span><span class="stat-val" style="color:#4ade80;">' + comps.length + ' 件習得</span></div>' +
+        '<button type="button" class="action-btn" id="btn-status-grade" style="width:100%;margin-top:4px;">🎓 所属学年・出題希望学年を変更する</button>';
+
+      if (comps.length > 0) {
+        var recent = comps.slice(-5).reverse();
+        for (var c = 0; c < recent.length; c++) {
+          var r = recent[c];
+          html += '<div class="comp-card-item">' +
+            '<strong style="color:#fde68a;">[' + esc(r.grade) + '｜' + esc(r.subject) + '] ' + esc(r.tierName) + '</strong><br>' +
+            '<span style="color:#93c5fd;font-size:10px;">' + esc(r.domain) + ' ／ ' + esc(r.section) + '</span><br>' +
+            esc(shorten(r.text, 75)) +
+          '</div>';
+        }
+      }
+      card.innerHTML = html;
+      body.appendChild(card);
+      document.getElementById("btn-status-grade").addEventListener("click", function() {
+        openGradeSetupModal("change", function() {
+          var oldCard = document.getElementById("v9-status-card");
+          if (oldCard) oldCard.remove();
+          decorateMenu();
+        });
+      });
+    } else if (tid === "save" && !body.querySelector("#btn-save-grade")) {
+      var gBtn = document.createElement("button");
+      gBtn.type = "button";
+      gBtn.id = "btn-save-grade";
+      gBtn.className = "action-btn";
+      gBtn.style.width = "100%";
+      gBtn.style.marginTop = "0";
+      gBtn.style.marginBottom = "8px";
+      gBtn.textContent = "🎓 所属学年・出題希望学年を変更（現在：" + st.playerGrade + " ／ 出題：" + formatGradesSummary(st.quizGrades) + "）";
+      gBtn.addEventListener("click", function() {
+        openGradeSetupModal("change", function() {
+          gBtn.textContent = "🎓 所属学年・出題希望学年を変更（現在：" + st.playerGrade + " ／ 出題：" + formatGradesSummary(st.quizGrades) + "）";
+        });
+      });
+      body.insertBefore(gBtn, body.firstChild);
+    }
+  }
+
+  document.addEventListener("click", function(ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest("[data-use]") : null;
+    if (!btn) return;
+    var name = btn.getAttribute("data-use");
+    if (name === "ちえのしずく" || name === "星くずの霊薬") {
+      ensureStateV9();
+      var st = window.SL.State.get();
+      if (name === "ちえのしずく" && st.party && st.party[0]) {
+        st.party[0].ip = Math.min(st.party[0].maxIp, st.party[0].ip + 8);
+      } else if (name === "星くずの霊薬" && st.party) {
+        for (var i = 0; i < st.party.length; i++) {
+          if (st.party[i].hp > 0) st.party[i].ip = Math.min(st.party[i].maxIp, st.party[i].ip + 12);
+        }
+      }
+    }
+  }, true);
+
+  function bootV9() {
+    if (window.SL.UI && !window.SL.UI._v9ModalPatched) {
+      window.SL.UI._v9ModalPatched = true;
+      var origIsModal = window.SL.UI.isModalOpen;
+      window.SL.UI.isModalOpen = function() {
+        var mo = document.getElementById("modal-overlay");
+        return (origIsModal && origIsModal()) || !!(mo && mo.classList.contains("open"));
+      };
+      var origIsBusy = window.SL.UI.isBusy;
+      window.SL.UI.isBusy = function() {
+        var mo = document.getElementById("modal-overlay");
+        return (origIsBusy && origIsBusy()) || !!(mo && mo.classList.contains("open"));
+      };
+      var origCloseModal = window.SL.UI.closeModal;
+      window.SL.UI.closeModal = function() {
+        if (origCloseModal) origCloseModal();
+        var mo = document.getElementById("modal-overlay");
+        if (mo && mo.classList.contains("open")) {
+          mo.classList.remove("open");
+          mo.innerHTML = "";
+        }
+      };
+    }
+    installGradeTopButton();
+    patchNewGameFlow();
+    if (window.SL.Battle && window.SL.Battle.init) window.SL.Battle.init();
+    var body = document.getElementById("menu-body");
+    if (body && typeof MutationObserver !== "undefined") {
+      var obs = new MutationObserver(function() { decorateMenu(); });
+      obs.observe(body, { childList: true });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootV9);
+  } else {
+    bootV9();
+  }
+
+  window.SL.HiramekiV9 = {
+    ALL_GRADES: ALL_GRADES,
+    TIERS: HIRAMEKI_TIERS,
+    getUnitGrades: getUnitGrades,
+    getUnitsForSelection: getUnitsForSelection,
+    openGradeSetupModal: openGradeSetupModal,
+    pickNextUnitQuiz: pickNextUnitQuiz,
+    pickQuizByUnit: pickQuizByUnit,
+    rebuildQuizIndex: rebuildQuizIndex,
+    getConcreteUnitCount: function() { return Object.keys(QUIZ_BY_UNIT).length; },
+    getV11CompleteUnitCount: function() { return Object.keys(V11_UNITS_COVERED).length; },
+    getTotalQuestionCount: function() {
+      rebuildQuizIndex();
+      return TOTAL_CONCRETE_QUIZZES;
+    }
+  };
+})();
+
