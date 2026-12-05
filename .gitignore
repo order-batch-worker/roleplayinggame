@@ -13,3 +13,5 @@ mp_hooks.txt
 mp_core_detail.txt
 __pycache__/
 .DS_Store
+step12*.py
+mp_step12_inspect.txt

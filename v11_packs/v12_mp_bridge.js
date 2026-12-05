@@ -1260,3 +1260,25 @@
     setTimeout(setupAutoWire, 200);
   }
 })(window);
+
+/* MP_STEP12C_CATALOG */
+(function (global) {
+  "use strict";
+  function bindSubjectCatalog() {
+    var SL = global.SL;
+    if (!SL || !SL.MP || !SL.MP.Bridge || !SL.MP.Bridge.registerAdapter) return;
+    SL.MP.Bridge.registerAdapter({
+      getSubjects: function () {
+        if (SL.DB && Array.isArray(SL.DB.SUBJECTS) && SL.DB.SUBJECTS.length) {
+          return SL.DB.SUBJECTS.slice();
+        }
+        return SL.MP.Bridge.DEFAULT_SUBJECTS.slice();
+      }
+    });
+  }
+  if (global.document && global.document.readyState === "loading") {
+    global.document.addEventListener("DOMContentLoaded", function () { setTimeout(bindSubjectCatalog, 260); });
+  } else {
+    setTimeout(bindSubjectCatalog, 260);
+  }
+})(window);

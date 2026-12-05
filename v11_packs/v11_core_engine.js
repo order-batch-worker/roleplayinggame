@@ -1202,6 +1202,7 @@ function rebuildQuizIndex(force) {
 
     // Step 3: 学年・教科・単元・節を明示した4択クイズ出題
     function openHiramekiQuiz(u, chosenSubject, tierObj, _swapPreset) {
+      var _mpQuizRecorded = false;
       var quiz = (_swapPreset && _swapPreset.quiz) ? _swapPreset.quiz : pickNextUnitQuiz(chosenSubject, tierObj);
       if (!quiz) { showCommands(); return; }
       var _swapSession = (_swapPreset && _swapPreset.session)
@@ -1331,7 +1332,8 @@ var choicesHtml = "";
             document.getElementById("sl-bq-next").addEventListener("click", function() {
               modal.remove();
               var st = window.SL.State.get();
-              if (window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.recordQuizOutcomeDirect) {
+              if (!_mpQuizRecorded && window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.recordQuizOutcomeDirect) {
+                _mpQuizRecorded = true;
                 window.SL.MP.Bridge.recordQuizOutcomeDirect(u, !!picked.correct, null, { subject: chosenSubject, tier: tierObj && tierObj.name });
               }
 
@@ -1361,6 +1363,7 @@ var choicesHtml = "";
                 flashEnemy();
                 renderEnemy();
                 renderParty();
+                if (window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.onBattleStateTick) { window.SL.MP.Bridge.onBattleStateTick(enemy, st, null, "animating"); }
 
                 var logLines = [
                   "★ 正解！『" + tierObj.name + "』が ひらめいた！",
@@ -1384,7 +1387,279 @@ var choicesHtml = "";
           });
         })(j);
       }
-    }
+    
+      /* MP_STEP12C_QUIZ_SYNC */
+      try {
+        var _mpSlQ = window.SL;
+        var _mpBrQ = _mpSlQ && _mpSlQ.MP && _mpSlQ.MP.Bridge;
+        var _mpBatQ = _mpSlQ && _mpSlQ.MP && _mpSlQ.MP.Battle;
+        if (_mpSlQ && typeof _mpSlQ._mpCleanupQuizModal === "function") {
+          try { _mpSlQ._mpCleanupQuizModal(); } catch (_eC) {}
+        }
+        if (_mpBrQ && _mpBrQ.isHost && _mpBrQ.isHost() && _mpBrQ.isBattleOnline && _mpBrQ.isBattleOnline()) {
+          var _mpSel = "[data-hq]";
+          var _mpGetChoiceBtns = function () {
+            var nl = _mpSel ? modal.querySelectorAll(_mpSel) : [];
+            if (!nl || nl.length < 2) {
+              nl = modal.querySelectorAll("button[data-idx],button[data-choice],button[data-i]");
+            }
+            return Array.prototype.slice.call(nl || []);
+          };
+          var _mpSwapSel = "#sl-bq-swap-host";
+          var _mpFindSwapBtn = function () {
+            if (_mpSwapSel) {
+              var b0 = modal.querySelector(_mpSwapSel);
+              if (b0) return b0;
+            }
+            return modal.querySelector('#sl-bq-swap,[data-quiz-swap],button[id*="swap"],button[class*="swap"]');
+          };
+          var _mpRawCh = quiz.choices;
+          var _mpChoiceTexts = [];
+          var _mpAnsIdx = 0;
+          if (Array.isArray(_mpRawCh) && _mpRawCh.length >= 2) {
+            for (var _ci = 0; _ci < _mpRawCh.length; _ci++) {
+              var _ch = _mpRawCh[_ci];
+              if (_ch && typeof _ch === "object") {
+                var _ct = _ch.text !== undefined ? _ch.text : (_ch.label !== undefined ? _ch.label : "");
+                _mpChoiceTexts.push(String(_ct));
+                if (_ch.correct === true) _mpAnsIdx = _ci;
+              } else {
+                _mpChoiceTexts.push(String(_ch));
+              }
+            }
+            if (!_mpRawCh[0] || typeof _mpRawCh[0] !== "object") {
+              if (typeof quiz.ansIdx === "number") _mpAnsIdx = quiz.ansIdx;
+              else if (typeof quiz.ans === "number") _mpAnsIdx = quiz.ans;
+            }
+          }
+          var _mpBtns0 = _mpGetChoiceBtns();
+          if (_mpChoiceTexts.length < 2 && _mpBtns0.length >= 2) {
+            _mpChoiceTexts = _mpBtns0.map(function (b) { return String(b.textContent || "").trim(); });
+          }
+          if (_mpChoiceTexts.length >= 2) {
+            var _mpAnswered = false;
+            var _mpLocalClick = false;
+            var _mpFromRemote = false;
+            var _mpFromRemoteSwap = false;
+            var _mpAutoNextTimer = null;
+            var _mpQuizId = null;
+
+            var _mpBanner = document.createElement("div");
+            _mpBanner.id = "sl-mp-quiz-banner";
+            _mpBanner.style.cssText = [
+              "position:fixed", "left:50%", "bottom:10px", "transform:translateX(-50%)",
+              "z-index:100001", "display:flex", "align-items:center", "justify-content:space-between",
+              "gap:8px", "flex-wrap:wrap", "width:min(95vw,640px)", "padding:9px 12px",
+              "border-radius:12px", "background:rgba(15,23,42,0.96)",
+              "border:2px solid #38bdf8", "color:#f8fafc",
+              "font:700 12px/1.35 system-ui,sans-serif", "box-shadow:0 8px 26px rgba(0,0,0,0.65)"
+            ].join(";");
+            var _mpMsgEl = document.createElement("span");
+            var _mpActWrap = document.createElement("span");
+            _mpActWrap.style.cssText = "display:inline-flex;gap:6px;flex-wrap:wrap;";
+            _mpBanner.appendChild(_mpMsgEl);
+            _mpBanner.appendChild(_mpActWrap);
+            modal.appendChild(_mpBanner);
+
+            var _mpCycleBtn = document.createElement("button");
+            _mpCycleBtn.type = "button";
+            _mpCycleBtn.textContent = "🎮 魔物担当交代";
+            _mpCycleBtn.style.cssText =
+              "padding:6px 10px;border-radius:8px;border:1px solid #fde047;" +
+              "background:#a16207;color:#fef9c3;font:700 11px system-ui,sans-serif;cursor:pointer;";
+            _mpCycleBtn.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              if (_mpSlQ.MP.Party && _mpSlQ.MP.Party.cycleMonsterController) {
+                _mpSlQ.MP.Party.cycleMonsterController();
+              }
+            });
+
+            var _mpTakeBtn = document.createElement("button");
+            _mpTakeBtn.type = "button";
+            _mpTakeBtn.textContent = "⚡ ホストが代行";
+            _mpTakeBtn.style.cssText =
+              "padding:6px 10px;border-radius:8px;border:1px solid #f87171;" +
+              "background:#991b1b;color:#fee2e2;font:700 11px system-ui,sans-serif;cursor:pointer;";
+            _mpTakeBtn.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              if (_mpBatQ && _mpBatQ.forceTakeoverTurn) {
+                _mpBatQ.forceTakeoverTurn(null, "ホストがクイズ操作を代行しました");
+              }
+            });
+
+            var _mpSyncBanner = function (doneMsg) {
+              if (!_mpBanner || !_mpBanner.parentNode) return;
+              _mpActWrap.innerHTML = "";
+              if (doneMsg) {
+                _mpBanner.style.borderColor = "#4ade80";
+                _mpMsgEl.textContent = doneMsg;
+                return;
+              }
+              var ti = _mpBatQ && _mpBatQ.getTurnInfo ? _mpBatQ.getTurnInfo() : null;
+              var canAct = !ti || !!ti.canLocalAct;
+              var isMon = !!(ti && ti.isMonsterTurn);
+              var cName = (ti && ti.controllerName) ? ti.controllerName : "友達";
+              var curBtns = _mpGetChoiceBtns();
+              for (var bi = 0; bi < curBtns.length; bi++) {
+                curBtns[bi].style.opacity = canAct ? "" : "0.65";
+              }
+              if (canAct) {
+                _mpBanner.style.borderColor = "#fde047";
+                _mpMsgEl.textContent = isMon
+                  ? "★ あなたの回答ターン（魔物: " + (u && u.name ? u.name : "") + "）"
+                  : "★ あなたの回答ターン（全員に問題共有中）";
+                if (isMon) _mpActWrap.appendChild(_mpCycleBtn);
+              } else {
+                _mpBanner.style.borderColor = "#38bdf8";
+                _mpMsgEl.textContent = "👀 観戦中：" + cName + " の回答を待っています…";
+                if (isMon) _mpActWrap.appendChild(_mpCycleBtn);
+                _mpActWrap.appendChild(_mpTakeBtn);
+              }
+            };
+
+            var _mpUnsubs = [];
+            var _mpCleanup = function () {
+              if (_mpAutoNextTimer) { clearTimeout(_mpAutoNextTimer); _mpAutoNextTimer = null; }
+              for (var ui = 0; ui < _mpUnsubs.length; ui++) {
+                try { _mpUnsubs[ui](); } catch (_eU) {}
+              }
+              _mpUnsubs = [];
+              if (_mpSlQ && _mpSlQ._mpCleanupQuizModal === _mpCleanup) {
+                _mpSlQ._mpCleanupQuizModal = null;
+              }
+            };
+            _mpSlQ._mpCleanupQuizModal = _mpCleanup;
+
+            if (_mpBatQ && _mpBatQ.on) {
+              _mpUnsubs.push(_mpBatQ.on("controller_changed", function () { _mpSyncBanner(); }));
+              _mpUnsubs.push(_mpBatQ.on("turn_takeover", function () { _mpSyncBanner(); }));
+              _mpUnsubs.push(_mpBatQ.on("battle_end", _mpCleanup));
+            }
+
+            var _mpHasSess = (typeof _swapSession !== "undefined" && !!_swapSession);
+            var _mpSwapFn = null;
+            if (_mpFindSwapBtn() || _mpHasSess) {
+              _mpSwapFn = function () {
+                if (_mpAnswered || !document.body.contains(modal)) return;
+                var sb = _mpFindSwapBtn();
+                if (sb && !sb.disabled) {
+                  _mpFromRemoteSwap = true;
+                  try { sb.click(); } finally { _mpFromRemoteSwap = false; }
+                  return;
+                }
+                var nextCnt = ((_swapPreset && _swapPreset.swappedCount) || 0) + 1;
+                if (_mpHasSess && typeof _swapSession.swap === "function") {
+                  var nq = _swapSession.swap();
+                  if (nq) {
+                    _mpCleanup();
+                    openHiramekiQuiz(u, chosenSubject, tierObj, {
+                      quiz: nq, session: _swapSession, swappedCount: nextCnt
+                    });
+                    return;
+                  }
+                }
+                _mpCleanup();
+                openHiramekiQuiz(u, chosenSubject, tierObj, { swappedCount: nextCnt });
+              };
+            }
+
+            var _mpOpenRes = _mpBrQ.onQuizOpen(u, {
+              subject: chosenSubject || (m && m.subject) || "",
+              tierLabel: (tierObj && tierObj.name) || "",
+              unitLabel: (m && (m.sectionLabel || m.unitLabel || m.unit)) || "",
+              grade: (m && m.gradeLabel) || "",
+              question: String(quiz.q || quiz.question || quiz.prompt || quiz.text || ""),
+              choices: _mpChoiceTexts,
+              ansIdx: _mpAnsIdx,
+              explanation: String(quiz.explain || quiz.explanation || "")
+            }, {
+              subject: chosenSubject,
+              tier: (tierObj && tierObj.name) || "",
+              swappedCount: (_swapPreset && _swapPreset.swappedCount) || 0,
+              onSwap: _mpSwapFn,
+              onFinish: function (isCorrect, cIdx, resObj) {
+                if (_mpLocalClick || _mpAnswered) return;
+                if (!document.body.contains(modal)) { _mpCleanup(); return; }
+                _mpAnswered = true;
+                _mpQuizRecorded = true;
+                var curBtns = _mpGetChoiceBtns();
+                var targetBtn = curBtns[cIdx] || curBtns[0];
+                if (targetBtn) {
+                  _mpFromRemote = true;
+                  try { targetBtn.click(); } finally { _mpFromRemote = false; }
+                }
+                var who = (resObj && resObj.answeredByName) ? resObj.answeredByName : "友達";
+                _mpSyncBanner((isCorrect ? "⭕ " : "❌ ") + who + " が回答しました（自動で戦闘へ戻ります…）");
+                _mpAutoNextTimer = setTimeout(function () {
+                  _mpAutoNextTimer = null;
+                  if (!document.body.contains(modal)) { _mpCleanup(); return; }
+                  var nxtBtn = document.getElementById("sl-bq-next");
+                  _mpCleanup();
+                  if (nxtBtn) nxtBtn.click();
+                }, 1600);
+              }
+            });
+
+            if (_mpOpenRes && _mpOpenRes.quizId) _mpQuizId = _mpOpenRes.quizId;
+            _mpSyncBanner();
+
+            modal.addEventListener("click", function (ev) {
+              var t = ev.target;
+              if (!t) return;
+              if (_mpBanner && (_mpBanner === t || _mpBanner.contains(t))) return;
+              var nxt = document.getElementById("sl-bq-next");
+              if (nxt && (nxt === t || nxt.contains(t))) { _mpCleanup(); return; }
+
+              var sb = _mpFindSwapBtn();
+              if (sb && (sb === t || sb.contains(t))) {
+                if (_mpFromRemoteSwap) return;
+                if (_mpBatQ && _mpBatQ.isActive && _mpBatQ.isActive() && !_mpBatQ.canLocalAct()) {
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+                  if (_mpSlQ.MP.UI) _mpSlQ.MP.UI.showToast("操作担当プレイヤーのみ問題を入替できます", "warn");
+                }
+                return;
+              }
+
+              var curBtns = _mpGetChoiceBtns();
+              var hitIdx = -1;
+              for (var i = 0; i < curBtns.length; i++) {
+                if (curBtns[i] === t || curBtns[i].contains(t)) { hitIdx = i; break; }
+              }
+              if (hitIdx === -1) return;
+              if (_mpFromRemote) return;
+              if (_mpBatQ && _mpBatQ.isActive && _mpBatQ.isActive() && !_mpBatQ.canLocalAct()) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+                var ti2 = _mpBatQ.getTurnInfo ? _mpBatQ.getTurnInfo() : {};
+                if (_mpSlQ.MP.UI) {
+                  _mpSlQ.MP.UI.showToast(
+                    "現在は " + (ti2.controllerName || "友達") + " の回答ターンです（下の「⚡代行」で操作可）",
+                    "warn"
+                  );
+                }
+                return;
+              }
+              if (!_mpAnswered && _mpQuizId) {
+                _mpAnswered = true;
+                _mpLocalClick = true;
+                try {
+                  var aRes = _mpBrQ.onLocalQuizAnswer(hitIdx, _mpQuizId);
+                  if (aRes && aRes.ok) _mpQuizRecorded = true;
+                } finally {
+                  _mpLocalClick = false;
+                }
+                _mpSyncBanner("回答を全員に共有しました。「つぎへ ▶」で戦闘に戻ります。");
+              }
+            }, true);
+          }
+        }
+      } catch (_mpQuizErr) {
+        if (window.console && console.error) console.error("[MP.QuizSync]", _mpQuizErr);
+      }
+}
 
     function openSkillMenu(u) {
       cmdBox.style.display = "none";
