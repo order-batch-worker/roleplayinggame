@@ -10,7 +10,7 @@
     {rate:1.32,short:"1.3x",label:"ネプリーグ"},
     {rate:1.50,short:"1.5x",label:"超速"}
   ];
-  var cfg={enabled:true,rate:1.32,readChoices:true};
+  var cfg={enabled:true,rate:1.32,readChoices:true,introMode:"both"}; /*V14_TTS_CFG*/
   try{
     var sv=typeof localStorage!=="undefined"&&localStorage.getItem(STORE_KEY);
     if(sv){
@@ -18,6 +18,7 @@
       if(typeof ps.enabled==="boolean")cfg.enabled=ps.enabled;
       if(typeof ps.rate==="number"&&ps.rate>=0.8&&ps.rate<=2.0)cfg.rate=ps.rate;
       if(typeof ps.readChoices==="boolean")cfg.readChoices=ps.readChoices;
+      /*V14_TTS_LOAD*/ if(/^(?:both|chime|voice|off)$/.test(ps.introMode))cfg.introMode=ps.introMode;
     }
   }catch(_){}
   function saveCfg(){try{if(typeof localStorage!=="undefined")localStorage.setItem(STORE_KEY,JSON.stringify(cfg));}catch(_){}}
@@ -104,18 +105,85 @@
   }
   var runId=0,pTimer=0,dTimer=0,gTimer=0,speaking=false;
   var hiEl=null,tracked=[],lastSig="",lastQuiz=null,pSig="",pTxt="";
+  /*V14_TTS_CHIME*/
+  var INTRO_MODES=[
+    {id:"both",btn:"🔔",label:"チャイム＋もんだい！"},
+    {id:"chime",btn:"🎵",label:"チャイムのみ"},
+    {id:"voice",btn:"🗣️",label:"もんだい！のみ"},
+    {id:"off",btn:"🔕",label:"前奏なし"}
+  ];
+  function introInfo(){
+    for(var i=0;i<INTRO_MODES.length;i++)if(INTRO_MODES[i].id===cfg.introMode)return INTRO_MODES[i];
+    return INTRO_MODES[0];
+  }
+  var ac=null,chimeGain=null,chimeOscs=[];
+  function getAC(){
+    var Ctx=typeof window!=="undefined"&&(window.AudioContext||window.webkitAudioContext);
+    if(!Ctx)return null;
+    try{if(!ac)ac=new Ctx();if(ac.state==="suspended")ac.resume();}catch(_){return null;}
+    return ac;
+  }
+  function stopChime(){
+    try{
+      if(ac&&chimeGain){
+        var n=ac.currentTime;
+        chimeGain.gain.cancelScheduledValues(n);
+        chimeGain.gain.setTargetAtTime(0.0001,n,0.015);
+      }
+      for(var i=0;i<chimeOscs.length;i++){try{chimeOscs[i].stop();}catch(_){}}
+    }catch(_){}
+    chimeOscs=[];chimeGain=null;
+  }
+  function playQuizChime(){
+    stopChime();
+    try{if(SL.Audio&&typeof SL.Audio.isMuted==="function"&&SL.Audio.isMuted())return 0;}catch(_){}
+    var ctx=getAC();if(!ctx)return 0;
+    try{
+      var t0=ctx.currentTime+0.01,mg=ctx.createGain();
+      mg.gain.value=0.34;mg.connect(ctx.destination);
+      chimeGain=mg;chimeOscs=[];
+      var notes=[
+        {f:783.99,s:0.00,d:0.08,w:"triangle",v:0.65},
+        {f:987.77,s:0.06,d:0.08,w:"triangle",v:0.72},
+        {f:1174.66,s:0.12,d:0.09,w:"triangle",v:0.78},
+        {f:1567.98,s:0.18,d:0.24,w:"triangle",v:0.92},
+        {f:1567.98,s:0.18,d:0.28,w:"sine",v:0.55},
+        {f:783.99,s:0.18,d:0.20,w:"sine",v:0.35}
+      ];
+      for(var i=0;i<notes.length;i++){
+        var nt=notes[i],o=ctx.createOscillator(),g=ctx.createGain();
+        o.type=nt.w;o.frequency.setValueAtTime(nt.f,t0+nt.s);
+        g.gain.setValueAtTime(0.0001,t0+nt.s);
+        g.gain.linearRampToValueAtTime(nt.v,t0+nt.s+0.012);
+        g.gain.exponentialRampToValueAtTime(0.0008,t0+nt.s+nt.d);
+        o.connect(g);g.connect(mg);o.start(t0+nt.s);o.stop(t0+nt.s+nt.d+0.02);
+        chimeOscs.push(o);
+      }
+      return 275;
+    }catch(_){return 0;}
+  }
+  function cycleIntro(){
+    var idx=0;
+    for(var i=0;i<INTRO_MODES.length;i++)if(INTRO_MODES[i].id===cfg.introMode){idx=(i+1)%INTRO_MODES.length;break;}
+    cfg.introMode=INTRO_MODES[idx].id;saveCfg();updatePill();
+    toast("出題演出: "+INTRO_MODES[idx].label);
+    if(cfg.enabled&&(cfg.introMode==="both"||cfg.introMode==="chime"))playQuizChime();
+  }
   function clearHi(){if(hiEl&&hiEl.classList)hiEl.classList.remove("v14-tts-speaking");hiEl=null;}
   function setHi(el){clearHi();if(el&&el.classList){el.classList.add("v14-tts-speaking");hiEl=el;}}
   function stop(){
     runId++;
     if(pTimer){clearTimeout(pTimer);pTimer=0;}
     if(dTimer){clearTimeout(dTimer);dTimer=0;}
-    speaking=false;clearHi();
+    speaking=false;clearHi();stopChime(); /*V14_TTS_STOP_CHIME*/
     if(hasSynth()){try{window.speechSynthesis.cancel();}catch(_){}}
     updatePill();
   }
-  function buildQueue(qText,choices,btnEls){
+  function buildQueue(qText,choices,btnEls,opts){
     var items=[],qs=splitLangSegments(cleanQuestion(qText));
+    /*V14_TTS_MONDAI*/ if(!(opts&&opts.skipIntro)&&qs.length&&(cfg.introMode==="both"||cfg.introMode==="voice")){
+      items.push({lang:"ja-JP",text:"もんだい！",btn:null,gap:175,isIntro:true});
+    }
     for(var i=0;i<qs.length;i++)items.push({lang:qs[i].lang,text:qs[i].text,btn:null,gap:(i===qs.length-1)?165:20});
     if(cfg.readChoices&&choices&&choices.length){
       for(var c=0;c<choices.length;c++){
@@ -132,10 +200,10 @@
     }
     return items;
   }
-  function speakQuiz(qText,choices,btnEls,force){
+  function speakQuiz(qText,choices,btnEls,force,opts){
     if((!force&&!cfg.enabled)||!hasSynth())return false;
     refreshVoices();
-    var queue=buildQueue(qText,choices,btnEls);
+    var queue=buildQueue(qText,choices,btnEls,opts); /*V14_TTS_SPEAK_OPTS*/
     if(!queue.length)return false;
     stop();
     var myId=runId,idx=0;
@@ -148,8 +216,8 @@
       var useEn=(it.lang==="en-US"&&!!enVoice);
       u.lang=useEn?(enVoice.lang||"en-US"):"ja-JP";
       if(useEn)u.voice=enVoice;else if(jaVoice)u.voice=jaVoice;
-      u.rate=useEn?Math.max(0.95,Math.min(1.5,+(cfg.rate*0.86).toFixed(2))):cfg.rate;
-      u.pitch=useEn?1.0:1.05;u.volume=1.0;
+      /*V14_TTS_INTRO_PITCH*/ u.rate=it.isIntro?Math.min(1.65,+(cfg.rate*1.04).toFixed(2)):(useEn?Math.max(0.95,Math.min(1.5,+(cfg.rate*0.86).toFixed(2))):cfg.rate);
+      u.pitch=it.isIntro?1.16:(useEn?1.0:1.05);u.volume=1.0;
       var done=false,adv=function(){
         if(done||myId!==runId)return;done=true;
         pTimer=setTimeout(next,Math.max(20,Math.round((it.gap||80)/Math.max(0.9,cfg.rate))));
@@ -157,7 +225,8 @@
       u.onend=adv;u.onerror=adv;
       try{window.speechSynthesis.speak(u);}catch(_){adv();}
     }
-    pTimer=setTimeout(next,35);
+    /*V14_TTS_PLAY_CHIME*/ var wantCh=!(opts&&opts.skipIntro)&&(cfg.introMode==="both"||cfg.introMode==="chime");
+    pTimer=setTimeout(next,wantCh?(playQuizChime()||35):35);
     return true;
   }
 
@@ -228,7 +297,7 @@
     for(var i=0;i<PRESETS.length;i++)if(PRESETS[i].rate===cp.rate){idx=(i+1)%PRESETS.length;break;}
     cfg.rate=PRESETS[idx].rate;saveCfg();updatePill();
     toast("読上スピード: "+PRESETS[idx].label+"（"+PRESETS[idx].short+"）");
-    if(cfg.enabled&&lastQuiz&&speaking)speakQuiz(lastQuiz.q,lastQuiz.choices,lastQuiz.btns,true);
+    /*V14_TTS_SKIP_RATE*/ if(cfg.enabled&&lastQuiz&&speaking)speakQuiz(lastQuiz.q,lastQuiz.choices,lastQuiz.btns,true,{skipIntro:true});
   }
   function toggleEnabled(){
     cfg.enabled=!cfg.enabled;saveCfg();
@@ -262,7 +331,9 @@
     bR.onclick=function(e){e.stopPropagation();cycleRate();};
     bP.onclick=function(e){e.stopPropagation();replay();};
     p.onclick=function(e){e.stopPropagation();};
-    p.appendChild(bT);p.appendChild(bR);p.appendChild(bP);document.body.appendChild(p);
+    /*V14_TTS_PILL_BTN*/ var bI=document.createElement("button");bI.type="button";bI.id="v14-tts-int";
+    bI.onclick=function(e){e.stopPropagation();cycleIntro();};
+    p.appendChild(bT);p.appendChild(bR);p.appendChild(bI);p.appendChild(bP);document.body.appendChild(p);
     return p;
   }
   function ensureHud(){
@@ -298,6 +369,8 @@
     var bT=document.getElementById("v14-tts-tog"),bR=document.getElementById("v14-tts-spd");
     if(bT){bT.textContent=cfg.enabled?"🔊 読上ON":"🔇 読上OFF";bT.title="クリックでON/OFF";}
     if(bR){bR.textContent=pr.short;bR.title="速度: "+pr.label+"（クリックで変更）";}
+    /*V14_TTS_PILL_UPD*/ var bI=document.getElementById("v14-tts-int"),ii=introInfo();
+    if(bI){bI.textContent=ii.btn;bI.title="出題演出: "+ii.label+"（クリックで切替）";}
   }
   function scan(){
     if(typeof document==="undefined")return;
@@ -344,7 +417,7 @@
         if(ev.key==="Escape"&&speaking){stop();return;}
         if(String(ev.key||"").toLowerCase()==="r"&&lastQuiz){ev.preventDefault();replay();}
       });
-      var unl=function(){refreshVoices();window.removeEventListener("pointerdown",unl,true);window.removeEventListener("keydown",unl,true);};
+      var unl=function(){getAC();refreshVoices(); /*V14_TTS_UNL*/window.removeEventListener("pointerdown",unl,true);window.removeEventListener("keydown",unl,true);};
       window.addEventListener("pointerdown",unl,true);window.addEventListener("keydown",unl,true);
       window.addEventListener("beforeunload",stop);
       var pid=setInterval(scan,240);if(pid&&pid.unref)pid.unref();
@@ -356,5 +429,5 @@
   }
   SL.V14QuizTTS={_ready:true,cfg:cfg,PRESETS:PRESETS,cleanQuestion:cleanQuestion,cleanChoiceLead:cleanChoiceLead,
     splitLangSegments:splitLangSegments,buildQueue:buildQueue,speakQuiz:speakQuiz,stop:stop,replay:replay,
-    toggleEnabled:toggleEnabled,cycleRate:cycleRate,scan:scan};
+    toggleEnabled:toggleEnabled,cycleRate:cycleRate,cycleIntro:cycleIntro,playQuizChime:playQuizChime,scan:scan}; /*V14_TTS_EXP*/
 })();
