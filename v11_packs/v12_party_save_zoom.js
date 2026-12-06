@@ -691,8 +691,22 @@
     ov.id = "sl-wagon-modal";
     ov.className = "sl-psz-overlay";
     document.body.appendChild(ov);
+    /*V14_WSWAP_STATE*/ var swapWagonUnit = null;
+    if (!document.getElementById("v14-wswap-css")) {
+      var _ws = document.createElement("style"); _ws.id = "v14-wswap-css";
+      _ws.textContent =
+        ".v14-wswap-btn{white-space:normal!important;line-height:1.25!important;font-size:10px!important;padding:4px 6px!important;max-width:138px;text-align:center}"+
+        ".v14-wswap-btn.is-sel{background:linear-gradient(180deg,#ca8a04,#a16207)!important;border-color:#fde047!important;color:#fff!important}"+
+        ".sl-w-row.v14-swap-sel{border-color:#facc15!important;background:rgba(234,179,8,.18)!important;box-shadow:0 0 0 1px rgba(250,204,21,.45)}"+
+        ".sl-w-row.v14-swap-tgt{border-color:#38bdf8!important;background:rgba(56,189,248,.14)!important;cursor:pointer}"+
+        ".sl-w-row.v14-swap-tgt:hover{border-color:#fde047!important;background:rgba(250,204,21,.18)!important}"+
+        ".v14-swap-guide{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0;padding:6px 10px;border-radius:8px;font-size:11px;color:#fef08a;background:rgba(202,138,4,.22);border:1px solid #facc15}"+
+        ".v14-pswap-pick{background:linear-gradient(180deg,#0284c7,#0369a1)!important;border-color:#7dd3fc!important;color:#fff!important;white-space:nowrap}";
+      document.head.appendChild(_ws);
+    }
 
     function render() {
+      var _pl = ov.querySelector(".sl-w-list"), _ps = _pl ? _pl.scrollTop : 0;
       var st = window.SL.State.get();
       var party = st.party || [];
       var wagon = st.wagon || [];
@@ -704,11 +718,13 @@
         for (var i = 0; i < wagon.length; i++) {
           var wu = wagon[i];
           var ko = wu.hp <= 0 ? ' <span class="sl-w-ko">戦闘不能</span>' : '';
+          /*V14_WSWAP_BTN*/ var _sw = (swapWagonUnit && swapWagonUnit === wu && party.length >= 2);
           var actionBtn = party.length < 4
             ? '<button type="button" class="top-btn active" data-win="' + i + '">パーティへ</button>'
-            : '<button type="button" class="top-btn" data-wswap="' + i + '">最後尾と入替</button>';
+            : '<button type="button" class="top-btn v14-wswap-btn' + (_sw ? ' is-sel' : '') + '" data-wswap="' + i + '">' +
+              (_sw ? '選択中（やめる）' : '後ろを歩いているパーティーメンバーと入替') + '</button>';
           wagonRows +=
-            '<div class="sl-w-row in-wagon">' +
+            '<div class="sl-w-row in-wagon' + (_sw ? ' v14-swap-sel' : '') + '">' +
               '<canvas class="sl-w-icon" width="32" height="32" data-icon-w="' + i + '"></canvas>' +
               '<div class="sl-w-meta">' +
                 '<div class="sl-w-name">' + esc(wu.name) + ' <small>Lv.' + wu.lv + '｜' + esc(wu.subject || "総合") + '</small>' + ko + '</div>' +
@@ -719,17 +735,19 @@
         }
       }
 
+      /*V14_WSWAP_PBTN*/ var _si = swapWagonUnit ? wagon.indexOf(swapWagonUnit) : -1;
+      if (_si < 0 || party.length < 2) { swapWagonUnit = null; _si = -1; }
+      var _sg = (_si >= 0) ? '<div class="v14-swap-guide" id="v14-wg-swap-guide"><span>⇄ <strong>' + esc(wagon[_si].name) +
+        '</strong> と入替えるメンバーを選択</span><button type="button" class="top-btn" id="v14-wg-swap-cancel">やめる</button></div>' : '';
       var partyRows = "";
       for (var p = 0; p < party.length; p++) {
         var pu = party[p];
         var pKo = pu.hp <= 0 ? ' <span class="sl-w-ko">戦闘不能</span>' : '';
-        var pBtn = (p === 0)
-          ? '<span class="sl-w-lead">先頭</span>'
-          : (wagon.length < 8
-              ? '<button type="button" class="top-btn" data-pout="' + p + '">馬車へ</button>'
-              : '<span class="sl-w-lead">満員</span>');
-        partyRows +=
-          '<div class="sl-w-row">' +
+        var _pk = (_si >= 0 && p > 0);
+        var pBtn = (p === 0) ? '<span class="sl-w-lead">先頭</span>'
+          : (_pk ? '<button type="button" class="top-btn active v14-pswap-pick" data-pswap-pick="' + p + '">この仲間と入替</button>'
+          : (wagon.length < 8 ? '<button type="button" class="top-btn" data-pout="' + p + '">馬車へ</button>' : '<span class="sl-w-lead">満員</span>'));
+        partyRows += '<div class="sl-w-row' + (_pk ? ' v14-swap-tgt' : '') + '"' + (_pk ? ' data-pswap-row="' + p + '"' : '') + '>' +
             '<canvas class="sl-w-icon" width="32" height="32" data-icon-p="' + p + '"></canvas>' +
             '<div class="sl-w-meta">' +
               '<div class="sl-w-name">' + (p + 1) + '. ' + esc(pu.name) + ' <small>Lv.' + pu.lv + '｜' + esc(pu.subject || "総合") + '</small>' + pKo + '</div>' +
@@ -747,8 +765,8 @@
           '</div>' +
           '<div class="sl-w-sec-title">🐴 馬車に乗っている仲間（<strong>' + wagon.length + ' / 8人</strong>）※経験値も獲得</div>' +
           '<div class="sl-w-list">' + wagonRows + '</div>' +
-          '<div class="sl-w-sec-title" style="margin-top:10px;">🚶 後ろを歩いているパーティ（<strong>' + party.length + ' / 4人</strong>）</div>' +
-          '<div class="sl-w-list">' + partyRows + '</div>' +
+          /*V14_WSWAP_GUIDE*/ '<div class="sl-w-sec-title" style="margin-top:10px;">🚶 後ろを歩いているパーティ（<strong>' + party.length + ' / 4人</strong>）</div>' +
+          _sg + '<div class="sl-w-list">' + partyRows + '</div>' +
           '<div class="sl-psz-actions" style="margin-top:10px;display:flex;flex-direction:row;gap:8px;">' +
             '<button type="button" class="sl-psz-btn secondary" id="sl-wg-menu" style="flex:1;">📋 なかま編成へ</button>' +
             '<button type="button" class="sl-psz-btn cancel" id="sl-wg-close" style="flex:1;">とじる</button>' +
@@ -802,23 +820,39 @@
           });
         })(outBtns[d]);
       }
+      /*V14_WSWAP_EVT*/ var _nl = ov.querySelector(".sl-w-list"); if (_nl && _ps > 0) _nl.scrollTop = _ps;
       var swBtns = ov.querySelectorAll("[data-wswap]");
       for (var e = 0; e < swBtns.length; e++) {
         (function(btn) {
           btn.addEventListener("click", function() {
             var wi = parseInt(btn.getAttribute("data-wswap"), 10);
-            var stNow = window.SL.State.get();
-            if (stNow.party.length === 4 && stNow.wagon[wi]) {
-              var tmp = stNow.party[3];
-              stNow.party[3] = stNow.wagon[wi];
-              stNow.wagon[wi] = tmp;
-              window.SL.State.markDirty();
-              if (window.SL.Audio) window.SL.Audio.playSE("confirm");
-              updateWagonHud();
-              render();
-            }
+            var stN = window.SL.State.get(), u = stN && stN.wagon ? stN.wagon[wi] : null;
+            swapWagonUnit = (u && swapWagonUnit !== u) ? u : null;
+            if (window.SL.Audio) window.SL.Audio.playSE(swapWagonUnit ? "cursor" : "cancel");
+            render();
+            if (swapWagonUnit) { var g = document.getElementById("v14-wg-swap-guide"); if (g && g.scrollIntoView) g.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
           });
         })(swBtns[e]);
+      }
+      var _cb = document.getElementById("v14-wg-swap-cancel");
+      if (_cb) _cb.addEventListener("click", function() { swapWagonUnit = null; if (window.SL.Audio) window.SL.Audio.playSE("cancel"); render(); });
+      var _pr = ov.querySelectorAll("[data-pswap-row]");
+      for (var k = 0; k < _pr.length; k++) {
+        (function(row) {
+          row.addEventListener("click", function() {
+            var pi = parseInt(row.getAttribute("data-pswap-row"), 10), stN = window.SL.State.get();
+            var wi = swapWagonUnit ? (stN.wagon || []).indexOf(swapWagonUnit) : -1;
+            if (wi < 0 || pi < 1 || pi >= stN.party.length) { swapWagonUnit = null; render(); return; }
+            var pu = stN.party[pi], wu = stN.wagon[wi];
+            stN.party[pi] = wu; stN.wagon[wi] = pu; swapWagonUnit = null;
+            window.SL.State.markDirty();
+            if (window.SL.Audio) window.SL.Audio.playSE("confirm");
+            if (window.SL.UI && window.SL.UI.updateHUD) window.SL.UI.updateHUD();
+            if (window.SL.Engine && window.SL.Engine.render) window.SL.Engine.render();
+            if (window.SL.UI && window.SL.UI.showToast) window.SL.UI.showToast(wu.name + ' と ' + pu.name + ' を入替えた！');
+            updateWagonHud(); if (typeof syncActionButtons === "function") syncActionButtons(); render();
+          });
+        })(_pr[k]);
       }
       /*V14_WG_REL*/ if (window.SL && window.SL.V14Release && window.SL.V14Release.enhanceWagonModal) {
         window.SL.V14Release.enhanceWagonModal(ov, function () {
