@@ -23,7 +23,7 @@
   // 1. オリジナル移動呪文「ほしとび」（ルーラ相当・著作権クリア）
   // =========================================================================
   var EXTRA_ZOOM_POINTS = {
-    manabia_home:   { name: "主人公の家（全回復・マナビア）", mapId: "manabia_home",   x: 5, y: 6,  dir: "up" },
+    manabia_home:   { name: "主人公の家（全回復・マナビア）", mapId: "manabia_home",   x: 6, y: 6,  dir: "up" },
     manabia_school: { name: "マナビア学舎（研究所）",           mapId: "manabia_school", x: 5, y: 6,  dir: "up" },
     field_start:    { name: "はじまりの草原（第1部フィールド）", mapId: "field_start",   x: 7, y: 10, dir: "right" },
     continent_main: { name: "統合の大陸（第2部ワールド）",       mapId: "continent_main",x: 9, y: 8,  dir: "right" }
@@ -1075,4 +1075,8 @@
   } else {
     boot();
   }
+
+  /* V13_EXPOSE_SPRITE_HELPERS */
+  if (typeof getMonsterFollowerCanvas === 'function') window.SL._getMonFollowerCv = getMonsterFollowerCanvas;
+  if (typeof resolveHumanRole === 'function') window.SL._resolveHumanRole = resolveHumanRole;
 })();

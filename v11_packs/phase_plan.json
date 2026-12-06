@@ -1,0 +1,374 @@
+[
+  {
+    "phase": 1,
+    "unit_start": 1,
+    "unit_end": 35,
+    "unit_count": 35,
+    "target_questions": 700,
+    "subjects": [
+      "国語"
+    ],
+    "start_label": "小1 国語「『あさのおひさま』／『あいうえおのうた』」",
+    "end_label": "小3 国語「『ありの行列』（エドワード・O・ウィルソン）」"
+  },
+  {
+    "phase": 2,
+    "unit_start": 36,
+    "unit_end": 70,
+    "unit_count": 35,
+    "target_questions": 700,
+    "subjects": [
+      "国語"
+    ],
+    "start_label": "小3 国語「『俳句・短歌・ことわざ』／『国語辞典・修飾語」",
+    "end_label": "中1 国語「『シンシュン』（西加奈子）／『あめ玉』」"
+  },
+  {
+    "phase": 3,
+    "unit_start": 71,
+    "unit_end": 105,
+    "unit_count": 35,
+    "target_questions": 700,
+    "subjects": [
+      "国語"
+    ],
+    "start_label": "中1 国語「『音声の働き／わかりやすく説明しよう』」",
+    "end_label": "中3 国語「『挨拶―原爆の写真によせて』（石垣りん）」"
+  },
+  {
+    "phase": 4,
+    "unit_start": 106,
+    "unit_end": 140,
+    "unit_count": 35,
+    "target_questions": 700,
+    "subjects": [
+      "国語",
+      "算数・数学"
+    ],
+    "start_label": "中3 国語「『おくのほそ道』（松尾芭蕉）」",
+    "end_label": "小2 算数・数学「12. 長いものの長さ（m）（1m＝100c」"
+  },
+  {
+    "phase": 5,
+    "unit_start": 141,
+    "unit_end": 175,
+    "unit_count": 35,
+    "target_questions": 700,
+    "subjects": [
+      "算数・数学"
+    ],
+    "start_label": "小2 算数・数学「13. 分数（もとの大きさの等分：1/2, 」",
+    "end_label": "小5 算数・数学「1. 整数と小数のしくみ（十進構造の統合・小」"
+  },
+  {
+    "phase": 6,
+    "unit_start": 176,
+    "unit_end": 210,
+    "unit_count": 35,
+    "target_questions": 700,
+    "subjects": [
+      "算数・数学"
+    ],
+    "start_label": "小5 算数・数学「2. 直方体や立方体の体積（cm³, m³・」",
+    "end_label": "中1 算数・数学「1節 方程式とその解き方（等式の性質、移項、」"
+  },
+  {
+    "phase": 7,
+    "unit_start": 211,
+    "unit_end": 245,
+    "unit_count": 35,
+    "target_questions": 700,
+    "subjects": [
+      "算数・数学"
+    ],
+    "start_label": "中1 算数・数学「2節 方程式の利用（文章題、比例式）」",
+    "end_label": "中3 算数・数学「3節 平方根の利用（近似値、身近な課題）」"
+  },
+  {
+    "phase": 8,
+    "unit_start": 246,
+    "unit_end": 279,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "算数・数学",
+      "外国語・英語"
+    ],
+    "start_label": "中3 算数・数学「1節 2次方程式とその解き方（平方根、平方完」",
+    "end_label": "小5 外国語・英語「Part 1（季節の行事・ほしいもの）」"
+  },
+  {
+    "phase": 9,
+    "unit_start": 280,
+    "unit_end": 313,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "外国語・英語"
+    ],
+    "start_label": "小5 外国語・英語「Part 2（バースデーカード・まとめ）」",
+    "end_label": "中1 外国語・英語「Part 1（This / That is 」"
+  },
+  {
+    "phase": 10,
+    "unit_start": 314,
+    "unit_end": 347,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "外国語・英語"
+    ],
+    "start_label": "中1 外国語・英語「Part 2（He / She is ~、疑」",
+    "end_label": "中2 外国語・英語「Part 2（不定詞：副詞的用法・形容詞的用」"
+  },
+  {
+    "phase": 11,
+    "unit_start": 348,
+    "unit_end": 381,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "外国語・英語",
+      "社会"
+    ],
+    "start_label": "中2 外国語・英語「長文読解・発信（仕事への思い・インタビュー読」",
+    "end_label": "小3 社会「2-1 地域の商店・スーパーマーケットのしご」"
+  },
+  {
+    "phase": 12,
+    "unit_start": 382,
+    "unit_end": 415,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "社会"
+    ],
+    "start_label": "小3 社会「2-2 地域の工場・ものづくりのしごと」",
+    "end_label": "中・地理 社会「5 ヨーロッパ州」"
+  },
+  {
+    "phase": 13,
+    "unit_start": 416,
+    "unit_end": 449,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "社会"
+    ],
+    "start_label": "中・地理 社会「6 アフリカ州」",
+    "end_label": "中・歴史 社会「20 第二次世界大戦と日本」"
+  },
+  {
+    "phase": 14,
+    "unit_start": 450,
+    "unit_end": 483,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "社会",
+      "理科"
+    ],
+    "start_label": "中・歴史 社会「21 平和と民主化」",
+    "end_label": "小4 理科「3. 電流の向き・直列つなぎと並列つなぎ（乾」"
+  },
+  {
+    "phase": 15,
+    "unit_start": 484,
+    "unit_end": 517,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "理科"
+    ],
+    "start_label": "小4 理科「4. 空気と水の性質（圧縮性・手応え・空気鉄」",
+    "end_label": "中1 理科「3節 水溶液の性質と溶解度（濃度・再結晶）」"
+  },
+  {
+    "phase": 16,
+    "unit_start": 518,
+    "unit_end": 551,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "理科"
+    ],
+    "start_label": "中1 理科「4節 物質の状態変化と蒸留（粒子モデル・融点」",
+    "end_label": "中3 理科「2節 地球の公転と季節の変化（年周運動・地軸」"
+  },
+  {
+    "phase": 17,
+    "unit_start": 552,
+    "unit_end": 585,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "理科",
+      "図画工作・美術"
+    ],
+    "start_label": "中3 理科「3節 月と金星の見え方・太陽系と宇宙の広がり」",
+    "end_label": "小4 図画工作・美術「『色と 形の ハーモニー（名画と地域の美術鑑」"
+  },
+  {
+    "phase": 18,
+    "unit_start": 586,
+    "unit_end": 619,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "図画工作・美術"
+    ],
+    "start_label": "小5 図画工作・美術「『季節を感じて・形が 生まれる 場所』」",
+    "end_label": "中・デザイン 図画工作・美術「18. 視覚伝達ポスター（行事・マナー・環境」"
+  },
+  {
+    "phase": 19,
+    "unit_start": 620,
+    "unit_end": 653,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "図画工作・美術",
+      "音楽"
+    ],
+    "start_label": "中・デザイン 図画工作・美術「19. ピクトグラム・シンボルマーク（ユニバ」",
+    "end_label": "小1 音楽「『ことばでリズムあそび』（言葉とリズム・音さ」"
+  },
+  {
+    "phase": 20,
+    "unit_start": 654,
+    "unit_end": 687,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "音楽"
+    ],
+    "start_label": "小1 音楽「アンダーソン『おどるこねこ』（弦楽合奏・描写」",
+    "end_label": "小5 音楽「『子もり歌』（日本古謡・共通教材）」"
+  },
+  {
+    "phase": 21,
+    "unit_start": 688,
+    "unit_end": 721,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "音楽"
+    ],
+    "start_label": "小5 音楽「『スキーの歌』（梁田貞作曲・共通教材）」",
+    "end_label": "中・器楽 音楽「16. ギター（コード伴奏・アンサンブル）」"
+  },
+  {
+    "phase": 22,
+    "unit_start": 722,
+    "unit_end": 755,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "音楽",
+      "体育・保健体育"
+    ],
+    "start_label": "中・器楽 音楽「17. 和太鼓（地域の祭りばやし・創作太鼓）」",
+    "end_label": "小1 体育・保健体育「跳び箱を使った運動遊び（跳び乗り・跳び下り・」"
+  },
+  {
+    "phase": 23,
+    "unit_start": 756,
+    "unit_end": 789,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "体育・保健体育"
+    ],
+    "start_label": "小1 体育・保健体育「走の運動遊び（かけっこ・折り返しリレー等）」",
+    "end_label": "小4 体育・保健体育「マット運動（開脚前転・開脚後転・側方倒立回転」"
+  },
+  {
+    "phase": 24,
+    "unit_start": 790,
+    "unit_end": 823,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "体育・保健体育"
+    ],
+    "start_label": "小4 体育・保健体育「鉄棒運動（逆上がり・前方支持回転・足掛け回り」",
+    "end_label": "小6 体育・保健体育「ハードル走（インターバルとスピード維持）」"
+  },
+  {
+    "phase": 25,
+    "unit_start": 824,
+    "unit_end": 857,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "体育・保健体育"
+    ],
+    "start_label": "小6 体育・保健体育「走り幅跳び・走り高跳び（スピード・角度・空中」",
+    "end_label": "中・体育 体育・保健体育「26. 剣道」"
+  },
+  {
+    "phase": 26,
+    "unit_start": 858,
+    "unit_end": 891,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "体育・保健体育",
+      "生活"
+    ],
+    "start_label": "中・体育 体育・保健体育「27. 相撲（※空手道・なぎなた等も同様の枠」",
+    "end_label": "小1 生活「『あきのおもちゃづくり・あきまつり』（どんぐ」"
+  },
+  {
+    "phase": 27,
+    "unit_start": 892,
+    "unit_end": 925,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "生活",
+      "情報・技術"
+    ],
+    "start_label": "小1 生活「『かぞく にこにこ だいさくせん』（家庭の仕」",
+    "end_label": "中・情報・技術 情報・技術「15. 伝統野菜・地域特産作物の栽培（地域の」"
+  },
+  {
+    "phase": 28,
+    "unit_start": 926,
+    "unit_end": 959,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "情報・技術",
+      "家庭"
+    ],
+    "start_label": "中・情報・技術 情報・技術「16. 草花の育苗と学校・地域の景観づくり（」",
+    "end_label": "小5 家庭「『買物名人になろう』（計画的な買い物と表示の」"
+  },
+  {
+    "phase": 29,
+    "unit_start": 960,
+    "unit_end": 993,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "家庭"
+    ],
+    "start_label": "小6 家庭「『家族とほっとタイム』（家族のつながりと団ら」",
+    "end_label": "中・衣生活 家庭「22. 調理用エプロン・ランチマット（人体寸」"
+  },
+  {
+    "phase": 30,
+    "unit_start": 994,
+    "unit_end": 1027,
+    "unit_count": 34,
+    "target_questions": 680,
+    "subjects": [
+      "家庭",
+      "情報（小・探究）",
+      "情報・技術"
+    ],
+    "start_label": "中・衣生活 家庭「23. ハーフパンツ・ステテコ（立体構成とカ」",
+    "end_label": "中・情報・技術 情報・技術「40. 未来社会の技術マネジメントと倫理（技」"
+  }
+]

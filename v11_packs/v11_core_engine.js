@@ -102,6 +102,7 @@ function rebuildQuizIndex(force) {
         if (!Array.isArray(row) || row.length < 5) continue;
         var uid = row[0], tier = row[1] || 1;
         var qObj = { u: uid, t: tier, d: tier, q: row[2], c: row[3], a: (typeof row[5] === 'number' ? row[5] : 0), e: row[4] };
+        /*V14_QFLT1*/ if (window.SL && window.SL.V14Quiz) { if (window.SL.V14Quiz.isTeacherRow(qObj.q, qObj.c, qObj.e)) continue; qObj = window.SL.V14Quiz.sanitizeObj(qObj); }
         var tk = uid + "_" + tier;
         if (!QUIZ_BY_UNIT_TIER[tk]) QUIZ_BY_UNIT_TIER[tk] = [];
         QUIZ_BY_UNIT_TIER[tk].push(qObj);
@@ -120,6 +121,7 @@ function rebuildQuizIndex(force) {
         var q2 = arr2[i2];
         if (!q2 || !q2.u) continue;
         if (V11_UNITS_COVERED[q2.u]) continue;
+        /*V14_QFLT2*/ if (window.SL && window.SL.V14Quiz) { if (window.SL.V14Quiz.isTeacherRow(q2.q, q2.c, q2.e)) continue; q2 = window.SL.V14Quiz.sanitizeObj(q2); }
         if (!QUIZ_BY_UNIT[q2.u]) QUIZ_BY_UNIT[q2.u] = [];
         QUIZ_BY_UNIT[q2.u].push(q2);
         TOTAL_CONCRETE_QUIZZES++;
@@ -356,6 +358,7 @@ function rebuildQuizIndex(force) {
 
     // 2) Part 2〜5 未反映の単元に対する安全フォールバック（絶対に止まらず全1,027単元が動作）
     //    k1（学習内容のキーワード）から具体的な学習ポイントを問う4択を生成
+    /*V14_QFB*/ if (window.SL && window.SL.V14Quiz && window.SL.V14Quiz.pickFallbackConcrete) { var _v14fb = window.SL.V14Quiz.pickFallbackConcrete(unit, reqTier, meta); if (_v14fb) return _v14fb; }
     var k1Points = String(unit.k1 || "").split(/\n+/).map(function(x) {
       return x.replace(/^[・\-\s]+/, "").trim();
     }).filter(function(x) { return x.length > 4; });
@@ -884,7 +887,7 @@ function rebuildQuizIndex(force) {
         endBattle("escaped");
       }
     }
-    function setLog(msg) {
+    function setLog(msg) { /*V14_LOGNOTE*/ if(window.__slV14LogNote){msg=String(msg||'')+'\n'+window.__slV14LogNote;window.__slV14LogNote='';}
       if (window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.onBattleLog) { window.SL.MP.Bridge.onBattleLog(msg); }
       logBox.textContent = msg;
       logBox.scrollTop = 0;
@@ -979,7 +982,7 @@ function rebuildQuizIndex(force) {
         window.SL.MP.Bridge.onTurnShowCommands(actingIdx, st, enemy);
       }
       renderParty();
-      setLog("▶ " + u.name + " は どうする？（ひP：" + u.ip + "/" + u.maxIp + "｜出題：" + formatGradesSummary(st.quizGrades) + "）");
+      setLog("▶ " + u.name + " は どうする？");
 
       var canSpark = u.ip >= HIRAMEKI_TIERS[0].ipCost;
       cmdBox.innerHTML =
@@ -1041,8 +1044,10 @@ function rebuildQuizIndex(force) {
         var dmg = crit ? Math.floor(baseDmg * 1.8) + 4 : Math.max(1, baseDmg + Math.floor(Math.random() * 5) - 2);
         var applyNormalAtk = function (finishBoost) {
           var finalDmg = finishBoost ? Math.max(enemy.hp, Math.floor(dmg * 2.2) + 15) : dmg;
+          /*V14_BAL_N*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(finalDmg,u,enemy);finalDmg=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
           enemy.hp = Math.max(0, enemy.hp - finalDmg);
-          if (finishBoost) {
+          if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(enemy);
+          /*V14_BAL_FIN*/ if (finishBoost && enemy.hp <= 0) {
             enemy.gold = Math.floor((enemy.gold || 10) * 1.3);
             enemy.exp = Math.floor((enemy.exp || 10) * 1.25);
           }
@@ -1351,7 +1356,9 @@ var choicesHtml = "";
                 var weakMult = isWeak ? 2.0 : 1.0;
                 var dmg = Math.max(4, Math.floor(Math.max(3, rawPow - defCut) * weakMult));
 
-                enemy.hp = Math.max(0, enemy.hp - dmg);
+                /*V14_BAL_H*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmg,u,enemy);dmg=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
+            enemy.hp = Math.max(0, enemy.hp - dmg);
+            if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(enemy);
                 if (isGen3) {
                   var pList = st.party;
                   for (var h = 0; h < pList.length; h++) {
@@ -1737,13 +1744,17 @@ var choicesHtml = "";
         wait(850, checkAfterPlayerAction);
       } else if (sk.type === "magic") {
         var dmgM = Math.max(5, Math.floor(sk.power + eff.wis * 0.95 - enemy.def * 0.2));
+        /*V14_BAL_SM*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgM,u,enemy);dmgM=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
         enemy.hp = Math.max(0, enemy.hp - dmgM);
+        if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(enemy);
         if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "magic", skill: sName, power: sk.power, dmg: dmgM, unit: u, enemy: enemy }); } else { window.SL.Audio.playSE("magic"); } flashEnemy(); renderEnemy();
         setLog(u.name + " の " + sName + "！\n" + enemy.name + " に " + dmgM + " のダメージ！");
         wait(800, checkAfterPlayerAction);
       } else if (sk.type === "phys") {
         var dmgP = Math.max(4, Math.floor((eff.atk * atkBuff * sk.mult) - enemy.def * 0.35));
+        /*V14_BAL_SP*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgP,u,enemy);dmgP=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
         enemy.hp = Math.max(0, enemy.hp - dmgP);
+        if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(enemy);
         if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "phys", skill: sName, mult: sk.mult, dmg: dmgP, unit: u, enemy: enemy }); } else { window.SL.Audio.playSE("crit"); } flashEnemy(); renderEnemy();
         setLog(u.name + " の とくぎ「" + sName + "」！\n" + enemy.name + " に " + dmgP + " のダメージ！");
         wait(800, checkAfterPlayerAction);
@@ -1874,6 +1885,8 @@ var choicesHtml = "";
         if (tgt._defending) dmg = Math.max(1, Math.floor(dmg * 0.5));
         msg = enemy.name + " の こうげき！\n" + tgt.name + " は " + dmg + " のダメージをうけた！";
       }
+
+      /*V14_BAL_E*/ if(window.SL&&window.SL.V14Balance){var _rE=dmg,_vE=window.SL.V14Balance.adjustEnemyDmg(dmg,tgt,enemy);dmg=_vE.dmg;msg=msg.replace(' \u306f '+_rE+' \u306e\u30c0\u30e1\u30fc\u30b8',' \u306f '+dmg+' \u306e\u30c0\u30e1\u30fc\u30b8');if(_vE.note)msg+='\n'+_vE.note;}
 
   function triggerScreenShake() {
     var shell = document.getElementById("app") || document.querySelector(".game-shell") || document.body;
@@ -2031,7 +2044,7 @@ var choicesHtml = "";
       window.SL.State.healAll();
       if (homeToAltar) { st.mapId = "star_altar"; st.x = 7; st.y = 10; st.dir = "up"; }
       else if (homeToTogo) { st.mapId = "togo_city"; st.x = 8; st.y = 13; st.dir = "up"; }
-      else { st.mapId = "manabia_home"; st.x = 5; st.y = 4; st.dir = "down"; }
+      else { st.mapId = "manabia_home"; st.x = 6; st.y = 4; st.dir = "up"; }
       wait(1300, function() { showContinueBtn("defeat"); });
     }
 
@@ -2065,7 +2078,7 @@ var choicesHtml = "";
       enemy.attrSubject = pickValidEnemyAttr(enemy.subject);
       onBattleEnd = callback || null;
       atkBuff = 1.0; defBuff = 1.0; sparkBonus = 0; roundCount = 0;
-      zoneType = bgType || "field";
+      zoneType = (typeof bgType === "string" && bgType) ? bgType : "field";
 
       overlay.className = "open";
       if (enemy.isSuperBoss) overlay.classList.add("bg-superboss");
@@ -2075,7 +2088,7 @@ var choicesHtml = "";
       else if (zoneType === "hidden_dungeon_2") overlay.classList.add("bg-hidden2");
       else if (zoneType === "hidden_dungeon_3") overlay.classList.add("bg-hidden3");
       else if (zoneType === "demon_castle_1f") overlay.classList.add("bg-castle");
-      else if (zoneType === "shrine_wisdom" || zoneType.indexOf("tower_") === 0) overlay.classList.add("bg-shrine");
+      else if (zoneType === "shrine_wisdom" || String(zoneType).indexOf("tower_") === 0) overlay.classList.add("bg-shrine");
 
       enemyCanvas.classList.remove("hit", "defeated");
       window.SL.Monsters.drawMonster(enemyCanvas, species);
@@ -2085,7 +2098,8 @@ var choicesHtml = "";
 
       if (window.SL.Audio.playBattleBGM) { window.SL.Audio.playBattleBGM(enemy); } else { window.SL.Audio.playBGM(enemy.isSuperBoss ? "superboss" : (enemy.isLastBoss ? "lastboss" : (enemy.isBoss ? "boss" : "battle"))); }
       hideCommands();
-      setLog((enemy.isBoss ? "【ボス出現！】" : "") + enemy.name + "（属性：" + enemy.attrSubject + "）が あらわれた！");
+      /*V14_BAL_ST*/ window.__slV14LogNote="";var _v14bn=(window.SL&&window.SL.V14Balance?window.SL.V14Balance.battleBanner(enemy):"");
+      setLog((enemy.isBoss ? "【ボス出現！】" : "") + enemy.name + "（属性：" + enemy.attrSubject + "）が あらわれた！" + (_v14bn ? "\n" + _v14bn : ""));
       wait(850, showCommands);
     }
 

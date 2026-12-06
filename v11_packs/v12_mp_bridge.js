@@ -1209,12 +1209,20 @@
     // Wrap SL.Battle.start non-destructively to sync battle begin/end
     if (SL.Battle && typeof SL.Battle.start === "function" && !SL.Battle._mpWrapped) {
       var origStart = SL.Battle.start.bind(SL.Battle);
-      SL.Battle.start = function (enemy, cb, opts) {
+      SL.Battle.start = function () {
+        var args = Array.prototype.slice.call(arguments);
+        var enemy = args[0];
         var st = SL.State && SL.State.get ? SL.State.get() : null;
-        var wrappedCb = function (result) {
-          try { B.onBattleEnd(result); } catch (_) {}
-          if (typeof cb === "function") return cb(result);
-        };
+        for (var ai = 1; ai < args.length; ai++) {
+          if (typeof args[ai] === "function") {
+            (function (idx, origCb) {
+              args[idx] = function () {
+                try { B.onBattleEnd(arguments[0]); } catch (_) {}
+                return origCb.apply(this, arguments);
+              };
+            })(ai, args[ai]);
+          }
+        }
         if (B.isHost && B.isHost()) {
           try {
             B.onBattleStart(enemy, st, {
@@ -1228,11 +1236,9 @@
                 if (typeof SL._mpCoreRenderParty === "function") SL._mpCoreRenderParty();
               }
             });
-          } catch (e) {
-            if (global.console && console.error) console.error("[MP.AutoWire] onBattleStart", e);
-          }
+          } catch (_) {}
         }
-        return origStart(enemy, wrappedCb, opts);
+        return origStart.apply(SL.Battle, args);
       };
       SL.Battle._mpWrapped = true;
     }

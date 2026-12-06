@@ -1,0 +1,10 @@
+{
+  "name": "星渡りの系譜 ～知恵を継ぐ三代の旅路～",
+  "short_name": "星渡りの系譜",
+  "description": "次期学習指導要領『審議まとめ』対応・小中全12教科領域（1,027単元）オリジナル2D RPG",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#090d1a",
+  "theme_color": "#0f172a",
+  "lang": "ja"
+}

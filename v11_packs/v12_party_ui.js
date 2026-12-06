@@ -102,6 +102,7 @@
       meter("HP", hpLblCls, String(hp), String(mhp), hpValCls, hpPct, "fill-hp-" + hpTone) +
       meter("MP", "mp", String(mp), String(mmp), "mp", mpPct, "fill-mp") +
       ipHtml +
+      /*V14_BEXP*/ (window.SL&&window.SL.V14Exp?window.SL.V14Exp.battleMeter(u):'') +
     '</div>';
   }
 

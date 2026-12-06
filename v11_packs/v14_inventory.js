@@ -1,0 +1,341 @@
+/* v14_inventory.js */
+(function(){
+  var SL=window.SL=window.SL||{};
+  if(SL.V14Inv&&SL.V14Inv._ready)return;
+  var curPocket="all",curSort="default",selName="",tgtIdx=0;
+  var POCKETS=[
+    {id:"all",icon:"📦",label:"すべて"},
+    {id:"heal",icon:"💊",label:"かいふく"},
+    {id:"weapon",icon:"⚔️",label:"ぶき"},
+    {id:"armor",icon:"🛡️",label:"ぼうぐ"},
+    {id:"buff",icon:"🌱",label:"強化"},
+    {id:"key",icon:"🔑",label:"たいせつ"}
+  ];
+  var SORTS=[
+    {id:"default",label:"入手順"},{id:"power",label:"強さ順"},
+    {id:"qty",label:"個数順"},{id:"name",label:"名前順"}
+  ];
+  function esc(s){
+    return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+      .replace(/>/g,"&gt;").replace(/\x22/g,"&quot;");
+  }
+  function getDefs(){return (SL.State&&SL.State.ITEM_DEFS)||{};}
+  function getSt(){return (SL.State&&SL.State.get)?SL.State.get():null;}
+  function se(k){try{SL.Audio&&SL.Audio.playSE&&SL.Audio.playSE(k);}catch(_){}}
+  function toast(m){try{SL.UI&&SL.UI.showToast&&SL.UI.showToast(m);}catch(_){}}
+  function catOf(d){
+    if(!d)return "buff";
+    var t=d.type;
+    if(t==="heal_hp"||t==="heal_mp"||t==="revive"||t==="elixir_all")return "heal";
+    if(t==="weapon"||t==="armor"||t==="key")return t;
+    return "buff";
+  }
+  function iconOf(n,d){
+    if(!d)return "🎒";
+    if(d.type==="heal_hp")return "🌿";
+    if(d.type==="heal_mp")return "💧";
+    if(d.type==="revive")return "🍃";
+    if(d.type==="elixir_all")return "🧪";
+    if(d.type==="buff_wis")return "🌱";
+    if(d.type==="weapon")return /杖|タクト/.test(n)?"🪄":"⚔️";
+    if(d.type==="armor")return n.indexOf("鎧")!==-1?"🛡️":"🧥";
+    if(d.type==="key")return n.indexOf("オーブ")!==-1?"🔮":(n.indexOf("王冠")!==-1?"👑":"🔑");
+    return "📦";
+  }
+  function scoreOf(d){
+    if(!d)return 0;
+    if(d.type==="weapon"||d.type==="armor"){
+      return Number(d.atk||0)+Number(d.def||0)+Number(d.wis||0);
+    }
+    return Number(d.power||0);
+  }
+  function reqStageTag(n){
+    var ls=SL.V14_STAGE_LIST||[];
+    for(var i=0;i<ls.length;i++)if(ls[i]&&ls[i].reqEq===n)return "S"+ls[i].no+"必須";
+    return "";
+  }
+  function curStageInfo(st){
+    return st&&st.mapId&&SL.V14Stages&&SL.V14Stages.getByMap?SL.V14Stages.getByMap(st.mapId):null;
+  }
+  function injectCss(){
+    if(document.getElementById("v14-inv-css"))return;
+    var s=document.createElement("style");s.id="v14-inv-css";
+    s.textContent=[
+      ".pkb-wrap{display:flex;flex-direction:column;gap:7px;font-size:12px;color:#e2e8f0}",
+      ".pkb-party{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:5px}",
+      ".pkb-mem{background:rgba(15,23,42,.9);border:2px solid #334155;border-radius:10px;",
+      "padding:5px 6px;cursor:pointer;text-align:left;color:#e2e8f0}",
+      ".pkb-mem.sel{border-color:#facc15;background:#1e293b;box-shadow:0 0 0 2px rgba(250,204,21,.22)}",
+      ".pkb-mem.dead{opacity:.55;border-color:#ef4444}",
+      ".pkb-mh{display:flex;justify-content:space-between;font-weight:700;font-size:11px}",
+      ".pkb-bar{height:4px;border-radius:99px;background:#0f172a;overflow:hidden;margin:2px 0}",
+      ".pkb-bar i{display:block;height:100%}",
+      ".pkb-eqrow{font-size:9.5px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      ".pkb-tabs{display:flex;flex-wrap:wrap;gap:4px}",
+      ".pkb-tab{flex:1 1 auto;min-width:58px;padding:5px;border-radius:9px;border:1.5px solid #334155;",
+      "background:#0f172a;color:#cbd5e1;font-size:10.5px;font-weight:700;cursor:pointer;",
+      "display:flex;align-items:center;justify-content:center;gap:3px}",
+      ".pkb-tab.act{background:linear-gradient(180deg,#1e3a8a,#1d4ed8);border-color:#facc15;color:#fff}",
+      ".pkb-cnt{font-size:9px;padding:0 4px;border-radius:99px;background:rgba(2,6,23,.65);color:#fde68a}",
+      ".pkb-bar2{display:flex;justify-content:space-between;align-items:center;gap:6px;",
+      "flex-wrap:wrap;font-size:10.5px;color:#93c5fd}",
+      ".pkb-main{display:grid;grid-template-columns:1.15fr 1fr;gap:8px;align-items:start}",
+      "@media(max-width:600px){.pkb-main{grid-template-columns:1fr}}",
+      ".pkb-list{max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;",
+      "padding:4px;background:rgba(2,6,23,.55);border:1.5px solid #334155;border-radius:10px}",
+      ".pkb-row{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;width:100%;",
+      "border:1.5px solid transparent;background:rgba(30,41,59,.75);color:#f1f5f9;cursor:pointer;text-align:left}",
+      ".pkb-row:hover{border-color:#60a5fa}",
+      ".pkb-row.sel{background:linear-gradient(90deg,rgba(234,179,8,.25),rgba(59,130,246,.22));border-color:#facc15}",
+      ".pkb-ico{font-size:16px;width:22px;text-align:center;flex-shrink:0}",
+      ".pkb-nm{flex:1;min-width:0;font-weight:700;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      ".pkb-req{font-size:9px;padding:1px 4px;border-radius:5px;background:#dc2626;color:#fff;margin-left:4px}",
+      ".pkb-qty{font-size:11px;font-weight:700;color:#fde047;flex-shrink:0}",
+      ".pkb-det{background:linear-gradient(180deg,#0f172a,#1e293b);border:2px solid #475569;",
+      "border-radius:12px;padding:9px;display:flex;flex-direction:column;gap:7px}",
+      ".pkb-dh{display:flex;align-items:center;gap:8px}",
+      ".pkb-dico{font-size:26px;width:42px;height:42px;border-radius:10px;background:#020617;",
+      "border:1.5px solid #64748b;display:flex;align-items:center;justify-content:center}",
+      ".pkb-desc{background:rgba(2,6,23,.55);border-radius:8px;padding:7px;font-size:11px;line-height:1.45;min-height:36px}",
+      ".pkb-diff{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-size:10.5px}",
+      ".pkb-dc{background:rgba(15,23,42,.8);border:1px solid #334155;border-radius:7px;padding:4px;text-align:center}",
+      ".pkb-up{color:#4ade80;font-weight:700}.pkb-dn{color:#f87171;font-weight:700}.pkb-eq{color:#94a3b8}",
+      ".pkb-acts{display:flex;gap:5px;flex-wrap:wrap}",
+      ".pkb-btn{flex:1;padding:7px 8px;border-radius:8px;border:1.5px solid #64748b;",
+      "background:#1e293b;color:#f8fafc;font-weight:700;font-size:11.5px;cursor:pointer}",
+      ".pkb-btn.pri{background:linear-gradient(180deg,#2563eb,#1d4ed8);border-color:#93c5fd}",
+      ".pkb-btn.gold{background:linear-gradient(180deg,#ca8a04,#a16207);border-color:#fde047}",
+      ".pkb-btn.sub{flex:0 0 auto;padding:3px 7px;font-size:10px}",
+      ".pkb-gear{font-size:10px;padding:5px 7px;border-radius:7px;background:rgba(15,23,42,.75);",
+      "border:1px solid #334155;display:flex;flex-wrap:wrap;align-items:center;gap:5px}"
+    ].join("");
+    document.head.appendChild(s);
+  }
+  function statDiff(u,d,defs){
+    var cur=SL.State.getEffectiveStats(u);
+    if(!d||(d.type!=="weapon"&&d.type!=="armor"))return null;
+    var old=u[d.type]&&defs[u[d.type]]?defs[u[d.type]]:{atk:0,def:0,wis:0};
+    var da=Number(d.atk||0)-Number(old.atk||0);
+    var dd=Number(d.def||0)-Number(old.def||0);
+    var dw=Number(d.wis||0)-Number(old.wis||0);
+    return {atk:[cur.atk,cur.atk+da,da],def:[cur.def,cur.def+dd,dd],wis:[cur.wis,cur.wis+dw,dw]};
+  }
+  function diffCell(lbl,t){
+    var d=t[2],cls=d>0?"pkb-up":(d<0?"pkb-dn":"pkb-eq");
+    var s=d>0?"(+"+d+")":(d<0?"("+d+")":"(±0)");
+    return '<div class="pkb-dc"><div style="color:#94a3b8;font-size:9.5px;">'+lbl+'</div>'+
+      '<div>'+t[0]+'→<span class="'+cls+'">'+t[1]+'</span></div>'+
+      '<div class="'+cls+'" style="font-size:9.5px;">'+s+'</div></div>';
+  }
+  function unequipSlot(u,slot){
+    if(!u||!u[slot])return false;
+    var old=u[slot];u[slot]=null;
+    SL.State.addItem(old,1);SL.State.markDirty();
+    se("cancel");toast(u.name+" は "+old+" を はずした！");
+    return true;
+  }
+  function autoBestEquip(st,u){
+    var defs=getDefs(),si=curStageInfo(st),reqEq=si&&si.reqEq||"",changed=[];
+    var slots=["weapon","armor"];
+    for(var s=0;s<slots.length;s++){
+      var slot=slots[s],curNm=u[slot];
+      var curSc=curNm&&defs[curNm]?scoreOf(defs[curNm]):-1;
+      var bestNm="",bestSc=curSc,curReq=!!(reqEq&&curNm===reqEq);
+      for(var i=0;i<st.items.length;i++){
+        var it=st.items[i],d=it&&defs[it.name];
+        if(!it||it.qty<=0||!d||d.type!==slot)continue;
+        if(reqEq&&it.name===reqEq){bestNm=it.name;bestSc=999999;break;}
+        if(curReq)continue;
+        var sc=scoreOf(d);
+        if(sc>bestSc){bestSc=sc;bestNm=it.name;}
+      }
+      if(bestNm&&bestNm!==curNm&&SL.State.equipItem(u,bestNm))changed.push(bestNm);
+    }
+    if(changed.length){
+      se("confirm");toast(u.name+" に "+changed.join("・")+" を そうび！");
+    }else{
+      se("cursor");toast(u.name+" は すでに最強そうびです！");
+    }
+    return changed;
+  }
+  function useFieldItem(st,u,name){
+    var d=getDefs()[name];
+    if(!d||!d.usableField)return false;
+    if(d.type==="heal_hp"){
+      if(u.hp<=0){se("wrong");toast("たおれた仲間には めぶきの葉 を使おう！");return false;}
+      if(u.hp>=u.maxHp){se("wrong");toast(u.name+" のHPは まんたんだ！");return false;}
+      if(!SL.State.consumeItem(name))return false;
+      u.hp=Math.min(u.maxHp,u.hp+Number(d.power||35));
+      se("heal");toast(u.name+" のHPが "+d.power+" 回復！");
+    }else if(d.type==="heal_mp"){
+      if(u.mp>=u.maxMp){se("wrong");toast(u.name+" のMPは まんたんだ！");return false;}
+      if(!SL.State.consumeItem(name))return false;
+      u.mp=Math.min(u.maxMp,u.mp+Number(d.power||25));
+      se("heal");toast(u.name+" のMPが "+d.power+" 回復！");
+    }else if(d.type==="revive"){
+      if(u.hp>0){se("wrong");toast(u.name+" は たおれていない！");return false;}
+      if(!SL.State.consumeItem(name))return false;
+      u.hp=u.maxHp;se("heal");toast(u.name+" が いきかえった！");
+    }else if(d.type==="elixir_all"){
+      var need=false,i;
+      for(i=0;i<st.party.length;i++){
+        var m=st.party[i];
+        if(m&&m.hp>0&&(m.hp<m.maxHp||m.mp<m.maxMp))need=true;
+      }
+      if(!need){se("wrong");toast("全員 HP・MP まんたんだ！");return false;}
+      if(!SL.State.consumeItem(name))return false;
+      var pw=Number(d.power||140);
+      for(i=0;i<st.party.length;i++){
+        var mm=st.party[i];
+        if(mm&&mm.hp>0){
+          mm.hp=Math.min(mm.maxHp,mm.hp+pw);
+          mm.mp=Math.min(mm.maxMp,mm.mp+pw);
+        }
+      }
+      se("heal");toast("全員のHP・MPが大きく回復した！");
+    }else if(d.type==="buff_wis"){
+      if(!SL.State.consumeItem(name))return false;
+      var bw=Number(d.power||2);
+      u.wis=(u.wis||5)+bw;
+      se("fanfare");toast(u.name+" の ちえ が 永久に +"+bw+"！");
+    }else return false;
+    SL.State.markDirty();
+    if(SL.UI&&SL.UI.updateHUD)SL.UI.updateHUD();
+    return true;
+  }
+  function bindAll(root,sel,fn){
+    var ns=root.querySelectorAll(sel);
+    for(var i=0;i<ns.length;i++){
+      (function(el){el.onclick=function(){fn(el);};})(ns[i]);
+    }
+  }
+  function buildDetailHtml(selItem,tu,defs){
+    if(!selItem){
+      return '<div style="color:#94a3b8;padding:12px;">どうぐを選ぶと説明が表示されます。</div>';
+    }
+    var sd=defs[selItem.name],srq=reqStageTag(selItem.name),cat=catOf(sd);
+    var cMap={heal:"かいふく",weapon:"ぶき",armor:"ぼうぐ",buff:"強化",key:"たいせつなもの"};
+    var cLbl=cMap[cat]||"どうぐ";
+    var h='<div class="pkb-dh"><div class="pkb-dico">'+iconOf(selItem.name,sd)+'</div><div>'+
+      '<div style="font-weight:700;font-size:13.5px;color:#fde68a;">'+esc(selItem.name)+
+      (srq?'<span class="pkb-req">'+srq+'</span>':'')+'</div>'+
+      '<div style="font-size:10.5px;color:#93c5fd;">'+cLbl+' ／ ×'+selItem.qty+
+      (sd&&sd.price>0?' ／ '+sd.price+'G':'')+'</div></div></div>'+
+      '<div class="pkb-desc">'+esc((sd&&sd.desc)||selItem.desc||"冒険に役立つどうぐ。")+'</div>';
+    var dfv=tu?statDiff(tu,sd,defs):null;
+    if(dfv){
+      h+='<div style="font-size:10px;color:#cbd5e1;">'+esc(tu.name)+' 装備時の変化：</div>'+
+        '<div class="pkb-diff">'+diffCell("こうげき",dfv.atk)+
+        diffCell("しゅび",dfv.def)+diffCell("ちえ",dfv.wis)+'</div>';
+    }
+    h+='<div class="pkb-acts">';
+    if(sd&&(sd.type==="weapon"||sd.type==="armor")){
+      h+='<button type="button" class="pkb-btn pri" id="pkb-eq">⚔ '+
+        esc(tu.name)+' にそうび</button>';
+    }else if(sd&&sd.usableField){
+      var ul=sd.type==="elixir_all"?"全員に つかう":(esc(tu.name)+" に つかう");
+      h+='<button type="button" class="pkb-btn pri" id="pkb-use">✨ '+ul+'</button>';
+    }else{
+      h+='<div style="font-size:10.5px;color:#94a3b8;">※ 持っているだけで役立つ大切な品</div>';
+    }
+    return h+'</div>';
+  }
+  function renderBag(mb,mt){
+    var st=getSt();if(!st||!mb)return false;
+    injectCss();
+    var defs=getDefs(),all=[],i,u,it,pk,sr;
+    for(i=0;i<(st.items||[]).length;i++)if(st.items[i]&&st.items[i].qty>0)all.push(st.items[i]);
+    if(tgtIdx>=st.party.length||tgtIdx<0)tgtIdx=0;
+    var tu=st.party[tgtIdx];
+    if(mt)mt.textContent="🎒 バッグ（ポケット分類）";
+    var cnt={all:all.length,heal:0,weapon:0,armor:0,buff:0,key:0},list=[];
+    for(i=0;i<all.length;i++){
+      var c=catOf(defs[all[i].name]);cnt[c]++;
+      if(curPocket==="all"||c===curPocket)list.push(all[i]);
+    }
+    if(curSort==="power")list.sort(function(a,b){return scoreOf(defs[b.name])-scoreOf(defs[a.name]);});
+    else if(curSort==="qty")list.sort(function(a,b){return b.qty-a.qty;});
+    else if(curSort==="name")list.sort(function(a,b){return String(a.name).localeCompare(String(b.name),"ja");});
+    var sel=null;
+    for(i=0;i<list.length;i++)if(list[i].name===selName){sel=list[i];break;}
+    if(!sel&&list.length){sel=list[0];selName=sel.name;}
+    var pH='<div class="pkb-party">';
+    for(i=0;i<st.party.length;i++){
+      u=st.party[i];
+      var hr=u.maxHp>0?Math.max(0,Math.min(100,Math.round(u.hp*100/u.maxHp))):0;
+      var mr=u.maxMp>0?Math.max(0,Math.min(100,Math.round(u.mp*100/u.maxMp))):0;
+      var hc=hr<=25?"#ef4444":(hr<=50?"#facc15":"#4ade80");
+      pH+='<button type="button" class="pkb-mem'+(i===tgtIdx?" sel":"")+(u.hp<=0?" dead":"")+
+        '" data-pm="'+i+'"><div class="pkb-mh"><span>'+esc(u.name)+'</span>'+
+        '<span style="color:#fde68a;">Lv.'+u.lv+'</span></div>'+
+        '<div class="pkb-bar"><i style="width:'+hr+'%;background:'+hc+';"></i></div>'+
+        '<div class="pkb-bar"><i style="width:'+mr+'%;background:#38bdf8;"></i></div>'+
+        '<div class="pkb-eqrow">⚔ '+esc(u.weapon||"なし")+'</div>'+
+        '<div class="pkb-eqrow">🛡 '+esc(u.armor||"なし")+'</div></button>';
+    }
+    var gH='</div><div class="pkb-gear">';
+    if(tu&&SL.V14Balance){
+      var si=curStageInfo(st),gs=SL.V14Balance.unitGearScore(tu);
+      var eg=SL.V14Balance.expectedGear(si?si.no:1);
+      gH+='<b>'+esc(tu.name)+'</b> 装備:<span style="color:'+
+        (eg<=0||gs>=eg?"#4ade80":"#f87171")+';font-weight:700;">'+gs+'</span>'+(eg>0?'/推奨'+eg:'');
+    }
+    if(tu&&tu.weapon)gH+='<button type="button" class="pkb-btn sub" data-un="weapon">武器外す</button>';
+    if(tu&&tu.armor)gH+='<button type="button" class="pkb-btn sub" data-un="armor">防具外す</button>';
+    if(tu)gH+='<button type="button" class="pkb-btn sub gold" id="pkb-auto">✨最強そうび</button>';
+    var tH='</div><div class="pkb-tabs">';
+    for(i=0;i<POCKETS.length;i++){
+      pk=POCKETS[i];
+      tH+='<button type="button" class="pkb-tab'+(curPocket===pk.id?" act":"")+
+        '" data-pk="'+pk.id+'">'+pk.icon+' '+pk.label+
+        '<span class="pkb-cnt">'+cnt[pk.id]+'</span></button>';
+    }
+    var sH='</div><div class="pkb-bar2"><span>所持金 <b style="color:#fde047;">'+
+      st.gold+'G</b> / '+list.length+'種</span><span>';
+    for(i=0;i<SORTS.length;i++){
+      sr=SORTS[i];
+      sH+='<button type="button" class="pkb-btn sub'+(curSort===sr.id?" pri":"")+
+        '" data-so="'+sr.id+'">'+sr.label+'</button> ';
+    }
+    var lH='</span></div><div class="pkb-main"><div class="pkb-list">';
+    if(!list.length)lH+='<div style="padding:18px;text-align:center;color:#64748b;">からっぽ</div>';
+    else for(i=0;i<list.length;i++){
+      it=list[i];var rq=reqStageTag(it.name);
+      lH+='<button type="button" class="pkb-row'+(sel&&sel.name===it.name?" sel":"")+
+        '" data-it="'+esc(it.name)+'"><span class="pkb-ico">'+iconOf(it.name,defs[it.name])+'</span>'+
+        '<span class="pkb-nm">'+esc(it.name)+(rq?'<span class="pkb-req">'+rq+'</span>':'')+'</span>'+
+        '<span class="pkb-qty">×'+it.qty+'</span></button>';
+    }
+    mb.innerHTML='<div class="pkb-wrap">'+pH+gH+tH+sH+lH+'</div><div class="pkb-det">'+
+      buildDetailHtml(sel,tu,defs)+'</div></div></div>';
+    var rer=function(){renderBag(mb,mt);};
+    var upd=function(){SL.UI&&SL.UI.updateHUD&&SL.UI.updateHUD();};
+    bindAll(mb,"[data-pm]",function(b){tgtIdx=+b.getAttribute("data-pm");se("cursor");rer();});
+    bindAll(mb,"[data-pk]",function(b){curPocket=b.getAttribute("data-pk");se("cursor");rer();});
+    bindAll(mb,"[data-so]",function(b){curSort=b.getAttribute("data-so");se("cursor");rer();});
+    bindAll(mb,"[data-it]",function(b){selName=b.getAttribute("data-it");se("cursor");rer();});
+    bindAll(mb,"[data-un]",function(b){if(unequipSlot(tu,b.getAttribute("data-un"))){upd();rer();}});
+    var ab=mb.querySelector("#pkb-auto");
+    if(ab)ab.onclick=function(){autoBestEquip(st,tu);upd();rer();};
+    var eb=mb.querySelector("#pkb-eq");
+    if(eb&&sel)eb.onclick=function(){
+      if(SL.State.equipItem(tu,sel.name)){se("confirm");toast(tu.name+"は"+sel.name+"をそうび！");upd();rer();}
+    };
+    var ub=mb.querySelector("#pkb-use");
+    if(ub&&sel)ub.onclick=function(){if(useFieldItem(st,tu,sel.name))rer();};
+    return true;
+  }
+  if(window.addEventListener){
+    window.addEventListener("keydown",function(ev){
+      if(!ev||ev.ctrlKey||ev.altKey||ev.metaKey)return;
+      var tg=ev.target&&ev.target.tagName;
+      if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT")return;
+      var k=String(ev.key||"").toLowerCase();
+      if((k!=="b"&&k!=="i")||(SL.Battle&&SL.Battle.isActive&&SL.Battle.isActive()))return;
+      if(SL.UI&&SL.UI.isBusy&&SL.UI.isBusy())return;
+      if(SL.UI&&SL.UI.openMenu){ev.preventDefault();SL.UI.openMenu("bag");}
+    });
+  }
+  SL.V14Inv={_ready:true,renderBag:renderBag,catOf:catOf,iconOf:iconOf,scoreOf:scoreOf,
+    statDiff:statDiff,autoBestEquip:autoBestEquip,unequipSlot:unequipSlot,useFieldItem:useFieldItem};
+})();

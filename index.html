@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e3a8a'/%3E%3Cpolygon points='32,8 39,24 56,26 43,38 47,55 32,46 17,55 21,38 8,26 25,24' fill='%23fde047'/%3E%3C/svg%3E">
-  <link rel="manifest" href="manifest.webmanifest">
+  <script>if(location.protocol!=="file:"){var _ml=document.createElement("link");_ml.rel="manifest";_ml.href="manifest.webmanifest";document.head.appendChild(_ml);}</script>
   <title>星渡りの系譜 ～知恵を継ぐ三代の旅路～ 権利クリア・完全オリジナル版 v11.0 4要素①②③④各5問・全20,540問対応版（Phase 7/30完了：245単元4,900問＋既存1,582問）</title>
   <style>
 /* 星渡りの系譜 ～知恵を継ぐ三代の旅路～ : Retro 16-bit RPG UI */
@@ -2020,6 +2020,66 @@ html, body {
     animation: slZoomFlash 0.45s ease-out forwards;
   }
 </style>
+<!-- V13_BATTLE_LAYOUT_FIX_START -->
+<style id="v13-battle-layout-fix">
+  #battle-party-row {
+    position: relative;
+    z-index: 3;
+    flex-shrink: 0;
+  }
+  .battle-arena {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+    padding: 4px 0 !important;
+  }
+  .battle-arena .enemy-info-pill,
+  .battle-arena .v12-ehp-wrap {
+    flex-shrink: 0 !important;
+  }
+  .battle-arena #enemy-canvas {
+    flex: 0 1 auto !important;
+    min-height: 0 !important;
+    object-fit: contain !important;
+  }
+  @media (min-width: 900px) and (max-height: 820px) {
+    .battle-arena .enemy-info-pill {
+      font-size: 13px !important;
+      padding: 3px 12px !important;
+      margin-bottom: 4px !important;
+    }
+    .battle-arena .v12-ehp-wrap {
+      padding: 3px 10px 4px !important;
+      margin-bottom: 5px !important;
+    }
+    .battle-arena #enemy-canvas {
+      width: clamp(96px, 22vh, 190px) !important;
+      height: clamp(96px, 22vh, 190px) !important;
+    }
+  }
+  @media (max-height: 620px) {
+    .battle-arena .enemy-info-pill {
+      font-size: 11px !important;
+      padding: 2px 9px !important;
+      margin-bottom: 2px !important;
+    }
+    .battle-arena .v12-ehp-wrap {
+      padding: 2px 8px 3px !important;
+      margin-bottom: 3px !important;
+    }
+    .battle-arena #enemy-canvas {
+      width: clamp(68px, 17vh, 128px) !important;
+      height: clamp(68px, 17vh, 128px) !important;
+    }
+  }
+</style>
+<!-- V13_BATTLE_LAYOUT_FIX_END -->
 </head>
 <body>
 <noscript>
@@ -2262,6 +2322,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       return list[Math.floor(Math.random() * list.length)];
     },
     generateQuiz: function(targetItem, diffOverride) {
+      /*V14_QHOOK*/ if (window.SL && window.SL.V14Quiz && window.SL.V14Quiz.generate) { var _vq = window.SL.V14Quiz.generate(targetItem, diffOverride); if (_vq) return _vq; }
       var target = targetItem || this.random();
       var mode = Math.random() < 0.55 ? "k2" : "t2";
       var diffId = diffOverride || (window.SL.State ? window.SL.State.getDifficultyId() : "normal");
@@ -3755,7 +3816,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         "TTTTTTTTrrTTTTTTTT"
       ],
       warps: [
-        { x: 5, y: 3, to: "manabia_home", tx: 5, ty: 6, dir: "up" },
+        { x: 5, y: 3, to: "manabia_home", tx: 6, ty: 6, dir: "up" },
         { x: 13, y: 3, to: "manabia_school", tx: 5, ty: 6, dir: "up" },
         { x: 8, y: 13, to: "field_start", tx: 7, ty: 10, dir: "right" },
         { x: 9, y: 13, to: "field_start", tx: 7, ty: 10, dir: "right" }
@@ -3932,7 +3993,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         {
           x: 9, y: 7,
           onInspect: function(ctx) {
-            ctx.say("草原の道標", ["← 西：学びの村マナビア\n→ 東（橋を渡って北）：知恵の祠\n↑ 北西の関所：統合の大陸（Phase 3で開放）"]);
+            ctx.say("草原の道標", ["← 西：学びの村マナビア\n→ 東（橋を渡って北）：知恵の祠\n↑ 北西の関所：統合の大陸（旅立ちの証で開放）"]);
           }
         },
         {
@@ -4150,9 +4211,9 @@ window.addEventListener("unhandledrejection", function(ev) {
       chapter: "第1部：芽吹きの章",
       generation: 1,
       mapId: "manabia_home",
-      x: 5,
+      x: 6,
       y: 4,
-      dir: "down",
+      dir: "up",
       gold: 100,
       battleSpeed: 1,
       difficulty: "normal",
@@ -4168,7 +4229,8 @@ window.addEventListener("unhandledrejection", function(ev) {
           subject: "国語",
           lv: 1,
           exp: 0,
-          nextExp: 18,
+          /*V14_INITEXP*/ prevExp: 0,
+          nextExp: 20,
           hp: 38,
           maxHp: 38,
           mp: 14,
@@ -4736,7 +4798,8 @@ window.addEventListener("unhandledrejection", function(ev) {
       u.def += gDef;
       u.wis += gWis;
       u.spd += gSpd;
-      u.nextExp = Math.floor(u.nextExp * 1.45) + 18;
+      /*V14_EXPCURVE*/ u.prevExp = u.nextExp;
+      u.nextExp += (window.SL&&window.SL.V14Exp?window.SL.V14Exp.stepNeed(u.lv):Math.round(20+(u.lv-1)*18+Math.pow(u.lv-1,2)*5.5));
 
       if (u.isHero) {
         if (u.lv === 3 && u.skills.indexOf("せんこう") === -1) { u.skills.push("せんこう"); msgs.push(u.name + "は じゅもん「せんこう」を おぼえた！"); }
@@ -4780,6 +4843,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       var up = levelUpUnit(u);
       for (var k = 0; k < up.length; k++) logs.push(up[k]);
     }
+    /*V14_EXPLOG*/ if(state.party&&state.party[0]&&state.party[0].hp>0&&window.SL&&window.SL.V14Exp)logs.push(window.SL.V14Exp.remainLine(state.party[0]));
     return logs;
   }
 
@@ -5070,9 +5134,11 @@ window.addEventListener("unhandledrejection", function(ev) {
     if (hudStat) {
       var h = st.party[0];
       var slotTag = "S" + window.SL.State.getActiveSlot() + (window.SL.State.isDirty() ? "*" : "");
+      /*V14_HUDEXP*/ if(window.SL&&window.SL.V14Exp)window.SL.V14Exp.renderHudExp(hudStat,st,h,slotTag);else{
       hudStat.textContent =
         (st.gameCleared ? "★" : "") + h.name + " Lv." + h.lv +
         " " + st.gold + "G [" + slotTag + "] ★" + window.SL.State.countMastered();
+      }
     }
     var diffBtn = document.getElementById("btn-diff");
     if (diffBtn && window.SL.State) {
@@ -5917,6 +5983,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         '<div class="stat-row"><span class="stat-label">称号実績 / 闘技場連勝</span><span class="stat-val">' + (window.SL.Ach ? window.SL.Ach.countUnlocked() : 0) + '/' + (window.SL.Ach ? window.SL.Ach.LIST.length : 20) + '種 ｜ 最高' + (st.bestStreak || 0) + '連勝</span></div>' +
       '</div>';
     menuBody.innerHTML = html;
+    /*V14_STEXP*/ if(window.SL&&window.SL.V14Exp)window.SL.V14Exp.enhanceStatus(menuBody,h);
     var rnBtn = document.getElementById("btn-status-rename");
     if (rnBtn) rnBtn.addEventListener("click", function() { openNameModal("rename"); });
   }
@@ -5986,6 +6053,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   }
 
   function renderBagTab() {
+    /*V14_INV_HOOK*/ if(window.SL&&window.SL.V14Inv&&window.SL.V14Inv.renderBag(menuBody,menuTitle))return;
     var st = window.SL.State.get();
     var defs = window.SL.State.ITEM_DEFS;
     if (equipTargetIdx >= st.party.length) equipTargetIdx = 0;
@@ -6510,7 +6578,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         updateHUD();
         var rightText = q.mode === "k2" ? q.target.k2 : q.target.t2;
         startDialogue("おしい！", [
-          "ざんねん…！ 正しい『" + (q.mode === "k2" ? "統合的な理解" : "総合的な発揮") + "』はこちらだ。",
+          "ざんねん…！ 正しい答えと解説はこちらだ。",
           rightText,
           "（知恵の図鑑に発見記録が追加された。何度でも挑戦できるぞ！）"
         ], function() {
@@ -6662,13 +6730,30 @@ window.addEventListener("unhandledrejection", function(ev) {
   }
 
   function checkWarp(mapObj, x, y) {
-    if (!mapObj.warps) return false;
+    if (mapObj.warps) {
     for (var i = 0; i < mapObj.warps.length; i++) {
       var w = mapObj.warps[i];
       if (w.x === x && w.y === y) {
         window.SL.Audio.playSE("warp");
         warpTo(w.to, w.tx, w.ty, w.dir);
         return true;
+      }
+    }
+    }
+    /*V14_PORTAL_WARP*/
+    if (mapObj.triggers && mapObj.grid && mapObj.grid[y]) {
+      var pc = mapObj.grid[y].charAt(x);
+      if (pc === 'X' || pc === 'J') for (var j = 0; j < mapObj.triggers.length; j++) {
+        var tr = mapObj.triggers[j];
+        if (tr.x === x && tr.y === y && tr.onInspect) {
+          heldDir = null; keyDirs = {};
+          var sw = window.SL.State.get(), pm = sw.mapId;
+          tr.onInspect({ say: window.SL.UI.say, startShrineTrial: startShrineTrial });
+          var c1 = mapObj.grid[y+1] ? mapObj.grid[y+1].charAt(x) : '';
+          var tl = window.SL.Maps && window.SL.Maps.TILE_LEGEND;
+          if (sw.mapId === pm && y === 0 && tl && tl[c1] && !tl[c1].solid) sw.y = 1;
+          return true;
+        }
       }
     }
     return false;
@@ -7995,7 +8080,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       pattern: species.pattern,
       lv: tierLv,
       exp: 0,
-      nextExp: tierLv * 18,
+      /*V14_ALLYEXP*/ prevExp: 0, nextExp: (window.SL&&window.SL.V14Exp?window.SL.V14Exp.stepNeed(tierLv):tierLv*18),
       hp: species.hp + 10,
       maxHp: species.hp + 10,
       mp: species.mp + 6,
@@ -8810,7 +8895,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     } else if (homeToTogo) {
       st.mapId = "togo_city"; st.x = 8; st.y = 13; st.dir = "up";
     } else {
-      st.mapId = "manabia_home"; st.x = 5; st.y = 4; st.dir = "down";
+      st.mapId = "manabia_home"; st.x = 6; st.y = 4; st.dir = "up";
     }
     wait(1300, function() { showContinueBtn("defeat"); });
   }
@@ -10747,6 +10832,8 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v11_pack_28.js" onerror="this.remove()"></script>
   <script src="v11_packs/v11_pack_29.js" onerror="this.remove()"></script>
   <script src="v11_packs/v11_pack_30.js" onerror="this.remove()"></script>
+  <script src="v11_packs/v14_student_quiz.js"></script>
+  <script src="v11_packs/v14_exp_ui.js"></script>
   <script src="v11_packs/v11_core_engine.js"></script>
 
 <script src="v11_packs/v12_adaptive_director.js"></script>
@@ -10768,5 +10855,16 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v12_mp_field.js"></script>
 <script src="v11_packs/v12_mp_ui.js"></script>
 <script src="v11_packs/v12_mp_bridge.js"></script>
+<script src="v11_packs/v12_subpanel_popup.js"></script>
+<script src="v11_packs/v12_dialog_expand.js"></script>
+<script src="v11_packs/v14_stages20_data.js"></script>
+  <script src="v11_packs/v14_stages20_builder.js"></script>
+  <script src="v11_packs/v14_balance_equip.js"></script>
+  <script src="v11_packs/v14_inventory.js"></script>
+  <script src="v11_packs/v12_stage_hint.js"></script>
+  <script src="v11_packs/v14_hint_warp_fix.js"></script>
+<script src="v11_packs/v12_party_swap_ux.js"></script>
+<script src="v11_packs/v12_battle_avatars_fx.js"></script>
+  <script src="v11_packs/v14_monster_avatars.js"></script>
 </body>
 </html>

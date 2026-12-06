@@ -1,0 +1,76 @@
+/* v14_exp_ui.js */
+(function(){
+  var SL = window.SL = window.SL || {};
+  function stepNeed(lv){
+    var n = Math.max(1, Math.floor(Number(lv) || 1));
+    var b = 20 + (n - 1) * 18 + Math.pow(n - 1, 2) * 5.5;
+    if (n > 20) b += Math.pow(n - 20, 2.2) * 6;
+    return Math.round(b);
+  }
+  function info(u){
+    if (!u) return { lv:1, exp:0, prev:0, next:20, cur:0, span:20, rem:20, pct:0 };
+    var lv = Math.max(1, Math.floor(Number(u.lv) || 1));
+    var exp = Math.max(0, Math.floor(Number(u.exp) || 0));
+    var need = stepNeed(lv), next = Number(u.nextExp);
+    if (!isFinite(next) || next <= 0) next = exp + need;
+    var prev = (u.prevExp != null && isFinite(Number(u.prevExp))) ? Number(u.prevExp) : Math.max(0, next - need);
+    if (prev >= next) prev = Math.max(0, next - need);
+    var span = Math.max(1, next - prev), rem = Math.max(0, Math.ceil(next - exp));
+    var cur = Math.max(0, Math.min(span, span - rem));
+    var pct = Math.max(0, Math.min(100, Math.round(cur * 100 / span)));
+    return { lv:lv, exp:exp, prev:prev, next:next, cur:cur, span:span, rem:rem, pct:pct };
+  }
+  function css(){
+    if (document.getElementById("v14-exp-css")) return;
+    var s = document.createElement("style"); s.id = "v14-exp-css";
+    s.textContent =
+      ".v14-hud-exp{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 6px;border-radius:999px;" +
+      "background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.48);font-size:11px;color:#bae6fd;white-space:nowrap;vertical-align:middle;}" +
+      ".v14-hud-bar{width:46px;height:6px;border-radius:999px;background:rgba(148,163,184,.28);overflow:hidden;display:inline-block;}" +
+      ".v14-hud-bar i,.fill-exp,.v14-st-exp i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#facc15)!important;}" +
+      ".bp-lbl.exp{color:#7dd3fc!important;}.bp-val.exp{color:#e0f2fe!important;font-size:10px!important;}" +
+      ".bp-bar-exp{height:4px!important;margin-top:1px!important;}" +
+      ".v14-st-exp{margin:4px 0 8px;height:8px;border-radius:999px;background:rgba(148,163,184,.25);overflow:hidden;}";
+    document.head.appendChild(s);
+  }
+  SL.V14Exp = {
+    stepNeed: stepNeed,
+    info: info,
+    renderHudExp: function(el, st, h, slotTag){
+      if (!el || !h) return; css();
+      var d = info(h), m = (SL.State && SL.State.countMastered) ? SL.State.countMastered() : 0;
+      el.textContent = (st.gameCleared ? "\u2605" : "") + h.name + " Lv." + d.lv + " " + st.gold + "G [" + slotTag + "] \u2605" + m;
+      var w = document.createElement("span"); w.className = "v14-hud-exp";
+      w.title = "EXP " + d.cur + "/" + d.span + " (\u7d2f\u8a08 " + d.exp + ")";
+      w.innerHTML = '<span>\u6b21Lv:\u3042\u3068' + d.rem + '</span><span class="v14-hud-bar"><i style="width:' + d.pct + '%"></i></span>';
+      el.appendChild(w);
+    },
+    battleMeter: function(u){
+      if (!u) return ""; css(); var d = info(u);
+      return '<div class="bp-meter"><div class="bp-line"><span class="bp-lbl exp">EXP</span>' +
+        '<span class="bp-val exp">\u3042\u3068' + d.rem + '<small>/' + d.span + '</small></span></div>' +
+        '<div class="bp-bar bp-bar-exp"><i class="fill-exp" style="width:' + d.pct + '%;"></i></div></div>';
+    },
+    enhanceStatus: function(mb, h){
+      if (!mb || !h) return; css(); var d = info(h), rs = mb.querySelectorAll(".stat-row");
+      for (var i = 0; i < rs.length; i++) {
+        var lb = rs[i].querySelector(".stat-label");
+        if (lb && lb.textContent.indexOf("\u6b21\u306e\u30ec\u30d9\u30eb\u307e\u3067") !== -1) {
+          var vl = rs[i].querySelector(".stat-val");
+          if (vl) vl.textContent = "\u3042\u3068 " + d.rem + " EXP (" + d.cur + "/" + d.span + " | \u7d2f\u8a08 " + d.exp + ")";
+          var nx = rs[i].nextElementSibling;
+          if (!nx || !nx.classList.contains("v14-st-exp")) {
+            var bar = document.createElement("div"); bar.className = "v14-st-exp";
+            bar.innerHTML = '<i style="width:' + d.pct + '%"></i>';
+            rs[i].parentNode.insertBefore(bar, nx);
+          }
+          break;
+        }
+      }
+    },
+    remainLine: function(u){
+      var d = info(u);
+      return u.name + ": \u6b21Lv." + (d.lv + 1) + "\u307e\u3067\u3042\u3068 " + d.rem + " EXP (" + d.cur + "/" + d.span + ")";
+    }
+  };
+})();
