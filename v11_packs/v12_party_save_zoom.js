@@ -20,7 +20,7 @@
   }
 
   // =========================================================================
-  // 1. オリジナル移動呪文「ほしとび」（ルーラ相当・著作権クリア）
+  // 1. オリジナル移動呪文「ほしとび」（ファストトラベル機能・オリジナル仕様）
   // =========================================================================
   var EXTRA_ZOOM_POINTS = {
     manabia_home:   { name: "主人公の家（全回復・マナビア）", mapId: "manabia_home",   x: 6, y: 6,  dir: "up" },
@@ -872,7 +872,7 @@
     render();
   }
 
-  // ---- C) 移動呪文「ほしとび」（ルーラ相当）ポップアップ ----
+  // ---- C) 移動呪文「ほしとび」（ファストトラベル相当）ポップアップ ----
   function openHoshitobiModal() {
     if (window.SL.Audio && window.SL.Audio.unlock) window.SL.Audio.unlock();
     if (document.getElementById("sl-zoom-modal")) {

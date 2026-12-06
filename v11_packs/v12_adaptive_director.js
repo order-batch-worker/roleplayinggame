@@ -122,7 +122,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     { id: 73, cat: "テレビ番組", name: "賞金倍増＆ドロップアウト挑戦", ctx: "tv_millionaire", tier: 2 },
     { id: 74, cat: "テレビ番組", name: "ファイナルアンサー確認演出", ctx: "tv_millionaire", tier: 3 },
     { id: 75, cat: "テレビ番組", name: "芸能人格付けチェック風ランク", ctx: "tv_kakuzuke", tier: 2 },
-    { id: 76, cat: "テレビ番組", name: "ネプリーグ風ステップ選択", ctx: "tv_hub", tier: 2 },
+    { id: 76, cat: "テレビ番組", name: "クイズ番組風ステップ選択", ctx: "tv_hub", tier: 2 },
     { id: 77, cat: "テレビ番組", name: "東大王風・見極めハイ難度戦", ctx: "tv_hub", tier: 3 },
     { id: 78, cat: "テレビ番組", name: "アタック25風パネル陣取り", ctx: "tv_panel", tier: 2 },
     { id: 79, cat: "テレビ番組", name: "99人の壁・連勝サバイバル", ctx: "tv_streak", tier: 2 },
