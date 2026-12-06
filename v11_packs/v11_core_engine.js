@@ -2030,7 +2030,7 @@ var choicesHtml = "";
       });
     }
 
-    function handleDefeat() {
+    function handleDefeat() { /*V14_BHINT*/ try{window.SL&&window.SL.V14BossHint&&window.SL.V14BossHint.markDefeat();}catch(_){}
       window.SL.Audio.playSE("wrong");
       var st = window.SL.State.get();
       var homeToAltar = st.visitedZooms && st.visitedZooms.indexOf("star_altar") !== -1;
