@@ -1,15 +1,19 @@
-/* v14_quiz_bgm.js - Original brisk thinking BGM for 4-choice & hirameki quizzes */
+/* v14_quiz_bgm.js v2 - Original thinking BGM for 4-choice & hirameki quizzes */
 (function(){
   var SL=window.SL=window.SL||{};
-  if(SL.V14QuizBGM&&SL.V14QuizBGM._ver===1)return;
-  var STORE_KEY="sl_v14_qbgm_cfg_v1";
-  var cfg={enabled:true,volume:0.20};
+  if(SL.V14QuizBGM&&SL.V14QuizBGM._ver===2)return;
+
+  var STORE_KEY="sl_v14_qbgm_cfg_v2";
+  var cfg={enabled:true,volume:0.36};
   try{
     var sv=typeof localStorage!=="undefined"&&localStorage.getItem(STORE_KEY);
     if(sv){
       var ps=JSON.parse(sv);
       if(typeof ps.enabled==="boolean")cfg.enabled=ps.enabled;
-      if(typeof ps.volume==="number"&&ps.volume>=0.04&&ps.volume<=0.6)cfg.volume=ps.volume;
+      if(typeof ps.volume==="number"&&ps.volume>=0.05&&ps.volume<=0.8)cfg.volume=ps.volume;
+    }else if(typeof localStorage!=="undefined"){
+      var old=localStorage.getItem("sl_v14_qbgm_cfg_v1");
+      if(old){var op=JSON.parse(old);if(typeof op.enabled==="boolean")cfg.enabled=op.enabled;}
     }
   }catch(_){}
   function saveCfg(){try{if(typeof localStorage!=="undefined")localStorage.setItem(STORE_KEY,JSON.stringify(cfg));}catch(_){}}
@@ -47,10 +51,12 @@
 
   function isGlobalMuted(){
     try{
-      if(SL.Audio&&typeof SL.Audio.isMuted==="function"&&SL.Audio.isMuted())return true;
-      if(SL.Audio&&SL.Audio.muted===true)return true;
-      if(SL.BGM&&SL.BGM.muted===true)return true;
-      if(SL.Bgm&&SL.Bgm.muted===true)return true;
+      var A=SL.Audio;
+      if(A){
+        if(typeof A.isMuted==="function"&&A.isMuted())return true;
+        if(typeof A.isEnabled==="function"&&!A.isEnabled())return true;
+        if(A.muted===true||A.enabled===false)return true;
+      }
     }catch(_){}
     return false;
   }
@@ -68,52 +74,52 @@
         var ch=noiseBuf.getChannelData(0);
         for(var i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.2);
       }
-      if(ac.state==="suspended")ac.resume();
+      if(ac.state==="suspended")ac.resume().catch(function(){});
       return ac;
     }catch(_){return null;}
   }
-  function targetGain(){return (!playing||!cfg.enabled||isGlobalMuted())?0.0001:cfg.volume*(duckedTTS?0.46:1.0);}
+  function targetGain(){return (!playing||!cfg.enabled||isGlobalMuted())?0.0001:cfg.volume*(duckedTTS?0.52:1.0);}
   function syncGain(tc){
     if(!ac||!masterGain)return;
-    try{var n=ac.currentTime;masterGain.gain.cancelScheduledValues(n);masterGain.gain.setTargetAtTime(targetGain(),n,tc||0.06);}catch(_){}
+    try{var n=ac.currentTime;masterGain.gain.cancelScheduledValues(n);masterGain.gain.setTargetAtTime(targetGain(),n,tc||0.045);}catch(_){}
   }
   function trigBass(t,midi,acc){
     var o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();
     o.type="sawtooth";o.frequency.setValueAtTime(m2f(midi-12),t);
-    f.type="lowpass";f.frequency.setValueAtTime(acc?720:480,t);f.frequency.exponentialRampToValueAtTime(160,t+0.095);
-    g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(acc?0.52:0.34,t+0.008);g.gain.exponentialRampToValueAtTime(0.0008,t+0.105);
+    f.type="lowpass";f.frequency.setValueAtTime(acc?820:540,t);f.frequency.exponentialRampToValueAtTime(170,t+0.095);
+    g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(acc?0.56:0.36,t+0.007);g.gain.exponentialRampToValueAtTime(0.0008,t+0.105);
     o.connect(f);f.connect(g);g.connect(masterGain);o.start(t);o.stop(t+0.12);
   }
   function trigArp(t,midi,hira){
     var o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();
     o.type=hira?"triangle":"square";o.frequency.setValueAtTime(m2f(midi),t);
-    f.type="lowpass";f.frequency.setValueAtTime(hira?3400:1800,t);f.frequency.exponentialRampToValueAtTime(650,t+0.085);
-    g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(hira?0.20:0.12,t+0.005);g.gain.exponentialRampToValueAtTime(0.0008,t+0.09);
+    f.type="lowpass";f.frequency.setValueAtTime(hira?3600:1950,t);f.frequency.exponentialRampToValueAtTime(680,t+0.085);
+    g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(hira?0.24:0.14,t+0.005);g.gain.exponentialRampToValueAtTime(0.0008,t+0.09);
     o.connect(f);f.connect(g);g.connect(masterGain);o.start(t);o.stop(t+0.10);
   }
   function trigLead(t,midi,hira){
     var o=ac.createOscillator(),g=ac.createGain();
     o.type=hira?"sine":"triangle";o.frequency.setValueAtTime(m2f(midi),t);
-    g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(hira?0.24:0.20,t+0.01);g.gain.exponentialRampToValueAtTime(0.0008,t+0.15);
+    g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(hira?0.28:0.24,t+0.009);g.gain.exponentialRampToValueAtTime(0.0008,t+0.15);
     o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+0.17);
     if(hira){
       var o2=ac.createOscillator(),g2=ac.createGain();
       o2.type="triangle";o2.frequency.setValueAtTime(m2f(midi+12),t);
-      g2.gain.setValueAtTime(0.0001,t);g2.gain.linearRampToValueAtTime(0.09,t+0.006);g2.gain.exponentialRampToValueAtTime(0.0008,t+0.11);
+      g2.gain.setValueAtTime(0.0001,t);g2.gain.linearRampToValueAtTime(0.11,t+0.006);g2.gain.exponentialRampToValueAtTime(0.0008,t+0.11);
       o2.connect(g2);g2.connect(masterGain);o2.start(t);o2.stop(t+0.12);
     }
   }
   function trigKick(t){
     var o=ac.createOscillator(),g=ac.createGain();
-    o.type="sine";o.frequency.setValueAtTime(145,t);o.frequency.exponentialRampToValueAtTime(42,t+0.085);
-    g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.62,t+0.004);g.gain.exponentialRampToValueAtTime(0.0008,t+0.11);
+    o.type="sine";o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+0.085);
+    g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.66,t+0.004);g.gain.exponentialRampToValueAtTime(0.0008,t+0.11);
     o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+0.12);
   }
   function trigTick(t,st){
     if(!noiseBuf)return;
     var s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
-    s.buffer=noiseBuf;f.type="highpass";f.frequency.value=st?5200:7400;
-    g.gain.setValueAtTime(st?0.22:0.10,t);g.gain.exponentialRampToValueAtTime(0.0008,t+(st?0.05:0.03));
+    s.buffer=noiseBuf;f.type="highpass";f.frequency.value=st?5000:7200;
+    g.gain.setValueAtTime(st?0.26:0.12,t);g.gain.exponentialRampToValueAtTime(0.0008,t+(st?0.05:0.03));
     s.connect(f);f.connect(g);g.connect(masterGain);s.start(t);s.stop(t+0.055);
   }
   function scheduleStep(t,step){
@@ -128,162 +134,173 @@
   }
   function pump(){
     if(!playing||!ac)return;
+    if(ac.state==="suspended"){try{ac.resume().catch(function(){});}catch(_){}return;}
     var tr=(curMode==="hirameki")?TRACK_HIRA:TRACK_STD,sd=60/tr.bpm/4;
     if(nextTime<ac.currentTime-0.25)nextTime=ac.currentTime+0.02;
     while(nextTime<ac.currentTime+0.13){scheduleStep(nextTime,stepIdx);nextTime+=sd;stepIdx=(stepIdx+1)%128;}
   }
-  /* Suspend / restore existing BGM engines during quiz */
-  var bgmHeld=false,savedNodes=[],savedEngines=[],savedElems=[];
-  var ENG_KEYS=["BGM","Bgm","BgmEngine","EpicBGM","EpicFieldBGM","FieldBGM","Music","Audio"];
-  function holdExistingBGM(){
-    if(bgmHeld)return;
-    bgmHeld=true;savedNodes=[];savedEngines=[];savedElems=[];
-    for(var i=0;i<ENG_KEYS.length;i++){
-      var k=ENG_KEYS[i],eng=SL[k];
-      if(!eng||typeof eng!=="object")continue;
-      try{
-        if(typeof eng.setQuizDuck==="function"){eng.setQuizDuck(true);savedEngines.push({e:eng,m:"qd"});continue;}
-        if(typeof eng.setDuck==="function"){eng.setDuck(true);savedEngines.push({e:eng,m:"dk"});continue;}
-        if(k!=="Audio"&&typeof eng.pause==="function"&&typeof eng.resume==="function"){eng.pause();savedEngines.push({e:eng,m:"pr"});continue;}
-        if(typeof eng.pauseBGM==="function"&&typeof eng.resumeBGM==="function"){eng.pauseBGM();savedEngines.push({e:eng,m:"pB"});continue;}
-        if(typeof eng.pauseBgm==="function"&&typeof eng.resumeBgm==="function"){eng.pauseBgm();savedEngines.push({e:eng,m:"pb"});continue;}
-        if(k!=="Audio"&&typeof eng.getVolume==="function"&&typeof eng.setVolume==="function"){var ov=eng.getVolume();eng.setVolume(0);savedEngines.push({e:eng,m:"vl",v:ov});continue;}
-        if(typeof eng.getBGMVolume==="function"&&typeof eng.setBGMVolume==="function"){var ov2=eng.getBGMVolume();eng.setBGMVolume(0);savedEngines.push({e:eng,m:"bv",v:ov2});continue;}
-        if(typeof eng.setBgmMuted==="function"){eng.setBgmMuted(true);savedEngines.push({e:eng,m:"bm"});continue;}
-        var gns=["bgmGain","masterGain","musicGain","gainNode","outGain","_bgmGain","_masterGain"];
-        for(var j=0;j<gns.length;j++){
-          var gn=eng[gns[j]];
-          if(gn&&gn.gain&&typeof gn.gain.setTargetAtTime==="function"&&gn!==masterGain){
-            var pv=gn.gain.value,ct=gn.context.currentTime;
-            gn.gain.cancelScheduledValues(ct);gn.gain.setTargetAtTime(0.0001,ct,0.04);
-            savedNodes.push({gn:gn,v:pv});
-          }
-        }
-      }catch(_){}
-    }
-    if(typeof document!=="undefined"){
-      var aus=document.querySelectorAll("audio");
-      for(var a=0;a<aus.length;a++)if(!aus[a].paused){savedElems.push({el:aus[a],v:aus[a].volume});aus[a].volume=0;}
+  /* Duck / restore SL.Audio BGM bus (keeps SE bus audible!) */
+  var bgmHeld=false,savedElems=[];
+  function duckGameBGM(on){
+    var A=SL.Audio;
+    try{
+      if(A&&typeof A.setBgmDuck==="function"){
+        /* Pass 0.0001 (truthy) so unpatched `Number(ratio)||1.0` never jumps to 1.0 */
+        A.setBgmDuck(on?0.0001:1.0,on?0.06:0.16);
+      }
+    }catch(_){}
+    if(on&&!bgmHeld){
+      bgmHeld=true;savedElems=[];
+      if(typeof document!=="undefined"){
+        var aus=document.querySelectorAll("audio");
+        for(var a=0;a<aus.length;a++)if(!aus[a].paused){savedElems.push({el:aus[a],v:aus[a].volume});aus[a].volume=0;}
+      }
+    }else if(!on&&bgmHeld){
+      bgmHeld=false;
+      for(var i=0;i<savedElems.length;i++){try{savedElems[i].el.volume=savedElems[i].v;}catch(_){}}
+      savedElems=[];
     }
   }
-  function releaseExistingBGM(){
-    if(!bgmHeld)return;
-    bgmHeld=false;
-    for(var i=0;i<savedEngines.length;i++){
-      var r=savedEngines[i];
-      try{
-        if(r.m==="qd")r.e.setQuizDuck(false);
-        else if(r.m==="dk")r.e.setDuck(false);
-        else if(r.m==="pr")r.e.resume();
-        else if(r.m==="pB")r.e.resumeBGM();
-        else if(r.m==="pb")r.e.resumeBgm();
-        else if(r.m==="vl")r.e.setVolume(r.v);
-        else if(r.m==="bv")r.e.setBGMVolume(r.v);
-        else if(r.m==="bm")r.e.setBgmMuted(false);
-      }catch(_){}
-    }
-    for(var j=0;j<savedNodes.length;j++){
-      var sn=savedNodes[j];
-      try{var ct=sn.gn.context.currentTime;sn.gn.gain.cancelScheduledValues(ct);sn.gn.gain.setTargetAtTime(sn.v,ct,0.08);}catch(_){}
-    }
-    for(var a=0;a<savedElems.length;a++){try{savedElems[a].el.volume=savedElems[a].v;}catch(_){}}
-    savedEngines=[];savedNodes=[];savedElems=[];
-  }
-
   function start(mode){
     var m=(mode==="hirameki")?"hirameki":"std";
     if(!cfg.enabled||isGlobalMuted())return false;
     var ctx=getAC();if(!ctx)return false;
-    holdExistingBGM();
-    if(playing&&curMode===m){syncGain(0.05);return true;}
+    duckGameBGM(true);
+    if(playing&&curMode===m){syncGain(0.045);return true;}
     curMode=m;
     if(!playing){
-      playing=true;stepIdx=0;nextTime=ctx.currentTime+0.03;
+      playing=true;stepIdx=0;nextTime=ctx.currentTime+0.025;
       if(!schedId){schedId=setInterval(pump,25);if(schedId&&schedId.unref)schedId.unref();}
     }
-    syncGain(0.06);updateBtn();return true;
+    syncGain(0.05);updateBtn();return true;
   }
   function stop(){
     if(!playing&&!bgmHeld)return;
     playing=false;curMode="";
     if(schedId){clearInterval(schedId);schedId=0;}
-    syncGain(0.05);releaseExistingBGM();updateBtn();
+    syncGain(0.04);duckGameBGM(false);updateBtn();
   }
   function toggle(){
-    cfg.enabled=!cfg.enabled;saveCfg();
-    if(!cfg.enabled)stop();else{var md=detectQuizMode();if(md)start(md);}
+    getAC();cfg.enabled=!cfg.enabled;saveCfg();
+    if(!cfg.enabled)stop();else{var d=detectQuiz();if(d)start(d.mode);}
     updateBtn();toast("クイズBGM: "+(cfg.enabled?"ON":"OFF"));
   }
   function test(mode){
-    cfg.enabled=true;var ok=start(mode||"std");
-    if(ok)toast("クイズBGM試聴（"+(mode==="hirameki"?"ひらめき 146BPM":"通常 136BPM")+"）");
+    getAC();cfg.enabled=true;manualMode=(mode==="hirameki")?"hirameki":"std";manualUntil=Date.now()+12000;
+    var ok=start(manualMode);
+    if(ok)toast("クイズBGM試聴（"+(manualMode==="hirameki"?"ひらめき 146BPM":"通常 136BPM")+"・12秒）");
     return ok;
   }
 
-  /* Detect 4-choice & hirameki quiz state */
-  var HIRA_RE=/ひらめき|ヒラメキ|閃き|★ひらめき|スカウト|なかまになる/;
-  var QUIZ_Q_RE=/[？?]|どれ|何ですか|なんですか|何でしょう|なんでしょう|なぜ|どうして|えら|選[びべぼ]|正し[いく]|ただし[いく]|誤っ|まちが|空欄|あてはまる|意味|言い方|理由|問題|腕試し|[_＿]{2,}|[（(][\s\u3000]*[）)]/;
+  /* Direct hooks + DOM detector for #battle-subpanel & #choice-box/#dialogue-box */
+  var hookMode="",hookAt=0,answeredSig="",answeredAt=0,manualMode="",manualUntil=0,lastSig="";
+  var HIRA_RE=/ひらめき|ヒラメキ|閃き|★ひらめき|スカウト/;
+  var QUIZ_Q_RE=/[？?]|どれ|何ですか|なんですか|何でしょう|なんでしょう|なぜ|どうして|いつ|どこ|だれ|誰|えら|選[びべぼ]|こたえ|答え|正し[いく]|ただし[いく]|誤っ|あやまっ|まちが|組み合わせ|くみあわせ|空欄|くうらん|あてはまる|当てはまる|意味|いみ|言い方|いいかた|ひょうげん|表現|りゆう|理由|もんだい|問題|腕試し|[_＿]{2,}|[（(][\s\u3000]*[）)]/;
+  var SKIP_B=/^(?:はい|いいえ|やめる|とじる|閉じる|もどる|戻る|キャンセル|OK|次へ|つぎへ|つぎへすすむ|つづきをよむ|たたかう|こうげき|攻撃|じゅもん|呪文|とくぎ|特技|まほう|魔法|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|さくせん|作戦|いれかえ|入れ替え|編成|装備|ステータス|図鑑|なかま|買う|売る|かう|うる|やすむ|泊まる|セーブ|ほしとび|はなす|しらべる|仲間にする|なかまにする|見送る|みおくる)$/i;
+  var UTIL_B=/既習|問題をかえる|問題を切替|もんだいをかえる|つづきをよむ|つぎへすすむ|読上|ヒントを見|外す\(逃がす\)|くわしく入替|直接入替|馬車へ|先発へ|パーティへ|もういちど/;
+  var BAD_IC=/swap|hint|tts|qbgm|skip|close|back|cancel|menu|save|zoom|learned|vol|mute|audio|bgm/i;
   var EXCL="#menu-overlay,#sl-wagon-modal,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#v14-tts-pill,#v14-tts-hud,#v14-qbgm-btn";
 
+  function notifyQuizStart(mode){
+    answeredSig="";answeredAt=0;
+    hookMode=(mode==="hirameki")?"hirameki":"std";
+    hookAt=Date.now();
+    if(cfg.enabled&&!isGlobalMuted())start(hookMode);
+  }
+  function notifyQuizEnd(markSig){
+    hookMode="";hookAt=0;manualMode="";manualUntil=0;
+    if(markSig&&lastSig){answeredSig=lastSig;answeredAt=Date.now();}
+    stop();
+  }
   function isVis(el){
     if(!el||!el.getBoundingClientRect||(el.closest&&el.closest(EXCL)))return false;
     try{var cs=getComputedStyle(el);if(!cs||cs.display==="none"||cs.visibility==="hidden"||parseFloat(cs.opacity)===0)return false;}catch(_){return false;}
-    var r=el.getBoundingClientRect();return r.width>44&&r.height>16;
+    var r=el.getBoundingClientRect();return r.width>36&&r.height>14;
   }
-  function isHiramekiCtx(qz){
-    if(typeof document==="undefined")return false;
-    var txt=qz?(String(qz.q||"")+" "):"";
-    var anc=qz&&qz.anchor;
-    if(anc&&anc.parentElement)txt+=(anc.parentElement.textContent||"").slice(0,220)+" ";
-    var ids=["quiz-title","quiz-badge","quiz-header","quiz-mode","dialog-speaker","dialog-name","battle-quiz-title","battle-log"];
-    for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e&&isVis(e))txt+=(e.textContent||"").slice(-140)+" ";}
-    return HIRA_RE.test(txt);
+  function collectChoiceItems(box){
+    if(!box||!isVis(box))return [];
+    var sel="button,[role=button],.choice-btn,.choice-item,.choice-opt,.choice-row,.quiz-btn,.quiz-choice,.quiz-opt,.hq-btn,.hq-opt,.hq-choice,[data-choice],[data-qidx],[data-cidx],[data-ans],[data-opt],[data-ci]";
+    var raw=box.querySelectorAll(sel),list=[];
+    for(var i=0;i<raw.length;i++)list.push(raw[i]);
+    if(list.length<3&&box.children&&box.children.length>=3&&box.children.length<=6){
+      list=[];for(var k=0;k<box.children.length;k++)list.push(box.children[k]);
+    }
+    var out=[],sk=0;
+    for(var j=0;j<list.length;j++){
+      var b=list[j];
+      if(!isVis(b)||b.disabled)continue;
+      if(BAD_IC.test(String(b.id||"")+" "+String(b.className||"")))continue;
+      if(b.classList&&(b.classList.contains("correct")||b.classList.contains("wrong")||b.classList.contains("answered")))return [];
+      var r=b.getBoundingClientRect();if(r.width<50||r.height<18)continue;
+      var tx=(b.textContent||"").replace(/\s+/g," ").trim();
+      if(!tx||UTIL_B.test(tx))continue;
+      out.push(tx);if(SKIP_B.test(tx))sk++;
+    }
+    return (out.length>=3&&out.length<=5&&sk<2)?out:[];
   }
-  function fallbackDetect(){
+  function isNonQuizSubpanel(sp){
+    if(sp.querySelector(".hirameki-subj-grid"))return true;
+    var skc=document.getElementById("sk-cancel"),bic=document.getElementById("bi-cancel");
+    if((skc&&isVis(skc))||(bic&&isVis(bic)))return true;
+    var tx=sp.textContent||"";
+    if(/個別の知識や技能/.test(tx)&&/統合的な理解/.test(tx)&&/個別の思考力/.test(tx))return true;
+    if(/教科をえら|教科を選|段階をえら|段階を選|難易度を選|なかまにしますか|仲間にしますか/.test(tx))return true;
+    return false;
+  }
+  function detectQuiz(){
     if(typeof document==="undefined")return null;
-    var ids=["quiz-choices","battle-quiz-choices","q-choices","choice-box","choices-box","quiz-box","battle-quiz"];
-    for(var i=0;i<ids.length;i++){
-      var el=document.getElementById(ids[i]);if(!isVis(el))continue;
-      var bs=el.querySelectorAll("button,[role=button]"),cnt=0;
-      for(var j=0;j<bs.length;j++){
-        if(!isVis(bs[j])||bs[j].disabled)continue;
-        if(bs[j].classList&&(bs[j].classList.contains("correct")||bs[j].classList.contains("wrong")||bs[j].classList.contains("answered")))return null;
-        var tx=(bs[j].textContent||"").trim();
-        if(!tx||/既習|問題をかえる|切替|つづきをよむ|つぎへすすむ|読上|ヒント/.test(tx))continue;
-        cnt++;
+    if(manualMode&&Date.now()<manualUntil)return {mode:manualMode,sig:"_manual_"+manualMode};
+    var sp=document.getElementById("battle-subpanel");
+    if(sp&&isVis(sp)&&(sp.classList.contains("open")||sp.children.length>0)){
+      if(!isNonQuizSubpanel(sp)){
+        var sItems=collectChoiceItems(sp);
+        if(sItems.length>=3){
+          var isH=sp.classList.contains("hirameki-mode")||hookMode==="hirameki"||HIRA_RE.test((sp.textContent||"").slice(0,220));
+          return {mode:isH?"hirameki":"std",sig:"sp|"+sItems.join("|")};
+        }
+        if(hookMode&&Date.now()-hookAt<900&&sp.querySelectorAll(".correct,.wrong,.answered").length===0){
+          return {mode:hookMode,sig:"hk|"+hookAt};
+        }
       }
-      if(cnt>=3&&cnt<=5){
-        var qt=((document.getElementById("quiz-question")||document.getElementById("dialog-text")||el.parentElement||el).textContent||"").slice(0,260);
-        if(QUIZ_Q_RE.test(qt)||HIRA_RE.test(qt))return {q:qt,anchor:el};
+    }
+    var cb=document.getElementById("choice-box")||document.getElementById("choices-box");
+    var db=document.getElementById("dialogue-box")||document.getElementById("dialog-box");
+    if(cb&&isVis(cb)){
+      var cItems=collectChoiceItems(cb);
+      if(cItems.length>=3){
+        var dt=((db&&isVis(db)?db.textContent:"")||"").replace(/\s+/g," ").trim();
+        if(QUIZ_Q_RE.test(dt)||/腕試し|クイズ|問題|出題|テスト|試験|試練|ひらめき/.test(dt)||hookMode){
+          var isH2=hookMode==="hirameki"||HIRA_RE.test(dt.slice(0,180));
+          return {mode:isH2?"hirameki":"std",sig:"cb|"+cItems.join("|")};
+        }
+      }
+    }
+    var qids=["quiz-choices","battle-quiz-choices","quiz-box","battle-quiz"];
+    for(var i=0;i<qids.length;i++){
+      var qb=document.getElementById(qids[i]);
+      if(qb&&isVis(qb)){
+        var qi=collectChoiceItems(qb);
+        if(qi.length>=3)return {mode:HIRA_RE.test((qb.textContent||"").slice(0,180))?"hirameki":"std",sig:"qb|"+qi.join("|")};
       }
     }
     return null;
   }
-  function detectQuizMode(){
-    var qz=null;
-    try{if(SL.V14QuizTTS&&typeof SL.V14QuizTTS.detectQuiz==="function")qz=SL.V14QuizTTS.detectQuiz();}catch(_){}
-    if(!qz)qz=fallbackDetect();
-    if(!qz)return "";
-    return isHiramekiCtx(qz)?"hirameki":"std";
-  }
+  function detectQuizMode(){var d=detectQuiz();return d?d.mode:"";}
   function updateBtn(){
     if(typeof document==="undefined"||!document.body)return;
     var pill=document.getElementById("v14-tts-pill"),b=document.getElementById("v14-qbgm-btn");
     var lbl=cfg.enabled?(curMode==="hirameki"?"✨BGM":"🎶BGM"):"🔇BGM";
     if(pill&&pill.classList.contains("show")){
-      if(!b){b=document.createElement("button");b.type="button";b.id="v14-qbgm-btn";b.onclick=function(e){e.stopPropagation();getAC();toggle();};}
-      b.style.cssText="";
-      if(b.parentElement!==pill)pill.appendChild(b);
+      if(!b){b=document.createElement("button");b.type="button";b.id="v14-qbgm-btn";b.onclick=function(e){e.stopPropagation();toggle();};}
+      b.style.cssText="";if(b.parentElement!==pill)pill.appendChild(b);
       if(b.textContent!==lbl)b.textContent=lbl;
       b.title="クイズ専用BGM: "+(cfg.enabled?"ON（"+(curMode==="hirameki"?"ひらめき":"通常")+"）":"OFF");
     }else if(playing){
-      if(!b){b=document.createElement("button");b.type="button";b.id="v14-qbgm-btn";b.onclick=function(e){e.stopPropagation();getAC();toggle();};}
+      if(!b){b=document.createElement("button");b.type="button";b.id="v14-qbgm-btn";b.onclick=function(e){e.stopPropagation();toggle();};}
       if(b.parentElement!==document.body)document.body.appendChild(b);
-      b.style.cssText="position:fixed;top:6px;right:8px;z-index:2147482001;padding:3px 8px;border-radius:99px;background:rgba(15,23,42,.92);border:1.5px solid #facc15;color:#fde047;font-size:11px;font-weight:700;cursor:pointer;";
+      b.style.cssText="position:fixed;top:6px;right:88px;z-index:2147482001;padding:3px 8px;border-radius:99px;background:rgba(15,23,42,.92);border:1.5px solid #facc15;color:#fde047;font-size:11px;font-weight:700;cursor:pointer;";
       if(b.textContent!==lbl)b.textContent=lbl;
-    }else if(b&&b.parentElement===document.body){
-      b.parentElement.removeChild(b);
-    }
+    }else if(b&&b.parentElement===document.body){b.parentElement.removeChild(b);}
   }
   var offCnt=0;
   function tick(){
@@ -291,26 +308,49 @@
     var ttsBusy=false;
     try{ttsBusy=!!(window.speechSynthesis&&window.speechSynthesis.speaking);}catch(_){}
     if(ttsBusy!==duckedTTS){duckedTTS=ttsBusy;syncGain(0.08);}
-    var mode=detectQuizMode();
-    if(mode&&cfg.enabled&&!isGlobalMuted()){
-      offCnt=0;if(!playing||curMode!==mode)start(mode);
-    }else if(playing||bgmHeld){
-      offCnt++;if(!cfg.enabled||isGlobalMuted()||offCnt>=2){offCnt=0;stop();}
+    var d=detectQuiz();
+    if(d&&d.sig===answeredSig&&(Date.now()-answeredAt)<4000)d=null;
+    if(d&&cfg.enabled&&!isGlobalMuted()){
+      lastSig=d.sig;offCnt=0;
+      if(!playing||curMode!==d.mode)start(d.mode);else duckGameBGM(true);
+    }else{
+      if(!d){lastSig="";hookMode="";}
+      if(playing||bgmHeld){offCnt++;if(!cfg.enabled||isGlobalMuted()||offCnt>=2){offCnt=0;stop();}}
     }
     updateBtn();
   }
+  function wrapAudioSE(){
+    var A=SL.Audio;if(!A||typeof A.playSE!=="function"||A._v14QbgmSeWrap)return;
+    A._v14QbgmSeWrap=true;var origSE=A.playSE;
+    A.playSE=function(name){
+      try{if(playing&&(name==="spark"||name==="wrong"||name==="atk_miss"||name==="fanfare"||name==="run"||name==="recruit"))notifyQuizEnd(true);}catch(_){}
+      return origSE.apply(this,arguments);
+    };
+  }
   function init(){
     if(typeof window==="undefined"||typeof document==="undefined")return;
-    var unl=function(){getAC();window.removeEventListener("pointerdown",unl,true);window.removeEventListener("touchstart",unl,true);window.removeEventListener("keydown",unl,true);};
-    window.addEventListener("pointerdown",unl,true);window.addEventListener("touchstart",unl,true);window.addEventListener("keydown",unl,true);
+    wrapAudioSE();setTimeout(wrapAudioSE,400);
+    var unl=function(){getAC();};
+    window.addEventListener("pointerdown",unl,{capture:true,passive:true});
+    window.addEventListener("touchstart",unl,{capture:true,passive:true});
+    window.addEventListener("keydown",unl,{capture:true,passive:true});
     window.addEventListener("beforeunload",stop);
     document.addEventListener("visibilitychange",function(){if(document.hidden&&playing)stop();});
-    var pid=setInterval(tick,200);if(pid&&pid.unref)pid.unref();
+    var pid=setInterval(tick,160);if(pid&&pid.unref)pid.unref();
   }
   if(typeof window!=="undefined"){
     if(typeof document!=="undefined"&&document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
   }
-  SL.V14QuizBGM={_ready:true,_ver:1,cfg:cfg,TRACK_STD:TRACK_STD,TRACK_HIRA:TRACK_HIRA,
-    start:start,stop:stop,toggle:toggle,test:test,detectQuizMode:detectQuizMode,
-    isPlaying:function(){return playing;},currentMode:function(){return curMode;}};
+  function debug(){
+    var sp=typeof document!=="undefined"?document.getElementById("battle-subpanel"):null;
+    var cb=typeof document!=="undefined"?document.getElementById("choice-box"):null;
+    var db=typeof document!=="undefined"?document.getElementById("dialogue-box"):null;
+    return {ver:2,enabled:cfg.enabled,vol:cfg.volume,playing:playing,mode:curMode,detected:detectQuiz(),hookMode:hookMode,
+      acState:ac?ac.state:"none",muted:isGlobalMuted(),hasDuck:!!(SL.Audio&&typeof SL.Audio.setBgmDuck==="function"),
+      subOpen:!!(sp&&isVis(sp)),subHira:!!(sp&&sp.classList.contains("hirameki-mode")),
+      choiceOpen:!!(cb&&isVis(cb)),dlgOpen:!!(db&&isVis(db))};
+  }
+  SL.V14QuizBGM={_ready:true,_ver:2,cfg:cfg,TRACK_STD:TRACK_STD,TRACK_HIRA:TRACK_HIRA,
+    start:start,stop:stop,toggle:toggle,test:test,notifyQuizStart:notifyQuizStart,notifyQuizEnd:notifyQuizEnd,
+    detectQuizMode:detectQuizMode,debug:debug,isPlaying:function(){return playing;},currentMode:function(){return curMode;}};
 })();

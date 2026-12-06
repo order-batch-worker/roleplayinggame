@@ -1099,7 +1099,7 @@ function rebuildQuizIndex(force) {
     }
 
     // Step 1: 教科選択（選択学年の全単元数＆済カウンターを表示）
-    function openHiramekiSubjectSelect(u) {
+    function openHiramekiSubjectSelect(u) { /*V14_QBGM_SUBJ*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
       cmdBox.style.display = "none";
       var st = window.SL.State.get();
       var grades = st.quizGrades;
@@ -1147,7 +1147,7 @@ function rebuildQuizIndex(force) {
     }
 
     // Step 2: レベル解放済みの ひらめき段階（①〜④）選択
-    function openHiramekiTierSelect(u, chosenSubject) {
+    function openHiramekiTierSelect(u, chosenSubject) { /*V14_QBGM_TIER*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
       var lv = u.lv || 1;
       var enemyAttr = enemy.attrSubject || enemy.subject;
       var isWeak = (chosenSubject === enemyAttr);
@@ -1206,7 +1206,7 @@ function rebuildQuizIndex(force) {
     }
 
     // Step 3: 学年・教科・単元・節を明示した4択クイズ出題
-    function openHiramekiQuiz(u, chosenSubject, tierObj, _swapPreset) {
+    function openHiramekiQuiz(u, chosenSubject, tierObj, _swapPreset) { /*V14_QBGM_HIRA*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizStart('hirameki');}catch(_){}
       var _mpQuizRecorded = false;
       var quiz = (_swapPreset && _swapPreset.quiz) ? _swapPreset.quiz : pickNextUnitQuiz(chosenSubject, tierObj);
       if (!quiz) { showCommands(); return; }

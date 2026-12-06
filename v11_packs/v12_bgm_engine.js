@@ -280,7 +280,7 @@
   }
 
   function setBgmDuck(ratio, rampSec) {
-    bgmDuck = Math.max(0.05, Math.min(1.5, Number(ratio) || 1.0));
+    /*V14_DUCK0*/ bgmDuck = Math.max(0.0, Math.min(1.5, (isNaN(Number(ratio))?1.0:Number(ratio))));
     if (bgmDuckGain && ctx) {
       var t = ctx.currentTime;
       bgmDuckGain.gain.cancelScheduledValues(t);

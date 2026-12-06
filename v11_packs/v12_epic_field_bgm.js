@@ -512,7 +512,7 @@
       origSetV(v);
     };
     A.setBgmDuck = function(ratio, rampSec) {
-      bgmDuck = Math.max(0.05, Math.min(1.5, Number(ratio) || 1.0));
+      /*V14_DUCK0*/ bgmDuck = Math.max(0.0, Math.min(1.5, (isNaN(Number(ratio))?1.0:Number(ratio))));
       if (duckGain && ctx) {
         duckGain.gain.cancelScheduledValues(ctx.currentTime);
         duckGain.gain.setTargetAtTime(bgmDuck, ctx.currentTime, Math.max(0.015, (rampSec || 0.09) / 3));

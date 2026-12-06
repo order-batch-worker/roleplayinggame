@@ -5211,7 +5211,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   }
 
   // ---- Choice Menu ----
-  function showChoices(speaker, promptLine, choices, onSelect) {
+  function showChoices(speaker, promptLine, choices, onSelect) { /*V14_QBGM_SC*/ try{var _vqT=String(speaker||'')+' '+String(promptLine||'');if(Array.isArray(choices)&&choices.length>=3&&choices.length<=5&&(/[？?]|どれ|何ですか|なんですか|なぜ|どうして|えら|選|正し|ただし|誤っ|まちが|空欄|意味|理由|問題|腕試し|クイズ|出題|ひらめき/.test(_vqT))){var _vqB=window.SL&&window.SL.V14QuizBGM;if(_vqB)_vqB.notifyQuizStart(/ひらめき|ヒラメキ|閃き/.test(_vqT)?'hirameki':'std');if(typeof onSelect==='function'){var _vqCb=onSelect;onSelect=function(){try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(true);}catch(_){}return _vqCb.apply(this,arguments);};}}}catch(_){}
     choiceActive = true;
     choiceItems = choices;
     choiceCursor = 0;
@@ -10870,7 +10870,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v14_monster_avatars.js"></script>
   <script src="v11_packs/v14_choice_pos_fix.js"></script>
   <script src="v11_packs/v14_boss_defeat_hint.js"></script>
-  <script src="v11_packs/v14_quiz_tts.js?v=2"></script>
-  <script src="v11_packs/v14_quiz_bgm.js?v=1"></script>
+  <script src="v11_packs/v14_quiz_tts.js?v=3"></script>
+  <script src="v11_packs/v14_quiz_bgm.js?v=2"></script>
 </body>
 </html>
