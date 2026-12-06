@@ -52,12 +52,14 @@
     return c;
   }
 
+  /*V14_QGATE_VAR*/ var _v14QGate = null, _v14QMuted = false;
   function ensureCtx() {
     if (!ctx) {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
       master = ctx.createGain();
+    /*V14_QGATE_INIT*/ _v14QGate = ctx.createGain(); _v14QGate.gain.value = _v14QMuted ? 0.0 : 1.0;
       master.gain.value = enabled ? masterVol : 0.0;
       comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 4;
@@ -76,7 +78,7 @@
       bgmBus.connect(battleMixGain);
       battleMixGain.connect(seDuckGain);
       seDuckGain.connect(bgmDuckGain);
-      bgmDuckGain.connect(comp);
+      bgmDuckGain.connect(_v14QGate); _v14QGate.connect(comp);
       seBus.connect(comp);
       comp.connect(master);
       master.connect(ctx.destination);
@@ -785,7 +787,26 @@
       }
     };
     A.toggle = function() { A.setEnabled(!enabled); return enabled; };
-    A.unlock = function() { origUnlock(); ensureCtx(); };
+      /*V14_QGATE_API*/
+  var _v14PrevQM = (typeof A.setQuizBgmMute === 'function' && !A.setQuizBgmMute._v14Tag_main) ? A.setQuizBgmMute : null;
+  var _v14FnQM = function(muted, rampSec) {
+    var nm = !!muted, ch = (_v14QMuted !== nm);
+    _v14QMuted = nm;
+    if (_v14QGate && ctx) {
+      var tgt = nm ? 0.0 : 1.0;
+      if (ch || Math.abs(_v14QGate.gain.value - tgt) > 0.002) {
+        var now = ctx.currentTime, dur = Math.max(0.015, Number(rampSec) || (nm ? 0.035 : 0.16));
+        _v14QGate.gain.cancelScheduledValues(now);
+        _v14QGate.gain.setValueAtTime(_v14QGate.gain.value, now);
+        _v14QGate.gain.linearRampToValueAtTime(tgt, now + dur);
+      }
+    }
+    if (_v14PrevQM) { try { _v14PrevQM(nm, rampSec); } catch(_) {} }
+  };
+  _v14FnQM._v14Tag_main = true;
+  A.setQuizBgmMute = _v14FnQM;
+  A._v14QGateInfo_main = function() { return { muted: _v14QMuted, hasGate: !!_v14QGate, gain: _v14QGate ? +_v14QGate.gain.value.toFixed(4) : null }; };
+  A.unlock = function() { origUnlock(); ensureCtx(); };
   }
 
   ["pointerdown","touchstart","keydown"].forEach(function(ev) {

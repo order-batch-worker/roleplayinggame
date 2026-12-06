@@ -163,12 +163,14 @@
     return buf;
   }
 
+  /*V14_QGATE_VAR*/ var _v14QGate = null, _v14QMuted = false;
   function ensureCtx() {
     if (!ctx) {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
       master = ctx.createGain();
+    /*V14_QGATE_INIT*/ _v14QGate = ctx.createGain(); _v14QGate.gain.value = _v14QMuted ? 0.0 : 1.0;
       master.gain.value = enabled ? masterVol : 0.0;
       comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -13; comp.knee.value = 18; comp.ratio.value = 4.2;
@@ -186,7 +188,7 @@
       fadeGain.connect(duckGain);
       duckGain.connect(comp);
       comp.connect(master);
-      master.connect(ctx.destination);
+      master.connect(_v14QGate); _v14QGate.connect(ctx.destination);
       var nlen = Math.floor(ctx.sampleRate * 1.4);
       noiseBuf = ctx.createBuffer(1, nlen, ctx.sampleRate);
       var nd = noiseBuf.getChannelData(0);
@@ -520,7 +522,26 @@
       origDuck(ratio, rampSec);
     };
     A.getCurrentTrack = function() { return activeKey ? (activeKey + "@0:epic") : origGetT(); };
-    A.unlock = function() { origUnlk(); if (enabled) ensureCtx(); };
+      /*V14_QGATE_API*/
+  var _v14PrevQM = (typeof A.setQuizBgmMute === 'function' && !A.setQuizBgmMute._v14Tag_epic) ? A.setQuizBgmMute : null;
+  var _v14FnQM = function(muted, rampSec) {
+    var nm = !!muted, ch = (_v14QMuted !== nm);
+    _v14QMuted = nm;
+    if (_v14QGate && ctx) {
+      var tgt = nm ? 0.0 : 1.0;
+      if (ch || Math.abs(_v14QGate.gain.value - tgt) > 0.002) {
+        var now = ctx.currentTime, dur = Math.max(0.015, Number(rampSec) || (nm ? 0.035 : 0.16));
+        _v14QGate.gain.cancelScheduledValues(now);
+        _v14QGate.gain.setValueAtTime(_v14QGate.gain.value, now);
+        _v14QGate.gain.linearRampToValueAtTime(tgt, now + dur);
+      }
+    }
+    if (_v14PrevQM) { try { _v14PrevQM(nm, rampSec); } catch(_) {} }
+  };
+  _v14FnQM._v14Tag_epic = true;
+  A.setQuizBgmMute = _v14FnQM;
+  A._v14QGateInfo_epic = function() { return { muted: _v14QMuted, hasGate: !!_v14QGate, gain: _v14QGate ? +_v14QGate.gain.value.toFixed(4) : null }; };
+  A.unlock = function() { origUnlk(); if (enabled) ensureCtx(); };
 
     var cur = String(origGetT() || "");
     if (cur.indexOf("field@") === 0) { origStop(); startEpic("field", false); }

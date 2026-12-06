@@ -144,10 +144,7 @@
   function duckGameBGM(on){
     var A=SL.Audio;
     try{
-      if(A&&typeof A.setBgmDuck==="function"){
-        /* Pass 0.0001 (truthy) so unpatched `Number(ratio)||1.0` never jumps to 1.0 */
-        A.setBgmDuck(on?0.0001:1.0,on?0.06:0.16);
-      }
+      /*V14_QGATE_CALL*/ if(A&&typeof A.setQuizBgmMute==="function"){A.setQuizBgmMute(!!on,on?0.035:0.16);}else if(A&&typeof A.setBgmDuck==="function"){A.setBgmDuck(on?0.0001:1.0,on?0.06:0.16);}
     }catch(_){}
     if(on&&!bgmHeld){
       bgmHeld=true;savedElems=[];
@@ -236,7 +233,27 @@
       if(!tx||UTIL_B.test(tx))continue;
       out.push(tx);if(SKIP_B.test(tx))sk++;
     }
-    return (out.length>=3&&out.length<=5&&sk<2)?out:[];
+    if(out.length>=3&&out.length<=5&&sk<2)return out;
+    /*V14_QGATE_GRP*/ var seen=[],grp=[];
+    for(var g=0;g<list.length;g++){
+      var el=list[g];if(!isVis(el)||el.disabled)continue;
+      if(BAD_IC.test(String(el.id||'')+' '+String(el.className||'')))continue;
+      var rr=el.getBoundingClientRect();if(rr.width<50||rr.height<18)continue;
+      var pe=el.parentElement;if(!pe)continue;
+      var gi=seen.indexOf(pe);if(gi<0){seen.push(pe);grp.push([el]);}else grp[gi].push(el);
+    }
+    for(var k2=0;k2<grp.length;k2++){
+      var o2=[],sk2=0,ab=false;
+      for(var m2=0;m2<grp[k2].length;m2++){
+        var bb=grp[k2][m2];
+        if(bb.classList&&(bb.classList.contains('correct')||bb.classList.contains('wrong')||bb.classList.contains('answered'))){ab=true;break;}
+        var t2=(bb.textContent||'').replace(/\s+/g,' ').trim();
+        if(!t2||UTIL_B.test(t2))continue;
+        o2.push(t2);if(SKIP_B.test(t2))sk2++;
+      }
+      if(!ab&&o2.length>=3&&o2.length<=5&&sk2<2)return o2;
+    }
+    return [];
   }
   function isNonQuizSubpanel(sp){
     if(sp.querySelector(".hirameki-subj-grid"))return true;
@@ -346,7 +363,7 @@
     var cb=typeof document!=="undefined"?document.getElementById("choice-box"):null;
     var db=typeof document!=="undefined"?document.getElementById("dialogue-box"):null;
     return {ver:2,enabled:cfg.enabled,vol:cfg.volume,playing:playing,mode:curMode,detected:detectQuiz(),hookMode:hookMode,
-      acState:ac?ac.state:"none",muted:isGlobalMuted(),hasDuck:!!(SL.Audio&&typeof SL.Audio.setBgmDuck==="function"),
+      acState:ac?ac.state:"none",muted:isGlobalMuted(),hasGate:!!(SL.Audio&&typeof SL.Audio.setQuizBgmMute==="function"),gateMain:SL.Audio&&SL.Audio._v14QGateInfo_main?SL.Audio._v14QGateInfo_main():null,gateEpic:SL.Audio&&SL.Audio._v14QGateInfo_epic?SL.Audio._v14QGateInfo_epic():null,hasDuck:!!(SL.Audio&&typeof SL.Audio.setBgmDuck==="function"),
       subOpen:!!(sp&&isVis(sp)),subHira:!!(sp&&sp.classList.contains("hirameki-mode")),
       choiceOpen:!!(cb&&isVis(cb)),dlgOpen:!!(db&&isVis(db))};
   }
