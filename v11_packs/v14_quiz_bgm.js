@@ -167,7 +167,7 @@
     curMode=m;
     if(!playing){
       playing=true;stepIdx=0;nextTime=ctx.currentTime+0.025;
-      if(!schedId){schedId=setInterval(pump,25);if(schedId&&schedId.unref)schedId.unref();}
+      /*V14_PUMP0*/ pump(); if(!schedId){schedId=setInterval(pump,25);if(schedId&&schedId.unref)schedId.unref();}
     }
     syncGain(0.05);updateBtn();return true;
   }
@@ -267,6 +267,34 @@
   function detectQuiz(){
     if(typeof document==="undefined")return null;
     if(manualMode&&Date.now()<manualUntil)return {mode:manualMode,sig:"_manual_"+manualMode};
+    /*V14_BQM_BGM*/
+    var bqm=document.getElementById("sl-battle-quiz-modal");
+    if(bqm&&isVis(bqm)){
+      var bqf=document.getElementById("sl-bq-feedback");
+      if(bqf&&isVis(bqf))return null;
+      var bqc=document.getElementById("sl-bq-choices")||bqm;
+      var bqb=bqc.querySelectorAll("[data-hq],button.choice-btn"),btx=[];
+      for(var bi=0;bi<bqb.length;bi++){
+        if(!bqb[bi].disabled&&isVis(bqb[bi]))btx.push((bqb[bi].textContent||"").replace(/\s+/g," ").trim());
+      }
+      if(btx.length>=2){
+        var bqp=bqm.querySelector(".bquiz-prompt");
+        return {mode:"hirameki",sig:"bq|"+(bqp?(bqp.textContent||"").trim().slice(0,80):"")+"|"+btx.join("|")};
+      }
+      return null;
+    }
+    var qms=document.querySelectorAll("[id*=quiz]");
+    for(var qmi=0;qmi<qms.length;qmi++){
+      var qm=qms[qmi],qid=String(qm.id||"");
+      if(qid==="sl-battle-quiz-modal"||qm.tagName==="BUTTON"||qm.tagName==="STYLE"||/^btn-|^v14-/.test(qid)||!isVis(qm))continue;
+      var qfb=qm.querySelector("[id*=feedback],[class*=feedback]");
+      if(qfb&&isVis(qfb))continue;
+      var qit=collectChoiceItems(qm.querySelector("[id*=choices],[class*=choices]")||qm);
+      if(qit.length>=3){
+        var qh=hookMode==="hirameki"||HIRA_RE.test((qm.textContent||"").slice(0,220));
+        return {mode:qh?"hirameki":"std",sig:"qm|"+qid+"|"+qit.join("|")};
+      }
+    }
     var sp=document.getElementById("battle-subpanel");
     if(sp&&isVis(sp)&&(sp.classList.contains("open")||sp.children.length>0)){
       if(!isNonQuizSubpanel(sp)){
@@ -364,7 +392,7 @@
     var db=typeof document!=="undefined"?document.getElementById("dialogue-box"):null;
     return {ver:2,enabled:cfg.enabled,vol:cfg.volume,playing:playing,mode:curMode,detected:detectQuiz(),hookMode:hookMode,
       acState:ac?ac.state:"none",muted:isGlobalMuted(),hasGate:!!(SL.Audio&&typeof SL.Audio.setQuizBgmMute==="function"),gateMain:SL.Audio&&SL.Audio._v14QGateInfo_main?SL.Audio._v14QGateInfo_main():null,gateEpic:SL.Audio&&SL.Audio._v14QGateInfo_epic?SL.Audio._v14QGateInfo_epic():null,hasDuck:!!(SL.Audio&&typeof SL.Audio.setBgmDuck==="function"),
-      subOpen:!!(sp&&isVis(sp)),subHira:!!(sp&&sp.classList.contains("hirameki-mode")),
+      bqmOpen:!!(typeof document!=="undefined"&&isVis(document.getElementById("sl-battle-quiz-modal"))),subOpen:!!(sp&&isVis(sp)),subHira:!!(sp&&sp.classList.contains("hirameki-mode")),
       choiceOpen:!!(cb&&isVis(cb)),dlgOpen:!!(db&&isVis(db))};
   }
   SL.V14QuizBGM={_ready:true,_ver:2,cfg:cfg,TRACK_STD:TRACK_STD,TRACK_HIRA:TRACK_HIRA,
