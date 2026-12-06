@@ -78,7 +78,13 @@
     var S = window.SL.State;
     if (!S || S._v12PszHooked) return;
     S._v12PszHooked = true;
-    ["reset", "loadFromSlot", "load", "importJSON", "moveToWagon", "moveToParty", "recruitMonster", "addCustomAlly"].forEach(function(fn) {
+    /*V14_WG_EVT*/ if (typeof window !== "undefined" && window.addEventListener) {
+      window.addEventListener("v14:wagonChanged", function () {
+        updateWagonHud();
+        if (typeof syncActionButtons === "function") syncActionButtons();
+      });
+    }
+    ["reset", "loadFromSlot", "load", "importJSON", "moveToWagon", "moveToParty", "recruitMonster", "addCustomAlly", "releaseFromWagon"].forEach(function(fn) {
       if (typeof S[fn] === "function") {
         var orig = S[fn];
         S[fn] = function() {
@@ -813,6 +819,13 @@
             }
           });
         })(swBtns[e]);
+      }
+      /*V14_WG_REL*/ if (window.SL && window.SL.V14Release && window.SL.V14Release.enhanceWagonModal) {
+        window.SL.V14Release.enhanceWagonModal(ov, function () {
+          updateWagonHud();
+          if (typeof syncActionButtons === 'function') syncActionButtons();
+          render();
+        });
       }
     }
 

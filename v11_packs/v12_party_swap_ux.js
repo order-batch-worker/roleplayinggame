@@ -475,7 +475,17 @@
       }
     }
 
-    els.modal.querySelector("#v13-pswap-body").innerHTML = html;
+    var _v14Pb = els.modal.querySelector("#v13-pswap-body");
+    _v14Pb.innerHTML = html;
+    /*V14_SWAP_REL*/ if (window.SL && window.SL.V14Release && window.SL.V14Release.enhanceSwapModal) {
+      window.SL.V14Release.enhanceSwapModal(_v14Pb, party.length, locked, function (r) {
+        selPartyIdx = -1; selWagonIdx = -1;
+        var _nm = (r && r.unit && r.unit.name) || "\u30e2\u30f3\u30b9\u30bf\u30fc";
+        setStatus(_nm + " \u3092\u5916\u3057\u307e\u3057\u305f\uff08\u56f3\u9451\u767b\u9332\u306f\u6b8b\u308a\u307e\u3059\uff09");
+        notifyGameChanged();
+        renderModal();
+      });
+    }
   }
 
   function openModal() {
