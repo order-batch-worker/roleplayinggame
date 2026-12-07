@@ -715,15 +715,27 @@
       .replace(/\s+/g, " ").trim();
   }
 
+  // -------------------------------------------------------
+  // 重複防止・手動読み上げ優先・即時停止エンジン (v3)
+  // -------------------------------------------------------
   var suppressUntil = 0;
+  var manualBypassUntil = 0;
   var lastSpeakSig = "";
   var lastSpeakAt = 0;
   var lastChimeAt = 0;
   var cancelTimers = [];
+  var guardTimers = [];
 
   function clearCancelTimers() {
     while (cancelTimers.length) {
       var id = cancelTimers.pop();
+      try { clearTimeout(id); } catch (_) {}
+    }
+  }
+
+  function clearGuardTimers() {
+    while (guardTimers.length) {
+      var id = guardTimers.pop();
       try { clearTimeout(id); } catch (_) {}
     }
   }
@@ -737,6 +749,7 @@
   }
 
   function forceStopCore() {
+    clearGuardTimers();
     if (typeof Q._bumpRun === "function") Q._bumpRun();
     if (typeof Q._clearTimers === "function") Q._clearTimers();
     if (typeof Q._setSpeaking === "function") Q._setSpeaking(false);
@@ -747,22 +760,32 @@
   }
 
   function stopAll(suppressMs) {
-    var ms = (typeof suppressMs === "number" && suppressMs > 0) ? suppressMs : 1200;
-    suppressUntil = Date.now() + ms;
+    // suppressMs === 0 のときは抑止なし（手動読み上げ直前・差し替え時の即キャンセル用）
+    var ms = (typeof suppressMs === "number" && isFinite(suppressMs) && suppressMs >= 0) ? suppressMs : 1200;
+    clearCancelTimers();
     lastSpeakSig = "";
     lastSpeakAt = 0;
-    clearCancelTimers();
+    if (ms > 0) {
+      manualBypassUntil = 0;
+      suppressUntil = Date.now() + ms;
+    } else {
+      suppressUntil = 0;
+    }
     forceStopCore();
-    [25, 90, 220].forEach(function (d) {
-      cancelTimers.push(setTimeout(function () {
-        if (Date.now() < suppressUntil) {
-          if (typeof Q._bumpRun === "function") Q._bumpRun();
-          if (typeof Q._clearTimers === "function") Q._clearTimers();
-          if (typeof Q._setSpeaking === "function") Q._setSpeaking(false);
-          rawCancel();
-        }
-      }, d));
-    });
+    if (ms > 0) {
+      [25, 90, 220].forEach(function (d) {
+        var tid = setTimeout(function () {
+          if (Date.now() < suppressUntil && Date.now() >= manualBypassUntil) {
+            if (typeof Q._bumpRun === "function") Q._bumpRun();
+            if (typeof Q._clearTimers === "function") Q._clearTimers();
+            if (typeof Q._setSpeaking === "function") Q._setSpeaking(false);
+            rawCancel();
+          }
+        }, d);
+        if (tid && tid.unref) tid.unref();
+        cancelTimers.push(tid);
+      });
+    }
   }
 
   function clearSuppress() {
@@ -770,11 +793,29 @@
     clearCancelTimers();
   }
 
+  function allowManualRead(ms) {
+    suppressUntil = 0;
+    lastSpeakSig = "";
+    lastSpeakAt = 0;
+    manualBypassUntil = Date.now() + (typeof ms === "number" && ms > 0 ? ms : 4000);
+    clearCancelTimers();
+    if (SL.V14SpellTtsGuard && typeof SL.V14SpellTtsGuard.clear === "function") {
+      SL.V14SpellTtsGuard.clear();
+    }
+  }
+
+  function isManualBypassActive() {
+    return Date.now() < manualBypassUntil;
+  }
+
   function triggerChime(force) {
-    if (!force && Date.now() < suppressUntil) return 0;
+    if (!force && Date.now() < suppressUntil && !isManualBypassActive()) return 0;
     var now = Date.now();
     if (!force && now - lastChimeAt < 550) return 0;
     lastChimeAt = now;
+    if (typeof Q.playJaJajan === "function") {
+      try { return Number(Q.playJaJajan(!!force)) || 550; } catch (_) { return 550; }
+    }
     if (typeof Q.playChimeNow === "function") {
       try { return Number(Q.playChimeNow()) || 140; } catch (_) { return 140; }
     }
@@ -805,22 +846,66 @@
     }
 
     var qInfo = v ? qualityInfo(v, kind) : { isNeural: false };
-    var baseRate = (typeof meta.baseRate === "number" && isFinite(meta.baseRate)) ? meta.baseRate : (utt.rate || 1.15);
+    var rawRate = (typeof utt.rate === "number" && isFinite(utt.rate) && utt.rate > 0) ? utt.rate : 1.15;
+    var baseRate = (typeof meta.baseRate === "number" && isFinite(meta.baseRate) && meta.baseRate > 0) ? meta.baseRate : rawRate;
     try {
       utt.pitch = qInfo.isNeural ? 1.0 : (meta.isChoice ? 1.0 : (/[？?]$/.test(finalText) ? 1.03 : 0.99));
-      utt.rate = meta.isListen ? clamp(baseRate, 0.7, 1.35) : (isEn ? +clamp(baseRate * 0.88, 0.78, 1.32).toFixed(2) : +clamp(baseRate * 0.98, 0.82, 1.42).toFixed(2));
+      // 「ゆっくり読み上げる」(0.6〜0.8倍) の低速設定を潰さないよう下限を 0.55 に設定
+      if (meta.isListen || baseRate <= 0.85) {
+        utt.rate = +clamp(baseRate, 0.55, 1.35).toFixed(2);
+      } else {
+        utt.rate = isEn ? +clamp(baseRate * 0.88, 0.55, 1.32).toFixed(2) : +clamp(baseRate * 0.98, 0.55, 1.42).toFixed(2);
+      }
       utt.volume = 1.0;
     } catch (_) {}
 
-    var estMs = Math.max(4500, Math.round(finalText.length * (isEn ? 150 : 290) / Math.max(0.75, utt.rate || 1.15)) + 3500);
-    var guardTimer = setTimeout(function () {
-      try {
-        if (typeof utt.onend === "function") utt.onend({ type: "end", target: utt });
-      } catch (_) {}
-    }, estMs);
+    var estMs = Math.max(8000, Math.round(finalText.length * (isEn ? 220 : 420) / Math.max(0.5, utt.rate || 1.0)) + 5000);
+    var settled = false;
+    var guardTimer = 0;
     var origEnd = utt.onend, origErr = utt.onerror;
-    utt.onend = function (ev) { clearTimeout(guardTimer); if (typeof origEnd === "function") return origEnd.call(this, ev); };
-    utt.onerror = function (ev) { clearTimeout(guardTimer); if (typeof origErr === "function") return origErr.call(this, ev); };
+
+    function dropGuard() {
+      if (guardTimer) {
+        clearTimeout(guardTimer);
+        var gi = guardTimers.indexOf(guardTimer);
+        if (gi !== -1) guardTimers.splice(gi, 1);
+        guardTimer = 0;
+      }
+    }
+
+    var wrappedEnd = function (ev) {
+      if (settled) return;
+      settled = true;
+      dropGuard();
+      if (typeof origEnd === "function") return origEnd.call(this, ev);
+    };
+    var wrappedErr = function (ev) {
+      if (settled) return;
+      settled = true;
+      dropGuard();
+      if (typeof origErr === "function") return origErr.call(this, ev);
+    };
+
+    guardTimer = setTimeout(function () {
+      var gi = guardTimers.indexOf(guardTimer);
+      if (gi !== -1) guardTimers.splice(gi, 1);
+      guardTimer = 0;
+      if (settled) return;
+      if (Date.now() < suppressUntil && !isManualBypassActive()) {
+        settled = true;
+        return;
+      }
+      try {
+        if (utt.onend === wrappedEnd) wrappedEnd.call(utt, { type: "end", target: utt });
+        else if (typeof utt.onend === "function") { settled = true; utt.onend({ type: "end", target: utt }); }
+        else settled = true;
+      } catch (_) { settled = true; }
+    }, estMs);
+    if (guardTimer && guardTimer.unref) guardTimer.unref();
+    guardTimers.push(guardTimer);
+
+    utt.onend = wrappedEnd;
+    utt.onerror = wrappedErr;
     return utt;
   }
 
@@ -832,10 +917,11 @@
     var wrapped = function (utt) {
       if (!utt) return;
       var meta = utt._v14Meta || {};
-      var bypass = !!(meta.isSample || meta.isListenManual);
+      var now = Date.now();
+      var bypass = !!(meta.isSample || meta.isListenManual || meta.isManual || now < manualBypassUntil);
       if (bypass) {
         clearSuppress();
-      } else if (Date.now() < suppressUntil) {
+      } else if (now < suppressUntil) {
         return;
       }
       applyUtterance(utt);
@@ -843,8 +929,7 @@
       if (!txt) return;
 
       var sig = (utt.lang || "") + "|" + txt;
-      var now = Date.now();
-      if (!bypass && sig === lastSpeakSig && (now - lastSpeakAt) < 1800) {
+      if (!bypass && sig === lastSpeakSig && (now - lastSpeakAt) < 1400) {
         return;
       }
       lastSpeakSig = sig;
@@ -869,13 +954,13 @@
   }
 
   function notifyQuizShown(qText, choices) {
-    if (Date.now() < suppressUntil) return;
+    if (Date.now() < suppressUntil && !isManualBypassActive()) return;
     var t = String(qText || "").trim();
     if (!t) return;
     var cSig = Array.isArray(choices) ? choices.map(function (x) { return String((x && (x.text || x.label)) || x || ""); }).join("|") : "";
     var sig = t + "##" + cSig;
     var now = Date.now();
-    if (sig === lastSpeakSig && (now - lastSpeakAt) < 1500) return;
+    if (sig === lastSpeakSig && (now - lastSpeakAt) < 1400) return;
     triggerChime(false);
   }
 
@@ -909,6 +994,7 @@
   function speakSample(lang) {
     try {
       if (!window.speechSynthesis || typeof SpeechSynthesisUtterance !== "function") return;
+      allowManualRead(4000);
       stopAll(0);
       var txt = lang === "en" ? "What is Australia famous for?" : "正負の数の四則がまざった計算で、計算の順序として正しいものはどれですか。";
       var u = new SpeechSynthesisUtterance(txt);
@@ -969,9 +1055,11 @@
     }
   }
 
-  var IGNORE_ANC = "#v14-tts-pill,#v14-tts-hud,#v14-human-tts-ov,#menu-overlay,#v13-pswap-modal,#sl-wagon-modal,#v14-rel-ov,#v14-bh-ov,#gamepad,.v14-bfx-banner";
+  var MANUAL_READ_RE = /(?:読み上げ|よみあげ|ゆっくり|もう一度|もういちど|リプレイ|🔊|🐢|ためし聞き|試し聞き)/;
+  var MANUAL_STOP_RE = /(?:停止|とめる|ストップ|🔇|\bOFF\b|オフ)/i;
+  var IGNORE_ANC = "#v14-tts-pill,#v14-tts-hud,#v14-tts-voice-ov,#v14-human-tts-ov,#menu-overlay,#v13-pswap-modal,#sl-wagon-modal,#v14-rel-ov,#v14-bh-ov,#gamepad,.v14-bfx-banner";
   var IGNORE_CLS = /\b(?:v14-td-elim|v14-td-tbtn|v14-ht-btn|v14-td-lisbtn|v14-td-tile|v14-td-card|v14-td-scard|v14-td-mnode|v14-td-nkey|v14-td-mbtn|v14-td-colbtn|v14-td-sub)\b/;
-  var AUX_TXT = /^(?:まだ習ってない|小1・4月の別の問題|🔄|50:50|ヒント|オーディエンス|観客|テレフォン|電話|ドロップアウト|ファイナルアンサー|もどる|戻る|キャンセル|たたかう|こうげき|攻撃|じゅもん|呪文|とくぎ|特技|まほう|魔法|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|ひらめき|★ひらめき|挑戦|ちょうせん|はい|いいえ|セーブ|きろく|編成|ほしとび|そうび|装備|国語|算数・数学|外国語・英語|英語|社会|理科|図画工作・美術|音楽|体育・保健体育|生活|情報・技術|家庭|情報（小・探究）|①\s*(?:個別|知識)|②\s*(?:統合|知識)|③\s*(?:個別|思考)|④\s*(?:総合|思考))/;
+  var AUX_TXT = /^(?:まだ習ってない|小1・4月の別の問題|🔄|50:50|ヒント|オーディエンス|観客|テレフォン|電話|ドロップアウト|ファイナルアンサー|もどる|戻る|キャンセル|たたかう|こうげき|攻撃|じゅもん|呪文|とくぎ|特技|まほう|魔法|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|ひらめき|★ひらめき|挑戦|ちょうせん|はい|いいえ|セーブ|きろく|編成|ほしとび|そうび|装備|読み上げ|よみあげ|ゆっくり|もう一度|もういちど|🔊|🐢|🎙️|✏️|メモ|国語|算数・数学|外国語・英語|英語|社会|理科|図画工作・美術|音楽|体育・保健体育|生活|情報・技術|家庭|情報（小・探究）|①\s*(?:個別|知識)|②\s*(?:統合|知識)|③\s*(?:個別|思考)|④\s*(?:総合|思考))/;
   var CLOSE_TXT = /^(?:とじる|閉じる|OK|次へ|つぎへ|つぎへすすむ|つづきをよむ|つづける)$/;
   var QMODAL_RE = /正解報酬|【単元】|【節】|まだ習ってない|目安:|問題|もんだい|どれですか/;
 
@@ -986,10 +1074,37 @@
     } catch (_) {}
   }
 
+  function isManualReadButton(btn) {
+    if (!btn) return false;
+    var cls = String(btn.className || "");
+    var txt = String(btn.textContent || "").replace(/\s+/g, " ").trim();
+    var ttl = String(btn.title || "") + " " + String(btn.getAttribute && btn.getAttribute("aria-label") || "");
+    var all = txt + " " + ttl;
+    if (MANUAL_STOP_RE.test(txt)) return false;
+    if (/\bv14-td-lisbtn\b/.test(cls)) return true;
+    return MANUAL_READ_RE.test(all);
+  }
+
+  function onGlobalPointerDown(ev) {
+    var t = ev && ev.target;
+    var btn = t && t.closest ? t.closest("button,[role='button']") : null;
+    if (!btn || btn.disabled) return;
+    if (isManualReadButton(btn)) {
+      allowManualRead(4000);
+    }
+  }
+
   function onGlobalClick(ev) {
     var t = ev && ev.target;
     var btn = t && t.closest ? t.closest("button,[role='button']") : null;
     if (!btn || btn.disabled) return;
+
+    // 手動「読み上げる」「ゆっくり読み上げる」ボタンは IGNORE_ANC より先に最優先で許可
+    if (isManualReadButton(btn)) {
+      allowManualRead(4000);
+      return;
+    }
+
     if (btn.closest && btn.closest(IGNORE_ANC)) return;
 
     if (btn.classList && btn.classList.contains("v12-qswap-btn")) {
@@ -1048,6 +1163,17 @@
     }
   }
 
+  function isBattleElOpen(b) {
+    if (!b || b.hidden) return false;
+    if (b.classList && b.classList.contains("open")) return true;
+    try {
+      var cs = window.getComputedStyle ? window.getComputedStyle(b) : null;
+      return !!(cs && cs.display !== "none" && cs.visibility !== "hidden");
+    } catch (_) {
+      return false;
+    }
+  }
+
   function init() {
     wrapSpeak();
     try {
@@ -1061,21 +1187,37 @@
     if (typeof document !== "undefined") {
       mountButtons();
       if (document.addEventListener) {
+        document.addEventListener("pointerdown", onGlobalPointerDown, true);
         document.addEventListener("click", onGlobalClick, true);
       }
       if (typeof MutationObserver === "function" && document.body) {
         var mo = new MutationObserver(function (muts) {
           for (var i = 0; i < muts.length; i++) {
             var t = muts[i].target;
-            if (t && t.id === "battle-overlay") { stopAll(1000); stopEventBgm(1000); return; }
-            if (t && t.closest && t.closest(".v14-ht-btn,#v14-tts-pill,#v14-tts-hud," + "#" + MODAL_ID)) continue;
+            if (t && t.closest && t.closest(".v14-ht-btn,#v14-tts-pill,#v14-tts-hud,#" + MODAL_ID)) continue;
             if (!btnTimer) {
               btnTimer = setTimeout(function () { btnTimer = 0; mountButtons(); }, 250);
+              if (btnTimer && btnTimer.unref) btnTimer.unref();
             }
             break;
           }
         });
         mo.observe(document.body, { childList: true, subtree: true });
+
+        // 戦闘画面は「閉じた瞬間」だけ音声を停止（クイズ表示時の子要素追加では止めない）
+        var btl = document.getElementById("battle-overlay");
+        if (btl) {
+          var prevOpen = isBattleElOpen(btl);
+          var bmo = new MutationObserver(function () {
+            var nowOpen = isBattleElOpen(btl);
+            if (prevOpen && !nowOpen) {
+              stopAll(600);
+              stopEventBgm(600);
+            }
+            prevOpen = nowOpen;
+          });
+          bmo.observe(btl, { attributes: true, attributeFilter: ["class", "style", "hidden"] });
+        }
       }
     }
   }
@@ -1083,11 +1225,13 @@
   Q.forceStop = function () { stopAll(0); };
   Q.stopAll = stopAll;
   Q.clearSuppress = clearSuppress;
+  Q.allowManualRead = allowManualRead;
+  Q.clearManualBypass = function () { manualBypassUntil = 0; };
   Q.notifyQuizShown = notifyQuizShown;
   Q.triggerChime = triggerChime;
 
   SL.V14HumanTTS = {
-    _ver: 2,
+    _ver: 3,
     scoreVoice: scoreVoice,
     qualityInfo: qualityInfo,
     listRankedVoices: listRankedVoices,
@@ -1098,6 +1242,8 @@
     applyUtterance: applyUtterance,
     stopAll: stopAll,
     clearSuppress: clearSuppress,
+    allowManualRead: allowManualRead,
+    isManualBypassActive: isManualBypassActive,
     notifyQuizShown: notifyQuizShown,
     triggerChime: triggerChime,
     openPicker: openPicker,
@@ -1225,57 +1371,81 @@
   var HT = (SL.V14HumanTTS = SL.V14HumanTTS || {});
 
   var spellModeActive = false;
-  var spellUntil = 0;
+
+  function isElVisible(el) {
+    if (!el || el.nodeType !== 1) return false;
+    var cur = el;
+    while (cur && cur !== document.documentElement) {
+      if (cur === document.body) return true;
+      if (!cur.parentNode) return false;
+      if (cur.hidden) return false;
+      if (cur.getAttribute && cur.getAttribute("aria-hidden") === "true") return false;
+      if (cur.classList && (cur.classList.contains("hidden") || cur.classList.contains("closed"))) return false;
+      if (cur.style) {
+        if (cur.style.display === "none" || cur.style.visibility === "hidden") return false;
+        if (cur.style.opacity !== "" && cur.style.opacity != null && parseFloat(cur.style.opacity) <= 0.01) return false;
+      }
+      try {
+        var cs = window.getComputedStyle ? window.getComputedStyle(cur) : null;
+        if (cs) {
+          var op = parseFloat(cs.opacity == null || cs.opacity === "" ? "1" : cs.opacity);
+          if (cs.display === "none" || cs.visibility === "hidden" || op <= 0.01) return false;
+        }
+      } catch (_) {}
+      cur = cur.parentElement;
+    }
+    return cur === document.documentElement;
+  }
 
   function isBattleNow() {
     if (typeof document === "undefined") return false;
     try {
       if (SL.Battle && typeof SL.Battle.isActive === "function" && SL.Battle.isActive()) return true;
     } catch (_) {}
-    try {
-      if (document.body && document.body.classList && document.body.classList.contains("v14-in-battle")) return true;
-    } catch (_) {}
     var b = document.getElementById("battle-overlay");
     if (!b || b.hidden) return false;
     if (b.classList && b.classList.contains("open")) return true;
-    try {
-      var cs = window.getComputedStyle ? window.getComputedStyle(b) : null;
-      return !!(cs && cs.display !== "none" && cs.visibility !== "hidden");
-    } catch (_) {
-      return false;
+    return isElVisible(b);
+  }
+
+  function hasVisibleQuiz() {
+    if (typeof document === "undefined" || !document.body) return false;
+    var qNodes = document.querySelectorAll(".v14-td-wrap, .v14-td-host, .v12-qswap-bar, #sl-battle-quiz-modal");
+    for (var i = 0; i < qNodes.length; i++) {
+      if (isElVisible(qNodes[i])) return true;
     }
+    var sub = document.getElementById("battle-subpanel");
+    if (sub && isElVisible(sub)) {
+      var st = String(sub.textContent || "");
+      if (/正解報酬|【単元】|【節】|まだ習ってない|目安:|どれですか|どれ？|正しいもの|まちがい/.test(st)) return true;
+    }
+    return false;
   }
 
   function isSpellUiVisible() {
     if (typeof document === "undefined" || !document.body) return false;
     if (!isBattleNow()) return false;
-    // クイズ出題中の画面は除外
-    var all = document.querySelectorAll("div,section,aside,ul");
-    for (var i = 0; i < all.length; i++) {
-      var el = all[i];
-      if (!el || el.hidden) continue;
-      if (el.closest && el.closest("#v14-tts-pill,#v14-tts-hud,.v14-td-wrap,.v14-td-host")) continue;
-      var txt = String(el.textContent || "").replace(/\s+/g, " ").trim();
-      if (!txt || txt.length > 900) continue;
-      if (/正解報酬|【単元】|【節】|どれですか/.test(txt)) continue;
-      // 戦闘中の呪文選択画面・呪文一覧の特徴
-      if (/MP\s*\d+|MP消費|じゅもん|呪文/.test(txt) && /(ホイミ|ベホイミ|ギラ|メラ|イオ|バギ|ヒャド|ザキ|スクルト|ルカニ|バイキルト|マヌーサ|ラリホー|MP)/.test(txt)) {
-        try {
-          var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
-          if (cs && cs.display !== "none" && cs.visibility !== "hidden") return true;
-        } catch (_) {
-          return true;
-        }
+    // クイズ画面が表示されている間は決して呪文画面扱いしない
+    if (hasVisibleQuiz()) return false;
+
+    // 戦闘サブパネル内のみを検査（パーティカードの「MP 17/17」等は誤爆させない）
+    var sub = document.getElementById("battle-subpanel");
+    if (sub && isElVisible(sub)) {
+      var txt = String(sub.textContent || "").replace(/\s+/g, " ").trim();
+      if (txt && txt.length <= 1200 && !/HP\s*\d+\s*\/\s*\d+/.test(txt) && !/ひP/.test(txt)) {
+        if (/(?:消費\s*MP|MP\s*消費)/.test(txt)) return true;
+        if (/(?:じゅもん|呪文)/.test(txt) && /MP\s*\d+/.test(txt)) return true;
+        if (/(?:ホイミ|ベホイミ|ベホマ|メラ|ギラ|イオ|バギ|ヒャド|デイン|ザキ|スクルト|ルカニ|バイキルト|マヌーサ|ラリホー|フバーハ|キアリー)/.test(txt) && /MP\s*\d+/.test(txt)) return true;
       }
     }
     return false;
   }
 
-  function stopSpellSpeech(holdMs) {
+  function stopSpellSpeech() {
     spellModeActive = true;
-    spellUntil = Date.now() + (typeof holdMs === "number" && holdMs > 0 ? holdMs : 2500);
     try {
-      if (typeof Q.stopAll === "function") Q.stopAll(Math.max(1200, holdMs || 2500));
+      if (typeof Q.clearManualBypass === "function") Q.clearManualBypass();
+      if (typeof Q.stopAll === "function") Q.stopAll(0);
       else if (typeof Q.forceStop === "function") Q.forceStop();
     } catch (_) {}
     try {
@@ -1286,20 +1456,21 @@
   }
 
   function shouldBlockSpellTts(utt) {
-    if (!isBattleNow()) {
-      spellModeActive = false;
+    var meta = (utt && utt._v14Meta) || {};
+    if (meta.isSample || meta.isListenManual || meta.isManual) return false;
+    if (HT && typeof HT.isManualBypassActive === "function" && HT.isManualBypassActive()) return false;
+    if (!isBattleNow() || hasVisibleQuiz()) {
+      if (spellModeActive) {
+        spellModeActive = false;
+        if (typeof Q.clearSuppress === "function") Q.clearSuppress();
+      }
       return false;
     }
     if (isSpellUiVisible()) {
       spellModeActive = true;
       return true;
     }
-    if (spellModeActive && Date.now() < spellUntil) {
-      var meta = (utt && utt._v14Meta) || {};
-      if (!meta.isSample) return true;
-    }
-    spellModeActive = false;
-    return false;
+    return spellModeActive;
   }
 
   function installSpellGuard() {
@@ -1326,23 +1497,32 @@
     if (typeof document !== "undefined" && document.addEventListener && !document._v14SpellClickBound) {
       document._v14SpellClickBound = true;
       document.addEventListener("click", function (ev) {
-        if (!isBattleNow()) return;
+        if (!isBattleNow()) { spellModeActive = false; return; }
         var t = ev && ev.target;
         var btn = t && t.closest ? t.closest("button,[role='button']") : null;
         if (!btn) return;
         var bt = String(btn.textContent || "").replace(/\s+/g, "").trim();
-        if (/^(?:✨|🔮|💫|🌟)?(?:じゅもん|呪文)/.test(bt)) {
-          stopSpellSpeech(4000);
+        if (/(?:読み上げ|よみあげ|ゆっくり|もう一度|もういちど|🔊|🐢)/.test(bt)) {
+          spellModeActive = false;
           return;
         }
-        if (/^(?:たたかう|こうげき|攻撃|とくぎ|特技|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|もどる|戻る|キャンセル)$/.test(bt)) {
+        if (/^(?:✨|🔮|💫|🌟)?(?:じゅもん|呪文)$/.test(bt)) {
+          stopSpellSpeech();
+          return;
+        }
+        if (/^(?:⚔️?|★|🎒|🛡️?|💨)?(?:たたかう|こうげき|攻撃|ひらめき|とくぎ|特技|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|もどる|戻る|キャンセル)$/.test(bt)) {
           spellModeActive = false;
-          spellUntil = 0;
           if (typeof HT.clearSuppress === "function") HT.clearSuppress();
         }
       }, true);
     }
   }
+
+  SL.V14SpellTtsGuard = {
+    _ver: 3,
+    clear: function () { spellModeActive = false; },
+    isBlocked: function () { return shouldBlockSpellTts(null); }
+  };
 
   installSpellGuard();
   if (typeof document !== "undefined" && document.readyState === "loading") {

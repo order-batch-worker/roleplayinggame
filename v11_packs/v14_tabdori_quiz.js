@@ -2635,3 +2635,433 @@
   }
 })();
 /* V14_TABDORI_BRIDGE_END */
+
+/* V14_TD_PROMPT_APPEND_START */
+(function () {
+  "use strict";
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (SL.V14TdPromptAppend && SL.V14TdPromptAppend._ver === 1) return;
+
+  var STYLE_ID = "v14-td-prompt-append-style";
+  var FORBIDDEN_IDS = {
+    "battle-overlay": 1,
+    "menu-overlay": 1,
+    "topbar": 1,
+    "hud": 1,
+    "title-screen": 1,
+    "gamepad": 1,
+    "v14-tts-pill": 1,
+    "v14-tts-hud": 1
+  };
+  var EXCL_INST_ANC = ".v14-td-tools,button,select,textarea,input,.v14-td-c4row,.v14-td-oxbtn,.v14-td-mbtn,.v14-td-card,.v14-td-scard,.v14-td-tile,.v14-td-mnode,.v14-td-memo";
+  var KNOWN_INST_CLS = /\b(?:v14-td-sub|v14-td-inst|v14-td-hint|v14-td-guide|v14-td-lead|v14-td-note|v14-td-prompt|v14-td-desc)\b/;
+  var INST_RE = /(?:まちがい|間違い|あてはまらない|あてはまる|でないもの|ちがう|ただしい|正しい|すべて|ぜんぶ|じゅんばん|順番|ならべ|並べ|くみあわせ|組み合わ|つなごう|つなげ|えらぼう|選ぼう|こたえよう|答えよう|タップ|クリック|にゅうりょく|入力|きいて|聞いて|○\s*か\s*×|まる\s*か\s*ばつ)[\s\S]{0,48}(?:えらぼう|選ぼう|ならべ|並べ|つなごう|つなげ|こたえよう|答えよう|タップ|入力|チェック|押そう|おそう|いれよう|入れよう)/;
+  var INST_KNOWN_RE = /(?:えらぼう|選ぼう|ならべ|並べ|つなごう|つなげ|こたえよう|答えよう|入力|タップ|あと\s*\d+|まちがい|間違い|あてはまらない|すべて|ぜんぶ|\d+\s*こ)/;
+  var WARN_RE = /(?:まちがい|間違い|あてはまらない|でないもの|ちがう|誤り|あやまり)/;
+  var META_RE = /(?:【単元】|【節】|学年\s*[:：]|教科\s*[:：]|属性一致|正解報酬|目安\s*[:：]|まだ習ってない)/;
+  var Q_HINT_IDCLS = /(?:quiz[-_]?q|q[-_]?text|qtext|question|stem|bq[-_]?q|hq[-_]?q)/i;
+  var Q_BAD_IDCLS = /(?:modal|overlay|backdrop|wrap|choices|choice|options|meta|header|badge|tag|pill|toolbar|tools|footer|swap|btn|button)/i;
+
+  var isSyncing = false;
+  var syncTimer = 0;
+
+  function injectStyle() {
+    if (document.getElementById(STYLE_ID)) return;
+    var st = document.createElement("style");
+    st.id = STYLE_ID;
+    st.textContent = [
+      "[data-v14-td-src-hidden='1']{display:none!important;}",
+      "[data-v14-td-src-big='1']{font-size:1.15rem!important;font-weight:900!important;line-height:1.45!important;color:#fde047!important;background:rgba(234,179,8,0.16)!important;padding:6px 10px!important;border-radius:8px!important;border:1.5px solid rgba(250,204,21,0.65)!important;margin:6px 0 8px!important;}",
+      "[data-v14-td-src-big='1'][data-v14-td-inst-kind='info']{color:#bae6fd!important;background:rgba(56,189,248,0.14)!important;border-color:rgba(56,189,248,0.55)!important;}",
+      "[data-v14-td-inst]::after{content:' ' attr(data-v14-td-inst);display:inline;font-size:0.96em;font-weight:900;line-height:1.45;color:#fde047;background:rgba(234,179,8,0.18);padding:1px 7px;border-radius:6px;text-decoration:underline;text-decoration-color:rgba(250,204,21,0.7);text-underline-offset:4px;-webkit-box-decoration-break:clone;box-decoration-break:clone;}",
+      "[data-v14-td-inst][data-v14-td-inst-kind='info']::after{color:#bae6fd;background:rgba(56,189,248,0.15);text-decoration-color:rgba(125,211,252,0.65);}",
+      ".v14-td-q-append{font-size:1.05em;font-weight:900;line-height:1.45;color:#fde047;background:rgba(234,179,8,0.18);padding:3px 9px;border-radius:7px;margin-top:4px;margin-bottom:4px;display:inline-block;border:1px solid rgba(250,204,21,0.55);}",
+      ".v14-td-q-append[data-v14-td-inst-kind='info']{color:#bae6fd;background:rgba(56,189,248,0.15);border-color:rgba(125,211,252,0.5);}"
+    ].join("\n");
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function normText(s) {
+    return String(s == null ? "" : s).replace(/\s+/g, " ").trim();
+  }
+
+  function isInside(node, anc) {
+    if (!node || !anc) return false;
+    if (node === anc) return true;
+    if (typeof anc.contains === "function") {
+      try { return anc.contains(node); } catch (_) {}
+    }
+    var cur = node.parentElement;
+    while (cur) {
+      if (cur === anc) return true;
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+
+  function isOwnHidden(el) {
+    return !!(el && el.getAttribute && el.getAttribute("data-v14-td-src-hidden") === "1");
+  }
+
+  function isElVisible(el, ignoreOwnHide) {
+    if (!el || el.nodeType !== 1 || el.hidden) return false;
+    if (el.style && el.style.display === "none") return false;
+    if (ignoreOwnHide && isOwnHidden(el)) return true;
+    try {
+      var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+      if (cs && (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity || "1") === 0)) {
+        return false;
+      }
+    } catch (_) {}
+    return true;
+  }
+
+  function isTreeVisibleUpTo(el, stopAt, ignoreOwnHideOnEl) {
+    var cur = el;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      if (!isElVisible(cur, ignoreOwnHideOnEl && cur === el)) return false;
+      if (cur === stopAt) break;
+      cur = cur.parentElement;
+    }
+    return true;
+  }
+
+  function isBeforeInDom(a, b, root) {
+    if (!a || !b || a === b) return false;
+    if (typeof a.compareDocumentPosition === "function") {
+      try { return !!(a.compareDocumentPosition(b) & 4); } catch (_) {}
+    }
+    var found = 0; // 1=a先, 2=b先
+    (function walk(node) {
+      if (found || !node) return;
+      if (node === a) { found = 1; return; }
+      if (node === b) { found = 2; return; }
+      var kids = node.children || [];
+      for (var i = 0; i < kids.length; i++) walk(kids[i]);
+    })(root || document.body);
+    return found === 1;
+  }
+
+  function isPartyText(txt) {
+    return /HP\s*\d+\s*\/\s*\d+/.test(txt) && /MP\s*\d+\s*\/\s*\d+/.test(txt);
+  }
+
+  function isForbiddenContainer(el) {
+    if (!el || el.nodeType !== 1) return true;
+    if (el === document.body || el === document.documentElement) return true;
+    if (el.id && FORBIDDEN_IDS[el.id]) return true;
+    if (el.querySelector && el.querySelector("#game-canvas")) return true;
+    return false;
+  }
+
+  function isFlexOrGrid(el) {
+    try {
+      var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+      if (!cs) return false;
+      var d = String(cs.display || "");
+      return d === "flex" || d === "inline-flex" || d === "grid" || d === "inline-grid";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function setAttrIfDiff(el, k, v) {
+    if (!el || !el.setAttribute) return false;
+    if (el.getAttribute && el.getAttribute(k) === v) return false;
+    el.setAttribute(k, v);
+    return true;
+  }
+
+  function removeAttrIfHas(el, k) {
+    if (!el || !el.removeAttribute) return false;
+    if (el.getAttribute && el.getAttribute(k) === null) return false;
+    el.removeAttribute(k);
+    return true;
+  }
+
+  function findInstEl(wrap) {
+    if (!wrap || !wrap.querySelectorAll) return null;
+    var nodes = wrap.querySelectorAll("div,p,span,small,em,strong,header,label");
+    var best = null;
+    var bestScore = -999;
+
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (!el || el === wrap) continue;
+      if (el.closest && el.closest(EXCL_INST_ANC)) continue;
+      if (el.querySelector && el.querySelector("button,input,select,textarea,canvas,svg,.v14-td-c4row,.v14-td-tools")) continue;
+      if (!isTreeVisibleUpTo(el, wrap, true)) continue;
+
+      var txt = normText(el.textContent);
+      if (txt.length < 6 || txt.length > 130) continue;
+
+      var cls = String(el.className || "");
+      var isKnown = KNOWN_INST_CLS.test(cls);
+      var hit = INST_RE.test(txt) || (isKnown && INST_KNOWN_RE.test(txt));
+      if (!hit) continue;
+
+      // 分割<span>（指示文 + カウント「（3こ／あと 3こ）」）の場合は親の1行要素へ繰り上げ
+      var row = el;
+      var par = row.parentElement;
+      if (par && par !== wrap && (par.tagName === "DIV" || par.tagName === "P" || par.tagName === "HEADER")) {
+        if (!(par.closest && par.closest(EXCL_INST_ANC)) &&
+            !(par.querySelector && par.querySelector("button,input,select,textarea,canvas,svg,.v14-td-c4row,.v14-td-tools"))) {
+          var ptxt = normText(par.textContent);
+          if (ptxt.length >= txt.length && ptxt.length <= 130) {
+            var isInlineChild = (row.tagName !== "DIV" && row.tagName !== "P" && row.tagName !== "HEADER");
+            var addsCount = !/(?:あと\s*\d+|\d+\s*こ)/.test(txt) && /(?:あと\s*\d+|\d+\s*こ)/.test(ptxt);
+            if (isInlineChild || addsCount) {
+              row = par;
+              txt = ptxt;
+              isKnown = isKnown || KNOWN_INST_CLS.test(String(row.className || ""));
+            }
+          }
+        }
+      }
+
+      var sc = 10;
+      if (WARN_RE.test(txt)) sc += 30;
+      if (/(?:あと\s*\d+|\d+\s*こ)/.test(txt)) sc += 20;
+      if (isKnown) sc += 20;
+      if (row.tagName === "DIV" || row.tagName === "P") sc += 8;
+      sc -= Math.min(20, i * 0.5);
+
+      if (sc > bestScore) {
+        bestScore = sc;
+        best = row;
+      }
+    }
+    return best;
+  }
+
+  function findQuestionEl(wrap) {
+    var host = (wrap.closest && wrap.closest(".v14-td-host")) || wrap;
+    var cur = host.parentElement;
+    var containers = [];
+    for (var d = 0; d < 5 && cur && !isForbiddenContainer(cur); d++) {
+      containers.push(cur);
+      if (cur.id === "sl-battle-quiz-modal" || cur.id === "battle-subpanel" || cur.tagName === "DIALOG") break;
+      cur = cur.parentElement;
+    }
+
+    for (var ci = 0; ci < containers.length; ci++) {
+      var cont = containers[ci];
+      var nodes = cont.querySelectorAll ? cont.querySelectorAll("div,p,h1,h2,h3,h4,section,article,span") : [];
+      var best = null;
+      var bestScore = -999;
+
+      for (var i = 0; i < nodes.length; i++) {
+        var el = nodes[i];
+        if (!el || el === cont || el === host || el === wrap) continue;
+        if (isInside(el, host) || isInside(host, el)) continue;
+        if (el.getAttribute && el.getAttribute("data-v14-td-q-append") === "1") continue;
+        if (el.closest && el.closest(".v12-qswap-bar,#v14-tts-pill,#v14-tts-hud,button,select,textarea,input")) continue;
+        if (el.querySelector && el.querySelector("button,select,input,textarea,canvas,#game-canvas,.v14-td-host,.v14-td-wrap,.v12-qswap-bar")) continue;
+        if (!isTreeVisibleUpTo(el, cont, false)) continue;
+        if (!isBeforeInDom(el, host, cont)) continue;
+
+        var txt = normText(el.textContent);
+        if (txt.length < 6 || txt.length > 800) continue;
+        if (META_RE.test(txt) || isPartyText(txt)) continue;
+
+        var blockKids = el.querySelectorAll ? el.querySelectorAll("div,p,section,article,h1,h2,h3,h4,ul,ol").length : 0;
+        var idc = String(el.id || "") + " " + String(el.className || "");
+
+        var sc = 0;
+        if (Q_HINT_IDCLS.test(idc) && !Q_BAD_IDCLS.test(idc)) sc += 40;
+        if (Q_BAD_IDCLS.test(idc)) sc -= 25;
+        if (/[？?]$/.test(txt)) sc += 26;
+        else if (/(?:どれ|ですか|なさい|ましょう|。)$/.test(txt)) sc += 16;
+        if (txt.length >= 12) sc += 12;
+        if (el.tagName === "P" || el.tagName === "DIV" || /^H[1-4]$/.test(el.tagName)) sc += 8;
+        if (el.parentElement === host.parentElement) sc += 10;
+
+        try {
+          var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+          var fs = cs ? parseFloat(cs.fontSize) : NaN;
+          if (isFinite(fs)) {
+            if (fs >= 18) sc += 18;
+            else if (fs >= 15) sc += 10;
+            else if (fs <= 12) sc -= 12;
+          }
+        } catch (_) {}
+
+        sc -= blockKids * 22;
+
+        if (sc > bestScore) {
+          bestScore = sc;
+          best = el;
+        }
+      }
+
+      if (best && bestScore >= 10) return best;
+    }
+    return null;
+  }
+
+  function clearUnused(activeQAttrEls, activeSrcHiddenEls, activeSrcBigEls, activeAppendEls) {
+    var changed = 0;
+
+    var qMarked = document.querySelectorAll("[data-v14-td-inst]");
+    for (var i = 0; i < qMarked.length; i++) {
+      if (activeQAttrEls.indexOf(qMarked[i]) === -1) {
+        if (removeAttrIfHas(qMarked[i], "data-v14-td-inst")) changed++;
+        removeAttrIfHas(qMarked[i], "data-v14-td-inst-kind");
+      }
+    }
+
+    var hMarked = document.querySelectorAll("[data-v14-td-src-hidden='1']");
+    for (var j = 0; j < hMarked.length; j++) {
+      if (activeSrcHiddenEls.indexOf(hMarked[j]) === -1) {
+        if (removeAttrIfHas(hMarked[j], "data-v14-td-src-hidden")) changed++;
+      }
+    }
+
+    var bMarked = document.querySelectorAll("[data-v14-td-src-big='1']");
+    for (var k = 0; k < bMarked.length; k++) {
+      if (activeSrcBigEls.indexOf(bMarked[k]) === -1) {
+        if (removeAttrIfHas(bMarked[k], "data-v14-td-src-big")) changed++;
+        removeAttrIfHas(bMarked[k], "data-v14-td-inst-kind");
+      }
+    }
+
+    var aMarked = document.querySelectorAll("[data-v14-td-q-append='1']");
+    for (var m = 0; m < aMarked.length; m++) {
+      if (activeAppendEls.indexOf(aMarked[m]) === -1) {
+        if (aMarked[m].parentNode && aMarked[m].parentNode.removeChild) {
+          aMarked[m].parentNode.removeChild(aMarked[m]);
+          changed++;
+        }
+      }
+    }
+    return changed;
+  }
+
+  function findNextSiblingEl(el) {
+    if (!el || !el.parentElement) return null;
+    if (el.nextElementSibling) return el.nextElementSibling;
+    var kids = el.parentElement.children || [];
+    var idx = kids.indexOf(el);
+    return (idx >= 0 && idx + 1 < kids.length) ? kids[idx + 1] : null;
+  }
+
+  function sync() {
+    if (isSyncing || !document.body) return 0;
+    isSyncing = true;
+    var changes = 0;
+    try {
+      injectStyle();
+      var activeQAttrEls = [];
+      var activeSrcHiddenEls = [];
+      var activeSrcBigEls = [];
+      var activeAppendEls = [];
+
+      var wraps = document.querySelectorAll(".v14-td-wrap");
+      for (var i = 0; i < wraps.length; i++) {
+        var wrap = wraps[i];
+        if (!wrap || !isTreeVisibleUpTo(wrap, document.body, false)) continue;
+
+        var instEl = findInstEl(wrap);
+        if (!instEl) continue;
+
+        var txt = normText(instEl.textContent);
+        if (!txt) continue;
+
+        var kind = WARN_RE.test(txt) ? "warn" : "info";
+        var qEl = findQuestionEl(wrap);
+
+        if (qEl) {
+          // 既に問題文の本文に全く同じ文言が含まれている場合は重複追加を避ける
+          var qTxt = normText(qEl.textContent);
+          if (qTxt.indexOf(txt) !== -1) {
+            if (setAttrIfDiff(instEl, "data-v14-td-src-hidden", "1")) changes++;
+            activeSrcHiddenEls.push(instEl);
+            continue;
+          }
+
+          if (!isFlexOrGrid(qEl)) {
+            if (setAttrIfDiff(qEl, "data-v14-td-inst", txt)) changes++;
+            if (setAttrIfDiff(qEl, "data-v14-td-inst-kind", kind)) changes++;
+            activeQAttrEls.push(qEl);
+          } else if (qEl.parentElement) {
+            var nextEl = findNextSiblingEl(qEl);
+            var ap = (nextEl && nextEl.getAttribute && nextEl.getAttribute("data-v14-td-q-append") === "1") ? nextEl : null;
+            if (!ap) {
+              ap = document.createElement("div");
+              ap.className = "v14-td-q-append";
+              ap.setAttribute("data-v14-td-q-append", "1");
+              if (qEl.parentElement.insertBefore) {
+                qEl.parentElement.insertBefore(ap, nextEl || null);
+              } else {
+                qEl.parentElement.appendChild(ap);
+              }
+              changes++;
+            }
+            if (ap.textContent !== txt) {
+              ap.textContent = txt;
+              changes++;
+            }
+            if (setAttrIfDiff(ap, "data-v14-td-inst-kind", kind)) changes++;
+            activeAppendEls.push(ap);
+          }
+
+          if (setAttrIfDiff(instEl, "data-v14-td-src-hidden", "1")) changes++;
+          activeSrcHiddenEls.push(instEl);
+        } else {
+          // フォールバック：問題文要素が特定できない場合は元要素を隠さず拡大強調
+          if (setAttrIfDiff(instEl, "data-v14-td-src-big", "1")) changes++;
+          if (setAttrIfDiff(instEl, "data-v14-td-inst-kind", kind)) changes++;
+          activeSrcBigEls.push(instEl);
+        }
+      }
+
+      changes += clearUnused(activeQAttrEls, activeSrcHiddenEls, activeSrcBigEls, activeAppendEls);
+    } finally {
+      isSyncing = false;
+    }
+    return changes;
+  }
+
+  function schedSync(ms) {
+    if (isSyncing || syncTimer) return;
+    syncTimer = setTimeout(function () {
+      syncTimer = 0;
+      sync();
+    }, typeof ms === "number" ? ms : 20);
+    if (syncTimer && syncTimer.unref) syncTimer.unref();
+  }
+
+  function init() {
+    injectStyle();
+    sync();
+    if (typeof MutationObserver === "function" && document.body) {
+      var mo = new MutationObserver(function () {
+        if (!isSyncing) schedSync(20);
+      });
+      mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+    if (document.addEventListener) {
+      var onAct = function (ev) {
+        var t = ev && ev.target;
+        if (t && t.closest && t.closest(".v14-td-wrap,.v12-qswap-bar")) {
+          schedSync(15);
+        }
+      };
+      document.addEventListener("click", onAct, true);
+      document.addEventListener("change", onAct, true);
+    }
+  }
+
+  SL.V14TdPromptAppend = {
+    _ver: 1,
+    sync: sync
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+/* V14_TD_PROMPT_APPEND_END */

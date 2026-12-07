@@ -1220,83 +1220,236 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
   "use strict";
   if (typeof window === "undefined" || typeof document === "undefined") return;
   var SL = (window.SL = window.SL || {});
-  if (SL.V14MiningPopup10s && SL.V14MiningPopup10s._ver === 1) return;
+  if (SL.V14MiningPopup10s && SL.V14MiningPopup10s._ver === 3) return;
 
   var AUTO_HIDE_MS = 10000;
-  var EXCL_SEL = "#battle-overlay,#menu-overlay,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#sl-wagon-modal,[id^='sl-mp-'],#topbar,header,nav,#hud,.top-bar,#title-screen,#gamepad,#dialog-box,#dialogue-box,#choice-box,#choices-box,.v14-td-wrap,.v14-td-host";
-  var TARGET_RE = /きらきら採掘ポイント発見|採掘ポイント発見/;
-  var watched = []; // { el, timer, onClick }
+  var STYLE_ID = "v14-mining-10s-style";
+  var EXCL_SEL = "#battle-overlay,#menu-overlay,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#sl-wagon-modal,[id^='sl-mp-'],#topbar,header,nav,#hud,.top-bar,#title-screen,#gamepad,#dialog-box,#dialogue-box,#choice-box,#choices-box,.v14-td-wrap,.v14-td-host,.v12-qswap-bar,#sl-battle-quiz-modal";
+  var TARGET_RE = /(?:[きキ][らラ][きキ][らラ]\s*)?採掘ポイント発見/;
+  var CLOSE_BTN_RE = /^(?:[×xX✕✖閉]|とじる|閉じる)$/;
+
+  var watched = [];    // { el, text, timer, onClick }
+  var hiddenRecs = []; // { el, text, hiddenAt }
+  var isUpdating = false;
   var scanTimer = 0;
 
-  function isVisible(el) {
-    if (!el || el.nodeType !== 1 || el.hidden) return false;
-    try {
-      var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
-      if (cs && (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity || "1") === 0)) {
-        return false;
-      }
-    } catch (_) {}
+  function injectStyle() {
+    if (document.getElementById(STYLE_ID)) return;
+    var st = document.createElement("style");
+    st.id = STYLE_ID;
+    st.textContent = "[data-v14-m10s-hidden='1']{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;}";
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function normText(el) {
+    return String((el && el.textContent) || "").replace(/\s+/g, " ").trim();
+  }
+
+  function isHostSelfHidden(el) {
+    if (!el || el.nodeType !== 1 || el.hidden) return true;
+    if (el.getAttribute && el.getAttribute("aria-hidden") === "true") return true;
+    if (el.classList && (el.classList.contains("hidden") || el.classList.contains("closed"))) return true;
+    if (el.style) {
+      if (el.style.display === "none" || el.style.visibility === "hidden") return true;
+      if (el.style.opacity !== "" && el.style.opacity != null && parseFloat(el.style.opacity) <= 0.01) return true;
+    }
+    return false;
+  }
+
+  function isTreeHostHidden(el) {
+    if (!el || el.nodeType !== 1) return true;
+    var cur = el;
+    while (cur && cur !== document.documentElement) {
+      if (cur === document.body) return false;
+      if (!cur.parentNode) return true;
+      if (isHostSelfHidden(cur)) return true;
+      cur = cur.parentElement;
+    }
     return true;
   }
 
-  function findPopupEl() {
-    if (!document.body) return null;
+  function isTreeVisible(el) {
+    if (!el || el.nodeType !== 1) return false;
+    var cur = el;
+    while (cur && cur !== document.documentElement) {
+      if (cur === document.body) return true;
+      if (!cur.parentNode) return false;
+      if (isHostSelfHidden(cur)) return false;
+      if (cur.getAttribute && (cur.getAttribute("data-v14-m10s-hidden") === "1" || cur.getAttribute("data-v14-bfx-dismissed") === "1")) return false;
+      try {
+        var cs = window.getComputedStyle ? window.getComputedStyle(cur) : null;
+        if (cs) {
+          var op = parseFloat(cs.opacity == null || cs.opacity === "" ? "1" : cs.opacity);
+          if (cs.display === "none" || cs.visibility === "hidden" || op <= 0.01) return false;
+        }
+      } catch (_) {}
+      cur = cur.parentElement;
+    }
+    return cur === document.documentElement;
+  }
+
+  function isInside(node, anc) {
+    if (!node || !anc) return false;
+    if (node === anc) return true;
+    if (typeof anc.contains === "function") {
+      try { return anc.contains(node); } catch (_) {}
+    }
+    var cur = node.parentElement;
+    while (cur) {
+      if (cur === anc) return true;
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+
+  function clearHiddenAt(idx) {
+    var rec = hiddenRecs[idx];
+    if (rec && rec.el && rec.el.removeAttribute) {
+      rec.el.removeAttribute("data-v14-m10s-hidden");
+    }
+    hiddenRecs.splice(idx, 1);
+  }
+
+  function pruneHidden() {
+    for (var i = hiddenRecs.length - 1; i >= 0; i--) {
+      var rec = hiddenRecs[i];
+      if (!rec.el || !rec.el.parentNode) {
+        hiddenRecs.splice(i, 1);
+        continue;
+      }
+      if (isTreeHostHidden(rec.el)) {
+        clearHiddenAt(i);
+        continue;
+      }
+      var ct = normText(rec.el);
+      if (ct && rec.text && ct !== rec.text) {
+        clearHiddenAt(i);
+      }
+    }
+  }
+
+  function countBtns(el) {
+    return (el && el.querySelectorAll) ? el.querySelectorAll("button").length : 0;
+  }
+
+  function hasCloseBtn(el) {
+    var btns = (el && el.querySelectorAll) ? el.querySelectorAll("button") : [];
+    for (var i = 0; i < btns.length; i++) {
+      var bt = String(btns[i].textContent || "").replace(/\s+/g, "").trim();
+      if (CLOSE_BTN_RE.test(bt)) return true;
+    }
+    return false;
+  }
+
+  function shouldPreferInner(inner, outer) {
+    var iClose = hasCloseBtn(inner);
+    var oClose = hasCloseBtn(outer);
+    if (oClose && !iClose) return false;
+    if (iClose && !oClose) return true;
+    var iBtns = countBtns(inner);
+    var oBtns = countBtns(outer);
+    if (oBtns > 0 && iBtns === 0) return false;
+    if (oBtns === 0 && iBtns === 0 && inner.tagName === "SPAN" && outer.tagName !== "SPAN") return false;
+    return true;
+  }
+
+  function findPopupEls() {
+    if (!document.body || !document.querySelectorAll) return [];
+    var out = [];
     var all = document.querySelectorAll("div,section,aside,p,span");
     for (var i = 0; i < all.length; i++) {
       var node = all[i];
       if (!node || (node.closest && node.closest(EXCL_SEL))) continue;
       if (node.querySelector && node.querySelector("input,textarea,select,.v12-qswap-bar,canvas,#game-canvas")) continue;
-      var txt = String(node.textContent || "").replace(/\s+/g, " ").trim();
-      if (!txt || txt.length > 180 || !TARGET_RE.test(txt)) continue;
-      if (!isVisible(node)) continue;
+      var txt = normText(node);
+      if (!txt || txt.length > 200 || !TARGET_RE.test(txt)) continue;
+      if (!isTreeVisible(node)) continue;
 
-      // 「挑戦」ボタンや「×」ボタンを持つコンパクトなポップアップコンテナを優先
+      var target = node;
       var cur = node;
+      var foundWithBtn = false;
       for (var d = 0; d < 4 && cur && cur !== document.body && cur !== document.documentElement; d++) {
         if (cur.closest && cur.closest(EXCL_SEL)) break;
-        var ctxt = String(cur.textContent || "").replace(/\s+/g, " ").trim();
-        if (ctxt.length <= 200 && TARGET_RE.test(ctxt)) {
+        if (cur.querySelector && cur.querySelector("input,textarea,select,.v12-qswap-bar,canvas,#game-canvas")) break;
+        var ctxt = normText(cur);
+        if (ctxt.length <= 220 && TARGET_RE.test(ctxt)) {
           var btns = cur.querySelectorAll ? cur.querySelectorAll("button") : [];
           if (btns.length >= 1 && btns.length <= 4) {
-            return cur;
+            if (!foundWithBtn) {
+              target = cur;
+              foundWithBtn = true;
+              if (hasCloseBtn(cur)) break;
+            } else if (!hasCloseBtn(target) && hasCloseBtn(cur)) {
+              target = cur;
+              break;
+            }
           }
         }
         cur = cur.parentElement;
       }
-      return node;
+      if (!isTreeVisible(target)) continue;
+
+      var dup = false;
+      for (var j = 0; j < out.length; j++) {
+        if (out[j] === target) { dup = true; break; }
+        if (isInside(target, out[j])) {
+          if (shouldPreferInner(target, out[j])) out[j] = target;
+          dup = true;
+          break;
+        }
+        if (isInside(out[j], target)) {
+          if (!shouldPreferInner(out[j], target)) out[j] = target;
+          dup = true;
+          break;
+        }
+      }
+      if (!dup) out.push(target);
     }
-    return null;
+    return out;
   }
 
-  function closePopup(el) {
-    if (!el || el.nodeType !== 1) return;
+  function closePopup(el, expectedText) {
+    if (!el || el.nodeType !== 1 || !isTreeVisible(el)) return;
+    if (expectedText && normText(el) !== expectedText) return;
+
     try {
       var btns = el.querySelectorAll ? el.querySelectorAll("button") : [];
       for (var i = 0; i < btns.length; i++) {
         var bt = String(btns[i].textContent || "").replace(/\s+/g, "").trim();
-        if (/^[×xX✕✖閉]$/.test(bt) || bt === "とじる" || bt === "閉じる") {
+        if (CLOSE_BTN_RE.test(bt) && typeof btns[i].click === "function") {
           btns[i].click();
           break;
         }
       }
     } catch (_) {}
 
-    // 閉じない場合やポップアップ自体を確実に消す
-    setTimeout(function () {
+    // 本体で閉じなかった場合のみ CSS 属性で非表示（インライン !important は書かない）
+    var tid = setTimeout(function () {
       try {
-        if (!el || !el.parentNode) return;
-        if (isVisible(el)) {
-          if (el.style && typeof el.style.setProperty === "function") {
-            el.style.setProperty("display", "none", "important");
-            el.style.setProperty("visibility", "hidden", "important");
-            el.style.setProperty("opacity", "0", "important");
-            el.style.setProperty("pointer-events", "none", "important");
-          } else if (el.style) {
-            el.style.display = "none";
+        if (!el || !el.parentNode || !isTreeVisible(el)) return;
+        var curTxt = normText(el);
+        if (expectedText && curTxt && curTxt !== expectedText) return;
+        var prev = isUpdating;
+        isUpdating = true;
+        try {
+          injectStyle();
+          if (el.setAttribute) el.setAttribute("data-v14-m10s-hidden", "1");
+          var exists = false;
+          for (var j = 0; j < hiddenRecs.length; j++) {
+            if (hiddenRecs[j].el === el) {
+              hiddenRecs[j].text = curTxt;
+              hiddenRecs[j].hiddenAt = Date.now();
+              exists = true;
+              break;
+            }
           }
+          if (!exists) hiddenRecs.push({ el: el, text: curTxt, hiddenAt: Date.now() });
+        } finally {
+          isUpdating = prev;
         }
       } catch (_) {}
     }, 80);
+    if (tid && tid.unref) tid.unref();
   }
 
   function unwatchAt(idx) {
@@ -1312,7 +1465,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
   function cleanupWatched() {
     for (var i = watched.length - 1; i >= 0; i--) {
       var w = watched[i];
-      if (!w.el || !w.el.parentNode || !isVisible(w.el)) {
+      if (!w.el || !w.el.parentNode || !isTreeVisible(w.el)) {
         unwatchAt(i);
       }
     }
@@ -1320,10 +1473,16 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
 
   function armPopup(el) {
     if (!el || el.nodeType !== 1) return;
+    var txt = normText(el);
     for (var i = 0; i < watched.length; i++) {
-      if (watched[i].el === el) return;
+      if (watched[i].el === el) {
+        if (watched[i].text === txt) return;
+        // 同じ要素が別メッセージに更新された場合は10秒タイマーをリセット
+        unwatchAt(i);
+        break;
+      }
     }
-    var rec = { el: el, timer: 0, onClick: null };
+    var rec = { el: el, text: txt, timer: 0, onClick: null };
     rec.onClick = function (ev) {
       var t = ev && ev.target;
       var btn = t && t.closest ? t.closest("button") : null;
@@ -1339,41 +1498,87 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     rec.timer = setTimeout(function () {
       var idx = watched.indexOf(rec);
       if (idx !== -1) watched.splice(idx, 1);
-      if (rec.el && rec.el.parentNode && isVisible(rec.el)) {
-        closePopup(rec.el);
+      if (rec.el && rec.onClick && rec.el.removeEventListener) {
+        try { rec.el.removeEventListener("click", rec.onClick, true); } catch (_) {}
       }
+      closePopup(rec.el, rec.text);
     }, AUTO_HIDE_MS);
+    if (rec.timer && rec.timer.unref) rec.timer.unref();
 
     watched.push(rec);
   }
 
   function scan() {
-    cleanupWatched();
-    var pop = findPopupEl();
-    if (pop) armPopup(pop);
+    if (isUpdating || !document.body) return 0;
+    isUpdating = true;
+    try {
+      injectStyle();
+      pruneHidden();
+      cleanupWatched();
+      var pops = findPopupEls();
+      for (var i = 0; i < pops.length; i++) armPopup(pops[i]);
+      return pops.length;
+    } finally {
+      isUpdating = false;
+    }
   }
 
   function schedScan() {
-    if (scanTimer) return;
+    if (isUpdating || scanTimer) return;
     scanTimer = setTimeout(function () {
       scanTimer = 0;
       scan();
-    }, 80);
+    }, 60);
+    if (scanTimer && scanTimer.unref) scanTimer.unref();
+  }
+
+  function handleExternalReopen(muts) {
+    if (isUpdating || hiddenRecs.length === 0) return;
+    for (var i = 0; i < muts.length; i++) {
+      var m = muts[i];
+      if (!m || m.type !== "attributes") continue;
+      if (m.attributeName && m.attributeName.indexOf("data-v14-") === 0) continue;
+      var t = m.target;
+      for (var j = hiddenRecs.length - 1; j >= 0; j--) {
+        var rec = hiddenRecs[j];
+        if ((rec.el === t || isInside(rec.el, t)) && !isTreeHostHidden(rec.el) && (Date.now() - rec.hiddenAt) >= 200) {
+          clearHiddenAt(j);
+        }
+      }
+    }
   }
 
   function init() {
+    injectStyle();
     scan();
     if (typeof MutationObserver === "function" && document.body) {
-      var mo = new MutationObserver(function () { schedScan(); });
-      mo.observe(document.body, { childList: true, subtree: true });
+      var mo = new MutationObserver(function (muts) {
+        if (isUpdating) return;
+        handleExternalReopen(muts);
+        schedScan();
+      });
+      mo.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["class", "style", "hidden", "aria-hidden"]
+      });
     }
-    setInterval(cleanupWatched, 1000);
+    var iv = setInterval(function () {
+      if (!isUpdating) {
+        pruneHidden();
+        cleanupWatched();
+      }
+    }, 1000);
+    if (iv && iv.unref) iv.unref();
   }
 
   SL.V14MiningPopup10s = {
-    _ver: 1,
+    _ver: 3,
     delayMs: AUTO_HIDE_MS,
-    scan: scan
+    scan: scan,
+    getWatchedCount: function () { return watched.length; }
   };
 
   if (document.readyState === "loading") {
@@ -1383,3 +1588,417 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
   }
 })();
 /* V14_MINING_POPUP_10S_END */
+
+/* V14_BANNER_FX_START */
+(function () {
+  "use strict";
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (SL.V14BannerFX && SL.V14BannerFX._ver === 7) return;
+
+  var STYLE_ID = "v14-banner-fx-safe-style";
+  var TARGET_RE = /(?:[きキ][らラ][きキ][らラ]\s*)?採掘ポイント発見/;
+  var EXCL_SEL = "#battle-overlay,#menu-overlay,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#sl-wagon-modal,[id^='sl-mp-'],#topbar,header,nav,#hud,.top-bar,#title-screen,#gamepad,#dialog-box,#dialogue-box,#choice-box,#choices-box,.v14-td-wrap,.v14-td-host,.v12-qswap-bar,#sl-battle-quiz-modal";
+  var BATTLE_TXT_RE = /(?:は\s*どうする|たたかう|ひらめき|じゅもん|たおした|倒した|けいけんち)/;
+  var CLOSE_BTN_RE = /^(?:[×xX✕✖閉]|とじる|閉じる)$/;
+
+  var prevInBattle = false;
+  var isUpdating = false;
+  var scanTimer = 0;
+  var dismissedRecs = []; // { el, text, dismissedAt }
+
+  function injectStyle() {
+    if (document.getElementById(STYLE_ID)) return;
+    var st = document.createElement("style");
+    st.id = STYLE_ID;
+    st.textContent = [
+      "[data-v14-bfx-static='1'],[data-v14-bfx-static='1'] *{animation:none!important;-webkit-animation:none!important;transition-property:opacity,background-color,border-color!important;}",
+      "body.v14-bfx-battle-now [data-v14-bfx-banner='1'],[data-v14-bfx-dismissed='1']{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;}"
+    ].join("\n");
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function isInside(node, anc) {
+    if (!node || !anc) return false;
+    if (node === anc) return true;
+    if (typeof anc.contains === "function") {
+      try { return anc.contains(node); } catch (_) {}
+    }
+    var cur = node.parentElement;
+    while (cur) {
+      if (cur === anc) return true;
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+
+  function isHostSelfHidden(el) {
+    if (!el || el.nodeType !== 1 || el.hidden) return true;
+    if (el.getAttribute && el.getAttribute("aria-hidden") === "true") return true;
+    if (el.classList && (el.classList.contains("hidden") || el.classList.contains("closed"))) return true;
+    if (el.style) {
+      if (el.style.display === "none" || el.style.visibility === "hidden") return true;
+      if (el.style.opacity !== "" && el.style.opacity != null && parseFloat(el.style.opacity) <= 0.01) return true;
+    }
+    return false;
+  }
+
+  function isTreeHostHidden(el) {
+    if (!el || el.nodeType !== 1) return true;
+    var cur = el;
+    while (cur && cur !== document.documentElement) {
+      if (cur === document.body) return false;
+      if (!cur.parentNode) return true;
+      if (isHostSelfHidden(cur)) return true;
+      cur = cur.parentElement;
+    }
+    return true;
+  }
+
+  function isTreeVisible(el, ignoreOwnHide) {
+    if (!el || el.nodeType !== 1) return false;
+    var cur = el;
+    var first = true;
+    while (cur && cur !== document.documentElement) {
+      if (cur === document.body) return true;
+      if (!cur.parentNode) return false;
+      if (isHostSelfHidden(cur)) return false;
+      var hasOwn = cur.getAttribute && (
+        cur.getAttribute("data-v14-bfx-dismissed") === "1" ||
+        (cur.getAttribute("data-v14-bfx-banner") === "1" && document.body && document.body.classList && document.body.classList.contains("v14-bfx-battle-now"))
+      );
+      if (!ignoreOwnHide && hasOwn) return false;
+      if (!(ignoreOwnHide && hasOwn)) {
+        try {
+          var cs = window.getComputedStyle ? window.getComputedStyle(cur) : null;
+          if (cs) {
+            var op = parseFloat(cs.opacity == null || cs.opacity === "" ? "1" : cs.opacity);
+            if (cs.display === "none" || cs.visibility === "hidden" || op <= 0.01) return false;
+          }
+        } catch (_) {}
+      }
+      first = false;
+      cur = cur.parentElement;
+    }
+    return cur === document.documentElement;
+  }
+
+  function isBattleNow() {
+    try {
+      if (SL.Battle && typeof SL.Battle.isActive === "function") {
+        return !!SL.Battle.isActive();
+      }
+    } catch (_) {}
+
+    var b = document.getElementById("battle-overlay");
+    if (!b || isTreeHostHidden(b)) return false;
+
+    try {
+      var cs = window.getComputedStyle ? window.getComputedStyle(b) : null;
+      if (cs) {
+        var op = parseFloat(cs.opacity == null || cs.opacity === "" ? "1" : cs.opacity);
+        if (cs.display === "none" || cs.visibility === "hidden" || op <= 0.05 || cs.pointerEvents === "none") {
+          return false;
+        }
+      }
+    } catch (_) {}
+
+    try {
+      if (typeof b.getBoundingClientRect === "function") {
+        var r = b.getBoundingClientRect();
+        if (r && (r.width === 0 || r.height === 0)) return false;
+        var iw = Number(window.innerWidth) || 0;
+        var ih = Number(window.innerHeight) || 0;
+        if (r && iw > 0 && ih > 0) {
+          if (typeof r.right === "number" && r.right <= 0) return false;
+          if (typeof r.bottom === "number" && r.bottom <= 0) return false;
+          if (typeof r.left === "number" && r.left >= iw) return false;
+          if (typeof r.top === "number" && r.top >= ih) return false;
+        }
+      }
+    } catch (_) {}
+
+    if (b.classList && (b.classList.contains("open") || b.classList.contains("active") || b.classList.contains("show"))) {
+      return true;
+    }
+    try {
+      if (document.body && document.body.classList && document.body.classList.contains("v14-in-battle")) return true;
+    } catch (_) {}
+
+    var btxt = String(b.textContent || "");
+    return BATTLE_TXT_RE.test(btxt) && /(?:HP|MP|ひP)/.test(btxt);
+  }
+
+  function countBtns(el) {
+    return (el && el.querySelectorAll) ? el.querySelectorAll("button").length : 0;
+  }
+
+  function hasCloseBtn(el) {
+    var btns = (el && el.querySelectorAll) ? el.querySelectorAll("button") : [];
+    for (var i = 0; i < btns.length; i++) {
+      var bt = String(btns[i].textContent || "").replace(/\s+/g, "").trim();
+      if (CLOSE_BTN_RE.test(bt)) return true;
+    }
+    return false;
+  }
+
+  function shouldPreferInner(inner, outer) {
+    var iClose = hasCloseBtn(inner);
+    var oClose = hasCloseBtn(outer);
+    if (oClose && !iClose) return false;
+    if (iClose && !oClose) return true;
+    var iBtns = countBtns(inner);
+    var oBtns = countBtns(outer);
+    if (oBtns > 0 && iBtns === 0) return false;
+    if (oBtns === 0 && iBtns === 0 && inner.tagName === "SPAN" && outer.tagName !== "SPAN") return false;
+    return true;
+  }
+
+  function findMiningBanners(includeOwnHidden) {
+    if (!document.body || !document.querySelectorAll) return [];
+    var out = [];
+    var all = document.querySelectorAll("div,section,aside,p,span");
+    for (var i = 0; i < all.length; i++) {
+      var node = all[i];
+      if (!node || (node.closest && node.closest(EXCL_SEL))) continue;
+      if (node.querySelector && node.querySelector("input,textarea,select,.v12-qswap-bar,canvas,#game-canvas")) continue;
+      var txt = String(node.textContent || "").replace(/\s+/g, " ").trim();
+      if (!txt || txt.length > 200 || !TARGET_RE.test(txt)) continue;
+      if (!isTreeVisible(node, includeOwnHidden)) continue;
+
+      var target = node;
+      var cur = node;
+      var foundWithBtn = false;
+      for (var d = 0; d < 4 && cur && cur !== document.body && cur !== document.documentElement; d++) {
+        if (cur.closest && cur.closest(EXCL_SEL)) break;
+        if (cur.querySelector && cur.querySelector("input,textarea,select,.v12-qswap-bar,canvas,#game-canvas")) break;
+        var ctxt = String(cur.textContent || "").replace(/\s+/g, " ").trim();
+        if (ctxt.length <= 220 && TARGET_RE.test(ctxt)) {
+          var btns = cur.querySelectorAll ? cur.querySelectorAll("button") : [];
+          if (btns.length >= 1 && btns.length <= 4) {
+            if (!foundWithBtn) {
+              target = cur;
+              foundWithBtn = true;
+              if (hasCloseBtn(cur)) break;
+            } else if (!hasCloseBtn(target) && hasCloseBtn(cur)) {
+              target = cur;
+              break;
+            }
+          }
+        }
+        cur = cur.parentElement;
+      }
+      if (!isTreeVisible(target, includeOwnHidden)) continue;
+
+      var dup = false;
+      for (var j = 0; j < out.length; j++) {
+        if (out[j] === target) { dup = true; break; }
+        if (isInside(target, out[j])) {
+          if (shouldPreferInner(target, out[j])) out[j] = target;
+          dup = true;
+          break;
+        }
+        if (isInside(out[j], target)) {
+          if (!shouldPreferInner(out[j], target)) out[j] = target;
+          dup = true;
+          break;
+        }
+      }
+      if (!dup) out.push(target);
+    }
+    return out;
+  }
+
+  function setAttrIfDiff(el, k, v) {
+    if (!el || !el.setAttribute) return false;
+    if (el.getAttribute && el.getAttribute(k) === v) return false;
+    el.setAttribute(k, v);
+    return true;
+  }
+
+  function removeAttrIfHas(el, k) {
+    if (!el || !el.removeAttribute) return false;
+    if (el.getAttribute && el.getAttribute(k) === null) return false;
+    el.removeAttribute(k);
+    return true;
+  }
+
+  function recordDismissed(el) {
+    var txt = String((el && el.textContent) || "").replace(/\s+/g, " ").trim();
+    for (var i = 0; i < dismissedRecs.length; i++) {
+      if (dismissedRecs[i].el === el) {
+        dismissedRecs[i].text = txt;
+        dismissedRecs[i].dismissedAt = Date.now();
+        return;
+      }
+    }
+    dismissedRecs.push({ el: el, text: txt, dismissedAt: Date.now() });
+  }
+
+  function clearDismissedFor(el) {
+    removeAttrIfHas(el, "data-v14-bfx-dismissed");
+    for (var i = dismissedRecs.length - 1; i >= 0; i--) {
+      if (dismissedRecs[i].el === el) dismissedRecs.splice(i, 1);
+    }
+  }
+
+  function pruneDismissed() {
+    for (var i = dismissedRecs.length - 1; i >= 0; i--) {
+      var rec = dismissedRecs[i];
+      if (!rec.el || !rec.el.parentNode) {
+        dismissedRecs.splice(i, 1);
+        continue;
+      }
+      var curTxt = String(rec.el.textContent || "").replace(/\s+/g, " ").trim();
+      if (curTxt && rec.text && curTxt !== rec.text) {
+        removeAttrIfHas(rec.el, "data-v14-bfx-dismissed");
+        dismissedRecs.splice(i, 1);
+        continue;
+      }
+      if (isTreeHostHidden(rec.el)) {
+        removeAttrIfHas(rec.el, "data-v14-bfx-dismissed");
+        dismissedRecs.splice(i, 1);
+      }
+    }
+  }
+
+  function dismissOne(el) {
+    if (!el || el.nodeType !== 1 || isTreeHostHidden(el)) return false;
+    setAttrIfDiff(el, "data-v14-bfx-banner", "1");
+    var clicked = false;
+    try {
+      var btns = el.querySelectorAll ? el.querySelectorAll("button") : [];
+      for (var i = 0; i < btns.length; i++) {
+        var bt = String(btns[i].textContent || "").replace(/\s+/g, "").trim();
+        if (CLOSE_BTN_RE.test(bt) && typeof btns[i].click === "function") {
+          btns[i].click();
+          clicked = true;
+          break;
+        }
+      }
+    } catch (_) {}
+
+    var tid = setTimeout(function () {
+      if (!el || !el.parentNode || !isBattleNow()) return;
+      if (!isTreeHostHidden(el)) {
+        var prev = isUpdating;
+        isUpdating = true;
+        try {
+          setAttrIfDiff(el, "data-v14-bfx-dismissed", "1");
+          recordDismissed(el);
+        } finally {
+          isUpdating = prev;
+        }
+      }
+    }, 60);
+    if (tid && tid.unref) tid.unref();
+    return clicked;
+  }
+
+  function dismissBannersForBattle() {
+    var list = findMiningBanners(true);
+    var count = 0;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].getAttribute && list[i].getAttribute("data-v14-bfx-dismissed") === "1") continue;
+      dismissOne(list[i]);
+      count++;
+    }
+    return count;
+  }
+
+  function sync() {
+    if (isUpdating || !document.body) return { inBattle: prevInBattle, banners: 0, dismissed: 0 };
+    isUpdating = true;
+    var dismissed = 0;
+    var banners = [];
+    try {
+      injectStyle();
+      pruneDismissed();
+      var nowBattle = isBattleNow();
+
+      if (document.body.classList) {
+        if (nowBattle) {
+          if (!document.body.classList.contains("v14-bfx-battle-now")) {
+            document.body.classList.add("v14-bfx-battle-now");
+          }
+        } else if (document.body.classList.contains("v14-bfx-battle-now")) {
+          document.body.classList.remove("v14-bfx-battle-now");
+        }
+      }
+
+      banners = findMiningBanners(nowBattle);
+      for (var i = 0; i < banners.length; i++) {
+        var el = banners[i];
+        setAttrIfDiff(el, "data-v14-bfx-banner", "1");
+        setAttrIfDiff(el, "data-v14-bfx-static", "1");
+      }
+
+      if (nowBattle && (!prevInBattle || banners.length > 0)) {
+        dismissed = dismissBannersForBattle();
+      }
+      prevInBattle = nowBattle;
+      return { inBattle: nowBattle, banners: banners.length, dismissed: dismissed };
+    } finally {
+      isUpdating = false;
+    }
+  }
+
+  function schedSync(ms) {
+    if (isUpdating || scanTimer) return;
+    scanTimer = setTimeout(function () {
+      scanTimer = 0;
+      sync();
+    }, typeof ms === "number" ? ms : 30);
+    if (scanTimer && scanTimer.unref) scanTimer.unref();
+  }
+
+  function handleExternalReopen(muts) {
+    if (isUpdating || isBattleNow() || dismissedRecs.length === 0) return;
+    for (var i = 0; i < muts.length; i++) {
+      var m = muts[i];
+      if (!m || m.type !== "attributes") continue;
+      if (m.attributeName && m.attributeName.indexOf("data-v14-") === 0) continue;
+      var t = m.target;
+      for (var j = dismissedRecs.length - 1; j >= 0; j--) {
+        var rec = dismissedRecs[j];
+        if ((rec.el === t || isInside(rec.el, t)) && !isTreeHostHidden(rec.el) && (Date.now() - rec.dismissedAt) >= 200) {
+          clearDismissedFor(rec.el);
+        }
+      }
+    }
+  }
+
+  function init() {
+    injectStyle();
+    sync();
+    if (typeof MutationObserver === "function" && document.body) {
+      var mo = new MutationObserver(function (muts) {
+        if (isUpdating) return;
+        handleExternalReopen(muts);
+        schedSync(30);
+      });
+      mo.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["class", "style", "hidden", "aria-hidden"]
+      });
+    }
+  }
+
+  SL.V14BannerFX = {
+    _ver: 7,
+    sync: sync,
+    isBattleNow: isBattleNow,
+    dismissBannersForBattle: dismissBannersForBattle,
+    clearDismissed: clearDismissedFor
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+/* V14_BANNER_FX_END */

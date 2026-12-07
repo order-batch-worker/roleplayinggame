@@ -350,3 +350,337 @@
     disableIn: disableIn
   };
 })();
+
+/* V14_QSWAP_BOTTOM_START */
+(function () {
+  "use strict";
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (SL.V14QSwapBottom && SL.V14QSwapBottom._ver === 1) return;
+
+  var STYLE_ID = "v14-qswap-bottom-style";
+  var SWAP_BTN_RE = /^(?:🔄\s*)?(?:まだ習ってない|小1・4月の別の問題)/;
+  var FORBIDDEN_IDS = {
+    "battle-overlay": 1,
+    "menu-overlay": 1,
+    "topbar": 1,
+    "hud": 1,
+    "title-screen": 1,
+    "gamepad": 1,
+    "v14-tts-pill": 1,
+    "v14-tts-hud": 1
+  };
+  var isMoving = false;
+  var syncTimer = 0;
+  var crossMoved = []; // { moveEl, container, origParent }
+
+  function injectStyle() {
+    if (document.getElementById(STYLE_ID)) return;
+    var st = document.createElement("style");
+    st.id = STYLE_ID;
+    st.textContent = [
+      "[data-v14-qswap-moved='1']{margin-top:12px!important;margin-bottom:4px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;}",
+      "[data-v14-qswap-moved='1'][data-v14-qswap-flexcol='1']{order:999!important;}",
+      "[data-v14-qswap-moved='1'][data-v14-qswap-grid='1']{grid-column:1 / -1!important;}"
+    ].join("\n");
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function isInside(node, anc) {
+    if (!node || !anc) return false;
+    if (node === anc) return true;
+    if (typeof anc.contains === "function") {
+      try { return anc.contains(node); } catch (_) {}
+    }
+    var cur = node.parentElement;
+    while (cur) {
+      if (cur === anc) return true;
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+
+  function isConnectedNode(el) {
+    if (!el) return false;
+    if (typeof el.isConnected === "boolean") return el.isConnected;
+    return isInside(el, document.body);
+  }
+
+  function isPartyWrapper(el) {
+    if (!el) return false;
+    var t = String(el.textContent || "");
+    return /HP\s*\d+\s*\/\s*\d+/.test(t) && /MP\s*\d+\s*\/\s*\d+/.test(t) && /ひP/.test(t);
+  }
+
+  function isForbiddenContainer(el) {
+    if (!el || el.nodeType !== 1) return true;
+    if (el === document.body || el === document.documentElement) return true;
+    if (el.tagName === "BODY" || el.tagName === "HTML" || el.tagName === "HEADER" || el.tagName === "NAV") return true;
+    if (el.id && FORBIDDEN_IDS[el.id]) return true;
+    if (el.querySelector && el.querySelector("#game-canvas")) return true;
+    if (isPartyWrapper(el)) return true;
+    return false;
+  }
+
+  function countContentChildren(el) {
+    var kids = (el && el.children) || [];
+    var cnt = 0;
+    for (var i = 0; i < kids.length; i++) {
+      var k = kids[i];
+      if (!k || k.nodeType !== 1) continue;
+      if (k.tagName === "STYLE" || k.tagName === "SCRIPT") continue;
+      cnt++;
+    }
+    return cnt;
+  }
+
+  function isLastContentChild(container, node) {
+    var kids = (container && container.children) || [];
+    for (var i = kids.length - 1; i >= 0; i--) {
+      var k = kids[i];
+      if (!k || k.nodeType !== 1) continue;
+      if (k.tagName === "STYLE" || k.tagName === "SCRIPT") continue;
+      return k === node;
+    }
+    return false;
+  }
+
+  function hasChoicesOutside(container, excludeNode) {
+    if (!container || !container.querySelectorAll) return false;
+    var tdNodes = container.querySelectorAll(".v14-td-host, .v14-td-wrap");
+    for (var i = 0; i < tdNodes.length; i++) {
+      if (!isInside(tdNodes[i], excludeNode)) return true;
+    }
+    var btns = container.querySelectorAll("button");
+    var cnt = 0;
+    for (var j = 0; j < btns.length; j++) {
+      var b = btns[j];
+      if (!b || isInside(b, excludeNode)) continue;
+      if (b.closest && b.closest(".v12-qswap-bar,#v14-tts-pill,#v14-tts-hud")) continue;
+      var bt = String(b.textContent || "").replace(/\s+/g, " ").trim();
+      if (!bt || /^[×xX✕✖]$/.test(bt) || SWAP_BTN_RE.test(bt)) continue;
+      cnt++;
+      if (cnt >= 2) return true;
+    }
+    return false;
+  }
+
+  function findSwapBars() {
+    if (!document.body || !document.querySelectorAll) return [];
+    var out = [];
+    var direct = document.querySelectorAll(".v12-qswap-bar");
+    for (var i = 0; i < direct.length; i++) {
+      if (direct[i] && out.indexOf(direct[i]) === -1) out.push(direct[i]);
+    }
+
+    // クラス名が異なる場合のフォールバック検出
+    var btns = document.querySelectorAll("button");
+    for (var j = 0; j < btns.length; j++) {
+      var b = btns[j];
+      if (!b) continue;
+      var already = false;
+      for (var k = 0; k < out.length; k++) {
+        if (isInside(b, out[k])) { already = true; break; }
+      }
+      if (already) continue;
+      var bt = String(b.textContent || "").replace(/\s+/g, " ").trim();
+      if (!SWAP_BTN_RE.test(bt)) continue;
+
+      var box = b.parentElement;
+      for (var d = 0; d < 2 && box && !isForbiddenContainer(box); d++) {
+        if (box.querySelector && box.querySelector(".v14-td-host,.v14-td-wrap,input,textarea,select")) break;
+        var bCount = box.querySelectorAll ? box.querySelectorAll("button").length : 0;
+        var len = String(box.textContent || "").replace(/\s+/g, " ").trim().length;
+        if (bCount > 2 || len > 260) break;
+        var up = box.parentElement;
+        if (up && !isForbiddenContainer(up)) {
+          var upBtns = up.querySelectorAll ? up.querySelectorAll("button").length : 0;
+          var upLen = String(up.textContent || "").replace(/\s+/g, " ").trim().length;
+          if (upBtns <= 2 && upLen <= 260 && !(up.querySelector && up.querySelector(".v14-td-host,.v14-td-wrap,input,textarea,select"))) {
+            box = up;
+            continue;
+          }
+        }
+        break;
+      }
+      if (box && !isForbiddenContainer(box) && out.indexOf(box) === -1) {
+        out.push(box);
+      }
+    }
+    return out;
+  }
+
+  function resolveMoveTarget(bar) {
+    var parent = bar && bar.parentElement;
+    if (!parent || isForbiddenContainer(parent)) return null;
+
+    // 1) 同じ親に選択肢／タブドリUIがある（最も安全）
+    if (hasChoicesOutside(parent, bar)) {
+      return { container: parent, moveEl: bar, crossParent: false, origParent: parent };
+    }
+
+    // 2) bar が単一子要素のラッパー(slot)内にある場合はラッパーごと移動
+    var sole = bar;
+    for (var s = 0; s < 3; s++) {
+      var sp = sole.parentElement;
+      if (!sp || isForbiddenContainer(sp)) break;
+      if (countContentChildren(sp) !== 1) break;
+      var gp = sp.parentElement;
+      if (!gp || isForbiddenContainer(gp)) break;
+      sole = sp;
+      if (hasChoicesOutside(gp, sole)) {
+        return { container: gp, moveEl: sole, crossParent: false, origParent: gp };
+      }
+    }
+
+    // 3) 問題文等と別ラッパーに同居している場合は共通親コンテナの末尾へ移動
+    var cur = sole.parentElement;
+    for (var d = 0; d < 3 && cur; d++) {
+      var up = cur.parentElement;
+      if (!up || isForbiddenContainer(up)) break;
+      if (hasChoicesOutside(up, cur)) {
+        return { container: up, moveEl: sole, crossParent: true, origParent: sole.parentElement };
+      }
+      cur = up;
+    }
+    return null;
+  }
+
+  function applyLayoutAttrs(container, moveEl) {
+    if (!moveEl || !moveEl.setAttribute) return;
+    moveEl.setAttribute("data-v14-qswap-moved", "1");
+    var isFlexCol = false;
+    var isGrid = false;
+    try {
+      var cs = window.getComputedStyle ? window.getComputedStyle(container) : null;
+      if (cs) {
+        var disp = String(cs.display || "");
+        var dir = String(cs.flexDirection || "");
+        if ((disp === "flex" || disp === "inline-flex") && (dir === "column" || dir === "column-reverse")) {
+          isFlexCol = (dir === "column");
+        } else if (disp === "grid" || disp === "inline-grid") {
+          isGrid = true;
+        }
+      }
+    } catch (_) {}
+    if (isFlexCol) moveEl.setAttribute("data-v14-qswap-flexcol", "1");
+    else if (moveEl.removeAttribute) moveEl.removeAttribute("data-v14-qswap-flexcol");
+    if (isGrid) moveEl.setAttribute("data-v14-qswap-grid", "1");
+    else if (moveEl.removeAttribute) moveEl.removeAttribute("data-v14-qswap-grid");
+  }
+
+  function cleanupOrphans() {
+    for (var i = crossMoved.length - 1; i >= 0; i--) {
+      var rec = crossMoved[i];
+      if (!rec.moveEl || !isConnectedNode(rec.moveEl)) {
+        crossMoved.splice(i, 1);
+        continue;
+      }
+      if (rec.origParent && !isConnectedNode(rec.origParent)) {
+        if (rec.moveEl.parentNode && rec.moveEl.parentNode.removeChild) {
+          try { rec.moveEl.parentNode.removeChild(rec.moveEl); } catch (_) {}
+        }
+        crossMoved.splice(i, 1);
+      }
+    }
+  }
+
+  function removeStaleCrossSibling(container, origParent, newMoveEl) {
+    for (var i = crossMoved.length - 1; i >= 0; i--) {
+      var rec = crossMoved[i];
+      if (rec.container === container && rec.origParent === origParent && rec.moveEl !== newMoveEl) {
+        if (rec.moveEl && rec.moveEl.parentNode && rec.moveEl.parentNode.removeChild) {
+          try { rec.moveEl.parentNode.removeChild(rec.moveEl); } catch (_) {}
+        }
+        crossMoved.splice(i, 1);
+      }
+    }
+  }
+
+  function sync() {
+    if (isMoving || !document.body) return 0;
+    isMoving = true;
+    var moved = 0;
+    try {
+      injectStyle();
+      cleanupOrphans();
+      var bars = findSwapBars();
+      for (var i = 0; i < bars.length; i++) {
+        var bar = bars[i];
+        if (!bar || !isConnectedNode(bar)) continue;
+        var tgt = resolveMoveTarget(bar);
+        if (!tgt || !tgt.container || !tgt.moveEl) continue;
+
+        if (tgt.crossParent) {
+          removeStaleCrossSibling(tgt.container, tgt.origParent, tgt.moveEl);
+        }
+
+        var needDomMove = (tgt.moveEl.parentElement !== tgt.container) || !isLastContentChild(tgt.container, tgt.moveEl);
+        if (needDomMove) {
+          tgt.container.appendChild(tgt.moveEl);
+          moved++;
+        }
+        if (tgt.crossParent) {
+          var exists = false;
+          for (var m = 0; m < crossMoved.length; m++) {
+            if (crossMoved[m].moveEl === tgt.moveEl) { exists = true; break; }
+          }
+          if (!exists) {
+            crossMoved.push({ moveEl: tgt.moveEl, container: tgt.container, origParent: tgt.origParent });
+          }
+        }
+        applyLayoutAttrs(tgt.container, tgt.moveEl);
+      }
+    } finally {
+      isMoving = false;
+    }
+    return moved;
+  }
+
+  function schedSync(ms) {
+    if (isMoving || syncTimer) return;
+    syncTimer = setTimeout(function () {
+      syncTimer = 0;
+      sync();
+    }, typeof ms === "number" ? ms : 20);
+    if (syncTimer && syncTimer.unref) syncTimer.unref();
+  }
+
+  function init() {
+    injectStyle();
+    sync();
+    if (typeof MutationObserver === "function" && document.body) {
+      var mo = new MutationObserver(function () {
+        if (!isMoving) schedSync(20);
+      });
+      mo.observe(document.body, { childList: true, subtree: true });
+    }
+    if (document.addEventListener) {
+      document.addEventListener("click", function (ev) {
+        var t = ev && ev.target;
+        var btn = t && t.closest ? t.closest("button") : null;
+        if (!btn) return;
+        var isSwap = (btn.classList && btn.classList.contains("v12-qswap-btn")) ||
+          SWAP_BTN_RE.test(String(btn.textContent || "").replace(/\s+/g, " ").trim());
+        if (isSwap) {
+          var t1 = setTimeout(sync, 25);
+          var t2 = setTimeout(sync, 120);
+          if (t1 && t1.unref) t1.unref();
+          if (t2 && t2.unref) t2.unref();
+        }
+      }, true);
+    }
+  }
+
+  SL.V14QSwapBottom = {
+    _ver: 1,
+    sync: sync
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+/* V14_QSWAP_BOTTOM_END */

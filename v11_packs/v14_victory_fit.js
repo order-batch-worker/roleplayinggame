@@ -1,0 +1,386 @@
+/* V14_VICTORY_FIT_START */
+(function () {
+  "use strict";
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (SL.V14VictoryFit && SL.V14VictoryFit._ver === 3) return;
+
+  var STYLE_ID = "v14-victory-fit-style";
+  var LOG_SEL = "#battle-log,#battle-msg,#battle-message,#battle-text,#battle-dialogue,#battle-dialog,.battle-log,.battle-msg,.battle-message";
+  var QUIZ_SEL = ".v14-td-wrap,.v14-td-host,.v12-qswap-bar,#sl-battle-quiz-modal";
+  var VICTORY_RE = /(?:たおした|倒した|を\s*撃破|勝利|しょうり|に\s*かった|に\s*勝った|けいけんち|経験値|\bEXP\b[\s\S]{0,12}(?:獲得|かくとく|入手|\+)|(?:\d+\s*G|ゴールド)[\s\S]{0,10}(?:手に入れた|てにいれた|獲得|かくとく|入手)|レベルアップ|レベルが\s*\d|Lv\.?\s*\d+\s*に|つぎへすすむ|つづきをよむ|をおぼえた|を覚えた|なかまになりたそう|仲間になりたそう|仲間に加わった|なかまにくわわった)/;
+  var QUIZ_TXT_RE = /正解報酬|【単元】|【節】|まだ習ってない|どれですか|どれ？/;
+  var CMD_BTN_RE = /^(?:⚔️?|★|✨|🔮|💫|🎒|🛡️?|💨)?(?:たたかう|こうげき|攻撃|ひらめき|じゅもん|呪文|とくぎ|特技|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる)$/;
+  var NEXT_BTN_RE = /^(?:▶\s*)?(?:つぎへすすむ|次へ進む|つぎへ|次へ|つづきをよむ|続きを読む|つづける|OK|とじる|閉じる)(?:\s*[\(（].*[\)）])?$/;
+
+  var isUpdating = false;
+  var rafTimer = 0;
+  var activeApplied = false;
+
+  function injectStyle() {
+    if (document.getElementById(STYLE_ID)) return;
+    var st = document.createElement("style");
+    st.id = STYLE_ID;
+    st.textContent = [
+      "#battle-overlay.v14-btl-victory{overflow-x:hidden!important;max-height:100vh!important;max-height:100dvh!important;}",
+      "#battle-overlay.v14-btl-victory [data-v14-vempty='1']{display:none!important;min-height:0!important;height:0!important;padding:0!important;margin:0!important;}",
+      "#battle-overlay.v14-btl-victory [data-v14-vact='1']{flex:0 0 auto!important;min-height:0!important;height:auto!important;padding:4px 8px!important;margin-top:4px!important;}",
+      "#battle-overlay.v14-btl-victory [data-v14-vlog='1']{flex:0 1 auto!important;flex-basis:auto!important;height:auto!important;min-height:0!important;max-height:var(--v14-vlog-maxh,56vh)!important;overflow-y:auto!important;padding:8px 12px!important;line-height:var(--v14-vlog-lh,1.38)!important;box-sizing:border-box!important;}",
+      "#battle-overlay.v14-btl-victory [data-v14-vlog='1'][data-v14-vscaled='1']{font-size:var(--v14-vlog-fs,13px)!important;}",
+      "#battle-overlay.v14-btl-victory [data-v14-vlog='1'][data-v14-vscaled='1'] p,#battle-overlay.v14-btl-victory [data-v14-vlog='1'][data-v14-vscaled='1'] div,#battle-overlay.v14-btl-victory [data-v14-vlog='1'][data-v14-vscaled='1'] li,#battle-overlay.v14-btl-victory [data-v14-vlog='1'][data-v14-vscaled='1'] span{font-size:inherit!important;line-height:inherit!important;margin-top:1px!important;margin-bottom:2px!important;}",
+      "#battle-overlay.v14-btl-victory [data-v14-vlog='1'] p,#battle-overlay.v14-btl-victory [data-v14-vlog='1'] div{margin-top:2px!important;margin-bottom:2px!important;}",
+      "#battle-overlay.v14-btl-victory [data-v14-vlog='1'] br{line-height:1.1!important;}",
+      "#battle-overlay.v14-btl-victory [data-v14-vlog='1'] button{font-size:12.5px!important;line-height:1.2!important;min-height:30px!important;padding:4px 12px!important;margin-top:4px!important;}",
+      "#battle-overlay.v14-btl-victory.v14-btl-vcompact{gap:4px!important;padding-top:4px!important;padding-bottom:6px!important;}",
+      "#battle-overlay.v14-btl-victory.v14-btl-vcompact [data-v14-vparty='1']{padding:3px 6px!important;gap:4px!important;margin:0!important;}",
+      "#battle-overlay.v14-btl-victory.v14-btl-vcompact [data-v14-vparty='1'] > *{padding:3px 6px!important;font-size:11px!important;line-height:1.18!important;}",
+      "#battle-overlay.v14-btl-victory.v14-btl-vcompact [data-v14-vstage='1']{min-height:0!important;max-height:22vh!important;padding-top:2px!important;padding-bottom:2px!important;margin:0!important;flex:0 1 auto!important;}",
+      "#battle-overlay.v14-btl-victory.v14-btl-vcompact [data-v14-vstage='1'] canvas,#battle-overlay.v14-btl-victory.v14-btl-vcompact [data-v14-vstage='1'] img{max-height:14vh!important;width:auto!important;}"
+    ].join("\n");
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function isVisible(el, ignoreOwnEmpty) {
+    if (!el || el.nodeType !== 1) return false;
+    var cur = el;
+    while (cur && cur !== document.documentElement) {
+      if (cur === document.body) return true;
+      if (!cur.parentNode) return false;
+      if (cur.hidden) return false;
+      if (cur.getAttribute && cur.getAttribute("aria-hidden") === "true") return false;
+      if (cur.classList && (cur.classList.contains("hidden") || cur.classList.contains("closed"))) return false;
+      if (cur.style) {
+        if (cur.style.display === "none" || cur.style.visibility === "hidden") return false;
+        if (cur.style.opacity !== "" && cur.style.opacity != null && parseFloat(cur.style.opacity) <= 0.01) return false;
+      }
+      var skipCs = !!(ignoreOwnEmpty && cur.getAttribute && cur.getAttribute("data-v14-vempty") === "1");
+      if (!skipCs) {
+        try {
+          var cs = window.getComputedStyle ? window.getComputedStyle(cur) : null;
+          if (cs) {
+            var op = parseFloat(cs.opacity == null || cs.opacity === "" ? "1" : cs.opacity);
+            if (cs.display === "none" || cs.visibility === "hidden" || op <= 0.01) return false;
+          }
+        } catch (_) {}
+      }
+      cur = cur.parentElement;
+    }
+    return cur === document.documentElement;
+  }
+
+  function isBattleOpen(ov) {
+    if (!ov || ov.hidden) return false;
+    if (ov.classList && ov.classList.contains("open")) return true;
+    return isVisible(ov);
+  }
+
+  function hasActiveQuiz(ov) {
+    var qn = document.querySelectorAll ? document.querySelectorAll(QUIZ_SEL) : [];
+    for (var i = 0; i < qn.length; i++) {
+      if (isVisible(qn[i])) return true;
+    }
+    var sub = document.getElementById("battle-subpanel");
+    if (sub && isVisible(sub) && QUIZ_TXT_RE.test(String(sub.textContent || ""))) return true;
+    return false;
+  }
+
+  function hasEnabledBattleCommands(ov) {
+    var btns = ov.querySelectorAll ? ov.querySelectorAll("button") : [];
+    var cnt = 0;
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      if (!b || b.disabled || !isVisible(b, true)) continue;
+      var bt = String(b.textContent || "").replace(/\s+/g, "").trim();
+      if (CMD_BTN_RE.test(bt)) {
+        cnt++;
+        if (cnt >= 2) return true;
+      }
+    }
+    return false;
+  }
+
+  function isPartyLike(el) {
+    if (!el) return false;
+    var idc = (String(el.id || "") + " " + String(el.className || "")).toLowerCase();
+    if (idc.indexOf("party") !== -1) return true;
+    var t = String(el.textContent || "");
+    return /HP\s*\d+\s*\/\s*\d+/.test(t) && /MP\s*\d+\s*\/\s*\d+/.test(t) && /ひP/.test(t);
+  }
+
+  function findVictoryLogEl(ov) {
+    var direct = ov.querySelectorAll ? ov.querySelectorAll(LOG_SEL) : [];
+    for (var i = 0; i < direct.length; i++) {
+      var el = direct[i];
+      if (!isVisible(el) || isPartyLike(el)) continue;
+      var dt = String(el.textContent || "").replace(/\s+/g, " ").trim();
+      if (dt.length >= 6 && VICTORY_RE.test(dt)) return el;
+    }
+
+    // 汎用フォールバック: 勝利テキストを含む最も具体的なボックス
+    var best = null;
+    var bestScore = -1;
+    var nodes = ov.querySelectorAll ? ov.querySelectorAll("div,section,article,p") : [];
+    for (var j = 0; j < nodes.length; j++) {
+      var n = nodes[j];
+      if (!n || n === ov || !isVisible(n) || isPartyLike(n)) continue;
+      if (n.closest && n.closest(QUIZ_SEL)) continue;
+      if (n.querySelector && n.querySelector("#game-canvas")) continue;
+      var txt = String(n.textContent || "").replace(/\s+/g, " ").trim();
+      if (txt.length < 10 || txt.length > 3200) continue;
+      if (!VICTORY_RE.test(txt)) continue;
+      if (/HP\s*\d+\s*\/\s*\d+/.test(txt) && /MP\s*\d+\s*\/\s*\d+/.test(txt)) continue;
+
+      var overflow = false;
+      try { overflow = (n.scrollHeight > n.clientHeight + 2) && n.clientHeight >= 32; } catch (_) {}
+      var hasScrollStyle = false;
+      try {
+        var cs = window.getComputedStyle ? window.getComputedStyle(n) : null;
+        if (cs && (cs.overflowY === "auto" || cs.overflowY === "scroll")) hasScrollStyle = true;
+      } catch (_) {}
+      var hasNextBtn = false;
+      var bs = n.querySelectorAll ? n.querySelectorAll("button") : [];
+      for (var k = 0; k < bs.length; k++) {
+        var bt = String(bs[k].textContent || "").replace(/\s+/g, " ").trim();
+        if (NEXT_BTN_RE.test(bt)) { hasNextBtn = true; break; }
+      }
+      var sc = (overflow ? 40 : 0) + (hasScrollStyle ? 25 : 0) + (hasNextBtn ? 15 : 0) + Math.min(20, Math.floor(txt.length / 40));
+      // 同じスコア帯ならより内側（子孫要素数が少ない方）を優先
+      var childCnt = n.querySelectorAll ? n.querySelectorAll("div,section").length : 0;
+      sc -= Math.min(30, childCnt * 2);
+      if (sc > bestScore) {
+        bestScore = sc;
+        best = n;
+      }
+    }
+    return best;
+  }
+
+  function clearMarkers(ov) {
+    if (!ov) return;
+    if (ov.classList) {
+      ov.classList.remove("v14-btl-victory");
+      ov.classList.remove("v14-btl-vcompact");
+    }
+    var attrs = ["data-v14-vlog", "data-v14-vscaled", "data-v14-vempty", "data-v14-vact", "data-v14-vparty", "data-v14-vstage"];
+    var marked = ov.querySelectorAll ? ov.querySelectorAll("[data-v14-vlog],[data-v14-vempty],[data-v14-vact],[data-v14-vparty],[data-v14-vstage]") : [];
+    for (var i = 0; i < marked.length; i++) {
+      var m = marked[i];
+      for (var a = 0; a < attrs.length; a++) {
+        if (m.removeAttribute) m.removeAttribute(attrs[a]);
+      }
+      if (m.style && typeof m.style.removeProperty === "function") {
+        m.style.removeProperty("--v14-vlog-fs");
+        m.style.removeProperty("--v14-vlog-lh");
+        m.style.removeProperty("--v14-vlog-maxh");
+      }
+    }
+    activeApplied = false;
+  }
+
+  function markSiblings(ov, logEl) {
+    var parent = logEl.parentElement || ov;
+    var kids = parent.children || [];
+    var actEl = null;
+    for (var i = 0; i < kids.length; i++) {
+      var k = kids[i];
+      if (!k || k === logEl || k.nodeType !== 1 || k.tagName === "STYLE" || k.tagName === "SCRIPT") continue;
+      if (k.contains && k.contains(logEl)) continue;
+      if (!isVisible(k)) continue;
+
+      if (isPartyLike(k)) {
+        k.setAttribute("data-v14-vparty", "1");
+        continue;
+      }
+
+      var idc = (String(k.id || "") + " " + String(k.className || "")).toLowerCase();
+      var txt = String(k.textContent || "").replace(/\s+/g, " ").trim();
+      var btns = k.querySelectorAll ? k.querySelectorAll("button") : [];
+      var visBtns = [];
+      for (var b = 0; b < btns.length; b++) {
+        if (isVisible(btns[b])) visBtns.push(btns[b]);
+      }
+
+      var hasVisibleText = false;
+      if (txt.length > 0) {
+        if (btns.length > 0 && visBtns.length === 0) {
+          var rem = txt;
+          for (var hb = 0; hb < btns.length; hb++) {
+            var hbt = String(btns[hb].textContent || "").replace(/\s+/g, " ").trim();
+            if (hbt) rem = rem.replace(hbt, "");
+          }
+          hasVisibleText = rem.replace(/\s+/g, "").length > 0;
+        } else {
+          hasVisibleText = true;
+        }
+      }
+      if (visBtns.length === 0 && !hasVisibleText && !(k.querySelector && k.querySelector("canvas,img,svg"))) {
+        k.setAttribute("data-v14-vempty", "1");
+        continue;
+      }
+
+      if (visBtns.length >= 1 && visBtns.length <= 2) {
+        var allNext = true;
+        for (var v = 0; v < visBtns.length; v++) {
+          var vt = String(visBtns[v].textContent || "").replace(/\s+/g, " ").trim();
+          if (!NEXT_BTN_RE.test(vt)) { allNext = false; break; }
+        }
+        if (allNext && txt.length <= 60) {
+          k.setAttribute("data-v14-vact", "1");
+          actEl = k;
+          continue;
+        }
+      }
+
+      if (/enemy|monster|stage|scene|arena|field|sprite|avatar/.test(idc) || (k.querySelector && k.querySelector("canvas,img"))) {
+        k.setAttribute("data-v14-vstage", "1");
+      }
+    }
+    return actEl;
+  }
+
+  function calcMaxHeight(logEl, actEl) {
+    var vh = Number(window.innerHeight) || 720;
+    var top = 0;
+    try {
+      var r = logEl.getBoundingClientRect ? logEl.getBoundingClientRect() : null;
+      if (r && isFinite(r.top) && r.top > 0) top = r.top;
+    } catch (_) {}
+    var actH = 0;
+    if (actEl) {
+      try {
+        var ar = actEl.getBoundingClientRect ? actEl.getBoundingClientRect() : null;
+        if (ar && isFinite(ar.height) && ar.height > 0 && ar.top >= top) actH = ar.height + 8;
+      } catch (_) {}
+    }
+    var avail = Math.floor(vh - top - actH - 14);
+    if (!isFinite(avail) || avail < 120) avail = Math.max(140, Math.floor(vh * 0.48));
+    return Math.min(avail, Math.floor(vh * 0.78));
+  }
+
+  function isOverflowing(el) {
+    try {
+      return (Number(el.scrollHeight) || 0) > (Number(el.clientHeight) || 0) + 3;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function applyVictoryFit(ov, logEl) {
+    injectStyle();
+    ov.classList.add("v14-btl-victory");
+    logEl.setAttribute("data-v14-vlog", "1");
+    var actEl = markSiblings(ov, logEl);
+
+    // まず元の文字サイズのまま最大高さを広げて確認
+    logEl.removeAttribute("data-v14-vscaled");
+    if (logEl.style && logEl.style.removeProperty) {
+      logEl.style.removeProperty("--v14-vlog-fs");
+      logEl.style.setProperty("--v14-vlog-lh", "1.38");
+      logEl.style.setProperty("--v14-vlog-maxh", calcMaxHeight(logEl, actEl) + "px");
+    }
+
+    if (isOverflowing(logEl)) {
+      // 上部パーティ枠・中央ステージ枠の余白を圧縮して高さを再計算
+      ov.classList.add("v14-btl-vcompact");
+      if (logEl.style && logEl.style.setProperty) {
+        logEl.style.setProperty("--v14-vlog-maxh", calcMaxHeight(logEl, actEl) + "px");
+      }
+    }
+
+    if (isOverflowing(logEl)) {
+      var baseFs = 15;
+      try {
+        var cs = window.getComputedStyle ? window.getComputedStyle(logEl) : null;
+        var parsed = cs ? parseFloat(cs.fontSize) : NaN;
+        if (isFinite(parsed) && parsed >= 12 && parsed <= 24) baseFs = parsed;
+      } catch (_) {}
+
+      logEl.setAttribute("data-v14-vscaled", "1");
+      var fs = Math.min(baseFs, 14.5);
+      while (fs >= 11) {
+        var lh = fs <= 12 ? 1.22 : (fs <= 13 ? 1.28 : 1.34);
+        if (logEl.style && logEl.style.setProperty) {
+          logEl.style.setProperty("--v14-vlog-fs", fs.toFixed(1) + "px");
+          logEl.style.setProperty("--v14-vlog-lh", String(lh));
+        }
+        if (!isOverflowing(logEl)) break;
+        fs -= 0.5;
+      }
+    }
+
+    activeApplied = true;
+    return true;
+  }
+
+  function sync() {
+    if (isUpdating) return false;
+    isUpdating = true;
+    try {
+      var ov = document.getElementById("battle-overlay");
+      if (!ov || !isBattleOpen(ov) || hasActiveQuiz(ov) || hasEnabledBattleCommands(ov)) {
+        if (activeApplied || (ov && ov.classList && ov.classList.contains("v14-btl-victory"))) {
+          clearMarkers(ov);
+        }
+        return false;
+      }
+
+      var logEl = findVictoryLogEl(ov);
+      if (!logEl) {
+        if (activeApplied) clearMarkers(ov);
+        return false;
+      }
+
+      // 前回別の要素に付与していた場合を掃除
+      var prev = ov.querySelector ? ov.querySelector("[data-v14-vlog='1']") : null;
+      if (prev && prev !== logEl) clearMarkers(ov);
+
+      return applyVictoryFit(ov, logEl);
+    } finally {
+      isUpdating = false;
+    }
+  }
+
+  function schedSync() {
+    if (isUpdating || rafTimer) return;
+    rafTimer = setTimeout(function () {
+      rafTimer = 0;
+      sync();
+    }, 50);
+    if (rafTimer && rafTimer.unref) rafTimer.unref();
+  }
+
+  function init() {
+    injectStyle();
+    sync();
+    var ov = document.getElementById("battle-overlay");
+    if (typeof MutationObserver === "function") {
+      var target = ov || document.body;
+      if (target) {
+        var mo = new MutationObserver(function () {
+          if (!isUpdating) schedSync();
+        });
+        mo.observe(target, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "hidden", "disabled"] });
+      }
+    }
+    if (typeof window.addEventListener === "function") {
+      window.addEventListener("resize", schedSync);
+    }
+  }
+
+  SL.V14VictoryFit = {
+    _ver: 3,
+    sync: sync,
+    reset: function () {
+      var ov = document.getElementById("battle-overlay");
+      if (ov) clearMarkers(ov);
+    },
+    isActive: function () { return activeApplied; }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+/* V14_VICTORY_FIT_END */
