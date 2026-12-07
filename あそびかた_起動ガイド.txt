@@ -1,0 +1,12 @@
+星渡りの系譜 ～知恵を継ぐ三代の旅路～（v11 全30フェーズ・1,027単元・20,540問 動作可能パック）
+
+■ 動かしかた（一番カンタンな方法）
+1. このZIPをフォルダに解凍します（例：star_lineage_v11_complete_playable）。
+2. index.html または star_lineage_edu_original-v11.html をダブルクリックで開きます。
+   ※ ブラウザやローカル環境によっては、GitHub Pages（gakusyugame など）へアップロードして公開URLから開くと、すべてのスクリプトやセーブ機能が最も安定して動きます。
+
+■ 収録されているもの
+- index.html / star_lineage_edu_original-v11.html（ゲーム本体）
+- v11_packs/v11_core_engine.js（v11コアエンジン）
+- v11_packs/v11_pack_01.js 〜 v11_pack_30.js（全30フェーズ・1,027単元・20,540問）
+- v10_packs/quiz_pack_1.js 〜 quiz_pack_5.js（v10既存パック）

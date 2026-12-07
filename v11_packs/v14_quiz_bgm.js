@@ -158,7 +158,7 @@
       savedElems=[];
     }
   }
-  function start(mode){
+  function start(mode){/*V14_EV_START_GUARD*/if(SL.V14QuizBGM&&SL.V14QuizBGM._evHold&&arguments[0]!=='hirameki')return;
     var m=(mode==="hirameki")?"hirameki":"std";
     if(!cfg.enabled||isGlobalMuted())return false;
     var ctx=getAC();if(!ctx)return false;
@@ -171,7 +171,7 @@
     }
     syncGain(0.05);updateBtn();return true;
   }
-  function stop(){
+  function stop(){/*V14_EV_STOP_GUARD*/if(SL.V14QuizBGM&&(SL.V14QuizBGM._evHold||SL.V14QuizBGM._tdHold)&&cfg.enabled&&!isGlobalMuted())return;
     if(!playing&&!bgmHeld)return;
     playing=false;curMode="";
     if(schedId){clearInterval(schedId);schedId=0;}
@@ -398,4 +398,34 @@
   SL.V14QuizBGM={_ready:true,_ver:2,cfg:cfg,TRACK_STD:TRACK_STD,TRACK_HIRA:TRACK_HIRA,
     start:start,stop:stop,toggle:toggle,test:test,notifyQuizStart:notifyQuizStart,notifyQuizEnd:notifyQuizEnd,
     detectQuizMode:detectQuizMode,debug:debug,isPlaying:function(){return playing;},currentMode:function(){return curMode;}};
+
+/* V14_EVENT_QBGM_START */
+(function(){
+  var api = SL.V14QuizBGM = SL.V14QuizBGM || {};
+  var evActive = false;
+  api._evHold = false;
+  function unlockCtx(){
+    try{ var c = getAC(); if(c && c.state==="suspended") c.resume().catch(function(){}); }catch(_){}
+  }
+  api.primeAudio = unlockCtx;
+  api.startHiramekiEvent = function(){
+    evActive = true;
+    api._evHold = false;
+    unlockCtx();
+    try{ curMode = "hirameki"; }catch(_){}
+    try{ start("hirameki"); api._evHold = true; return true; }catch(_){}
+    try{ api._evHold = true; }catch(_){}
+    return false;
+  };
+  api.stopHiramekiEvent = function(){
+    var was = evActive || api._evHold;
+    evActive = false;
+    api._evHold = false;
+    if(!was) return false;
+    try{ stop(); return true; }catch(_){}
+    return false;
+  };
+  api.isHiramekiEventActive = function(){ return evActive; };
+})();
+/* V14_EVENT_QBGM_END */
 })();

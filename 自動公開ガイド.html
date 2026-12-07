@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GitHub Pages 自動公開ガイド｜星渡りの系譜 v6（権利クリア版）</title>
+  <style>
+    body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", "Yu Gothic", sans-serif; background: #090d1a; color: #f8fafc; margin: 0; padding: 20px; line-height: 1.7; }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    .card { background: #11192e; border: 1.5px solid #334155; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+    .card.accent { border-color: #f59e0b; background: linear-gradient(180deg, #172554 0%, #11192e 100%); }
+    h1 { color: #fde68a; font-size: 21px; margin: 0 0 6px; }
+    h2 { color: #93c5fd; font-size: 16px; margin: 0 0 10px; border-bottom: 1px solid #334155; padding-bottom: 4px; }
+    .badge { display: inline-block; background: #1d4ed8; color: #fef08a; font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 999px; margin-bottom: 8px; }
+    code { background: #070b14; color: #fde047; padding: 2px 6px; border-radius: 4px; font-family: Consolas, Menlo, monospace; font-size: 12.5px; }
+    pre { background: #070b14; border: 1px solid #334155; color: #e2e8f0; padding: 10px 12px; border-radius: 6px; overflow-x: auto; font-size: 12.5px; }
+    ol, ul { padding-left: 20px; margin: 6px 0; }
+    li { margin-bottom: 6px; }
+    .note { font-size: 12.5px; color: #cbd5e1; background: rgba(30, 41, 59, 0.7); padding: 10px 12px; border-left: 4px solid #38bdf8; border-radius: 4px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card accent">
+      <div class="badge">GitHub Actions 自動デプロイ組み込み済み</div>
+      <h1>星渡りの系譜 v6（権利クリア版）GitHub Pages 自動公開ガイド</h1>
+      <p style="margin:0;color:#cbd5e1;font-size:13.5px;">
+        このZIPには <code>.github/workflows/deploy-pages.yml</code> と自動公開スクリプトが入っています。<br>
+        一度セットアップすれば、以降はファイルを更新してプッシュするだけで <strong>GitHub Pages が毎回自動で公開・更新</strong>されます。
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>方法A：Windows で全自動公開（ダブルクリック）</h2>
+      <ol>
+        <li>このZIPをすべて展開（解凍）します。</li>
+        <li>フォルダ内の <code>GitHub自動公開.bat</code> をダブルクリックします。</li>
+        <li>初回のみブラウザで GitHub ログインを承認し、リポジトリ名（例：<code>hoshivatari-edu-rpg</code>）を Enter で確定します。</li>
+        <li>リポジトリ作成・アップロード・GitHub Pages 有効化がすべて自動で進み、1〜2分後に公開URL（<code>https://ユーザー名.github.io/リポジトリ名/</code>）が開けます。</li>
+      </ol>
+      <div class="note">
+        ※ <code>Git</code> と <code>GitHub CLI (gh)</code> が必要です。<code>gh</code> が未導入の場合はスクリプト内で自動インストール案内が出ます。
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>方法B：Mac / Linux / GitHub Codespaces で全自動公開（1コマンド）</h2>
+      <ol>
+        <li>解凍したフォルダでターミナルを開き、以下を実行します。</li>
+      </ol>
+      <pre>chmod +x deploy_github_pages.sh && ./deploy_github_pages.sh</pre>
+      <p style="margin:6px 0 0;font-size:13px;color:#cbd5e1;">
+        リポジトリ作成・プッシュ・GitHub Pages（Actionsモード）有効化まで一括で完了し、公開URLが表示されます。
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>方法C：ツール不要・ブラウザ画面だけで自動デプロイを使う</h2>
+      <ol>
+        <li>GitHub で新規 Public リポジトリを作成し、解凍したフォルダの中身（<code>.github</code> フォルダ含む）をすべてアップロードします。<br>
+          <span style="font-size:12px;color:#94a3b8;">※ブラウザのアップロード画面で <code>.github</code> が見えない場合は、リポジトリ上で「Add file → Create new file」からファイル名に <code>.github/workflows/deploy-pages.yml</code> と入力して貼り付けることもできます。</span></li>
+        <li>リポジトリの <strong>Settings → Pages</strong> を開き、<strong>Build and deployment → Source</strong> を <strong>GitHub Actions</strong> に変更します。</li>
+        <li><strong>Actions</strong> タブを開き、<code>Deploy Star Lineage RPG to GitHub Pages</code> を実行（または <code>main</code> ブランチへ変更を保存）すると自動で公開されます。</li>
+      </ol>
+    </div>
+  </div>
+</body>
+</html>

@@ -112,16 +112,37 @@
       reachedMin: false
     };
 
+    /*V14_PLAY_MONTH_FIX*/
     sess.getNextAction = function() {
       var cs = getCS();
       if (!cs) return null;
       var curSt = getStateSafe();
-      var baseDef = cs.getDefaultCutoff(curSt);
-      sess.defaultCutoff = baseDef;
       var curSc = getQuizSchedule(sess.curQuiz);
-
+      var GRADES = ["小1","小2","小3","小4","小5","小6","中1","中2","中3"];
+      var hasPlayerGrade = !!(curSt && GRADES.indexOf(curSt.playerGrade) !== -1);
+      var hasSingleQuizGrade = !!(curSt && Array.isArray(curSt.quizGrades) && curSt.quizGrades.length === 1 && GRADES.indexOf(curSt.quizGrades[0]) !== -1);
+      var refOpt = (!hasPlayerGrade && !hasSingleQuizGrade && curSc && GRADES.indexOf(curSc.grade) !== -1)
+        ? { grade: curSc.grade }
+        : {};
+      var baseDef = cs.getDefaultCutoff(curSt, refOpt);
+      var playMonth = (typeof baseDef.nowMonth === "number" && baseDef.nowMonth >= 1 && baseDef.nowMonth <= 12)
+        ? baseDef.nowMonth
+        : ((new Date()).getMonth() + 1);
+      sess.defaultCutoff = baseDef;
       if (sess.swapCount === 0) {
         var unlearned = curSc ? (curSc.absMonth > baseDef.absMonth) : true;
+        if (baseDef.clampedMin) {
+          return {
+            mode: "at_min_alt",
+            isUnlearned: unlearned,
+            targetAbs: 0,
+            targetInfo: baseDef,
+            skippedSummer: false,
+            atMin: true,
+            btnText: "\uD83D\uDD04 小1・4月の別の問題に変更する",
+            subText: "現在" + playMonth + "月プレイ中（基準：" + baseDef.nowGrade + "）／最も早い時期（小1・4月）の範囲です。同範囲の別問題に差し替えできます。"
+          };
+        }
         if (unlearned) {
           return {
             mode: "to_default",
@@ -129,28 +150,22 @@
             targetAbs: baseDef.absMonth,
             targetInfo: baseDef,
             skippedSummer: false,
-            btnText: "🔄 まだ習ってない → 学習済みに変更（" + baseDef.displayLabel + "）",
-            subText: "現在" + baseDef.nowMonth + "月プレイ中（基準：" + baseDef.nowGrade + "）／一般的な年間指導計画で1か月前（" + baseDef.label + "）までを目安に差し替えます。"
+            atMin: (baseDef.absMonth === 0),
+            btnText: "\uD83D\uDD04 まだ習ってない → 学習済みに変更（" + baseDef.displayLabel + "）",
+            subText: "現在" + playMonth + "月プレイ中（基準：" + baseDef.nowGrade + "）／プレイ月の1つ前（" + baseDef.displayLabel + "）を目安に差し替えます。"
           };
         }
-        var startAbs = Math.min(baseDef.absMonth, curSc.absMonth);
-        var prev1 = cs.stepBackCutoff(startAbs, { skipAugust: true });
         return {
-          mode: "step_back",
+          mode: "to_default",
           isUnlearned: false,
-          targetAbs: prev1.absMonth,
-          targetInfo: prev1,
-          skippedSummer: !!prev1.skippedSummer,
-          atMin: (startAbs === 0),
-          btnText: startAbs === 0
-            ? "🔄 小1・4月の別の問題に変更する"
-            : ("🔄 まだ習ってない → もう1つ前の月へ（" + prev1.label + "まで）"),
-          subText: startAbs === 0
-            ? "最も早い時期（小1・4月）の範囲です。同範囲の別問題に差し替えできます。"
-            : ("この問題の目安は「" + curSc.label + "」です。未習ならさらに1か月前へ戻せます。")
+          targetAbs: baseDef.absMonth,
+          targetInfo: baseDef,
+          skippedSummer: false,
+          atMin: (baseDef.absMonth === 0),
+          btnText: "\uD83D\uDD04 まだ習ってない → もう1つ前の月へ（" + baseDef.displayLabel + "）",
+          subText: "現在" + playMonth + "月プレイ中（基準：" + baseDef.nowGrade + "）／1つ前の月（" + baseDef.displayLabel + "）の範囲に差し替えます" + (curSc ? "（この問題の目安：" + curSc.label + "）" : "") + "。さらに押すと1か月ずつ前へ戻せます。"
         };
       }
-
       var curCut = (typeof sess.activeCutoffAbs === "number") ? sess.activeCutoffAbs : baseDef.absMonth;
       if (curCut <= 0) {
         var minInfo = cs.fromAbsMonth(0);
@@ -161,7 +176,7 @@
           targetInfo: minInfo,
           skippedSummer: false,
           atMin: true,
-          btnText: "🔄 小1・4月の別の問題に変更する（最古範囲）",
+          btnText: "\uD83D\uDD04 小1・4月の別の問題に変更する（最古範囲）",
           subText: "これ以上前の月（小1・4月より前）はありません。同範囲の別問題を出題できます。"
         };
       }
@@ -173,7 +188,7 @@
         targetInfo: back,
         skippedSummer: !!back.skippedSummer,
         atMin: !!back.reachedMin,
-        btnText: "🔄 まだ習ってない → もう1つ前の月へ（" + back.label + "まで）",
+        btnText: "\uD83D\uDD04 まだ習ってない → もう1つ前の月へ（" + back.label + "まで）",
         subText: "現在の範囲：" + sess.activeCutoffLabel + "（差替 " + sess.swapCount + "回目）" + (back.skippedSummer ? "／※夏休み8月は自動スキップ" : "")
       };
     };
