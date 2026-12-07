@@ -1220,7 +1220,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
   "use strict";
   if (typeof window === "undefined" || typeof document === "undefined") return;
   var SL = (window.SL = window.SL || {});
-  if (SL.V14MiningPopup10s && SL.V14MiningPopup10s._ver === 3) return;
+  if (SL.V14MiningPopup10s && SL.V14MiningPopup10s._ver === 4) return;
 
   var AUTO_HIDE_MS = 10000;
   var STYLE_ID = "v14-mining-10s-style";
@@ -1353,6 +1353,54 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     return true;
   }
 
+  function isQuizModalContainer(el) {
+    if (!el || el.nodeType !== 1 || el === document.body || el === document.documentElement) return false;
+    if (el.id === "battle-overlay" || el.id === "menu-overlay") return false;
+    if (el.querySelector && el.querySelector("#game-canvas")) return false;
+    if (el.id === "sl-battle-quiz-modal") return true;
+    var txt = String(el.textContent || "");
+    if (txt.length > 4200) return false;
+    if (el.querySelector && el.querySelector(".v12-qswap-bar,.v14-td-host,.v14-td-wrap")) return true;
+    if (txt.length >= 40) {
+      var qHits = 0;
+      if (/【単元】|【節】/.test(txt)) qHits++;
+      if (/正解報酬\s*[:：]/.test(txt)) qHits++;
+      if (/テンポ最適化|今回は見送る|まだ習ってない/.test(txt)) qHits++;
+      var bc = el.querySelectorAll ? el.querySelectorAll("button").length : 0;
+      if (bc >= 4) qHits++;
+      if (qHits >= 2) return true;
+    }
+    return false;
+  }
+
+  function isSmallToastBanner(el) {
+    var cur = el;
+    for (var d = 0; d < 3 && cur && cur !== document.body && cur !== document.documentElement; d++) {
+      var t = String(cur.textContent || "").replace(/\s+/g, " ").trim();
+      if (t.length > 180) break;
+      if (/【単元】|【節】|正解報酬\s*[:：]|今回は見送る|テンポ最適化/.test(t)) return false;
+      var btns = cur.querySelectorAll ? cur.querySelectorAll("button") : [];
+      if (btns.length >= 1 && btns.length <= 3) {
+        for (var i = 0; i < btns.length; i++) {
+          var bt = String(btns[i].textContent || "").replace(/\s+/g, "").trim();
+          if (/^(?:挑戦|ちょうせん|開く|ひらく|みる|見る)$/.test(bt)) return true;
+        }
+      }
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+
+  function isInsideQuizModal(el) {
+    if (!el || isSmallToastBanner(el)) return false;
+    var cur = el;
+    for (var d = 0; d < 7 && cur && cur !== document.body && cur !== document.documentElement; d++) {
+      if (isQuizModalContainer(cur)) return true;
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+
   function findPopupEls() {
     if (!document.body || !document.querySelectorAll) return [];
     var out = [];
@@ -1360,6 +1408,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     for (var i = 0; i < all.length; i++) {
       var node = all[i];
       if (!node || (node.closest && node.closest(EXCL_SEL))) continue;
+      if (isInsideQuizModal(node)) continue;
       if (node.querySelector && node.querySelector("input,textarea,select,.v12-qswap-bar,canvas,#game-canvas")) continue;
       var txt = normText(node);
       if (!txt || txt.length > 200 || !TARGET_RE.test(txt)) continue;
@@ -1370,6 +1419,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       var foundWithBtn = false;
       for (var d = 0; d < 4 && cur && cur !== document.body && cur !== document.documentElement; d++) {
         if (cur.closest && cur.closest(EXCL_SEL)) break;
+        if (isInsideQuizModal(cur)) break;
         if (cur.querySelector && cur.querySelector("input,textarea,select,.v12-qswap-bar,canvas,#game-canvas")) break;
         var ctxt = normText(cur);
         if (ctxt.length <= 220 && TARGET_RE.test(ctxt)) {
@@ -1575,7 +1625,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
   }
 
   SL.V14MiningPopup10s = {
-    _ver: 3,
+    _ver: 4,
     delayMs: AUTO_HIDE_MS,
     scan: scan,
     getWatchedCount: function () { return watched.length; }
@@ -1594,7 +1644,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
   "use strict";
   if (typeof window === "undefined" || typeof document === "undefined") return;
   var SL = (window.SL = window.SL || {});
-  if (SL.V14BannerFX && SL.V14BannerFX._ver === 7) return;
+  if (SL.V14BannerFX && SL.V14BannerFX._ver === 8) return;
 
   var STYLE_ID = "v14-banner-fx-safe-style";
   var TARGET_RE = /(?:[きキ][らラ][きキ][らラ]\s*)?採掘ポイント発見/;
@@ -1754,6 +1804,54 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     return true;
   }
 
+  function isQuizModalContainer(el) {
+    if (!el || el.nodeType !== 1 || el === document.body || el === document.documentElement) return false;
+    if (el.id === "battle-overlay" || el.id === "menu-overlay") return false;
+    if (el.querySelector && el.querySelector("#game-canvas")) return false;
+    if (el.id === "sl-battle-quiz-modal") return true;
+    var txt = String(el.textContent || "");
+    if (txt.length > 4200) return false;
+    if (el.querySelector && el.querySelector(".v12-qswap-bar,.v14-td-host,.v14-td-wrap")) return true;
+    if (txt.length >= 40) {
+      var qHits = 0;
+      if (/【単元】|【節】/.test(txt)) qHits++;
+      if (/正解報酬\s*[:：]/.test(txt)) qHits++;
+      if (/テンポ最適化|今回は見送る|まだ習ってない/.test(txt)) qHits++;
+      var bc = el.querySelectorAll ? el.querySelectorAll("button").length : 0;
+      if (bc >= 4) qHits++;
+      if (qHits >= 2) return true;
+    }
+    return false;
+  }
+
+  function isSmallToastBanner(el) {
+    var cur = el;
+    for (var d = 0; d < 3 && cur && cur !== document.body && cur !== document.documentElement; d++) {
+      var t = String(cur.textContent || "").replace(/\s+/g, " ").trim();
+      if (t.length > 180) break;
+      if (/【単元】|【節】|正解報酬\s*[:：]|今回は見送る|テンポ最適化/.test(t)) return false;
+      var btns = cur.querySelectorAll ? cur.querySelectorAll("button") : [];
+      if (btns.length >= 1 && btns.length <= 3) {
+        for (var i = 0; i < btns.length; i++) {
+          var bt = String(btns[i].textContent || "").replace(/\s+/g, "").trim();
+          if (/^(?:挑戦|ちょうせん|開く|ひらく|みる|見る)$/.test(bt)) return true;
+        }
+      }
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+
+  function isInsideQuizModal(el) {
+    if (!el || isSmallToastBanner(el)) return false;
+    var cur = el;
+    for (var d = 0; d < 7 && cur && cur !== document.body && cur !== document.documentElement; d++) {
+      if (isQuizModalContainer(cur)) return true;
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+
   function findMiningBanners(includeOwnHidden) {
     if (!document.body || !document.querySelectorAll) return [];
     var out = [];
@@ -1761,6 +1859,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     for (var i = 0; i < all.length; i++) {
       var node = all[i];
       if (!node || (node.closest && node.closest(EXCL_SEL))) continue;
+      if (isInsideQuizModal(node)) continue;
       if (node.querySelector && node.querySelector("input,textarea,select,.v12-qswap-bar,canvas,#game-canvas")) continue;
       var txt = String(node.textContent || "").replace(/\s+/g, " ").trim();
       if (!txt || txt.length > 200 || !TARGET_RE.test(txt)) continue;
@@ -1771,6 +1870,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       var foundWithBtn = false;
       for (var d = 0; d < 4 && cur && cur !== document.body && cur !== document.documentElement; d++) {
         if (cur.closest && cur.closest(EXCL_SEL)) break;
+        if (isInsideQuizModal(cur)) break;
         if (cur.querySelector && cur.querySelector("input,textarea,select,.v12-qswap-bar,canvas,#game-canvas")) break;
         var ctxt = String(cur.textContent || "").replace(/\s+/g, " ").trim();
         if (ctxt.length <= 220 && TARGET_RE.test(ctxt)) {
@@ -1988,7 +2088,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
   }
 
   SL.V14BannerFX = {
-    _ver: 7,
+    _ver: 8,
     sync: sync,
     isBattleNow: isBattleNow,
     dismissBannersForBattle: dismissBannersForBattle,
