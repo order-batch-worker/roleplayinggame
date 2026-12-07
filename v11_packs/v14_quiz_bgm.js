@@ -440,3 +440,152 @@
 })();
 /* V14_EVENT_QBGM_END */
 })();
+
+/* V14_TV_QUIZ_BGM_START */
+(function () {
+  "use strict";
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  var api = (SL.V14QuizBGM = SL.V14QuizBGM || {});
+
+  var timer = 0;
+  var stepIdx = 0;
+  var active = false;
+  var ac = null;
+  var coolUntil = 0;
+
+  // 明るいテレビクイズ番組風の16ステップ・シンキング＆出題ループ
+  // [メロディ周波数(Hz), ベース周波数(Hz), ステップ長(秒)]
+  var TV_PATTERN = [
+    [523.25, 130.81, 0.22], // C5 / C3
+    [659.25, 130.81, 0.22], // E5 / C3
+    [783.99, 196.00, 0.22], // G5 / G3
+    [659.25, 196.00, 0.22], // E5 / G3
+    [587.33, 146.83, 0.22], // D5 / D3
+    [698.46, 146.83, 0.22], // F5 / D3
+    [880.00, 220.00, 0.22], // A5 / A3
+    [783.99, 196.00, 0.22], // G5 / G3
+    [523.25, 130.81, 0.22], // C5 / C3
+    [783.99, 130.81, 0.22], // G5 / C3
+    [1046.50, 196.00, 0.22],// C6 / G3
+    [880.00, 196.00, 0.22], // A5 / G3
+    [783.99, 174.61, 0.22], // G5 / F3
+    [698.46, 174.61, 0.22], // F5 / F3
+    [659.25, 196.00, 0.22], // E5 / G3
+    [587.33, 196.00, 0.28]  // D5 / G3（次小節への期待感）
+  ];
+
+  function isMuted() {
+    try {
+      var A = SL.Audio;
+      if (!A) return false;
+      if (typeof A.isMuted === "function" && A.isMuted()) return true;
+      if (typeof A.isEnabled === "function" && !A.isEnabled()) return true;
+      if (A.muted === true || A.enabled === false) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function getVol() {/*VOL_SCALE:1.0*/
+    try {
+      if (SL.Audio && typeof SL.Audio.getVolume === "function") {
+        var v = Number(SL.Audio.getVolume());
+        if (isFinite(v) && v >= 0) return Math.min(0.18, Math.max(0.03, v * 0.14));
+      }
+    } catch (_) {}
+    return 0.1;
+  }
+
+  function ensureAC() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ac) ac = new AC();
+      if (ac.state === "suspended") ac.resume().catch(function () {});
+      return ac;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function playNote(ctx, freq, dur, vol, type, lpCutoff) {
+    if (!ctx || ctx.state !== "running" || !freq) return;
+    var t = ctx.currentTime + 0.005;
+    var osc = ctx.createOscillator();
+    var g = ctx.createGain();
+    osc.type = type || "triangle";
+    osc.frequency.setValueAtTime(freq, t);
+
+    var lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(lpCutoff || 2400, t);
+
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.05, dur * 0.92));
+
+    osc.connect(lp);
+    lp.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  function tick() {
+    if (!active) return;
+    if (!isMuted()) {
+      var ctx = ensureAC();
+      if (ctx) {
+        var row = TV_PATTERN[stepIdx % TV_PATTERN.length];
+        var v = getVol();
+        // 番組風の明るいベル/シンセリード＋軽快な裏打ちベース
+        playNote(ctx, row[0], row[2], v, "triangle", 2600);
+        if (stepIdx % 2 === 1) {
+          playNote(ctx, row[0] * 0.5, row[2] * 0.8, v * 0.45, "sine", 1400);
+        }
+        playNote(ctx, row[1], row[2] * 0.85, v * 0.55, "sine", 900);
+      }
+    }
+    var curDurMs = Math.max(140, Math.round((TV_PATTERN[stepIdx % TV_PATTERN.length][2] || 0.22) * 1000));
+    stepIdx++;
+    timer = setTimeout(tick, curDurMs);
+  }
+
+  function startTvBgm() {
+    if (Date.now() < coolUntil) return false;
+    active = true;
+    api._evHold = true;
+    if (timer) { clearTimeout(timer); timer = 0; }
+    stepIdx = 0;
+    ensureAC();
+    tick();
+    return true;
+  }
+
+  function stopTvBgm(coolMs) {
+    active = false;
+    api._evHold = false;
+    if (typeof coolMs === "number" && coolMs > 0) {
+      coolUntil = Date.now() + coolMs;
+    }
+    if (timer) { clearTimeout(timer); timer = 0; }
+    return true;
+  }
+
+  api.primeAudio = ensureAC;
+  api.clearCooldown = function () { coolUntil = 0; };
+  api.startHiramekiEvent = function () {
+    coolUntil = 0;
+    return startTvBgm();
+  };
+  api.stopHiramekiEvent = function () {
+    return stopTvBgm(0);
+  };
+  api.forceStopAfterAnswer = function (ms) {
+    return stopTvBgm(typeof ms === "number" ? ms : 950);
+  };
+  api.isHiramekiEventActive = function () { return active; };
+  api.startTvQuizBgm = startTvBgm;
+  api.stopTvQuizBgm = stopTvBgm;
+})();
+/* V14_TV_QUIZ_BGM_END */

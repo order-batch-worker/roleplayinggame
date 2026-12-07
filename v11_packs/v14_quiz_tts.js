@@ -124,7 +124,7 @@
     if(!/[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9faf]/.test(raw)&&isRealEnglish(raw)){var e=normCommon(raw,true);return e?[{lang:"en-US",text:e}]:[];}
     var out=[],re=/[A-Za-z][A-Za-z0-9'\u2019 \-\/.,!?;:_()]*(?:[A-Za-z0-9.!?])?/g,last=0,m;
     while((m=re.exec(raw))!==null){
-      var cand=m[0].trim();if(!isRealEnglish(cand))continue;/*V14_HUMAN_UNIT*/if(SL.V14HumanTTS&&SL.V14HumanTTS.isJpInlineAscii&&SL.V14HumanTTS.isJpInlineAscii(cand))continue;
+      var cand=m[0].trim();if(!isRealEnglish(cand))continue;
       if(m.index>last){var jp=normCommon(raw.slice(last,m.index),false);if(jp)out.push({lang:"ja-JP",text:jp});}
       var ec=normCommon(cand,true);if(ec)out.push({lang:"en-US",text:ec});
       last=m.index+m[0].length;
@@ -206,11 +206,11 @@
       var done=false,adv=function(){
         if(done||myId!==runId)return;done=true;curUtt=null;
         if(sTimer){clearTimeout(sTimer);sTimer=0;}
-        pTimer=setTimeout(next,/*V14_HUMAN_GAP*/(SL.V14HumanTTS&&SL.V14HumanTTS.calcGap?SL.V14HumanTTS.calcGap(it,cfg.rate):Math.max(20,Math.round((it.gap||80)/Math.max(0.9,cfg.rate)))));
+        pTimer=setTimeout(next,(SL.V14HumanTTS&&SL.V14HumanTTS.calcGap?SL.V14HumanTTS.calcGap(it,cfg.rate):Math.max(20,Math.round((it.gap||80)/Math.max(0.9,cfg.rate)))));
       };
       u.onend=adv;u.onerror=adv;
       sTimer=setTimeout(adv,Math.max(2600,Math.round((it.text.length*(useEn?130:270))/Math.max(0.8,u.rate))+2800));
-      try{if(window.speechSynthesis.paused)window.speechSynthesis.resume();/*V14_HUMAN_META*/u._v14Meta={isIntro:!!it.isIntro,isChoice:!!it.btn,baseRate:cfg.rate};window.speechSynthesis.speak(u);}catch(_){adv();}
+      try{if(window.speechSynthesis.paused)window.speechSynthesis.resume();window.speechSynthesis.speak(u);}catch(_){adv();}
     }
     var wantCh=!(opts&&opts.skipIntro)&&(cfg.introMode==="both"||cfg.introMode==="chime");
     pTimer=setTimeout(next,wantCh?(playQuizChime()||90):(wasBusy?90:35));
@@ -490,42 +490,37 @@
     stop:stop,replay:replay,test:test,toggleEnabled:toggleEnabled,cycleRate:cycleRate,cycleIntro:cycleIntro,
     detectQuiz:detectQuiz,scan:scan};
 
-/* V14_TTS_FORCESTOP_START */
+/* V14_TTS_CORE_CTRL_START */
 (function(){
-  var _a = SL.V14QuizTTS = SL.V14QuizTTS || {};
-  _a.forceStop = function(){
-    try{ if(typeof runId === "number") runId++; }catch(_){}
-    try{ if(typeof pTimer !== "undefined" && pTimer){ clearTimeout(pTimer); pTimer = 0; } }catch(_){}
-    try{ if(typeof sTimer !== "undefined" && sTimer){ clearTimeout(sTimer); sTimer = 0; } }catch(_){}
-    try{ if(typeof speaking !== "undefined") speaking = false; }catch(_){}
-    try{ if(typeof curUtt !== "undefined") curUtt = null; }catch(_){}
-    try{ if(typeof clearHi === "function") clearHi(); }catch(_){}
-    try{ if(typeof updatePill === "function") updatePill(); }catch(_){}
-    try{ if(typeof window !== "undefined" && window.speechSynthesis && window.speechSynthesis.cancel) window.speechSynthesis.cancel(); }catch(_){}
+  var api = SL.V14QuizTTS = SL.V14QuizTTS || {};
+  api._bumpRun = function(){ try{ runId = (Number(runId) || 0) + 1; }catch(_){} };
+  api._getRun = function(){ try{ return Number(runId) || 0; }catch(_){ return 0; } };
+  api._clearTimers = function(){
   };
+  api._setSpeaking = function(){};
+  api._clearUtt = function(){ try{ curUtt = null; }catch(_){} };
+  api._clearHi = function(){ try{ clearHi(); }catch(_){} };
+  api._syncPill = function(){ try{ updatePill(); }catch(_){} };
+  api.playChimeNow = function(){ try{ return playQuizChime(); }catch(_){ return 140; } };
 })();
-/* V14_TTS_FORCESTOP_END */
+/* V14_TTS_CORE_CTRL_END */
 })();
 
-/* V14_HUMAN_TTS_START */
+/* V14_TTS_STOP_CTRL_START */
 (function () {
   "use strict";
   if (typeof window === "undefined") return;
   var SL = (window.SL = window.SL || {});
-  if (SL.V14HumanTTS && SL.V14HumanTTS._ver === 1) return;
+  var Q = (SL.V14QuizTTS = SL.V14QuizTTS || {});
 
-  var STORE_KEY = "sl_v14_human_tts_v1";
-  var STYLE_ID = "v14-human-tts-style";
-  var MODAL_ID = "v14-human-tts-ov";
+  var STORE_KEY = "sl_v14_tts_human_v2";
+  var STYLE_ID = "v14-tts-human-style";
+  var MODAL_ID = "v14-tts-voice-ov";
 
-  var hcfg = {
-    jaVoiceURI: "auto",
-    enVoiceURI: "auto",
-    naturalize: true
-  };
+  var hcfg = { jaVoiceURI: "auto", enVoiceURI: "auto", naturalize: true };
   try {
     if (typeof localStorage !== "undefined") {
-      var raw = localStorage.getItem(STORE_KEY);
+      var raw = localStorage.getItem(STORE_KEY) || localStorage.getItem("sl_v14_human_tts_v1");
       if (raw) {
         var ps = JSON.parse(raw);
         if (ps && typeof ps.jaVoiceURI === "string") hcfg.jaVoiceURI = ps.jaVoiceURI;
@@ -537,65 +532,47 @@
 
   function saveHcfg() {
     try {
-      if (typeof localStorage !== "undefined") {
-        localStorage.setItem(STORE_KEY, JSON.stringify(hcfg));
-      }
+      if (typeof localStorage !== "undefined") localStorage.setItem(STORE_KEY, JSON.stringify(hcfg));
     } catch (_) {}
   }
 
-  function clamp(v, lo, hi) {
-    return Math.max(lo, Math.min(hi, v));
-  }
-
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   function esc(s) {
     return String(s == null ? "" : s)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
-  // 日本語文中で英語話者へ切り替えると不自然な単位・略語
   var JP_INLINE_ASCII_RE = /^(?:cm|mm|km|nm|um|kg|mg|dl|ml|kl|hz|khz|mhz|ghz|kb|mb|gb|tb|pa|hpa|kcal|cal|kw|mw|db|ph|co2|o2|h2|n2|h2o|nacl|hcl|naoh|dna|rna|atp|ai|it|pc|tv|cd|dvd|usb|cpu|gpu|os|sns|url|qr|gps|wifi|wi-fi|sdgs|un|eu|gdp|gnp|jica|unicef|unesco|who|ok|ng|no\.?\d*|stage\s*\d*|lv\.?\d*|hp|mp|exp|bgm|se|rpg|[a-z](?:\d)?|[a-z]-[a-z])$/i;
-
-  function isJpInlineAscii(token) {
-    var t = String(token || "").replace(/[.,!?()'"\[\]:;]+/g, "").trim();
-    if (!t) return true;
-    return JP_INLINE_ASCII_RE.test(t);
+  function isJpInlineAscii(tok) {
+    var t = String(tok || "").replace(/[.,!?()'"\[\]:;]+/g, "").trim();
+    return !t || JP_INLINE_ASCII_RE.test(t);
   }
 
-  // 音声品質スコアリング（AIニューラル音声を最優先）
   var NOVELTY_RE = /\b(espeak|festival|flite|eloquence|albert|bahh|bells|boing|bubbles|cellos|deranged|good news|bad news|hysterical|jester|organ|pipe organ|superstar|trinoids|whisper|wobble|zarvox|reed|shelley|grandma|grandpa|sandy|flo|rocko|eddy|compact)\b/i;
 
-  function scoreVoice(v, targetLang) {
+  function scoreVoice(v, langKind) {
     if (!v) return -999;
     var lang = String(v.lang || "").toLowerCase();
     var name = String(v.name || "");
     var nl = name.toLowerCase();
-    var isJa = targetLang === "ja";
-
+    var isJa = langKind !== "en";
     if (isJa) {
-      if (lang.indexOf("ja") !== 0 && !/japan|日本|nanami|keita|shiori|aoi|daichi|mayu|naoki|kyoko|o-ren|hattori|otoya|haruka|ayumi|ichiro|sayaka/i.test(name)) {
-        return -999;
-      }
-    } else {
-      if (lang.indexOf("en") !== 0) return -999;
+      if (lang.indexOf("ja") !== 0 && !/japan|日本|nanami|keita|shiori|aoi|daichi|mayu|naoki|kyoko|o-ren|hattori|otoya|haruka|ayumi|ichiro|sayaka/i.test(name)) return -999;
+    } else if (lang.indexOf("en") !== 0) {
+      return -999;
     }
-
     var sc = 40;
     if (NOVELTY_RE.test(name)) sc -= 90;
-
-    var isNatural = /natural|neural|wavenet|studio|journey|chirp/i.test(name);
-    var isOnline = /online/i.test(name) || v.localService === false;
-
+    var nat = /natural|neural|wavenet|studio|journey|chirp/i.test(name);
+    var onl = /online/i.test(name) || v.localService === false;
     if (isJa) {
-      if (/nanami/i.test(name) && isNatural) sc = 134;
-      else if (/shiori|mayu|aoi/i.test(name) && isNatural) sc = 126;
-      else if (/keita|daichi|naoki/i.test(name) && isNatural) sc = 124;
-      else if (isNatural) sc = 116;
+      if (/nanami/i.test(name) && nat) sc = 134;
+      else if (/shiori|mayu|aoi/i.test(name) && nat) sc = 126;
+      else if (/keita|daichi|naoki/i.test(name) && nat) sc = 124;
+      else if (nat) sc = 116;
       else if (/siri/i.test(name)) sc = 118;
       else if (/premium|プレミアム/i.test(name)) sc = 112;
-      else if (/google/i.test(name) && /日本|ja/i.test(name + " " + lang)) sc = isOnline ? 110 : 94;
+      else if (/google/i.test(name) && /日本|ja/i.test(name + " " + lang)) sc = onl ? 110 : 94;
       else if (/enhanced|拡張|高品質/i.test(name)) sc = 104;
       else if (/nanami|keita/i.test(name)) sc = 86;
       else if (/kyoko/i.test(name)) sc = 78;
@@ -605,77 +582,67 @@
       else if (/ayumi/i.test(name)) sc = 43;
       else if (/sayaka/i.test(name)) sc = 41;
       else if (/ichiro/i.test(name)) sc = 38;
-
-      if (isOnline && sc > 0 && sc < 120 && !NOVELTY_RE.test(name)) sc += 8;
+      if (onl && sc > 0 && sc < 120 && !NOVELTY_RE.test(name)) sc += 8;
       if (v.default && sc > 0) sc += 1;
     } else {
-      if (/(aria|jenny|ava|emma|sonia|andrew|guy)/i.test(name) && isNatural) sc = 130;
-      else if (isNatural) sc = 115;
+      if (/(aria|jenny|ava|emma|sonia|andrew|guy)/i.test(name) && nat) sc = 130;
+      else if (nat) sc = 115;
       else if (/siri/i.test(name)) sc = 116;
       else if (/premium/i.test(name)) sc = 110;
       else if (/google us english/i.test(nl)) sc = 108;
       else if (/google uk english female/i.test(nl)) sc = 104;
-      else if (/google/i.test(nl)) sc = isOnline ? 98 : 88;
+      else if (/google/i.test(nl)) sc = onl ? 98 : 88;
       else if (/enhanced/i.test(name)) sc = 102;
       else if (/(samantha|ava|allison|alex|daniel|karen|serena|moira)/i.test(name)) sc = 76;
       else if (/(zira|david|mark|hazel|george)/i.test(name)) sc = 42;
-
       if (lang === "en-us") sc += 5;
       else if (lang === "en-gb") sc += 2;
-      if (isOnline && sc > 0 && sc < 120 && !NOVELTY_RE.test(name)) sc += 6;
+      if (onl && sc > 0 && sc < 120 && !NOVELTY_RE.test(name)) sc += 6;
     }
     return sc;
   }
 
-  function qualityInfo(v, targetLang) {
-    var sc = scoreVoice(v, targetLang);
+  function qualityInfo(v, langKind) {
+    var sc = scoreVoice(v, langKind);
     if (sc >= 96) return { id: "neural", badge: "✨ AI自然音声", short: "AI自然", isNeural: true, score: sc };
-    if (sc >= 66) return { id: "good", badge: "👍 標準（自然め）", short: "標準", isNeural: false, score: sc };
+    if (sc >= 66) return { id: "good", badge: "👍 標準", short: "標準", isNeural: false, score: sc };
     return { id: "legacy", badge: "⚠️ 機械音声", short: "機械", isNeural: false, score: sc };
   }
 
-  function getAllVoices() {
+  function getVoices() {
     try {
-      if (!window.speechSynthesis || typeof window.speechSynthesis.getVoices !== "function") return [];
-      var list = window.speechSynthesis.getVoices();
-      return Array.isArray(list) ? list : [];
-    } catch (_) {
-      return [];
-    }
+      if (typeof window !== "undefined" && window.speechSynthesis && typeof window.speechSynthesis.getVoices === "function") {
+        var list = window.speechSynthesis.getVoices();
+        return Array.isArray(list) ? list : [];
+      }
+    } catch (_) {}
+    return [];
   }
 
-  function listRankedVoices(targetLang) {
-    var list = getAllVoices();
-    var out = [];
+  function listRankedVoices(langKind) {
+    var list = getVoices(), out = [];
     for (var i = 0; i < list.length; i++) {
-      var v = list[i];
-      var sc = scoreVoice(v, targetLang);
-      if (sc > -500) out.push({ voice: v, score: sc, info: qualityInfo(v, targetLang) });
+      var sc = scoreVoice(list[i], langKind);
+      if (sc > -500) out.push({ voice: list[i], score: sc, info: qualityInfo(list[i], langKind) });
     }
     out.sort(function (a, b) { return b.score - a.score; });
     return out;
   }
 
-  function voiceKey(v) {
-    return String((v && (v.voiceURI || v.name)) || "");
-  }
+  function vKey(v) { return String((v && (v.voiceURI || v.name)) || ""); }
 
-  function pickVoice(targetLang) {
-    var isJa = targetLang === "ja";
-    var ranked = listRankedVoices(isJa ? "ja" : "en");
+  function pickVoice(langKind) {
+    var ranked = listRankedVoices(langKind === "en" ? "en" : "ja");
     if (!ranked.length) return null;
-    var pref = isJa ? hcfg.jaVoiceURI : hcfg.enVoiceURI;
+    var pref = (langKind === "en") ? hcfg.enVoiceURI : hcfg.jaVoiceURI;
     if (pref && pref !== "auto") {
       for (var i = 0; i < ranked.length; i++) {
-        if (voiceKey(ranked[i].voice) === pref || ranked[i].voice.name === pref) {
-          return ranked[i].voice;
-        }
+        if (vKey(ranked[i].voice) === pref || ranked[i].voice.name === pref) return ranked[i].voice;
       }
     }
     return ranked[0].voice;
   }
 
-  // 日本語テキストを人間が読む自然な表記へ整形
   var JA_CH = "[\\u3040-\\u309f\\u30a0-\\u30ff\\u4e00-\\u9fff\\u3005\\u30fc]";
   var JA_PK = "[\\u3040-\\u309f\\u30a0-\\u30ff\\u4e00-\\u9fff\\u3005\\u30fc、。！？「」『』（）]";
   var RE_JA_JA = new RegExp("(" + JA_PK + ")[ \\t\\u3000]+(" + JA_PK + ")", "g");
@@ -686,40 +653,23 @@
   function humanizeJapanese(text, meta) {
     var s = String(text == null ? "" : text).trim();
     if (!s) return "";
-
-    // 1. 改行・装飾絵文字・見出し記号
-    s = s.replace(/\r?\n+/g, "。");
-    s = s.replace(/⭕/g, "まる").replace(/❌/g, "ばつ");
-    s = s.replace(/[\uD83C-\uDBFF][\uDC00-\uDFFF]/g, "");
-    s = s.replace(/[\u2600-\u27BF\uFE0F\u200D]/g, "");
-    s = s.replace(/[▶▸►◆◇■●◎▲△▼▽]/g, "");
-    s = s.replace(/【([^】]{1,28})】/g, "$1。");
-
-    // 2. 選択肢の先頭丸数字
-    s = s.replace(/^\s*①\s*/, "1ばん、")
-         .replace(/^\s*②\s*/, "2ばん、")
-         .replace(/^\s*③\s*/, "3ばん、")
-         .replace(/^\s*④\s*/, "4ばん、");
-    if (meta && meta.isChoice) {
-      s = s.replace(/^\s*([1-4])\s*[.．)）:：]\s*/, "$1ばん、");
-    }
-
-    // 3. 空欄・穴埋め記号
+    s = s.replace(/\r?\n+/g, "。")
+         .replace(/⭕/g, "まる").replace(/❌/g, "ばつ")
+         .replace(/[\uD83C-\uDBFF][\uDC00-\uDFFF]/g, "")
+         .replace(/[\u2600-\u27BF\uFE0F\u200D]/g, "")
+         .replace(/[▶▸►◆◇■●◎▲△▼▽]/g, "")
+         .replace(/【([^】]{1,28})】/g, "$1。")
+         .replace(/^\s*①\s*/, "1ばん、").replace(/^\s*②\s*/, "2ばん、").replace(/^\s*③\s*/, "3ばん、").replace(/^\s*④\s*/, "4ばん、");
+    if (meta && meta.isChoice) s = s.replace(/^\s*([1-4])\s*[.．)）:：]\s*/, "$1ばん、");
     s = s.replace(/[（(]\s*[ \s＿_・…]+\s*[）)]/g, "、かっこ、")
          .replace(/[\[［]\s*[ \s＿_・…]+\s*[\]］]/g, "、しかく、")
          .replace(/[（(]\s*[？?]\s*[）)]/g, "、かっこ、")
          .replace(/[＿_]{2,}/g, "、くうらん、")
-         .replace(/□+/g, "しかく");
-
-    // 4. ○×の自然な読み
-    s = s.replace(/○×|◯×/g, "まるばつ")
+         .replace(/□+/g, "しかく")
+         .replace(/○×|◯×/g, "まるばつ")
          .replace(/[（(]\s*[○◯]\s*[）)]/g, "、まる、")
          .replace(/[（(]\s*×\s*[）)]/g, "、ばつ、")
-         .replace(/「\s*[○◯]\s*」/g, "「まる」")
-         .replace(/「\s*×\s*」/g, "「ばつ」");
-
-    // 5. 単位・記号
-    s = s.replace(/(^|[^A-Za-z])km(?:²|2)(?![A-Za-z0-9])/gi, "$1へいほうキロメートル")
+         .replace(/(^|[^A-Za-z])km(?:²|2)(?![A-Za-z0-9])/gi, "$1へいほうキロメートル")
          .replace(/(^|[^A-Za-z])cm(?:²|2)(?![A-Za-z0-9])/gi, "$1へいほうセンチメートル")
          .replace(/(^|[^A-Za-z])mm(?:²|2)(?![A-Za-z0-9])/gi, "$1へいほうミリメートル")
          .replace(/(^|[^A-Za-z])m(?:²|2)(?![A-Za-z0-9])/gi, "$1へいほうメートル")
@@ -727,20 +677,14 @@
          .replace(/(^|[^A-Za-z])m(?:³|3)(?![A-Za-z0-9])/gi, "$1りっぽうメートル")
          .replace(/℃/g, "ど")
          .replace(/([0-9０-９])\s*°/g, "$1ど")
-         .replace(/([0-9０-９])\s*[%％]/g, "$1パーセント");
-
-    // 6. 矢印・スラッシュ・分数・四則演算
-    s = s.replace(/\s*[→⇒➡➜]\s*/g, "、つぎに、")
-         .replace(/\s*[↔⇔]\s*/g, "、および、");
-
-    // 日付 (2026/12/7) を避けて分数のみ変換
-    s = s.replace(/(^|[^0-9\/])(\d{1,3})\s*\/\s*(\d{1,3})(?![0-9\/])/g, function (_, pre, num, den) {
-      if (Number(den) === 0) return pre + num + "/" + den;
-      return pre + den + "ぶんの" + num;
-    });
-    s = s.replace(RE_JA_SL_JA, "$1、$2");
-
-    s = s.replace(/≠/g, "ノットイコール")
+         .replace(/([0-9０-９])\s*[%％]/g, "$1パーセント")
+         .replace(/\s*[→⇒➡➜]\s*/g, "、つぎに、")
+         .replace(/\s*[↔⇔]\s*/g, "、および、")
+         .replace(/(^|[^0-9\/])(\d{1,3})\s*\/\s*(\d{1,3})(?![0-9\/])/g, function (_, pre, num, den) {
+           return Number(den) === 0 ? (pre + num + "/" + den) : (pre + den + "ぶんの" + num);
+         })
+         .replace(RE_JA_SL_JA, "$1、$2")
+         .replace(/≠/g, "ノットイコール")
          .replace(/≦|≤/g, "しょうなりイコール")
          .replace(/≧|≥/g, "だいなりイコール")
          .replace(/≒|≈/g, "ニアリーイコール")
@@ -752,170 +696,197 @@
          .replace(/＝/g, "イコール")
          .replace(/([0-9０-９a-zA-Z）)])\s*=\s*([0-9０-９a-zA-Z（(+-])/g, "$1イコール$2");
 
-    // 7. わかち書きスペースを詰めて滑らかに（英語の単語間スペースは維持）
     for (var pass = 0; pass < 8; pass++) {
       var prev = s;
-      s = s.replace(RE_JA_JA, "$1$2");
-      s = s.replace(RE_JA_NUM, "$1$2");
-      s = s.replace(RE_NUM_JA, "$1$2");
+      s = s.replace(RE_JA_JA, "$1$2").replace(RE_JA_NUM, "$1$2").replace(RE_NUM_JA, "$1$2");
       if (s === prev) break;
     }
-
-    // 8. 句読点・空白の整理
-    s = s.replace(/[ \t\u3000]{2,}/g, " ")
-         .replace(/、{2,}/g, "、")
-         .replace(/。{2,}/g, "。")
-         .replace(/、([。！？!?」』）)])/g, "$1")
-         .replace(/([「『（(])、/g, "$1")
-         .replace(/^[、。]+/, "")
-         .trim();
-
-    return s;
+    return s.replace(/[ \t\u3000]{2,}/g, " ")
+            .replace(/、{2,}/g, "、").replace(/。{2,}/g, "。")
+            .replace(/、([。！？!?」』）)])/g, "$1").replace(/([「『（(])、/g, "$1")
+            .replace(/^[、。]+/, "").trim();
   }
 
   function humanizeEnglish(text) {
-    var s = String(text == null ? "" : text).trim();
-    if (!s) return "";
-    s = s.replace(/[\uD83C-\uDBFF][\uDC00-\uDFFF]/g, "")
-         .replace(/[\u2600-\u27BF\uFE0F\u200D]/g, "")
-         .replace(/\s*_{2,}\s*/g, " ... blank ... ")
-         .replace(/\s+/g, " ")
-         .trim();
-    return s;
+    return String(text == null ? "" : text)
+      .replace(/[\uD83C-\uDBFF][\uDC00-\uDFFF]/g, "")
+      .replace(/[\u2600-\u27BF\uFE0F\u200D]/g, "")
+      .replace(/\s*_{2,}\s*/g, " ... blank ... ")
+      .replace(/\s+/g, " ").trim();
   }
 
-  // 自然な呼吸ポーズ（ms）
-  function calcGap(item, rate) {
-    var r = clamp(Number(rate) || 1.15, 0.9, 1.35);
-    var t = String((item && item.text) || "").trim();
-    if (item && item.isIntro) return Math.round(280 / r);
-    if (/[。！？!?]$/.test(t)) return Math.round(310 / r);
-    if (item && item.btn) return Math.round(230 / r);
-    if (/[、，]$/.test(t)) return Math.round(145 / r);
-    return Math.max(85, Math.round(((item && item.gap) || 110) / r));
+  var suppressUntil = 0;
+  var lastSpeakSig = "";
+  var lastSpeakAt = 0;
+  var lastChimeAt = 0;
+  var cancelTimers = [];
+
+  function clearCancelTimers() {
+    while (cancelTimers.length) {
+      var id = cancelTimers.pop();
+      try { clearTimeout(id); } catch (_) {}
+    }
   }
 
-  var choiceStep = 0;
+  function rawCancel() {
+    try {
+      if (typeof window !== "undefined" && window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") {
+        window.speechSynthesis.cancel();
+      }
+    } catch (_) {}
+  }
 
-  function applyToUtterance(utt) {
-    if (!utt || utt._v14Humanized) return utt;
-    utt._v14Humanized = true;
+  function forceStopCore() {
+    if (typeof Q._bumpRun === "function") Q._bumpRun();
+    if (typeof Q._clearTimers === "function") Q._clearTimers();
+    if (typeof Q._setSpeaking === "function") Q._setSpeaking(false);
+    if (typeof Q._clearUtt === "function") Q._clearUtt();
+    if (typeof Q._clearHi === "function") Q._clearHi();
+    if (typeof Q._syncPill === "function") Q._syncPill();
+    rawCancel();
+  }
 
-    var rawText = String(utt.text || "");
+  function stopAll(suppressMs) {
+    var ms = (typeof suppressMs === "number" && suppressMs > 0) ? suppressMs : 1200;
+    suppressUntil = Date.now() + ms;
+    lastSpeakSig = "";
+    lastSpeakAt = 0;
+    clearCancelTimers();
+    forceStopCore();
+    [25, 90, 220].forEach(function (d) {
+      cancelTimers.push(setTimeout(function () {
+        if (Date.now() < suppressUntil) {
+          if (typeof Q._bumpRun === "function") Q._bumpRun();
+          if (typeof Q._clearTimers === "function") Q._clearTimers();
+          if (typeof Q._setSpeaking === "function") Q._setSpeaking(false);
+          rawCancel();
+        }
+      }, d));
+    });
+  }
+
+  function clearSuppress() {
+    suppressUntil = 0;
+    clearCancelTimers();
+  }
+
+  function triggerChime(force) {
+    if (!force && Date.now() < suppressUntil) return 0;
+    var now = Date.now();
+    if (!force && now - lastChimeAt < 550) return 0;
+    lastChimeAt = now;
+    if (typeof Q.playChimeNow === "function") {
+      try { return Number(Q.playChimeNow()) || 140; } catch (_) { return 140; }
+    }
+    return 0;
+  }
+
+  function applyUtterance(utt) {
+    if (!utt || utt._v14Applied) return utt;
+    utt._v14Applied = true;
+    var raw = String(utt.text || "");
     var langStr = String(utt.lang || "").toLowerCase();
-    var hasJa = /[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fff]/.test(rawText);
-    var isEn = !hasJa && (langStr.indexOf("en") === 0 || /^[A-Za-z0-9\s.,!?'"()\-:;\/]+$/.test(rawText.trim()));
-    var targetLang = isEn ? "en" : "ja";
-
+    var hasJa = /[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fff]/.test(raw);
+    var isEn = !hasJa && (langStr.indexOf("en") === 0 || /^[A-Za-z0-9\s.,!?'"()\-:;\/]+$/.test(raw.trim()));
+    var kind = isEn ? "en" : "ja";
     var meta = utt._v14Meta || {};
-    var isIntro = !!meta.isIntro || /^もんだい[！!]?$/.test(rawText.trim());
 
-    // 1. 最も自然な音声を割り当て
-    var bestV = pickVoice(targetLang);
-    if (bestV) {
-      try {
-        utt.voice = bestV;
-        utt.lang = bestV.lang || (isEn ? "en-US" : "ja-JP");
-      } catch (_) {}
+    var v = pickVoice(kind);
+    if (v) {
+      try { utt.voice = v; utt.lang = v.lang || (isEn ? "en-US" : "ja-JP"); } catch (_) {}
     } else if (!utt.lang) {
       utt.lang = isEn ? "en-US" : "ja-JP";
     }
 
-    if (!hcfg.naturalize) return utt;
-
-    // 2. 読み上げテキストの人間化
-    var nextText = isEn ? humanizeEnglish(rawText) : humanizeJapanese(rawText, meta);
-    if (nextText) {
-      try { utt.text = nextText; } catch (_) {}
+    var finalText = raw;
+    if (hcfg.naturalize) {
+      finalText = (isEn ? humanizeEnglish(raw) : humanizeJapanese(raw, meta)) || raw;
+      try { utt.text = finalText; } catch (_) {}
     }
 
-    // 3. 声質に応じた自然な抑揚・スピード調整
-    var qInfo = bestV ? qualityInfo(bestV, targetLang) : { isNeural: false };
-    var baseRate = (typeof meta.baseRate === "number" && isFinite(meta.baseRate))
-      ? meta.baseRate
-      : (typeof utt.rate === "number" && utt.rate > 0 ? utt.rate : 1.15);
-
+    var qInfo = v ? qualityInfo(v, kind) : { isNeural: false };
+    var baseRate = (typeof meta.baseRate === "number" && isFinite(meta.baseRate)) ? meta.baseRate : (utt.rate || 1.15);
     try {
-      if (qInfo.isNeural) {
-        // AIニューラル音声は pitch=1.0 が最も人間的（いじると金属音になりやすい）
-        utt.pitch = 1.0;
-        if (meta.isListen) {
-          utt.rate = clamp(baseRate, 0.7, 1.35);
-        } else if (isEn) {
-          utt.rate = +clamp(baseRate * 0.88, 0.78, 1.32).toFixed(2);
-        } else if (isIntro) {
-          utt.rate = +clamp(baseRate * 0.98, 0.85, 1.42).toFixed(2);
-        } else if (meta.isChoice) {
-          utt.rate = +clamp(baseRate * 0.96, 0.82, 1.40).toFixed(2);
-        } else {
-          utt.rate = +clamp(baseRate * 0.99, 0.82, 1.42).toFixed(2);
-        }
-      } else {
-        // 標準・旧来OS音声は過度な高ピッチを抑え、文種別にごく控えめな抑揚を付与
-        var isQ = /[？?]$/.test(nextText) || /か[。！!]?$/.test(nextText);
-        if (meta.isListen) {
-          utt.pitch = 1.0;
-          utt.rate = clamp(baseRate, 0.7, 1.35);
-        } else if (isEn) {
-          utt.pitch = 1.0;
-          utt.rate = +clamp(baseRate * 0.88, 0.78, 1.32).toFixed(2);
-        } else if (isIntro) {
-          utt.pitch = 1.05;
-          utt.rate = +clamp(baseRate * 0.97, 0.85, 1.40).toFixed(2);
-        } else if (meta.isChoice) {
-          var micro = [0.99, 1.01, 0.98, 1.02][choiceStep++ % 4];
-          utt.pitch = micro;
-          utt.rate = +clamp(baseRate * 0.96, 0.82, 1.38).toFixed(2);
-        } else if (isQ) {
-          utt.pitch = 1.03;
-          utt.rate = +clamp(baseRate * 0.97, 0.82, 1.38).toFixed(2);
-        } else {
-          utt.pitch = 0.99;
-          utt.rate = +clamp(baseRate * 0.98, 0.82, 1.40).toFixed(2);
-        }
-      }
+      utt.pitch = qInfo.isNeural ? 1.0 : (meta.isChoice ? 1.0 : (/[？?]$/.test(finalText) ? 1.03 : 0.99));
+      utt.rate = meta.isListen ? clamp(baseRate, 0.7, 1.35) : (isEn ? +clamp(baseRate * 0.88, 0.78, 1.32).toFixed(2) : +clamp(baseRate * 0.98, 0.82, 1.42).toFixed(2));
       utt.volume = 1.0;
     } catch (_) {}
 
+    var estMs = Math.max(4500, Math.round(finalText.length * (isEn ? 150 : 290) / Math.max(0.75, utt.rate || 1.15)) + 3500);
+    var guardTimer = setTimeout(function () {
+      try {
+        if (typeof utt.onend === "function") utt.onend({ type: "end", target: utt });
+      } catch (_) {}
+    }, estMs);
+    var origEnd = utt.onend, origErr = utt.onerror;
+    utt.onend = function (ev) { clearTimeout(guardTimer); if (typeof origEnd === "function") return origEnd.call(this, ev); };
+    utt.onerror = function (ev) { clearTimeout(guardTimer); if (typeof origErr === "function") return origErr.call(this, ev); };
     return utt;
   }
 
-  // speechSynthesis.speak を安全にラップ（全クイズ・リスニング共通適用）
-  function wrapSpeechSynthesis() {
+  function wrapSpeak() {
+    if (typeof window === "undefined" || !window.speechSynthesis || typeof window.speechSynthesis.speak !== "function") return;
     var ss = window.speechSynthesis;
-    if (!ss || typeof ss.speak !== "function" || ss._v14HumanWrapped) return false;
-    var origSpeak = ss.speak.bind(ss);
-    var wrapped = function (utt) {/*V14_TTS_SUPP_CHK_S*/try{var _hm=utt&&utt._v14Meta;if(_hm&&(_hm.isSample||_hm.isListenManual)){if(SL.V14HumanTTS)SL.V14HumanTTS._suppressUntil=0;}else if(SL.V14HumanTTS&&SL.V14HumanTTS._suppressUntil&&Date.now()<SL.V14HumanTTS._suppressUntil){return;}}catch(_){}/*V14_TTS_SUPP_CHK_E*/
-      try { applyToUtterance(utt); } catch (_) {}
-      return origSpeak(utt);
+    if (ss._v14CleanWrapped) return;
+    var orig = ss.speak.bind(ss);
+    var wrapped = function (utt) {
+      if (!utt) return;
+      var meta = utt._v14Meta || {};
+      var bypass = !!(meta.isSample || meta.isListenManual);
+      if (bypass) {
+        clearSuppress();
+      } else if (Date.now() < suppressUntil) {
+        return;
+      }
+      applyUtterance(utt);
+      var txt = String(utt.text || "").trim();
+      if (!txt) return;
+
+      var sig = (utt.lang || "") + "|" + txt;
+      var now = Date.now();
+      if (!bypass && sig === lastSpeakSig && (now - lastSpeakAt) < 1800) {
+        return;
+      }
+      lastSpeakSig = sig;
+      lastSpeakAt = now;
+
+      if (meta.isIntro || /^もんだい[！!]?$/.test(txt)) {
+        triggerChime(false);
+      }
+
+      try { if (ss.paused && typeof ss.resume === "function") ss.resume(); } catch (_) {}
+      return orig(utt);
     };
     try {
       ss.speak = wrapped;
-      ss._v14HumanWrapped = true;
-      return true;
+      ss._v14CleanWrapped = true;
     } catch (_) {
       try {
         Object.defineProperty(ss, "speak", { value: wrapped, configurable: true, writable: true });
-        ss._v14HumanWrapped = true;
-        return true;
-      } catch (__) {
-        return false;
-      }
+        ss._v14CleanWrapped = true;
+      } catch (__) {}
     }
   }
 
-  // -------------------------------------------------------
-  // 声の選択＆試し聞きモーダル UI
-  // -------------------------------------------------------
+  function notifyQuizShown(qText, choices) {
+    if (Date.now() < suppressUntil) return;
+    var t = String(qText || "").trim();
+    if (!t) return;
+    var cSig = Array.isArray(choices) ? choices.map(function (x) { return String((x && (x.text || x.label)) || x || ""); }).join("|") : "";
+    var sig = t + "##" + cSig;
+    var now = Date.now();
+    if (sig === lastSpeakSig && (now - lastSpeakAt) < 1500) return;
+    triggerChime(false);
+  }
+
   function injectStyle() {
     if (typeof document === "undefined" || document.getElementById(STYLE_ID)) return;
     var st = document.createElement("style");
     st.id = STYLE_ID;
     st.textContent = [
       ".v14-ht-btn{display:inline-flex;align-items:center;gap:3px;min-height:28px;padding:2px 8px;border-radius:8px;border:1px solid rgba(125,211,252,0.65);background:rgba(12,74,110,0.85);color:#e0f2fe;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;touch-action:manipulation;}",
-      ".v14-ht-btn:hover{filter:brightness(1.14);border-color:#fde047;}",
       ".v14-ht-ov{position:fixed;inset:0;z-index:2147483200;background:rgba(2,6,23,0.78);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:14px;}",
-      ".v14-ht-box{width:min(460px,96vw);max-height:88vh;overflow-y:auto;background:linear-gradient(180deg,#0f172a,#1e293b);border:2px solid #38bdf8;border-radius:14px;padding:14px 16px;color:#f1f5f9;font:600 13px/1.45 system-ui,sans-serif;box-shadow:0 18px 46px rgba(0,0,0,0.75);display:flex;flex-direction:column;gap:10px;}",
+      ".v14-ht-box{width:min(460px,96vw);max-height:88vh;overflow-y:auto;background:linear-gradient(180deg,#0f172a,#1e293b);border:2px solid #38bdf8;border-radius:14px;padding:14px 16px;color:#f1f5f9;font:600 13px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;gap:10px;}",
       ".v14-ht-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(148,163,184,0.3);padding-bottom:8px;}",
       ".v14-ht-ttl{font-size:15px;font-weight:900;color:#bae6fd;}",
       ".v14-ht-close{padding:4px 10px;border-radius:8px;border:1px solid #64748b;background:#0f172a;color:#cbd5e1;font-weight:800;cursor:pointer;}",
@@ -924,9 +895,7 @@
       ".v14-ht-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}",
       ".v14-ht-act{padding:7px 12px;border-radius:9px;border:1.5px solid #38bdf8;background:#0369a1;color:#fff;font-size:12px;font-weight:800;cursor:pointer;}",
       ".v14-ht-act.sub{background:#1e293b;border-color:#64748b;color:#e2e8f0;}",
-      ".v14-ht-tip{padding:8px 10px;border-radius:9px;background:rgba(120,53,15,0.35);border:1px solid rgba(251,191,36,0.55);color:#fef3c7;font-size:11.5px;line-height:1.5;}",
-      ".v14-ht-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:900;background:rgba(15,118,110,0.65);border:1px solid #2dd4bf;color:#ccfbf1;}",
-      ".v14-ht-badge.legacy{background:rgba(120,53,15,0.65);border-color:#fbbf24;color:#fef3c7;}"
+      ".v14-ht-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:900;background:rgba(15,118,110,0.65);border:1px solid #2dd4bf;color:#ccfbf1;}"
     ].join("\n");
     (document.head || document.documentElement).appendChild(st);
   }
@@ -940,13 +909,11 @@
   function speakSample(lang) {
     try {
       if (!window.speechSynthesis || typeof SpeechSynthesisUtterance !== "function") return;
-      window.speechSynthesis.cancel();
-      var txt = lang === "en"
-        ? "What is Australia famous for?"
-        : "正負の 数の 四則が まざった 計算で、計算の 順序として 正しい ものは どれですか。";
+      stopAll(0);
+      var txt = lang === "en" ? "What is Australia famous for?" : "正負の数の四則がまざった計算で、計算の順序として正しいものはどれですか。";
       var u = new SpeechSynthesisUtterance(txt);
       u.lang = lang === "en" ? "en-US" : "ja-JP";
-      u._v14Meta = { baseRate: 1.15, isSample: true };
+      u._v14Meta = { isSample: true, baseRate: 1.15 };
       window.speechSynthesis.speak(u);
     } catch (_) {}
   }
@@ -955,61 +922,30 @@
     if (typeof document === "undefined" || !document.body) return;
     injectStyle();
     closePicker();
-
-    var jaList = listRankedVoices("ja");
-    var enList = listRankedVoices("en");
-    var curJa = pickVoice("ja");
-    var curJaInfo = curJa ? qualityInfo(curJa, "ja") : { id: "legacy", badge: "⚠️ 音声未検出" };
-
+    var jaList = listRankedVoices("ja"), enList = listRankedVoices("en");
+    var curJa = pickVoice("ja"), curJaInfo = curJa ? qualityInfo(curJa, "ja") : { badge: "⚠️ 音声未検出" };
     var ov = document.createElement("div");
-    ov.id = MODAL_ID;
-    ov.className = "v14-ht-ov";
-
-    var jaOpts = '<option value="auto">✨ 自動（最も自然な声を優先）' + (jaList[0] ? " — " + esc(jaList[0].voice.name) : "") + "</option>";
-    jaList.forEach(function (it) {
-      var k = voiceKey(it.voice);
-      var sel = (hcfg.jaVoiceURI === k) ? " selected" : "";
-      jaOpts += '<option value="' + esc(k) + '"' + sel + ">" + esc(it.info.short + "｜" + it.voice.name) + "</option>";
-    });
-
-    var enOpts = '<option value="auto">✨ 自動（最も自然な声を優先）' + (enList[0] ? " — " + esc(enList[0].voice.name) : "") + "</option>";
-    enList.forEach(function (it) {
-      var k = voiceKey(it.voice);
-      var sel = (hcfg.enVoiceURI === k) ? " selected" : "";
-      enOpts += '<option value="' + esc(k) + '"' + sel + ">" + esc(it.info.short + "｜" + it.voice.name) + "</option>";
-    });
-
-    var tipHtml = curJaInfo.id === "legacy"
-      ? '<div class="v14-ht-tip">💡 現在この端末では旧来の標準音声のみ利用可能です。<strong>Microsoft Edge</strong> で開くと無料の AI自然音声（Nanami / Keita）、<strong>Chrome（オンライン）</strong> では Google 日本語、<strong>iPhone/iPad/Mac</strong> は設定から「Kyoko（拡張）」を入れると一気に人間に近い声になります。</div>'
-      : "";
-
+    ov.id = MODAL_ID; ov.className = "v14-ht-ov";
+    var mkOpts = function (arr, pref) {
+      var h = '<option value="auto">✨ 自動（最も自然な声を優先）' + (arr[0] ? " — " + esc(arr[0].voice.name) : "") + "</option>";
+      arr.forEach(function (it) {
+        var k = vKey(it.voice);
+        h += '<option value="' + esc(k) + '"' + (pref === k ? " selected" : "") + ">" + esc(it.info.short + "｜" + it.voice.name) + "</option>";
+      });
+      return h;
+    };
     ov.innerHTML =
       '<div class="v14-ht-box">' +
-        '<div class="v14-ht-hd">' +
-          '<span class="v14-ht-ttl">🎙️ 読み上げの声・自然さ設定</span>' +
-          '<button type="button" class="v14-ht-close" id="v14-ht-x">とじる</button>' +
-        "</div>" +
-        '<div class="v14-ht-row"><span>使用中の日本語：</span><span class="v14-ht-badge' + (curJaInfo.id === "legacy" ? " legacy" : "") + '">' + esc(curJaInfo.badge) + "</span></div>" +
-        '<div><label class="v14-ht-lbl">日本語の声</label><select class="v14-ht-sel" id="v14-ht-ja">' + jaOpts + "</select></div>" +
-        '<div><label class="v14-ht-lbl">英語の声</label><select class="v14-ht-sel" id="v14-ht-en">' + enOpts + "</select></div>" +
+        '<div class="v14-ht-hd"><span class="v14-ht-ttl">🎙️ 読み上げの声・自然さ設定</span><button type="button" class="v14-ht-close" id="v14-ht-x">とじる</button></div>' +
+        '<div class="v14-ht-row"><span>使用中の日本語：</span><span class="v14-ht-badge">' + esc(curJaInfo.badge) + "</span></div>" +
+        '<div><label class="v14-ht-lbl">日本語の声</label><select class="v14-ht-sel" id="v14-ht-ja">' + mkOpts(jaList, hcfg.jaVoiceURI) + "</select></div>" +
+        '<div><label class="v14-ht-lbl">英語の声</label><select class="v14-ht-sel" id="v14-ht-en">' + mkOpts(enList, hcfg.enVoiceURI) + "</select></div>" +
         '<label class="v14-ht-row" style="cursor:pointer;"><input type="checkbox" id="v14-ht-nat"' + (hcfg.naturalize ? " checked" : "") + ' /><span>自然な読み補正（わかち書き詰め・数式/記号・抑揚）</span></label>' +
-        '<div class="v14-ht-row">' +
-          '<button type="button" class="v14-ht-act" id="v14-ht-tja">🔊 試し聞き（日本語）</button>' +
-          '<button type="button" class="v14-ht-act sub" id="v14-ht-ten">🔊 試し聞き（英語）</button>' +
-        "</div>" +
-        tipHtml +
+        '<div class="v14-ht-row"><button type="button" class="v14-ht-act" id="v14-ht-tja">🔊 試し聞き（日本語）</button><button type="button" class="v14-ht-act sub" id="v14-ht-ten">🔊 試し聞き（英語）</button></div>' +
       "</div>";
-
     ov.addEventListener("click", function (ev) { if (ev.target === ov) closePicker(); });
     document.body.appendChild(ov);
-
-    var bx = document.getElementById("v14-ht-x");
-    var sJa = document.getElementById("v14-ht-ja");
-    var sEn = document.getElementById("v14-ht-en");
-    var cNat = document.getElementById("v14-ht-nat");
-    var tJa = document.getElementById("v14-ht-tja");
-    var tEn = document.getElementById("v14-ht-ten");
-
+    var bx = document.getElementById("v14-ht-x"), sJa = document.getElementById("v14-ht-ja"), sEn = document.getElementById("v14-ht-en"), cNat = document.getElementById("v14-ht-nat"), tJa = document.getElementById("v14-ht-tja"), tEn = document.getElementById("v14-ht-ten");
     if (bx) bx.addEventListener("click", closePicker);
     if (sJa) sJa.addEventListener("change", function () { hcfg.jaVoiceURI = sJa.value; saveHcfg(); });
     if (sEn) sEn.addEventListener("change", function () { hcfg.enVoiceURI = sEn.value; saveHcfg(); });
@@ -1018,57 +954,124 @@
     if (tEn) tEn.addEventListener("click", function () { speakSample("en"); });
   }
 
-  function makePickerBtn() {
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "v14-ht-btn";
-    b.textContent = "🎙️ 声";
-    b.title = "読み上げの声を選択・試し聞き";
-    b.addEventListener("click", function (ev) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      openPicker();
-    });
-    return b;
-  }
-
+  var btnTimer = 0;
   function mountButtons() {
     if (typeof document === "undefined" || !document.body) return;
     injectStyle();
-    var targets = document.querySelectorAll(".v14-td-tools");
-    for (var i = 0; i < targets.length; i++) {
-      var el = targets[i];
-      if (!el || el.querySelector(".v14-ht-btn")) continue;
-      el.appendChild(makePickerBtn());
+    var bars = document.querySelectorAll(".v14-td-tools");
+    for (var i = 0; i < bars.length; i++) {
+      var bar = bars[i];
+      if (!bar || bar.querySelector(".v14-ht-btn")) continue;
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "v14-ht-btn"; b.textContent = "🎙️ 声"; b.title = "読み上げの声を選択・試し聞き";
+      b.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); openPicker(); });
+      bar.appendChild(b);
     }
   }
 
-  var btnTimer = 0;
-  function schedMount() {
-    if (btnTimer) return;
-    btnTimer = setTimeout(function () { btnTimer = 0; mountButtons(); }, 250);
+  var IGNORE_ANC = "#v14-tts-pill,#v14-tts-hud,#v14-human-tts-ov,#menu-overlay,#v13-pswap-modal,#sl-wagon-modal,#v14-rel-ov,#v14-bh-ov,#gamepad,.v14-bfx-banner";
+  var IGNORE_CLS = /\b(?:v14-td-elim|v14-td-tbtn|v14-ht-btn|v14-td-lisbtn|v14-td-tile|v14-td-card|v14-td-scard|v14-td-mnode|v14-td-nkey|v14-td-mbtn|v14-td-colbtn|v14-td-sub)\b/;
+  var AUX_TXT = /^(?:まだ習ってない|小1・4月の別の問題|🔄|50:50|ヒント|オーディエンス|観客|テレフォン|電話|ドロップアウト|ファイナルアンサー|もどる|戻る|キャンセル|たたかう|こうげき|攻撃|じゅもん|呪文|とくぎ|特技|まほう|魔法|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|ひらめき|★ひらめき|挑戦|ちょうせん|はい|いいえ|セーブ|きろく|編成|ほしとび|そうび|装備|国語|算数・数学|外国語・英語|英語|社会|理科|図画工作・美術|音楽|体育・保健体育|生活|情報・技術|家庭|情報（小・探究）|①\s*(?:個別|知識)|②\s*(?:統合|知識)|③\s*(?:個別|思考)|④\s*(?:総合|思考))/;
+  var CLOSE_TXT = /^(?:とじる|閉じる|OK|次へ|つぎへ|つぎへすすむ|つづきをよむ|つづける)$/;
+  var QMODAL_RE = /正解報酬|【単元】|【節】|まだ習ってない|目安:|問題|もんだい|どれですか/;
+
+  function stopEventBgm(ms) {
+    try {
+      if (SL.V14QuizBGM) {
+        SL.V14QuizBGM._tdHold = false;
+        if (typeof SL.V14QuizBGM.forceStopAfterAnswer === "function") SL.V14QuizBGM.forceStopAfterAnswer(ms || 1200);
+        else if (typeof SL.V14QuizBGM.stopHiramekiEvent === "function") SL.V14QuizBGM.stopHiramekiEvent();
+      }
+      if (SL.V14AdaptiveQBGM && typeof SL.V14AdaptiveQBGM.stopNow === "function") SL.V14AdaptiveQBGM.stopNow();
+    } catch (_) {}
+  }
+
+  function onGlobalClick(ev) {
+    var t = ev && ev.target;
+    var btn = t && t.closest ? t.closest("button,[role='button']") : null;
+    if (!btn || btn.disabled) return;
+    if (btn.closest && btn.closest(IGNORE_ANC)) return;
+
+    if (btn.classList && btn.classList.contains("v12-qswap-btn")) {
+      stopAll(0);
+      if (SL.V14QuizBGM && SL.V14QuizBGM.clearCooldown) SL.V14QuizBGM.clearCooldown();
+      return;
+    }
+
+    if (IGNORE_CLS.test(String(btn.className || ""))) return;
+
+    if (btn.classList && (btn.classList.contains("v14-td-c4btn") || btn.classList.contains("v14-td-oxbtn") || btn.classList.contains("v14-td-go"))) {
+      var row = btn.closest ? btn.closest(".v14-td-c4row") : null;
+      if (row && row.classList && row.classList.contains("is-elim")) return;
+      stopAll(1200);
+      stopEventBgm(1200);
+      return;
+    }
+    if (btn.closest && btn.closest(".v14-td-wrap")) return;
+
+    var txt = String(btn.textContent || "").replace(/\s+/g, " ").trim();
+    if (!txt) return;
+
+    var qRoot = btn.closest ? btn.closest("#sl-battle-quiz-modal,#battle-subpanel,[data-hq],dialog,[role='dialog']") : null;
+    if (!qRoot) {
+      var cur = btn.parentElement;
+      for (var d = 0; d < 5 && cur && cur !== document.body; d++) {
+        if (cur.id === "battle-overlay") break;
+        if (cur.querySelector && cur.querySelector(".v12-qswap-bar,.v14-td-host")) { qRoot = cur; break; }
+        var ct = String(cur.textContent || "");
+        if (ct.length >= 24 && ct.length <= 2800 && QMODAL_RE.test(ct)) { qRoot = cur; break; }
+        cur = cur.parentElement;
+      }
+    }
+    if (!qRoot) return;
+
+    if (CLOSE_TXT.test(txt)) {
+      stopAll(800);
+      stopEventBgm(800);
+      return;
+    }
+    if (AUX_TXT.test(txt)) return;
+
+    var parent = btn.parentElement;
+    if (!parent) return;
+    var sibs = parent.querySelectorAll ? parent.querySelectorAll(":scope > button, button") : [];
+    var cnt = 0;
+    for (var i = 0; i < sibs.length; i++) {
+      if (sibs[i].parentElement !== parent) continue;
+      var st = String(sibs[i].textContent || "").replace(/\s+/g, " ").trim();
+      if (!st || AUX_TXT.test(st) || CLOSE_TXT.test(st)) continue;
+      cnt++;
+    }
+    if (cnt >= 2 && cnt <= 4) {
+      stopAll(1200);
+      stopEventBgm(1200);
+    }
   }
 
   function init() {
-    wrapSpeechSynthesis();
+    wrapSpeak();
     try {
       var ss = window.speechSynthesis;
       if (ss) {
         if (typeof ss.getVoices === "function") ss.getVoices();
-        if (typeof ss.addEventListener === "function") {
-          ss.addEventListener("voiceschanged", function () { getAllVoices(); });
-        }
+        if (typeof ss.addEventListener === "function") ss.addEventListener("voiceschanged", function () { getVoices(); });
       }
     } catch (_) {}
 
     if (typeof document !== "undefined") {
       mountButtons();
+      if (document.addEventListener) {
+        document.addEventListener("click", onGlobalClick, true);
+      }
       if (typeof MutationObserver === "function" && document.body) {
         var mo = new MutationObserver(function (muts) {
           for (var i = 0; i < muts.length; i++) {
             var t = muts[i].target;
-            if (t && (t.id === MODAL_ID || (t.closest && t.closest(".v14-ht-btn,#v14-tts-pill,#v14-tts-hud,#v14-human-tts-ov")))) continue;
-            schedMount();
+            if (t && t.id === "battle-overlay") { stopAll(1000); stopEventBgm(1000); return; }
+            if (t && t.closest && t.closest(".v14-ht-btn,#v14-tts-pill,#v14-tts-hud," + "#" + MODAL_ID)) continue;
+            if (!btnTimer) {
+              btnTimer = setTimeout(function () { btnTimer = 0; mountButtons(); }, 250);
+            }
             break;
           }
         });
@@ -1077,8 +1080,14 @@
     }
   }
 
+  Q.forceStop = function () { stopAll(0); };
+  Q.stopAll = stopAll;
+  Q.clearSuppress = clearSuppress;
+  Q.notifyQuizShown = notifyQuizShown;
+  Q.triggerChime = triggerChime;
+
   SL.V14HumanTTS = {
-    _ver: 1,
+    _ver: 2,
     scoreVoice: scoreVoice,
     qualityInfo: qualityInfo,
     listRankedVoices: listRankedVoices,
@@ -1086,8 +1095,11 @@
     isJpInlineAscii: isJpInlineAscii,
     humanizeJapanese: humanizeJapanese,
     humanizeEnglish: humanizeEnglish,
-    calcGap: calcGap,
-    applyToUtterance: applyToUtterance,
+    applyUtterance: applyUtterance,
+    stopAll: stopAll,
+    clearSuppress: clearSuppress,
+    notifyQuizShown: notifyQuizShown,
+    triggerChime: triggerChime,
     openPicker: openPicker,
     closePicker: closePicker,
     getConfig: function () { return Object.assign({}, hcfg); },
@@ -1106,145 +1118,100 @@
     init();
   }
 })();
-/* V14_HUMAN_TTS_END */
+/* V14_TTS_STOP_CTRL_END */
 
-/* V14_TTS_STOP_CTRL_START */
+/* V14_JAJAJAN_CHIME_START */
 (function () {
   "use strict";
   if (typeof window === "undefined") return;
   var SL = (window.SL = window.SL || {});
+  var Q = (SL.V14QuizTTS = SL.V14QuizTTS || {});
   var HT = (SL.V14HumanTTS = SL.V14HumanTTS || {});
-  if (HT._stopCtrlVer === 1) return;
-  HT._stopCtrlVer = 1;
-  HT._suppressUntil = 0;
 
-  var cancelTimer = 0;
+  var ac = null;
+  var lastAt = 0;
 
-  function doCancelSpeech() {
+  function isMuted() {
     try {
-      if (SL.V14QuizTTS && typeof SL.V14QuizTTS.forceStop === "function") SL.V14QuizTTS.forceStop();
-      else if (SL.V14QuizTTS && typeof SL.V14QuizTTS.stop === "function") SL.V14QuizTTS.stop();
+      var A = SL.Audio;
+      if (!A) return false;
+      if (typeof A.isMuted === "function" && A.isMuted()) return true;
+      if (typeof A.isEnabled === "function" && !A.isEnabled()) return true;
+      if (A.muted === true || A.enabled === false) return true;
     } catch (_) {}
-    try {
-      if (window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") {
-        window.speechSynthesis.cancel();
-      }
-    } catch (_) {}
+    return false;
   }
 
-  HT.clearSuppress = function () {
-    HT._suppressUntil = 0;
-    if (cancelTimer) { clearTimeout(cancelTimer); cancelTimer = 0; }
-  };
+  function getVol() {/*VOL_SCALE:1.6*/
+    try {
+      if (SL.Audio && typeof SL.Audio.getVolume === "function") {
+        var v = Number(SL.Audio.getVolume());
+        if (isFinite(v) && v >= 0) return Math.min(0.448, Math.max(0.096, v * 0.384));
+      }
+    } catch (_) {}
+    return 0.288;
+  }
 
-  HT.stopAll = function (suppressMs) {
-    var ms = (typeof suppressMs === "number" && suppressMs >= 0) ? suppressMs : 950;
-    HT._suppressUntil = ms > 0 ? (Date.now() + ms) : 0;
-    doCancelSpeech();
-    if (cancelTimer) { clearTimeout(cancelTimer); cancelTimer = 0; }
-    if (ms > 0) {
-      cancelTimer = setTimeout(function () {
-        cancelTimer = 0;
-        if (HT._suppressUntil && Date.now() < HT._suppressUntil) {
-          doCancelSpeech();
+  function synthJaJajan(ctx) {
+    if (!ctx || ctx.state !== "running") return;
+    var vol = getVol();
+    var t0 = ctx.currentTime + 0.01;
+    // 「じゃ・じゃ・じゃーん！」（3連ヒット＋力強い和音サステイン）
+    var hits = [
+      { at: 0.00, dur: 0.11, freqs: [523.25, 659.25, 783.99], gain: 0.85 },
+      { at: 0.13, dur: 0.11, freqs: [523.25, 659.25, 783.99], gain: 0.90 },
+      { at: 0.26, dur: 0.56, freqs: [523.25, 659.25, 783.99, 1046.50], gain: 1.05 }
+    ];
+    for (var i = 0; i < hits.length; i++) {
+      var h = hits[i];
+      var st = t0 + h.at;
+      for (var j = 0; j < h.freqs.length; j++) {
+        var o = ctx.createOscillator();
+        var g = ctx.createGain();
+        o.type = (j === h.freqs.length - 1) ? "triangle" : "sawtooth";
+        o.frequency.setValueAtTime(h.freqs[j], st);
+
+        var lp = ctx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.setValueAtTime(2800, st);
+
+        g.gain.setValueAtTime(0.0001, st);
+        g.gain.linearRampToValueAtTime(vol * h.gain * 0.45, st + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, st + h.dur);
+
+        o.connect(lp);
+        lp.connect(g);
+        g.connect(ctx.destination);
+        o.start(st);
+        o.stop(st + h.dur + 0.03);
+      }
+    }
+  }
+
+  function playJaJajan(force) {
+    if (isMuted()) return 0;
+    var now = Date.now();
+    if (!force && now - lastAt < 650) return 0;
+    lastAt = now;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return 550;
+      if (!ac) ac = new AC();
+      if (ac.state === "suspended") {
+        var pr = ac.resume();
+        if (pr && typeof pr.then === "function") {
+          pr.then(function () { synthJaJajan(ac); }).catch(function () {});
         }
-      }, 30);
-    }
-  };
-
-  function stopBgmAfterAnswer(ms) {
-    try {
-      if (SL.V14QuizBGM) {
-        SL.V14QuizBGM._tdHold = false;
-        if (typeof SL.V14QuizBGM.forceStopAfterAnswer === "function") {
-          SL.V14QuizBGM.forceStopAfterAnswer(typeof ms === "number" ? ms : 950);
-        } else if (typeof SL.V14QuizBGM.stopHiramekiEvent === "function") {
-          SL.V14QuizBGM.stopHiramekiEvent();
-        }
+        return 550;
       }
-      if (SL.V14AdaptiveQBGM && typeof SL.V14AdaptiveQBGM.stopNow === "function") {
-        SL.V14AdaptiveQBGM.stopNow();
-      }
+      synthJaJajan(ac);
     } catch (_) {}
+    return 550;
   }
 
-  var IGNORE_ANC = "#v14-tts-pill,#v14-tts-hud,#v14-human-tts-ov,#menu-overlay,#v13-pswap-modal,#sl-wagon-modal,#v14-rel-ov,#v14-bh-ov,#gamepad,.v14-bfx-banner";
-  var IGNORE_CLS = /\b(?:v14-td-elim|v14-td-tbtn|v14-ht-btn|v14-td-lisbtn|v14-td-tile|v14-td-card|v14-td-scard|v14-td-mnode|v14-td-nkey|v14-td-mbtn|v14-td-colbtn|v14-td-sub)\b/;
-  var AUX_TXT = /^(?:まだ習ってない|小1・4月の別の問題|🔄|50:50|ヒント|オーディエンス|観客|テレフォン|電話|ドロップアウト|ファイナルアンサー|もどる|戻る|キャンセル|たたかう|こうげき|攻撃|じゅもん|呪文|とくぎ|特技|まほう|魔法|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|ひらめき|★ひらめき|挑戦|ちょうせん|はい|いいえ|セーブ|きろく|編成|ほしとび|そうび|装備|国語|算数・数学|外国語・英語|英語|社会|理科|図画工作・美術|音楽|体育・保健体育|生活|情報・技術|家庭|情報（小・探究）|①\s*(?:個別|知識)|②\s*(?:統合|知識)|③\s*(?:個別|思考)|④\s*(?:総合|思考))/;
-  var CLOSE_TXT = /^(?:とじる|閉じる|×|x|X|✕|✖|OK|次へ|つぎへ|つぎへすすむ|つづきをよむ|つづける)$/;
-  var QMODAL_RE = /正解報酬|【単元】|【節】|まだ習ってない|目安:|問題|もんだい|どれですか/;
-
-  function onGlobalClick(ev) {
-    var t = ev && ev.target;
-    var btn = t && t.closest ? t.closest("button,[role='button']") : null;
-    if (!btn || btn.disabled) return;
-    if (btn.closest && btn.closest(IGNORE_ANC)) return;
-
-    // 既習差し替えボタンは現在の読み上げだけ止めて、新問題の読み上げは許可
-    if (btn.classList && btn.classList.contains("v12-qswap-btn")) {
-      HT.stopAll(0);
-      if (SL.V14QuizBGM && SL.V14QuizBGM.clearCooldown) SL.V14QuizBGM.clearCooldown();
-      return;
-    }
-
-    var cls = String(btn.className || "");
-    if (IGNORE_CLS.test(cls)) return;
-
-    // タブドリUIの回答確定ボタン
-    if (btn.classList && (btn.classList.contains("v14-td-c4btn") || btn.classList.contains("v14-td-oxbtn") || btn.classList.contains("v14-td-go"))) {
-      var row = btn.closest ? btn.closest(".v14-td-c4row") : null;
-      if (row && row.classList && row.classList.contains("is-elim")) return;
-      HT.stopAll(950);
-      stopBgmAfterAnswer(950);
-      return;
-    }
-
-    if (btn.closest && btn.closest(".v14-td-wrap")) return;
-
-    // 通常のクイズ画面（タブドリ非経由の4択・閉じる・次へ）
-    var txt = String(btn.textContent || "").replace(/\s+/g, " ").trim();
-    if (!txt) return;
-
-    var qRoot = btn.closest ? btn.closest("#sl-battle-quiz-modal,#battle-subpanel,[data-hq],dialog,[role='dialog']") : null;
-    if (!qRoot) {
-      var cur = btn.parentElement;
-      for (var d = 0; d < 5 && cur && cur !== document.body; d++) {
-        if (cur.id === "battle-overlay") break;
-        if (cur.querySelector && cur.querySelector(".v12-qswap-bar,.v14-td-host")) { qRoot = cur; break; }
-        var ct = String(cur.textContent || "");
-        if (ct.length >= 24 && ct.length <= 2800 && QMODAL_RE.test(ct)) { qRoot = cur; break; }
-        cur = cur.parentElement;
-      }
-    }
-    if (!qRoot) return;
-
-    if (CLOSE_TXT.test(txt)) {
-      HT.stopAll(600);
-      if (SL.V14AdaptiveQBGM && SL.V14AdaptiveQBGM.stopNow) SL.V14AdaptiveQBGM.stopNow();
-      return;
-    }
-
-    if (AUX_TXT.test(txt)) return;
-
-    var parent = btn.parentElement;
-    if (!parent) return;
-    var sibs = parent.querySelectorAll ? parent.querySelectorAll(":scope > button, button") : [];
-    var cCount = 0;
-    for (var i = 0; i < sibs.length; i++) {
-      var sb = sibs[i];
-      if (sb.parentElement !== parent) continue;
-      var st = String(sb.textContent || "").replace(/\s+/g, " ").trim();
-      if (!st || AUX_TXT.test(st) || CLOSE_TXT.test(st)) continue;
-      cCount++;
-    }
-    if (cCount >= 2 && cCount <= 4) {
-      HT.stopAll(950);
-      stopBgmAfterAnswer(950);
-    }
-  }
-
-  if (typeof document !== "undefined" && document.addEventListener) {
-    document.addEventListener("click", onGlobalClick, true);
-  }
+  Q.playChimeNow = function () { return playJaJajan(false); };
+  Q.playJaJajan = function (f) { return playJaJajan(!!f); };
+  Q.triggerChime = function (f) { return playJaJajan(!!f); };
+  HT.triggerChime = function (f) { return playJaJajan(!!f); };
 })();
-/* V14_TTS_STOP_CTRL_END */
+/* V14_JAJAJAN_CHIME_END */
