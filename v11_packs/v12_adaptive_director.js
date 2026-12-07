@@ -1048,394 +1048,6 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
   };
 })();
 
-/* V14_BANNER_FX_START */
-(function () {
-  if (typeof window === "undefined" || typeof document === "undefined") return;
-  var SL = (window.SL = window.SL || {});
-  if (SL.V14BannerFX && SL.V14BannerFX._ver === 4) return;
-
-  var STYLE_ID = "v14-banner-fx-style";
-  var EXCL_SEL = "#battle-overlay,#menu-overlay,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#sl-wagon-modal,[id^='sl-mp-'],#topbar,header,nav,#hud,.top-bar,#title-screen,#gamepad,#dialog-box,#dialogue-box,#choice-box,#choices-box,.v14-td-wrap,.v14-td-host";
-  var MINING_RE = /キラキラ|採掘|採取|採集|鉱脈|お宝/;
-  var EVENT_RE = /キラキラ|採掘|採取|採集|発見|秘境|お宝|宝箱|トラップ|チャンス|焚き火|井戸|噴水|屋台|差し入れ|掲示板|抜け道|祭壇|巨岩|倒木|隠し|精霊|祠|ご褒美|開拓|クエスト|試練|お題/;
-  var MODAL_NG_RE = /正解報酬|まだ習ってない|【単元】|【節】|【かいせつ】/;
-  var BTN_EXACT_RE = /^(?:▶\s*)?(?:挑戦|ちょうせん|チャレンジ|挑む)$/;
-  var lastChimeAt = 0;
-  var scanTimer = 0;
-  var isApplying = false;
-  var lastInBattle = false;
-  var fxCtx = null;
-
-  function isBattleActive() {
-    try {
-      if (SL.Battle && typeof SL.Battle.isActive === "function" && SL.Battle.isActive()) return true;
-    } catch (_) {}
-    try {
-      if (document.body && document.body.classList && document.body.classList.contains("v14-in-battle")) return true;
-    } catch (_) {}
-    var b = document.getElementById("battle-overlay");
-    if (!b || b.hidden) return false;
-    if (b.classList && b.classList.contains("open")) return true;
-    try {
-      var cs = window.getComputedStyle ? window.getComputedStyle(b) : null;
-      return !!(cs && cs.display !== "none" && cs.visibility !== "hidden");
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function isAudioAllowed() {
-    try {
-      var A = SL.Audio;
-      if (!A) return true;
-      if (typeof A.isMuted === "function" && A.isMuted()) return false;
-      if (typeof A.isEnabled === "function" && !A.isEnabled()) return false;
-      if (A.muted === true || A.enabled === false) return false;
-    } catch (_) {}
-    return true;
-  }
-
-  function renderSparkleNotes(ctx, isMining) {
-    if (!ctx || ctx.state !== "running" || isBattleActive()) return;
-    var vol = 0.16;
-    try {
-      if (SL.Audio && typeof SL.Audio.getVolume === "function") {
-        var gv = Number(SL.Audio.getVolume());
-        if (isFinite(gv) && gv >= 0) vol = Math.min(0.24, Math.max(0.05, gv * 0.2));
-      }
-    } catch (_) {}
-    var notes = isMining
-      ? [1318.51, 1661.22, 1975.53, 2637.02, 3322.44]
-      : [1174.66, 1479.98, 1760.00, 2349.32];
-    var base = ctx.currentTime + 0.01;
-    for (var i = 0; i < notes.length; i++) {
-      var t0 = base + i * 0.052;
-      var last = (i === notes.length - 1);
-      var dur = last ? 0.34 : 0.16;
-      var o = ctx.createOscillator();
-      var g = ctx.createGain();
-      o.type = last ? "sine" : "triangle";
-      o.frequency.setValueAtTime(notes[i], t0);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime(vol * (last ? 1.1 : 0.85), t0 + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g);
-      g.connect(ctx.destination);
-      o.start(t0);
-      o.stop(t0 + dur + 0.02);
-    }
-  }
-
-  function playSparkleSE(isMining) {
-    if (isBattleActive()) return;
-    var now = Date.now();
-    if (now - lastChimeAt < 2500) return;
-    lastChimeAt = now;
-    if (!isAudioAllowed()) return;
-    try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!fxCtx) fxCtx = new AC();
-      if (fxCtx.state === "suspended") {
-        var p = fxCtx.resume();
-        if (p && typeof p.then === "function") {
-          p.then(function () { renderSparkleNotes(fxCtx, isMining); }).catch(function () {});
-        }
-        return;
-      }
-      renderSparkleNotes(fxCtx, isMining);
-    } catch (_) {}
-  }
-
-  function injectStyle() {
-    var old = document.getElementById(STYLE_ID);
-    if (old && old.dataset && old.dataset.ver === "4") return;
-    if (old && old.parentNode) old.parentNode.removeChild(old);
-    var st = document.createElement("style");
-    st.id = STYLE_ID;
-    if (st.dataset) st.dataset.ver = "4";
-    st.textContent = [
-      "@keyframes v14BfxFadeIn{0%{opacity:0;}100%{opacity:1;}}",
-      ".v14-bfx-banner{position:fixed!important;top:clamp(56px,10vh,88px)!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translateX(-50%)!important;z-index:8400!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;flex-wrap:nowrap!important;width:auto!important;max-width:min(94vw,760px)!important;min-height:52px!important;margin:0!important;padding:10px 15px!important;border-radius:16px!important;border:3px solid #7dd3fc!important;background:linear-gradient(135deg,rgba(12,74,110,0.97) 0%,rgba(29,78,216,0.95) 55%,rgba(15,23,42,0.98) 100%)!important;color:#f0f9ff!important;font-size:clamp(13.5px,1.75vw,17px)!important;font-weight:900!important;line-height:1.32!important;letter-spacing:0.015em!important;text-shadow:0 1px 3px rgba(0,0,0,0.85)!important;box-shadow:0 0 0 2px rgba(186,230,253,0.45),0 8px 22px rgba(0,0,0,0.65)!important;box-sizing:border-box!important;overflow:hidden!important;contain:layout style!important;animation:v14BfxFadeIn 0.2s ease-out both!important;}",
-      ".v14-bfx-banner.is-mining{border-color:#fde047!important;background:linear-gradient(135deg,rgba(92,38,6,0.98) 0%,rgba(180,83,9,0.97) 50%,rgba(69,26,3,0.98) 100%)!important;color:#fefce8!important;box-shadow:0 0 0 3px rgba(254,240,138,0.65),0 0 20px rgba(250,204,21,0.55),0 10px 26px rgba(0,0,0,0.72)!important;}",
-      ".v14-bfx-banner .v14-bfx-text{font-size:inherit!important;font-weight:900!important;color:inherit!important;line-height:1.32!important;word-break:keep-all!important;overflow-wrap:anywhere!important;}",
-      ".v14-bfx-tag{flex-shrink:0!important;padding:2px 9px!important;border-radius:999px!important;background:linear-gradient(90deg,#38bdf8,#22d3ee)!important;color:#082f49!important;font-size:11px!important;font-weight:900!important;line-height:1.25!important;border:1.5px solid #e0f2fe!important;text-shadow:none!important;white-space:nowrap!important;}",
-      ".v14-bfx-banner.is-mining .v14-bfx-tag{background:linear-gradient(90deg,#fef08a,#facc15)!important;color:#1c1917!important;border-color:#fffbeb!important;}",
-      ".v14-bfx-banner .v14-bfx-go{flex-shrink:0!important;white-space:nowrap!important;min-height:38px!important;padding:6px 15px!important;border-radius:11px!important;border:2px solid #ffffff!important;background:linear-gradient(180deg,#fef08a 0%,#facc15 55%,#eab308 100%)!important;color:#1c1917!important;font-size:clamp(13.5px,1.7vw,16.5px)!important;font-weight:900!important;text-shadow:none!important;box-shadow:0 2px 8px rgba(0,0,0,0.4)!important;cursor:pointer!important;touch-action:manipulation!important;}",
-      ".v14-bfx-banner .v14-bfx-go::before{content:'\\25B6 '!important;font-size:0.86em!important;}",
-      ".v14-bfx-banner .v14-bfx-go:hover{filter:brightness(1.08)!important;}",
-      ".v14-bfx-banner .v14-bfx-go:active{filter:brightness(0.95)!important;}",
-      ".v14-bfx-banner .v14-bfx-close{flex-shrink:0!important;min-width:34px!important;min-height:34px!important;padding:4px 9px!important;border-radius:999px!important;border:1.5px solid rgba(254,243,199,0.55)!important;background:rgba(15,23,42,0.72)!important;color:#f8fafc!important;font-size:14px!important;font-weight:800!important;text-shadow:none!important;cursor:pointer!important;touch-action:manipulation!important;}",
-      "body.v14-in-battle .v14-bfx-banner,.v14-bfx-dismissed{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;}",
-      "@media (max-width:640px){",
-      "  .v14-bfx-banner{top:clamp(50px,9vh,74px)!important;flex-wrap:wrap!important;padding:9px 11px!important;gap:6px 8px!important;font-size:13.5px!important;border-radius:13px!important;}",
-      "  .v14-bfx-banner .v14-bfx-text{word-break:normal!important;}",
-      "  .v14-bfx-banner .v14-bfx-go{min-height:36px!important;padding:6px 13px!important;font-size:13.5px!important;}",
-      "}"
-    ].join("\n");
-    (document.head || document.documentElement).appendChild(st);
-  }
-
-  function isLayoutVisible(el) {
-    if (!el || el.nodeType !== 1 || el.hidden) return false;
-    if (el.classList && el.classList.contains("v14-bfx-dismissed")) return false;
-    try {
-      var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
-      if (cs && (cs.display === "none" || cs.visibility === "hidden")) return false;
-    } catch (_) {}
-    return true;
-  }
-
-  function findBannerFromButton(btn) {
-    if (!btn || (btn.closest && btn.closest(EXCL_SEL))) return null;
-    var bt = String(btn.textContent || "").replace(/\s+/g, " ").trim();
-    if (!BTN_EXACT_RE.test(bt)) return null;
-    var cur = btn.parentElement;
-    for (var depth = 0; depth < 3 && cur && cur !== document.body && cur !== document.documentElement; depth++) {
-      if (cur.closest && cur.closest(EXCL_SEL)) return null;
-      if (cur.classList && cur.classList.contains("v14-bfx-dismissed")) return null;
-      if (cur.querySelector && cur.querySelector("input,textarea,select,.v12-qswap-bar,canvas,#game-canvas")) return null;
-      var btns = cur.querySelectorAll ? cur.querySelectorAll("button") : [];
-      if (btns.length > 3) break;
-      var txt = String(cur.textContent || "").replace(/\s+/g, " ").trim();
-      if (txt.length > 150 || MODAL_NG_RE.test(txt)) break;
-      var pos = "";
-      try {
-        var cs = window.getComputedStyle ? window.getComputedStyle(cur) : null;
-        pos = cs ? cs.position : "";
-      } catch (_) {}
-      if (pos !== "fixed" && pos !== "absolute") {
-        cur = cur.parentElement;
-        continue;
-      }
-      if (typeof cur.getBoundingClientRect === "function") {
-        var r = cur.getBoundingClientRect();
-        if (r.height > 150 || r.width > 820) { cur = cur.parentElement; continue; }
-      }
-      if (txt.length >= 6 && EVENT_RE.test(txt)) return cur;
-      cur = cur.parentElement;
-    }
-    return null;
-  }
-
-  function dismissBannerEl(el) {
-    if (!el || el.nodeType !== 1) return false;
-    var already = !!(el.classList && el.classList.contains("v14-bfx-dismissed"));
-    if (el.classList) el.classList.add("v14-bfx-dismissed");
-    if (el.style && typeof el.style.setProperty === "function") {
-      el.style.setProperty("display", "none", "important");
-      el.style.setProperty("visibility", "hidden", "important");
-      el.style.setProperty("pointer-events", "none", "important");
-    } else if (el.style) {
-      el.style.display = "none";
-    }
-    if (!already) {
-      try {
-        var cb = el.querySelector && el.querySelector(".v14-bfx-close");
-        if (!cb && el.querySelectorAll) {
-          var bs = el.querySelectorAll("button");
-          for (var i = 0; i < bs.length; i++) {
-            var bt = String(bs[i].textContent || "").replace(/\s+/g, "").trim();
-            if (/^[×xX✕✖閉]$/.test(bt) || bt === "とじる" || bt === "閉じる") { cb = bs[i]; break; }
-          }
-        }
-        if (cb && typeof cb.click === "function" && (!el.dataset || el.dataset.v14BfxClosing !== "1")) {
-          if (el.dataset) el.dataset.v14BfxClosing = "1";
-          cb.click();
-        }
-      } catch (_) {}
-    }
-    return !already;
-  }
-
-  function dismissBannersForBattle() {
-    if (!document.body) return 0;
-    var closed = 0;
-    var list = document.querySelectorAll(".v14-bfx-banner");
-    for (var i = 0; i < list.length; i++) {
-      if (dismissBannerEl(list[i])) closed++;
-    }
-    var btns = document.querySelectorAll("button");
-    for (var j = 0; j < btns.length; j++) {
-      var bn = findBannerFromButton(btns[j]);
-      if (bn && dismissBannerEl(bn)) closed++;
-    }
-    return closed;
-  }
-
-  function syncBattleState() {
-    if (!document.body || isApplying) return false;
-    isApplying = true;
-    try {
-      var inB = isBattleActive();
-      if (inB !== lastInBattle) {
-        lastInBattle = inB;
-        if (document.body.classList) document.body.classList.toggle("v14-in-battle", inB);
-      }
-      if (inB) dismissBannersForBattle();
-      return inB;
-    } finally {
-      isApplying = false;
-    }
-  }
-
-  function decorate(el) {
-    if (!el || isBattleActive() || !isLayoutVisible(el)) return false;
-    var txt = String(el.textContent || "").replace(/\s+/g, " ").trim();
-    var isMining = MINING_RE.test(txt);
-    if (el.dataset && el.dataset.v14Bfx === "4" && el.querySelector(".v14-bfx-tag")) {
-      el.classList.toggle("is-mining", isMining);
-      return false;
-    }
-    injectStyle();
-    if (el.dataset) el.dataset.v14Bfx = "4";
-    el.classList.add("v14-bfx-banner");
-    el.classList.toggle("is-mining", isMining);
-
-    var btns = el.querySelectorAll("button");
-    for (var i = 0; i < btns.length; i++) {
-      var b = btns[i];
-      var bt = String(b.textContent || "").replace(/\s+/g, " ").trim();
-      if (BTN_EXACT_RE.test(bt)) {
-        b.classList.add("v14-bfx-go");
-      } else if (/^[×xX✕✖閉]$/.test(bt) || bt === "とじる" || bt === "閉じる") {
-        b.classList.add("v14-bfx-close");
-      }
-    }
-
-    var kids = el.children || [];
-    for (var k = 0; k < kids.length; k++) {
-      var kd = kids[k];
-      if ((kd.tagName === "SPAN" || kd.tagName === "DIV" || kd.tagName === "P") && !kd.classList.contains("v14-bfx-tag")) {
-        if (!kd.querySelector("button") && String(kd.textContent || "").trim().length >= 4) {
-          kd.classList.add("v14-bfx-text");
-        }
-      }
-    }
-
-    if (!el.querySelector(".v14-bfx-tag")) {
-      var tag = document.createElement("span");
-      tag.className = "v14-bfx-tag";
-      tag.setAttribute("aria-hidden", "true");
-      tag.textContent = isMining ? "\u2728 レア採掘" : "\u2728 発見";
-      el.insertBefore(tag, el.firstChild);
-    }
-
-    if (!el.dataset || !el.dataset.v14BfxSe) {
-      if (el.dataset) el.dataset.v14BfxSe = "1";
-      playSparkleSE(isMining);
-    }
-    return true;
-  }
-
-  function scan() {
-    if (isApplying || !document.body) return 0;
-    isApplying = true;
-    var count = 0;
-    try {
-      var inB = isBattleActive();
-      if (inB !== lastInBattle && document.body.classList) {
-        lastInBattle = inB;
-        document.body.classList.toggle("v14-in-battle", inB);
-      }
-      if (inB) {
-        dismissBannersForBattle();
-        return 0;
-      }
-      var btns = document.querySelectorAll("button");
-      var seen = [];
-      for (var i = 0; i < btns.length; i++) {
-        var bn = findBannerFromButton(btns[i]);
-        if (bn && seen.indexOf(bn) === -1) {
-          seen.push(bn);
-          if (decorate(bn)) count++;
-        }
-      }
-    } finally {
-      isApplying = false;
-    }
-    return count;
-  }
-
-  function schedScan() {
-    if (scanTimer || isApplying) return;
-    scanTimer = setTimeout(function () {
-      scanTimer = 0;
-      scan();
-    }, 100);
-  }
-
-  function hookBattleStart() {
-    var B = SL.Battle;
-    if (!B || B._v14BfxHooked) return;
-    B._v14BfxHooked = true;
-    ["start", "startBattle", "begin", "open", "enter"].forEach(function (fn) {
-      if (typeof B[fn] === "function") {
-        var o = B[fn];
-        B[fn] = function () {
-          try {
-            lastInBattle = true;
-            if (document.body && document.body.classList) document.body.classList.add("v14-in-battle");
-            if (!isApplying) { isApplying = true; try { dismissBannersForBattle(); } finally { isApplying = false; } }
-          } catch (_) {}
-          var r = o.apply(this, arguments);
-          setTimeout(syncBattleState, 0);
-          return r;
-        };
-      }
-    });
-  }
-
-  function init() {
-    injectStyle();
-    hookBattleStart();
-    scan();
-    if (typeof MutationObserver === "function" && document.body) {
-      var mo = new MutationObserver(function (muts) {
-        if (isApplying) return;
-        for (var i = 0; i < muts.length; i++) {
-          var t = muts[i].target;
-          if (t && t.id === "battle-overlay") { syncBattleState(); return; }
-          if (t && t.closest && t.closest(".v14-bfx-banner,.v14-td-host,.v14-td-wrap,#v14-tts-pill,#v14-tts-hud")) continue;
-          schedScan();
-          break;
-        }
-      });
-      mo.observe(document.body, { childList: true, subtree: true });
-
-      var btl = document.getElementById("battle-overlay");
-      if (btl) {
-        var bmo = new MutationObserver(function () { syncBattleState(); });
-        bmo.observe(btl, { attributes: true, attributeFilter: ["class", "style", "hidden"] });
-      }
-    }
-    setInterval(function () {
-      if (isApplying) return;
-      hookBattleStart();
-      var inB = isBattleActive();
-      if (inB !== lastInBattle || (inB && document.querySelector(".v14-bfx-banner:not(.v14-bfx-dismissed)"))) {
-        syncBattleState();
-      }
-    }, 250);
-  }
-
-  SL.V14BannerFX = {
-    _ver: 4,
-    scan: scan,
-    decorate: decorate,
-    playSparkleSE: playSparkleSE,
-    syncBattleState: syncBattleState,
-    dismissBannersForBattle: dismissBannersForBattle,
-    isBattleActive: isBattleActive
-  };
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
-  } else {
-    init();
-  }
-})();
-/* V14_BANNER_FX_END */
-
 /* V14_ADAPTIVE_QBGM_START */
 (function () {
   if (typeof window === "undefined" || typeof document === "undefined") return;
@@ -1602,3 +1214,172 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
   }
 })();
 /* V14_ADAPTIVE_QBGM_END */
+
+/* V14_MINING_POPUP_10S_START */
+(function () {
+  "use strict";
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (SL.V14MiningPopup10s && SL.V14MiningPopup10s._ver === 1) return;
+
+  var AUTO_HIDE_MS = 10000;
+  var EXCL_SEL = "#battle-overlay,#menu-overlay,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#sl-wagon-modal,[id^='sl-mp-'],#topbar,header,nav,#hud,.top-bar,#title-screen,#gamepad,#dialog-box,#dialogue-box,#choice-box,#choices-box,.v14-td-wrap,.v14-td-host";
+  var TARGET_RE = /きらきら採掘ポイント発見|採掘ポイント発見/;
+  var watched = []; // { el, timer, onClick }
+  var scanTimer = 0;
+
+  function isVisible(el) {
+    if (!el || el.nodeType !== 1 || el.hidden) return false;
+    try {
+      var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+      if (cs && (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity || "1") === 0)) {
+        return false;
+      }
+    } catch (_) {}
+    return true;
+  }
+
+  function findPopupEl() {
+    if (!document.body) return null;
+    var all = document.querySelectorAll("div,section,aside,p,span");
+    for (var i = 0; i < all.length; i++) {
+      var node = all[i];
+      if (!node || (node.closest && node.closest(EXCL_SEL))) continue;
+      if (node.querySelector && node.querySelector("input,textarea,select,.v12-qswap-bar,canvas,#game-canvas")) continue;
+      var txt = String(node.textContent || "").replace(/\s+/g, " ").trim();
+      if (!txt || txt.length > 180 || !TARGET_RE.test(txt)) continue;
+      if (!isVisible(node)) continue;
+
+      // 「挑戦」ボタンや「×」ボタンを持つコンパクトなポップアップコンテナを優先
+      var cur = node;
+      for (var d = 0; d < 4 && cur && cur !== document.body && cur !== document.documentElement; d++) {
+        if (cur.closest && cur.closest(EXCL_SEL)) break;
+        var ctxt = String(cur.textContent || "").replace(/\s+/g, " ").trim();
+        if (ctxt.length <= 200 && TARGET_RE.test(ctxt)) {
+          var btns = cur.querySelectorAll ? cur.querySelectorAll("button") : [];
+          if (btns.length >= 1 && btns.length <= 4) {
+            return cur;
+          }
+        }
+        cur = cur.parentElement;
+      }
+      return node;
+    }
+    return null;
+  }
+
+  function closePopup(el) {
+    if (!el || el.nodeType !== 1) return;
+    try {
+      var btns = el.querySelectorAll ? el.querySelectorAll("button") : [];
+      for (var i = 0; i < btns.length; i++) {
+        var bt = String(btns[i].textContent || "").replace(/\s+/g, "").trim();
+        if (/^[×xX✕✖閉]$/.test(bt) || bt === "とじる" || bt === "閉じる") {
+          btns[i].click();
+          break;
+        }
+      }
+    } catch (_) {}
+
+    // 閉じない場合やポップアップ自体を確実に消す
+    setTimeout(function () {
+      try {
+        if (!el || !el.parentNode) return;
+        if (isVisible(el)) {
+          if (el.style && typeof el.style.setProperty === "function") {
+            el.style.setProperty("display", "none", "important");
+            el.style.setProperty("visibility", "hidden", "important");
+            el.style.setProperty("opacity", "0", "important");
+            el.style.setProperty("pointer-events", "none", "important");
+          } else if (el.style) {
+            el.style.display = "none";
+          }
+        }
+      } catch (_) {}
+    }, 80);
+  }
+
+  function unwatchAt(idx) {
+    var item = watched[idx];
+    if (!item) return;
+    if (item.timer) { clearTimeout(item.timer); item.timer = 0; }
+    if (item.el && item.onClick && item.el.removeEventListener) {
+      try { item.el.removeEventListener("click", item.onClick, true); } catch (_) {}
+    }
+    watched.splice(idx, 1);
+  }
+
+  function cleanupWatched() {
+    for (var i = watched.length - 1; i >= 0; i--) {
+      var w = watched[i];
+      if (!w.el || !w.el.parentNode || !isVisible(w.el)) {
+        unwatchAt(i);
+      }
+    }
+  }
+
+  function armPopup(el) {
+    if (!el || el.nodeType !== 1) return;
+    for (var i = 0; i < watched.length; i++) {
+      if (watched[i].el === el) return;
+    }
+    var rec = { el: el, timer: 0, onClick: null };
+    rec.onClick = function (ev) {
+      var t = ev && ev.target;
+      var btn = t && t.closest ? t.closest("button") : null;
+      if (btn) {
+        var idx = watched.indexOf(rec);
+        if (idx !== -1) unwatchAt(idx);
+      }
+    };
+    try {
+      if (el.addEventListener) el.addEventListener("click", rec.onClick, true);
+    } catch (_) {}
+
+    rec.timer = setTimeout(function () {
+      var idx = watched.indexOf(rec);
+      if (idx !== -1) watched.splice(idx, 1);
+      if (rec.el && rec.el.parentNode && isVisible(rec.el)) {
+        closePopup(rec.el);
+      }
+    }, AUTO_HIDE_MS);
+
+    watched.push(rec);
+  }
+
+  function scan() {
+    cleanupWatched();
+    var pop = findPopupEl();
+    if (pop) armPopup(pop);
+  }
+
+  function schedScan() {
+    if (scanTimer) return;
+    scanTimer = setTimeout(function () {
+      scanTimer = 0;
+      scan();
+    }, 80);
+  }
+
+  function init() {
+    scan();
+    if (typeof MutationObserver === "function" && document.body) {
+      var mo = new MutationObserver(function () { schedScan(); });
+      mo.observe(document.body, { childList: true, subtree: true });
+    }
+    setInterval(cleanupWatched, 1000);
+  }
+
+  SL.V14MiningPopup10s = {
+    _ver: 1,
+    delayMs: AUTO_HIDE_MS,
+    scan: scan
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+/* V14_MINING_POPUP_10S_END */

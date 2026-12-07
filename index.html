@@ -10873,5 +10873,63 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v14_quiz_tts.js?v=12070517"></script>
   <script src="v11_packs/v14_quiz_bgm.js?v=12070517"></script>
   <script src="v11_packs/v14_tabdori_quiz.js?v=12070517"></script>
+<style id="v14-btl-nonfull-scale-style">
+/* V14_BTL_NONFULL_SCALE_START */
+/* 非全画面・ウィンドウ縮小時の戦闘レイアウト重なり・はみ出し防止 */
+#battle-overlay,
+#battle-overlay * {
+  box-sizing: border-box;
+}
+
+#battle-overlay {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+/* パーティ枠が中央の敵/属性バッジに重ならないよう縮小・折り返し許容 */
+#battle-overlay [class*="party"],
+#battle-overlay [id*="party"] {
+  min-width: 0;
+  max-width: 100%;
+}
+
+#battle-overlay [class*="party"] > *,
+#battle-overlay [id*="party"] > * {
+  min-width: 0;
+}
+
+/* モンスター・属性バッジ領域の重なり・切れ防止 */
+#battle-overlay [class*="enemy"],
+#battle-overlay [id*="enemy"],
+#battle-overlay [class*="monster"],
+#battle-overlay [id*="monster"] {
+  min-width: 0;
+  max-width: 100%;
+  position: relative;
+  z-index: 2;
+}
+
+@media (max-width: 1100px), (max-height: 700px) {
+  #battle-overlay:not(:fullscreen):not(:-webkit-full-screen) {
+    font-size: 13px;
+  }
+  #battle-overlay:not(:fullscreen):not(:-webkit-full-screen) [class*="party"] {
+    gap: 6px !important;
+  }
+  #battle-overlay:not(:fullscreen):not(:-webkit-full-screen) [class*="party"] > * {
+    padding: 6px 8px !important;
+    font-size: 12px !important;
+  }
+}
+
+@media (max-width: 820px) {
+  #battle-overlay:not(:fullscreen):not(:-webkit-full-screen) [class*="party"] {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+}
+/* V14_BTL_NONFULL_SCALE_END */
+</style>
 </body>
 </html>

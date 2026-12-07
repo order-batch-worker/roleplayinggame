@@ -1215,3 +1215,138 @@
   HT.triggerChime = function (f) { return playJaJajan(!!f); };
 })();
 /* V14_JAJAJAN_CHIME_END */
+
+/* V14_BATTLE_SPELL_NO_TTS_START */
+(function () {
+  "use strict";
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  var Q = (SL.V14QuizTTS = SL.V14QuizTTS || {});
+  var HT = (SL.V14HumanTTS = SL.V14HumanTTS || {});
+
+  var spellModeActive = false;
+  var spellUntil = 0;
+
+  function isBattleNow() {
+    if (typeof document === "undefined") return false;
+    try {
+      if (SL.Battle && typeof SL.Battle.isActive === "function" && SL.Battle.isActive()) return true;
+    } catch (_) {}
+    try {
+      if (document.body && document.body.classList && document.body.classList.contains("v14-in-battle")) return true;
+    } catch (_) {}
+    var b = document.getElementById("battle-overlay");
+    if (!b || b.hidden) return false;
+    if (b.classList && b.classList.contains("open")) return true;
+    try {
+      var cs = window.getComputedStyle ? window.getComputedStyle(b) : null;
+      return !!(cs && cs.display !== "none" && cs.visibility !== "hidden");
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function isSpellUiVisible() {
+    if (typeof document === "undefined" || !document.body) return false;
+    if (!isBattleNow()) return false;
+    // クイズ出題中の画面は除外
+    var all = document.querySelectorAll("div,section,aside,ul");
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (!el || el.hidden) continue;
+      if (el.closest && el.closest("#v14-tts-pill,#v14-tts-hud,.v14-td-wrap,.v14-td-host")) continue;
+      var txt = String(el.textContent || "").replace(/\s+/g, " ").trim();
+      if (!txt || txt.length > 900) continue;
+      if (/正解報酬|【単元】|【節】|どれですか/.test(txt)) continue;
+      // 戦闘中の呪文選択画面・呪文一覧の特徴
+      if (/MP\s*\d+|MP消費|じゅもん|呪文/.test(txt) && /(ホイミ|ベホイミ|ギラ|メラ|イオ|バギ|ヒャド|ザキ|スクルト|ルカニ|バイキルト|マヌーサ|ラリホー|MP)/.test(txt)) {
+        try {
+          var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+          if (cs && cs.display !== "none" && cs.visibility !== "hidden") return true;
+        } catch (_) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function stopSpellSpeech(holdMs) {
+    spellModeActive = true;
+    spellUntil = Date.now() + (typeof holdMs === "number" && holdMs > 0 ? holdMs : 2500);
+    try {
+      if (typeof Q.stopAll === "function") Q.stopAll(Math.max(1200, holdMs || 2500));
+      else if (typeof Q.forceStop === "function") Q.forceStop();
+    } catch (_) {}
+    try {
+      if (window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") {
+        window.speechSynthesis.cancel();
+      }
+    } catch (_) {}
+  }
+
+  function shouldBlockSpellTts(utt) {
+    if (!isBattleNow()) {
+      spellModeActive = false;
+      return false;
+    }
+    if (isSpellUiVisible()) {
+      spellModeActive = true;
+      return true;
+    }
+    if (spellModeActive && Date.now() < spellUntil) {
+      var meta = (utt && utt._v14Meta) || {};
+      if (!meta.isSample) return true;
+    }
+    spellModeActive = false;
+    return false;
+  }
+
+  function installSpellGuard() {
+    if (typeof window !== "undefined" && window.speechSynthesis && typeof window.speechSynthesis.speak === "function") {
+      var ss = window.speechSynthesis;
+      if (!ss._v14SpellGuarded) {
+        var prevSpeak = ss.speak.bind(ss);
+        var guarded = function (utt) {
+          if (shouldBlockSpellTts(utt)) return;
+          return prevSpeak(utt);
+        };
+        try {
+          ss.speak = guarded;
+          ss._v14SpellGuarded = true;
+        } catch (_) {
+          try {
+            Object.defineProperty(ss, "speak", { value: guarded, configurable: true, writable: true });
+            ss._v14SpellGuarded = true;
+          } catch (__) {}
+        }
+      }
+    }
+
+    if (typeof document !== "undefined" && document.addEventListener && !document._v14SpellClickBound) {
+      document._v14SpellClickBound = true;
+      document.addEventListener("click", function (ev) {
+        if (!isBattleNow()) return;
+        var t = ev && ev.target;
+        var btn = t && t.closest ? t.closest("button,[role='button']") : null;
+        if (!btn) return;
+        var bt = String(btn.textContent || "").replace(/\s+/g, "").trim();
+        if (/^(?:✨|🔮|💫|🌟)?(?:じゅもん|呪文)/.test(bt)) {
+          stopSpellSpeech(4000);
+          return;
+        }
+        if (/^(?:たたかう|こうげき|攻撃|とくぎ|特技|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|もどる|戻る|キャンセル)$/.test(bt)) {
+          spellModeActive = false;
+          spellUntil = 0;
+          if (typeof HT.clearSuppress === "function") HT.clearSuppress();
+        }
+      }, true);
+    }
+  }
+
+  installSpellGuard();
+  if (typeof document !== "undefined" && document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", installSpellGuard);
+  }
+})();
+/* V14_BATTLE_SPELL_NO_TTS_END */
