@@ -301,8 +301,8 @@
     if(cBox&&dBox){
       var b4=getBtns(cBox);
       if(b4.length>=3){
-        var dq=((document.getElementById("dialogue-text")||getElementById("dialog-text")||dBox).textContent||"").trim();
-        var spEl=document.getElementById("dialog-speaker")||document.getElementById("dialog-name");
+        var dq=((document.getElementById("dlg-text")||document.getElementById("dialogue-text")||document.getElementById("dialog-text")||dBox).textContent||"").trim();
+        var spEl=document.getElementById("dlg-speaker")||document.getElementById("dialog-speaker")||document.getElementById("dialog-name");
         if(dq.length>=5&&(QUIZ_Q.test(dq)||/腕試し|クイズ|問題|出題|テスト|試験|試練/.test(spEl?(spEl.textContent||""):"")))return mkRes(dq,b4,cBox);
       }
     }
@@ -311,7 +311,7 @@
     for(var i=0;i<allB.length;i++){if(!isChoiceBtn(allB[i]))continue;var pe=allB[i].parentElement;if(!pe)continue;var pi=par.indexOf(pe);if(pi<0){par.push(pe);grp.push([allB[i]]);}else grp[pi].push(allB[i]);}
     for(var g=0;g<grp.length;g++){
       var fb=filterBtns(grp[g]);if(fb.length<3||fb.length>4)continue;
-      var anc=par[g],qt=findQText(anc,anc.parentElement||anc)||((document.getElementById("dialogue-text")||getElementById("dialog-text")||dBox||{}).textContent||"").trim();
+      var anc=par[g],qt=findQText(anc,anc.parentElement||anc)||((document.getElementById("dlg-text")||document.getElementById("dialogue-text")||document.getElementById("dialog-text")||dBox||{}).textContent||"").trim();
       if(qt.length>=6&&QUIZ_Q.test(qt))return mkRes(qt.slice(-300),fb,anc);
     }
     return null;

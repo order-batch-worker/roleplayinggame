@@ -30,3 +30,4 @@ patch_*.py
 chk_*.py
 diag_*.py
 build_zip.py
+sync_from_zip.py
