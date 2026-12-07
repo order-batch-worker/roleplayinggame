@@ -1018,7 +1018,7 @@
   function mountButtons() {
     if (typeof document === "undefined" || !document.body) return;
     injectStyle();
-    var targets = document.querySelectorAll("#v14-tts-pill, #v14-tts-hud, .v14-td-tools");
+    var targets = document.querySelectorAll(".v14-td-tools");
     for (var i = 0; i < targets.length; i++) {
       var el = targets[i];
       if (!el || el.querySelector(".v14-ht-btn")) continue;
@@ -1029,7 +1029,7 @@
   var btnTimer = 0;
   function schedMount() {
     if (btnTimer) return;
-    btnTimer = setTimeout(function () { btnTimer = 0; mountButtons(); }, 60);
+    btnTimer = setTimeout(function () { btnTimer = 0; mountButtons(); }, 250);
   }
 
   function init() {
@@ -1050,7 +1050,7 @@
         var mo = new MutationObserver(function (muts) {
           for (var i = 0; i < muts.length; i++) {
             var t = muts[i].target;
-            if (t && t.id === MODAL_ID) continue;
+            if (t && (t.id === MODAL_ID || (t.closest && t.closest(".v14-ht-btn,#v14-tts-pill,#v14-tts-hud,#v14-human-tts-ov")))) continue;
             schedMount();
             break;
           }

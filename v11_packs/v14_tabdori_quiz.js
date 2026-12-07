@@ -2248,11 +2248,11 @@
     if (el.classList && el.classList.contains("v14-td-hidden-orig")) return false;
     try {
       var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
-      if (cs && (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0)) return false;
+      if (cs && (cs.display === "none" || cs.visibility === "hidden")) return false;
     } catch (_) {}
     if (typeof el.getBoundingClientRect === "function") {
       var r = el.getBoundingClientRect();
-      if (r.width === 0 && r.height === 0) return false;
+      if (el.tagName === "BUTTON" && r.width === 0 && r.height === 0) return false;
     }
     return true;
   }
@@ -2409,9 +2409,7 @@
   }
 
   function makeSig(modal, btns) {
-    var qHead = keyStr(extractQuestionFromModal(modal, btns)).slice(0, 32);
-    var bPart = btns.map(function (b) { return keyStr(b.textContent || "").slice(0, 24); }).join("|");
-    return qHead + "::" + bPart;
+    return btns.map(function (b) { return keyStr(b.textContent || "").slice(0, 32); }).join("|");
   }
 
   function mountOnGroup(group) {
@@ -2426,7 +2424,7 @@
     // 同一親またはモーダルに既存マウントがある場合
     for (var i = activeMounts.length - 1; i >= 0; i--) {
       if (activeMounts[i].parent === parent || activeMounts[i].modal === modal) {
-        if (activeMounts[i].sig === sig) return false;
+        if (activeMounts[i].sig === sig || activeMounts[i].btns[0] === btns[0]) return false;
         destroyRecord(activeMounts[i]);
         activeMounts.splice(i, 1);
       }
@@ -2542,10 +2540,27 @@
     scanTimer = setTimeout(function () {
       scanTimer = 0;
       scan();
-    }, typeof ms === "number" ? ms : 45);
+    }, typeof ms === "number" ? ms : 150);
   }
 
+  function injectStableStyle() {
+    if (document.getElementById("v14-tabdori-stable-style")) return;
+    var st = document.createElement("style");
+    st.id = "v14-tabdori-stable-style";
+    st.textContent = [
+      ".v14-td-host,.v14-td-wrap{overflow-anchor:none!important;contain:layout style!important;}",
+      "#battle-subpanel.v13-popup-open .v14-td-wrap button{transform:none!important;}",
+      "#battle-subpanel.v13-popup-open .v14-td-tbtn,#battle-subpanel.v13-popup-open .v14-ht-btn{min-height:28px!important;padding:3px 9px!important;font-size:11.5px!important;border-radius:8px!important;}",
+      "#battle-subpanel.v13-popup-open .v14-td-elim{min-height:44px!important;padding:0!important;width:42px!important;font-size:15px!important;}",
+      "#battle-subpanel.v13-popup-open .v14-td-colbtn{min-height:26px!important;width:26px!important;height:26px!important;padding:0!important;border-radius:50%!important;}",
+      "#battle-subpanel.v13-popup-open .v14-td-nkey{min-height:42px!important;padding:4px!important;font-size:17px!important;}",
+      "#battle-subpanel.v13-popup-open .v14-td-c4btn{min-height:44px!important;padding:9px 12px!important;font-size:15px!important;}",
+      "#battle-subpanel.v13-popup-open .v14-td-sub,#battle-subpanel.v13-popup-open .v14-td-go{min-height:40px!important;padding:7px 14px!important;font-size:13.5px!important;}"
+    ].join("\n");
+    (document.head || document.documentElement).appendChild(st);
+  }
   function init() {
+    injectStableStyle();
     hookSources();
     scan();
     if (typeof MutationObserver === "function" && document.body) {
@@ -2553,8 +2568,8 @@
         if (scanning) return;
         for (var i = 0; i < muts.length; i++) {
           var t = muts[i].target;
-          if (t && t.closest && t.closest(".v14-td-host,.v14-td-wrap")) continue;
-          schedScan(45);
+          if (t && t.closest && t.closest(".v14-td-host,.v14-td-wrap,#v14-tts-pill,#v14-tts-hud,.v14-bfx-banner,#v12-enemy-hp-wrap,.battle-party-row,#v13-ally-stage,#gamepad")) continue;
+          schedScan(150);
           break;
         }
       });
@@ -2562,7 +2577,7 @@
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ["class", "style", "hidden"],
+        attributeFilter: ["class", "hidden"],
       });
     }
     window.addEventListener("load", function () { hookSources(); schedScan(120); });
