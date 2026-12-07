@@ -1,3 +1,28 @@
+/* V14_BGM_DUCK_DEST_HELPER_START */
+(function () {
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (typeof SL._v14BgmDest === "function") return;
+  SL._v14DuckRegistry = SL._v14DuckRegistry || [];
+  SL._v14BgmDest = function (ctx) {
+    if (!ctx || !ctx.destination) return ctx && ctx.destination;
+    try {
+      if (ctx._v14BgmDuckGain && ctx._v14BgmDuckGain.gain) return ctx._v14BgmDuckGain;
+      if (typeof ctx.createGain === "function") {
+        var g = ctx.createGain();
+        var sc = (typeof SL._v14MiningDuckScale === "number" && isFinite(SL._v14MiningDuckScale) && SL._v14MiningDuckScale > 0)
+          ? SL._v14MiningDuckScale : 1;
+        g.gain.value = sc;
+        g.connect(ctx.destination);
+        ctx._v14BgmDuckGain = g;
+        SL._v14DuckRegistry.push({ ctx: ctx, gain: g });
+        return g;
+      }
+    } catch (_) {}
+    return ctx.destination;
+  };
+})();
+/* V14_BGM_DUCK_DEST_HELPER_END */
 // v12 Symphonic BGM Engine: 21 tracks, mapId auto-routing, semitone transpose,
 // 5-tier battle BGM, C-major victory fanfare -> linked victory BGM (48% ducking)
 (function() {
@@ -81,7 +106,7 @@
       bgmDuckGain.connect(_v14QGate); _v14QGate.connect(comp);
       seBus.connect(comp);
       comp.connect(master);
-      master.connect(ctx.destination);
+      master.connect((window.SL&&window.SL._v14BgmDest?window.SL._v14BgmDest(ctx):ctx.destination));
       var len = Math.floor(ctx.sampleRate * 1.0);
       noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
       var d = noiseBuf.getChannelData(0);

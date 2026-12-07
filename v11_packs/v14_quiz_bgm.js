@@ -1,3 +1,28 @@
+/* V14_BGM_DUCK_DEST_HELPER_START */
+(function () {
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (typeof SL._v14BgmDest === "function") return;
+  SL._v14DuckRegistry = SL._v14DuckRegistry || [];
+  SL._v14BgmDest = function (ctx) {
+    if (!ctx || !ctx.destination) return ctx && ctx.destination;
+    try {
+      if (ctx._v14BgmDuckGain && ctx._v14BgmDuckGain.gain) return ctx._v14BgmDuckGain;
+      if (typeof ctx.createGain === "function") {
+        var g = ctx.createGain();
+        var sc = (typeof SL._v14MiningDuckScale === "number" && isFinite(SL._v14MiningDuckScale) && SL._v14MiningDuckScale > 0)
+          ? SL._v14MiningDuckScale : 1;
+        g.gain.value = sc;
+        g.connect(ctx.destination);
+        ctx._v14BgmDuckGain = g;
+        SL._v14DuckRegistry.push({ ctx: ctx, gain: g });
+        return g;
+      }
+    } catch (_) {}
+    return ctx.destination;
+  };
+})();
+/* V14_BGM_DUCK_DEST_HELPER_END */
 /* v14_quiz_bgm.js v2 - Original thinking BGM for 4-choice & hirameki quizzes */
 (function(){
   var SL=window.SL=window.SL||{};
@@ -68,7 +93,7 @@
         ac=new Ctx();
         masterGain=ac.createGain();
         masterGain.gain.value=0.0001;
-        masterGain.connect(ac.destination);
+        masterGain.connect((window.SL&&window.SL._v14BgmDest?window.SL._v14BgmDest(ac):ac.destination));
         var len=Math.floor(ac.sampleRate*0.06);
         noiseBuf=ac.createBuffer(1,len,ac.sampleRate);
         var ch=noiseBuf.getChannelData(0);
@@ -526,7 +551,7 @@
 
     osc.connect(lp);
     lp.connect(g);
-    g.connect(ctx.destination);
+    g.connect((window.SL&&window.SL._v14BgmDest?window.SL._v14BgmDest(ctx):ctx.destination));
     osc.start(t);
     osc.stop(t + dur + 0.02);
   }
@@ -998,14 +1023,17 @@
   "use strict";
   if (typeof window === "undefined") return;
   var SL = (window.SL = window.SL || {});
-  if (SL.V14MiningBgmDuck && SL.V14MiningBgmDuck._ver === 1) return;
+  if (SL.V14MiningBgmDuck && SL.V14MiningBgmDuck._ver === 2) return;
 
-  var duckRatio = 0.25;
+  var duckRatio = 0.12;
   var active = false;
-  var savedTargets = []; // { kind, obj, node, prev }
+  var preDuckUntil = 0;
+  var savedTargets = [];
   var scanTimer = 0;
+  var settleTimer = 0;
 
   SL._v14MiningDuckScale = 1;
+  SL._v14DuckRegistry = SL._v14DuckRegistry || [];
 
   function isSelfHidden(el) {
     if (!el || el.nodeType !== 1 || el.hidden) return true;
@@ -1046,19 +1074,51 @@
       if (el.querySelector && el.querySelector("#game-canvas")) continue;
       if (!isTreeVisible(el)) continue;
       var txt = String(el.textContent || "").replace(/\s+/g, " ").trim();
-      if (txt.length < 40 || txt.length > 4200) continue;
-      if (!/採掘ポイント発見/.test(txt)) continue;
+      if (txt.length < 35 || txt.length > 8000) continue;
+      if (!/(?:採掘ポイント|キラキラ採掘|きらきら採掘)/.test(txt)) continue;
       // フィールドの小バナー（挑戦 / × のみ）は除外し、クイズモーダル本体のみ対象
       var isModal =
-        /【単元】|【節】|正解報酬\s*[:：]|テンポ最適化|今回は見送る|まだ習ってない/.test(txt) ||
-        !!(el.querySelector && el.querySelector(".v12-qswap-bar,#v12-pass,#v12-tm,.v14-td-wrap"));
+        /【単元】|【節】|正解報酬\s*[:：]|テンポ最適化|今回は見送る|まだ習ってない|[？?]/.test(txt) ||
+        !!(el.querySelector && el.querySelector(".v12-qswap-bar,#v12-pass,#v12-tm,.v14-td-wrap,.v14-td-host"));
       if (!isModal) continue;
       var btns = el.querySelectorAll ? el.querySelectorAll("button").length : 0;
-      if (btns >= 3 || (el.querySelector && el.querySelector(".v14-td-wrap"))) {
+      if (btns >= 2 || (el.querySelector && el.querySelector(".v14-td-wrap,.v14-td-host"))) {
         return true;
       }
     }
     return false;
+  }
+
+  function applyRegistryGain(scale) {
+    var reg = SL._v14DuckRegistry || [];
+    for (var i = 0; i < reg.length; i++) {
+      var it = reg[i];
+      if (!it || !it.gain || !it.gain.gain) continue;
+      var gp = it.gain.gain;
+      var now = (it.ctx && typeof it.ctx.currentTime === "number") ? it.ctx.currentTime : 0;
+      try {
+        if (typeof gp.cancelScheduledValues === "function") gp.cancelScheduledValues(now);
+        if (typeof gp.setValueAtTime === "function" && typeof gp.linearRampToValueAtTime === "function") {
+          var curV = (typeof gp.value === "number" && isFinite(gp.value)) ? gp.value : (scale < 1 ? 1 : duckRatio);
+          gp.setValueAtTime(curV, now);
+          gp.linearRampToValueAtTime(scale, now + 0.08);
+        }
+        gp.value = scale;
+      } catch (_) {}
+    }
+    if (settleTimer) { try { clearTimeout(settleTimer); } catch (_) {} }
+    settleTimer = setTimeout(function () {
+      settleTimer = 0;
+      var target = active ? duckRatio : 1;
+      var reg2 = SL._v14DuckRegistry || [];
+      for (var j = 0; j < reg2.length; j++) {
+        var r2 = reg2[j];
+        if (r2 && r2.gain && r2.gain.gain) {
+          try { r2.gain.gain.value = target; } catch (_) {}
+        }
+      }
+    }, 100);
+    if (settleTimer && settleTimer.unref) settleTimer.unref();
   }
 
   function duckEngine(obj) {
@@ -1077,7 +1137,7 @@
           return;
         }
       }
-      if (typeof obj.setVolume === "function" && typeof obj.getVolume === "function") {
+      if (obj !== SL.Audio && typeof obj.setVolume === "function" && typeof obj.getVolume === "function") {
         var pv = obj.getVolume();
         if (typeof pv === "number" && pv > 0) {
           obj.setVolume(+(pv * duckRatio).toFixed(4));
@@ -1085,7 +1145,7 @@
           return;
         }
       }
-      var gNode = obj.masterGain || obj.bgmGain || obj._masterGain || obj._bgmGain || obj.gainNode;
+      var gNode = obj.bgmGain || obj._bgmGain || (obj !== SL.Audio && (obj.masterGain || obj._masterGain || obj.gainNode));
       if (gNode && gNode.gain && typeof gNode.gain.value === "number" && gNode.gain.value > 0) {
         var pg = gNode.gain.value;
         gNode.gain.value = +(pg * duckRatio).toFixed(4);
@@ -1095,10 +1155,11 @@
   }
 
   function applyDuck() {
+    SL._v14MiningDuckScale = duckRatio;
+    applyRegistryGain(duckRatio);
     if (active) return;
     active = true;
     savedTargets = [];
-    SL._v14MiningDuckScale = duckRatio;
 
     var engines = [
       SL.V14QuizBGM,
@@ -1107,7 +1168,8 @@
       SL.V12BGM,
       SL.V12BGMEngine,
       SL.BGMEngine,
-      SL.BGM
+      SL.BGM,
+      SL.Audio
     ];
     var seen = [];
     for (var i = 0; i < engines.length; i++) {
@@ -1119,9 +1181,10 @@
   }
 
   function restoreDuck() {
+    SL._v14MiningDuckScale = 1;
+    applyRegistryGain(1);
     if (!active) return;
     active = false;
-    SL._v14MiningDuckScale = 1;
     var list = savedTargets.slice();
     savedTargets = [];
     for (var i = 0; i < list.length; i++) {
@@ -1137,9 +1200,12 @@
   }
 
   function sync() {
-    var shouldDuck = isMiningQuizVisible();
-    if (shouldDuck && !active) applyDuck();
-    else if (!shouldDuck && active) restoreDuck();
+    var shouldDuck = isMiningQuizVisible() || Date.now() < preDuckUntil;
+    if (shouldDuck) {
+      applyDuck();
+    } else if (active) {
+      restoreDuck();
+    }
     return active;
   }
 
@@ -1148,22 +1214,41 @@
     scanTimer = setTimeout(function () {
       scanTimer = 0;
       sync();
-    }, 80);
+    }, 60);
     if (scanTimer && scanTimer.unref) scanTimer.unref();
+  }
+
+  function onGlobalChallengeClick(ev) {
+    var t = ev && ev.target;
+    var btn = t && t.closest ? t.closest("button,[role='button']") : null;
+    if (!btn || btn.disabled) return;
+    var bt = String(btn.textContent || "").replace(/\s+/g, "").trim();
+    if (/^(?:挑戦|ちょうせん)$/.test(bt)) {
+      var parTxt = String((btn.parentElement && btn.parentElement.textContent) || "");
+      if (/(?:採掘|キラキラ|きらきら)/.test(parTxt)) {
+        preDuckUntil = Date.now() + 2200;
+        applyDuck();
+      }
+    }
   }
 
   function init() {
     sync();
+    if (typeof document !== "undefined" && document.addEventListener && !document._v14MiningDuckBound) {
+      document._v14MiningDuckBound = true;
+      document.addEventListener("pointerdown", onGlobalChallengeClick, true);
+      document.addEventListener("click", onGlobalChallengeClick, true);
+    }
     if (typeof MutationObserver === "function" && typeof document !== "undefined" && document.body) {
       var mo = new MutationObserver(schedSync);
       mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
     }
-    var iv = setInterval(sync, 500);
+    var iv = setInterval(sync, 250);
     if (iv && iv.unref) iv.unref();
   }
 
   SL.V14MiningBgmDuck = {
-    _ver: 1,
+    _ver: 2,
     sync: sync,
     isActive: function () { return active; },
     isMiningQuizVisible: isMiningQuizVisible,

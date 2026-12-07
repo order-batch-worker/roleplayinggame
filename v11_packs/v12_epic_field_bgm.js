@@ -1,3 +1,28 @@
+/* V14_BGM_DUCK_DEST_HELPER_START */
+(function () {
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (typeof SL._v14BgmDest === "function") return;
+  SL._v14DuckRegistry = SL._v14DuckRegistry || [];
+  SL._v14BgmDest = function (ctx) {
+    if (!ctx || !ctx.destination) return ctx && ctx.destination;
+    try {
+      if (ctx._v14BgmDuckGain && ctx._v14BgmDuckGain.gain) return ctx._v14BgmDuckGain;
+      if (typeof ctx.createGain === "function") {
+        var g = ctx.createGain();
+        var sc = (typeof SL._v14MiningDuckScale === "number" && isFinite(SL._v14MiningDuckScale) && SL._v14MiningDuckScale > 0)
+          ? SL._v14MiningDuckScale : 1;
+        g.gain.value = sc;
+        g.connect(ctx.destination);
+        ctx._v14BgmDuckGain = g;
+        SL._v14DuckRegistry.push({ ctx: ctx, gain: g });
+        return g;
+      }
+    } catch (_) {}
+    return ctx.destination;
+  };
+})();
+/* V14_BGM_DUCK_DEST_HELPER_END */
 // v12 Epic Symphonic Field & Continent BGM Engine (Original Copyright-Cleared)
 // Upgrades "field" (field_start) and "continent" (continent_main) to a 7-part orchestral engine
 // with concert-hall reverb, tuned timpani, full string pads, counter-melody, and dynamic climaxes.
@@ -188,7 +213,7 @@
       fadeGain.connect(duckGain);
       duckGain.connect(comp);
       comp.connect(master);
-      master.connect(_v14QGate); _v14QGate.connect(ctx.destination);
+      master.connect(_v14QGate); _v14QGate.connect((window.SL&&window.SL._v14BgmDest?window.SL._v14BgmDest(ctx):ctx.destination));
       var nlen = Math.floor(ctx.sampleRate * 1.4);
       noiseBuf = ctx.createBuffer(1, nlen, ctx.sampleRate);
       var nd = noiseBuf.getChannelData(0);

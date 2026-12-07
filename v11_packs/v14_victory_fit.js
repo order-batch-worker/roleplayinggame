@@ -394,7 +394,7 @@
 
   var STYLE_ID = "v14-btl-end-lock-style";
   var END_TEXT_RE = /(?:を\s*たおした|を\s*倒した|に\s*しょうりした|に\s*勝利した|けいけんち.*獲得|経験値.*獲得|を手に入れた|ぜんめつした|全滅した|目の前が真っ暗|うまく逃げ切れた|にげだした|逃げ出した|つづきをよむ|つぎへすすむ)/;
-  var ALLOW_POST_RE = /^(?:つづきをよむ|つぎへすすむ|次へ|つぎへ|OK|とじる|閉じる|仲間にする|なかまにする|見送る|みおくる|はい|いいえ)$/i;
+  var ALLOW_POST_RE = /^(?:つづきをよむ|つぎへすすむ|次へすすむ|次へ進む|次へ|つぎへ|OK|とじる|閉じる|仲間にする|なかまにする|見送る|みおくる|はい|いいえ)(?:[（(][^）)]{1,20}[）)])?$/i;
   var CMD_BTN_RE = /^(?:たたかう|こうげき|攻撃|ひらめき|ヒラメキ|じゅもん|呪文|とくぎ|特技|まほう|魔法|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|さくせん|作戦|いれかえ|入れ替え|交代|こうたい)$/;
 
   var locked = false;
@@ -617,3 +617,232 @@
   }
 })();
 /* V14_BTL_END_LOCK_END */
+
+/* V14_ANYWHERE_NEXT_CLICK_START */
+(function () {
+  "use strict";
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (SL.V14AnywhereNextClick && SL.V14AnywhereNextClick._ver === 2) return;
+
+  var NEXT_AE_RE = /(?:次へ|つぎへ|つづきをよむ|つづける|すすむ|進む|OK|とじる|閉じる)[^()（）]{0,10}\(\s*A\s*\/\s*Enter\s*\)/i;
+  var NEXT_PLAIN_RE = /^(?:次へ|つぎへ)(?:すすむ|進む)$/;
+  var VOICE_MODAL_SEL = "#v14-tts-voice-ov,#v14-human-tts-ov";
+  var INTERACTIVE_SEL = "a[href],input,select,textarea,label,[contenteditable='true']";
+
+  var dispatching = false;
+  var lastFireAt = 0;
+  var armed = null; // { btn, x, y, at, blocked }
+
+  function normBtnText(s) {
+    return String(s == null ? "" : s)
+      .replace(/[！-～]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xfee0); })
+      .replace(/^[\s\u3000▼▽▶▷▸▹◆◇■□●○★☆⭐✨💡⚡⚔🛡️🎒🔮💫🌟🔄→➡]+/, "")
+      .replace(/[\s\u3000▼▽▶▷▸▹]+$/, "")
+      .replace(/\s+/g, "")
+      .trim();
+  }
+
+  function isSelfHidden(el) {
+    if (!el || el.nodeType !== 1 || el.hidden) return true;
+    if (el.getAttribute && el.getAttribute("aria-hidden") === "true") return true;
+    if (el.classList && (el.classList.contains("hidden") || el.classList.contains("closed"))) return true;
+    if (el.style) {
+      if (el.style.display === "none" || el.style.visibility === "hidden") return true;
+      if (el.style.opacity !== "" && el.style.opacity != null && parseFloat(el.style.opacity) <= 0.01) return true;
+    }
+    try {
+      var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+      if (cs) {
+        var op = parseFloat(cs.opacity == null || cs.opacity === "" ? "1" : cs.opacity);
+        if (cs.display === "none" || cs.visibility === "hidden" || op <= 0.01) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function isTreeVisible(el) {
+    if (!el || el.nodeType !== 1) return false;
+    var cur = el;
+    while (cur && cur !== document.documentElement) {
+      if (cur === document.body) return true;
+      if (!cur.parentNode) return false;
+      if (isSelfHidden(cur)) return false;
+      cur = cur.parentElement;
+    }
+    return cur === document.documentElement;
+  }
+
+  function isElEnabled(el) {
+    if (!el || el.disabled) return false;
+    if (el.getAttribute) {
+      if (el.getAttribute("aria-disabled") === "true") return false;
+      if (el.getAttribute("data-v14-btl-end-locked") === "1") return false;
+    }
+    return true;
+  }
+
+  function isVoiceModalOpen() {
+    var m = document.querySelector ? document.querySelector(VOICE_MODAL_SEL) : null;
+    return !!(m && isTreeVisible(m));
+  }
+
+  function findNextButton() {
+    if (!document.body || !document.querySelectorAll) return null;
+    var btns = document.querySelectorAll("button,[role='button']");
+    var hitAE = null;
+    var hitPlain = null;
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      if (!b || !isElEnabled(b) || !isTreeVisible(b)) continue;
+      var t = normBtnText(b.textContent);
+      if (!t || t.length > 40) continue;
+      if (NEXT_AE_RE.test(t)) hitAE = b;
+      else if (NEXT_PLAIN_RE.test(t)) hitPlain = b;
+    }
+    if (hitAE) return hitAE;
+    if (hitPlain) return hitPlain;
+
+    // ボタン以外のクリック可能ラベル（div/span/p/a）で「次へすすむ(A/Enter)」が出ている場合のフォールバック
+    var cands = document.querySelectorAll("div,span,p,a");
+    var hitLabel = null;
+    for (var j = 0; j < cands.length; j++) {
+      var el = cands[j];
+      if (!el || !isElEnabled(el) || !isTreeVisible(el)) continue;
+      if (el.querySelector && el.querySelector("button,[role='button']")) continue;
+      var lt = normBtnText(el.textContent);
+      if (!lt || lt.length > 32) continue;
+      if (NEXT_AE_RE.test(lt)) hitLabel = el;
+    }
+    return hitLabel;
+  }
+
+  function isInside(node, anc) {
+    if (!node || !anc) return false;
+    if (node === anc) return true;
+    if (typeof anc.contains === "function") {
+      try { return anc.contains(node); } catch (_) {}
+    }
+    var cur = node.parentElement;
+    while (cur) {
+      if (cur === anc) return true;
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+
+  function isOwnOrOtherInteractive(target, nextBtn) {
+    if (!target) return false;
+    var el = (target.nodeType === 1) ? target : target.parentElement;
+    if (!el) return false;
+    // 対象ボタン自身（または子要素）のクリックは本来のハンドラへ任せる（二重発火防止）
+    if (nextBtn && isInside(el, nextBtn)) return true;
+
+    // 他の有効なボタンやフォーム要素の操作は妨害しない（無効化ボタン上は画面クリック扱い）
+    var btn = el.closest ? el.closest("button,[role='button']") : null;
+    if (btn && isElEnabled(btn)) return true;
+
+    if (el.closest && el.closest(INTERACTIVE_SEL)) return true;
+    if (el.closest && el.closest(VOICE_MODAL_SEL)) return true;
+    return false;
+  }
+
+  function hasTextSelection() {
+    try {
+      if (typeof window.getSelection === "function") {
+        var sel = window.getSelection();
+        if (sel && String(sel.toString() || "").trim().length > 0) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function onMouseDown(ev) {
+    if (dispatching) return;
+    if (!ev || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.altKey) {
+      armed = { btn: null, x: 0, y: 0, at: Date.now(), blocked: true };
+      return;
+    }
+    if (isVoiceModalOpen()) {
+      armed = { btn: null, x: 0, y: 0, at: Date.now(), blocked: true };
+      return;
+    }
+    var nextBtn = findNextButton();
+    if (!nextBtn || isOwnOrOtherInteractive(ev.target, nextBtn)) {
+      armed = { btn: null, x: 0, y: 0, at: Date.now(), blocked: true };
+      return;
+    }
+    armed = {
+      btn: nextBtn,
+      x: Number(ev.clientX) || 0,
+      y: Number(ev.clientY) || 0,
+      at: Date.now(),
+      blocked: false
+    };
+  }
+
+  function onClick(ev) {
+    if (dispatching || !ev) return;
+    if (ev.isTrusted === false && !ev._v14Test) return;
+    if (typeof ev.button === "number" && ev.button !== 0) return;
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (isVoiceModalOpen()) { armed = null; return; }
+
+    var now = Date.now();
+    var snap = armed;
+    armed = null;
+
+    var targetBtn = null;
+    if (snap && (now - snap.at) <= 1500) {
+      if (snap.blocked) return;
+      var dx = (Number(ev.clientX) || 0) - snap.x;
+      var dy = (Number(ev.clientY) || 0) - snap.y;
+      if ((dx * dx + dy * dy) > 576 && hasTextSelection()) return;
+      if (snap.btn && isElEnabled(snap.btn) && isTreeVisible(snap.btn)) {
+        targetBtn = snap.btn;
+      } else {
+        targetBtn = findNextButton();
+      }
+    } else {
+      targetBtn = findNextButton();
+    }
+
+    if (!targetBtn) return;
+    if (isOwnOrOtherInteractive(ev.target, targetBtn)) return;
+    if (now - lastFireAt < 80) return;
+
+    lastFireAt = now;
+    if (typeof ev.preventDefault === "function") ev.preventDefault();
+    if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
+    if (typeof ev.stopPropagation === "function") ev.stopPropagation();
+
+    if (SL.V14UnifiedTts && typeof SL.V14UnifiedTts.markQuizClosed === "function") {
+      try { SL.V14UnifiedTts.markQuizClosed(2200); } catch (_) {}
+    }
+    dispatching = true;
+    try {
+      if (typeof targetBtn.click === "function") {
+        targetBtn.click();
+      }
+    } finally {
+      dispatching = false;
+    }
+  }
+
+  function init() {
+    if (window.addEventListener && !window._v14AnywhereNextBound) {
+      window._v14AnywhereNextBound = true;
+      window.addEventListener("mousedown", onMouseDown, true);
+      window.addEventListener("click", onClick, true);
+    }
+  }
+
+  SL.V14AnywhereNextClick = {
+    _ver: 2,
+    findNextButton: findNextButton,
+    isOwnOrOtherInteractive: isOwnOrOtherInteractive
+  };
+
+  init();
+})();
+/* V14_ANYWHERE_NEXT_CLICK_END */

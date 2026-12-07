@@ -512,93 +512,268 @@
   if (typeof window === "undefined") return;
   var SL = (window.SL = window.SL || {});
   var Q = (SL.V14QuizTTS = SL.V14QuizTTS || {});
-  var HT = (SL.V14HumanTTS = SL.V14HumanTTS || {});
+  if (SL.V14QuizFanfare && SL.V14QuizFanfare._ver === 3) return;
 
-  var ac = null;
-  var lastAt = 0;
+  /*VOL_SCALE:2.4*/
+  var volScale = 2.4;
+  var chimeCtx = null;
+  var lastPlayAt = 0;
 
-  function isMuted() {
+  function getAudioCtx() {
     try {
-      var A = SL.Audio;
-      if (!A) return false;
-      if (typeof A.isMuted === "function" && A.isMuted()) return true;
-      if (typeof A.isEnabled === "function" && !A.isEnabled()) return true;
-      if (A.muted === true || A.enabled === false) return true;
+      if (chimeCtx && chimeCtx.state !== "closed") return chimeCtx;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      chimeCtx = new AC();
+      return chimeCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function isMutedNow() {
+    try {
+      if (SL.Audio) {
+        if (typeof SL.Audio.isMuted === "function" && SL.Audio.isMuted()) return true;
+        if (typeof SL.Audio.isEnabled === "function" && !SL.Audio.isEnabled()) return true;
+      }
     } catch (_) {}
     return false;
   }
 
-  function getVol() {/*VOL_SCALE:1.6*/
+  function getBaseVolume() {
+    var base = 0.85;
     try {
       if (SL.Audio && typeof SL.Audio.getVolume === "function") {
         var v = Number(SL.Audio.getVolume());
-        if (isFinite(v) && v >= 0) return Math.min(0.448, Math.max(0.096, v * 0.384));
+        if (isFinite(v) && v >= 0) base = Math.max(0.58, Math.min(1.0, v));
       }
     } catch (_) {}
-    return 0.288;
+    return base;
   }
 
-  function synthJaJajan(ctx) {
-    if (!ctx || ctx.state !== "running") return;
-    var vol = getVol();
-    var t0 = ctx.currentTime + 0.01;
-    // 「じゃ・じゃ・じゃーん！」（3連ヒット＋力強い和音サステイン）
-    var hits = [
-      { at: 0.00, dur: 0.11, freqs: [523.25, 659.25, 783.99], gain: 0.85 },
-      { at: 0.13, dur: 0.11, freqs: [523.25, 659.25, 783.99], gain: 0.90 },
-      { at: 0.26, dur: 0.56, freqs: [523.25, 659.25, 783.99, 1046.50], gain: 1.05 }
-    ];
-    for (var i = 0; i < hits.length; i++) {
-      var h = hits[i];
-      var st = t0 + h.at;
-      for (var j = 0; j < h.freqs.length; j++) {
-        var o = ctx.createOscillator();
-        var g = ctx.createGain();
-        o.type = (j === h.freqs.length - 1) ? "triangle" : "sawtooth";
-        o.frequency.setValueAtTime(h.freqs[j], st);
-
-        var lp = ctx.createBiquadFilter();
-        lp.type = "lowpass";
-        lp.frequency.setValueAtTime(2800, st);
-
-        g.gain.setValueAtTime(0.0001, st);
-        g.gain.linearRampToValueAtTime(vol * h.gain * 0.45, st + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.0001, st + h.dur);
-
-        o.connect(lp);
-        lp.connect(g);
-        g.connect(ctx.destination);
-        o.start(st);
-        o.stop(st + h.dur + 0.03);
+  function playNoiseBurst(ctx, dst, startAt, dur, freq, gainPeak) {
+    try {
+      if (typeof ctx.createBuffer !== "function" || typeof ctx.createBufferSource !== "function") return;
+      var sr = ctx.sampleRate || 44100;
+      var len = Math.max(64, Math.floor(sr * dur));
+      var buf = ctx.createBuffer(1, len, sr);
+      var ch = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) {
+        ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
       }
+      var ns = ctx.createBufferSource();
+      ns.buffer = buf;
+      var flt = (typeof ctx.createBiquadFilter === "function") ? ctx.createBiquadFilter() : null;
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, startAt);
+      g.gain.linearRampToValueAtTime(gainPeak, startAt + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, startAt + dur);
+      if (flt) {
+        flt.type = "bandpass";
+        flt.frequency.setValueAtTime(freq, startAt);
+        ns.connect(flt);
+        flt.connect(g);
+      } else {
+        ns.connect(g);
+      }
+      g.connect(dst);
+      ns.start(startAt);
+      ns.stop(startAt + dur + 0.01);
+    } catch (_) {}
+  }
+
+  function playSparkleNote(ctx, dst, freq, startAt, dur, amp) {
+    // マリンバ＋クリスタルベル風の弾む音（基本波triangle + 2倍音sine）
+    var o1 = ctx.createOscillator();
+    var o2 = ctx.createOscillator();
+    var g = ctx.createGain();
+    o1.type = "triangle";
+    o2.type = "sine";
+    o1.frequency.setValueAtTime(freq, startAt);
+    o2.frequency.setValueAtTime(freq * 2, startAt);
+
+    var g2 = ctx.createGain();
+    g2.gain.setValueAtTime(0.38, startAt);
+
+    g.gain.setValueAtTime(0.0001, startAt);
+    g.gain.linearRampToValueAtTime(amp, startAt + 0.008);
+    g.gain.exponentialRampToValueAtTime(amp * 0.42, startAt + dur * 0.45);
+    g.gain.exponentialRampToValueAtTime(0.0001, startAt + dur);
+
+    o1.connect(g);
+    o2.connect(g2);
+    g2.connect(g);
+    g.connect(dst);
+
+    o1.start(startAt);
+    o2.start(startAt);
+    o1.stop(startAt + dur + 0.02);
+    o2.stop(startAt + dur + 0.02);
+  }
+
+  function playBrassVoice(ctx, dst, freq, startAt, dur, amp) {
+    // 明るく華やかなクイズ番組風シンセブラス（微デチューン2声＋ローパス）
+    var o1 = ctx.createOscillator();
+    var o2 = ctx.createOscillator();
+    var flt = (typeof ctx.createBiquadFilter === "function") ? ctx.createBiquadFilter() : null;
+    var g = ctx.createGain();
+
+    o1.type = "sawtooth";
+    o2.type = "triangle";
+    o1.frequency.setValueAtTime(freq * 0.997, startAt);
+    o2.frequency.setValueAtTime(freq * 1.003, startAt);
+
+    g.gain.setValueAtTime(0.0001, startAt);
+    g.gain.linearRampToValueAtTime(amp, startAt + 0.016);
+    g.gain.exponentialRampToValueAtTime(amp * 0.62, startAt + dur * 0.52);
+    g.gain.exponentialRampToValueAtTime(0.0001, startAt + dur);
+
+    if (flt) {
+      flt.type = "lowpass";
+      flt.frequency.setValueAtTime(4200, startAt);
+      if (typeof flt.frequency.exponentialRampToValueAtTime === "function") {
+        flt.frequency.exponentialRampToValueAtTime(1900, startAt + dur);
+      }
+      o1.connect(flt);
+      o2.connect(flt);
+      flt.connect(g);
+    } else {
+      o1.connect(g);
+      o2.connect(g);
+    }
+    g.connect(dst);
+
+    o1.start(startAt);
+    o2.start(startAt);
+    o1.stop(startAt + dur + 0.03);
+    o2.stop(startAt + dur + 0.03);
+  }
+
+  function playSparkleQuizFanfare(force) {
+    if (isMutedNow()) return 0;
+    var nowMs = Date.now();
+    if (!force && nowMs - lastPlayAt < 650) return 0;
+    lastPlayAt = nowMs;
+
+    var ctx = getAudioCtx();
+    if (!ctx) return 0;
+    try {
+      if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+        ctx.resume().catch(function () {});
+      }
+    } catch (_) {}
+
+    try {
+      var t0 = (typeof ctx.currentTime === "number" ? ctx.currentTime : 0) + 0.01;
+      var master = ctx.createGain();
+      var outLevel = Math.min(0.96, 0.38 * getBaseVolume() * volScale);
+      master.gain.setValueAtTime(outLevel, t0);
+
+      // 音割れを防ぎつつ音圧をしっかり上げるコンプレッサー（BGMダッキングを通さず直接destinationへ）
+      var dest = ctx.destination;
+      if (typeof ctx.createDynamicsCompressor === "function") {
+        var comp = ctx.createDynamicsCompressor();
+        if (comp.threshold && comp.threshold.setValueAtTime) comp.threshold.setValueAtTime(-12, t0);
+        if (comp.knee && comp.knee.setValueAtTime) comp.knee.setValueAtTime(12, t0);
+        if (comp.ratio && comp.ratio.setValueAtTime) comp.ratio.setValueAtTime(5, t0);
+        if (comp.attack && comp.attack.setValueAtTime) comp.attack.setValueAtTime(0.003, t0);
+        if (comp.release && comp.release.setValueAtTime) comp.release.setValueAtTime(0.14, t0);
+        master.connect(comp);
+        comp.connect(dest);
+      } else {
+        master.connect(dest);
+      }
+
+      // 1) 導入の軽い低音アタック＆リズム粒（「さあ始まる！」の合図）
+      var kick = ctx.createOscillator();
+      var kg = ctx.createGain();
+      kick.type = "sine";
+      kick.frequency.setValueAtTime(155, t0);
+      if (typeof kick.frequency.exponentialRampToValueAtTime === "function") {
+        kick.frequency.exponentialRampToValueAtTime(66, t0 + 0.09);
+      }
+      kg.gain.setValueAtTime(0.0001, t0);
+      kg.gain.linearRampToValueAtTime(0.45, t0 + 0.006);
+      kg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
+      kick.connect(kg);
+      kg.connect(master);
+      kick.start(t0);
+      kick.stop(t0 + 0.12);
+      playNoiseBurst(ctx, master, t0, 0.035, 2200, 0.22);
+
+      // 2) ワクワク上昇アルペジオ（G4 -> C5 -> E5 -> G5）
+      var arp = [
+        [392.00, 0.000, 0.11, 0.36],
+        [523.25, 0.062, 0.12, 0.42],
+        [659.25, 0.124, 0.12, 0.46],
+        [783.99, 0.186, 0.13, 0.50]
+      ];
+      for (var i = 0; i < arp.length; i++) {
+        playSparkleNote(ctx, master, arp[i][0], t0 + arp[i][1], arp[i][2], arp[i][3]);
+      }
+
+      // 3) 決めファンファーレ和音「ジャーン！✨」（Cadd9：C4 + G4 + D5 + E5 + G5 + C6）
+      var tHit = t0 + 0.255;
+      playNoiseBurst(ctx, master, tHit, 0.055, 2800, 0.28);
+
+      // 低音ベースパンチ（C3）
+      var bass = ctx.createOscillator();
+      var bg = ctx.createGain();
+      bass.type = "triangle";
+      bass.frequency.setValueAtTime(130.81, tHit);
+      bg.gain.setValueAtTime(0.0001, tHit);
+      bg.gain.linearRampToValueAtTime(0.48, tHit + 0.012);
+      bg.gain.exponentialRampToValueAtTime(0.0001, tHit + 0.42);
+      bass.connect(bg);
+      bg.connect(master);
+      bass.start(tHit);
+      bass.stop(tHit + 0.44);
+
+      var chord = [
+        [261.63, 0.24],
+        [392.00, 0.26],
+        [587.33, 0.24],
+        [659.25, 0.28],
+        [783.99, 0.26],
+        [1046.50, 0.34]
+      ];
+      for (var j = 0; j < chord.length; j++) {
+        playBrassVoice(ctx, master, chord[j][0], tHit, 0.45, chord[j][1]);
+      }
+
+      // 4) きらめきグロッケンベル（C6 -> E6 -> G6 -> C7）で「解きたい！」高揚感を演出
+      var bells = [
+        [1046.50, 0.260, 0.32, 0.32],
+        [1318.51, 0.305, 0.32, 0.30],
+        [1567.98, 0.350, 0.34, 0.30],
+        [2093.00, 0.400, 0.38, 0.26]
+      ];
+      for (var k = 0; k < bells.length; k++) {
+        playSparkleNote(ctx, master, bells[k][0], t0 + bells[k][1], bells[k][2], bells[k][3]);
+      }
+
+      return 560;
+    } catch (_) {
+      return 0;
     }
   }
 
-  function playJaJajan(force) {
-    if (isMuted()) return 0;
-    var now = Date.now();
-    if (!force && now - lastAt < 650) return 0;
-    lastAt = now;
-    try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return 550;
-      if (!ac) ac = new AC();
-      if (ac.state === "suspended") {
-        var pr = ac.resume();
-        if (pr && typeof pr.then === "function") {
-          pr.then(function () { synthJaJajan(ac); }).catch(function () {});
-        }
-        return 550;
-      }
-      synthJaJajan(ac);
-    } catch (_) {}
-    return 550;
-  }
+  Q.playJaJajan = playSparkleQuizFanfare;
+  Q.playChimeNow = function () { return playSparkleQuizFanfare(false); };
+  Q.setChimeVolume = function (s) {
+    if (typeof s === "number" && isFinite(s) && s > 0 && s <= 5) volScale = s;
+  };
+  Q.getChimeVolume = function () { return volScale; };
+  Q.testChime = function () { return playSparkleQuizFanfare(true); };
 
-  Q.playChimeNow = function () { return playJaJajan(false); };
-  Q.playJaJajan = function (f) { return playJaJajan(!!f); };
-  Q.triggerChime = function (f) { return playJaJajan(!!f); };
-  HT.triggerChime = function (f) { return playJaJajan(!!f); };
+  SL.V14QuizFanfare = {
+    _ver: 3,
+    name: "SparkleQuizFanfare",
+    play: playSparkleQuizFanfare,
+    getVolumeScale: function () { return volScale; },
+    setVolumeScale: Q.setChimeVolume
+  };
 })();
 /* V14_JAJAJAN_CHIME_END */
 
@@ -608,7 +783,7 @@
   if (typeof window === "undefined") return;
   var SL = (window.SL = window.SL || {});
   var Q = (SL.V14QuizTTS = SL.V14QuizTTS || {});
-  if (SL.V14UnifiedTts && SL.V14UnifiedTts._ver === 5) return;
+  if (SL.V14UnifiedTts && SL.V14UnifiedTts._ver === 7) return;
 
   var STORE_KEY = "sl_v14_tts_human_v2";
   var STYLE_ID = "v14-tts-human-style";
@@ -835,7 +1010,7 @@
   var CHALLENGE_BTN_RE = /^(?:挑戦|ちょうせん)$/;
   var SWAP_BTN_RE = /^(?:まだ習ってない|小1・4月の別の問題)/;
   var NORMAL_ATK_PASS_RE = /(?:通常攻撃で決める|通常攻撃にする|通常攻撃でいく|通常こうげきで決める|ふつうのこうげきで決める|見送って通常攻撃)/;
-  var CLOSE_TXT = /^(?:とじる|閉じる|OK|次へ|つぎへ|つぎへすすむ|つづきをよむ|つづける|今回は見送る|見送る|みおくる|スキップ|やめる|通常攻撃で決める|[×xX✕✖])$/;
+  var CLOSE_TXT = /^(?:とじる|閉じる|OK|次へ|つぎへ|つぎへすすむ|次へすすむ|次へ進む|つづきをよむ|つづける|今回は見送る|見送る|みおくる|スキップ|やめる|通常攻撃で決める|フィールドへ(?:戻る|もどる)?|[×xX✕✖])(?:[（(][^）)]{1,20}[）)])?$/i;
   var AUX_TXT = /^(?:まだ習ってない|小1・4月の別の問題|50:50|ヒント|オーディエンス|観客|仲間|なかま|テレフォン|電話|ドロップアウト|ファイナルアンサー|もどる|戻る|キャンセル|たたかう|こうげき|攻撃|じゅもん|呪文|とくぎ|特技|まほう|魔法|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|ひらめき|挑戦|ちょうせん|はい|いいえ|セーブ|きろく|編成|ほしとび|そうび|装備|読み上げ|よみあげ|ゆっくり|もう一度|もういちど|メモ|声|[①②③④]\s*(?:個別|統合|総合|知識|知技|思考|判断|表現)|段階\s*[1-4])/;
   var INTRO_ONLY_RE = /^(?:もんだい|問題|とどめの一撃(?:クイズ)?|とどめのいちげき(?:クイズ)?|フィニッシュ|ひらめき(?:クイズ)?)$/;
 
@@ -853,6 +1028,10 @@
   var dismissedUntil = 0;
   var dismissedUtteranceKeys = Object.create(null);
   var passLockUntil = 0;
+  var recentlyClosedCore = "";
+  var recentlyClosedUntil = 0;
+  var recentlyClosedKeys = Object.create(null);
+  var postCloseSuppressUntil = 0;
   var spokenInQuiz = Object.create(null);
   var spokenCountInQuiz = 0;
   var fallbackRecent = []; // { key, at }
@@ -1360,6 +1539,59 @@
     stopEventBgm(Math.min(ms, 1500));
   }
 
+  function rememberClosedQuiz(extraRoot) {
+    var now = Date.now();
+    var root = extraRoot || findVisibleQuizRoot();
+    var info = root ? extractQuizContent(root) : { qCore: "", choices: [] };
+    var core = info.qCore || answeredQuizCore || activeQuizCore || dismissedQuizCore || "";
+    if (!core && !Object.keys(spokenInQuiz).length && !Object.keys(answeredUtteranceKeys).length) return false;
+    if (core) {
+      recentlyClosedCore = core;
+      recentlyClosedKeys[core] = now + 8000;
+    }
+    recentlyClosedUntil = Math.max(recentlyClosedUntil, now + 8000);
+    for (var k1 in spokenInQuiz) { recentlyClosedKeys[k1] = now + 8000; }
+    for (var k2 in answeredUtteranceKeys) { recentlyClosedKeys[k2] = now + 8000; }
+    for (var k3 in dismissedUtteranceKeys) { recentlyClosedKeys[k3] = now + 8000; }
+    for (var ci = 0; ci < info.choices.length; ci++) {
+      var ck = makeUtteranceKey(info.choices[ci]);
+      if (ck) recentlyClosedKeys[ck] = now + 8000;
+    }
+    return true;
+  }
+
+  function isRecentlyClosedUtterance(key, now) {
+    if (!key || now >= recentlyClosedUntil) return false;
+    if (recentlyClosedKeys[key] && now < recentlyClosedKeys[key]) return true;
+    if (recentlyClosedCore) {
+      if (key === recentlyClosedCore) return true;
+      if (recentlyClosedCore.length >= 10 && key.length >= 10 && (key.indexOf(recentlyClosedCore) !== -1 || recentlyClosedCore.indexOf(key) !== -1)) return true;
+    }
+    return false;
+  }
+
+  function clearRecentlyClosedState() {
+    recentlyClosedCore = "";
+    recentlyClosedUntil = 0;
+    recentlyClosedKeys = Object.create(null);
+    postCloseSuppressUntil = 0;
+  }
+
+  function markQuizClosed(suppressMs) {
+    var root = findVisibleQuizRoot();
+    var hadQuiz = !!(root || activeQuizCore || answeredQuizCore || dismissedQuizCore);
+    if (!hadQuiz) return false;
+    var ms = (typeof suppressMs === "number" && suppressMs > 0) ? suppressMs : 2200;
+    rememberClosedQuiz(root);
+    postCloseSuppressUntil = Math.max(postCloseSuppressUntil, Date.now() + ms);
+    clearAnsweredState();
+    clearDismissedState();
+    resetQuizSession();
+    rawCancelNow();
+    stopEventBgm(Math.min(ms, 1500));
+    return true;
+  }
+
   function resetQuizSession() {
     activeQuizCore = "";
     spokenInQuiz = Object.create(null);
@@ -1386,10 +1618,13 @@
     }
     var root = findVisibleQuizRoot();
     if (!root) {
-      if (activeQuizCore || answeredQuizCore) {
+      if (activeQuizCore || answeredQuizCore || dismissedQuizCore) {
+        rememberClosedQuiz(null);
+        postCloseSuppressUntil = Math.max(postCloseSuppressUntil, now + 2200);
         resetQuizSession();
         clearAnsweredState();
-        if (isSpeakingNow()) rawCancelNow();
+        clearDismissedState();
+        rawCancelNow();
       }
       return { root: null, info: { qText: "", qCore: "", choices: [], hasTd: false }, changed: false };
     }
@@ -1413,6 +1648,11 @@
       var hadPrev = !!activeQuizCore;
       if (answeredQuizCore && info.qCore !== answeredQuizCore) clearAnsweredState();
       if (dismissedQuizCore && info.qCore !== dismissedQuizCore) clearDismissedState();
+      if (recentlyClosedCore && info.qCore !== recentlyClosedCore) {
+        clearRecentlyClosedState();
+      } else if (!recentlyClosedCore && postCloseSuppressUntil > now) {
+        postCloseSuppressUntil = 0;
+      }
       activeQuizCore = info.qCore;
       spokenInQuiz = Object.create(null);
       spokenCountInQuiz = 0;
@@ -1505,6 +1745,7 @@
   function clearSuppress() {
     suppressUntil = 0;
     clearDismissedState();
+    postCloseSuppressUntil = 0;
     clearTimerList(cancelTimers);
   }
 
@@ -1517,6 +1758,7 @@
     manualCancelUntil = now + 300;
     clearAnsweredState();
     clearDismissedState();
+    clearRecentlyClosedState();
     spokenInQuiz = Object.create(null);
     spokenCountInQuiz = 0;
     fallbackRecent = [];
@@ -1531,7 +1773,10 @@
 
   function triggerChime(force) {
     var now = Date.now();
-    if (!force && now < suppressUntil && now >= manualUntil) return 0;
+    if (!force && now >= manualUntil) {
+      if (now < suppressUntil || now < passLockUntil) return 0;
+      if ((now < postCloseSuppressUntil || now < recentlyClosedUntil) && !findVisibleQuizRoot()) return 0;
+    }
     var st = syncQuizSession();
     if (!force) {
       if (st.info.qCore && st.info.qCore === lastChimeCore && (now - lastChimeAt) < 25000) return 0;
@@ -1717,6 +1962,7 @@
           spellModeActive = false;
         } else {
           if (now < suppressUntil || now < passLockUntil) return;
+          if (now < postCloseSuppressUntil && !findVisibleQuizRoot()) return;
           if (isBattleNow() && !findVisibleQuizRoot() && (spellModeActive || isSpellUiVisible())) {
             spellModeActive = true;
             return;
@@ -1734,6 +1980,9 @@
         if (!isManual && !isExp && dismissedQuizCore && now < dismissedUntil) {
           if (rawKey === dismissedQuizCore || dismissedUtteranceKeys[rawKey] || INTRO_ONLY_RE.test(rawKey)) return;
           if (dismissedQuizCore.length >= 10 && rawKey.length >= 10 && (rawKey.indexOf(dismissedQuizCore) !== -1 || dismissedQuizCore.indexOf(rawKey) !== -1)) return;
+        }
+        if (!isManual && !isExp && now < recentlyClosedUntil) {
+          if (isRecentlyClosedUtterance(rawKey, now) || (!findVisibleQuizRoot() && INTRO_ONLY_RE.test(rawKey))) return;
         }
         if (!isSample && isDuplicateUtterance(rawKey, now)) {
           return;
@@ -1757,7 +2006,7 @@
           if (finalKey && finalKey !== rawKey) markUtteranceSpoken(finalKey, now);
         }
 
-        if (meta.isIntro || /^もんだい[！!]?$/.test(finalTxt)) {
+        if (!isSample && !isExp && (meta.isIntro || /^もんだい[！!]?$/.test(finalTxt) || (activeQuizCore && spokenCountInQuiz === 1))) {
           triggerChime(false);
         }
 
@@ -1937,7 +2186,14 @@
   function onGlobalPointerDown(ev) {
     var t = ev && ev.target;
     var btn = t && t.closest ? t.closest("button,[role='button']") : null;
-    if (!btn || btn.disabled) return;
+    if (!btn) return;
+    if (btn.disabled) {
+      var qRootDis = findVisibleQuizRoot();
+      if (qRootDis && isInside(btn, qRootDis)) {
+        rememberClosedQuiz(qRootDis);
+      }
+      return;
+    }
     if (isManualReadBtn(btn)) {
       allowManualRead(3500);
       return;
@@ -2057,7 +2313,11 @@
     if (!qRoot || !isInside(btn, qRoot)) return;
 
     if (CLOSE_TXT.test(cleanCompact) || btn.id === "v12-pass") {
-      markQuizDismissed(1200, false);
+      if (answeredQuizCore || /^(?:次へ|つぎへ|つづきをよむ|つづける|OK|とじる|閉じる|フィールドへ)/i.test(cleanCompact)) {
+        markQuizClosed(2200);
+      } else {
+        markQuizDismissed(1200, false);
+      }
       return;
     }
     if (AUX_TXT.test(cleanCompact) || /^(?:50:50|観客|仲間|ヒント)\s*[（(]/.test(cleanCompact)) return;
@@ -2168,7 +2428,9 @@
   };
 
   SL.V14UnifiedTts = {
-    _ver: 5,
+    _ver: 7,
+    markQuizClosed: markQuizClosed,
+    isPostCloseSuppressed: function () { return Date.now() < postCloseSuppressUntil; },
     markQuizDismissed: markQuizDismissed,
     isPassLocked: function () { return Date.now() < passLockUntil; },
     markQuizAnswered: markQuizAnswered,
