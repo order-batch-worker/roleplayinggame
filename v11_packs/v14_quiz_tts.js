@@ -489,7 +489,24 @@
     buildQueue:buildQueue,speakQuiz:speakQuiz,playQuizChime:playQuizChime,
     stop:stop,replay:replay,test:test,toggleEnabled:toggleEnabled,cycleRate:cycleRate,cycleIntro:cycleIntro,
     detectQuiz:detectQuiz,scan:scan};
+
+/* V14_TTS_FORCESTOP_START */
+(function(){
+  var _a = SL.V14QuizTTS = SL.V14QuizTTS || {};
+  _a.forceStop = function(){
+    try{ if(typeof runId === "number") runId++; }catch(_){}
+    try{ if(typeof pTimer !== "undefined" && pTimer){ clearTimeout(pTimer); pTimer = 0; } }catch(_){}
+    try{ if(typeof sTimer !== "undefined" && sTimer){ clearTimeout(sTimer); sTimer = 0; } }catch(_){}
+    try{ if(typeof speaking !== "undefined") speaking = false; }catch(_){}
+    try{ if(typeof curUtt !== "undefined") curUtt = null; }catch(_){}
+    try{ if(typeof clearHi === "function") clearHi(); }catch(_){}
+    try{ if(typeof updatePill === "function") updatePill(); }catch(_){}
+    try{ if(typeof window !== "undefined" && window.speechSynthesis && window.speechSynthesis.cancel) window.speechSynthesis.cancel(); }catch(_){}
+  };
 })();
+/* V14_TTS_FORCESTOP_END */
+})();
+
 /* V14_HUMAN_TTS_START */
 (function () {
   "use strict";
@@ -868,7 +885,7 @@
     var ss = window.speechSynthesis;
     if (!ss || typeof ss.speak !== "function" || ss._v14HumanWrapped) return false;
     var origSpeak = ss.speak.bind(ss);
-    var wrapped = function (utt) {
+    var wrapped = function (utt) {/*V14_TTS_SUPP_CHK_S*/try{var _hm=utt&&utt._v14Meta;if(_hm&&(_hm.isSample||_hm.isListenManual)){if(SL.V14HumanTTS)SL.V14HumanTTS._suppressUntil=0;}else if(SL.V14HumanTTS&&SL.V14HumanTTS._suppressUntil&&Date.now()<SL.V14HumanTTS._suppressUntil){return;}}catch(_){}/*V14_TTS_SUPP_CHK_E*/
       try { applyToUtterance(utt); } catch (_) {}
       return origSpeak(utt);
     };
@@ -929,7 +946,7 @@
         : "正負の 数の 四則が まざった 計算で、計算の 順序として 正しい ものは どれですか。";
       var u = new SpeechSynthesisUtterance(txt);
       u.lang = lang === "en" ? "en-US" : "ja-JP";
-      u._v14Meta = { baseRate: 1.15 };
+      u._v14Meta = { baseRate: 1.15, isSample: true };
       window.speechSynthesis.speak(u);
     } catch (_) {}
   }
@@ -1090,3 +1107,144 @@
   }
 })();
 /* V14_HUMAN_TTS_END */
+
+/* V14_TTS_STOP_CTRL_START */
+(function () {
+  "use strict";
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  var HT = (SL.V14HumanTTS = SL.V14HumanTTS || {});
+  if (HT._stopCtrlVer === 1) return;
+  HT._stopCtrlVer = 1;
+  HT._suppressUntil = 0;
+
+  var cancelTimer = 0;
+
+  function doCancelSpeech() {
+    try {
+      if (SL.V14QuizTTS && typeof SL.V14QuizTTS.forceStop === "function") SL.V14QuizTTS.forceStop();
+      else if (SL.V14QuizTTS && typeof SL.V14QuizTTS.stop === "function") SL.V14QuizTTS.stop();
+    } catch (_) {}
+    try {
+      if (window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") {
+        window.speechSynthesis.cancel();
+      }
+    } catch (_) {}
+  }
+
+  HT.clearSuppress = function () {
+    HT._suppressUntil = 0;
+    if (cancelTimer) { clearTimeout(cancelTimer); cancelTimer = 0; }
+  };
+
+  HT.stopAll = function (suppressMs) {
+    var ms = (typeof suppressMs === "number" && suppressMs >= 0) ? suppressMs : 950;
+    HT._suppressUntil = ms > 0 ? (Date.now() + ms) : 0;
+    doCancelSpeech();
+    if (cancelTimer) { clearTimeout(cancelTimer); cancelTimer = 0; }
+    if (ms > 0) {
+      cancelTimer = setTimeout(function () {
+        cancelTimer = 0;
+        if (HT._suppressUntil && Date.now() < HT._suppressUntil) {
+          doCancelSpeech();
+        }
+      }, 30);
+    }
+  };
+
+  function stopBgmAfterAnswer(ms) {
+    try {
+      if (SL.V14QuizBGM) {
+        SL.V14QuizBGM._tdHold = false;
+        if (typeof SL.V14QuizBGM.forceStopAfterAnswer === "function") {
+          SL.V14QuizBGM.forceStopAfterAnswer(typeof ms === "number" ? ms : 950);
+        } else if (typeof SL.V14QuizBGM.stopHiramekiEvent === "function") {
+          SL.V14QuizBGM.stopHiramekiEvent();
+        }
+      }
+      if (SL.V14AdaptiveQBGM && typeof SL.V14AdaptiveQBGM.stopNow === "function") {
+        SL.V14AdaptiveQBGM.stopNow();
+      }
+    } catch (_) {}
+  }
+
+  var IGNORE_ANC = "#v14-tts-pill,#v14-tts-hud,#v14-human-tts-ov,#menu-overlay,#v13-pswap-modal,#sl-wagon-modal,#v14-rel-ov,#v14-bh-ov,#gamepad,.v14-bfx-banner";
+  var IGNORE_CLS = /\b(?:v14-td-elim|v14-td-tbtn|v14-ht-btn|v14-td-lisbtn|v14-td-tile|v14-td-card|v14-td-scard|v14-td-mnode|v14-td-nkey|v14-td-mbtn|v14-td-colbtn|v14-td-sub)\b/;
+  var AUX_TXT = /^(?:まだ習ってない|小1・4月の別の問題|🔄|50:50|ヒント|オーディエンス|観客|テレフォン|電話|ドロップアウト|ファイナルアンサー|もどる|戻る|キャンセル|たたかう|こうげき|攻撃|じゅもん|呪文|とくぎ|特技|まほう|魔法|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|ひらめき|★ひらめき|挑戦|ちょうせん|はい|いいえ|セーブ|きろく|編成|ほしとび|そうび|装備|国語|算数・数学|外国語・英語|英語|社会|理科|図画工作・美術|音楽|体育・保健体育|生活|情報・技術|家庭|情報（小・探究）|①\s*(?:個別|知識)|②\s*(?:統合|知識)|③\s*(?:個別|思考)|④\s*(?:総合|思考))/;
+  var CLOSE_TXT = /^(?:とじる|閉じる|×|x|X|✕|✖|OK|次へ|つぎへ|つぎへすすむ|つづきをよむ|つづける)$/;
+  var QMODAL_RE = /正解報酬|【単元】|【節】|まだ習ってない|目安:|問題|もんだい|どれですか/;
+
+  function onGlobalClick(ev) {
+    var t = ev && ev.target;
+    var btn = t && t.closest ? t.closest("button,[role='button']") : null;
+    if (!btn || btn.disabled) return;
+    if (btn.closest && btn.closest(IGNORE_ANC)) return;
+
+    // 既習差し替えボタンは現在の読み上げだけ止めて、新問題の読み上げは許可
+    if (btn.classList && btn.classList.contains("v12-qswap-btn")) {
+      HT.stopAll(0);
+      if (SL.V14QuizBGM && SL.V14QuizBGM.clearCooldown) SL.V14QuizBGM.clearCooldown();
+      return;
+    }
+
+    var cls = String(btn.className || "");
+    if (IGNORE_CLS.test(cls)) return;
+
+    // タブドリUIの回答確定ボタン
+    if (btn.classList && (btn.classList.contains("v14-td-c4btn") || btn.classList.contains("v14-td-oxbtn") || btn.classList.contains("v14-td-go"))) {
+      var row = btn.closest ? btn.closest(".v14-td-c4row") : null;
+      if (row && row.classList && row.classList.contains("is-elim")) return;
+      HT.stopAll(950);
+      stopBgmAfterAnswer(950);
+      return;
+    }
+
+    if (btn.closest && btn.closest(".v14-td-wrap")) return;
+
+    // 通常のクイズ画面（タブドリ非経由の4択・閉じる・次へ）
+    var txt = String(btn.textContent || "").replace(/\s+/g, " ").trim();
+    if (!txt) return;
+
+    var qRoot = btn.closest ? btn.closest("#sl-battle-quiz-modal,#battle-subpanel,[data-hq],dialog,[role='dialog']") : null;
+    if (!qRoot) {
+      var cur = btn.parentElement;
+      for (var d = 0; d < 5 && cur && cur !== document.body; d++) {
+        if (cur.id === "battle-overlay") break;
+        if (cur.querySelector && cur.querySelector(".v12-qswap-bar,.v14-td-host")) { qRoot = cur; break; }
+        var ct = String(cur.textContent || "");
+        if (ct.length >= 24 && ct.length <= 2800 && QMODAL_RE.test(ct)) { qRoot = cur; break; }
+        cur = cur.parentElement;
+      }
+    }
+    if (!qRoot) return;
+
+    if (CLOSE_TXT.test(txt)) {
+      HT.stopAll(600);
+      if (SL.V14AdaptiveQBGM && SL.V14AdaptiveQBGM.stopNow) SL.V14AdaptiveQBGM.stopNow();
+      return;
+    }
+
+    if (AUX_TXT.test(txt)) return;
+
+    var parent = btn.parentElement;
+    if (!parent) return;
+    var sibs = parent.querySelectorAll ? parent.querySelectorAll(":scope > button, button") : [];
+    var cCount = 0;
+    for (var i = 0; i < sibs.length; i++) {
+      var sb = sibs[i];
+      if (sb.parentElement !== parent) continue;
+      var st = String(sb.textContent || "").replace(/\s+/g, " ").trim();
+      if (!st || AUX_TXT.test(st) || CLOSE_TXT.test(st)) continue;
+      cCount++;
+    }
+    if (cCount >= 2 && cCount <= 4) {
+      HT.stopAll(950);
+      stopBgmAfterAnswer(950);
+    }
+  }
+
+  if (typeof document !== "undefined" && document.addEventListener) {
+    document.addEventListener("click", onGlobalClick, true);
+  }
+})();
+/* V14_TTS_STOP_CTRL_END */

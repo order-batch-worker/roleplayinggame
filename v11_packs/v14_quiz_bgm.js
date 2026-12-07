@@ -158,7 +158,7 @@
       savedElems=[];
     }
   }
-  function start(mode){/*V14_EV_START_GUARD*/if(SL.V14QuizBGM&&SL.V14QuizBGM._evHold&&arguments[0]!=='hirameki')return;
+  function start(mode){/*V14_EV_START_GUARD*/if(SL.V14QuizBGM&&((SL.V14QuizBGM._evHold&&arguments[0]!=='hirameki')||(SL.V14QuizBGM._ansCoolUntil&&Date.now()<SL.V14QuizBGM._ansCoolUntil)))return;
     var m=(mode==="hirameki")?"hirameki":"std";
     if(!cfg.enabled||isGlobalMuted())return false;
     var ctx=getAC();if(!ctx)return false;
@@ -404,13 +404,17 @@
   var api = SL.V14QuizBGM = SL.V14QuizBGM || {};
   var evActive = false;
   api._evHold = false;
+  api._tdHold = false;
+  api._ansCoolUntil = 0;
   function unlockCtx(){
     try{ var c = getAC(); if(c && c.state==="suspended") c.resume().catch(function(){}); }catch(_){}
   }
   api.primeAudio = unlockCtx;
+  api.clearCooldown = function(){ api._ansCoolUntil = 0; };
   api.startHiramekiEvent = function(){
     evActive = true;
     api._evHold = false;
+    api._ansCoolUntil = 0;
     unlockCtx();
     try{ curMode = "hirameki"; }catch(_){}
     try{ start("hirameki"); api._evHold = true; return true; }catch(_){}
@@ -424,6 +428,13 @@
     if(!was) return false;
     try{ stop(); return true; }catch(_){}
     return false;
+  };
+  api.forceStopAfterAnswer = function(coolMs){
+    evActive = false;
+    api._evHold = false;
+    api._tdHold = false;
+    api._ansCoolUntil = Date.now() + (typeof coolMs === "number" ? coolMs : 950);
+    try{ stop(); return true; }catch(_){ return false; }
   };
   api.isHiramekiEventActive = function(){ return evActive; };
 })();

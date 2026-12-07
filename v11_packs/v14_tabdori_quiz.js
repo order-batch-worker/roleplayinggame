@@ -425,7 +425,7 @@
 
     var list = document.createElement("div");
     list.className = "v14-td-c4list";
-    var rows = [];
+    var rows = []; var rowEls = [];
 
     nq.choices.forEach(function (c, idx) {
       var row = document.createElement("div");
@@ -459,11 +459,11 @@
       btn.addEventListener("click", function () {
         if (helpers.isLocked() || row.classList.contains("is-elim")) return;
         btn.classList.add(c.correct ? "v14-td-okmark" : "v14-td-ngmark");
-        if (!c.correct && rows[nq.correctIdx]) rows[nq.correctIdx].classList.add("v14-td-okmark");
+        /*V14_TD_SAFE_OK*/if (!c.correct) { nq.choices.forEach(function (cc, ci) { if (cc.correct && rowEls[ci]) rowEls[ci].classList.add("v14-td-okmark"); }); }
         helpers.finish(!!c.correct, { format: "choice4", pickedOrigIdx: c.origIdx, answerText: nq.correct.text });
       });
 
-      rows.push(btn);
+      rows.push(btn); rowEls.push(row);
       row.appendChild(btn);
       row.appendChild(elim);
       list.appendChild(row);
@@ -933,7 +933,23 @@
       finish: function (isCorrect, detail) {
         if (locked) return;
         locked = true;
+        /*V14_TD_STOP_AUDIO_START*/
+        try {
+          if (SL.V14HumanTTS && typeof SL.V14HumanTTS.stopAll === "function") SL.V14HumanTTS.stopAll(950);
+          else if (SL.V14QuizTTS && typeof SL.V14QuizTTS.forceStop === "function") SL.V14QuizTTS.forceStop();
+          else if (typeof window !== "undefined" && window.speechSynthesis && window.speechSynthesis.cancel) window.speechSynthesis.cancel();
+        } catch (_) {}
+        try {
+          if (SL.V14QuizBGM) {
+            SL.V14QuizBGM._tdHold = false;
+            if (typeof SL.V14QuizBGM.forceStopAfterAnswer === "function") SL.V14QuizBGM.forceStopAfterAnswer(950);
+            else if (typeof SL.V14QuizBGM.stopHiramekiEvent === "function") SL.V14QuizBGM.stopHiramekiEvent();
+          }
+          if (SL.V14AdaptiveQBGM && typeof SL.V14AdaptiveQBGM.stopNow === "function") SL.V14AdaptiveQBGM.stopNow();
+        } catch (_) {}
+        /*V14_TD_STOP_AUDIO_END*/
         sel.disabled = true;
+        wrap.setAttribute("data-v14-td-locked", "1");
         detail = detail || {};
         detail.format = detail.format || activeFmt;
         detail.correct = !!isCorrect;
@@ -977,6 +993,7 @@
       },
       destroy: function () {
         if (origWrap && origWrap.classList) origWrap.classList.remove("v14-td-hidden-orig");
+        /*V14_TD_DEST_TTS*/try { if (activeFmt === 'listen' && window.speechSynthesis && window.speechSynthesis.cancel) window.speechSynthesis.cancel(); } catch (_) {}
         if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
       },
     };
@@ -1328,6 +1345,8 @@
       acts.appendChild(goBtn);
       host.appendChild(acts);
       setTimeout(function () { drawLines(false); }, 0);
+      /*V14_TD_MATCH_RESIZE*/var _onRz = function () { if (!stage.parentNode) { window.removeEventListener('resize', _onRz); return; } drawLines(helpers.isLocked()); };
+      if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', _onRz);
     });
 
     /* -------------------------------------------------------
@@ -1645,13 +1664,17 @@
      * ------------------------------------------------------- */
     function stopSpeech() {
       try {
+        if (SL.V14QuizTTS && typeof SL.V14QuizTTS.forceStop === "function") SL.V14QuizTTS.forceStop();
+        else if (SL.V14QuizTTS && typeof SL.V14QuizTTS.stop === "function") SL.V14QuizTTS.stop();
+      } catch (_) {}
+      try {
         if (typeof window !== "undefined" && window.speechSynthesis && window.speechSynthesis.cancel) {
           window.speechSynthesis.cancel();
         }
       } catch (_) {}
     }
 
-    function speakQuestion(text, rate) {
+    function speakQuestion(text, rate, isManual) {
       try {
         if (typeof window === "undefined" || !window.speechSynthesis || typeof SpeechSynthesisUtterance !== "function") {
           return false;
@@ -1661,7 +1684,7 @@
         var asciiOnly = /^[A-Za-z0-9\s.,!?'"()\-:;]+$/.test(u.text);
         u.lang = asciiOnly ? "en-US" : "ja-JP";
         u.rate = rate || 1.0;
-        /*V14_TD_LISTEN_META*/u._v14Meta={isListen:true,baseRate:rate||1.0};window.speechSynthesis.speak(u);
+        /*V14_TD_LISTEN_META*/u._v14Meta={isListen:true,isListenManual:!!isManual,baseRate:rate||1.0};window.speechSynthesis.speak(u);
         return true;
       } catch (_) {
         return false;
@@ -1694,13 +1717,13 @@
       playBtn.type = "button";
       playBtn.className = "v14-td-lisbtn";
       playBtn.textContent = "🔊 もう一度きく";
-      playBtn.addEventListener("click", function () { speakQuestion(nq.question, 1.0); });
+      playBtn.addEventListener("click", function () { speakQuestion(nq.question, 1.0, true); });
 
       var slowBtn = document.createElement("button");
       slowBtn.type = "button";
       slowBtn.className = "v14-td-lisbtn";
       slowBtn.textContent = "🐢 ゆっくりきく";
-      slowBtn.addEventListener("click", function () { speakQuestion(nq.question, 0.78); });
+      slowBtn.addEventListener("click", function () { speakQuestion(nq.question, 0.78, true); });
 
       var showBtn = document.createElement("button");
       showBtn.type = "button";
@@ -1876,6 +1899,7 @@
         padBox.classList.toggle("open", willOpen);
         toggleBtn.classList.toggle("on", willOpen);
         if (willOpen) setTimeout(syncCanvasSize, 0);
+        /*V14_TD_PAD_RZ*/setTimeout(function () { try { window.dispatchEvent(new Event('resize')); } catch (_) {} }, 20);
       });
     });
 
@@ -2378,12 +2402,14 @@
 
   function destroyRecord(rec) {
     if (!rec) return;
+    /*V14_TD_CLR_DONE*/if (rec.modal && rec.modal.dataset && rec.modal.dataset.v14TdDone === rec.sig) delete rec.modal.dataset.v14TdDone;
     setQuestionHidden(rec, false);
     if (Array.isArray(rec.btns)) {
       rec.btns.forEach(function (b) {
         if (b && b.classList) b.classList.remove("v14-td-hidden-orig");
       });
     }
+    /*V14_TD_SWAP_UNLOCK*/if (rec.host && rec.host.querySelector) { var _w = rec.host.querySelector('[data-v14-td-locked]'); if (_w) _w.removeAttribute('data-v14-td-locked'); }
     if (rec.inst && typeof rec.inst.destroy === "function") {
       try { rec.inst.destroy(); } catch (_) {}
     }
@@ -2398,6 +2424,7 @@
       var rec = activeMounts[i];
       var alive = isInDoc(rec.host) && isInDoc(rec.modal) && rec.btns.length > 0 && isInDoc(rec.btns[0]);
       if (alive && rec.modal && !isVisible(rec.modal)) alive = false;
+      /*V14_TD_SIG_RECHECK*/if (alive && makeSig(rec.modal, rec.btns) !== rec.sig) alive = false;
       if (!alive) {
         destroyRecord(rec);
       } else {
@@ -2424,7 +2451,7 @@
     // 同一親またはモーダルに既存マウントがある場合
     for (var i = activeMounts.length - 1; i >= 0; i--) {
       if (activeMounts[i].parent === parent || activeMounts[i].modal === modal) {
-        if (activeMounts[i].sig === sig || activeMounts[i].btns[0] === btns[0]) return false;
+        if (activeMounts[i].sig === sig) return false;
         destroyRecord(activeMounts[i]);
         activeMounts.splice(i, 1);
       }
@@ -2461,6 +2488,13 @@
       inst: null,
     };
 
+    
+    /*V14_TD_CLEAR_SUPP_START*/
+    try {
+      if (SL.V14HumanTTS && typeof SL.V14HumanTTS.clearSuppress === "function") SL.V14HumanTTS.clearSuppress();
+      if (SL.V14QuizBGM && typeof SL.V14QuizBGM.clearCooldown === "function") SL.V14QuizBGM.clearCooldown();
+    } catch (_) {}
+    /*V14_TD_CLEAR_SUPP_END*/
     var predMode = TD.pickFormat(nq, {});
     var delayMs = predMode === "choice4" ? 80 : 280;
 
