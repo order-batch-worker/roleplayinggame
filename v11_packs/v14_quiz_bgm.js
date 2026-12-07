@@ -489,7 +489,7 @@
   function getVol() {/*VOL_SCALE:1.0*/
     try {
       if (SL.Audio && typeof SL.Audio.getVolume === "function") {
-        var v = Number(SL.Audio.getVolume());
+        var v = Number((SL.Audio.getVolume()*(window.SL&&window.SL._v14MiningDuckScale!=null?window.SL._v14MiningDuckScale:1)/*V14_MINING_VOL_HOOK*/));
         if (isFinite(v) && v >= 0) return Math.min(0.18, Math.max(0.03, v * 0.14));
       }
     } catch (_) {}
@@ -992,3 +992,196 @@
   };
 })();
 /* V14_TV_BGM_SYNC_END */
+
+/* V14_MINING_BGM_DUCK_START */
+(function () {
+  "use strict";
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (SL.V14MiningBgmDuck && SL.V14MiningBgmDuck._ver === 1) return;
+
+  var duckRatio = 0.25;
+  var active = false;
+  var savedTargets = []; // { kind, obj, node, prev }
+  var scanTimer = 0;
+
+  SL._v14MiningDuckScale = 1;
+
+  function isSelfHidden(el) {
+    if (!el || el.nodeType !== 1 || el.hidden) return true;
+    if (el.getAttribute && el.getAttribute("aria-hidden") === "true") return true;
+    if (el.classList && (el.classList.contains("hidden") || el.classList.contains("closed"))) return true;
+    if (el.style) {
+      if (el.style.display === "none" || el.style.visibility === "hidden") return true;
+      if (el.style.opacity !== "" && el.style.opacity != null && parseFloat(el.style.opacity) <= 0.01) return true;
+    }
+    try {
+      var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+      if (cs) {
+        var op = parseFloat(cs.opacity == null || cs.opacity === "" ? "1" : cs.opacity);
+        if (cs.display === "none" || cs.visibility === "hidden" || op <= 0.01) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function isTreeVisible(el) {
+    if (typeof document === "undefined" || !el || el.nodeType !== 1) return false;
+    var cur = el;
+    while (cur && cur !== document.documentElement) {
+      if (cur === document.body) return true;
+      if (!cur.parentNode) return false;
+      if (isSelfHidden(cur)) return false;
+      cur = cur.parentElement;
+    }
+    return cur === document.documentElement;
+  }
+
+  function isMiningQuizVisible() {
+    if (typeof document === "undefined" || !document.body || !document.querySelectorAll) return false;
+    var all = document.querySelectorAll("div,section,aside,dialog,[role='dialog']");
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (!el || el === document.body || el.id === "battle-overlay" || el.id === "menu-overlay") continue;
+      if (el.querySelector && el.querySelector("#game-canvas")) continue;
+      if (!isTreeVisible(el)) continue;
+      var txt = String(el.textContent || "").replace(/\s+/g, " ").trim();
+      if (txt.length < 40 || txt.length > 4200) continue;
+      if (!/採掘ポイント発見/.test(txt)) continue;
+      // フィールドの小バナー（挑戦 / × のみ）は除外し、クイズモーダル本体のみ対象
+      var isModal =
+        /【単元】|【節】|正解報酬\s*[:：]|テンポ最適化|今回は見送る|まだ習ってない/.test(txt) ||
+        !!(el.querySelector && el.querySelector(".v12-qswap-bar,#v12-pass,#v12-tm,.v14-td-wrap"));
+      if (!isModal) continue;
+      var btns = el.querySelectorAll ? el.querySelectorAll("button").length : 0;
+      if (btns >= 3 || (el.querySelector && el.querySelector(".v14-td-wrap"))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function duckEngine(obj) {
+    if (!obj) return;
+    try {
+      if (typeof obj.setDuck === "function") {
+        obj.setDuck(true, duckRatio);
+        savedTargets.push({ kind: "duck", obj: obj });
+        return;
+      }
+      if (typeof obj.setBgmVolume === "function" && typeof obj.getBgmVolume === "function") {
+        var pbv = obj.getBgmVolume();
+        if (typeof pbv === "number" && pbv > 0) {
+          obj.setBgmVolume(+(pbv * duckRatio).toFixed(4));
+          savedTargets.push({ kind: "bgmvol", obj: obj, prev: pbv });
+          return;
+        }
+      }
+      if (typeof obj.setVolume === "function" && typeof obj.getVolume === "function") {
+        var pv = obj.getVolume();
+        if (typeof pv === "number" && pv > 0) {
+          obj.setVolume(+(pv * duckRatio).toFixed(4));
+          savedTargets.push({ kind: "vol", obj: obj, prev: pv });
+          return;
+        }
+      }
+      var gNode = obj.masterGain || obj.bgmGain || obj._masterGain || obj._bgmGain || obj.gainNode;
+      if (gNode && gNode.gain && typeof gNode.gain.value === "number" && gNode.gain.value > 0) {
+        var pg = gNode.gain.value;
+        gNode.gain.value = +(pg * duckRatio).toFixed(4);
+        savedTargets.push({ kind: "gain", obj: obj, node: gNode, prev: pg });
+      }
+    } catch (_) {}
+  }
+
+  function applyDuck() {
+    if (active) return;
+    active = true;
+    savedTargets = [];
+    SL._v14MiningDuckScale = duckRatio;
+
+    var engines = [
+      SL.V14QuizBGM,
+      SL.V14AdaptiveQBGM,
+      SL.EpicFieldBGM,
+      SL.V12BGM,
+      SL.V12BGMEngine,
+      SL.BGMEngine,
+      SL.BGM
+    ];
+    var seen = [];
+    for (var i = 0; i < engines.length; i++) {
+      var eng = engines[i];
+      if (!eng || seen.indexOf(eng) !== -1) continue;
+      seen.push(eng);
+      duckEngine(eng);
+    }
+  }
+
+  function restoreDuck() {
+    if (!active) return;
+    active = false;
+    SL._v14MiningDuckScale = 1;
+    var list = savedTargets.slice();
+    savedTargets = [];
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i];
+      if (!it || !it.obj) continue;
+      try {
+        if (it.kind === "duck") it.obj.setDuck(false);
+        else if (it.kind === "bgmvol") it.obj.setBgmVolume(it.prev);
+        else if (it.kind === "vol") it.obj.setVolume(it.prev);
+        else if (it.kind === "gain" && it.node && it.node.gain) it.node.gain.value = it.prev;
+      } catch (_) {}
+    }
+  }
+
+  function sync() {
+    var shouldDuck = isMiningQuizVisible();
+    if (shouldDuck && !active) applyDuck();
+    else if (!shouldDuck && active) restoreDuck();
+    return active;
+  }
+
+  function schedSync() {
+    if (scanTimer) return;
+    scanTimer = setTimeout(function () {
+      scanTimer = 0;
+      sync();
+    }, 80);
+    if (scanTimer && scanTimer.unref) scanTimer.unref();
+  }
+
+  function init() {
+    sync();
+    if (typeof MutationObserver === "function" && typeof document !== "undefined" && document.body) {
+      var mo = new MutationObserver(schedSync);
+      mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
+    }
+    var iv = setInterval(sync, 500);
+    if (iv && iv.unref) iv.unref();
+  }
+
+  SL.V14MiningBgmDuck = {
+    _ver: 1,
+    sync: sync,
+    isActive: function () { return active; },
+    isMiningQuizVisible: isMiningQuizVisible,
+    getRatio: function () { return duckRatio; },
+    setRatio: function (r) {
+      if (typeof r !== "number" || !isFinite(r) || r <= 0 || r > 1) return;
+      var was = active;
+      if (was) restoreDuck();
+      duckRatio = r;
+      if (was) applyDuck();
+    },
+    restore: restoreDuck
+  };
+
+  if (typeof document !== "undefined" && document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+/* V14_MINING_BGM_DUCK_END */
