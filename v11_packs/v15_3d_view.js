@@ -1,9 +1,9 @@
-/* Star Lineage Edu - V15 3D Perspective / HD-2D & TPS View Engine (V3.2 Audit Hardened) */
+/* Star Lineage Edu - V15 3D Perspective / HD-2D & TPS View Engine (V3.3 2D-Matched Wide FOV) */
 (function () {
   "use strict";
   if (typeof window === "undefined" || typeof document === "undefined") return;
   var SL = (window.SL = window.SL || {});
-  if (SL.View3D && SL.View3D._version >= 3.2) return;
+  if (SL.View3D && SL.View3D._version >= 3.3) return;
 
   var STORE_MODE_KEY    = "sl_v15_3d_mode_v1";
   var STORE_ZOOM_KEY    = "sl_v15_3d_zoom_v2";
@@ -15,8 +15,8 @@
   var MODE_LABEL = { hd2d: "HD-2D", tps: "背後3D", "2d": "2D" };
 
   var ZOOMS = ["mid", "near", "far"];
-  var ZOOM_LABEL = { near: "近", mid: "標準", far: "広" };
-  var ZOOM_MUL   = { near: 0.78, mid: 1.0, far: 1.28 };
+  var ZOOM_LABEL = { near: "近", mid: "2D同等", far: "広" };
+  var ZOOM_MUL   = { near: 0.72, mid: 1.0, far: 1.25 };
 
   var TIME_MODES = ["auto", "morning", "day", "evening", "night"];
   var TIME_LABEL = { auto: "自動", morning: "朝", day: "昼", evening: "夕", night: "夜" };
@@ -115,8 +115,8 @@
 
   var yaw = 0;
   var targetYaw = 0;
-  var camDist = 6.9;
-  var camPitch = 0.66;
+  var camDist = null;
+  var camPitch = null;
 
   var outlinedCache = new Map();
 
@@ -272,22 +272,42 @@
     };
   }
 
+  function get2DViewportTiles() {
+    var baseCv = document.getElementById("game-canvas");
+    var tSize = (SL.Sprites && Number(SL.Sprites.TILE_SIZE)) || 16;
+    var cw = (baseCv && Number(baseCv.width)) || 320;
+    var ch = (baseCv && Number(baseCv.height)) || 240;
+    return {
+      w: clamp(cw / tSize, 12, 28),
+      h: clamp(ch / tSize, 9, 22)
+    };
+  }
+
   function buildCamera(cx, cz, W, H) {
     var isTps = (mode === "tps");
     var zMul = ZOOM_MUL[zoomPreset] || 1.0;
-    var tPitch = isTps ? 0.30 : 0.66;
-    var tDist  = (isTps ? 4.2 : 6.9) * zMul;
-    camPitch += (tPitch - camPitch) * 0.16;
-    camDist  += (tDist  - camDist)  * 0.16;
+    var vp2d = get2DViewportTiles();
+    var aspect = Math.max(0.6, (W || 640) / Math.max(1, H || 480));
+    var fov = isTps ? 0.96 : 0.56;
+    var tanHalf = Math.tan(fov * 0.5);
+    var tPitch = isTps ? 0.42 : 0.88;
+    // HD-2D標準(zMul=1.0)で2Dの横タイル数(20マス)と一致する距離を自動算出
+    var targetSpanW = vp2d.w * (isTps ? 0.62 : 1.0) * zMul;
+    var tDist = targetSpanW / (2 * aspect * tanHalf);
 
-    var lead = isTps ? 1.65 : 0.12;
+    if (camPitch === null || !isFinite(camPitch)) camPitch = tPitch;
+    else camPitch += (tPitch - camPitch) * 0.16;
+    if (camDist === null || !isFinite(camDist)) camDist = tDist;
+    else camDist += (tDist - camDist) * 0.16;
+
+    var lead = isTps ? 2.4 : 0.0;
     var lookX = cx + Math.sin(yaw) * lead;
-    var lookY = isTps ? 0.68 : 0.32;
+    var lookY = isTps ? 0.68 : 0.20;
     var lookZ = cz - Math.cos(yaw) * lead;
 
     var horiz = Math.cos(camPitch) * camDist;
     var eyeX = cx - Math.sin(yaw) * horiz;
-    var eyeY = Math.sin(camPitch) * camDist + (isTps ? 0.58 : 0.35);
+    var eyeY = Math.sin(camPitch) * camDist + (isTps ? 0.55 : 0.20);
     var eyeZ = cz + Math.cos(yaw) * horiz;
 
     var fx = lookX - eyeX, fy = lookY - eyeY, fz = lookZ - eyeZ;
@@ -302,8 +322,7 @@
     var uy = rz * fx - rx * fz;
     var uz = rx * fy - ry * fx;
 
-    var fov = isTps ? 1.04 : 0.74;
-    var focal = (H * 0.5) / Math.tan(fov * 0.5);
+    var focal = (H * 0.5) / tanHalf;
 
     return {
       W: W, H: H,
@@ -317,6 +336,7 @@
       isTps: isTps
     };
   }
+
 
   function project(cam, wx, wy, wz) {
     var dx = wx - cam.eyeX;
@@ -504,7 +524,7 @@
   function buildTileGeometry(groundList, objList, glowList, cam, name, tx, tz, distSq, pal, weather) {
     var x0 = tx - 0.5, x1 = tx + 0.5;
     var z0 = tz - 0.5, z1 = tz + 0.5;
-    var highDetail = distSq <= 42;
+    var highDetail = distSq <= 64;
     var hVal = tileHash(tx, tz);
     var isSnowy = (weather === "snow");
 
@@ -918,8 +938,8 @@
       g.lineWidth = 1.0;
       for (var rj = 0; rj < splCnt; rj++) {
         var spT = (animTime * 2.1 + rj * 0.37) % 1;
-        var wx = smoothX + weatherParticles[rj].ox * 9;
-        var wz = smoothY + weatherParticles[rj].oz * 9;
+        var wx = smoothX + weatherParticles[rj].ox * 13;
+        var wz = smoothY + weatherParticles[rj].oz * 13;
         var wp = project(cam, wx, 0.02, wz);
         if (wp && wp.x >= 0 && wp.x <= W && wp.y >= 0 && wp.y <= H) {
           var rr = spT * clamp(wp.s * 0.22, 4, 14);
@@ -934,8 +954,8 @@
       var snColB = rgbaStr(224, 242, 254, 0.72 * oMul);
       for (var si2 = 0; si2 < snowCnt; si2++) {
         var sp2 = weatherParticles[si2];
-        var sx = smoothX + sp2.ox * 11 + Math.sin(animTime * 1.4 + sp2.ph) * 0.8;
-        var sz = smoothY + sp2.oz * 11 + Math.cos(animTime * 1.1 + sp2.ph) * 0.6;
+        var sx = smoothX + sp2.ox * 15 + Math.sin(animTime * 1.4 + sp2.ph) * 0.8;
+        var sz = smoothY + sp2.oz * 15 + Math.cos(animTime * 1.1 + sp2.ph) * 0.6;
         var sy = 3.2 - ((sp2.oy * 3.2 + animTime * sp2.sp * 1.1) % 3.2);
         var p = project(cam, sx, sy, sz);
         if (p && p.x >= -10 && p.x <= W + 10 && p.y >= -10 && p.y <= H + 10) {
@@ -953,8 +973,8 @@
       ];
       for (var ki = 0; ki < sakCnt; ki++) {
         var kp = weatherParticles[ki];
-        var kx = smoothX + kp.ox * 11 + Math.sin(animTime * 1.8 + kp.ph) * 1.1 + ((animTime * 0.45) % 4) - 2;
-        var kz = smoothY + kp.oz * 11 + Math.cos(animTime * 1.5 + kp.ph) * 0.8;
+        var kx = smoothX + kp.ox * 15 + Math.sin(animTime * 1.8 + kp.ph) * 1.1 + ((animTime * 0.45) % 4) - 2;
+        var kz = smoothY + kp.oz * 15 + Math.cos(animTime * 1.5 + kp.ph) * 0.8;
         var ky = 3.0 - ((kp.oy * 3.0 + animTime * kp.sp * 0.95) % 3.0);
         var pp = project(cam, kx, ky, kz);
         if (pp && pp.x >= -12 && pp.x <= W + 12 && pp.y >= -12 && pp.y <= H + 12) {
@@ -978,8 +998,8 @@
       ];
       for (var ti = 0; ti < stCnt; ti++) {
         var tp = weatherParticles[ti];
-        var tx2 = smoothX + tp.ox * 11 + Math.sin(animTime * 1.2 + tp.ph) * 0.35;
-        var tz2 = smoothY + tp.oz * 11;
+        var tx2 = smoothX + tp.ox * 15 + Math.sin(animTime * 1.2 + tp.ph) * 0.35;
+        var tz2 = smoothY + tp.oz * 15;
         var ty2 = ((tp.oy * 2.8 + animTime * tp.sp * 0.55) % 2.8) + 0.1;
         var tpj = project(cam, tx2, ty2, tz2);
         if (tpj && tpj.x >= 0 && tpj.x <= W && tpj.y >= 0 && tpj.y <= H) {
@@ -993,8 +1013,8 @@
       g.fillStyle = rgbaStr(254, 249, 195, 0.44 * oMul);
       for (var mi = 0; mi < clrCnt; mi++) {
         var mp = weatherParticles[mi];
-        var mx = smoothX + mp.ox * 10;
-        var mz = smoothY + mp.oz * 10;
+        var mx = smoothX + mp.ox * 14;
+        var mz = smoothY + mp.oz * 14;
         var my = ((mp.oy * 2.4 + animTime * mp.sp * 0.22) % 2.4) + 0.18;
         var mpj = project(cam, mx, my, mz);
         if (mpj && mpj.x >= 0 && mpj.x <= W && mpj.y >= 0 && mpj.y <= H) {
@@ -1004,11 +1024,12 @@
       }
     }
 
-    var topFog = g.createLinearGradient(0, 0, 0, H * 0.28);
+    var fogH = H * (mode === "tps" ? 0.28 : 0.14);
+    var topFog = g.createLinearGradient(0, 0, 0, fogH);
     topFog.addColorStop(0, pal.topFog);
     topFog.addColorStop(1, "rgba(0,0,0,0)");
     g.fillStyle = topFog;
-    g.fillRect(0, 0, W, H * 0.28);
+    g.fillRect(0, 0, W, fogH);
 
     var botVig = g.createLinearGradient(0, H * 0.84, 0, H);
     botVig.addColorStop(0, "rgba(15,23,42,0)");
@@ -1130,8 +1151,9 @@
     var rows = grid.length;
     var cols = (grid[0] && grid[0].length) || 0;
     if (cols <= 0) return false;
-    var baseRad = mode === "tps" ? 12 : 10;
-    var radius = Math.round(baseRad * (zoomPreset === "far" ? 1.15 : 1.0));
+    var zMulNow = ZOOM_MUL[zoomPreset] || 1.0;
+    var vp2dNow = get2DViewportTiles();
+    var radius = clamp(Math.ceil(vp2dNow.w * (mode === "tps" ? 0.78 : 0.82) * zMulNow) + 2, 12, 22);
 
     var minX = Math.max(0, Math.floor(smoothX - radius));
     var maxX = Math.min(cols - 1, Math.ceil(smoothX + radius));
@@ -1145,6 +1167,8 @@
     for (var tz = minZ; tz <= maxZ; tz++) {
       var rowStr = String(grid[tz] || "");
       for (var tx = minX; tx <= maxX; tx++) {
+        var tileProj = project(cam, tx, 0, tz);
+        if (!tileProj || tileProj.x < -tileProj.s * 1.8 || tileProj.x > W + tileProj.s * 1.8 || tileProj.y < -tileProj.s * 2.4 || tileProj.y > H + tileProj.s * 2.4) continue;
         var ch = rowStr.charAt(tx);
         var info = legend[ch];
         var tName = (info && info.name) ? info.name : "grass";
@@ -1264,7 +1288,7 @@
           ctx3d.fill();
         }
 
-        if (item.label && item.size >= 22) {
+        if (item.label && item.size >= 14) {
           var fsz = Math.max(10, Math.min(14, Math.round(item.size * 0.19)));
           ctx3d.font = "bold " + fsz + "px sans-serif";
           ctx3d.textAlign = "center";
@@ -1608,7 +1632,7 @@
 
   SL.View3D = {
     _installed: true,
-    _version: 3.2,
+    _version: 3.3,
     getMode: function () { return mode; },
     setMode: setMode,
     cycleMode: cycleMode,
@@ -1631,6 +1655,9 @@
     getYaw: function () { return targetYaw; },
     resolveViewDir: resolveViewDir,
     renderOnce: function (dt) { return renderFrame(dt || 0.016); },
+    get2DViewportTiles: get2DViewportTiles,
+    _buildCamera: buildCamera,
+    _project: project,
     mount: mountDom
   };
 
