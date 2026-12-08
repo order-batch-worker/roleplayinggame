@@ -846,3 +846,362 @@
   init();
 })();
 /* V14_ANYWHERE_NEXT_CLICK_END */
+/* V14_BTL_CMD_KEYNAV_START */
+(function () {
+  "use strict";
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (SL.V14BattleCmdKeyNav && SL.V14BattleCmdKeyNav._ver === 1) return;
+
+  var ACTIVE_CLS = "v14-knav-active";
+  var STYLE_ID = "v14-btl-cmd-keynav-style";
+  var activeBtn = null;
+  var lastBox = null;
+
+  function ensureStyle() {
+    try {
+      if (document.getElementById(STYLE_ID)) return;
+      var st = document.createElement("style");
+      st.id = STYLE_ID;
+      st.textContent =
+        ".bcmd-btn." + ACTIVE_CLS + "{" +
+          "outline:3px solid #facc15 !important;" +
+          "outline-offset:2px !important;" +
+          "box-shadow:0 0 0 2px rgba(250,204,21,0.45),0 0 16px rgba(250,204,21,0.55) !important;" +
+          "transform:translateY(-1px);" +
+          "position:relative;" +
+          "z-index:2;" +
+        "}" +
+        ".bcmd-btn." + ACTIVE_CLS + ":focus{outline:3px solid #facc15 !important;}";
+      (document.head || document.documentElement || document.body).appendChild(st);
+    } catch (_) {}
+  }
+
+  function isVisible(el) {
+    if (!el) return false;
+    try {
+      if (el.style && (el.style.display === "none" || el.style.visibility === "hidden")) return false;
+      if (typeof window.getComputedStyle === "function") {
+        var cs = window.getComputedStyle(el);
+        if (cs && (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0")) return false;
+      }
+      return true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  function isInSubpanel(el, sub) {
+    if (!sub || !el) return false;
+    var cur = el;
+    while (cur) {
+      if (cur === sub) return true;
+      cur = cur.parentElement || cur.parentNode;
+    }
+    return false;
+  }
+
+  function getOverlay() {
+    return document.getElementById("battle-overlay");
+  }
+
+  function isQuizOrModalBlocking() {
+    try {
+      var sub = document.getElementById("battle-subpanel");
+      if (sub && sub.classList && sub.classList.contains("open") && isVisible(sub)) return true;
+      var blockIds = ["sl-battle-quiz-modal", "v14-tabdori-modal", "tabdori-modal", "menu-overlay", "choice-box"];
+      for (var i = 0; i < blockIds.length; i++) {
+        var el = document.getElementById(blockIds[i]);
+        if (!el) continue;
+        if (el.classList && el.classList.contains("open") && isVisible(el)) return true;
+        if (blockIds[i] === "sl-battle-quiz-modal" && isVisible(el)) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function getCommandButtons() {
+    var ov = getOverlay();
+    if (!ov || !ov.classList || !ov.classList.contains("open")) return [];
+    if (isQuizOrModalBlocking()) return [];
+
+    var sub = document.getElementById("battle-subpanel");
+    var box = document.getElementById("battle-cmds")
+      || document.getElementById("battle-commands")
+      || document.getElementById("btl-cmds")
+      || null;
+
+    var raw = [];
+    if (box && isVisible(box)) {
+      raw = Array.prototype.slice.call(box.querySelectorAll(".bcmd-btn"));
+    } else {
+      var all = Array.prototype.slice.call(ov.querySelectorAll(".bcmd-btn"));
+      for (var i = 0; i < all.length; i++) {
+        if (!isInSubpanel(all[i], sub)) raw.push(all[i]);
+      }
+      if (raw.length && raw[0].parentElement) box = raw[0].parentElement;
+    }
+
+    if (box && !isVisible(box)) return [];
+    lastBox = box;
+
+    var out = [];
+    for (var j = 0; j < raw.length; j++) {
+      var b = raw[j];
+      if (!b || !isVisible(b)) continue;
+      if (isInSubpanel(b, sub)) continue;
+      out.push(b);
+    }
+    return out;
+  }
+
+  function isEnabledBtn(b) {
+    if (!b) return false;
+    if (b.disabled) return false;
+    if (typeof b.getAttribute === "function" && b.getAttribute("aria-disabled") === "true") return false;
+    return true;
+  }
+
+  function clearActive(btns) {
+    if (activeBtn && activeBtn.classList) activeBtn.classList.remove(ACTIVE_CLS);
+    if (Array.isArray(btns)) {
+      for (var i = 0; i < btns.length; i++) {
+        if (btns[i] && btns[i].classList) btns[i].classList.remove(ACTIVE_CLS);
+      }
+    }
+    activeBtn = null;
+  }
+
+  function setActive(btn, btns, focusIt) {
+    if (!btn || !isEnabledBtn(btn)) return false;
+    ensureStyle();
+    if (Array.isArray(btns)) {
+      for (var i = 0; i < btns.length; i++) {
+        if (btns[i] && btns[i] !== btn && btns[i].classList) btns[i].classList.remove(ACTIVE_CLS);
+      }
+    } else if (activeBtn && activeBtn !== btn && activeBtn.classList) {
+      activeBtn.classList.remove(ACTIVE_CLS);
+    }
+    activeBtn = btn;
+    if (btn.classList) btn.classList.add(ACTIVE_CLS);
+    if (focusIt && typeof btn.focus === "function") {
+      try { btn.focus({ preventScroll: true }); } catch (_) { try { btn.focus(); } catch (__) {} }
+    }
+    return true;
+  }
+
+  function ensureInitialActive(focusIt) {
+    var btns = getCommandButtons();
+    if (!btns.length) {
+      clearActive(null);
+      return null;
+    }
+    if (activeBtn && btns.indexOf(activeBtn) !== -1 && isEnabledBtn(activeBtn)) {
+      if (activeBtn.classList) activeBtn.classList.add(ACTIVE_CLS);
+      return activeBtn;
+    }
+    for (var i = 0; i < btns.length; i++) {
+      if (isEnabledBtn(btns[i])) {
+        setActive(btns[i], btns, !!focusIt);
+        return btns[i];
+      }
+    }
+    clearActive(btns);
+    return null;
+  }
+
+  function buildGrid(btns) {
+    // 画面上の実座標が取れる場合は行ごとにグルーピング、取れない場合は3列グリッドにフォールバック
+    var rects = [];
+    var hasLayout = false;
+    for (var i = 0; i < btns.length; i++) {
+      var r = (typeof btns[i].getBoundingClientRect === "function") ? btns[i].getBoundingClientRect() : null;
+      if (r && (r.width > 0 || r.height > 0) && (r.left !== 0 || r.top !== 0 || i > 0)) {
+        if (i > 0 && (Math.abs(r.left - rects[0].left) > 4 || Math.abs(r.top - rects[0].top) > 4)) {
+          hasLayout = true;
+        }
+      }
+      rects.push(r || { left: 0, top: 0, width: 0, height: 0 });
+    }
+
+    var rows = [];
+    if (hasLayout) {
+      var items = btns.map(function (b, idx) {
+        return { btn: b, cx: rects[idx].left + rects[idx].width / 2, cy: rects[idx].top + rects[idx].height / 2 };
+      });
+      items.sort(function (a, b) {
+        return Math.abs(a.cy - b.cy) > 16 ? (a.cy - b.cy) : (a.cx - b.cx);
+      });
+      for (var k = 0; k < items.length; k++) {
+        var it = items[k];
+        var lastRow = rows.length ? rows[rows.length - 1] : null;
+        if (!lastRow || Math.abs(it.cy - lastRow.cy) > 18) {
+          rows.push({ cy: it.cy, cells: [it.btn] });
+        } else {
+          lastRow.cells.push(it.btn);
+        }
+      }
+      return rows.map(function (rObj) { return rObj.cells; });
+    }
+
+    var cols = btns.length >= 6 ? 3 : (btns.length === 4 ? 2 : Math.min(3, Math.max(1, btns.length)));
+    for (var g = 0; g < btns.length; g += cols) {
+      rows.push(btns.slice(g, g + cols));
+    }
+    return rows;
+  }
+
+  function findNextButton(btns, curBtn, dir) {
+    var grid = buildGrid(btns);
+    var rIdx = -1, cIdx = -1;
+    for (var r = 0; r < grid.length; r++) {
+      var c = grid[r].indexOf(curBtn);
+      if (c !== -1) { rIdx = r; cIdx = c; break; }
+    }
+    if (rIdx === -1) return null;
+
+    var rowCount = grid.length;
+    if (dir === "left" || dir === "right") {
+      var step = dir === "right" ? 1 : -1;
+      var row = grid[rIdx];
+      var len = row.length;
+      for (var i = 1; i <= len; i++) {
+        var cand = row[(cIdx + step * i + len * 2) % len];
+        if (isEnabledBtn(cand)) return cand;
+      }
+      // 同一行に他に有効ボタンがなければ全ボタン順で探索
+      var flatIdx = btns.indexOf(curBtn);
+      for (var f = 1; f < btns.length; f++) {
+        var fc = btns[(flatIdx + step * f + btns.length * 2) % btns.length];
+        if (isEnabledBtn(fc)) return fc;
+      }
+      return curBtn;
+    }
+
+    // 上下移動：同じ列を優先、無効または欠損なら同行の最も近い有効ボタンを選択
+    var vStep = dir === "down" ? 1 : -1;
+    for (var vr = 1; vr <= rowCount; vr++) {
+      var nr = (rIdx + vStep * vr + rowCount * 2) % rowCount;
+      var targetRow = grid[nr];
+      if (!targetRow || !targetRow.length) continue;
+      var preferredCol = Math.min(cIdx, targetRow.length - 1);
+      if (isEnabledBtn(targetRow[preferredCol])) return targetRow[preferredCol];
+      // 近い列から順に有効なボタンを探す
+      for (var d = 1; d < targetRow.length; d++) {
+        if (preferredCol - d >= 0 && isEnabledBtn(targetRow[preferredCol - d])) return targetRow[preferredCol - d];
+        if (preferredCol + d < targetRow.length && isEnabledBtn(targetRow[preferredCol + d])) return targetRow[preferredCol + d];
+      }
+    }
+    return curBtn;
+  }
+
+  function playMoveSE() {
+    try {
+      if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE("cursor");
+    } catch (_) {}
+  }
+
+  function onKeyDown(ev) {
+    if (!ev) return;
+    var key = ev.key || "";
+    var dir = "";
+    if (key === "ArrowLeft" || key === "Left") dir = "left";
+    else if (key === "ArrowRight" || key === "Right") dir = "right";
+    else if (key === "ArrowUp" || key === "Up") dir = "up";
+    else if (key === "ArrowDown" || key === "Down") dir = "down";
+    var isConfirm = (key === "Enter" || key === " " || key === "Spacebar");
+
+    if (!dir && !isConfirm) return;
+
+    var btns = getCommandButtons();
+    if (!btns.length) return;
+
+    var cur = ensureInitialActive(false);
+    if (!cur) return;
+
+    if (dir) {
+      ev.preventDefault();
+      if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
+      else if (typeof ev.stopPropagation === "function") ev.stopPropagation();
+
+      var next = findNextButton(btns, cur, dir);
+      if (next && next !== cur) {
+        setActive(next, btns, true);
+        playMoveSE();
+      } else {
+        setActive(cur, btns, true);
+      }
+      return;
+    }
+
+    if (isConfirm) {
+      ev.preventDefault();
+      if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
+      else if (typeof ev.stopPropagation === "function") ev.stopPropagation();
+      if (isEnabledBtn(cur) && typeof cur.click === "function") {
+        cur.click();
+      }
+    }
+  }
+
+  function bindHoverSync() {
+    if (typeof document.addEventListener !== "function") return;
+    document.addEventListener("pointerenter", function (ev) {
+      var t = ev && ev.target;
+      if (!t || !t.classList || !t.classList.contains("bcmd-btn")) return;
+      var btns = getCommandButtons();
+      if (btns.indexOf(t) !== -1 && isEnabledBtn(t)) {
+        setActive(t, btns, false);
+      }
+    }, true);
+    document.addEventListener("mouseover", function (ev) {
+      var t = ev && ev.target;
+      if (t && typeof t.closest === "function") t = t.closest(".bcmd-btn");
+      if (!t || !t.classList || !t.classList.contains("bcmd-btn")) return;
+      var btns = getCommandButtons();
+      if (btns.indexOf(t) !== -1 && isEnabledBtn(t)) {
+        setActive(t, btns, false);
+      }
+    }, true);
+  }
+
+  function startObserver() {
+    ensureStyle();
+    if (typeof MutationObserver === "function" && document.body) {
+      var mo = new MutationObserver(function () {
+        var btns = getCommandButtons();
+        if (btns.length) {
+          ensureInitialActive(false);
+        } else if (activeBtn) {
+          clearActive(null);
+        }
+      });
+      mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "disabled"] });
+    }
+    ensureInitialActive(false);
+  }
+
+  window.addEventListener("keydown", onKeyDown, true);
+  bindHoverSync();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", startObserver);
+  } else {
+    startObserver();
+  }
+
+  SL.V14BattleCmdKeyNav = {
+    _ver: 1,
+    sync: function () { return ensureInitialActive(false); },
+    getActiveButton: function () { return activeBtn; },
+    getCommandButtons: getCommandButtons,
+    move: function (dir) {
+      var btns = getCommandButtons();
+      var cur = ensureInitialActive(false);
+      if (!cur) return null;
+      var next = findNextButton(btns, cur, dir);
+      if (next) setActive(next, btns, true);
+      return next;
+    }
+  };
+})();
+/* V14_BTL_CMD_KEYNAV_END */

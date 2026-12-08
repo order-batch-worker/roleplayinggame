@@ -968,108 +968,6 @@ function rebuildQuizIndex(force) {
     }
     function allPartyDead() { return findNextAlive(0) === -1; }
 
-/* V14_BOSS_GIVEUP_START */
-    var preBattlePos = null;
-    var giveUpLocked = false;
-
-    function isBossAllOneDamage() {
-      try {
-        if (!enemy) return false;
-        var bal = window.SL && window.SL.V14Balance;
-        var isBossNow = !!(enemy.isBoss || enemy.isLastBoss || enemy.isSuperBoss || (bal && typeof bal.getMeta === "function" && bal.getMeta(enemy).isBoss));
-        if (!isBossNow) return false;
-
-        var st = window.SL && window.SL.State && typeof window.SL.State.get === "function" ? window.SL.State.get() : null;
-        if (!st || !Array.isArray(st.party)) return false;
-
-        var skTbl = (window.SL && window.SL.Monsters && window.SL.Monsters.SKILLS)
-          || (window.SL && window.SL.State && (window.SL.State.SKILL_DEFS || window.SL.State.SKILLS))
-          || (window.SL && (window.SL.SKILL_DEFS || window.SL.SKILLS))
-          || {};
-        var dObj = (window.SL && window.SL.State && typeof window.SL.State.getDifficulty === "function")
-          ? window.SL.State.getDifficulty()
-          : { id: "normal" };
-        var defCut = (enemy.def || 0) * (dObj && dObj.id === "master" ? 0.14 : 0.24);
-        var maxTierMult = 1.25;
-        if (typeof HIRAMEKI_TIERS !== "undefined" && Array.isArray(HIRAMEKI_TIERS)) {
-          for (var ti = 0; ti < HIRAMEKI_TIERS.length; ti++) {
-            var tr = HIRAMEKI_TIERS[ti];
-            var tm = tr && Number(tr.mult || tr.power || tr.dmgMult || 0);
-            if (isFinite(tm) && tm > maxTierMult) maxTierMult = tm;
-          }
-        }
-
-        function evalDmg(raw, unit) {
-          var d = Math.max(0, Math.floor(Number(raw) || 0));
-          if (bal && typeof bal.adjustPlayerDmg === "function") {
-            var res = bal.adjustPlayerDmg(d, unit, enemy);
-            if (res && typeof res.dmg === "number") return res.dmg;
-          }
-          return d;
-        }
-
-        var maxDmg = 0;
-        var tested = 0;
-
-        for (var i = 0; i < st.party.length; i++) {
-          var m = st.party[i];
-          if (!m || m.hp <= 0) continue;
-          var eff = (window.SL && window.SL.State && typeof window.SL.State.getEffectiveStats === "function")
-            ? window.SL.State.getEffectiveStats(m)
-            : { atk: m.atk || 10, def: m.def || 5, wis: m.wis || 8 };
-
-          // 1. 通常攻撃（通常上限・会心）
-          var baseDmg = Math.max(1, Math.floor((eff.atk * atkBuff * 1.18) - (enemy.def || 0) * 0.45));
-          var normMax = Math.max(1, baseDmg + 2);
-          var critDmg = Math.floor(baseDmg * 1.8) + 4;
-          maxDmg = Math.max(maxDmg, evalDmg(normMax, m), evalDmg(critDmg, m));
-          tested += 2;
-          if (maxDmg > 1) return false;
-
-          // 2. MPが足りる攻撃じゅもん・物理とくぎ
-          if (Array.isArray(m.skills)) {
-            for (var s = 0; s < m.skills.length; s++) {
-              var sName = m.skills[s];
-              var sk = skTbl[sName];
-              if (!sk) continue;
-              if ((m.mp || 0) < (sk.mp || 0)) continue;
-              if (sk.type === "magic") {
-                var dmgM = Math.max(5, Math.floor((sk.power || 0) + eff.wis * 0.95 - (enemy.def || 0) * 0.2));
-                maxDmg = Math.max(maxDmg, evalDmg(dmgM, m));
-                tested++;
-                if (maxDmg > 1) return false;
-              } else if (sk.type === "phys") {
-                var dmgP = Math.max(4, Math.floor((eff.atk * atkBuff * (sk.mult || 1.2)) - (enemy.def || 0) * 0.35));
-                maxDmg = Math.max(maxDmg, evalDmg(dmgP, m));
-                tested++;
-                if (maxDmg > 1) return false;
-              }
-            }
-          }
-
-          // 3. ひらめき攻撃（弱点2倍込みの上限試算）
-          var rawPowH = Math.max(14, Math.floor((eff.atk * atkBuff + eff.wis) * 0.9 * maxTierMult) + 12);
-          var dmgH = Math.max(4, Math.floor(Math.max(3, rawPowH - defCut) * 2.0));
-          maxDmg = Math.max(maxDmg, evalDmg(dmgH, m));
-          tested++;
-          if (maxDmg > 1) return false;
-        }
-
-        return tested > 0 && maxDmg === 1;
-      } catch (_) {
-        return false;
-      }
-    }
-
-    window.SL.V14BossGiveUp = {
-      _ver: 1,
-      isBossAllOneDamage: isBossAllOneDamage,
-      getPreBattlePos: function () {
-        return preBattlePos ? { mapId: preBattlePos.mapId, x: preBattlePos.x, y: preBattlePos.y, dir: preBattlePos.dir } : null;
-      }
-    };
-/* V14_BOSS_GIVEUP_END */
-
     function showCommands() {
       ensureStateV9();
       var st = window.SL.State.get();
@@ -1093,7 +991,7 @@ function rebuildQuizIndex(force) {
         '<button type="button" class="bcmd-btn" data-act="magic">✨ じゅもん</button>' +
         '<button type="button" class="bcmd-btn" data-act="item">🎒 どうぐ</button>' +
         '<button type="button" class="bcmd-btn" data-act="defend">🛡 ぼうぎょ<br><small style="font-size:9.5px;color:#38bdf8;">ひP+2</small></button>' +
-        /* V14_BOSS_GIVEUP_BTN_START */ (isBossAllOneDamage() ? '<button type="button" class="bcmd-btn" data-act="giveup" style="border-color:#f87171;color:#fecaca;">🏳 あきらめる<br><small style="font-size:9.5px;color:#fca5a5;">所持金-10%</small></button>' : '<button type="button" class="bcmd-btn" data-act="run"' + (enemy.isBoss ? ' disabled' : '') + '>💨 にげる</button>') /* V14_BOSS_GIVEUP_BTN_END */;
+        '<button type="button" class="bcmd-btn" data-act="run"' + (enemy.isBoss ? ' disabled' : '') + '>💨 にげる</button>';
 
       var btns = cmdBox.querySelectorAll(".bcmd-btn");
       window.SL._mpCoreRunCmd = function(cmd) {
@@ -1186,44 +1084,6 @@ function rebuildQuizIndex(force) {
         renderParty();
         setLog(u.name + " は みをまもり 集中した！" + (defGain > 0 ? "（ひP +" + defGain + " 回復！）" : ""));
         wait(650, checkAfterPlayerAction);
-/* V14_BOSS_GIVEUP_ACT_START */
-      } else if (act === "giveup" || (act === "run" && isBossAllOneDamage())) {
-        if (!isBossAllOneDamage() || giveUpLocked) return;
-        giveUpLocked = true;
-        turnLocked = true;
-        hideCommands();
-        var stG = window.SL.State.get();
-        var beforeGold = Math.max(0, Math.floor(Number(stG.gold) || 0));
-        var lossGold = Math.floor(beforeGold * 0.1);
-        stG.gold = Math.max(0, beforeGold - lossGold);
-        if (preBattlePos) {
-          stG.mapId = preBattlePos.mapId;
-          stG.x = preBattlePos.x;
-          stG.y = preBattlePos.y;
-          if (preBattlePos.dir !== undefined) stG.dir = preBattlePos.dir;
-        }
-        if (window.SL.State.markDirty) window.SL.State.markDirty();
-        if (window.SL.UI && window.SL.UI.updateHUD) {
-          try { window.SL.UI.updateHUD(); } catch (_) {}
-        }
-        if (window.SL.Audio && window.SL.Audio.playSE) window.SL.Audio.playSE("run");
-        var lossMsg = lossGold > 0
-          ? ("所持金が " + lossGold + "G へった。（のこり " + stG.gold + "G）")
-          : ("所持金は へらなかった。（のこり " + stG.gold + "G）");
-        setLog("パーティは 戦いを あきらめた…\n" + lossMsg + "\n戦う直前の場所へ もどった！");
-        wait(950, function () {
-          if (preBattlePos) {
-            var stEnd = window.SL.State.get();
-            if (stEnd) {
-              stEnd.mapId = preBattlePos.mapId;
-              stEnd.x = preBattlePos.x;
-              stEnd.y = preBattlePos.y;
-              if (preBattlePos.dir !== undefined) stEnd.dir = preBattlePos.dir;
-            }
-          }
-          endBattle("giveup");
-        });
-/* V14_BOSS_GIVEUP_ACT_END */
       } else if (act === "run") {
         if (enemy.isBoss) return;
         hideCommands();
@@ -2190,9 +2050,6 @@ var choicesHtml = "";
 
     function endBattle(result) {
       battleSessionId++;
-/* V14_BOSS_GIVEUP_END_START */
-      giveUpLocked = false;
-/* V14_BOSS_GIVEUP_END_END */
       clearBattleTimer();
       active = false;
       turnLocked = false;
@@ -2212,11 +2069,6 @@ var choicesHtml = "";
 
     function start(species, bgType, callback) {
       ensureStateV9();
-/* V14_BOSS_GIVEUP_POS_START */
-      giveUpLocked = false;
-      var _preStG = (window.SL && window.SL.State && typeof window.SL.State.get === "function") ? window.SL.State.get() : null;
-      preBattlePos = _preStG ? { mapId: _preStG.mapId, x: _preStG.x, y: _preStG.y, dir: _preStG.dir } : null;
-/* V14_BOSS_GIVEUP_POS_END */
       battleSessionId++;
       clearBattleTimer();
       lastBattleActionAt = Date.now();
