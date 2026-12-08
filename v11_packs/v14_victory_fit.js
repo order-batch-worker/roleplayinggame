@@ -849,334 +849,389 @@
 /* V14_BTL_CMD_KEYNAV_START */
 (function () {
   "use strict";
-  if (typeof window === "undefined" || typeof document === "undefined") return;
-  var SL = (window.SL = window.SL || {});
-  if (SL.V14BattleCmdKeyNav && SL.V14BattleCmdKeyNav._ver === 1) return;
+  var SL = window.SL = window.SL || {};
+  if (SL.V14BattleCmdKeyNav && SL.V14BattleCmdKeyNav._ver >= 2) return;
 
   var ACTIVE_CLS = "v14-knav-active";
   var STYLE_ID = "v14-btl-cmd-keynav-style";
+  var BLOCKING_IDS = [
+    "battle-quiz-modal",
+    "v14-tabdori-modal",
+    "modal-overlay",
+    "diff-overlay",
+    "menu-overlay",
+    "ending-overlay",
+    "choice-box",
+    "dialogue-box"
+  ];
+
   var activeBtn = null;
-  var lastBox = null;
+  var syncTimer = null;
+  var isMutating = false;
+  var observers = [];
+  var observedTargets = [];
 
   function ensureStyle() {
-    try {
-      if (document.getElementById(STYLE_ID)) return;
-      var st = document.createElement("style");
-      st.id = STYLE_ID;
-      st.textContent =
-        ".bcmd-btn." + ACTIVE_CLS + "{" +
-          "outline:3px solid #facc15 !important;" +
-          "outline-offset:2px !important;" +
-          "box-shadow:0 0 0 2px rgba(250,204,21,0.45),0 0 16px rgba(250,204,21,0.55) !important;" +
-          "transform:translateY(-1px);" +
-          "position:relative;" +
-          "z-index:2;" +
-        "}" +
-        ".bcmd-btn." + ACTIVE_CLS + ":focus{outline:3px solid #facc15 !important;}";
-      (document.head || document.documentElement || document.body).appendChild(st);
-    } catch (_) {}
+    if (typeof document === "undefined" || !document.head) return;
+    if (document.getElementById(STYLE_ID)) return;
+    var st = document.createElement("style");
+    st.id = STYLE_ID;
+    st.textContent = [
+      "#battle-cmd-grid .bcmd-btn." + ACTIVE_CLS + " {",
+      "  outline: 3px solid #ffe45e !important;",
+      "  outline-offset: -2px !important;",
+      "  box-shadow: 0 0 0 2px rgba(255,228,94,0.85), 0 0 12px rgba(255,215,64,0.75) !important;",
+      "  filter: brightness(1.12);",
+      "}"
+    ].join("\n");
+    document.head.appendChild(st);
   }
 
-  function isVisible(el) {
-    if (!el) return false;
+  function isHidden(el) {
+    if (!el || el.nodeType !== 1) return true;
+    if (el.hidden) return true;
+    if (typeof el.getAttribute === "function" && el.getAttribute("aria-hidden") === "true") return true;
+    if (el.style) {
+      if (el.style.display === "none" || el.style.visibility === "hidden" || el.style.opacity === "0") return true;
+    }
     try {
-      if (el.style && (el.style.display === "none" || el.style.visibility === "hidden")) return false;
       if (typeof window.getComputedStyle === "function") {
         var cs = window.getComputedStyle(el);
-        if (cs && (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0")) return false;
-      }
-      return true;
-    } catch (_) {
-      return true;
-    }
-  }
-
-  function isInSubpanel(el, sub) {
-    if (!sub || !el) return false;
-    var cur = el;
-    while (cur) {
-      if (cur === sub) return true;
-      cur = cur.parentElement || cur.parentNode;
-    }
-    return false;
-  }
-
-  function getOverlay() {
-    return document.getElementById("battle-overlay");
-  }
-
-  function isQuizOrModalBlocking() {
-    try {
-      var sub = document.getElementById("battle-subpanel");
-      if (sub && sub.classList && sub.classList.contains("open") && isVisible(sub)) return true;
-      var blockIds = ["sl-battle-quiz-modal", "v14-tabdori-modal", "tabdori-modal", "menu-overlay", "choice-box"];
-      for (var i = 0; i < blockIds.length; i++) {
-        var el = document.getElementById(blockIds[i]);
-        if (!el) continue;
-        if (el.classList && el.classList.contains("open") && isVisible(el)) return true;
-        if (blockIds[i] === "sl-battle-quiz-modal" && isVisible(el)) return true;
+        if (cs) {
+          if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") return true;
+        }
       }
     } catch (_) {}
     return false;
+  }
+
+  function isSubpanelBlocking() {
+    var sub = document.getElementById("battle-subpanel");
+    if (!sub || isHidden(sub)) return false;
+    var cls = sub.classList;
+    var hasShowCls = !!(cls && (cls.contains("show") || cls.contains("open") || cls.contains("active")));
+    var hasChildren = !!(sub.children && sub.children.length > 0);
+    var hasText = ((sub.textContent || "").trim().length > 0);
+    return hasShowCls || hasChildren || hasText;
+  }
+
+  function isBattleCommandPhaseActive() {
+    var ov = document.getElementById("battle-overlay");
+    if (!ov || isHidden(ov)) return false;
+    var grid = document.getElementById("battle-cmd-grid");
+    if (!grid || isHidden(grid)) return false;
+    if (isSubpanelBlocking()) return false;
+    for (var i = 0; i < BLOCKING_IDS.length; i++) {
+      var blk = document.getElementById(BLOCKING_IDS[i]);
+      if (blk && !isHidden(blk)) return false;
+    }
+    return true;
+  }
+
+  function isButtonDisabled(btn) {
+    if (!btn) return true;
+    if (btn.disabled) return true;
+    if (typeof btn.getAttribute === "function") {
+      if (btn.getAttribute("disabled") !== null) return true;
+      if (btn.getAttribute("aria-disabled") === "true") return true;
+    }
+    if (btn.classList && btn.classList.contains("disabled")) return true;
+    return false;
+  }
+
+  function getAllGridButtons() {
+    var grid = document.getElementById("battle-cmd-grid");
+    if (!grid) return [];
+    var list = grid.querySelectorAll(".bcmd-btn");
+    if (!list || !list.length) list = grid.querySelectorAll("button");
+    return Array.prototype.slice.call(list || []);
   }
 
   function getCommandButtons() {
-    var ov = getOverlay();
-    if (!ov || !ov.classList || !ov.classList.contains("open")) return [];
-    if (isQuizOrModalBlocking()) return [];
-
-    var sub = document.getElementById("battle-subpanel");
-    var box = document.getElementById("battle-cmds")
-      || document.getElementById("battle-commands")
-      || document.getElementById("btl-cmds")
-      || null;
-
-    var raw = [];
-    if (box && isVisible(box)) {
-      raw = Array.prototype.slice.call(box.querySelectorAll(".bcmd-btn"));
-    } else {
-      var all = Array.prototype.slice.call(ov.querySelectorAll(".bcmd-btn"));
-      for (var i = 0; i < all.length; i++) {
-        if (!isInSubpanel(all[i], sub)) raw.push(all[i]);
-      }
-      if (raw.length && raw[0].parentElement) box = raw[0].parentElement;
-    }
-
-    if (box && !isVisible(box)) return [];
-    lastBox = box;
-
+    if (!isBattleCommandPhaseActive()) return [];
+    var all = getAllGridButtons();
     var out = [];
-    for (var j = 0; j < raw.length; j++) {
-      var b = raw[j];
-      if (!b || !isVisible(b)) continue;
-      if (isInSubpanel(b, sub)) continue;
-      out.push(b);
+    for (var i = 0; i < all.length; i++) {
+      var b = all[i];
+      if (!isHidden(b) && !isButtonDisabled(b)) out.push(b);
     }
     return out;
   }
 
-  function isEnabledBtn(b) {
-    if (!b) return false;
-    if (b.disabled) return false;
-    if (typeof b.getAttribute === "function" && b.getAttribute("aria-disabled") === "true") return false;
-    return true;
+  function drainObserverRecords() {
+    for (var i = 0; i < observers.length; i++) {
+      try {
+        if (typeof observers[i].takeRecords === "function") observers[i].takeRecords();
+      } catch (_) {}
+    }
   }
 
-  function clearActive(btns) {
-    if (activeBtn && activeBtn.classList) activeBtn.classList.remove(ACTIVE_CLS);
-    if (Array.isArray(btns)) {
-      for (var i = 0; i < btns.length; i++) {
-        if (btns[i] && btns[i].classList) btns[i].classList.remove(ACTIVE_CLS);
+  function clearActive(exceptBtn) {
+    isMutating = true;
+    try {
+      var all = getAllGridButtons();
+      for (var i = 0; i < all.length; i++) {
+        var b = all[i];
+        if (b !== exceptBtn && b.classList && b.classList.contains(ACTIVE_CLS)) {
+          b.classList.remove(ACTIVE_CLS);
+        }
       }
-    }
-    activeBtn = null;
-  }
-
-  function setActive(btn, btns, focusIt) {
-    if (!btn || !isEnabledBtn(btn)) return false;
-    ensureStyle();
-    if (Array.isArray(btns)) {
-      for (var i = 0; i < btns.length; i++) {
-        if (btns[i] && btns[i] !== btn && btns[i].classList) btns[i].classList.remove(ACTIVE_CLS);
+      if (activeBtn && activeBtn !== exceptBtn && activeBtn.classList && activeBtn.classList.contains(ACTIVE_CLS)) {
+        activeBtn.classList.remove(ACTIVE_CLS);
       }
-    } else if (activeBtn && activeBtn !== btn && activeBtn.classList) {
-      activeBtn.classList.remove(ACTIVE_CLS);
+      if (!exceptBtn) activeBtn = null;
+    } finally {
+      drainObserverRecords();
+      isMutating = false;
     }
-    activeBtn = btn;
-    if (btn.classList) btn.classList.add(ACTIVE_CLS);
-    if (focusIt && typeof btn.focus === "function") {
-      try { btn.focus({ preventScroll: true }); } catch (_) { try { btn.focus(); } catch (__) {} }
-    }
-    return true;
   }
 
-  function ensureInitialActive(focusIt) {
-    var btns = getCommandButtons();
-    if (!btns.length) {
+  function setActive(btn, focusBtn) {
+    if (!btn || isHidden(btn) || isButtonDisabled(btn)) {
       clearActive(null);
       return null;
     }
-    if (activeBtn && btns.indexOf(activeBtn) !== -1 && isEnabledBtn(activeBtn)) {
-      if (activeBtn.classList) activeBtn.classList.add(ACTIVE_CLS);
+    isMutating = true;
+    try {
+      var all = getAllGridButtons();
+      for (var i = 0; i < all.length; i++) {
+        var b = all[i];
+        if (b !== btn && b.classList && b.classList.contains(ACTIVE_CLS)) {
+          b.classList.remove(ACTIVE_CLS);
+        }
+      }
+      if (btn.classList && !btn.classList.contains(ACTIVE_CLS)) {
+        btn.classList.add(ACTIVE_CLS);
+      }
+      activeBtn = btn;
+    } finally {
+      drainObserverRecords();
+      isMutating = false;
+    }
+    if (focusBtn && typeof btn.focus === "function") {
+      try { btn.focus({ preventScroll: true }); } catch (_) { try { btn.focus(); } catch (__) {} }
+    }
+    return activeBtn;
+  }
+
+  function ensureInitialActive(focusBtn) {
+    var btns = getCommandButtons();
+    if (!btns.length) {
+      if (activeBtn) clearActive(null);
+      return null;
+    }
+    if (activeBtn && btns.indexOf(activeBtn) >= 0) {
+      if (activeBtn.classList && !activeBtn.classList.contains(ACTIVE_CLS)) {
+        setActive(activeBtn, !!focusBtn);
+      }
       return activeBtn;
     }
-    for (var i = 0; i < btns.length; i++) {
-      if (isEnabledBtn(btns[i])) {
-        setActive(btns[i], btns, !!focusIt);
-        return btns[i];
-      }
-    }
-    clearActive(btns);
-    return null;
+    return setActive(btns[0], !!focusBtn);
   }
 
-  function buildGrid(btns) {
-    // 画面上の実座標が取れる場合は行ごとにグルーピング、取れない場合は3列グリッドにフォールバック
+  function buildGridLayout(allBtns, enabledBtns) {
     var rects = [];
-    var hasLayout = false;
-    for (var i = 0; i < btns.length; i++) {
-      var r = (typeof btns[i].getBoundingClientRect === "function") ? btns[i].getBoundingClientRect() : null;
-      if (r && (r.width > 0 || r.height > 0) && (r.left !== 0 || r.top !== 0 || i > 0)) {
-        if (i > 0 && (Math.abs(r.left - rects[0].left) > 4 || Math.abs(r.top - rects[0].top) > 4)) {
-          hasLayout = true;
+    var hasRealLayout = false;
+    var distinctPos = {};
+    for (var i = 0; i < allBtns.length; i++) {
+      var r = typeof allBtns[i].getBoundingClientRect === "function" ? allBtns[i].getBoundingClientRect() : null;
+      rects.push(r);
+      if (r && r.width > 0 && r.height > 0) {
+        distinctPos[Math.round(r.left) + "," + Math.round(r.top)] = 1;
+      }
+    }
+    if (Object.keys(distinctPos).length >= 2) hasRealLayout = true;
+
+    var entries = [];
+    if (hasRealLayout) {
+      var rowBuckets = [];
+      for (var j = 0; j < allBtns.length; j++) {
+        var rj = rects[j];
+        var top = rj ? rj.top : 0;
+        var left = rj ? rj.left : j * 100;
+        var foundRow = null;
+        for (var k = 0; k < rowBuckets.length; k++) {
+          if (Math.abs(rowBuckets[k].top - top) <= 14) {
+            foundRow = rowBuckets[k];
+            break;
+          }
+        }
+        if (!foundRow) {
+          foundRow = { top: top, items: [] };
+          rowBuckets.push(foundRow);
+        }
+        foundRow.items.push({ btn: allBtns[j], left: left, enabled: enabledBtns.indexOf(allBtns[j]) >= 0 });
+      }
+      rowBuckets.sort(function (a, b) { return a.top - b.top; });
+      for (var rIdx = 0; rIdx < rowBuckets.length; rIdx++) {
+        rowBuckets[rIdx].items.sort(function (a, b) { return a.left - b.left; });
+        for (var cIdx = 0; cIdx < rowBuckets[rIdx].items.length; cIdx++) {
+          var it = rowBuckets[rIdx].items[cIdx];
+          entries.push({ btn: it.btn, row: rIdx, col: cIdx, enabled: it.enabled });
         }
       }
-      rects.push(r || { left: 0, top: 0, width: 0, height: 0 });
+    } else {
+      var cols = allBtns.length <= 2 ? Math.max(1, allBtns.length) : 3;
+      for (var n = 0; n < allBtns.length; n++) {
+        entries.push({
+          btn: allBtns[n],
+          row: Math.floor(n / cols),
+          col: n % cols,
+          enabled: enabledBtns.indexOf(allBtns[n]) >= 0
+        });
+      }
+    }
+    return entries;
+  }
+
+  function normalizeDir(dir) {
+    var d = String(dir || "").toLowerCase();
+    if (d === "arrowleft" || d === "left") return "left";
+    if (d === "arrowright" || d === "right") return "right";
+    if (d === "arrowup" || d === "up") return "up";
+    if (d === "arrowdown" || d === "down") return "down";
+    return "";
+  }
+
+  function findNextButton(enabledBtns, cur, dir) {
+    if (!enabledBtns.length) return null;
+    var nd = normalizeDir(dir);
+    if (!nd) return cur || enabledBtns[0];
+    var allBtns = getAllGridButtons();
+    var entries = buildGridLayout(allBtns, enabledBtns);
+    var curEntry = null;
+    for (var i = 0; i < entries.length; i++) {
+      if (entries[i].btn === cur) { curEntry = entries[i]; break; }
+    }
+    if (!curEntry) return enabledBtns[0];
+
+    if (nd === "left" || nd === "right") {
+      var rowEnabled = [];
+      for (var j = 0; j < entries.length; j++) {
+        if (entries[j].row === curEntry.row && entries[j].enabled) rowEnabled.push(entries[j]);
+      }
+      rowEnabled.sort(function (a, b) { return a.col - b.col; });
+      if (rowEnabled.length > 1) {
+        var pos = -1;
+        for (var k = 0; k < rowEnabled.length; k++) {
+          if (rowEnabled[k].btn === cur) { pos = k; break; }
+        }
+        var step = nd === "right" ? 1 : -1;
+        return rowEnabled[(pos + step + rowEnabled.length) % rowEnabled.length].btn;
+      }
+      var linIdx = enabledBtns.indexOf(cur);
+      var lStep = nd === "right" ? 1 : -1;
+      return enabledBtns[(linIdx + lStep + enabledBtns.length) % enabledBtns.length];
     }
 
-    var rows = [];
-    if (hasLayout) {
-      var items = btns.map(function (b, idx) {
-        return { btn: b, cx: rects[idx].left + rects[idx].width / 2, cy: rects[idx].top + rects[idx].height / 2 };
-      });
-      items.sort(function (a, b) {
-        return Math.abs(a.cy - b.cy) > 16 ? (a.cy - b.cy) : (a.cx - b.cx);
-      });
-      for (var k = 0; k < items.length; k++) {
-        var it = items[k];
-        var lastRow = rows.length ? rows[rows.length - 1] : null;
-        if (!lastRow || Math.abs(it.cy - lastRow.cy) > 18) {
-          rows.push({ cy: it.cy, cells: [it.btn] });
-        } else {
-          lastRow.cells.push(it.btn);
+    var rowSet = {};
+    var validRows = [];
+    for (var m = 0; m < entries.length; m++) {
+      if (entries[m].enabled && !rowSet[entries[m].row]) {
+        rowSet[entries[m].row] = 1;
+        validRows.push(entries[m].row);
+      }
+    }
+    validRows.sort(function (a, b) { return a - b; });
+    if (validRows.length <= 1) return cur;
+    var rPos = validRows.indexOf(curEntry.row);
+    var rStep = nd === "down" ? 1 : -1;
+    var targetRow = validRows[(rPos + rStep + validRows.length) % validRows.length];
+    var best = null;
+    var bestDist = Infinity;
+    for (var p = 0; p < entries.length; p++) {
+      var e = entries[p];
+      if (e.row === targetRow && e.enabled) {
+        var dist = Math.abs(e.col - curEntry.col);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = e.btn;
         }
       }
-      return rows.map(function (rObj) { return rObj.cells; });
     }
-
-    var cols = btns.length >= 6 ? 3 : (btns.length === 4 ? 2 : Math.min(3, Math.max(1, btns.length)));
-    for (var g = 0; g < btns.length; g += cols) {
-      rows.push(btns.slice(g, g + cols));
-    }
-    return rows;
+    return best || cur;
   }
 
-  function findNextButton(btns, curBtn, dir) {
-    var grid = buildGrid(btns);
-    var rIdx = -1, cIdx = -1;
-    for (var r = 0; r < grid.length; r++) {
-      var c = grid[r].indexOf(curBtn);
-      if (c !== -1) { rIdx = r; cIdx = c; break; }
-    }
-    if (rIdx === -1) return null;
-
-    var rowCount = grid.length;
-    if (dir === "left" || dir === "right") {
-      var step = dir === "right" ? 1 : -1;
-      var row = grid[rIdx];
-      var len = row.length;
-      for (var i = 1; i <= len; i++) {
-        var cand = row[(cIdx + step * i + len * 2) % len];
-        if (isEnabledBtn(cand)) return cand;
-      }
-      // 同一行に他に有効ボタンがなければ全ボタン順で探索
-      var flatIdx = btns.indexOf(curBtn);
-      for (var f = 1; f < btns.length; f++) {
-        var fc = btns[(flatIdx + step * f + btns.length * 2) % btns.length];
-        if (isEnabledBtn(fc)) return fc;
-      }
-      return curBtn;
-    }
-
-    // 上下移動：同じ列を優先、無効または欠損なら同行の最も近い有効ボタンを選択
-    var vStep = dir === "down" ? 1 : -1;
-    for (var vr = 1; vr <= rowCount; vr++) {
-      var nr = (rIdx + vStep * vr + rowCount * 2) % rowCount;
-      var targetRow = grid[nr];
-      if (!targetRow || !targetRow.length) continue;
-      var preferredCol = Math.min(cIdx, targetRow.length - 1);
-      if (isEnabledBtn(targetRow[preferredCol])) return targetRow[preferredCol];
-      // 近い列から順に有効なボタンを探す
-      for (var d = 1; d < targetRow.length; d++) {
-        if (preferredCol - d >= 0 && isEnabledBtn(targetRow[preferredCol - d])) return targetRow[preferredCol - d];
-        if (preferredCol + d < targetRow.length && isEnabledBtn(targetRow[preferredCol + d])) return targetRow[preferredCol + d];
-      }
-    }
-    return curBtn;
-  }
-
-  function playMoveSE() {
-    try {
-      if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE("cursor");
-    } catch (_) {}
+  function isEditableFocused() {
+    var ae = document.activeElement;
+    if (!ae) return false;
+    var tag = String(ae.tagName || "").toUpperCase();
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || !!ae.isContentEditable;
   }
 
   function onKeyDown(ev) {
-    if (!ev) return;
-    var key = ev.key || "";
-    var dir = "";
-    if (key === "ArrowLeft" || key === "Left") dir = "left";
-    else if (key === "ArrowRight" || key === "Right") dir = "right";
-    else if (key === "ArrowUp" || key === "Up") dir = "up";
-    else if (key === "ArrowDown" || key === "Down") dir = "down";
-    var isConfirm = (key === "Enter" || key === " " || key === "Spacebar");
+    if (!ev || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    if (isEditableFocused()) return;
+    if (!isBattleCommandPhaseActive()) return;
 
-    if (!dir && !isConfirm) return;
+    var key = ev.key || "";
+    var isDir = key === "ArrowLeft" || key === "ArrowRight" || key === "ArrowUp" || key === "ArrowDown";
+    var isAct = key === "Enter" || key === " " || key === "Spacebar";
+    if (!isDir && !isAct) return;
 
     var btns = getCommandButtons();
     if (!btns.length) return;
 
+    ev.preventDefault();
+    if (typeof ev.stopPropagation === "function") ev.stopPropagation();
+
     var cur = ensureInitialActive(false);
     if (!cur) return;
 
-    if (dir) {
-      ev.preventDefault();
-      if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
-      else if (typeof ev.stopPropagation === "function") ev.stopPropagation();
-
-      var next = findNextButton(btns, cur, dir);
-      if (next && next !== cur) {
-        setActive(next, btns, true);
-        playMoveSE();
-      } else {
-        setActive(cur, btns, true);
-      }
+    if (isDir) {
+      var next = findNextButton(btns, cur, key);
+      if (next) setActive(next, true);
       return;
     }
-
-    if (isConfirm) {
-      ev.preventDefault();
-      if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
-      else if (typeof ev.stopPropagation === "function") ev.stopPropagation();
-      if (isEnabledBtn(cur) && typeof cur.click === "function") {
-        cur.click();
-      }
+    if (isAct && !isButtonDisabled(cur) && !isHidden(cur)) {
+      if (typeof cur.click === "function") cur.click();
     }
   }
 
   function bindHoverSync() {
-    if (typeof document.addEventListener !== "function") return;
     document.addEventListener("pointerenter", function (ev) {
       var t = ev && ev.target;
-      if (!t || !t.classList || !t.classList.contains("bcmd-btn")) return;
-      var btns = getCommandButtons();
-      if (btns.indexOf(t) !== -1 && isEnabledBtn(t)) {
-        setActive(t, btns, false);
-      }
-    }, true);
-    document.addEventListener("mouseover", function (ev) {
-      var t = ev && ev.target;
-      if (t && typeof t.closest === "function") t = t.closest(".bcmd-btn");
-      if (!t || !t.classList || !t.classList.contains("bcmd-btn")) return;
-      var btns = getCommandButtons();
-      if (btns.indexOf(t) !== -1 && isEnabledBtn(t)) {
-        setActive(t, btns, false);
+      if (!t || typeof t.closest !== "function") return;
+      var btn = t.closest("#battle-cmd-grid .bcmd-btn");
+      if (btn && isBattleCommandPhaseActive() && !isButtonDisabled(btn) && !isHidden(btn)) {
+        setActive(btn, false);
       }
     }, true);
   }
 
+  function scheduleSync(delayMs) {
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () {
+      syncTimer = null;
+      if (isMutating) return;
+      ensureInitialActive(false);
+    }, typeof delayMs === "number" ? delayMs : 30);
+  }
+
+  function observeTarget(el, opts) {
+    if (!el || typeof MutationObserver !== "function") return;
+    var mo = new MutationObserver(function () {
+      if (isMutating) return;
+      scheduleSync(30);
+    });
+    mo.observe(el, opts);
+    observers.push(mo);
+    observedTargets.push({ target: el, options: opts });
+  }
+
   function startObserver() {
     ensureStyle();
-    if (typeof MutationObserver === "function" && document.body) {
-      var mo = new MutationObserver(function () {
-        var btns = getCommandButtons();
-        if (btns.length) {
-          ensureInitialActive(false);
-        } else if (activeBtn) {
-          clearActive(null);
-        }
-      });
-      mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "disabled"] });
+    var ov = document.getElementById("battle-overlay");
+    var grid = document.getElementById("battle-cmd-grid");
+    var sub = document.getElementById("battle-subpanel");
+    if (ov) {
+      observeTarget(ov, { attributes: true, attributeFilter: ["class", "style", "hidden"] });
+    }
+    if (grid) {
+      observeTarget(grid, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "disabled", "hidden"] });
+    }
+    if (sub) {
+      observeTarget(sub, { attributes: true, attributeFilter: ["class", "style", "hidden"] });
     }
     ensureInitialActive(false);
   }
@@ -1190,17 +1245,29 @@
   }
 
   SL.V14BattleCmdKeyNav = {
-    _ver: 1,
+    _ver: 2,
     sync: function () { return ensureInitialActive(false); },
-    getActiveButton: function () { return activeBtn; },
+    scheduleSync: scheduleSync,
+    isActivePhase: isBattleCommandPhaseActive,
+    getActiveButton: function () {
+      if (activeBtn && !isHidden(activeBtn) && !isButtonDisabled(activeBtn)) return activeBtn;
+      return null;
+    },
     getCommandButtons: getCommandButtons,
+    getObserverTargets: function () { return observedTargets.slice(); },
     move: function (dir) {
       var btns = getCommandButtons();
       var cur = ensureInitialActive(false);
       if (!cur) return null;
       var next = findNextButton(btns, cur, dir);
-      if (next) setActive(next, btns, true);
+      if (next) setActive(next, true);
       return next;
+    },
+    activate: function () {
+      var cur = ensureInitialActive(false);
+      if (!cur || isButtonDisabled(cur) || isHidden(cur)) return false;
+      if (typeof cur.click === "function") cur.click();
+      return true;
     }
   };
 })();

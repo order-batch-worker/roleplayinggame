@@ -840,3 +840,44 @@
   install();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", install);
 })();
+
+/* V14_AUDIO5_ENGINE_PATCH_START */
+(function () {
+  "use strict";
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  var A = SL.Audio;
+  if (!A || A._v14Audio5EngineVer >= 4) return;
+  A._v14Audio5EngineVer = 4;
+
+  var NON_BATTLE_RE = /^(?:field|town|village|castle|shrine|dungeon|tower|world|map|park|inn|shop|title|menu|ending|overworld|explore)/i;
+
+  function hasActiveFieldQuiz() {
+    try {
+      if (SL.V14QuizBGM && typeof SL.V14QuizBGM.detectQuiz === "function") {
+        var d = SL.V14QuizBGM.detectQuiz();
+        if (d) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  var prevPlayBGM = A.playBGM;
+  if (typeof prevPlayBGM === "function" && !prevPlayBGM._v14FieldQuizStopWrapped) {
+    var wrappedPlayBGM = function (name) {
+      var key = String(name || "");
+      var baseKey = key.split("@")[0];
+      if (NON_BATTLE_RE.test(baseKey) && !hasActiveFieldQuiz()) {
+        try {
+          if (SL.V14QuizBGM && typeof SL.V14QuizBGM.stopAllForField === "function") {
+            SL.V14QuizBGM.stopAllForField();
+          }
+        } catch (_) {}
+      }
+      return prevPlayBGM.apply(A, arguments);
+    };
+    wrappedPlayBGM._v14FieldQuizStopWrapped = true;
+    A.playBGM = wrappedPlayBGM;
+  }
+})();
+/* V14_AUDIO5_ENGINE_PATCH_END */

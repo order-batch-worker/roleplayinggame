@@ -128,4 +128,65 @@
       lead: "C6 - G5 E5 G5 - A5 G5 F5 - A5 G5 E5 - - R D5 E5 F5 G5 A5 - G5 F5 E5 - D5 C5 D5 - - R E5 - G5 C6 B5 - A5 G5 A5 - C6 B5 G5 - - R F5 - A5 G5 E5 - G5 D5 C5 - - - R - G5 R",
       dr: "T . H . . . H ." })
   };
+
+/* V14_DARK_BOSS_BGM_START */
+  (function () {
+    var lib = window.SL && window.SL.BGM_TRACKS_V12;
+    if (!lib || typeof build !== "function" || typeof CH !== "object") return;
+    if (!CH.Csdim) CH.Csdim = ["Cs4", "E4", "G4", "Cs2"];
+    if (!CH.Ddim)  CH.Ddim  = ["D4", "F4", "Ab4", "D2"];
+    if (!CH.Adim)  CH.Adim  = ["A4", "C5", "Eb5", "A2"];
+    if (!CH.Gdim)  CH.Gdim  = ["G4", "Bb4", "Db5", "G2"];
+
+    var prevBoss = lib.boss || {};
+    var prevLast = lib.lastboss || {};
+    var prevSup  = lib.superboss || {};
+
+    // 重厚ダーク専用ボスBGM（Dフリジアン／Dハーモニックマイナー基調・荘厳オルガン＆低音ブラス）
+    var darkBoss = build({
+      t: 134, m: 4,
+      li: "brass",   lv: 0.30,
+      hi: "organ",   hv: 0.24,
+      ai: "strings", av: 0.14,
+      bi: prevBoss.bi || "bass", bv: Math.max(0.24, prevBoss.bv || 0.22),
+      bs: "march",
+      ch: "Dm Eb Dm A7 Bb Gm Csdim A7 Dm Eb Gm A7 Bb Ddim A7 Dm",
+      lead: "D4 - - A4 Bb4 A4 G4 F4 Eb4 - - G4 A4 - - R D5 - C5 Bb4 A4 Gs4 A4 F4 E4 - G4 F4 E4 Cs4 D4 - D4 F4 A4 D5 Eb5 - D5 C5 Bb4 - A4 G4 F4 - E4 - D5 - - A4 Bb4 A4 G4 F4 E4 Cs4 A3 Cs4 D4 - - R",
+      dr: "D K S K D K D S C K S K D S D S"
+    });
+    darkBoss._darkBossV4 = true;
+    darkBoss._mood = "heavy_dark_boss";
+    lib.boss = darkBoss;
+
+    var darkLast = build({
+      t: 124, m: 4,
+      li: "brass",  lv: 0.31,
+      hi: "organ",  hv: 0.26,
+      ai: "harpsi", av: 0.15,
+      bi: prevLast.bi || "bass", bv: Math.max(0.25, prevLast.bv || 0.23),
+      bs: "march",
+      ch: "Cm Db Cm G7 Ab Fm Bdim G7 Cm Fsdim Ab G7 Fm Ddim G7 Cm",
+      lead: "C4 - - G4 Ab4 G4 F4 Eb4 Db4 - - F4 G4 - - R C5 - Bb4 Ab4 G4 Fs4 G4 Eb4 D4 - F4 Eb4 D4 B3 C4 - C4 Eb4 G4 C5 Db5 - C5 Bb4 Ab4 - G4 F4 Eb4 - D4 - C5 - - G4 Ab4 G4 F4 Eb4 D4 B3 G3 B3 C4 - - R",
+      dr: "C K D K D K S S C K D K D S D S"
+    });
+    darkLast._darkBossV4 = true;
+    darkLast._mood = "heavy_dark_lastboss";
+    lib.lastboss = darkLast;
+
+    var darkSup = build({
+      t: 114, m: 4,
+      li: "lead",  lv: 0.29,
+      hi: "brass", hv: 0.25,
+      ai: "organ", av: 0.18,
+      bi: prevSup.bi || "bass", bv: Math.max(0.25, prevSup.bv || 0.23),
+      bs: "march",
+      ch: "Fm Gb Fm C7 Db Bbm Gdim C7 Fm Bdim Db C7 Bbm Gb C7 Fm",
+      lead: "F4 - - C5 Db5 C5 Bb4 Ab4 Gb4 - - Bb4 C5 - - R F5 - Eb5 Db5 C5 B4 C5 Ab4 G4 - Bb4 Ab4 G4 E4 F4 - F4 Ab4 C5 F5 Gb5 - F5 Eb5 Db5 - C5 Bb4 Ab4 - G4 - F5 - - C5 Db5 C5 Bb4 Ab4 G4 E4 C4 E4 F4 - - R",
+      dr: "C K D K D K D S C K D K D S S S"
+    });
+    darkSup._darkBossV4 = true;
+    darkSup._mood = "heavy_dark_superboss";
+    lib.superboss = darkSup;
+  })();
+/* V14_DARK_BOSS_BGM_END */
 })();

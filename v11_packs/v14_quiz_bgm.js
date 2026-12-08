@@ -280,7 +280,7 @@
     }
     return [];
   }
-  function isNonQuizSubpanel(sp){
+  function isNonQuizSubpanel(sp){/*V14_BOSS_INTRO_NONQUIZ*/if(window.SL&&SL.V14Audio5&&SL.V14Audio5.isBossIntroText&&SL.V14Audio5.isBossIntroText(sp&&sp.textContent))return true;
     if(sp.querySelector(".hirameki-subj-grid"))return true;
     var skc=document.getElementById("sk-cancel"),bic=document.getElementById("bi-cancel");
     if((skc&&isVis(skc))||(bic&&isVis(bic)))return true;
@@ -339,7 +339,7 @@
       var cItems=collectChoiceItems(cb);
       if(cItems.length>=3){
         var dt=((db&&isVis(db)?db.textContent:"")||"").replace(/\s+/g," ").trim();
-        if(QUIZ_Q_RE.test(dt)||/腕試し|クイズ|問題|出題|テスト|試験|試練|ひらめき/.test(dt)||hookMode){
+        /*V14_BOSS_INTRO_CBGUARD*/if(window.SL&&SL.V14Audio5&&SL.V14Audio5.isBossIntroPopupActive&&SL.V14Audio5.isBossIntroPopupActive())return null;if(QUIZ_Q_RE.test(dt)||/腕試し|クイズ|問題|出題|テスト|試験|試練|ひらめき/.test(dt)||hookMode){
           var isH2=hookMode==="hirameki"||HIRA_RE.test(dt.slice(0,180));
           return {mode:isH2?"hirameki":"std",sig:"cb|"+cItems.join("|")};
         }
@@ -1270,3 +1270,153 @@
   }
 })();
 /* V14_MINING_BGM_DUCK_END */
+
+/* V14_AUDIO5_QUIZBGM_PATCH_START */
+(function () {
+  "use strict";
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  var Q = (SL.V14QuizBGM = SL.V14QuizBGM || {});
+  if (Q._v14Audio5SeqVer >= 4) return;
+  Q._v14Audio5SeqVer = 4;
+
+  var seWaitTimer = 0;
+  var pendingStartFn = null;
+  var pendingStartArgs = null;
+  var waitingForSe = false;
+  var chimeEndAt = 0;
+  var fieldStoppedCount = 0;
+
+  function isBossPopupNow() {
+    try {
+      if (SL.V14Audio5 && typeof SL.V14Audio5.isBossIntroPopupActive === "function") {
+        return !!SL.V14Audio5.isBossIntroPopupActive();
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function clearPendingSeStart() {
+    if (seWaitTimer) {
+      try { clearTimeout(seWaitTimer); } catch (_) {}
+      seWaitTimer = 0;
+    }
+    pendingStartFn = null;
+    pendingStartArgs = null;
+    waitingForSe = false;
+  }
+
+  function getChimeRemainMs() {
+    var now = Date.now();
+    var endTs = chimeEndAt;
+    try {
+      if (SL.V14QuizFanfare && typeof SL.V14QuizFanfare.lastChimeEndAt === "number") {
+        endTs = Math.max(endTs, SL.V14QuizFanfare.lastChimeEndAt);
+      }
+    } catch (_) {}
+    var rem = endTs - now;
+    if (rem <= 0) return 0;
+    return Math.min(1200, rem);
+  }
+
+  Q.notifyChimePlayed = function (durMs) {
+    var d = (typeof durMs === "number" && isFinite(durMs) && durMs > 0) ? Math.min(1200, durMs) : 580;
+    chimeEndAt = Math.max(chimeEndAt, Date.now() + d);
+    return chimeEndAt;
+  };
+
+  Q.getSeqState = function () {
+    return {
+      ver: 4,
+      waitingForSe: waitingForSe,
+      chimeEndAt: chimeEndAt,
+      remainMs: getChimeRemainMs(),
+      fieldStoppedCount: fieldStoppedCount,
+      hiramekiActive: typeof Q.isHiramekiEventActive === "function" ? !!Q.isHiramekiEventActive() : false
+    };
+  };
+
+  function wrapStartMethod(name) {
+    var orig = Q[name];
+    if (typeof orig !== "function" || orig._v14Audio5Wrapped) return;
+    var wrapped = function () {
+      var args = Array.prototype.slice.call(arguments);
+      if (isBossPopupNow()) {
+        clearPendingSeStart();
+        return false;
+      }
+      var rem = getChimeRemainMs();
+      if (rem > 15) {
+        clearPendingSeStart();
+        waitingForSe = true;
+        pendingStartFn = orig;
+        pendingStartArgs = args;
+        try {
+          if (SL.Audio && typeof SL.Audio.setQuizBgmMute === "function") SL.Audio.setQuizBgmMute(true, 0.04);
+        } catch (_) {}
+        seWaitTimer = setTimeout(function () {
+          var fn = pendingStartFn;
+          var a = pendingStartArgs;
+          clearPendingSeStart();
+          if (isBossPopupNow()) {
+            try { if (SL.Audio && typeof SL.Audio.setQuizBgmMute === "function") SL.Audio.setQuizBgmMute(false, 0.06); } catch (_) {}
+            return;
+          }
+          if (typeof fn === "function") {
+            try { fn.apply(Q, a || []); } catch (_) {}
+          }
+        }, rem + 25);
+        if (seWaitTimer && seWaitTimer.unref) seWaitTimer.unref();
+        return true;
+      }
+      clearPendingSeStart();
+      return orig.apply(Q, args);
+    };
+    wrapped._v14Audio5Wrapped = true;
+    wrapped._v14Audio5Orig = orig;
+    Q[name] = wrapped;
+  }
+
+  function wrapStopMethod(name) {
+    var orig = Q[name];
+    if (typeof orig !== "function" || orig._v14Audio5StopWrapped) return;
+    var wrapped = function () {
+      clearPendingSeStart();
+      return orig.apply(Q, arguments);
+    };
+    wrapped._v14Audio5StopWrapped = true;
+    wrapped._v14Audio5Orig = orig;
+    Q[name] = wrapped;
+  }
+
+  ["start", "startTvQuizBgm", "startHiramekiEvent", "startQuizBgm"].forEach(wrapStartMethod);
+  ["stop", "stopTvQuizBgm", "stopHiramekiEvent", "forceStopAfterAnswer"].forEach(wrapStopMethod);
+
+  if (typeof Q.detectQuiz === "function" && !Q.detectQuiz._v14Audio5BossWrapped) {
+    var origDetect = Q.detectQuiz;
+    var wrappedDetect = function () {
+      if (isBossPopupNow()) return null;
+      return origDetect.apply(Q, arguments);
+    };
+    wrappedDetect._v14Audio5BossWrapped = true;
+    Q.detectQuiz = wrappedDetect;
+  }
+
+  Q.stopAllForField = function () {
+    clearPendingSeStart();
+    chimeEndAt = 0;
+    Q._evHold = false;
+    Q._tdHold = false;
+    try { if (typeof Q.stopHiramekiEvent === "function") Q.stopHiramekiEvent(); } catch (_) {}
+    try { if (typeof Q.stopTvQuizBgm === "function") Q.stopTvQuizBgm(0); } catch (_) {}
+    try { if (typeof Q.stop === "function") Q.stop(); } catch (_) {}
+    try { if (SL.V14QuizTTS && typeof SL.V14QuizTTS.stopAllForField === "function") SL.V14QuizTTS.stopAllForField(); } catch (_) {}
+    try {
+      if (SL.Audio && typeof SL.Audio.setQuizBgmMute === "function") SL.Audio.setQuizBgmMute(false, 0.08);
+      if (SL.Audio && typeof SL.Audio.setBgmDuck === "function") SL.Audio.setBgmDuck(1.0, 0.08);
+    } catch (_) {}
+    fieldStoppedCount++;
+    return true;
+  };
+})();
+/* V14_AUDIO5_QUIZBGM_PATCH_END */
