@@ -1,0 +1,515 @@
+/* V14_STUDY_INQUIRY100_START */
+(function () {
+  "use strict";
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (SL.V14StudyInquiry100 && SL.V14StudyInquiry100._ver === 2) return;
+
+  // 文部科学省 学年別漢字配当表（小1〜小6）
+  var KANJI_BY_GRADE = {
+    1: "一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文木本名目立力林六",
+    2: "引羽雲園遠何科夏家歌画回会海絵外角楽活間丸岩顔汽記帰弓牛魚京強教近兄形計元言原戸古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当東答頭同道読内南肉馬売買麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話",
+    3: "悪安暗医委意育員院飲運泳駅央横屋温化荷界開階寒感漢館岸起期客究急級宮球去橋業曲局銀区苦具君係軽血決研県庫湖向幸港号根祭皿仕死使始指歯詩次事持式実写者主守取酒受州拾終習集住重宿所暑助昭消商章勝乗植申身神真深進世整昔全相送想息速族他打対待代第題炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和",
+    4: "愛案以衣位茨印英栄媛塩岡億加果貨課芽賀改械害街各覚完官管関観願岐希季紀喜旗器機議求泣救給挙漁共協鏡競極熊訓軍郡群径景芸欠結建健験固功好香候康佐差菜最材昨札刷察参産散残氏司史士試児治辞失借種周祝順初松笑唱焼照城縄臣信井成省清静席積折節説浅戦選然争倉巣束側続卒孫帯隊達単置仲沖兆低底的典伝徒努灯働特徳栃奈梨熱念敗梅博飯飛必票標不夫付府阜富副兵別辺変便包法望牧末満未民無約勇要養浴利陸良料量輪類令冷例連老労録",
+    5: "圧囲移因永営衛易益液演応往桜可仮価河過快解格確額刊幹慣眼基寄規技義逆久旧居許境均禁句型経潔件険検限現減故個護効厚耕航鉱構興講混査再災妻採際在財罪殺雑酸賛支志枝師資飼示似識質舎謝授修述術準序招証象賞条状常情織職制性政勢精製税責績接設絶祖素総造像増則測属率損貸態団断築貯張停提程適統堂銅導得毒独任燃能破犯判版比肥非費備評貧布婦武復複仏粉編弁保墓報豊防貿暴脈務夢迷綿輸余容略留領歴",
+    6: "胃異遺域宇映延沿恩我灰拡革閣割株干巻看簡危机揮貴疑吸供胸郷勤筋系敬警劇激穴券絹権憲源厳己呼誤后孝皇紅降鋼刻穀骨困砂座済裁策冊蚕至私姿視詞誌磁射捨尺若樹収宗就衆従縦縮熟純処署諸除承将傷障蒸針仁垂推寸盛聖誠舌宣専泉洗染銭善奏窓創装層操蔵臓存尊退宅担探段暖値宙忠著庁頂腸潮賃痛敵展討党糖届難乳認納脳派拝背肺俳班晩否批秘腹奮並陛閉片補暮宝訪亡忘棒枚幕密盟模訳郵優預幼欲翌乱卵覧裏律臨朗論"
+  };
+
+  // 学年別変換用 熟語優先読み辞書
+  var WORD_READINGS = [
+    ["自己調整", "じこちょうせい"], ["統合的理解", "とうごうてきりかい"], ["総合的発揮", "そうごうてきはっき"],
+    ["家庭学習", "かていがくしゅう"], ["見方・考え方", "みかた・かんがえかた"], ["考え方", "かんがえかた"],
+    ["見方", "みかた"], ["探究度", "たんきゅうど"], ["探究的", "たんきゅうてき"], ["探究者", "たんきゅうしゃ"],
+    ["探究", "たんきゅう"], ["構造化", "こうぞうか"], ["構造的", "こうぞうてき"], ["構造", "こうぞう"],
+    ["根拠", "こんきょ"], ["論証", "ろんしょう"], ["仮説", "かせつ"], ["検証", "けんしょう"],
+    ["比較", "ひかく"], ["分類", "ぶんるい"], ["関係", "かんけい"], ["規則性", "きそくせい"],
+    ["規則", "きそく"], ["法則", "ほうそく"], ["変化", "へんか"], ["対応", "たいおう"],
+    ["一般化", "いっぱんか"], ["多角的", "たかくてき"], ["多面的", "ためんてき"], ["視点", "してん"],
+    ["獲得", "かくとく"], ["証拠", "しょうこ"], ["理由", "りゆう"], ["具体例", "ぐたいれい"],
+    ["具体的", "ぐたいてき"], ["観点", "かんてん"], ["評価", "ひょうか"], ["整理", "せいり"],
+    ["工夫", "くふう"], ["予想", "よそう"], ["発見", "はっけん"], ["振り返り", "ふりかえり"],
+    ["振り返", "ふりかえ"], ["変容", "へんよう"], ["転移", "てんい"], ["活用", "かつよう"],
+    ["課題", "かだい"], ["解決", "かいけつ"], ["問題", "もんだい"], ["説明", "せつめい"],
+    ["表現", "ひょうげん"], ["構成", "こうせい"], ["効果", "こうか"], ["要約", "ようやく"],
+    ["対比", "たいひ"], ["推敲", "すいこう"], ["主張", "しゅちょう"], ["条件制御", "じょうけんせいぎょ"],
+    ["条件", "じょうけん"], ["要因", "よういん"], ["結果", "けっか"], ["資料", "しりょう"],
+    ["背景", "はいけい"], ["因果", "いんが"], ["推移", "すいい"], ["持続可能", "じぞくかのう"],
+    ["場面", "ばめん"], ["目的", "もくてき"], ["状況", "じょうきょう"], ["語順", "ごじゅん"],
+    ["文化", "ぶんか"], ["意見", "いけん"], ["情報", "じょうほう"], ["分析", "ぶんせき"],
+    ["手順", "てじゅん"], ["協働", "きょうどう"], ["実生活", "じっせいかつ"], ["生活", "せいかつ"],
+    ["他教科", "たきょうか"], ["教科", "きょうか"], ["単元", "たんげん"], ["既習", "きしゅう"],
+    ["知識", "ちしき"], ["技能", "ぎのう"], ["基礎", "きそ"], ["定着", "ていちゃく"],
+    ["反復", "はんぷく"], ["開拓者", "かいたくしゃ"], ["芽生え", "めばえ"], ["構築者", "こうちくしゃ"],
+    ["星渡り", "ほしわたり"], ["真理", "しんり"], ["使い手", "つかいて"], ["丁寧", "ていねい"],
+    ["要点", "ようてん"], ["重要", "じゅうよう"], ["色分け", "いろわけ"], ["書き込み", "かきこみ"],
+    ["図表", "ずひょう"], ["矢印", "やじるし"], ["余白", "よはく"], ["見出し", "みだし"],
+    ["疑問", "ぎもん"], ["挑戦", "ちょうせん"], ["特典", "とくてん"], ["報酬", "ほうしゅう"],
+    ["交換", "こうかん"], ["星樹", "ほしじゅ"], ["星座", "せいざ"], ["未接続", "みせつぞく"],
+    ["保存", "ほぞん"], ["記録", "きろく"], ["提出", "ていしゅつ"], ["重複", "ちょうふく"],
+    ["写真", "しゃしん"], ["画像", "がぞう"], ["確認", "かくにん"], ["特徴", "とくちょう"],
+    ["言葉", "ことば"], ["自分", "じぶん"], ["仲間", "なかま"], ["友だち", "ともだち"],
+    ["別解", "べっかい"], ["計算", "けいさん"], ["算数", "さんすう"], ["数学", "すうがく"],
+    ["国語", "こくご"], ["理科", "りか"], ["社会", "しゃかい"], ["英語", "えいご"],
+    ["総合", "そうごう"], ["段階", "だんかい"], ["到達", "とうたつ"], ["伸びしろ", "のびしろ"],
+    ["指導", "しどう"], ["学習", "がくしゅう"], ["意識", "いしき"], ["自律的", "じりつてき"],
+    ["循環", "じゅんかん"], ["最高", "さいこう"], ["最初", "さいしょ"], ["最後", "さいご"],
+    ["大切", "たいせつ"], ["大事", "だいじ"], ["方法", "ほうほう"], ["複数", "ふくすう"],
+    ["共通点", "きょうつうてん"], ["相違点", "そういてん"], ["納得", "なっとく"], ["疑問点", "ぎもんてん"],
+    ["身の回り", "みのまわり"], ["出来事", "できごと"], ["日常", "にちじょう"], ["家族", "かぞく"],
+    ["先生", "せんせい"], ["今回", "こんかい"], ["次回", "じかい"], ["改善", "かいぜん"],
+    ["次", "つぎ"], ["前", "まえ"], ["同", "おな"], ["違", "ちが"], ["考", "かんが"],
+    ["分", "わ"], ["書", "か"], ["読", "よ"], ["調", "しら"], ["比", "くら"],
+    ["見", "み"], ["使", "つか"], ["作", "つく"], ["増", "ふ"], ["高", "たか"],
+    ["深", "ふか"], ["広", "ひろ"], ["強", "つよ"], ["新", "あたら"], ["多", "おお"],
+    ["少", "すく"], ["長", "なが"], ["短", "みじか"], ["良", "よ"], ["思", "おも"],
+    ["知", "し"], ["言", "い"], ["話", "はな"], ["聞", "き"], ["表", "ひょう"],
+    ["示", "しめ"], ["試", "ため"], ["進", "すす"], ["続", "つづ"], ["決", "き"],
+    ["変", "か"], ["残", "のこ"], ["集", "あつ"], ["結", "むす"], ["働", "はたら"],
+    ["伝", "つた"], ["育", "そだ"], ["拓", "ひら"], ["遊", "あそ"], ["数", "かず"],
+    ["図", "ず"], ["線", "せん"], ["点", "てん"], ["色", "いろ"], ["赤", "あか"],
+    ["青", "あお"], ["黄", "き"], ["緑", "みどり"], ["黒", "くろ"], ["実", "じつ"],
+    ["例", "れい"], ["別", "べつ"], ["他", "ほか"], ["全", "ぜん"], ["毎", "まい"],
+    ["今", "いま"], ["回", "かい"], ["度", "ど"], ["目", "め"], ["手", "て"],
+    ["力", "ちから"], ["心", "こころ"], ["星", "ほし"], ["券", "けん"], ["枠", "わく"],
+    ["枚", "まい"], ["種", "しゅ"], ["個", "こ"], ["量", "りょう"], ["質", "しつ"],
+    ["率", "りつ"], ["値", "あたい"], ["差", "さ"], ["問", "と"], ["答", "こた"],
+    ["家", "いえ"], ["庭", "にわ"], ["飾", "かざ"], ["花", "はな"], ["木", "き"],
+    ["足", "た"], ["加", "くわ"], ["添", "そ"], ["伸", "の"], ["近", "ちか"],
+    ["明", "あき"], ["確", "たし"], ["並", "なら"], ["抜", "ぬ"], ["繋", "つな"]
+  ];
+
+  var allowedCache = {};
+  function getAllowedKanjiSet(gradeNum) {
+    var g = Math.max(1, Math.min(9, Math.floor(Number(gradeNum) || 5)));
+    if (allowedCache[g]) return allowedCache[g];
+    if (g >= 7) { allowedCache[g] = null; return null; }
+    var set = {};
+    for (var lv = 1; lv <= g; lv++) {
+      var chars = KANJI_BY_GRADE[lv] || "";
+      for (var i = 0; i < chars.length; i++) set[chars[i]] = true;
+    }
+    allowedCache[g] = set;
+    return set;
+  }
+
+  function isKanjiChar(ch) {
+    var code = ch.charCodeAt(0);
+    return (code >= 0x4e00 && code <= 0x9fff) || (code >= 0x3400 && code <= 0x4dbf) || ch === "々";
+  }
+
+  function parseGradeNum(raw) {
+    if (typeof raw === "number" && isFinite(raw)) return Math.max(1, Math.min(9, Math.round(raw)));
+    var s = String(raw || "").trim();
+    if (!s) {
+      try {
+        var st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null;
+        if (st && st.grade) s = String(st.grade);
+      } catch (_) {}
+    }
+    var mJ = /中\s*([1-3])|j([1-3])|jh([1-3])/i.exec(s);
+    if (mJ) return 6 + parseInt(mJ[1] || mJ[2] || mJ[3], 10);
+    var mE = /小\s*([1-6])|e([1-6])/i.exec(s);
+    if (mE) return parseInt(mE[1] || mE[2], 10);
+    var mN = /(\d+)/.exec(s);
+    if (mN) {
+      var n = parseInt(mN[1], 10);
+      if (n >= 1 && n <= 9) return n;
+    }
+    return 5;
+  }
+
+  function gradeNumToLabel(g) {
+    var n = parseGradeNum(g);
+    return n <= 6 ? ("小" + n) : ("中" + (n - 6));
+  }
+
+  function toGradeReadableText(text, gradeInput) {
+    var out = String(text || "");
+    var g = parseGradeNum(gradeInput);
+    var allowed = getAllowedKanjiSet(g);
+    if (!allowed) return out;
+    for (var i = 0; i < WORD_READINGS.length; i++) {
+      var word = WORD_READINGS[i][0];
+      if (out.indexOf(word) === -1) continue;
+      var hasUnlearned = false;
+      for (var c = 0; c < word.length; c++) {
+        if (isKanjiChar(word[c]) && !allowed[word[c]]) { hasUnlearned = true; break; }
+      }
+      if (hasUnlearned) out = out.split(word).join(WORD_READINGS[i][1]);
+    }
+    var res = "";
+    for (var k = 0; k < out.length; k++) {
+      var ch = out[k];
+      res += (isKanjiChar(ch) && !allowed[ch]) ? "・" : ch;
+    }
+    return res.replace(/・{2,}/g, "・");
+  }
+
+  var STAGES = [
+    { no: 1, title: "学びの芽生え", easyTitle: "まなびの めばえ" },
+    { no: 2, title: "基礎の定着者", easyTitle: "きその ていちゃく" },
+    { no: 3, title: "整理の工夫者", easyTitle: "せいりの くふう" },
+    { no: 4, title: "要点の構造化", easyTitle: "ようてんの まとめ" },
+    { no: 5, title: "問いの開拓者", easyTitle: "といの かいたく" },
+    { no: 6, title: "見方・考え方の使い手", easyTitle: "みかた・かんがえかた" },
+    { no: 7, title: "根拠と論証の探究者", easyTitle: "わけと しょうこ" },
+    { no: 8, title: "統合的理解の構築者", easyTitle: "つながりを つくる人" },
+    { no: 9, title: "自己調整のマスター", easyTitle: "じぶんで のばす人" },
+    { no: 10, title: "真理を拓く星渡り", easyTitle: "ほしわたりの たんきゅう" }
+  ];
+
+  // ステージ別の「次はこんなことにチャレンジしよう」提案（発達段階別）
+  var NEXT_CHALLENGES = [
+    { low: "つぎは ノートを もうすこし ていねいに かいて、だいじな ところに せんを ひいてみよう！", mid: "次は大事な言葉に色を1つ足して、見やすいノート作りにチャレンジしよう！", jh: "次は重要語句や手順を漏れなくまとめ、見返しやすい基礎ノートにチャレンジしよう！" },
+    { low: "つぎは 赤や 青の いろえんぴつを つかって、だいじな ことばを めだたせてみよう！", mid: "次は見出しや色分けを使って、大事なところがパッと見て分かる工夫にチャレンジしよう！", jh: "次は色分け・囲み・箇条書きを使い分けて、要点の視覚的な整理にチャレンジしよう！" },
+    { low: "つぎは かんたんな 図や やじるしを 1つ かいて まとめてみよう！", mid: "次は図・表・矢印を1つ使って、自分の言葉でまとめることにチャレンジしよう！", jh: "次は図表や矢印で要素同士の関係をつなぎ、自分の言葉で構造化することにチャレンジしよう！" },
+    { low: "つぎは べんきょうして ふしぎに おもった「なぜ？」を 1つ かいてみよう！", mid: "次は「なぜこうなるのかな？」「もし〜だったら？」と自分だけの問いを1つ立ててみよう！", jh: "次は学習内容から自分なりの疑問や仮説（もし〜なら…）を設定することにチャレンジしよう！" },
+    { low: "つぎは まえに ならった ことと「おなじ」「ちがう」を 見くらべて かいてみよう！", mid: "次は「比べる・きまりを見つける・理由をさがす」など教科の見方を使って調べてみよう！", jh: "次は教科特有の見方・考え方を意識し、規則性や因果関係を言葉で説明することにチャレンジしよう！" },
+    { low: "つぎは「〜だから こうなるよ」と わけを そえて せつめいしてみよう！", mid: "次は図やデータ・具体例を証拠にして、「〜だから〜といえる」と説明するのにチャレンジしよう！", jh: "次はデータ・具体例・別解を比較検討し、根拠を示して論理的に説明することにチャレンジしよう！" },
+    { low: "つぎは ほかの べんきょうと にている ところを さがして つなげてみよう！", mid: "次は別の単元で習ったことと結びつけて、「どちらも同じ考え方だ！」を見つけてみよう！", jh: "次は既習単元や他教科の知識と結びつけ、中核となる原理・概念として統合することにチャレンジしよう！" },
+    { low: "つぎは「さいしょは 〜だと おもったけど、〜と わかった」と じぶんの かわった ところを かいてみよう！", mid: "次は「最初は〜と思ったけれど、〜と気づいた」と自分の考えの変化を振り返ってみよう！", jh: "次は自分のつまずきや思考の変容を振り返り、学び方を改善した工夫まで記録してみよう！" },
+    { low: "つぎは うちの くらしの なかで つかえる ところを さがして、おうちの 人に はなしてみよう！", mid: "次は学んだことを家のくらしや身の回りの出来事とつなげて、新しい疑問を1つ作ってみよう！", jh: "次は学んだ知を実社会の課題へ応用し、そこから生まれた新たな探究テーマを書き出してみよう！" },
+    { low: "すごい たんきゅう力だよ！ つぎは ともだちに しょうかい できる じぶんだけの はかせノートを つくってみよう！", mid: "すばらしい探究力！次は友達にも分かりやすく伝えられる「ミニ研究まとめ」にチャレンジしよう！", jh: "最高水準の探究です！次は複数の視点や他教科の知を融合させたオリジナル探究レポートに挑んでみよう！" }
+  ];
+
+  var SUBJECT_LEXICON = {
+    "国語": ["言葉", "ことば", "働き", "はたらき", "構成", "表現", "効果", "視点", "根拠", "要約", "まとめ", "対比", "くらべ", "比べる", "主張", "理由", "わけ", "推敲", "書き直", "気持ち", "きもち", "場面", "作者", "筆者", "引用"],
+    "算数・数学": ["関係", "きまり", "規則", "変化", "対応", "場合分け", "一般化", "別解", "べつのやり方", "もう一つ", "図", "表", "グラフ", "式", "証明", "説明", "面積", "割合", "比例", "逆数", "単位", "予想", "たしかめ", "パターン"],
+    "理科": ["比較", "くらべ", "関係", "条件", "同じ条件", "変える", "仮説", "予想", "検証", "実験", "観察", "結果", "考察", "要因", "原因", "エネルギー", "粒子", "生命", "地球", "温度", "重さ", "体積", "光", "電気", "はたらき"],
+    "社会": ["位置", "場所", "広がり", "地図", "推移", "移り変わり", "変化", "昔", "今", "多面的", "多角的", "因果", "理由", "背景", "資料", "グラフ", "くらし", "持続", "工夫", "歴史", "産業", "地域", "つながり"],
+    "英語・外国語": ["場面", "目的", "状況", "伝え", "相手", "語順", "文の形", "文化", "ちがい", "言い換え", "意見", "理由", "because", "think", "why", "発音", "表現", "会話", "まとめ"],
+    "情報・総合・その他": ["情報", "整理", "分析", "モデル", "手順", "アルゴリズム", "課題", "調べ", "協働", "みんな", "生活", "くらし", "活用", "工夫", "デザイン", "改善", "振り返", "まとめ", "計画"]
+  };
+
+  var QUESTION_WORDS = ["なぜ", "どうして", "なにが", "何が", "どうすれば", "もし", "だろう", "疑問", "問い", "不思議", "ふしぎ", "ちがいは", "違いは", "かな", "？", "?"];
+  var EVIDENCE_WORDS = ["だから", "ため", "なぜなら", "理由は", "わけは", "比べると", "くらべると", "一方で", "に対して", "例えば", "たとえば", "結果から", "データ", "図から", "表から", "共通点", "相違点", "ちがい", "似ている", "にている", "証拠", "根拠", "別解", "別の方法"];
+  var REFLECT_WORDS = ["最初は", "さいしょは", "前は", "まえは", "変わった", "かわった", "気づいた", "きづいた", "わかった", "分かった", "つまず", "むずかしかった", "難しかった", "次は", "つぎは", "今度", "こんど", "調べてみたい", "試したい", "ためしたい", "生活", "くらし", "家でも", "他の", "ほかの", "つなげて", "活か", "いかし", "見直", "やり方"];
+  var OWN_WORDS = ["つまり", "言い換える", "いいかえると", "要するに", "ポイント", "まとめると", "大事", "大切", "たいせつ", "コツ", "公式", "ルール", "きまり", "手順", "しくみ", "仕組み", "つながり"];
+
+  var sessionSubmittedHashes = {};
+
+  function calcPointsForRank(rank) {
+    var r = Math.max(1, Math.min(100, Math.round(Number(rank) || 1)));
+    var t = (r - 1) / 99;
+    return Math.max(30, Math.min(700, Math.round(30 + 670 * Math.pow(t, 1.55))));
+  }
+
+  function calcGiftsForRank(rank) {
+    var r = Math.max(1, Math.min(100, Math.round(Number(rank) || 1)));
+    var gifts = {};
+    if (r >= 91) { gifts.starSeed = 2; gifts.hintTicket = 2; gifts.goldenBadge = 1; }
+    else if (r >= 71) { gifts.starSeed = 2; gifts.hintTicket = 1; }
+    else if (r >= 51) { gifts.starSeed = 1; gifts.hintTicket = 1; }
+    else if (r >= 31) { gifts.hintTicket = 1; }
+    return gifts;
+  }
+
+  function getStageInfo(rank) {
+    var r = Math.max(1, Math.min(100, Math.round(Number(rank) || 1)));
+    var st = STAGES[Math.min(9, Math.floor((r - 1) / 10))];
+    var lv = ((r - 1) % 10) + 1;
+    return { no: st.no, lv: lv, title: st.title, easyTitle: st.easyTitle, fullLabel: "Stage " + st.no + ": " + st.title + " Lv." + lv };
+  }
+
+  function isSpamText(text) {
+    var clean = String(text || "").replace(/\s+/g, "");
+    if (!clean) return false;
+    if (/(.)\1{4,}/.test(clean)) return true;
+    var symOnly = clean.replace(/[ぁ-んァ-ヶ一-龠a-zA-Z0-9]/g, "");
+    if (clean.length >= 6 && symOnly.length / clean.length > 0.65) return true;
+    var uniq = {};
+    for (var i = 0; i < clean.length; i++) uniq[clean[i]] = true;
+    return clean.length >= 12 && Object.keys(uniq).length <= 3;
+  }
+
+  function findMatchedKeywords(text, list) {
+    var hits = [], src = String(text || "");
+    for (var i = 0; i < list.length; i++) {
+      if (src.indexOf(list[i]) !== -1 && hits.indexOf(list[i]) === -1) hits.push(list[i]);
+    }
+    return hits;
+  }
+
+  function simpleHashString(str) {
+    var h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;
+    for (var i = 0; i < str.length; i++) {
+      var ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return ("00000000" + (h2 >>> 0).toString(16)).slice(-8) + ("00000000" + (h1 >>> 0).toString(16)).slice(-8);
+  }
+
+  function analyzeImageFile(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file) { reject(new Error("ノートの写真を選んでください。")); return; }
+      var objUrl = "";
+      try { if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function") objUrl = URL.createObjectURL(file); } catch (_) {}
+      var cleanup = function (cvs) {
+        if (objUrl && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") { try { URL.revokeObjectURL(objUrl); } catch (_) {} }
+        if (cvs) { try { cvs.width = 0; cvs.height = 0; } catch (_) {} }
+      };
+      var img = new Image();
+      img.onload = function () {
+        var cvs = null;
+        try {
+          var w = Math.max(16, img.naturalWidth || img.width || 160);
+          var h = Math.max(16, img.naturalHeight || img.height || 160);
+          var scale = Math.min(1, 200 / Math.max(w, h));
+          var cw = Math.max(16, Math.round(w * scale)), ch = Math.max(16, Math.round(h * scale));
+          cvs = document.createElement("canvas");
+          cvs.width = cw; cvs.height = ch;
+          var ctx = cvs.getContext("2d");
+          ctx.drawImage(img, 0, 0, cw, ch);
+          var data = ctx.getImageData(0, 0, cw, ch).data;
+          var total = cw * ch, brightPx = 0, inkPx = 0, edgePx = 0;
+          var cb = { r: 0, b: 0, g: 0, y: 0 }, grid = new Array(16).fill(0), sig = [];
+          for (var y = 0; y < ch; y++) {
+            for (var x = 0; x < cw; x++) {
+              var idx = (y * cw + x) * 4;
+              var r = data[idx], gr = data[idx + 1], b = data[idx + 2];
+              var lum = 0.299 * r + 0.587 * gr + 0.114 * b;
+              var maxC = Math.max(r, gr, b), minC = Math.min(r, gr, b);
+              var sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+              if (lum >= 175 && sat < 0.22) brightPx++;
+              if (lum < 162 || (sat > 0.28 && lum < 225)) {
+                inkPx++;
+                grid[Math.min(3, Math.floor((y / ch) * 4)) * 4 + Math.min(3, Math.floor((x / cw) * 4))]++;
+              }
+              if (sat > 0.30 && lum > 35 && lum < 235) {
+                if (r > gr + 35 && r > b + 35) cb.r++;
+                else if (b > r + 28 && b > gr + 15) cb.b++;
+                else if (gr > r + 22 && gr > b + 20) cb.g++;
+                else if (r > 165 && gr > 145 && b < 110) cb.y++;
+              }
+              if (x + 1 < cw) {
+                var nLum = 0.299 * data[idx + 4] + 0.587 * data[idx + 5] + 0.114 * data[idx + 6];
+                if (Math.abs(lum - nLum) > 36) edgePx++;
+              }
+              if ((x % Math.max(1, Math.floor(cw / 8)) === 0) && (y % Math.max(1, Math.floor(ch / 8)) === 0)) sig.push(lum < 150 ? "1" : "0");
+            }
+          }
+          var inkRatio = inkPx / total, brightRatio = brightPx / total, edgeRatio = edgePx / total;
+          var minCpx = total * 0.003;
+          var colorTypes = (cb.r >= minCpx ? 1 : 0) + (cb.b >= minCpx ? 1 : 0) + (cb.g >= minCpx ? 1 : 0) + (cb.y >= minCpx ? 1 : 0);
+          var activeBlocks = grid.filter(function (v) { return v >= (total / 16) * 0.05; }).length;
+          var densityScore = inkRatio < 0.03 ? 12 : (inkRatio > 0.72 ? 30 : Math.min(100, Math.round(inkRatio * 260)));
+          var structScore = Math.min(100, Math.round(activeBlocks * 4.5 + Math.min(35, edgeRatio * 220) + colorTypes * 8));
+          var hash = "img_" + simpleHashString((file.size || 0) + "|" + w + "x" + h + "|" + sig.join(""));
+          cleanup(cvs);
+          resolve({
+            inkRatio: Math.round(inkRatio * 1000) / 10,
+            colorTypes: colorTypes,
+            activeBlocks: activeBlocks,
+            densityScore: densityScore,
+            structScore: structScore,
+            isBlank: inkRatio < 0.02,
+            isNonNotePhoto: brightRatio < 0.12 && inkRatio > 0.68,
+            hash: hash,
+            metaText: "密度:" + Math.round(inkRatio * 100) + "% / 色:" + colorTypes + "色 / 構造:" + structScore
+          });
+        } catch (err) { cleanup(cvs); reject(err); }
+      };
+      img.onerror = function () { cleanup(null); reject(new Error("画像を読み込めませんでした。JPG/PNG形式のノート写真を選んでください。")); };
+      if (objUrl) img.src = objUrl;
+      else {
+        var fr = new FileReader();
+        fr.onload = function (ev) { img.src = ev.target.result; };
+        fr.onerror = function () { reject(new Error("画像の読み込みに失敗しました。")); };
+        fr.readAsDataURL(file);
+      }
+    });
+  }
+
+  function evaluateStudyNote(input) {
+    var inp = input || {};
+    var gradeNum = parseGradeNum(inp.grade);
+    var gradeLabel = gradeNumToLabel(gradeNum);
+    var subject = SUBJECT_LEXICON[inp.subject] ? inp.subject : "情報・総合・その他";
+    var qText = String(inp.question || "").trim();
+    var dText = String(inp.discovery || "").trim();
+    var rText = String(inp.reflection || "").trim();
+    var img = inp.imageMetrics || {
+      inkRatio: 18, colorTypes: 1, activeBlocks: 8, densityScore: 55, structScore: 50,
+      isBlank: false, isNonNotePhoto: false, hash: "no_img", metaText: "密度:18% / 色:1色 / 構造:50"
+    };
+
+    var combinedText = [qText, dText, rText].filter(Boolean).join(" ");
+    var spamFlag = isSpamText(qText) || isSpamText(dText) || isSpamText(rText);
+
+    // 4観点スコア（各25点）
+    var s1Img = img.isBlank ? 2 : (img.isNonNotePhoto ? 4 : Math.min(7, Math.round((img.densityScore || 0) / 14)) + Math.min(4, (img.colorTypes || 0) + (img.colorTypes >= 2 ? 1 : 0)) + Math.min(4, Math.round((img.activeBlocks || 0) / 3.5)));
+    var ownHits = spamFlag ? [] : findMatchedKeywords(combinedText, OWN_WORDS);
+    var s1 = Math.max(1, Math.min(25, s1Img + Math.min(10, (spamFlag ? 0 : Math.min(5, Math.floor(combinedText.length / 26)) + Math.min(5, ownHits.length * 2)))));
+
+    var subjHits = spamFlag ? [] : findMatchedKeywords(combinedText, SUBJECT_LEXICON[subject]);
+    var s2 = spamFlag ? 0 : Math.min(16, subjHits.length * 4) + (dText.length >= 20 ? 4 : 0) + (dText.length >= 45 ? 3 : 0) + (qText.length >= 12 && dText.length >= 25 ? 2 : 0);
+    if (s2 === 0) s2 = img.isBlank ? 0 : 2;
+    s2 = Math.max(0, Math.min(25, s2));
+
+    var qHits = spamFlag ? [] : findMatchedKeywords(qText + " " + dText, QUESTION_WORDS);
+    var eHits = spamFlag ? [] : findMatchedKeywords(dText + " " + rText, EVIDENCE_WORDS);
+    var s3 = (spamFlag ? 0 : Math.min(8, qHits.length * 3 + (qText.length >= 10 ? 2 : 0)) + Math.min(11, eHits.length * 3 + (dText.length >= 30 ? 2 : 0))) + (img.isBlank ? 0 : Math.min(6, Math.round((img.structScore || 0) / 16)));
+    s3 = Math.max(0, Math.min(25, s3));
+
+    var rHits = spamFlag ? [] : findMatchedKeywords(rText + " " + dText, REFLECT_WORDS);
+    var s4 = spamFlag ? 0 : Math.min(15, rHits.length * 4) + (rText.length >= 15 ? 4 : 0) + (rText.length >= 38 ? 3 : 0) + (/(次は|つぎは|今度|こんど|調べ|試|ためし|生活|くらし|ほか|他)/.test(rText) ? 3 : 0);
+    if (s4 === 0 && !img.isBlank && combinedText.length >= 10 && !spamFlag) s4 = 2;
+    s4 = Math.max(0, Math.min(25, s4));
+
+    var rawTotal = s1 + s2 + s3 + s4;
+    if (spamFlag) rawTotal = Math.min(15, rawTotal);
+    var rank = Math.max(1, Math.min(100, rawTotal));
+    var stage = getStageInfo(rank);
+    var points = calcPointsForRank(rank);
+    var gifts = calcGiftsForRank(rank);
+
+    var tier = gradeNum <= 2 ? "low" : (gradeNum <= 4 ? "mid" : (gradeNum <= 6 ? "high" : "jh"));
+    var evList = [];
+
+    var ev1Raw = img.isBlank
+      ? (tier === "low" ? "ノートが まだ しろい ところが おおいよ。たくさん かいてみよう！" : "ノートへの書き込みが少ないようです。要点や手順をしっかり書いてみましょう。")
+      : (tier === "low"
+        ? "ノートに しっかり 字をかいて、" + (img.colorTypes >= 2 ? (img.colorTypes + "つの 色で 見やすく ") : "") + "まとめる くふうが できていたよ！"
+        : (tier === "jh"
+          ? "色分け（" + img.colorTypes + "色）とレイアウト構成（構造" + img.structScore + "）に加え、" + (ownHits.length ? ("「" + ownHits.slice(0, 2).join("・") + "」など自分の言葉での構造化が確認できます。") : "基礎知識の定着と整理が確認できます。")
+          : "ノートの書き込み（" + Math.round(img.inkRatio) + "%）と" + (img.colorTypes >= 2 ? (img.colorTypes + "色の色分け・") : "") + "まとまりがあり、大切なことが整理できているよ。"));
+    evList.push({ area: toGradeReadableText(tier === "low" ? "ノートの くふう" : (tier === "jh" ? "Ⅰ.知識・構造化" : "知識と整理"), gradeNum), score: s1, text: toGradeReadableText(ev1Raw, gradeNum) });
+
+    var ev2Raw = subjHits.length > 0
+      ? (tier === "low" ? subject + "の べんきょうで「" + subjHits.slice(0, 3).join("」「") + "」に 気をつけて かけていたよ！"
+        : (tier === "jh" ? subject + "特有の見方・考え方（「" + subjHits.slice(0, 3).join("」「") + "」）を意識的に発揮して考察しています。"
+          : subject + "の見方で「" + subjHits.slice(0, 3).join("」「") + "」に注目して考えられているよ！"))
+      : (tier === "low" ? "まえに ならった ことと おなじ ところや ちがう ところを さがすと もっと よくなるよ！"
+        : "「比べたこと」「きまり・関係」など、" + subject + "ならではの視点を1つ書くと大きく伸びます。");
+    evList.push({ area: toGradeReadableText(tier === "low" ? "きょうかの 見かた" : (tier === "jh" ? "Ⅱ.見方・考え方" : "見方・考え方"), gradeNum), score: s2, text: toGradeReadableText(ev2Raw, gradeNum) });
+
+    var ev3Raw = (qHits.length > 0 || eHits.length > 0)
+      ? (tier === "low" ? "「" + qHits.slice(0, 2).concat(eHits.slice(0, 2)).join("」「") + "」と じぶんで ぎもんや わけを かんがえて かけたね！"
+        : (tier === "jh" ? "「" + qHits.slice(0, 2).concat(eHits.slice(0, 2)).join("」「") + "」を用いて問いを設定し、根拠や比較に基づいて論理的に表現できています。"
+          : "「" + qHits.slice(0, 2).concat(eHits.slice(0, 2)).join("」「") + "」を使って、問いや理由・比べたことを分かりやすく書けているよ。"))
+      : (tier === "low" ? "「なぜ こうなるのかな？」と じぶんの はてな（？）を 一つ かいてみよう！"
+        : "「なぜ〜か？」「〜だから〜といえる」のように問いと根拠を書くとランクが大きく上がります。");
+    evList.push({ area: toGradeReadableText(tier === "low" ? "といと かんがえ" : (tier === "jh" ? "Ⅲ.探究・表現" : "問いと根拠"), gradeNum), score: s3, text: toGradeReadableText(ev3Raw, gradeNum) });
+
+    var ev4Raw = rHits.length > 0
+      ? (tier === "low" ? "さいごに「" + rHits.slice(0, 3).join("」「") + "」と じぶんの きづきや つぎの めあてを かけたよ！"
+        : (tier === "jh" ? "「" + rHits.slice(0, 3).join("」「") + "」の記述から、思考の変容の自覚（自己調整）と次への転移が見取れます。"
+          : "「" + rHits.slice(0, 3).join("」「") + "」のように、学んだあとの気づきや次のめあてまで振り返れているよ！"))
+      : (tier === "low" ? "さいごに「つぎは これを やってみたい」と 一文 かいてみよう！"
+        : "「最初は〜と思ったけれど、〜と分かった」「次は〜を調べたい」と振り返りを書くとさらに伸びます。");
+    evList.push({ area: toGradeReadableText(tier === "low" ? "ふりかえり" : (tier === "jh" ? "Ⅳ.自己調整・転移" : "ふり返りと次へ"), gradeNum), score: s4, text: toGradeReadableText(ev4Raw, gradeNum) });
+
+    // アドバイス①：「もっとこうすればよい」（最も伸びしろのある観点）
+    var improvePool = [
+      { v: s1, low: "赤や 青の 色を 1つ たして、だいじな ことばを かこむと もっと 見やすくなるよ！", mid: "大事なことばを色分けしたり、かんたんな図を1つ足したりすると、もっと分かりやすくなるよ！", jh: "色分け・図式化・自分の言葉での要約を1つ加えると、知識の構造化がさらに深まります。" },
+      { v: s2, low: "まえに ならった ことと くらべて「おなじ ところ」「ちがう ところ」を 1つ かくと もっと よくなるよ！", mid: subject + "の「きまり」「関係」「ちがい」を1文たすと、見方・考え方がぐんと伸びるよ！", jh: subject + "特有の見方・考え方（比較・規則性・因果など）の言葉を明示して考察するとより説得力が増します。" },
+      { v: s3, low: "「〜だから こうなるよ」と わけを 1つ たすと、もっと つたわりやすくなるよ！", mid: "「なぜ〜なのかな？」という問いと、「〜だから」という理由をセットで書くとさらに良くなるよ！", jh: "問いに対して具体例・データ・別解を根拠として添えると、論証の質が大きく高まります。" },
+      { v: s4, low: "さいごに「わかった こと」や「むずかしかった ところ」を 1文 かくと もっと よくなるよ！", mid: "「最初は〜と思ったけれど、〜と分かった」と自分の考えの変化を1文足すとさらに良くなるよ！", jh: "つまずきの原因と修正した工夫、他単元とのつながりを振り返りに書き加えると自己調整力が高まります。" }
+    ].sort(function (a, b) { return a.v - b.v; })[0];
+
+    var improveAdvice = toGradeReadableText(tier === "low" ? improvePool.low : (tier === "jh" ? improvePool.jh : improvePool.mid), gradeNum);
+
+    // アドバイス②：「次はこんなことにチャレンジしよう」（現在のステージから次段階への挑戦提案）
+    var chObj = NEXT_CHALLENGES[Math.min(9, stage.no - 1)];
+    var challengeAdvice = toGradeReadableText(tier === "low" ? chObj.low : (tier === "jh" ? chObj.jh : chObj.mid), gradeNum);
+
+    var stageTitleDisplay = toGradeReadableText(tier === "low" ? stage.easyTitle : stage.title, gradeNum);
+    var evidenceSummary = evList.map(function (it) { return "【" + it.area + ":" + it.score + "/25】" + it.text; }).join(" / ") +
+      " ｜ 【もっとこうすればよい】" + improveAdvice + " ｜ 【次のチャレンジ】" + challengeAdvice;
+
+    return {
+      rank: rank,
+      stageNo: stage.no,
+      stageLv: stage.lv,
+      stageLabel: stage.fullLabel,
+      stageTitleDisplay: stageTitleDisplay,
+      points: points,
+      gifts: gifts,
+      scores: { s1: s1, s2: s2, s3: s3, s4: s4 },
+      gradeNum: gradeNum,
+      gradeLabel: gradeLabel,
+      subject: subject,
+      spamFlag: spamFlag,
+      evidenceItems: evList,
+      improveAdvice: improveAdvice,
+      challengeAdvice: challengeAdvice,
+      evidenceSummary: evidenceSummary,
+      imgMeta: img.metaText || "",
+      hash: img.hash || ("txt_" + simpleHashString(combinedText + Date.now())),
+      contentCombined: [
+        qText ? ("【問い】" + qText) : "",
+        dText ? ("【発見・根拠】" + dText) : "",
+        rText ? ("【振り返り】" + rText) : ""
+      ].filter(Boolean).join(" ")
+    };
+  }
+
+  // スプレッドシート連携（未接続時は一切保存しない）
+  var SHEET_URL_KEY = "sl_v14_study_sheet_url";
+  var sheetConfig = { url: "", enabled: false };
+  try {
+    if (typeof localStorage !== "undefined") {
+      var u = localStorage.getItem(SHEET_URL_KEY) || "";
+      if (u && /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(u.trim())) {
+        sheetConfig.url = u.trim();
+        sheetConfig.enabled = true;
+      }
+    }
+  } catch (_) {}
+
+  function setSheetEndpoint(url) {
+    var trimmed = String(url || "").trim();
+    if (!trimmed) {
+      sheetConfig.url = "";
+      sheetConfig.enabled = false;
+      try { if (typeof localStorage !== "undefined") localStorage.removeItem(SHEET_URL_KEY); } catch (_) {}
+      return { ok: true, connected: false, message: "スプレッドシート連携を解除しました（学習記録は保存されません）。" };
+    }
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(trimmed)) {
+      return { ok: false, connected: false, message: "GAS ウェブアプリURL（https://script.google.com/macros/s/.../exec）を入力してください。" };
+    }
+    sheetConfig.url = trimmed;
+    sheetConfig.enabled = true;
+    try { if (typeof localStorage !== "undefined") localStorage.setItem(SHEET_URL_KEY, trimmed); } catch (_) {}
+    return { ok: true, connected: true, message: "スプレッドシート接続URLを設定しました。" };
+  }
+
+  function isSheetConnected() { return !!(sheetConfig.enabled && sheetConfig.url); }
+
+  function sendRecordToSheetIfConnected(payload) {
+    if (!isSheetConnected()) return Promise.resolve({ saved: false, skipped: true, reason: "sheet_not_connected" });
+    if (typeof fetch !== "function") return Promise.resolve({ saved: false, skipped: true, reason: "no_fetch" });
+    return fetch(sheetConfig.url, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    }).then(function () { return { saved: true, skipped: false }; })
+      .catch(function (err) { return { saved: false, skipped: false, error: String(err && err.message ? err.message : err) }; });
+  }
+
+  SL.V14StudyInquiry100 = {
+    _ver: 2,
+    STAGES: STAGES,
+    SUBJECTS: Object.keys(SUBJECT_LEXICON),
+    KANJI_BY_GRADE: KANJI_BY_GRADE,
+    parseGradeNum: parseGradeNum,
+    gradeNumToLabel: gradeNumToLabel,
+    toGradeReadableText: toGradeReadableText,
+    calcPointsForRank: calcPointsForRank,
+    calcGiftsForRank: calcGiftsForRank,
+    getStageInfo: getStageInfo,
+    analyzeImageFile: analyzeImageFile,
+    evaluateStudyNote: evaluateStudyNote,
+    setSheetEndpoint: setSheetEndpoint,
+    getSheetEndpoint: function () { return sheetConfig.url; },
+    isSheetConnected: isSheetConnected,
+    sendRecordToSheetIfConnected: sendRecordToSheetIfConnected,
+    isDuplicateInSession: function (h) { return !!(h && sessionSubmittedHashes[h]); },
+    markSubmittedInSession: function (h) { if (h) sessionSubmittedHashes[h] = Date.now(); }
+  };
+})();
+/* V14_STUDY_INQUIRY100_END */
