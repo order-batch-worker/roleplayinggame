@@ -611,7 +611,7 @@
         '</div>' +
         '<div class="sl-psz-actions">' +
           '<button type="button" class="sl-psz-btn primary" id="sl-qs-yes">💾 はい、スロット ' + curSlot + ' に保存する</button>' +
-          '<button type="button" class="sl-psz-btn secondary" id="sl-qs-pick">📂 別のスロット（1〜40）を選んで保存</button>' +
+          '<button type="button" class="sl-psz-btn secondary" id="sl-qs-pick">📂 別のスロット（1〜1500）を選んで保存</button>' +
           '<button type="button" class="sl-psz-btn cancel" id="sl-qs-no">いいえ（キャンセル）</button>' +
         '</div>' +
       '</div>';

@@ -1,3 +1,71 @@
+/* V14_SHARED_AC_HELPER_START */
+(function () {
+  "use strict";
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (typeof SL._getSharedAudioCtx === "function" && SL._sharedACVer >= 1) return;
+  SL._sharedACVer = 1;
+  var unlockInstalled = false;
+
+  function unlockSharedAC() {
+    var ac = SL._sharedAudioCtx;
+    if (!ac || ac.state === "closed") return;
+    try {
+      if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
+        var p = ac.resume();
+        if (p && typeof p.catch === "function") p.catch(function () {});
+      }
+      if (!ac._slSilentPrimed && typeof ac.createBuffer === "function" && typeof ac.createBufferSource === "function") {
+        ac._slSilentPrimed = true;
+        var buf = ac.createBuffer(1, 1, 22050);
+        var src = ac.createBufferSource();
+        src.buffer = buf;
+        src.connect(ac.destination);
+        src.start(0);
+      }
+    } catch (_) {}
+  }
+
+  function installUnlock() {
+    if (unlockInstalled) return;
+    unlockInstalled = true;
+    var evs = ["pointerdown", "touchstart", "mousedown", "keydown", "click"];
+    for (var i = 0; i < evs.length; i++) {
+      try { window.addEventListener(evs[i], unlockSharedAC, { capture: true, passive: true }); }
+      catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (__) {} }
+    }
+    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) unlockSharedAC();
+      });
+    }
+  }
+
+  SL._getSharedAudioCtx = function () {
+    installUnlock();
+    var ac = SL._sharedAudioCtx;
+    if (ac && ac.state !== "closed") {
+      if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
+        try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function () {}); } catch (_) {}
+      }
+      return ac;
+    }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      ac = new AC();
+      SL._sharedAudioCtx = ac;
+      if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
+        var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function () {});
+      }
+    } catch (_) {
+      return null;
+    }
+    return ac;
+  };
+  SL._unlockSharedAudioCtx = unlockSharedAC;
+})();
+/* V14_SHARED_AC_HELPER_END */
 /* v14_quiz_tts.js v2 */
 (function(){
   var SL=window.SL=window.SL||{};
@@ -28,7 +96,7 @@
   function getAC(){
     var Ctx=typeof window!=="undefined"&&(window.AudioContext||window.webkitAudioContext);
     if(!Ctx)return null;
-    try{if(!ac)ac=new Ctx();if(ac.state==="suspended")ac.resume();}catch(_){return null;}
+    try{if(!ac)ac=((window.SL && window.SL._getSharedAudioCtx && window.SL._getSharedAudioCtx()) || new Ctx());if(ac.state==="suspended")ac.resume();}catch(_){return null;}
     return ac;
   }
   function stopChime(){
@@ -537,8 +605,11 @@
 
   function isBossIntroPopupActive() {
     if (typeof document === "undefined") return false;
-    var bqm = document.getElementById("sl-battle-quiz-modal");
-    if (bqm && isElVisible(bqm)) return false;
+    var quizModalIds = ["sl-battle-quiz-modal", "battle-quiz-modal", "v14-tabdori-modal"];
+    for (var qi = 0; qi < quizModalIds.length; qi++) {
+      var qm = document.getElementById(quizModalIds[qi]);
+      if (qm && isElVisible(qm)) return false;
+    }
 
     var dlg = document.getElementById("dialogue-box") || document.getElementById("dialog-box");
     var ch = document.getElementById("choice-box") || document.getElementById("choices-box");
@@ -559,7 +630,14 @@
     var ov = document.getElementById("battle-overlay");
     if (ov && isElVisible(ov) && blog && isElVisible(blog)) {
       var bt = (blog.textContent || "").replace(/\s+/g, " ").trim();
-      var hasChoices = !!(sp && isElVisible(sp) && sp.querySelectorAll && sp.querySelectorAll("button.choice-btn,[data-hq]").length >= 3);
+      var visBtnCount = 0;
+      if (sp && isElVisible(sp) && sp.querySelectorAll) {
+        var spBtns = sp.querySelectorAll("button, [data-hq]");
+        for (var bi = 0; bi < spBtns.length; bi++) {
+          if (isElVisible(spBtns[bi]) && !spBtns[bi].disabled) visBtnCount++;
+        }
+      }
+      var hasChoices = visBtnCount >= 3;
       if (!hasChoices && /【ボス出現！】/.test(bt) && !QUIZ_MARK_RE.test(bt)) return true;
     }
     return false;
@@ -580,7 +658,7 @@
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     try {
-      chimeCtx = new AC();
+      chimeCtx = ((window.SL && window.SL._getSharedAudioCtx && window.SL._getSharedAudioCtx()) || new AC());
       if (chimeCtx.state === "suspended" && chimeCtx.resume) chimeCtx.resume();
     } catch (_) {
       chimeCtx = null;

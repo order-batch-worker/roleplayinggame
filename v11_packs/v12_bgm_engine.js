@@ -1,3 +1,71 @@
+/* V14_SHARED_AC_HELPER_START */
+(function () {
+  "use strict";
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (typeof SL._getSharedAudioCtx === "function" && SL._sharedACVer >= 1) return;
+  SL._sharedACVer = 1;
+  var unlockInstalled = false;
+
+  function unlockSharedAC() {
+    var ac = SL._sharedAudioCtx;
+    if (!ac || ac.state === "closed") return;
+    try {
+      if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
+        var p = ac.resume();
+        if (p && typeof p.catch === "function") p.catch(function () {});
+      }
+      if (!ac._slSilentPrimed && typeof ac.createBuffer === "function" && typeof ac.createBufferSource === "function") {
+        ac._slSilentPrimed = true;
+        var buf = ac.createBuffer(1, 1, 22050);
+        var src = ac.createBufferSource();
+        src.buffer = buf;
+        src.connect(ac.destination);
+        src.start(0);
+      }
+    } catch (_) {}
+  }
+
+  function installUnlock() {
+    if (unlockInstalled) return;
+    unlockInstalled = true;
+    var evs = ["pointerdown", "touchstart", "mousedown", "keydown", "click"];
+    for (var i = 0; i < evs.length; i++) {
+      try { window.addEventListener(evs[i], unlockSharedAC, { capture: true, passive: true }); }
+      catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (__) {} }
+    }
+    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) unlockSharedAC();
+      });
+    }
+  }
+
+  SL._getSharedAudioCtx = function () {
+    installUnlock();
+    var ac = SL._sharedAudioCtx;
+    if (ac && ac.state !== "closed") {
+      if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
+        try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function () {}); } catch (_) {}
+      }
+      return ac;
+    }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      ac = new AC();
+      SL._sharedAudioCtx = ac;
+      if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
+        var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function () {});
+      }
+    } catch (_) {
+      return null;
+    }
+    return ac;
+  };
+  SL._unlockSharedAudioCtx = unlockSharedAC;
+})();
+/* V14_SHARED_AC_HELPER_END */
 /* V14_BGM_DUCK_DEST_HELPER_START */
 (function () {
   if (typeof window === "undefined") return;
@@ -82,7 +150,7 @@
     if (!ctx) {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
-      ctx = new AC();
+      ctx = ((window.SL && window.SL._getSharedAudioCtx && window.SL._getSharedAudioCtx()) || new AC());
       master = ctx.createGain();
     /*V14_QGATE_INIT*/ _v14QGate = ctx.createGain(); _v14QGate.gain.value = _v14QMuted ? 0.0 : 1.0;
       master.gain.value = enabled ? masterVol : 0.0;

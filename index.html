@@ -2121,12 +2121,12 @@ html, body {
       <p class="title-sub">～知恵を継ぐ三代の旅路～</p>
       <div class="rpg-win title-menu">
         <button type="button" id="btn-new-game" class="title-btn selected">▶ はじめから</button>
-        <button type="button" id="btn-continue" class="title-btn" disabled>▶ つづきから（最大40件）</button>
+        <button type="button" id="btn-continue" class="title-btn" disabled>▶ つづきから（最大1500件）</button>
         <button type="button" id="btn-title-ency" class="title-btn">▶ 知恵の図鑑（1,027件）</button>
       </div>
       <div class="title-note">
         審議まとめ対応・全1,027単元（情報・技術科／小・情報新設）｜モンスター38種<br>
-        主人公名前設定＆途中変更・セーブ40件（2つ前履歴＆削除）・難易度4段階・実績20種<br>
+        主人公名前設定＆途中変更・セーブ1500件（2つ前履歴＆削除）・難易度4段階・実績20種<br>
         スマホ：下のパッド ／ PC：矢印キー・Z/Enter・X・M
       </div>
     </div>
@@ -2454,7 +2454,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       if (!ctx) {
         var AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
-        ctx = new AC();
+        ctx = ((window.SL && window.SL._getSharedAudioCtx && window.SL._getSharedAudioCtx()) || (window.SL && window.SL._sharedAudioCtx && window.SL._sharedAudioCtx.state !== "closed" ? window.SL._sharedAudioCtx : new AC())); if (window.SL && !window.SL._sharedAudioCtx) window.SL._sharedAudioCtx = ctx;
 
         compressor = ctx.createDynamicsCompressor();
         compressor.threshold.setValueAtTime(-12, ctx.currentTime);
@@ -4104,7 +4104,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   var SLOT_META_KEY    = "star_lineage_edu_rpg_slots_meta_v3";
   var SLOT_DATA_PREFIX = "star_lineage_edu_rpg_slot_v3_";
   var MIGRATED_KEY     = "star_lineage_edu_rpg_migrated_v3";
-  var MAX_SLOTS        = 40;
+  var MAX_SLOTS = 1500;
   var MAX_HISTORY      = 2; // Keeps current + 1つ前 + 2つ前
 
   var ITEM_DEFS = {
@@ -4506,30 +4506,126 @@ window.addEventListener("unhandledrejection", function(ev) {
     }
   })();
 
+  /* V14_SLOTS1500_IDB_START */
+  var idbDb = null;
+  var idbReady = false;
+  var idbAvailable = (typeof window !== "undefined" && !!window.indexedDB);
+  var idbQueue = [];
+  var sessionTouched = {};
+
+  function idbFlushQueue() {
+    if (!idbDb || !idbQueue.length) return;
+    var q = idbQueue.splice(0, idbQueue.length);
+    try {
+      var tx = idbDb.transaction("kv", "readwrite");
+      var st = tx.objectStore("kv");
+      for (var i = 0; i < q.length; i++) {
+        if (q[i].op === "del") st.delete(q[i].k);
+        else st.put(q[i].v, q[i].k);
+      }
+    } catch (e) {}
+  }
+
+  function idbWrite(key, val) {
+    if (!idbAvailable) return;
+    if (!idbDb) { idbQueue.push({ op: "put", k: key, v: val }); return; }
+    try {
+      var tx = idbDb.transaction("kv", "readwrite");
+      tx.objectStore("kv").put(val, key);
+    } catch (e) {}
+  }
+
+  function idbDelete(key) {
+    if (!idbAvailable) return;
+    if (!idbDb) { idbQueue.push({ op: "del", k: key }); return; }
+    try {
+      var tx = idbDb.transaction("kv", "readwrite");
+      tx.objectStore("kv").delete(key);
+    } catch (e) {}
+  }
+
+  (function initSaveIdb() {
+    if (!idbAvailable) return;
+    try {
+      var req = window.indexedDB.open("StarLineageSaveDB_v4", 1);
+      req.onupgradeneeded = function (ev) {
+        var db = ev.target.result;
+        if (!db.objectStoreNames.contains("kv")) db.createObjectStore("kv");
+      };
+      req.onsuccess = function (ev) {
+        idbDb = ev.target.result;
+        idbFlushQueue();
+        try {
+          var tx = idbDb.transaction("kv", "readonly");
+          var st = tx.objectStore("kv");
+          var curReq = st.openCursor();
+          curReq.onsuccess = function (cev) {
+            var cur = cev.target.result;
+            if (cur) {
+              var k = String(cur.key);
+              if (!sessionTouched[k]) {
+                memStore[k] = String(cur.value);
+              }
+              cur.continue();
+            } else {
+              idbReady = true;
+              try {
+                var btnC = document.getElementById("btn-continue");
+                if (btnC && window.SL && window.SL.State && typeof window.SL.State.countSavedSlots === "function") {
+                  var cnt = window.SL.State.countSavedSlots();
+                  btnC.disabled = cnt <= 0;
+                  btnC.textContent = cnt > 0
+                    ? ("▶ つづきから（" + cnt + " / " + MAX_SLOTS + "件）")
+                    : ("▶ つづきから（最大" + MAX_SLOTS + "件）");
+                }
+              } catch (_) {}
+            }
+          };
+        } catch (e) { idbReady = true; }
+      };
+      req.onerror = function () { idbAvailable = false; };
+    } catch (e) { idbAvailable = false; }
+  })();
+
   function safeGet(key) {
+    if (Object.prototype.hasOwnProperty.call(memStore, key)) return memStore[key];
     if (storageMode === "local") {
-      try { return window.localStorage.getItem(key); } catch (e) { storageMode = "memory"; }
+      try {
+        var v = window.localStorage.getItem(key);
+        if (v !== null && v !== undefined) {
+          memStore[key] = v;
+          return v;
+        }
+      } catch (e) { storageMode = "memory"; }
     }
-    return Object.prototype.hasOwnProperty.call(memStore, key) ? memStore[key] : null;
+    return null;
   }
   function safeSet(key, val) {
-    memStore[key] = String(val);
+    var str = String(val);
+    sessionTouched[key] = true;
+    memStore[key] = str;
+    idbWrite(key, str);
     if (storageMode === "local") {
-      try { window.localStorage.setItem(key, String(val)); return true; } catch (e) {
-        // QuotaExceeded or SecurityError: keep in memory so game never crashes
-        return false;
+      try {
+        window.localStorage.setItem(key, str);
+        return true;
+      } catch (e) {
+        return !!idbAvailable;
       }
     }
     return true;
   }
   function safeRemove(key) {
+    sessionTouched[key] = true;
     delete memStore[key];
+    idbDelete(key);
     if (storageMode === "local") {
       try { window.localStorage.removeItem(key); } catch (e) {}
     }
   }
+  /* V14_SLOTS1500_IDB_END */
 
-  // ---- 40-Slot Storage Manager ----
+  // ---- 1500-Slot Storage Manager ----
   function readMetaArray() {
     var arr = new Array(MAX_SLOTS);
     for (var i = 0; i < MAX_SLOTS; i++) arr[i] = null;
@@ -4668,7 +4764,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       }
       if (!writeSlotRecord(sNo, { current: newSnap, history: newHistory })) {
         for (var ps = 1; ps <= MAX_SLOTS; ps++) {
-          if (ps === sNo) continue;
+          if (ps === sNo || !metaArr[ps - 1]) continue;
           var other = readSlotRecord(ps);
           if (other && other.history && other.history.length > 0) {
             other.history = [];
@@ -5519,49 +5615,122 @@ window.addEventListener("unhandledrejection", function(ev) {
     var curActive = window.SL.State.getActiveSlot();
 
     // Pick initial range smartly if caller didn't keep current filter
+    /* V14_SLOTS1500_UI_START */
+    var PAGE_SIZE = 50;
+    var maxSlotsNow = window.SL.State.MAX_SLOTS || 1500;
+    var totalPages = Math.ceil(maxSlotsNow / PAGE_SIZE);
+    function rangeIdForSlot(slotNum) {
+      var pIdx = Math.max(0, Math.min(totalPages - 1, Math.floor((Math.max(1, slotNum) - 1) / PAGE_SIZE)));
+      var s1 = pIdx * PAGE_SIZE + 1;
+      var e1 = Math.min(maxSlotsNow, s1 + PAGE_SIZE - 1);
+      return s1 + "-" + e1;
+    }
+    function normSlotSearch(s) {
+      return String(s || "").trim().toLowerCase()
+        .replace(/[\u30a1-\u30f6]/g, function(ch) { return String.fromCharCode(ch.charCodeAt(0) - 0x60); })
+        .replace(/\s+/g, "");
+    }
+    function escSlotAttr(s) {
+      if (typeof esc === "function") return esc(s);
+      return String(s || "").replace(/[&<>"']/g, function(c) {
+        return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] || c;
+      });
+    }
+
     if (!opts._keepFilter) {
+      if (window.SL) window.SL._slotNameQuery = "";
       if (mode === "load") {
-        slotRangeFilter = savedCount > 0 ? "saved" : "1-10";
+        slotRangeFilter = savedCount > 0 ? "saved" : "1-50";
       } else {
-        if (curActive <= 10) slotRangeFilter = "1-10";
-        else if (curActive <= 20) slotRangeFilter = "11-20";
-        else if (curActive <= 30) slotRangeFilter = "21-30";
-        else slotRangeFilter = "31-40";
+        slotRangeFilter = rangeIdForSlot(curActive);
       }
+    }
+    if (slotRangeFilter !== "saved" && !/^\d+-\d+$/.test(String(slotRangeFilter || ""))) {
+      slotRangeFilter = "1-50";
+    }
+
+    var slotNameQuery = String((window.SL && window.SL._slotNameQuery) || "").trim();
+    var slotNameNorm = normSlotSearch(slotNameQuery);
+
+    var curPageIdx = 0;
+    if (slotRangeFilter !== "saved") {
+      var p0 = parseInt(String(slotRangeFilter).split("-")[0], 10) || 1;
+      curPageIdx = Math.max(0, Math.min(totalPages - 1, Math.floor((p0 - 1) / PAGE_SIZE)));
+      slotRangeFilter = (curPageIdx * PAGE_SIZE + 1) + "-" + Math.min(maxSlotsNow, (curPageIdx + 1) * PAGE_SIZE);
     }
 
     var titleMap = {
-      load: "つづきから（全40枠／保存済 " + savedCount + "件）",
-      save: "まなびの記録に保存（全40枠／2つ前まで履歴保持）",
-      save_exit: "保存先スロットを選んで終了（全40枠）"
+      load: "つづきから（全" + maxSlotsNow + "枠／保存済 " + savedCount + "件）",
+      save: "まなびの記録に保存（全" + maxSlotsNow + "枠／2つ前まで履歴保持）",
+      save_exit: "保存先スロットを選んで終了（全" + maxSlotsNow + "枠）"
     };
 
-    var ranges = [
-      { id: "saved", label: "保存済(" + savedCount + ")" },
-      { id: "1-10",  label: "1〜10" },
-      { id: "11-20", label: "11〜20" },
-      { id: "21-30", label: "21〜30" },
-      { id: "31-40", label: "31〜40" }
-    ];
-
-    var filterHtml = '<div class="slot-filter-bar">';
-    for (var f = 0; f < ranges.length; f++) {
-      var rf = ranges[f];
-      filterHtml += '<button type="button" class="slot-pill' + (slotRangeFilter === rf.id ? ' active' : '') + '" data-srange="' + rf.id + '">' + esc(rf.label) + '</button>';
+    var prevRange = rangeIdForSlot(Math.max(1, (curPageIdx - 1) * PAGE_SIZE + 1));
+    var nextRange = rangeIdForSlot(Math.min(maxSlotsNow, (curPageIdx + 1) * PAGE_SIZE + 1));
+    var pageOptsHtml = "";
+    for (var pg = 0; pg < totalPages; pg++) {
+      var ps1 = pg * PAGE_SIZE + 1;
+      var pe1 = Math.min(maxSlotsNow, ps1 + PAGE_SIZE - 1);
+      var rid = ps1 + "-" + pe1;
+      pageOptsHtml += '<option value="' + rid + '"' + (slotRangeFilter === rid ? ' selected' : '') + '>' + ps1 + '〜' + pe1 + '</option>';
     }
-    filterHtml += '</div>';
+
+    var filterHtml = '<div class="slot-filter-bar" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">' +
+      '<button type="button" class="slot-pill' + (!slotNameNorm && slotRangeFilter === "saved" ? ' active' : '') + '" data-srange="saved">保存済(' + savedCount + ')</button>' +
+      '<button type="button" class="slot-pill" data-srange="' + prevRange + '"' + (!slotNameNorm && slotRangeFilter !== "saved" && curPageIdx <= 0 ? ' disabled' : '') + '>◀ 前50</button>' +
+      '<select id="slot-page-select" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:4px 6px;font-size:12px;">' + pageOptsHtml + '</select>' +
+      '<button type="button" class="slot-pill" data-srange="' + nextRange + '"' + (!slotNameNorm && slotRangeFilter !== "saved" && curPageIdx >= totalPages - 1 ? ' disabled' : '') + '>次50 ▶</button>' +
+      '<span style="display:inline-flex;gap:4px;align-items:center;margin-left:auto;">' +
+        '<input type="number" id="slot-jump-input" min="1" max="' + maxSlotsNow + '" placeholder="番号(1-' + maxSlotsNow + ')" style="width:92px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:4px 6px;font-size:12px;">' +
+        '<button type="button" class="slot-pill" id="slot-jump-btn">移動</button>' +
+      '</span>' +
+      '<div style="width:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px;">' +
+        '<input type="text" id="slot-name-input" value="' + escSlotAttr(slotNameQuery) + '" placeholder="主人公名で検索（ひらがな・カタカナ可）" style="flex:1;min-width:160px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:5px 8px;font-size:12px;">' +
+        '<button type="button" class="slot-pill' + (slotNameNorm ? ' active' : '') + '" id="slot-name-btn">🔍 検索</button>' +
+        (slotNameQuery ? '<button type="button" class="slot-pill" id="slot-name-clear">✕ 解除</button>' : '') +
+      '</div>' +
+    '</div>';
 
     var indices = [];
-    if (slotRangeFilter === "saved") {
+    if (slotNameNorm) {
+      for (var si = 0; si < slots.length; si++) {
+        var sl = slots[si];
+        if (!sl || !sl.current) continue;
+        var matched = normSlotSearch(sl.current.heroName).indexOf(slotNameNorm) >= 0;
+        if (!matched && Array.isArray(sl.history)) {
+          for (var hi2 = 0; hi2 < sl.history.length; hi2++) {
+            if (sl.history[hi2] && normSlotSearch(sl.history[hi2].heroName).indexOf(slotNameNorm) >= 0) {
+              matched = true;
+              break;
+            }
+          }
+        }
+        if (matched) indices.push(si);
+      }
+      var hitTotal = indices.length;
+      if (hitTotal === 0) {
+        filterHtml += '<div style="font-size:12px;color:#fbbf24;margin-top:6px;">検索「' + escSlotAttr(slotNameQuery) + '」：一致するセーブが見つかりません（0件）</div>';
+      } else if (hitTotal > 200) {
+        filterHtml += '<div style="font-size:12px;color:#93c5fd;margin-top:6px;">検索「' + escSlotAttr(slotNameQuery) + '」：' + hitTotal + '件ヒット（先頭200件を表示中・名前を詳しく入力すると絞れます）</div>';
+        indices = indices.slice(0, 200);
+      } else {
+        filterHtml += '<div style="font-size:12px;color:#93c5fd;margin-top:6px;">検索「' + escSlotAttr(slotNameQuery) + '」：' + hitTotal + '件ヒット</div>';
+      }
+    } else if (slotRangeFilter === "saved") {
       for (var i = 0; i < slots.length; i++) {
         if (slots[i] && slots[i].current) indices.push(i);
       }
+      if (indices.length > 200) {
+        filterHtml += '<div style="font-size:11px;color:#94a3b8;margin-top:4px;">※保存済が200件を超えるため先頭200件を表示中（ページ選択・番号移動・主人公名検索で全' + maxSlotsNow + '枠から探せます）</div>';
+        indices = indices.slice(0, 200);
+      }
     } else {
       var parts = slotRangeFilter.split("-");
-      var sIdx = parseInt(parts[0], 10) - 1;
-      var eIdx = parseInt(parts[1], 10) - 1;
+      var sIdx = Math.max(0, (parseInt(parts[0], 10) || 1) - 1);
+      var eIdx = Math.min(slots.length - 1, (parseInt(parts[1], 10) || PAGE_SIZE) - 1);
       for (var k = sIdx; k <= eIdx; k++) indices.push(k);
     }
+    /* V14_SLOTS1500_UI_END */
 
     var listHtml = "";
     if (indices.length === 0) {
@@ -5624,9 +5793,9 @@ window.addEventListener("unhandledrejection", function(ev) {
     }
 
     var noteText = mode === "save_exit"
-      ? "保存するスロット（1〜40）を選ぶと、前のデータを最大2世代（1つ前・2つ前）残して保存し終了します。"
+      ? "保存するスロット（1〜1500）を選ぶと、前のデータを最大2世代（1つ前・2つ前）残して保存し終了します。"
       : (mode === "save"
-        ? "最大40件まで保存可能。上書きすると前のセーブが「1つ前」「2つ前」に自動バックアップされます。"
+        ? "最大1500件まで保存可能。上書きすると前のセーブが「1つ前」「2つ前」に自動バックアップされます。"
         : "最新データだけでなく「1つ前」「2つ前」の履歴からも冒険を再開できます。不要な枠は削除できます。");
 
     modalOverlay.innerHTML =
@@ -5649,6 +5818,55 @@ window.addEventListener("unhandledrejection", function(ev) {
         closeModal();
       }
     });
+
+    /* V14_SLOTS1500_BIND_START */
+    // Page select, slot jump & heroName search (1500 slots)
+    var pgSel = document.getElementById("slot-page-select");
+    if (pgSel) {
+      pgSel.addEventListener("change", function() {
+        if (window.SL) window.SL._slotNameQuery = "";
+        slotRangeFilter = pgSel.value;
+        openSlotModal(mode, { _keepFilter: true, onLoaded: opts.onLoaded, onSaved: opts.onSaved, onBack: opts.onBack });
+      });
+    }
+    var jmpBtn = document.getElementById("slot-jump-btn");
+    var jmpInp = document.getElementById("slot-jump-input");
+    if (jmpBtn && jmpInp) {
+      var doJump = function() {
+        var n = parseInt(jmpInp.value, 10);
+        if (!isNaN(n) && n >= 1 && n <= (window.SL.State.MAX_SLOTS || 1500)) {
+          if (window.SL) window.SL._slotNameQuery = "";
+          slotRangeFilter = rangeIdForSlot(n);
+          openSlotModal(mode, { _keepFilter: true, onLoaded: opts.onLoaded, onSaved: opts.onSaved, onBack: opts.onBack });
+        }
+      };
+      jmpBtn.addEventListener("click", doJump);
+      jmpInp.addEventListener("keydown", function(ev) { if (ev.key === "Enter") { ev.preventDefault(); doJump(); } });
+    }
+    var nameInp = document.getElementById("slot-name-input");
+    var nameBtn = document.getElementById("slot-name-btn");
+    var nameClr = document.getElementById("slot-name-clear");
+    if (nameInp && nameBtn) {
+      var doNameSearch = function() {
+        if (window.SL) window.SL._slotNameQuery = String(nameInp.value || "").trim();
+        openSlotModal(mode, { _keepFilter: true, onLoaded: opts.onLoaded, onSaved: opts.onSaved, onBack: opts.onBack });
+      };
+      nameBtn.addEventListener("click", doNameSearch);
+      nameInp.addEventListener("keydown", function(ev) { if (ev.key === "Enter") { ev.preventDefault(); doNameSearch(); } });
+    }
+    if (nameClr) {
+      nameClr.addEventListener("click", function() {
+        if (window.SL) window.SL._slotNameQuery = "";
+        openSlotModal(mode, { _keepFilter: true, onLoaded: opts.onLoaded, onSaved: opts.onSaved, onBack: opts.onBack });
+      });
+    }
+    var clearPills = modalOverlay.querySelectorAll("[data-srange]");
+    for (var cp = 0; cp < clearPills.length; cp++) {
+      clearPills[cp].addEventListener("click", function() {
+        if (window.SL) window.SL._slotNameQuery = "";
+      });
+    }
+    /* V14_SLOTS1500_BIND_END */
 
     // Filter pills
     var pills = modalOverlay.querySelectorAll("[data-srange]");
@@ -5763,7 +5981,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           '<div style="font-size:10.5px;color:#93c5fd;margin-top:6px;">※保存すると、上書き前のデータも「1つ前」「2つ前」として自動的に残ります。</div>' +
         '</div>' +
         '<button type="button" class="exit-action-btn save-go" id="exit-save-cur">💾 スロット ' + curSlot + ' に保存して終了する</button>' +
-        '<button type="button" class="exit-action-btn save-pick" id="exit-save-pick">📂 別のスロット（1〜40）を選んで保存して終了</button>' +
+        '<button type="button" class="exit-action-btn save-pick" id="exit-save-pick">📂 別のスロット（1〜1500）を選んで保存して終了</button>' +
         '<button type="button" class="exit-action-btn no-save" id="exit-no-save">🚪 保存せずに終了する</button>' +
         '<button type="button" class="exit-action-btn" id="exit-cancel-btn">✕ キャンセル（冒険をつづける）</button>' +
       '</div>';
@@ -6267,7 +6485,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     var curSlot = window.SL.State.getActiveSlot();
     var savedCnt = window.SL.State.countSavedSlots();
     var isDirty = window.SL.State.isDirty();
-    menuTitle.textContent = "まなびの記録（最大40件・履歴2世代）";
+    menuTitle.textContent = "まなびの記録（最大1500件・履歴2世代）";
 
     menuBody.innerHTML =
       '<div class="stat-card">' +
@@ -10939,5 +11157,8 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v14_park_games_a.js"></script>
 <script src="v11_packs/v14_park_games_b.js"></script>
 <!-- V14_STUDY_PARK_END -->
+<!-- V15_3D_VIEW_START -->
+<script src="v11_packs/v15_3d_view.js?v=32"></script>
+<!-- V15_3D_VIEW_END -->
 </body>
 </html>

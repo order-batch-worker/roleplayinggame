@@ -1,3 +1,71 @@
+/* V14_SHARED_AC_HELPER_START */
+(function () {
+  "use strict";
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (typeof SL._getSharedAudioCtx === "function" && SL._sharedACVer >= 1) return;
+  SL._sharedACVer = 1;
+  var unlockInstalled = false;
+
+  function unlockSharedAC() {
+    var ac = SL._sharedAudioCtx;
+    if (!ac || ac.state === "closed") return;
+    try {
+      if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
+        var p = ac.resume();
+        if (p && typeof p.catch === "function") p.catch(function () {});
+      }
+      if (!ac._slSilentPrimed && typeof ac.createBuffer === "function" && typeof ac.createBufferSource === "function") {
+        ac._slSilentPrimed = true;
+        var buf = ac.createBuffer(1, 1, 22050);
+        var src = ac.createBufferSource();
+        src.buffer = buf;
+        src.connect(ac.destination);
+        src.start(0);
+      }
+    } catch (_) {}
+  }
+
+  function installUnlock() {
+    if (unlockInstalled) return;
+    unlockInstalled = true;
+    var evs = ["pointerdown", "touchstart", "mousedown", "keydown", "click"];
+    for (var i = 0; i < evs.length; i++) {
+      try { window.addEventListener(evs[i], unlockSharedAC, { capture: true, passive: true }); }
+      catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (__) {} }
+    }
+    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) unlockSharedAC();
+      });
+    }
+  }
+
+  SL._getSharedAudioCtx = function () {
+    installUnlock();
+    var ac = SL._sharedAudioCtx;
+    if (ac && ac.state !== "closed") {
+      if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
+        try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function () {}); } catch (_) {}
+      }
+      return ac;
+    }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      ac = new AC();
+      SL._sharedAudioCtx = ac;
+      if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
+        var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function () {});
+      }
+    } catch (_) {
+      return null;
+    }
+    return ac;
+  };
+  SL._unlockSharedAudioCtx = unlockSharedAC;
+})();
+/* V14_SHARED_AC_HELPER_END */
 /* V14_BGM_DUCK_DEST_HELPER_START */
 (function () {
   if (typeof window === "undefined") return;
@@ -90,7 +158,7 @@
     if(!Ctx)return null;
     try{
       if(!ac){
-        ac=new Ctx();
+        ac=((window.SL && window.SL._getSharedAudioCtx && window.SL._getSharedAudioCtx()) || new Ctx());
         masterGain=ac.createGain();
         masterGain.gain.value=0.0001;
         masterGain.connect((window.SL&&window.SL._v14BgmDest?window.SL._v14BgmDest(ac):ac.destination));
@@ -525,7 +593,7 @@
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
-      if (!ac) ac = new AC();
+      if (!ac) ac = ((window.SL && window.SL._getSharedAudioCtx && window.SL._getSharedAudioCtx()) || new AC());
       if (ac.state === "suspended") ac.resume().catch(function () {});
       return ac;
     } catch (_) {
@@ -1420,3 +1488,35 @@
   };
 })();
 /* V14_AUDIO5_QUIZBGM_PATCH_END */
+
+/* V14_OUTER_FIELD_STOP_HOOK_START */
+(function () {
+  "use strict";
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  var Q = (SL.V14QuizBGM = SL.V14QuizBGM || {});
+  var NON_BATTLE_RE = /^(?:field|town|village|castle|shrine|dungeon|tower|world|map|park|inn|shop|title|menu|ending|overworld|explore)/i;
+
+  function installOuterFieldStop() {
+    var A = SL.Audio;
+    if (!A || typeof A.playBGM !== "function" || A.playBGM._v14OuterFieldStopWrapped) return;
+    var prev = A.playBGM;
+    var wrapped = function (name) {
+      var baseKey = String(name || "").split("@")[0];
+      if (NON_BATTLE_RE.test(baseKey)) {
+        var hasQ = false;
+        try { hasQ = !!(typeof Q.detectQuiz === "function" && Q.detectQuiz()); } catch (_) {}
+        if (!hasQ && typeof Q.stopAllForField === "function") {
+          try { Q.stopAllForField(); } catch (_) {}
+        }
+      }
+      return prev.apply(A, arguments);
+    };
+    wrapped._v14OuterFieldStopWrapped = true;
+    A.playBGM = wrapped;
+  }
+
+  installOuterFieldStop();
+  Q.installOuterFieldStop = installOuterFieldStop;
+})();
+/* V14_OUTER_FIELD_STOP_HOOK_END */

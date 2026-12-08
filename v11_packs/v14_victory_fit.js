@@ -855,6 +855,7 @@
   var ACTIVE_CLS = "v14-knav-active";
   var STYLE_ID = "v14-btl-cmd-keynav-style";
   var BLOCKING_IDS = [
+    "sl-battle-quiz-modal",
     "battle-quiz-modal",
     "v14-tabdori-modal",
     "modal-overlay",
@@ -1190,6 +1191,7 @@
 
   function bindHoverSync() {
     document.addEventListener("pointerenter", function (ev) {
+      /*V14_TOUCH_HOVER_GUARD*/if (ev && ev.pointerType && ev.pointerType !== "mouse") return;
       var t = ev && ev.target;
       if (!t || typeof t.closest !== "function") return;
       var btn = t.closest("#battle-cmd-grid .bcmd-btn");
