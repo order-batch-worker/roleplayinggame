@@ -123,6 +123,8 @@
   var ctx = null, master = null, comp = null, bgmBus = null, bgmDuckGain = null, seBus = null, noiseBuf = null;
   var battleMixGain = null, seDuckGain = null, _seDuckLastBgm = "", _battleMixTarget = 1.0, _pendingBattleTier = "", _lastBattleTier = ""; /* V13_DQ_MIX_VARS */
   var enabled = true, masterVol = 0.88, bgmDuck = 1.0;
+  var _bgmSchedTime = null;
+  function bgmNow() { return (_bgmSchedTime !== null) ? _bgmSchedTime : (ctx ? ctx.currentTime : 0); }
   var timerId = null, victoryTimer = null, stepIdx = 0;
   var currentSig = null, currentKey = null, currentShift = 0, lastBattleTier = "battle";
 
@@ -210,7 +212,7 @@
   function playVoice(freq, dur, preset, vol, delay, dest) {
     if (!enabled || !ctx || ctx.state !== "running" || !freq || freq <= 0 || !vol) return;
     try {
-      var t0 = ctx.currentTime + (delay || 0);
+      var t0 = bgmNow() + (delay || 0);
       var d = Math.max(0.04, dur || 0.16);
       var p = preset || "strings";
       var out = ctx.createGain();
@@ -316,7 +318,7 @@
   function playDrum(kind, vol, delay, dest) {
     if (!enabled || !ctx || ctx.state !== "running" || !kind || kind === "." || kind === "R") return;
     try {
-      var t0 = ctx.currentTime + (delay || 0);
+      var t0 = bgmNow() + (delay || 0);
       var out = dest || bgmBus;
       if (kind === "K" || kind === "T" || kind === "D") {
         var o = ctx.createOscillator(), g = ctx.createGain();
@@ -412,11 +414,21 @@
       }
     }
     stepIdx = 0;
-    if (ctx && ctx.state === "running") playStep(tr, stepIdx++, currentShift);
-    timerId = setInterval(function() {
+    var stepSecB = Math.max(0.065, (tr.tempo || 180) / 1000);
+    var _nextBgmAt = (ctx ? ctx.currentTime : 0) + 0.04;
+    function pumpBgm() {
       if (!enabled || !ctx || ctx.state !== "running") return;
-      playStep(tr, stepIdx++, currentShift);
-    }, Math.max(65, tr.tempo || 180));
+      var now = ctx.currentTime;
+      if (_nextBgmAt < now - 0.15) _nextBgmAt = now + 0.03;
+      var guard = 0;
+      while (_nextBgmAt < now + 0.14 && guard++ < 4) {
+        _bgmSchedTime = _nextBgmAt;
+        try { playStep(tr, stepIdx++, currentShift); } finally { _bgmSchedTime = null; }
+        _nextBgmAt += stepSecB;
+      }
+    }
+    pumpBgm();
+    timerId = setInterval(pumpBgm, 35);
     return true;
   }
 

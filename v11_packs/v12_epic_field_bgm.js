@@ -221,7 +221,8 @@
   var ctx = null, master = null, duckGain = null, fadeGain = null;
   var dryBus = null, wetBus = null, comp = null, noiseBuf = null;
   var enabled = true, masterVol = 0.88, bgmDuck = 1.0;
-  var timerId = null, stepIdx = 0, activeKey = null, resumeKey = null;
+  var timerId = null, stepIdx = 0, activeKey = null, resumeKey = null, _schedTime = null, _nextStepAt = 0;
+  function audioNow() { return (_schedTime !== null) ? _schedTime : (ctx ? ctx.currentTime : 0); }
 
   function noteFreq(n, semiShift) {
     if (!n || n === "-" || n === "R") return 0;
@@ -273,9 +274,18 @@
       dryBus = ctx.createGain(); dryBus.gain.value = 1.08;
       wetBus = ctx.createGain(); wetBus.gain.value = 0.30;
       try {
-        var conv = ctx.createConvolver();
-        conv.buffer = buildHallImpulse(ctx);
-        wetBus.connect(conv); conv.connect(fadeGain);
+        /* V15_LIGHT_REVERB: CPU高負荷な畳み込みを軽量ステレオディレイ残響へ置換 */
+        var dL = ctx.createDelay(0.5), dR = ctx.createDelay(0.5);
+        var fbL = ctx.createGain(), fbR = ctx.createGain(), lpW = ctx.createBiquadFilter(), wetOut = ctx.createGain();
+        dL.delayTime.value = 0.095; dR.delayTime.value = 0.142;
+        fbL.gain.value = 0.24; fbR.gain.value = 0.22;
+        lpW.type = "lowpass"; lpW.frequency.value = 2400;
+        wetOut.gain.value = 0.42;
+        wetBus.connect(lpW);
+        lpW.connect(dL); dL.connect(fbL); fbL.connect(dR);
+        lpW.connect(dR); dR.connect(fbR); fbR.connect(dL);
+        dL.connect(wetOut); dR.connect(wetOut);
+        wetOut.connect(fadeGain);
       } catch (e) { wetBus.connect(fadeGain); }
       dryBus.connect(fadeGain);
       fadeGain.connect(duckGain);
@@ -314,7 +324,7 @@
   function voice(freq, dur, kind, vol, wetSend, delay) {
     if (!enabled || !ctx || ctx.state !== "running" || !freq || vol <= 0) return;
     try {
-      var t0 = ctx.currentTime + (delay || 0);
+      var t0 = audioNow() + (delay || 0);
       var d = Math.max(0.05, dur);
       var out = ctx.createGain(), flt = ctx.createBiquadFilter();
       flt.type = "lowpass";
@@ -339,21 +349,21 @@
         flt.frequency.setValueAtTime(460, t0);
         flt.frequency.linearRampToValueAtTime(1750, t0 + Math.min(0.13, d * 0.45));
         flt.frequency.exponentialRampToValueAtTime(1080, t0 + d + rel);
-        osc("sawtooth", freq, -4, 0.45, flt, t0, st, 4.6, freq * 0.0025);
+        osc("sawtooth", freq, -4, 0.48, flt, t0, st);
         osc("triangle", freq,  4, 0.56, flt, t0, st);
         osc("triangle", freq * 0.5, 0, 0.18, flt, t0, st);
       } else if (kind === "soarStrings") {
         atk = Math.min(0.09, d * 0.38); rel = 0.22; sus = vol * 0.82; st = t0 + d + rel + 0.04;
         flt.frequency.setValueAtTime(2600, t0);
-        osc("sawtooth", freq, -10, 0.36, flt, t0, st, 5.2, freq * 0.004);
-        osc("sawtooth", freq,  10, 0.36, flt, t0, st, 5.0, freq * 0.003);
-        osc("triangle", freq,   0, 0.28, flt, t0, st);
+        osc("sawtooth", freq, -9, 0.44, flt, t0, st);
+        osc("triangle", freq,  9, 0.44, flt, t0, st);
+        /* lightened soarStrings */
       } else if (kind === "padStrings") {
         atk = Math.min(0.18, d * 0.35); rel = 0.32; sus = vol * 0.86; st = t0 + d + rel + 0.04;
         flt.frequency.setValueAtTime(1250, t0);
         osc("sawtooth", freq, -9, 0.34, flt, t0, st);
         osc("sawtooth", freq,  9, 0.34, flt, t0, st);
-        osc("sine",     freq,  0, 0.30, flt, t0, st);
+        /* lightened padStrings */
       } else if (kind === "cello") {
         atk = 0.055; rel = 0.16; sus = vol * 0.80; st = t0 + d + rel + 0.04;
         flt.frequency.setValueAtTime(1320, t0);
@@ -384,7 +394,7 @@
   function perc(kind, vol, timpFreq) {
     if (!enabled || !ctx || ctx.state !== "running" || !kind || kind === ".") return;
     try {
-      var t0 = ctx.currentTime;
+      var t0 = audioNow();
       if (kind === "T") {
         var tf = Math.max(62, Math.min(130, timpFreq || 73.4));
         var o = ctx.createOscillator(), g = ctx.createGain();
@@ -519,11 +529,21 @@
       duckGain.gain.setTargetAtTime(bgmDuck, ctx.currentTime, 0.04);
     }
     if (!keepStep) stepIdx = 0;
-    if (ctx && ctx.state === "running") playStep(sc, stepIdx++);
-    timerId = setInterval(function() {
+    var stepSec = Math.max(0.06, (sc.stepMs || 180) / 1000);
+    _nextStepAt = (ctx ? ctx.currentTime : 0) + 0.04;
+    function pumpEpic() {
       if (!enabled || !ctx || ctx.state !== "running") return;
-      playStep(sc, stepIdx++);
-    }, sc.stepMs);
+      var now = ctx.currentTime;
+      if (_nextStepAt < now - 0.15) _nextStepAt = now + 0.03;
+      var guard = 0;
+      while (_nextStepAt < now + 0.14 && guard++ < 4) {
+        _schedTime = _nextStepAt;
+        try { playStep(sc, stepIdx++); } finally { _schedTime = null; }
+        _nextStepAt += stepSec;
+      }
+    }
+    pumpEpic();
+    timerId = setInterval(pumpEpic, 35);
     return true;
   }
 

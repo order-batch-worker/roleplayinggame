@@ -7204,18 +7204,21 @@ window.addEventListener("unhandledrejection", function(ev) {
     return null;
   }
 
-  function update() {
-    animTick++;
-    if (fadeAlpha > 0) fadeAlpha = Math.max(0, fadeAlpha - 0.08);
+  function update(dtScale) {
+    var ds = (typeof dtScale === "number" && isFinite(dtScale)) ? dtScale : 1;
+    animTick += ds;
+    if (fadeAlpha > 0) fadeAlpha = Math.max(0, fadeAlpha - 0.08 * ds);
     if (inTitle || window.SL.UI.isBusy()) return;
 
     var st = window.SL.State.get();
     var m = window.SL.Maps.get(st.mapId);
     if (!m) return;
 
+    var carryProgress = 0;
     if (moving) {
-      moveProgress += MOVE_SPEED;
+      moveProgress += MOVE_SPEED * ds;
       if (moveProgress >= 1) {
+        carryProgress = Math.min(0.45, moveProgress - 1);
         moving = false;
         moveProgress = 0;
         if (window.SL.PartyTrail && window.SL.PartyTrail.recordStep) window.SL.PartyTrail.recordStep(moveFromX, moveFromY, st.dir);
@@ -7243,7 +7246,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           moveFromY = st.y;
           moveToX = nx;
           moveToY = ny;
-          moveProgress = 0;
+          moveProgress = carryProgress;
         }
       }
     }
@@ -7379,9 +7382,15 @@ window.addEventListener("unhandledrejection", function(ev) {
     window.SL.UI.showToast("画面の操作ロックを解除しました");
   }
 
-  function loop() {
+  var _lastLoopTs = 0;
+  function loop(ts) {
+    var nowTs = (typeof ts === "number" && ts > 0) ? ts : (window.performance && performance.now ? performance.now() : Date.now());
+    var dtMs = _lastLoopTs ? (nowTs - _lastLoopTs) : 16.667;
+    _lastLoopTs = nowTs;
+    if (dtMs < 4 || dtMs > 120) dtMs = 16.667;
+    var dtScale = Math.min(2.2, Math.max(0.25, dtMs / 16.667));
     try {
-      update();
+      update(dtScale);
       draw();
       _loopErrCount = 0;
     } catch (e) {
@@ -11089,11 +11098,11 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v12_battle_se_ux.js"></script>
 <script src="v11_packs/v12_party_save_zoom.js"></script>
 <script src="v11_packs/v12_bgm_tracks.js"></script>
-<script src="v11_packs/v12_bgm_engine.js?v=12070517"></script>
+<script src="v11_packs/v12_bgm_engine.js?v=35"></script>
 <script src="v11_packs/v12_spell_crit_fx.js"></script>
 <script src="v11_packs/v12_party_ui.js"></script>
 <script src="v11_packs/v12_virtual_joystick.js"></script>
-<script src="v11_packs/v12_epic_field_bgm.js?v=12070517"></script>
+<script src="v11_packs/v12_epic_field_bgm.js?v=35"></script>
 <script src="v11_packs/v12_enemy_hp_ui.js"></script>
 <script src="v11_packs/v12_curriculum_schedule.js"></script>
 <script src="v11_packs/v12_learned_quiz_swap.js"></script>
@@ -11188,7 +11197,7 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v14_park_games_b.js"></script>
 <!-- V14_STUDY_PARK_END -->
 <!-- V15_3D_VIEW_START -->
-<script src="v11_packs/v15_3d_view.js?v=34"></script>
+<script src="v11_packs/v15_3d_view.js?v=35"></script>
   <script src="v11_packs/v15_study_quick.js?v=1"></script>
 <!-- V15_3D_VIEW_END -->
 </body>

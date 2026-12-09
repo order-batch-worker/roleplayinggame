@@ -1309,7 +1309,32 @@
     return true;
   }
 
+  function stopLoop() {
+    if (rafId && typeof window.cancelAnimationFrame === "function") {
+      window.cancelAnimationFrame(rafId);
+    }
+    rafId = null;
+    lastTs = 0;
+  }
+
+  function startLoop() {
+    if (mode === "2d") {
+      try { renderFrame(0.016); } catch (_) {}
+      stopLoop();
+      return;
+    }
+    if (!rafId && typeof window.requestAnimationFrame === "function") {
+      lastTs = 0;
+      rafId = window.requestAnimationFrame(loop);
+    }
+  }
+
   function loop(ts) {
+    if (mode === "2d") {
+      try { renderFrame(0.016); } catch (_) {}
+      rafId = null;
+      return;
+    }
     var now = ts || Date.now();
     var dt = lastTs ? Math.min(0.05, Math.max(0.008, (now - lastTs) / 1000)) : 0.016;
     lastTs = now;
@@ -1364,6 +1389,12 @@
     if (MODES.indexOf(nextMode) < 0) return;
     mode = nextMode;
     savePrefs();
+    if (mode === "2d") {
+      try { renderFrame(0.016); } catch (_) {}
+      stopLoop();
+    } else {
+      startLoop();
+    }
     if (mode === "tps" && SL.State && typeof SL.State.get === "function") {
       var st = SL.State.get();
       if (st && st.dir) targetYaw = dirToYaw(st.dir);
@@ -1624,9 +1655,7 @@
     syncBattle3DStyle();
     bindGlobalKeysOnce();
 
-    if (!rafId && typeof window.requestAnimationFrame === "function") {
-      rafId = window.requestAnimationFrame(loop);
-    }
+    startLoop();
     return true;
   }
 
