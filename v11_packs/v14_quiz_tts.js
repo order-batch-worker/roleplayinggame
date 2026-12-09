@@ -87,7 +87,25 @@
     {id:"voice",btn:"🗣️",label:"もんだい！のみ"},
     {id:"off",btn:"🔕",label:"前奏なし"}
   ];
-  var cfg={enabled:true,rate:1.15,readChoices:false,introMode:"both"};
+  var cfg={enabled:true,rate:1.15,readChoices:false,introMode:"both",userDecided:false};
+  function getGradeAutoRate(){
+    try{
+      var st=SL.State&&typeof SL.State.get==="function"?SL.State.get():null;
+      var g=(st&&st.playerGrade)||(st&&Array.isArray(st.quizGrades)&&st.quizGrades[0])||"";
+      if(g==="小1"||g==="小2")return 0.85;
+      if(g==="小3"||g==="小4")return 1.00;
+      if(g==="小5"||g==="小6")return 1.15;
+      if(g==="中1"||g==="中2")return 1.30;
+      if(g==="中3")return 1.50;
+    }catch(_){}
+    return 1.15;
+  }
+  function applyGradeAutoRateIfUndecided(){
+    if(cfg.userDecided)return cfg.rate;
+    var ar=getGradeAutoRate();
+    if(Math.abs(cfg.rate-ar)>0.02){cfg.rate=ar;updatePill();}
+    return cfg.rate;
+  }
   /*V14_TTS_RATE_115*/try{
     var _h4=typeof localStorage!=="undefined"&&localStorage.getItem(STORE_KEY);
     if(_h4){
@@ -96,6 +114,7 @@
         if(typeof _p4.enabled==="boolean")cfg.enabled=_p4.enabled;
         if(typeof _p4.rate==="number"&&_p4.rate>=0.7&&_p4.rate<=2.0){var _np=PRESETS[2],_nd=99;for(var _pi=0;_pi<PRESETS.length;_pi++){var _dd=Math.abs(PRESETS[_pi].rate-_p4.rate);if(_dd<_nd){_nd=_dd;_np=PRESETS[_pi];}}cfg.rate=_np.rate;}
         cfg.readChoices=false; /*V15_NO_CHOICE_READ*/
+        if(typeof _p4.userDecided==="boolean")cfg.userDecided=_p4.userDecided;
         if(typeof _p4.introMode==="string")cfg.introMode=_p4.introMode;
       }
     }else{cfg.rate=1.15;}
@@ -152,6 +171,9 @@
   SL._v15IsQuizResultShowing=_v15IsQuizResultShowing;
   function playQuizChime(){
     if(_v15IsQuizResultShowing()||Date.now()<(SL._v15AnsChimeBlockUntil||0))return 0;
+    var _nowC=Date.now();
+    if(_nowC-(SL._v15LastChimePlayedAt||0)<2400)return 0;
+    SL._v15LastChimePlayedAt=_nowC;
     stopChime();
     try{if(SL.Audio&&typeof SL.Audio.isMuted==="function"&&SL.Audio.isMuted())return 0;}catch(_){}
     var ctx=getAC();if(!ctx)return 0;
@@ -300,6 +322,7 @@
   function speakQuiz(qText,choices,btnEls,force,opts){
     if((!force&&!cfg.enabled)||!hasSynth())return false;
     var _qk=_v15NormQ(qText);
+    applyGradeAutoRateIfUndecided();
     if(!force&&_qk&&_v15SpokenQMap[_qk])return false;
     if(force){try{if(SL.V14QuizTTS&&typeof SL.V14QuizTTS.allowManualRead==="function")SL.V14QuizTTS.allowManualRead(3500);}catch(_){}}
     if(_qk){_v15SpokenQMap[_qk]=true;var _ks=Object.keys(_v15SpokenQMap);if(_ks.length>150)delete _v15SpokenQMap[_ks[0]];}
@@ -314,7 +337,7 @@
     function next(){
       if(myId!==runId)return;
       if(sTimer){clearTimeout(sTimer);sTimer=0;}
-      if(idx>=queue.length){speaking=false;curUtt=null;clearHi();updatePill();return;}
+      if(idx>=queue.length){speaking=false;curUtt=null;clearHi();updatePill();if(!force&&!cfg.userDecided&&typeof SL._v15PromptFirstSpeed==="function"){setTimeout(function(){SL._v15PromptFirstSpeed();},250);}return;}
       var it=queue[idx++];setHi(it.btn);
       var u=new SpeechSynthesisUtterance(it.text);curUtt=u;
       var useEn=(it.lang==="en-US"&&!!enVoice);
@@ -413,6 +436,30 @@
       }
       return null;
     }
+    var v12m=document.getElementById("v12-modal-overlay");
+    if(v12m&&isVis(v12m)){
+      var v12r=document.getElementById("v12-res");
+      if(v12r&&isVis(v12r)&&String(v12r.textContent||"").trim().length>0)return null;
+      var v12c=document.getElementById("v12-choices");
+      if(v12c){
+        var v12bs=v12c.querySelectorAll("button[data-v12c],button.choice-btn"),vres=[];
+        for(var vi=0;vi<v12bs.length;vi++){if(!v12bs[vi].disabled&&isVis(v12bs[vi])){var vt=cleanChoiceLead(v12bs[vi].textContent||"");if(vt)vres.push({el:v12bs[vi],txt:vt});}}
+        if(vres.length>=2){
+          var vq="";
+          var vdivs=v12m.querySelectorAll("div");
+          for(var vd=0;vd<vdivs.length;vd++){
+            var de=vdivs[vd];
+            if(!de||de.id==="v12-choices"||de.id==="v12-res"||de.id==="v12-fa-box"||de.id==="v12-hint-line"||de.id==="v12-qswap-host")continue;
+            if(de.closest&&de.closest("#v12-choices,#v12-res,.quiz-meta-box"))continue;
+            if(de.querySelector&&de.querySelector("button,div"))continue;
+            var dt=String(de.textContent||"").replace(/\s+/g," ").trim();
+            if(dt.length>=10&&(QUIZ_Q.test(dt)||/[？?。]$/.test(dt))&&!/^(?:残り|現在\d+月|正解すると)/.test(dt)){vq=dt;break;}
+          }
+          if(vq)return mkRes(vq,vres,v12c);
+        }
+      }
+      return null;
+    }
     var qBox=firstVis(Q_BOX),qCho=firstVis(Q_CHO),qTxt=firstVis(Q_TXT);
     if(qCho){var b1=getBtns(qCho);if(b1.length>=3){var t1=(qTxt&&isVis(qTxt)?(qTxt.textContent||"").trim():"")||findQText(qCho,qBox||document);if(t1.length>=4)return mkRes(t1,b1,qCho);}}
     if(qBox){var b2=getBtns(qBox);if(b2.length>=3){var t2=(qTxt&&isVis(qTxt)?(qTxt.textContent||"").trim():"")||findQText(null,qBox);if(t2.length>=4)return mkRes(t2,b2,qBox);}}
@@ -444,7 +491,7 @@
   function cycleRate(){
     var idx=0,cp=presetFor(cfg.rate);
     for(var i=0;i<PRESETS.length;i++)if(PRESETS[i].rate===cp.rate){idx=(i+1)%PRESETS.length;break;}
-    cfg.rate=PRESETS[idx].rate;saveCfg();updatePill();
+    cfg.rate=PRESETS[idx].rate;cfg.userDecided=true;saveCfg();updatePill();
     toast("読上スピード: "+PRESETS[idx].label+"（"+PRESETS[idx].short+"）");
     if(cfg.enabled&&lastQuiz&&speaking)speakQuiz(lastQuiz.q,lastQuiz.choices,lastQuiz.btns,true,{skipIntro:true});
   }
@@ -789,7 +836,8 @@
     if (isMutedNow()) return 0;
     if (!force && ((SL._v15IsQuizResultShowing && SL._v15IsQuizResultShowing()) || Date.now() < (SL._v15AnsChimeBlockUntil || 0))) return 0;
     var nowMs = Date.now();
-    if (!force && nowMs - lastPlayAt < 650) return 0;
+    if (!force && (nowMs - lastPlayAt < 2400 || nowMs - (SL._v15LastChimePlayedAt || 0) < 2400)) return 0;
+    SL._v15LastChimePlayedAt = nowMs;
     lastPlayAt = nowMs;
       try { if (SL.V14QuizFanfare) { SL.V14QuizFanfare.lastChimeEndAt = nowMs + CHIME_DURATION_MS; SL.V14QuizFanfare._lastPlayAt = nowMs; } } catch (_) {}
       try { if (SL.V14QuizBGM && typeof SL.V14QuizBGM.notifyChimePlayed === "function") SL.V14QuizBGM.notifyChimePlayed(CHIME_DURATION_MS); } catch (_) {}
@@ -1803,10 +1851,11 @@
       lastChimeCore = "";
       spellModeActive = false;
       suppressUntil = 0;
-      if (hadPrev && isSpeakingNow()) {
+      var _frontBusy = !!(Q && typeof Q.isSpeaking === "function" && Q.isSpeaking());
+      if (hadPrev && isSpeakingNow() && !_frontBusy) {
         rawCancelNow();
       }
-      scheduleUniversalFallback(root, info);
+      if (!_frontBusy) scheduleUniversalFallback(root, info);
       return { root: root, info: info, changed: true };
     }
     return { root: root, info: info, changed: false };
@@ -1832,7 +1881,7 @@
       if (!st.root || st.info.qCore !== snapCore) return;
       if (!st.info.hasTd && st.info.choices.length < 2) return;
       if (answeredQuizCore || isResultDisplayEl(st.root) || Date.now() < (SL._v15AnsChimeBlockUntil || 0)) return;
-      if (spokenCountInQuiz > 0 || isSpeakingNow()) return;
+      if (spokenCountInQuiz > 0 || isSpeakingNow() || (Q && typeof Q.isSpeaking === "function" && Q.isSpeaking())) return;
 
       triggerChime(false);
       var _fbRate = (Q && Q.cfg && typeof Q.cfg.rate === "number") ? Q.cfg.rate : 1.15;
@@ -2281,6 +2330,7 @@
       var v = parseFloat(sSpd.value);
       if (isFinite(v) && v >= 0.7 && v <= 2.0 && Q && Q.cfg) {
         Q.cfg.rate = v;
+        Q.cfg.userDecided = true;
         try { localStorage.setItem("sl_v14_tts_cfg_v4", JSON.stringify(Q.cfg)); } catch (_) {}
         try { if (typeof Q._syncPill === "function") Q._syncPill(); } catch (_) {}
       }
@@ -2719,4 +2769,107 @@
     if(typeof api.speakQuiz==="function")api.speakQuiz=wrapped;
     if(typeof api.speak==="function")api.speak=wrapped;
   }
+})();
+
+/* === V15_FIRST_TTS_SPEED_SELF_DETERMINATION === */
+(function () {
+  "use strict";
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  var Q = SL.V14QuizTTS;
+  if (!Q || SL._v15FirstSpeedPromptInstalled) return;
+  SL._v15FirstSpeedPromptInstalled = true;
+  var MODAL_ID = "v15-first-speed-modal";
+  var promptedInSession = false;
+  function getGradeLabel() {
+    try {
+      var st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null;
+      return (st && st.playerGrade) || (st && Array.isArray(st.quizGrades) && st.quizGrades[0]) || "";
+    } catch (_) { return ""; }
+  }
+  function saveRate(rate, decided) {
+    if (!Q || !Q.cfg) return;
+    Q.cfg.rate = rate;
+    if (decided) Q.cfg.userDecided = true;
+    try { localStorage.setItem("sl_v14_tts_cfg_v4", JSON.stringify(Q.cfg)); } catch (_) {}
+    try { if (typeof Q._syncPill === "function") Q._syncPill(); } catch (_) {}
+  }
+  function speakPreview(rate) {
+    try {
+      if (!window.speechSynthesis || typeof SpeechSynthesisUtterance !== "function") return;
+      if (typeof Q.allowManualRead === "function") Q.allowManualRead(3000);
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance("この速さで読み上げます。聞きやすいですか？");
+      u.lang = "ja-JP";
+      u.rate = rate;
+      u._v14Meta = { isSample: true, isManual: true, baseRate: rate };
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+  function closePrompt() {
+    if (typeof document === "undefined") return;
+    var el = document.getElementById(MODAL_ID);
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+  }
+  function showFirstSpeedPrompt() {
+    if (typeof document === "undefined" || !document.body) return false;
+    if (!Q || !Q.cfg || Q.cfg.userDecided || promptedInSession) return false;
+    if (document.getElementById(MODAL_ID)) return false;
+    promptedInSession = true;
+    var curRate = Q.cfg.rate || 1.15;
+    var gLbl = getGradeLabel();
+    var presets = Array.isArray(Q.PRESETS) ? Q.PRESETS : [
+      { rate: 0.85, short: "0.85x", label: "ゆっくり" },
+      { rate: 1.00, short: "1.0x", label: "ふつう" },
+      { rate: 1.15, short: "1.15x", label: "標準" },
+      { rate: 1.30, short: "1.3x", label: "やや速" },
+      { rate: 1.50, short: "1.5x", label: "速め" },
+      { rate: 1.70, short: "1.7x", label: "超速" },
+      { rate: 2.00, short: "2.0x", label: "2倍速" }
+    ];
+    var ov = document.createElement("div");
+    ov.id = MODAL_ID;
+    ov.style.cssText = "position:fixed;inset:0;z-index:2147483300;background:rgba(2,6,23,0.72);display:flex;align-items:center;justify-content:center;padding:14px;";
+    var btnsHtml = presets.map(function (p) {
+      var active = Math.abs(p.rate - curRate) < 0.03;
+      return "<button type=\"button\" data-v15-spd=\"" + p.rate + "\" style=\"padding:7px 10px;border-radius:9px;border:2px solid " + (active ? "#facc15" : "#475569") + ";background:" + (active ? "#0369a1" : "#1e293b") + ";color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;\">" + p.short + "（" + p.label + "）</button>";
+    }).join("");
+    ov.innerHTML =
+      "<div style=\"width:min(460px,95vw);background:linear-gradient(180deg,#0f172a,#1e293b);border:2px solid #38bdf8;border-radius:16px;padding:16px;color:#f8fafc;box-shadow:0 16px 40px rgba(0,0,0,0.65);\">" +
+      "  <div style=\"font-size:16px;font-weight:900;color:#fef08a;margin-bottom:6px;\">🔊 読み上げスピードを決めよう！</div>" +
+      "  <div style=\"font-size:13px;line-height:1.6;color:#e2e8f0;margin-bottom:10px;\">" +
+           (gLbl ? "【" + gLbl + "】に合わせたおすすめ速度（" + curRate + "x）で読み上げました。<br>" : "") +
+      "    この速さでよいか、変えたいかを選んでね！<br><span style=\"font-size:11.5px;color:#94a3b8;\">※あとから画面上の速度ボタンでもいつでも変更できます。</span></div>" +
+      "  <div id=\"v15-spd-choices\" style=\"display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px;\">" + btnsHtml + "</div>" +
+      "  <div style=\"display:flex;gap:8px;justify-content:center;flex-wrap:wrap;\">" +
+      "    <button type=\"button\" id=\"v15-spd-ok\" style=\"padding:9px 18px;border-radius:10px;border:2px solid #4ade80;background:#15803d;color:#fff;font-size:14px;font-weight:800;cursor:pointer;\">✅ この速さ（" + curRate + "x）に決定！</button>" +
+      "  </div>" +
+      "</div>";
+    document.body.appendChild(ov);
+    var selectedRate = curRate;
+    var okBtn = ov.querySelector("#v15-spd-ok");
+    var spdBtns = ov.querySelectorAll("[data-v15-spd]");
+    spdBtns.forEach(function (b) {
+      b.addEventListener("click", function () {
+        var r = parseFloat(b.getAttribute("data-v15-spd"));
+        if (!isFinite(r)) return;
+        selectedRate = r;
+        saveRate(r, false);
+        spdBtns.forEach(function (x) {
+          var xr = parseFloat(x.getAttribute("data-v15-spd"));
+          var on = Math.abs(xr - r) < 0.03;
+          x.style.borderColor = on ? "#facc15" : "#475569";
+          x.style.background = on ? "#0369a1" : "#1e293b";
+        });
+        if (okBtn) okBtn.textContent = "✅ この速さ（" + r + "x）に決定！";
+        speakPreview(r);
+      });
+    });
+    if (okBtn) okBtn.addEventListener("click", function () {
+      saveRate(selectedRate, true);
+      closePrompt();
+    });
+    return true;
+  }
+  SL._v15PromptFirstSpeed = showFirstSpeedPrompt;
 })();

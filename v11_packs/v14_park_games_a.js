@@ -30,7 +30,7 @@
     for (var i = 0; i < arr.length - 1; i++) if (arr[i] !== i + 1) return false;
     return arr[arr.length - 1] === 0;
   }
-  var sl = { size: 3, board: makeSlideBoard(3), moves: 0, solved: false, paid: false, msg: "数字を1から順番に並べよう！（参加パス5ptでスター報酬／無料練習もOK）" };
+  var sl = { size: 3, board: makeSlideBoard(3), moves: 0, solved: false, paid: false, hintLv: 0, lastBlank: -1, msg: "数字を1から順番に並べよう！（参加パス5ptでスター報酬／無料練習もOK）" };
 
   P.registerGame("slide", {
     icon: "🧩", name: "星くずスライド",
@@ -48,6 +48,7 @@
         '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">' +
         '    <button type="button" id="v14-sl-pay" class="v14-pk-btn">🌟 チャレンジ開始（5pt → クリア報酬' + (sl.size === 3 ? 25 : 65) + 'pt）</button>' +
         '    <button type="button" id="v14-sl-free" class="v14-pk-btn sec">🔄 無料練習シャッフル</button>' +
+        '    <button type="button" id="v14-sl-hint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(3, sl.hintLv + 1) + '/3)</button>' +
         '  </div>' +
         '  <div style="text-align:center;margin-top:8px;font-size:13px;color:#fef08a;">' + P.esc(sl.msg) + '</div>' +
         '</div>';
@@ -66,9 +67,38 @@
         P.playSE("cursor"); renderSlide(el);
       });
       el.querySelector("#v14-sl-free").addEventListener("click", function () {
-        sl.board = makeSlideBoard(sl.size); sl.moves = 0; sl.solved = false; sl.paid = false;
+        sl.board = makeSlideBoard(sl.size); sl.moves = 0; sl.solved = false; sl.paid = false; sl.hintLv = 0; sl.lastBlank = -1;
         sl.msg = "無料練習モードでシャッフルしました！";
         P.playSE("cursor"); renderSlide(el);
+      });
+      var slHintB = el.querySelector("#v14-sl-hint");
+      if (slHintB) slHintB.addEventListener("click", function () {
+        if (sl.solved) { sl.msg = "すでにクリア済みです！新しい問題に挑戦しよう！"; renderSlide(el); return; }
+        sl.hintLv = Math.min(3, sl.hintLv + 1);
+        var targetNum = 1;
+        for (var ti = 0; ti < sl.board.length - 1; ti++) { if (sl.board[ti] !== ti + 1) { targetNum = ti + 1; break; } }
+        var curIdx = sl.board.indexOf(targetNum), goalIdx = targetNum - 1;
+        var cr = Math.floor(curIdx / sl.size), cc = curIdx % sl.size, gr = Math.floor(goalIdx / sl.size), gc = goalIdx % sl.size;
+        if (sl.hintLv === 1) {
+          sl.msg = "💡 ヒント1/3：まずは数字【" + targetNum + "】を「上から" + (gr + 1) + "段目・左から" + (gc + 1) + "番目」に運ぼう！";
+        } else if (sl.hintLv === 2) {
+          var dir = (cr > gr ? "上" : (cr < gr ? "下" : "")) + (cc > gc ? "左" : (cc < gc ? "右" : ""));
+          sl.msg = "💡 ヒント2/3：数字【" + targetNum + "】を「" + (dir || "ゴール方向") + "」へ動かすため、空きマスを【" + targetNum + "】の隣へ寄せよう！";
+        } else {
+          var blk = sl.board.indexOf(0), br = Math.floor(blk / sl.size), bc = blk % sl.size, nbrs = [];
+          if (br > 0) nbrs.push(blk - sl.size); if (br < sl.size - 1) nbrs.push(blk + sl.size);
+          if (bc > 0) nbrs.push(blk - 1); if (bc < sl.size - 1) nbrs.push(blk + 1);
+          var best = nbrs[0], bestSc = 1e9;
+          nbrs.forEach(function (ni) {
+            var nb = sl.board.slice(); nb[blk] = nb[ni]; nb[ni] = 0;
+            var sc = 0;
+            for (var k = 0; k < nb.length; k++) { var v = nb[k]; if (!v) continue; sc += Math.abs(Math.floor(k / sl.size) - Math.floor((v - 1) / sl.size)) + Math.abs((k % sl.size) - ((v - 1) % sl.size)); }
+            if (ni === sl.lastBlank) sc += 3;
+            if (sc < bestSc) { bestSc = sc; best = ni; }
+          });
+          sl.msg = "💡 ヒント3/3：今は空きマスの隣にある数字【" + sl.board[best] + "】をタップしてみよう！";
+        }
+        P.playSE("spark"); renderSlide(el);
       });
       el.querySelectorAll("[data-si]").forEach(function (b) {
         b.addEventListener("click", function () {
@@ -76,7 +106,7 @@
           var idx = Number(b.getAttribute("data-si")), blank = sl.board.indexOf(0);
           var r1 = Math.floor(idx / sl.size), c1 = idx % sl.size, r2 = Math.floor(blank / sl.size), c2 = blank % sl.size;
           if (Math.abs(r1 - r2) + Math.abs(c1 - c2) !== 1) return;
-          sl.board[blank] = sl.board[idx]; sl.board[idx] = 0; sl.moves++;
+          sl.lastBlank = blank; sl.board[blank] = sl.board[idx]; sl.board[idx] = 0; sl.moves++; sl.hintLv = 0;
           if (isSlideSolved(sl.board)) {
             sl.solved = true;
             var baseReward = sl.paid ? (sl.size === 3 ? 25 : 65) : (sl.size === 3 ? 6 : 14);
@@ -104,7 +134,7 @@
     for (var j = arr.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var t = arr[j]; arr[j] = arr[k]; arr[k] = t; }
     return arr.map(function (ic) { return { ic: ic, open: false, done: false }; });
   }
-  var mem = { pairs: 6, cards: makeMemCards(6), picks: [], turns: 0, combo: 0, lock: false, msg: "同じ星の絵柄を2枚見つけよう！連続正解でコンボボーナス！" };
+  var mem = { pairs: 6, cards: makeMemCards(6), picks: [], turns: 0, combo: 0, lock: false, hintLv: 0, msg: "同じ星の絵柄を2枚見つけよう！連続正解でコンボボーナス！" };
 
   P.registerGame("memory", {
     icon: "🃏", name: "記憶の星めぐり",
@@ -121,7 +151,7 @@
         '    <div><button type="button" class="v14-pk-btn ' + (mem.pairs === 6 ? "" : "sec") + '" data-mp="6">12枚</button> <button type="button" class="v14-pk-btn ' + (mem.pairs === 8 ? "" : "sec") + '" data-mp="8">16枚</button> <button type="button" class="v14-pk-btn ' + (mem.pairs === 10 ? "" : "sec") + '" data-mp="10">20枚</button></div>' +
         '  </div>' +
         '  <div style="display:grid;grid-template-columns:repeat(' + cols + ',1fr);gap:6px;max-width:380px;margin:12px auto;">' + htmlCards + '</div>' +
-        '  <div style="text-align:center;"><button type="button" id="v14-mem-new" class="v14-pk-btn sec">🔄 新しいカードで遊ぶ</button></div>' +
+        '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;"><button type="button" id="v14-mem-new" class="v14-pk-btn sec">🔄 新しいカードで遊ぶ</button><button type="button" id="v14-mem-hint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(3, mem.hintLv + 1) + '/3)</button></div>' +
         '  <div style="text-align:center;margin-top:8px;font-size:13px;color:#fef08a;">' + P.esc(mem.msg) + '</div>' +
         '</div>';
 
@@ -134,6 +164,24 @@
       el.querySelector("#v14-mem-new").addEventListener("click", function () {
         mem.cards = makeMemCards(mem.pairs); mem.picks = []; mem.turns = 0; mem.combo = 0; mem.lock = false; mem.msg = "スタート！同じ絵柄を見つけよう！";
         renderMem(el);
+      });
+      var memHintB = el.querySelector("#v14-mem-hint");
+      if (memHintB) memHintB.addEventListener("click", function () {
+        var idx1 = -1, idx2 = -1;
+        for (var i = 0; i < mem.cards.length; i++) {
+          if (!mem.cards[i].done) {
+            idx1 = i;
+            for (var j = i + 1; j < mem.cards.length; j++) { if (!mem.cards[j].done && mem.cards[j].ic === mem.cards[i].ic) { idx2 = j; break; } }
+            break;
+          }
+        }
+        if (idx1 < 0 || idx2 < 0) { mem.msg = "すべて揃っています！新しいカードで遊ぼう！"; renderMem(el); return; }
+        mem.hintLv = Math.min(3, mem.hintLv + 1);
+        var r1 = Math.floor(idx1 / cols) + 1, c1 = (idx1 % cols) + 1, r2 = Math.floor(idx2 / cols) + 1, c2 = (idx2 % cols) + 1;
+        if (mem.hintLv === 1) mem.msg = "💡 ヒント1/3：まだ揃っていない【" + mem.cards[idx1].ic + "】が「上から" + r1 + "段目」に隠れているよ！";
+        else if (mem.hintLv === 2) mem.msg = "💡 ヒント2/3：「" + r1 + "段目の左から" + c1 + "番目」をめくると【" + mem.cards[idx1].ic + "】が出るよ！";
+        else mem.msg = "💡 ヒント3/3：【" + mem.cards[idx1].ic + "】のペアは「" + r1 + "段目・左から" + c1 + "番目」と「" + r2 + "段目・左から" + c2 + "番目」だよ！";
+        P.playSE("spark"); renderMem(el);
       });
       el.querySelectorAll("[data-mi]").forEach(function (b) {
         b.addEventListener("click", function () {
@@ -184,7 +232,32 @@
     if (b.every(function (v) { return v === 0; })) toggleLights(b, size, 0);
     return b;
   }
-  var lg = { size: 3, board: makeLightsBoard(3), moves: 0, solved: false, msg: "押したマスと上下左右が反転します。すべての星ライトを消そう！" };
+  function solveLightsStep(board, size) {
+    var n = size * size, mat = [];
+    for (var i = 0; i < n; i++) {
+      var row = new Array(n + 1).fill(0);
+      var r = Math.floor(i / size), c = i % size;
+      [[r, c], [r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].forEach(function (p) {
+        if (p[0] >= 0 && p[0] < size && p[1] >= 0 && p[1] < size) row[p[0] * size + p[1]] = 1;
+      });
+      row[n] = board[i] ? 1 : 0;
+      mat.push(row);
+    }
+    var piv = 0;
+    for (var col = 0; col < n && piv < n; col++) {
+      var sel = -1;
+      for (var r2 = piv; r2 < n; r2++) { if (mat[r2][col]) { sel = r2; break; } }
+      if (sel < 0) continue;
+      var tmp = mat[piv]; mat[piv] = mat[sel]; mat[sel] = tmp;
+      for (var r3 = 0; r3 < n; r3++) {
+        if (r3 !== piv && mat[r3][col]) { for (var c2 = col; c2 <= n; c2++) mat[r3][c2] ^= mat[piv][c2]; }
+      }
+      piv++;
+    }
+    for (var i2 = 0; i2 < n; i2++) { if (mat[i2][i2] && mat[i2][n]) return i2; }
+    return board.indexOf(1);
+  }
+  var lg = { size: 3, board: makeLightsBoard(3), moves: 0, solved: false, hintLv: 0, msg: "押したマスと上下左右が反転します。すべての星ライトを消そう！" };
 
   P.registerGame("lights", {
     icon: "💡", name: "ライトアウト",
@@ -199,7 +272,7 @@
         '    <div><button type="button" class="v14-pk-btn ' + (lg.size === 3 ? "" : "sec") + '" data-lsz="3">3×3</button> <button type="button" class="v14-pk-btn ' + (lg.size === 4 ? "" : "sec") + '" data-lsz="4">4×4</button></div>' +
         '  </div>' +
         '  <div style="display:grid;grid-template-columns:repeat(' + lg.size + ',1fr);gap:8px;max-width:290px;margin:12px auto;">' + cells + '</div>' +
-        '  <div style="text-align:center;"><button type="button" id="v14-lg-new" class="v14-pk-btn sec">🔄 新しい問題を作る</button></div>' +
+        '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;"><button type="button" id="v14-lg-new" class="v14-pk-btn sec">🔄 新しい問題を作る</button><button type="button" id="v14-lg-hint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(3, lg.hintLv + 1) + '/3)</button></div>' +
         '  <div style="text-align:center;margin-top:8px;font-size:13px;color:#fef08a;">' + P.esc(lg.msg) + '</div>' +
         '</div>';
 
@@ -207,11 +280,22 @@
         b.addEventListener("click", function () { lg.size = Number(b.getAttribute("data-lsz")); lg.board = makeLightsBoard(lg.size); lg.moves = 0; lg.solved = false; renderLights(el); });
       });
       el.querySelector("#v14-lg-new").addEventListener("click", function () { lg.board = makeLightsBoard(lg.size); lg.moves = 0; lg.solved = false; lg.msg = "全消灯を目指そう！"; renderLights(el); });
+      var lgHintB = el.querySelector("#v14-lg-hint");
+      if (lgHintB) lgHintB.addEventListener("click", function () {
+        if (lg.solved) { lg.msg = "全消灯クリア済みです！新しい問題に挑戦しよう！"; renderLights(el); return; }
+        lg.hintLv = Math.min(3, lg.hintLv + 1);
+        var idx = solveLightsStep(lg.board, lg.size);
+        var rr = Math.floor(idx / lg.size) + 1, cc = (idx % lg.size) + 1;
+        if (lg.hintLv === 1) lg.msg = "💡 ヒント1/3：上の段から順番に、光っているマスの『1つ下のマス』を押して消していくのがコツだよ！";
+        else if (lg.hintLv === 2) lg.msg = "💡 ヒント2/3：次は「上から" + rr + "段目」のどこかのマスを押すと全消灯に近づくよ！";
+        else lg.msg = "💡 ヒント3/3：「上から" + rr + "段目・左から" + cc + "番目」のマスを押してみよう！";
+        P.playSE("spark"); renderLights(el);
+      });
       el.querySelectorAll("[data-li]").forEach(function (b) {
         b.addEventListener("click", function () {
           if (lg.solved) return;
           toggleLights(lg.board, lg.size, Number(b.getAttribute("data-li")));
-          lg.moves++;
+          lg.moves++; lg.hintLv = 0;
           if (lg.board.every(function (v) { return v === 0; })) {
             lg.solved = true;
             var r = P.addPoints(lg.size === 3 ? 18 : 42, { fromGame: true, gameId: "lights", exp: 14, statKey: "lightsClears" });
@@ -236,7 +320,7 @@
     }
     return res;
   }
-  var cd = { len: 3, secret: makeSecret(3), guess: ["🔴", "🔵", "🟢"], logs: [], done: false, msg: "色の並びを推理しよう！🎯ヒット＝位置も色も正解／✨ブロー＝色だけ正解" };
+  var cd = { len: 3, secret: makeSecret(3), guess: ["🔴", "🔵", "🟢"], logs: [], done: false, hintLv: 0, msg: "色の並びを推理しよう！🎯ヒット＝位置も色も正解／✨ブロー＝色だけ正解" };
 
   P.registerGame("code", {
     icon: "🔍", name: "カラー推理",
@@ -259,6 +343,7 @@
         '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;">' +
         '    <button type="button" id="v14-cd-try" class="v14-pk-btn"' + (cd.done ? " disabled" : "") + '>🔍 推理する！</button>' +
         ((d.gifts.hintTicket || 0) > 0 && !cd.done ? '<button type="button" id="v14-cd-hint" class="v14-pk-btn sec">🎁 ヒント券(残り' + d.gifts.hintTicket + ')</button>' : '') +
+        (!cd.done ? '    <button type="button" id="v14-cd-stephint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(cd.len + 1, cd.hintLv + 1) + '/' + (cd.len + 1) + ')</button>' : '') +
         '    <button type="button" id="v14-cd-new" class="v14-pk-btn sec">🔄 新しい暗号</button>' +
         '  </div>' +
         '  <div style="max-width:420px;margin:0 auto;">' + logHtml + '</div>' +
@@ -283,8 +368,20 @@
       if (hintB) hintB.addEventListener("click", function () {
         if (P.consumeGift("hintTicket")) { cd.msg = "🎁 ヒント：左から1番目の色は【" + cd.secret[0] + "】です！"; P.playSE("spark"); renderCode(el); }
       });
+      var cdStepHint = el.querySelector("#v14-cd-stephint");
+      if (cdStepHint) cdStepHint.addEventListener("click", function () {
+        if (cd.done) return;
+        cd.hintLv = Math.min(cd.len + 1, cd.hintLv + 1);
+        if (cd.hintLv === 1) {
+          cd.msg = "💡 ヒント1/" + (cd.len + 1) + "：正解の中には【" + cd.secret[cd.len - 1] + "】が含まれているよ！（位置は推理してみよう）";
+        } else {
+          var pos = Math.min(cd.len - 1, cd.hintLv - 2);
+          cd.msg = "💡 ヒント" + cd.hintLv + "/" + (cd.len + 1) + "：左から" + (pos + 1) + "番目の色は【" + cd.secret[pos] + "】だよ！";
+        }
+        P.playSE("spark"); renderCode(el);
+      });
       el.querySelector("#v14-cd-new").addEventListener("click", function () {
-        cd.secret = makeSecret(cd.len); cd.guess = COLORS.slice(0, cd.len); cd.logs = []; cd.done = false; cd.msg = "新しい暗号を推理しよう！";
+        cd.secret = makeSecret(cd.len); cd.guess = COLORS.slice(0, cd.len); cd.logs = []; cd.done = false; cd.hintLv = 0; cd.msg = "新しい暗号を推理しよう！";
         renderCode(el);
       });
       el.querySelector("#v14-cd-try").addEventListener("click", function () {
