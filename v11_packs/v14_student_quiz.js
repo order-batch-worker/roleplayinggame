@@ -2,7 +2,8 @@
 (function(){
   var SL = window.SL = window.SL || {};
   var DROP_RX = /(学習指導要領|指導案|評価規準|観点別評価|ルーブリック|校内研修|保護者対応|学級経営|教員採用|教採|校務分掌|児童に理解させ|生徒に身に付けさせ|指導上の留意点|本単元の指導|発問の工夫|板書計画|単元\d+\s*を学んだあと|中心として身に付ける具体的な知識|教員向け|教師向け|先生向け|教員用|教師用)/;
-  var DROP_EX = /(指導案|評価規準|校内研修|教員採用|保護者対応|指導上の留意点)/;
+  var DROP_EX = /(指導案|評価規準|校内研修|教員採用|保護者対応|指導上の留意点|学習指導要領|指導要領|資質・能力|見方・考え方|育成する)/;
+  var EXTRA_TEACHER_RX = /(?:見方・考え方|資質・能力|学習指導要領|指導要領|活動を通して[、,]?どんなよさ|学習を通して身に付けた|育成する|指導上|評価規準|観点別評価|単元を通して|取り組みのねらい|とりくみのねらい|ねらいは(?:どれ|なん|何)|本単元|授業づくり|指導目標|教育課程|指導事項)/;
   var REPS = [
     [/この単元のねらい/g,"ここで身につく力"],[/単元のねらい/g,"学びのめあて"],
     [/統合的な理解/g,"つながりの理解"],[/総合的な発揮/g,"学びを生かす力"],
@@ -24,9 +25,10 @@
     return o;
   }
   function isTeacherRow(q, c, e){
-    if (DROP_RX.test(String(q || ""))) return true;
-    if (DROP_EX.test(String(e || ""))) return true;
-    if (Array.isArray(c) && DROP_RX.test(c.join(" "))) return true;
+    var qs = String(q || ""), es = String(e || ""), cs = Array.isArray(c) ? c.join(" ") : "";
+    if (DROP_RX.test(qs) || EXTRA_TEACHER_RX.test(qs)) return true;
+    if (DROP_EX.test(es) || EXTRA_TEACHER_RX.test(es)) return true;
+    if (cs && (DROP_RX.test(cs) || EXTRA_TEACHER_RX.test(cs))) return true;
     return false;
   }
   function shuf(a){

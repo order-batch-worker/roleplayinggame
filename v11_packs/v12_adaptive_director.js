@@ -2120,7 +2120,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
         if(!el||el===document.body||el===document.documentElement)continue;
         if(el.getAttribute&&el.getAttribute("data-v14-m10s-hidden")==="1")continue;
         var tx=String(el.textContent||"").replace(/\s+/g," ").trim();
-        if(!tx||tx.length>8000||!/(?:採掘ポイント|キラキラ採掘|きらきら採掘)/.test(tx))continue;
+        if(!tx||tx.length>8000||!/(?:採掘ポイント|キラキラ採掘|きらきら採掘|焚き火・スタミナ回復チャンス|街の噴水ご利益クイズ|隠し通路＆秘宝スポット発見)/.test(tx))continue;
         if(el.id==="battle-overlay"||el.id==="menu-overlay"||(el.querySelector&&el.querySelector("#game-canvas")))continue;
         var cs=window.getComputedStyle?window.getComputedStyle(el):null;
         if(cs&&(cs.display==="none"||cs.visibility==="hidden"||parseFloat(cs.opacity||"1")<=0.01))continue;

@@ -659,7 +659,7 @@
         '  <div class="v14-pk-body"></div>' +
         '</div>';
       document.body.appendChild(modalEl);
-      modalEl.querySelector("#v14-pk-close").addEventListener("click", close);
+      var _pkCl = modalEl.querySelector("#v14-pk-close"); if (_pkCl) _pkCl.addEventListener("click", close);
       modalEl.querySelectorAll(".v14-pk-tabs .v14-pk-tab").forEach(function (b) {
         b.addEventListener("click", function () { currentTab = b.getAttribute("data-tab"); playSE("cursor"); renderCurrentTab(); });
       });
@@ -743,5 +743,6 @@
     open: open,
     close: close
   };
+  SL.V14Park = SL.V14StudyPark;
 })();
 /* V14_PARK_CORE_END */

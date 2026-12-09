@@ -315,7 +315,7 @@
   function openMiniGames(fromTitle) {
     try { window.SL.Audio && window.SL.Audio.unlock && window.SL.Audio.unlock(); } catch (_) {}
     try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("confirm"); } catch (_) {}
-    var pk = window.SL && window.SL.V14Park;
+    var pk = window.SL && (window.SL.V14StudyPark || window.SL.V14Park);
     if (!pk || typeof pk.open !== "function") {
       try { window.SL.UI && window.SL.UI.showToast && window.SL.UI.showToast("ミニゲーム広場を読み込み中です"); } catch (_) {}
       return;
@@ -621,7 +621,7 @@
     for (var i = 0; i < btns.length; i++) {
       var b = btns[i];
       if (b.disabled || !isVis(b)) continue;
-      if (b.closest && b.closest("#battle-cmd")) continue;
+      if (b.closest && b.closest("#battle-cmd-grid, #battle-cmd")) continue;
       var txt = (b.textContent || "").replace(/\s+/g, "").trim();
       if (ADV_RE.test(txt)) return b;
     }
@@ -714,8 +714,10 @@
     // 1. タイトル画面
     var titleOv = document.getElementById("title-screen") || document.getElementById("title-overlay");
     if (titleOv && isVis(titleOv)) {
-      var tb = document.getElementById("btn-continue") || document.getElementById("btn-new-game") || titleOv.querySelector("button:not(:disabled)");
-      if (tb && isVis(tb)) return { el: tb, label: "👇 ここを押してスタート！" };
+      var _bc = document.getElementById("btn-continue");
+      var _bn = document.getElementById("btn-new-game");
+      var tb = (_bc && !_bc.disabled && isVis(_bc)) ? _bc : ((_bn && !_bn.disabled && isVis(_bn)) ? _bn : titleOv.querySelector("button:not(:disabled)"));
+      if (tb && !tb.disabled && isVis(tb)) return { el: tb, label: "👇 ここを押してスタート！" };
     }
     // 2. バトル画面
     var bo = document.getElementById("battle-overlay");
@@ -740,7 +742,7 @@
         if (firstSp && isVis(firstSp)) return { el: firstSp, label: weak ? "⚡ 弱点2倍！ここがおすすめ" : "👇 ここから選ぼう！" };
       }
       // バトルコマンド
-      var cmd = document.getElementById("battle-cmd");
+      var cmd = document.getElementById("battle-cmd-grid") || document.getElementById("battle-cmd");
       if (cmd && isVis(cmd)) {
         var sparkBtn = cmd.querySelector("[data-act='spark']:not(:disabled)");
         var atkBtn = cmd.querySelector("[data-act='attack']:not(:disabled)");

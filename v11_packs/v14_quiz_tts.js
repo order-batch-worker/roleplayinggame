@@ -120,7 +120,38 @@
     }catch(_){}
     chimeOscs=[];chimeGain=null;
   }
+  function _v15IsQuizResultShowing(){
+    try{
+      if(typeof document==="undefined")return false;
+      var RES_RE=/(?:⭕\s*せいかい|❌\s*(?:おしい|ざんねん)|正解！|大正解|不正解|【かいせつ】|【解説】|報酬を獲得|を手に入れた|ボーナス獲得)/;
+      var isVisEl=function(el){
+        if(!el||el.hidden)return false;
+        if(el.style&&(el.style.display==="none"||el.style.visibility==="hidden"))return false;
+        var cs=window.getComputedStyle?window.getComputedStyle(el):null;
+        if(cs&&(cs.display==="none"||cs.visibility==="hidden"||parseFloat(cs.opacity||"1")<=0.01))return false;
+        return true;
+      };
+      var bqf=document.getElementById("sl-bq-feedback");
+      if(bqf&&isVisEl(bqf)&&String(bqf.textContent||"").trim().length>0)return true;
+      var tdf=document.querySelector(".v14-td-fb.ok,.v14-td-fb.ng,.v14-td-wrap[data-v14-td-locked=\"1\"]");
+      if(tdf&&isVisEl(tdf))return true;
+      var sp=document.getElementById("battle-subpanel");
+      if(sp&&sp.classList&&sp.classList.contains("open")&&isVisEl(sp)&&RES_RE.test(String(sp.textContent||"")))return true;
+      if(document.body&&document.body.children){
+        for(var i=document.body.children.length-1;i>=0;i--){
+          var el=document.body.children[i];
+          if(!el||el.id==="battle-overlay"||el.id==="menu-overlay"||el.id==="title-overlay")continue;
+          if(!isVisEl(el))continue;
+          var tx=String(el.textContent||"");
+          if(tx.length>8&&tx.length<4000&&RES_RE.test(tx))return true;
+        }
+      }
+    }catch(_){}
+    return false;
+  }
+  SL._v15IsQuizResultShowing=_v15IsQuizResultShowing;
   function playQuizChime(){
+    if(_v15IsQuizResultShowing()||Date.now()<(SL._v15AnsChimeBlockUntil||0))return 0;
     stopChime();
     try{if(SL.Audio&&typeof SL.Audio.isMuted==="function"&&SL.Audio.isMuted())return 0;}catch(_){}
     var ctx=getAC();if(!ctx)return 0;
@@ -300,7 +331,7 @@
       sTimer=setTimeout(adv,Math.max(2600,Math.round((it.text.length*(useEn?130:270))/Math.max(0.8,u.rate))+2800));
       try{if(window.speechSynthesis.paused)window.speechSynthesis.resume();window.speechSynthesis.speak(u);}catch(_){adv();}
     }
-    var wantCh=!(opts&&opts.skipIntro)&&(cfg.introMode==="both"||cfg.introMode==="chime");
+    var wantCh=!force&&!_v15IsQuizResultShowing()&&Date.now()>=(SL._v15AnsChimeBlockUntil||0)&&!(opts&&opts.skipIntro)&&(cfg.introMode==="both"||cfg.introMode==="chime");
     pTimer=setTimeout(next,wantCh?(playQuizChime()||90):(wasBusy?90:35));
     return true;
   }
@@ -527,6 +558,7 @@
       dTimer=setTimeout(function(){
         dTimer=0;var c=detectQuiz();if(!c)return;
         var cf=_v15NormQ(c.q);if(!cf||cf===lastSig)return;
+        if(_v15IsQuizResultShowing()||Date.now()<(SL._v15AnsChimeBlockUntil||0))return;
         lastSig=cf;lastQuiz=c;if(cfg.enabled)speakQuiz(c.q,[],c.btns,false);
       },130);
     }
@@ -755,6 +787,7 @@
 
   function playSparkleQuizFanfare(force) {
     if (isMutedNow()) return 0;
+    if (!force && ((SL._v15IsQuizResultShowing && SL._v15IsQuizResultShowing()) || Date.now() < (SL._v15AnsChimeBlockUntil || 0))) return 0;
     var nowMs = Date.now();
     if (!force && nowMs - lastPlayAt < 650) return 0;
     lastPlayAt = nowMs;
@@ -1608,6 +1641,7 @@
       if (ck) answeredUtteranceKeys[ck] = 1;
     }
     lastSpokenExpKey = "";
+    SL._v15AnsChimeBlockUntil = Date.now() + 2000;
     stopAll(typeof suppressMs === "number" ? suppressMs : 1200, true);
     scheduleExplanationRead(320);
   }
@@ -1749,7 +1783,12 @@
       if (!lastSpokenExpKey) scheduleExplanationRead(260);
       return { root: root, info: info, changed: false };
     }
+    if (isResultDisplayEl(root)) {
+      if (!answeredQuizCore && activeQuizCore) answeredQuizCore = activeQuizCore;
+      return { root: root, info: info, changed: false };
+    }
     if (info.qCore && info.qCore !== activeQuizCore) {
+      if (info.hasTd || info.choices.length >= 2) SL._v15AnsChimeBlockUntil = 0;
       var hadPrev = !!activeQuizCore;
       if (answeredQuizCore && info.qCore !== answeredQuizCore) clearAnsweredState();
       if (dismissedQuizCore && info.qCore !== dismissedQuizCore) clearDismissedState();
@@ -1792,6 +1831,7 @@
       var st = syncQuizSession();
       if (!st.root || st.info.qCore !== snapCore) return;
       if (!st.info.hasTd && st.info.choices.length < 2) return;
+      if (answeredQuizCore || isResultDisplayEl(st.root) || Date.now() < (SL._v15AnsChimeBlockUntil || 0)) return;
       if (spokenCountInQuiz > 0 || isSpeakingNow()) return;
 
       triggerChime(false);
@@ -1870,8 +1910,22 @@
     manualCancelUntil = 0;
   }
 
+  var V15_RES_TXT_RE = /(?:⭕\s*せいかい|❌\s*(?:おしい|ざんねん)|正解！|大正解|不正解|【かいせつ】|【解説】|報酬を獲得|を手に入れた|ボーナス獲得)/;
+  function isResultDisplayEl(root) {
+    try {
+      if (SL._v15IsQuizResultShowing && SL._v15IsQuizResultShowing()) return true;
+      if (root) {
+        if (root.querySelector && root.querySelector(".v14-td-fb.ok,.v14-td-fb.ng,.v14-td-wrap[data-v14-td-locked=\"1\"]")) return true;
+        var rt = String(root.textContent || "");
+        if (V15_RES_TXT_RE.test(rt)) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   function triggerChime(force) {
     var now = Date.now();
+    if (!force && (answeredQuizCore || isResultDisplayEl(findVisibleQuizRoot()) || now < (SL._v15AnsChimeBlockUntil || 0))) return 0;
     if (!force && now >= manualUntil) {
       if (now < suppressUntil || now < passLockUntil) return 0;
       if ((now < postCloseSuppressUntil || now < recentlyClosedUntil) && !findVisibleQuizRoot()) return 0;
@@ -2107,7 +2161,7 @@
           if (finalKey && finalKey !== rawKey) markUtteranceSpoken(finalKey, now);
         }
 
-        if (!isSample && !isExp && (meta.isIntro || /^もんだい[！!]?$/.test(finalTxt) || (activeQuizCore && spokenCountInQuiz === 1))) {
+        if (!isSample && !isExp && !isManual && !answeredQuizCore && !isResultDisplayEl(findVisibleQuizRoot()) && Date.now() >= (SL._v15AnsChimeBlockUntil || 0) && (meta.isIntro || /^もんだい[！!]?$/.test(finalTxt) || (activeQuizCore && spokenCountInQuiz === 1))) {
           triggerChime(false);
         }
 

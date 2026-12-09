@@ -275,7 +275,7 @@
     try{
       if(window.SL&&typeof window.SL._isMiningPopupActive==="function"&&window.SL._isMiningPopupActive())return true;
       if(typeof document==="undefined"||!document.querySelectorAll)return false;
-      var MRE=/(?:採掘ポイント|キラキラ採掘|きらきら採掘)/;
+      var MRE=/(?:採掘ポイント|キラキラ採掘|きらきら採掘|焚き火・スタミナ回復チャンス|街の噴水ご利益クイズ|隠し通路＆秘宝スポット発見)/;
       var nodes=document.querySelectorAll("div,section,aside,dialog,[role=dialog]");
       for(var i=0;i<nodes.length;i++){
         var el=nodes[i];

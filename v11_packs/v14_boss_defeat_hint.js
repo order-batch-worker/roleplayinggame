@@ -246,7 +246,8 @@
   if (isGiveUp && ov) {
     try {
       var _hd = ov.querySelector("h2,h3,.v14-bh-ttl,.v14-bh-title");
-      if (_hd) _hd.textContent = "🏳 撤退アドバイス：『" + (snap && snap.bossName ? snap.bossName : "ボス") + "』を倒すための攻略法";
+      var _guNm = (snap && ((snap.enemy && snap.enemy.name) || snap.bossName)) || "ボス";
+      if (_hd) _hd.textContent = "🏳 撤退アドバイス：『" + _guNm + "』を倒すための攻略法";
       var _sub = ov.querySelector(".v14-bh-sub,.v14-bh-lead,p");
       if (_sub) _sub.textContent = "無理せずあきらめて態勢を整えるのも立派な作戦！ 次のポイントを準備すれば勝てるようになるよ。";
     } catch (_) {}
