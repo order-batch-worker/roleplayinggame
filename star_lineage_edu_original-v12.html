@@ -2109,6 +2109,7 @@ html, body {
       <button type="button" id="btn-diff" class="top-btn diff-normal">難:ふつう</button>
       <button type="button" id="btn-top-study" class="top-btn hidden" title="家庭学習ノートを提出してフィードバックを受けます">📘 家庭学習提出</button>
       <button type="button" id="btn-top-minigames" class="top-btn hidden" title="家庭学習ポイントを使って8種類のミニゲームを遊びます">🎡 ミニゲーム広場</button>
+      <button type="button" id="btn-top-3dmode" class="top-btn" title="2D（基本）／HD-2D／背後3D を切り替えます">🗺 2D</button>
       <button type="button" id="btn-speed" class="top-btn">速度:1x</button>
       <button type="button" id="btn-sound" class="top-btn active">音:ON</button>
       <button type="button" id="btn-pad" class="top-btn active">パッド:ON</button>
@@ -3876,7 +3877,8 @@ window.addEventListener("unhandledrejection", function(ev) {
             var totalAllies = window.SL.State.get().party.length + window.SL.State.get().wagon.length;
             return [
               "おお、あんたの馬車は頑丈だぜ！ 戦闘4人＋馬車控え8人の合計12人まで一緒に行動できる。",
-              "今は合計 " + totalAllies + "人（匹）だな。メニューの『なかま』タブで いつでも先発メンバーを入れ替えられるぞ！"
+              "今は合計 " + totalAllies + "人（匹）だな。メニューの『なかま』タブで いつでも先発メンバーを入れ替えられるぞ！",
+              "それと耳より情報だ！ 統合の大陸より先で出会う銀色の魔物『はぐれメタルン』はすぐ逃げちまう。トーゴの道具屋かミニゲーム広場の『メタル封じのすず』を鳴らして足止めし、『メタルキラーの剣』で斬るのがコツだぜ！"
             ];
           }
         }
@@ -3885,7 +3887,11 @@ window.addEventListener("unhandledrejection", function(ev) {
         {
           x: 8, y: 5,
           onInspect: function(ctx) {
-            ctx.say("立て札", ["【学びの村 マナビア】\n左：主人公の家（休むと全回復） ／ 右：マナビア学舎\n南へ出ると『はじまりの草原』（魔物出現！）"]);
+            ctx.say("村の掲示板（立て札）", [
+              "【学びの村 マナビア】\n左：主人公の家（休むと全回復） ／ 右：マナビア学舎\n南へ出ると『はじまりの草原』（魔物出現！）",
+              "【冒険者のうわさ掲示板】\n中盤以降のダンジョンには、ものすごい経験値を持つ銀色の魔物『はぐれメタルン』や『メタルキングダム』がまれに出現するらしい！",
+              "だが装甲が異常に硬くすぐ逃げるため、統合の都トーゴの店や『ミニゲーム広場』で手に入る『メタルキラーの剣』『星銀のまじん槍』『メタル封じのすず』『銀砕きの星砂』があると倒しやすくなるぞ！"
+            ]);
           }
         }
       ]
@@ -8338,6 +8344,26 @@ window.addEventListener("unhandledrejection", function(ev) {
       isBoss: true, isLastBoss: true, isSuperBoss: true, allSubjects: true,
       skills: ["星渡りの極光", "アストラルノヴァ", "星雷の極み", "アルゴリズム斬り"],
       zones: []
+    },
+    {
+      id: "metal_hagure", name: "はぐれメタルン", nick: "メタルン",
+      subject: "情報・技術", pattern: "独自パターン", shape: "metal_hagure",
+      c1: "#94a3b8", c2: "#e2e8f0", c3: "#38bdf8",
+      hp: 8, mp: 30, atk: 24, def: 999, wis: 20, spd: 95,
+      exp: 1200, gold: 350, recruitRate: 0.04,
+      rare: true, isMetal: true, metalTier: 1, metalRate: 0.09, fleeRate: 0.45,
+      skills: ["きらめき体当たり"],
+      zones: ["continent_main", "tower_parallel", "tower_serial", "tower_unique", "demon_castle_1f"]
+    },
+    {
+      id: "metal_king", name: "メタルキングダム", nick: "メタキン",
+      subject: "算数・数学", pattern: "並列パターン", shape: "metal_king",
+      c1: "#cbd5e1", c2: "#f8fafc", c3: "#facc15",
+      hp: 20, mp: 80, atk: 42, def: 999, wis: 36, spd: 120,
+      exp: 4500, gold: 1000, recruitRate: 0.02,
+      rare: true, isMetal: true, metalTier: 2, metalRate: 0.06, fleeRate: 0.50,
+      skills: ["銀星の波動", "きらめき体当たり"],
+      zones: ["demon_castle_1f", "hidden_dungeon_1", "hidden_dungeon_2", "hidden_dungeon_3"]
     }
   ];
 
@@ -8349,12 +8375,18 @@ window.addEventListener("unhandledrejection", function(ev) {
     for (var i = 0; i < SPECIES.length; i++) {
       var sp = SPECIES[i];
       if (sp.zones && sp.zones.indexOf(zoneId) !== -1) {
-        if (sp.rare) {
+        if (sp.isMetal) {
+          if (Math.random() < (sp.metalRate || 0.08)) return sp;
+        } else if (sp.rare) {
           if (Math.random() < 0.13) return sp;
         } else {
           pool.push(sp);
         }
       }
+    }
+    if (/^stage_(1[2-9]|20)$/.test(String(zoneId || ""))) {
+      if (Math.random() < 0.06 && byId["metal_king"]) return byId["metal_king"];
+      if (Math.random() < 0.07 && byId["metal_hagure"]) return byId["metal_hagure"];
     }
     if (pool.length === 0) return SPECIES[0];
     return pool[Math.floor(Math.random() * pool.length)];
@@ -8438,7 +8470,26 @@ window.addEventListener("unhandledrejection", function(ev) {
     r(7, 27, 18, 3, "rgba(0,0,0,0.45)");
     var sh = species.shape;
 
-    if (sh === "starblob") {
+    if (sh === "metal_hagure") {
+      r(6, 20, 20, 6, "#64748b"); r(4, 22, 24, 4, "#94a3b8");
+      r(8, 16, 16, 6, "#cbd5e1"); r(10, 14, 12, 4, "#e2e8f0");
+      r(11, 15, 4, 2, "#ffffff"); r(18, 17, 3, 2, "#ffffff");
+      r(11, 19, 3, 3, "#ffffff"); r(18, 19, 3, 3, "#ffffff");
+      r(12, 20, 2, 2, "#0f172a"); r(19, 20, 2, 2, "#0f172a");
+      r(14, 23, 4, 1, "#334155");
+      r(5, 13, 2, 2, "#38bdf8"); r(25, 14, 2, 2, "#f8fafc");
+      return;
+    } else if (sh === "metal_king") {
+      r(10, 4, 12, 5, "#facc15"); r(10, 2, 2, 3, "#fde047"); r(15, 1, 2, 4, "#fde047"); r(20, 2, 2, 3, "#fde047");
+      r(15, 5, 2, 2, "#ef4444");
+      r(7, 9, 18, 16, "#94a3b8"); r(5, 12, 22, 12, "#cbd5e1");
+      r(9, 10, 14, 4, "#f8fafc"); r(10, 11, 5, 2, "#ffffff");
+      r(10, 15, 4, 4, "#ffffff"); r(18, 15, 4, 4, "#ffffff");
+      r(11, 16, 2, 3, "#0f172a"); r(19, 16, 2, 3, "#0f172a");
+      r(13, 21, 6, 2, "#334155");
+      r(4, 8, 2, 2, "#fef08a"); r(26, 9, 2, 2, "#ffffff");
+      return;
+    } else if (sh === "starblob") {
       // Floating 4-point star emblem above head
       r(15, 1, 2, 6, c3); r(13, 3, 6, 2, c3); r(15, 3, 2, 2, "#ffffff");
       // Cute side ear-fins
@@ -9447,7 +9498,9 @@ window.addEventListener("unhandledrejection", function(ev) {
             return [
               "よくぞ『統合の都 トーゴ』へ参った！ ここは11教科＋小『情報の領域』の知恵が集う中心地じゃ。",
               "北の『誓いの祭壇』では、並行・並列・独自の3人の優れた仲間から『生涯のパートナー（結婚3択）』を選べる。",
-              "そして装備を整え、大陸の3つの塔（青：並行／緑：並列／黄：独自）から 3つのオーブを集めてくるのじゃ！（現在 " + cnt + "/3）"
+              "そして装備を整え、大陸の3つの塔（青：並行／緑：並列／黄：独自）から 3つのオーブを集めてくるのじゃ！（現在 " + cnt + "/3）",
+              "【重要な忠告】3つの塔や魔城のボスは強力な結界を張っておる！ 家庭学習ノートを提出してポイントを貯め、『ミニゲーム広場』の交換所で限定秘宝（まなびの灯火・思考の羅針盤・実践の星印・統合の星冠など）を手に入れてから挑むのじゃ！",
+              "また、レベル上げには塔や魔城にまれに現れる『はぐれメタルン』『メタルキングダム』が狙い目じゃ。この都の武器屋・道具屋にある『メタルキラーの剣』『星銀のまじん槍』『メタル封じのすず』『銀砕きの星砂』をそろえて挑めば討伐率が大きく上がるぞ！"
             ];
           }
         },
@@ -9816,7 +9869,9 @@ window.addEventListener("unhandledrejection", function(ev) {
   }
 
   function openShop(mode) {
-    var list = mode === "weapon" ? WEAPON_SHOP_LIST : ITEM_SHOP_LIST;
+    var baseList = mode === "weapon" ? WEAPON_SHOP_LIST : ITEM_SHOP_LIST;
+    var extra = mode === "weapon" ? ["メタルキラーの剣", "星銀のまじん槍"] : ["メタル封じのすず", "銀砕きの星砂"];
+    var list = baseList.concat(extra.filter(function(nm){ return baseList.indexOf(nm) < 0; }));
     var title = mode === "weapon" ? "トーゴ 武器・防具屋" : "トーゴ 道具屋";
     window.SL.UI.openShopPanel(title, list);
   }
@@ -9927,6 +9982,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         { label: "まだ準備する", yes: false }
       ], function(pick) {
         if (!pick.yes) return;
+        if (window.SL.checkStudyBossGate && !window.SL.checkStudyBossGate(info.bossId, info.towerName + "のボス")) return;
         var sp = window.SL.Monsters.get(info.bossId);
         window.SL.Battle.start(sp, "tower_" + type, function(res) {
           if (res === "victory") {
@@ -10470,6 +10526,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         { label: "もう少し準備する", yes: false }
       ], function(pick) {
         if (!pick.yes) return;
+        if (window.SL.checkStudyBossGate && !window.SL.checkStudyBossGate("boss_xeno_1", "分断の魔王 ゼノ・ブンダン")) return;
         var form1 = window.SL.Monsters.get("boss_xeno_1");
         window.SL.Battle.start(form1, "demon_throne", function(res1) {
           if (res1 !== "victory") return;
@@ -11160,9 +11217,9 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v11_pack_30.js" onerror="this.remove()"></script>
   <script src="v11_packs/v14_student_quiz.js"></script>
   <script src="v11_packs/v14_exp_ui.js"></script>
-  <script src="v11_packs/v11_core_engine.js?v=38"></script>
+  <script src="v11_packs/v11_core_engine.js?v=39"></script>
 
-<script src="v11_packs/v12_adaptive_director.js"></script>
+<script src="v11_packs/v12_adaptive_director.js?v=39"></script>
 <script src="v11_packs/v12_battle_se_ux.js"></script>
 <script src="v11_packs/v12_party_save_zoom.js?v=37"></script>
 <script src="v11_packs/v12_bgm_tracks.js"></script>
@@ -11184,7 +11241,7 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v12_subpanel_popup.js"></script>
 <script src="v11_packs/v12_dialog_expand.js"></script>
 <script src="v11_packs/v14_stages20_data.js"></script>
-  <script src="v11_packs/v14_stages20_builder.js"></script>
+  <script src="v11_packs/v14_stages20_builder.js?v=39"></script>
   <script src="v11_packs/v14_balance_equip.js"></script>
   <script src="v11_packs/v14_inventory.js"></script>
   <script src="v11_packs/v14_party_release.js"></script>
@@ -11196,7 +11253,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v14_choice_pos_fix.js"></script>
   <script src="v11_packs/v14_boss_defeat_hint.js?v=37"></script>
   <script src="v11_packs/v14_quiz_tts.js?v=38"></script>
-  <script src="v11_packs/v14_quiz_bgm.js?v=38"></script>
+  <script src="v11_packs/v14_quiz_bgm.js?v=39"></script>
   <script src="v11_packs/v14_tabdori_quiz.js?v=12070517"></script>
 <script src="v11_packs/v14_victory_fit.js?v=37"></script>
 <style id="v14-btl-nonfull-scale-style">
@@ -11260,13 +11317,13 @@ window.addEventListener("unhandledrejection", function(ev) {
 
 <!-- V14_STUDY_PARK_START -->
 <script src="v11_packs/v14_study_inquiry100.js"></script>
-<script src="v11_packs/v14_park_core.js?v=38"></script>
+<script src="v11_packs/v14_park_core.js?v=39"></script>
 <script src="v11_packs/v14_park_games_a.js"></script>
 <script src="v11_packs/v14_park_games_b.js"></script>
 <!-- V14_STUDY_PARK_END -->
 <!-- V15_3D_VIEW_START -->
-<script src="v11_packs/v15_3d_view.js?v=37"></script>
-  <script src="v11_packs/v15_study_quick.js?v=4"></script>
+<script src="v11_packs/v15_3d_view.js?v=39"></script>
+  <script src="v11_packs/v15_study_quick.js?v=5"></script>
 <!-- V15_3D_VIEW_END -->
 <script>
 /* === V15_BOSS_PRE_AND_MONUMENT_HELPERS === */
@@ -11438,6 +11495,103 @@ window.addEventListener("unhandledrejection", function(ev) {
     }
     ctx.say(titleLabel, pages);
   };
+})();
+</script>
+<script>
+/* === V15_STUDY_ITEMS_METAL_AND_QBGM_GUARD === */
+(function(){
+  window.SL = window.SL || {};
+  // 1. 家庭学習ポイント専用アイテム7種＋対メタル装備・アイテム4種を ITEM_DEFS へ登録
+  function registerV15Items() {
+    var defs = window.SL.State && window.SL.State.ITEM_DEFS;
+    if (!defs) return;
+    var extraDefs = {
+      "まなびの灯火":   { type: "key", studyOnly: true, costPt: 180,  price: 0, usableBattle: false, desc: "【家庭学習限定180pt】青の塔ボス『ハクシの幻影』の絶対結界を破る秘宝。" },
+      "思考の羅針盤":   { type: "key", studyOnly: true, costPt: 360,  price: 0, usableBattle: false, desc: "【家庭学習限定360pt】緑の塔ボス『ムジュン機神』の絶対結界を破る秘宝。" },
+      "実践の星印":     { type: "key", studyOnly: true, costPt: 580,  price: 0, usableBattle: false, desc: "【家庭学習限定580pt】黄の塔ボス『タイダ巨人』の絶対結界を破る秘宝。" },
+      "統合の星冠":     { type: "key", studyOnly: true, costPt: 900,  price: 0, usableBattle: false, desc: "【家庭学習限定900pt】魔王『ゼノ・ブンダン』の分断結界を破る秘宝。" },
+      "蒼穹の真理鍵":   { type: "key", studyOnly: true, costPt: 1350, price: 0, usableBattle: false, desc: "【家庭学習限定1350pt】S10エウレーカ・S13炎龍の結界を破る高位秘宝。" },
+      "星界の極光石":   { type: "key", studyOnly: true, costPt: 2000, price: 0, usableBattle: false, desc: "【家庭学習限定2000pt】S16音響の賢龍・S18量子の賢神の結界を破る秘宝。" },
+      "創星の天啓書":   { type: "key", studyOnly: true, costPt: 2800, price: 0, usableBattle: false, desc: "【家庭学習限定2800pt】S20真ボス『創世の真龍オメガ』の結界を破る至高秘宝。" },
+      "メタルキラーの剣": { type: "weapon", price: 1600, atk: 36, def: 4, wis: 6, usableBattle: false, desc: "攻+36。メタル系に確実に2〜4ダメージ＆会心率35%の対メタル武器！" },
+      "星銀のまじん槍":   { type: "weapon", price: 3400, atk: 54, def: 6, wis: 10, usableBattle: false, desc: "攻+54。メタル系に高確率(55%)で会心貫通を放つ上位対メタル武器！" },
+      "メタル封じのすず": { type: "metal_seal", price: 240, power: 1, usableBattle: true, desc: "戦闘中に鳴らすとメタル系の逃走を完全阻止＆ダメージが通りやすくなる！" },
+      "銀砕きの星砂":     { type: "metal_damage", price: 320, power: 25, usableBattle: true, desc: "戦闘中に投げるとメタル系にも6〜10の確定貫通ダメージ！" }
+    };
+    Object.keys(extraDefs).forEach(function(k){ if (!defs[k]) defs[k] = extraDefs[k]; });
+  }
+  registerV15Items();
+  setTimeout(registerV15Items, 300);
+
+  // 2. 中盤以降の家庭学習ポイント専用アイテム必須ボス定義（序盤ボスは除外）
+  var STUDY_BOSS_REQ = {
+    "boss_hakushi":   { item: "まなびの灯火",   cost: 180,  stage: "青の塔" },
+    "boss_mujun":     { item: "思考の羅針盤",   cost: 360,  stage: "緑の塔" },
+    "boss_taida":     { item: "実践の星印",     cost: 580,  stage: "黄の塔" },
+    "boss_xeno_1":    { item: "統合の星冠",     cost: 900,  stage: "分断の魔城" },
+    "boss_xeno_2":    { item: "統合の星冠",     cost: 900,  stage: "分断の魔城" },
+    "sboss_eureka":   { item: "蒼穹の真理鍵",   cost: 1350, stage: "S10 真理の深淵" },
+    "v14_boss_13":    { item: "蒼穹の真理鍵",   cost: 1350, stage: "S13 焦熱星域" },
+    "v14_boss_16":    { item: "星界の極光石",   cost: 2000, stage: "S16 音響星域" },
+    "v14_boss_18":    { item: "星界の極光石",   cost: 2000, stage: "S18 量子星域" },
+    "v14_boss_20":    { item: "創星の天啓書",   cost: 2800, stage: "S20 創星神殿" }
+  };
+  function hasPlayerItem(itemName) {
+    try {
+      var st = window.SL.State && window.SL.State.get && window.SL.State.get();
+      if (!st || !Array.isArray(st.items)) return false;
+      return st.items.some(function(it){ return it && it.name === itemName && (it.qty || 0) > 0; });
+    } catch (_) { return false; }
+  }
+  window.SL.STUDY_BOSS_REQ = STUDY_BOSS_REQ;
+  window.SL.getMissingStudyItemForBoss = function(bossId) {
+    var req = STUDY_BOSS_REQ[String(bossId || "")];
+    if (!req) return null;
+    return hasPlayerItem(req.item) ? null : req;
+  };
+  window.SL.checkStudyBossGate = function(bossId, bossLabel) {
+    var miss = window.SL.getMissingStudyItemForBoss(bossId);
+    if (!miss) return true;
+    try { if (window.SL._leaveBossPrePopup) window.SL._leaveBossPrePopup(true); } catch (_) {}
+    try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("wrong"); } catch (_) {}
+    window.SL.UI && window.SL.UI.say("絶対結界の警告", [
+      (bossLabel || "このボス") + " は強大な『分断の絶対結界』に守られている！",
+      "この結界を打ち破ってクリアするには、家庭学習ポイント専用アイテム『" + miss.item + "』（" + miss.cost + " pt）が必要だ！",
+      "画面右下の『ミニゲーム広場』→『📓 ノート提出』で家庭学習の写真を送ってポイントを貯め、『🎁 ごほうび交換』で『" + miss.item + "』を手に入れてから再び挑もう！"
+    ]);
+    return false;
+  };
+
+  // 3. フィールド上で非クイズ時にクイズBGMが絶対に鳴らないよう移動・BGM切替時に強制遮断
+  function stopQuizBgmOnField() {
+    try {
+      var qb = window.SL && window.SL.V14QuizBGM;
+      if (!qb) return;
+      var bo = document.getElementById("battle-overlay");
+      var bqm = document.getElementById("sl-battle-quiz-modal");
+      var cb = document.getElementById("choice-box");
+      var inBattle = !!(bo && bo.classList && bo.classList.contains("open"));
+      var quizOpen = !!(bqm && bqm.offsetParent !== null) || !!(cb && cb.classList && cb.classList.contains("open"));
+      if (!inBattle && !quizOpen) {
+        qb._evHold = false; qb._tdHold = false;
+        if (typeof qb.stop === "function") qb.stop(true);
+      }
+    } catch (_) {}
+  }
+  setInterval(stopQuizBgmOnField, 450);
+  var _wrapPlayBgm = function() {
+    if (window.SL && window.SL.Audio && typeof window.SL.Audio.playBGM === "function" && !window.SL.Audio._v15FieldQbgmWrap) {
+      window.SL.Audio._v15FieldQbgmWrap = true;
+      var orig = window.SL.Audio.playBGM;
+      window.SL.Audio.playBGM = function(name) {
+        if (/^(field|town|continent|shrine|tower|castle|hidden_dungeon|title)/.test(String(name || ""))) {
+          try { window.SL.V14QuizBGM && window.SL.V14QuizBGM.stop && window.SL.V14QuizBGM.stop(true); } catch (_) {}
+        }
+        return orig.apply(this, arguments);
+      };
+    }
+  };
+  _wrapPlayBgm(); setTimeout(_wrapPlayBgm, 500);
 })();
 </script>
 </body>

@@ -664,3 +664,160 @@
     findBattleAdvanceButton: findBattleAdvanceButton
   };
 })();
+
+/* === V15_IDLE_ATTENTION_GUIDE_2500MS === */
+(function () {
+  "use strict";
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  window.SL = window.SL || {};
+  if (window.SL._v15IdleGuideInstalled) return;
+  window.SL._v15IdleGuideInstalled = true;
+
+  var IDLE_MS = 2500;
+  var idleTimer = null;
+  var currentEl = null;
+  var badgeEl = null;
+
+  function ensureGuideCss() {
+    if (document.getElementById("v15-idle-guide-style")) return;
+    var st = document.createElement("style");
+    st.id = "v15-idle-guide-style";
+    st.textContent = [
+      "@keyframes slIdlePulse {",
+      "  0%, 100% { box-shadow: 0 0 0 2px rgba(250,204,21,0.9), 0 0 12px rgba(250,204,21,0.75); transform: scale(1); }",
+      "  50% { box-shadow: 0 0 0 5px rgba(56,189,248,0.95), 0 0 24px rgba(250,204,21,0.95); transform: scale(1.03); }",
+      "}",
+      "@keyframes slIdleBounce { 0%,100%{transform:translate(-50%,0);} 50%{transform:translate(-50%,-6px);} }",
+      ".sl-idle-guide-pulse { animation: slIdlePulse 1.05s ease-in-out infinite !important; position: relative; z-index: 6; }",
+      "#sl-idle-guide-badge { position:fixed; z-index:2147482500; pointer-events:none; padding:4px 10px;",
+      "  border-radius:999px; background:linear-gradient(135deg,#f59e0b,#eab308); color:#0f172a;",
+      "  font-weight:800; font-size:12px; white-space:nowrap; box-shadow:0 4px 14px rgba(0,0,0,0.45);",
+      "  border:2px solid #fef9c3; animation: slIdleBounce 0.9s ease-in-out infinite; display:none; }"
+    ].join("\n");
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function isVis(el) {
+    if (!el || !el.isConnected) return false;
+    var cs = window.getComputedStyle(el);
+    if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 8 && r.height > 8 && r.bottom > 0 && r.top < window.innerHeight;
+  }
+
+  function clearGuide() {
+    if (currentEl) { try { currentEl.classList.remove("sl-idle-guide-pulse"); } catch (_) {} currentEl = null; }
+    if (badgeEl) badgeEl.style.display = "none";
+  }
+
+  function pickGuideTarget() {
+    // 1. タイトル画面
+    var titleOv = document.getElementById("title-screen") || document.getElementById("title-overlay");
+    if (titleOv && isVis(titleOv)) {
+      var tb = document.getElementById("btn-continue") || document.getElementById("btn-new-game") || titleOv.querySelector("button:not(:disabled)");
+      if (tb && isVis(tb)) return { el: tb, label: "👇 ここを押してスタート！" };
+    }
+    // 2. バトル画面
+    var bo = document.getElementById("battle-overlay");
+    if (bo && isVis(bo)) {
+      // クイズ中（回答前は特定選択肢を示さず選択肢コンテナ全体へ誘導）
+      var bqm = document.getElementById("sl-battle-quiz-modal");
+      var bqf = document.getElementById("sl-bq-feedback");
+      if (bqm && isVis(bqm) && !(bqf && isVis(bqf))) {
+        var bqc = document.getElementById("sl-bq-choices") || bqm;
+        if (isVis(bqc)) return { el: bqc, label: "👇 答えを選ぼう！" };
+      }
+      // 進行待機ボタン
+      if (window.SL.V15UxNav && window.SL.V15UxNav.findBattleAdvanceButton) {
+        var adv = window.SL.V15UxNav.findBattleAdvanceButton();
+        if (adv && isVis(adv)) return { el: adv, label: "👇 ここを押す（右クリック/EnterもOK）" };
+      }
+      // サブパネル（弱点2倍教科または先頭ボタン）
+      var sp = document.getElementById("battle-subpanel");
+      if (sp && isVis(sp) && (sp.classList.contains("open") || sp.children.length > 0)) {
+        var weak = sp.querySelector(".weak-match:not(:disabled)");
+        var firstSp = weak || sp.querySelector("button:not(:disabled)");
+        if (firstSp && isVis(firstSp)) return { el: firstSp, label: weak ? "⚡ 弱点2倍！ここがおすすめ" : "👇 ここから選ぼう！" };
+      }
+      // バトルコマンド
+      var cmd = document.getElementById("battle-cmd");
+      if (cmd && isVis(cmd)) {
+        var sparkBtn = cmd.querySelector("[data-act='spark']:not(:disabled)");
+        var atkBtn = cmd.querySelector("[data-act='attack']:not(:disabled)");
+        var targetCmd = (sparkBtn && isVis(sparkBtn)) ? sparkBtn : atkBtn;
+        if (targetCmd && isVis(targetCmd)) return { el: targetCmd, label: "👇 コマンドを選ぼう！" };
+      }
+    }
+    // 3. 選択肢ボックス
+    var cb = document.getElementById("choice-box");
+    if (cb && cb.classList && cb.classList.contains("open") && isVis(cb)) {
+      var actC = cb.querySelector(".active, .selected, button:not(:disabled)");
+      if (actC && isVis(actC)) return { el: actC, label: "👇 選んで決定しよう！" };
+    }
+    // 4. 会話ボックス
+    var db = document.getElementById("dialogue-box");
+    if (db && db.classList && db.classList.contains("open") && isVis(db)) {
+      return { el: db, label: "👇 タップ / Enter でつぎへ" };
+    }
+    // 5. ミニゲーム広場やメニューが開いている場合はスキップ
+    var pk = document.getElementById("v14-study-park-modal");
+    var mn = document.getElementById("menu-overlay");
+    if ((pk && pk.classList && pk.classList.contains("open")) || (mn && mn.classList && mn.classList.contains("open"))) return null;
+    // 6. フィールド探索中：ヒントボタンまたはパッドへ誘導
+    var hintBtn = document.querySelector("[id*='hint']:not(.hidden), .v12-hint-btn");
+    if (hintBtn && isVis(hintBtn)) return { el: hintBtn, label: "👇 迷ったらここ！" };
+    var pad = document.getElementById("dpad") || document.querySelector(".dpad, #btn-a");
+    if (pad && isVis(pad)) return { el: pad, label: "👇 十字キー / 矢印キーで移動！" };
+    return null;
+  }
+
+  function showGuide() {
+    clearGuide();
+    var picked = pickGuideTarget();
+    if (!picked || !picked.el) return;
+    ensureGuideCss();
+    currentEl = picked.el;
+    currentEl.classList.add("sl-idle-guide-pulse");
+    if (!badgeEl) {
+      badgeEl = document.createElement("div");
+      badgeEl.id = "sl-idle-guide-badge";
+      document.body.appendChild(badgeEl);
+    }
+    var r = currentEl.getBoundingClientRect();
+    var cx = Math.max(90, Math.min(window.innerWidth - 90, r.left + r.width / 2));
+    var topY = r.top > 42 ? (r.top - 34) : Math.min(window.innerHeight - 34, r.bottom + 8);
+    badgeEl.textContent = picked.label || "👇 ここ！";
+    badgeEl.style.left = Math.round(cx) + "px";
+    badgeEl.style.top = Math.round(topY) + "px";
+    badgeEl.style.display = "block";
+  }
+
+  function resetIdleTimer() {
+    clearGuide();
+    if (idleTimer) clearTimeout(idleTimer);
+    idleTimer = setTimeout(showGuide, IDLE_MS);
+  }
+
+  ["pointerdown", "keydown", "touchstart", "click"].forEach(function (ev) {
+    window.addEventListener(ev, resetIdleTimer, { capture: true, passive: true });
+  });
+  resetIdleTimer();
+
+  // 上部2D/3D切替ボタンの保険バインド（3Dエンジン読み込み遅延対策）
+  function ensureTop3dBtn() {
+    var b = document.getElementById("btn-top-3dmode");
+    if (b && !b._v15Bound) {
+      b._v15Bound = true;
+      b.addEventListener("click", function () {
+        if (window.SL && window.SL.View3D && typeof window.SL.View3D.cycleMode === "function") {
+          window.SL.View3D.cycleMode();
+        }
+      });
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ensureTop3dBtn);
+  else ensureTop3dBtn();
+  setTimeout(ensureTop3dBtn, 600);
+
+  window.SL.V15IdleGuide = { showGuide: showGuide, clearGuide: clearGuide, resetIdleTimer: resetIdleTimer };
+})();

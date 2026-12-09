@@ -1129,7 +1129,8 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
         if (bcs && (bcs.display === "none" || bcs.visibility === "hidden")) continue;
       } catch (_) {}
       var bt = String(box.textContent || "");
-      if (bt.length >= 18 && bt.length <= 3500 && QUIZ_SIG_RE.test(bt) && !isModalAnswered(box, bt)) return true;
+      var cBtnCnt = box.querySelectorAll ? box.querySelectorAll("button.choice-btn,[data-v12c],[data-hq]").length : 0;
+      if (cBtnCnt >= 3 && bt.length >= 18 && bt.length <= 3500 && QUIZ_SIG_RE.test(bt) && !isModalAnswered(box, bt)) return true;
     }
     return false;
   }

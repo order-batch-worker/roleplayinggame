@@ -233,11 +233,31 @@
     return true;
   }
 
+  var STUDY_EXCLUSIVE_PRIZES = [
+    { id: "study_ex_1", kind: "study_key", itemName: "まなびの灯火", name: "【家庭学習限定】まなびの灯火", desc: "青の塔ボス『ハクシの幻影』の結界を破る必須秘宝（購入後は消費されません）", cost: 180 },
+    { id: "study_ex_2", kind: "study_key", itemName: "思考の羅針盤", name: "【家庭学習限定】思考の羅針盤", desc: "緑の塔ボス『ムジュン機神』の結界を破る必須秘宝（購入後は消費されません）", cost: 360 },
+    { id: "study_ex_3", kind: "study_key", itemName: "実践の星印", name: "【家庭学習限定】実践の星印", desc: "黄の塔ボス『タイダ巨人』の結界を破る必須秘宝（購入後は消費されません）", cost: 580 },
+    { id: "study_ex_4", kind: "study_key", itemName: "統合の星冠", name: "【家庭学習限定】統合の星冠", desc: "魔王『ゼノ・ブンダン』の分断結界を破る必須秘宝（購入後は消費されません）", cost: 900 },
+    { id: "study_ex_5", kind: "study_key", itemName: "蒼穹の真理鍵", name: "【家庭学習限定】蒼穹の真理鍵", desc: "S10エウレーカ・S13炎龍の結界を破る高位の必須秘宝", cost: 1350 },
+    { id: "study_ex_6", kind: "study_key", itemName: "星界の極光石", name: "【家庭学習限定】星界の極光石", desc: "S16音響の賢龍・S18量子の賢神の結界を破る必須秘宝", cost: 2000 },
+    { id: "study_ex_7", kind: "study_key", itemName: "創星の天啓書", name: "【家庭学習限定】創星の天啓書", desc: "S20最終ボス『創世の真龍オメガ』の結界を破る最高位の必須秘宝", cost: 2800 },
+    { id: "metal_bell", kind: "item", itemName: "メタル封じのすず", name: "🔔 メタル封じのすず", desc: "メタル系モンスターの逃走を完全阻止＆装甲を弱める！", cost: 80 },
+    { id: "metal_sand", kind: "item", itemName: "銀砕きの星砂", name: "✨ 銀砕きの星砂", desc: "メタル系に6〜10の確定貫通ダメージを与える星砂！", cost: 110 },
+    { id: "metal_sword", kind: "item", itemName: "メタルキラーの剣", name: "⚔ メタルキラーの剣", desc: "攻+36。メタル系に確実ヒット＆会心率35%の対メタル武器！", cost: 420 },
+    { id: "metal_spear", kind: "item", itemName: "星銀のまじん槍", name: "🔱 星銀のまじん槍", desc: "攻+54。メタル系に55%で会心貫通を放つ上位対メタル武器！", cost: 750 }
+  ];
+  function hasGameItem(name) {
+    try {
+      var st = SL.State && SL.State.get && SL.State.get();
+      if (!st || !Array.isArray(st.items)) return false;
+      return st.items.some(function (it) { return it && it.name === name && (it.qty || 0) > 0; });
+    } catch (_) { return false; }
+  }
   function buildPrizeCatalog() {
-    var prizes = [
+    var prizes = STUDY_EXCLUSIVE_PRIZES.slice().concat([
       { id: "gold_500", kind: "gold", name: "冒険資金 500G", desc: "ゲーム本編の所持金が500G増える", cost: 120, amount: 500 },
       { id: "gold_2000", kind: "gold", name: "冒険資金 2,000G", desc: "ゲーム本編の所持金が2,000G増える", cost: 450, amount: 2000 }
-    ];
+    ]);
     try {
       var defs = SL.State && SL.State.ITEM_DEFS ? SL.State.ITEM_DEFS : null;
       if (defs) {
@@ -269,7 +289,10 @@
         return { ok: true, msg: "テーマを『" + prize.name + "』に変更しました！" };
       }
       if (prize.minLv && getParkLevel() < prize.minLv) return { ok: false, msg: "パークLv." + prize.minLv + "以上で解放されます。" };
-      if (!spendPoints(prize.cost)) return { ok: false, msg: "スターポイントが足りません。" };
+      if (prize.kind === "study_key" && hasGameItem(prize.itemName || prize.name)) {
+      return { ok: false, msg: "『" + (prize.itemName || prize.name) + "』はすでに所持しています！" };
+    }
+    if (!spendPoints(prize.cost)) return { ok: false, msg: "家庭学習ポイントが足りません。ノートを提出して貯めよう！" };
       parkData.ownedThemes[prize.id] = true; parkData.activeTheme = prize.id; saveParkData(); applyActiveTheme();
       playSE("fanfare");
       return { ok: true, msg: "『" + prize.name + "』を獲得して適用しました！" };
@@ -279,7 +302,7 @@
       if (prize.kind === "gold") {
         if (SL.State && typeof SL.State.addGold === "function") SL.State.addGold(prize.amount);
         else if (SL.State && typeof SL.State.get === "function") { var st = SL.State.get(); if (st) st.gold = (st.gold || 0) + prize.amount; }
-      } else if (prize.kind === "item") {
+      } else if (prize.kind === "item" || prize.kind === "study_key") {
         if (SL.State && typeof SL.State.addItem === "function") SL.State.addItem(prize.itemName || prize.name, 1);
       }
       if (SL.State && SL.State.markDirty) SL.State.markDirty();
@@ -528,9 +551,12 @@
     var prizes = buildPrizeCatalog();
     var html = '<div class="v14-pk-card"><strong style="color:#fde047;">🎁 ごほうび交換所（RPG本編へ即時反映）</strong><div id="v14-pz-msg" style="font-size:12.5px;color:#4ade80;margin-top:4px;"></div><div class="v14-pk-grid2" style="margin-top:8px;">';
     prizes.forEach(function (p, idx) {
-      html += '<div style="background:rgba(30,41,59,.75);border:1px solid #475569;border-radius:10px;padding:9px;display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+      var _isStudyKey = (p.kind === "study_key");
+      var _ownedKey = _isStudyKey && hasGameItem(p.itemName || p.name);
+      var _brd = _isStudyKey ? "rgba(250,204,21,.75)" : "#475569";
+      html += '<div style="background:rgba(30,41,59,.82);border:1px solid ' + _brd + ';border-radius:10px;padding:9px;display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
         '<div><div style="font-weight:700;font-size:13px;">' + esc(p.name) + '</div><div style="font-size:11.5px;color:#cbd5e1;">' + esc(p.desc) + '</div></div>' +
-        '<button type="button" class="v14-pk-btn" data-pidx="' + idx + '">' + p.cost + ' pt</button></div>';
+        '<button type="button" class="v14-pk-btn' + (_ownedKey ? ' sec' : '') + '" data-pidx="' + idx + '"' + (_ownedKey ? ' disabled' : '') + '>' + (_ownedKey ? '✅ 所持済' : (p.cost + ' pt')) + '</button></div>';
     });
     html += '</div></div><div class="v14-pk-card"><strong style="color:#fde047;">🎨 パーク背景テーマ（全12種コレクション）</strong><div class="v14-pk-grid4" style="margin-top:8px;">';
     PARK_THEMES.forEach(function (th, idx) {

@@ -781,7 +781,9 @@ function rebuildQuizIndex(force) {
               "かつて全ての学びが響き合っていた『マナビアの世界』——。\nだが今、知識を切り離すラスボス『分断の魔王』の闇が世界を覆い、各地に魔物が現れるようになってしまった。",
               hName + "よ、あなたは学びの知恵を結び直す『星渡りの継承者』。\nあなたの最終目的は、各地の試練を乗り越えて力をつけ、最奥に待つ『分断の魔王』を倒して世界に光を取り戻すことだ！",
               "【まずこれから具体的にすること】\n① 家を出たら、村の人たちに話しかけて冒険のルールを聞いたり、南の『はじまりの草原』で魔物と戦ってレベルを上げ、仲間を集めよう！",
-              "② 疲れたら家の『お母さん（セラ）』に話しかけて全回復し、十分に力がついたら東の橋の先・北東にある『知恵の祠』のボスに挑もう！\n（画面右下の『ミニゲーム広場』でも楽しみながら力を育てられるぞ！）"
+              "② 疲れたら家の『お母さん（セラ）』に話しかけて全回復し、十分に力がついたら東の橋の先・北東にある『知恵の祠』のボスに挑もう！",
+              "③【ミニゲーム広場と家庭学習】\n自分が行った家庭学習を写真に撮って提出すると、ミニゲーム広場で使えるポイントがもらえるぞ！ 丁寧で質の高い良い家庭学習ほど、もらえるポイントがぐんと増えるんだ。",
+              "貯めたポイントで8種類のミニゲームを遊んだり、冒険に役立つアイテムを購入できる。中には『家庭学習ポイントでしか手に入らない特別なアイテム』もあり、中盤以降の強敵ボスを倒すための大切な鍵になるぞ！"
             ]);
           }, {
             heroName: pickedName + "・" + pGrade,
@@ -1045,6 +1047,29 @@ function rebuildQuizIndex(force) {
         var dmg = crit ? Math.floor(baseDmg * 1.8) + 4 : Math.max(1, baseDmg + Math.floor(Math.random() * 5) - 2);
         var applyNormalAtk = function (finishBoost) {
           var finalDmg = finishBoost ? Math.max(enemy.hp, Math.floor(dmg * 2.2) + 15) : dmg;
+          var _metalNote = "";
+          if (enemy && enemy.species && enemy.species.isMetal) {
+            var _w = u.weapon || "";
+            var _isMK = (_w === "メタルキラーの剣");
+            var _isMS = (_w === "星銀のまじん槍");
+            var _sealed = !!enemy._metalSealed;
+            if (_isMS && Math.random() < 0.55) {
+              crit = true; finalDmg = Math.max(enemy.hp, 24); _metalNote = "\n⚡ 星銀のまじん槍が銀の装甲を貫いた！！";
+            } else if (_isMK) {
+              if (Math.random() < 0.35) { crit = true; finalDmg = Math.max(enemy.hp, 18); _metalNote = "\n⚡ メタルキラーの剣が急所を貫いた！！"; }
+              else { finalDmg = 2 + Math.floor(Math.random() * 3) + (_sealed ? 2 : 0); _metalNote = "\n⚔ メタルキラーの剣で確実にダメージ！"; }
+            } else if (crit) {
+              finalDmg = Math.max(enemy.hp, 16); _metalNote = "\n⚡ こんしんの一撃が硬い装甲を砕いた！！";
+            } else if (Math.random() < (_sealed ? 0.20 : 0.55)) {
+              finalDmg = 0; _metalNote = "\n……しかし 硬い銀の装甲にはじかれた！（0ダメージ）";
+            } else {
+              finalDmg = _sealed ? 3 : 1; _metalNote = _sealed ? "\n🔔 封じのすずの効果でダメージが通った！" : "\n（装甲が硬く わずかしか効かない！）";
+            }
+          }
+          if (window.SL && window.SL.getMissingStudyItemForBoss && enemy && enemy.id) {
+            var _missReq = window.SL.getMissingStudyItemForBoss(enemy.id);
+            if (_missReq) { finalDmg = 0; _metalNote = "\n🛡 絶対結界に阻まれた！『" + _missReq.item + "』（家庭学習" + _missReq.cost + "pt限定）がないと倒せない！"; }
+          }
           /*V14_BAL_N*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(finalDmg,u,enemy);finalDmg=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
           enemy.hp = Math.max(0, enemy.hp - finalDmg);
           if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(enemy);
@@ -1058,7 +1083,7 @@ function rebuildQuizIndex(force) {
           flashEnemy();
           renderEnemy();
           renderParty();
-          setLog(u.name + " の こうげき！" + (finishBoost ? "\n⚔️ とどめの一撃クイズ炸裂！！" : (crit ? "\nこんしんの いちげき！！" : "")) + "\n" + enemy.name + " に " + finalDmg + " のダメージ！" + (gainedIp ? "（ひP+1）" : ""));
+          setLog(u.name + " の こうげき！" + (finishBoost ? "\n⚔️ とどめの一撃クイズ炸裂！！" : (crit ? "\nこんしんの いちげき！！" : "")) + "\n" + enemy.name + " に " + finalDmg + " のダメージ！" + (_metalNote || "") + (gainedIp ? "（ひP+1）" : ""));
           wait(750, checkAfterPlayerAction);
         };
         if (window.SL.V12 && window.SL.V12.maybeFinishingBlowQuiz) {
@@ -1391,7 +1416,13 @@ var choicesHtml = "";
                 var dmg = Math.max(4, Math.floor(Math.max(3, rawPow - defCut) * weakMult));
 
                 /*V14_BAL_H*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmg,u,enemy);dmg=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
-            enemy.hp = Math.max(0, enemy.hp - dmg);
+            if (enemy && enemy.species && enemy.species.isMetal) {
+  var _hw = u.weapon || "";
+  var _hb = (_hw === "メタルキラーの剣" || _hw === "星銀のまじん槍") ? 4 : 0;
+  dmg = (enemy._metalSealed ? 4 : 2) + _hb;
+}
+if (window.SL && window.SL.getMissingStudyItemForBoss && enemy && enemy.id && window.SL.getMissingStudyItemForBoss(enemy.id)) { dmg = 0; }
+enemy.hp = Math.max(0, enemy.hp - dmg);
             if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(enemy);
                 if (isGen3) {
                   var pList = st.party;
@@ -1779,7 +1810,9 @@ var choicesHtml = "";
       } else if (sk.type === "magic") {
         var dmgM = Math.max(5, Math.floor(sk.power + eff.wis * 0.95 - enemy.def * 0.2));
         /*V14_BAL_SM*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgM,u,enemy);dmgM=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
-        enemy.hp = Math.max(0, enemy.hp - dmgM);
+        if (enemy && enemy.species && enemy.species.isMetal) { dmgM = enemy._metalSealed ? 2 : 0; }
+if (window.SL && window.SL.getMissingStudyItemForBoss && enemy && enemy.id && window.SL.getMissingStudyItemForBoss(enemy.id)) { dmgM = 0; }
+enemy.hp = Math.max(0, enemy.hp - dmgM);
         if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(enemy);
         if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "magic", skill: sName, power: sk.power, dmg: dmgM, unit: u, enemy: enemy }); } else { window.SL.Audio.playSE("magic"); } flashEnemy(); renderEnemy();
         setLog(u.name + " の " + sName + "！\n" + enemy.name + " に " + dmgM + " のダメージ！");
@@ -1787,7 +1820,9 @@ var choicesHtml = "";
       } else if (sk.type === "phys") {
         var dmgP = Math.max(4, Math.floor((eff.atk * atkBuff * sk.mult) - enemy.def * 0.35));
         /*V14_BAL_SP*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgP,u,enemy);dmgP=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
-        enemy.hp = Math.max(0, enemy.hp - dmgP);
+        if (enemy && enemy.species && enemy.species.isMetal) { dmgP = (u.weapon === "メタルキラーの剣" || u.weapon === "星銀のまじん槍") ? 4 : (enemy._metalSealed ? 2 : 1); }
+if (window.SL && window.SL.getMissingStudyItemForBoss && enemy && enemy.id && window.SL.getMissingStudyItemForBoss(enemy.id)) { dmgP = 0; }
+enemy.hp = Math.max(0, enemy.hp - dmgP);
         if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(enemy);
         if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "phys", skill: sName, mult: sk.mult, dmg: dmgP, unit: u, enemy: enemy }); } else { window.SL.Audio.playSE("crit"); } flashEnemy(); renderEnemy();
         setLog(u.name + " の とくぎ「" + sName + "」！\n" + enemy.name + " に " + dmgP + " のダメージ！");
@@ -1865,6 +1900,21 @@ var choicesHtml = "";
               }
               window.SL.Audio.playSE("heal"); renderParty();
               setLog(u.name + " は " + name + " を つかった！\n味方全員のHP・MP・ひらめきPが大きく回復した！");
+            } else if (def.type === "metal_seal") {
+              if (enemy && enemy.species && enemy.species.isMetal) {
+                enemy._metalSealed = true;
+                window.SL.Audio.playSE("spark");
+                setLog(u.name + " は " + name + " を 鳴らした！\n" + enemy.name + " の動きを封じた！ もう逃げられない＆ダメージが通りやすくなった！");
+              } else {
+                window.SL.Audio.playSE("heal");
+                setLog(u.name + " は " + name + " を 鳴らした！\n（メタル系の魔物に使うと逃走を完全に封じられる！）");
+              }
+            } else if (def.type === "metal_damage") {
+              var _mdmg = (enemy && enemy.species && enemy.species.isMetal) ? (6 + Math.floor(Math.random() * 5)) : (def.power || 25);
+              if (window.SL && window.SL.getMissingStudyItemForBoss && enemy && enemy.id && window.SL.getMissingStudyItemForBoss(enemy.id)) _mdmg = 0;
+              enemy.hp = Math.max(0, enemy.hp - _mdmg);
+              window.SL.Audio.playSE("spark"); flashEnemy(); renderEnemy();
+              setLog(u.name + " は " + name + " を 投げつけた！\n銀の星砂が装甲を貫き、" + enemy.name + " に " + _mdmg + " の確定ダメージ！");
             } else if (def.type === "revive") {
               var deadA = null;
               for (var d = 0; d < party.length; d++) if (party[d].hp <= 0) { deadA = party[d]; break; }
@@ -1900,6 +1950,15 @@ var choicesHtml = "";
       if (window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.onBattleStateTick) { window.SL.MP.Bridge.onBattleStateTick(enemy, window.SL.State.get(), null, 'enemy'); }
       hideCommands();
       roundCount++;
+      if (enemy && enemy.species && enemy.species.isMetal && !enemy._metalSealed) {
+        var _fleeRate = enemy.species.fleeRate || 0.45;
+        if (Math.random() < _fleeRate) {
+          try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("escape"); } catch (_) {}
+          setLog(enemy.name + " は 素早く身をひるがえして 逃げ出してしまった！\n（ヒント：『メタル封じのすず』を使うと逃走を止められるぞ！）");
+          wait(1050, function(){ endBattle(false); });
+          return;
+        }
+      }
       var party = window.SL.State.get().party;
       var alive = [];
       for (var i = 0; i < party.length; i++) if (party[i].hp > 0) alive.push(party[i]);

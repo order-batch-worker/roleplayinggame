@@ -54,6 +54,7 @@
         [{label:"⚔ 挑む！",yes:true},{label:"準備する",yes:false}],
         function(p){
           if(!p||!p.yes)return;
+          if(SL.checkStudyBossGate && !SL.checkStudyBossGate(m.boss, m.bossName)) return;
           SL.Battle.start(sp,m.id,function(r){
             if(r!=="victory")return;
             var fst=!SL.State.hasFlag("v14_stage_"+no+"_clear");

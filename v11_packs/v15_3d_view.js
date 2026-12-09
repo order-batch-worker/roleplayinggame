@@ -1404,6 +1404,19 @@
 
   function updateUiLabels() {
     if (btnMode) btnMode.textContent = "🧊 " + (MODE_LABEL[mode] || "3D");
+    var top3d = document.getElementById("btn-top-3dmode");
+    if (top3d) {
+      var tIcon = (mode === "2d") ? "🗺" : (mode === "hd2d" ? "🧊" : "🎮");
+      top3d.textContent = tIcon + " " + (MODE_LABEL[mode] || "2D");
+      top3d.classList.toggle("active", mode !== "2d");
+      if (!top3d._v15Bound) {
+        top3d._v15Bound = true;
+        top3d.addEventListener("click", function () {
+          cycleMode();
+          try { SL.UI && SL.UI.showToast && SL.UI.showToast("表示モード: " + (MODE_LABEL[mode] || mode)); } catch (_) {}
+        });
+      }
+    }
     if (btnTune) btnTune.textContent = panelOpen ? "⚙ 閉" : "⚙ 演出";
 
     var showCtrl = (mode !== "2d");
