@@ -7486,7 +7486,8 @@ window.addEventListener("unhandledrejection", function(ev) {
             slotNo: sNo,
             verLabel: verLabel,
             enterFn: function() { enterLoadedGame(sNo, verLabel); },
-            titleFn: function(msg) { showTitle(msg); }
+            titleFn: function(msg) { showTitle(msg); },
+            backFn: function() { continueGame(); }
           });
         } else {
           enterLoadedGame(sNo, verLabel);
@@ -11197,8 +11198,8 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v14_park_games_b.js"></script>
 <!-- V14_STUDY_PARK_END -->
 <!-- V15_3D_VIEW_START -->
-<script src="v11_packs/v15_3d_view.js?v=35"></script>
-  <script src="v11_packs/v15_study_quick.js?v=1"></script>
+<script src="v11_packs/v15_3d_view.js?v=36"></script>
+  <script src="v11_packs/v15_study_quick.js?v=2"></script>
 <!-- V15_3D_VIEW_END -->
 </body>
 </html>

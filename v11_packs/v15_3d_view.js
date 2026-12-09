@@ -74,6 +74,27 @@
   var weatherMode = "auto";
   var tuning = sanitizeTuning(TUNING_DEFAULT);
   var panelOpen = false;
+  var _perfResScale = 1.0;
+  var _avgFrameMs = 16.7;
+  var _perfTick = 0;
+  var _cachedBaseCv = null;
+  var _cachedRect = { width: 640, height: 480, ts: 0 };
+  function refreshCanvasRect(force) {
+    var now = Date.now();
+    if (!force && _cachedRect.ts && (now - _cachedRect.ts) < 500) return _cachedRect;
+    if (!_cachedBaseCv || !_cachedBaseCv.isConnected) {
+      _cachedBaseCv = document.getElementById("game-canvas");
+    }
+    if (_cachedBaseCv && _cachedBaseCv.getBoundingClientRect) {
+      var r = _cachedBaseCv.getBoundingClientRect();
+      if (r && r.width > 40 && r.height > 40) {
+        _cachedRect.width = r.width;
+        _cachedRect.height = r.height;
+      }
+    }
+    _cachedRect.ts = now;
+    return _cachedRect;
+  }
   var keydownBound = false;
 
   try {
@@ -1094,12 +1115,12 @@
     if (tunePanel) tunePanel.style.display = panelOpen ? "block" : "none";
     canvas3d.style.display = "block";
 
-    var baseCv = document.getElementById("game-canvas");
-    var rect = (baseCv && baseCv.getBoundingClientRect) ? baseCv.getBoundingClientRect() : { width: 640, height: 480 };
-    var dpr = Math.min(2, Number(window.devicePixelRatio) || 1);
-    var targetW = Math.max(320, Math.min(1120, Math.round((rect.width || 640) * dpr)));
-    var targetH = Math.max(240, Math.min(840, Math.round((rect.height || 480) * dpr)));
-    if (canvas3d.width !== targetW || canvas3d.height !== targetH) {
+    /* V15_3D_PERF_RES: リサイズキャッシュ + dpr上限1.5 + 動的解像度スケール */
+    var rect = refreshCanvasRect(false);
+    var dpr = Math.min(1.5, Number(window.devicePixelRatio) || 1) * _perfResScale;
+    var targetW = Math.max(300, Math.min(840, Math.round((rect.width || 640) * dpr)));
+    var targetH = Math.max(220, Math.min(630, Math.round((rect.height || 480) * dpr)));
+    if (Math.abs(canvas3d.width - targetW) >= 8 || Math.abs(canvas3d.height - targetH) >= 8) {
       canvas3d.width = targetW;
       canvas3d.height = targetH;
     }
@@ -1336,8 +1357,16 @@
       return;
     }
     var now = ts || Date.now();
-    var dt = lastTs ? Math.min(0.05, Math.max(0.008, (now - lastTs) / 1000)) : 0.016;
+    var rawMs = lastTs ? (now - lastTs) : 16.7;
+    var dt = lastTs ? Math.min(0.05, Math.max(0.008, rawMs / 1000)) : 0.016;
     lastTs = now;
+    if (rawMs > 5 && rawMs < 150) {
+      _avgFrameMs = _avgFrameMs * 0.90 + rawMs * 0.10;
+      if ((++_perfTick % 30) === 0) {
+        if (_avgFrameMs > 28 && _perfResScale > 0.74) _perfResScale = Math.max(0.72, Math.round((_perfResScale - 0.13) * 100) / 100);
+        else if (_avgFrameMs < 19 && _perfResScale < 0.99) _perfResScale = Math.min(1.0, Math.round((_perfResScale + 0.08) * 100) / 100);
+      }
+    }
     animTime += dt;
     try { renderFrame(dt); } catch (_) {}
     rafId = window.requestAnimationFrame(loop);
@@ -1393,7 +1422,12 @@
       try { renderFrame(0.016); } catch (_) {}
       stopLoop();
     } else {
-      startLoop();
+      refreshCanvasRect(true);
+      if (typeof window.addEventListener === "function" && !window._slV15ResizeBound) {
+      window._slV15ResizeBound = true;
+      window.addEventListener("resize", function () { refreshCanvasRect(true); }, { passive: true });
+    }
+    startLoop();
     }
     if (mode === "tps" && SL.State && typeof SL.State.get === "function") {
       var st = SL.State.get();
