@@ -244,6 +244,8 @@
   /* Duck / restore SL.Audio BGM bus (keeps SE bus audible!) */
   var bgmHeld=false,savedElems=[];
   function duckGameBGM(on){
+    on=!!on;
+    if(on===bgmHeld)return;
     var A=SL.Audio;
     try{
       /*V14_QGATE_CALL*/ if(A&&typeof A.setQuizBgmMute==="function"){A.setQuizBgmMute(!!on,on?0.035:0.16);}else if(A&&typeof A.setBgmDuck==="function"){A.setBgmDuck(on?0.0001:1.0,on?0.06:0.16);}
@@ -263,6 +265,7 @@
   function start(mode){/*V14_EV_START_GUARD*/
     try{
       if(window.SL&&window.SL._isBossPrePopupActive&&window.SL._isBossPrePopupActive())return;
+      if(window.SL&&window.SL._isMiningPopupActive&&window.SL._isMiningPopupActive())return;
       if(!manualMode&&!detectQuiz())return;
     }catch(_){}
     if(SL.V14QuizBGM&&SL.V14QuizBGM._ansCoolUntil&&Date.now()<SL.V14QuizBGM._ansCoolUntil)return;
@@ -383,6 +386,7 @@
   function detectQuiz(){
     if(typeof document==="undefined")return null;
     if(window.SL&&window.SL._isBossPrePopupActive&&window.SL._isBossPrePopupActive())return null;
+    if(window.SL&&window.SL._isMiningPopupActive&&window.SL._isMiningPopupActive())return null;
     if(manualMode&&Date.now()<manualUntil)return {mode:manualMode,sig:"_manual_"+manualMode};
     var _btl=document.getElementById("battle-overlay");
     var _bqm0=document.getElementById("sl-battle-quiz-modal");
@@ -498,7 +502,7 @@
   function init(){
     if(typeof window==="undefined"||typeof document==="undefined")return;
     wrapAudioSE();setTimeout(wrapAudioSE,400);
-    var unl=function(){getAC();};
+    var unl=function(){if(ac&&ac.state==="running")return;getAC();};
     window.addEventListener("pointerdown",unl,{capture:true,passive:true});
     window.addEventListener("touchstart",unl,{capture:true,passive:true});
     window.addEventListener("keydown",unl,{capture:true,passive:true});

@@ -754,10 +754,10 @@
       var actC = cb.querySelector(".active, .selected, button:not(:disabled)");
       if (actC && isVis(actC)) return { el: actC, label: "👇 選んで決定しよう！" };
     }
-    // 4. 会話ボックス
+    // 4. 会話ボックス（読みやすさ優先のため強調しない）
     var db = document.getElementById("dialogue-box");
     if (db && db.classList && db.classList.contains("open") && isVis(db)) {
-      return { el: db, label: "👇 タップ / Enter でつぎへ" };
+      return null;
     }
     // 5. ミニゲーム広場やメニューが開いている場合はスキップ
     var pk = document.getElementById("v14-study-park-modal");
@@ -773,23 +773,13 @@
 
   function showGuide() {
     clearGuide();
+    var oldBadge = document.getElementById("sl-idle-guide-badge");
+    if (oldBadge && oldBadge.parentNode) oldBadge.parentNode.removeChild(oldBadge);
     var picked = pickGuideTarget();
     if (!picked || !picked.el) return;
     ensureGuideCss();
     currentEl = picked.el;
     currentEl.classList.add("sl-idle-guide-pulse");
-    if (!badgeEl) {
-      badgeEl = document.createElement("div");
-      badgeEl.id = "sl-idle-guide-badge";
-      document.body.appendChild(badgeEl);
-    }
-    var r = currentEl.getBoundingClientRect();
-    var cx = Math.max(90, Math.min(window.innerWidth - 90, r.left + r.width / 2));
-    var topY = r.top > 42 ? (r.top - 34) : Math.min(window.innerHeight - 34, r.bottom + 8);
-    badgeEl.textContent = picked.label || "👇 ここ！";
-    badgeEl.style.left = Math.round(cx) + "px";
-    badgeEl.style.top = Math.round(topY) + "px";
-    badgeEl.style.display = "block";
   }
 
   function resetIdleTimer() {

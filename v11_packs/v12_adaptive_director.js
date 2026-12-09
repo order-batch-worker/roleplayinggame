@@ -2103,3 +2103,46 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
   }
 })();
 /* V14_BANNER_FX_END */
+
+/* === V15_MINING_POPUP_NO_EXTRA_BGM === */
+(function(){
+  if(typeof window==="undefined"||typeof document==="undefined")return;
+  var SL=(window.SL=window.SL||{});
+  if(SL._v15MiningNoBgmInstalled)return;
+  SL._v15MiningNoBgmInstalled=true;
+  var MINING_RE=/(?:[きキ][らラ][きキ][らラ]\s*)?採掘ポイント発見/;
+  function isMiningPopupVisible(){
+    try{
+      var nodes=document.querySelectorAll("div,section,aside,dialog,[role=dialog]");
+      for(var i=0;i<nodes.length;i++){
+        var el=nodes[i];
+        if(!el||el===document.body||el===document.documentElement)continue;
+        if(el.getAttribute&&el.getAttribute("data-v14-m10s-hidden")==="1")continue;
+        var tx=String(el.textContent||"").replace(/\s+/g," ").trim();
+        if(!tx||tx.length>400||!MINING_RE.test(tx))continue;
+        var cs=window.getComputedStyle?window.getComputedStyle(el):null;
+        if(cs&&(cs.display==="none"||cs.visibility==="hidden"||parseFloat(cs.opacity||"1")<=0.01))continue;
+        var r=el.getBoundingClientRect?el.getBoundingClientRect():null;
+        if(r&&r.width>20&&r.height>20)return true;
+      }
+    }catch(_){}
+    return false;
+  }
+  SL._isMiningPopupActive=isMiningPopupVisible;
+  if(SL.V14QuizBGM){
+    var origStartH=SL.V14QuizBGM.startHiramekiEvent;
+    if(typeof origStartH==="function"){
+      SL.V14QuizBGM.startHiramekiEvent=function(){
+        if(isMiningPopupVisible())return false;
+        return origStartH.apply(this,arguments);
+      };
+    }
+    var origStartQ=SL.V14QuizBGM.start;
+    if(typeof origStartQ==="function"){
+      SL.V14QuizBGM.start=function(){
+        if(isMiningPopupVisible())return false;
+        return origStartQ.apply(this,arguments);
+      };
+    }
+  }
+})();

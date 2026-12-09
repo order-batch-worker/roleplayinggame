@@ -1111,9 +1111,9 @@ function rebuildQuizIndex(force) {
         setLog(u.name + " は みをまもり 集中した！" + (defGain > 0 ? "（ひP +" + defGain + " 回復！）" : ""));
         wait(650, checkAfterPlayerAction);
       } else if (act === "giveup" || (act === "run" && enemy && (enemy.isBoss || enemy.isSuperBoss || enemy.isLastBoss))) {
-        if (busy) return;
-        busy = true;
-        clearCommands();
+        if (turnLocked) return;
+        turnLocked = true;
+        hideCommands();
         try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("escape"); } catch (_) {}
         var _guEnemy = enemy;
         var _guMapId = (window.SL.State && window.SL.State.get && window.SL.State.get().mapId) || "";
@@ -1126,10 +1126,10 @@ function rebuildQuizIndex(force) {
         }
         setLog("パーティは 戦いを あきらめた…\n無理せず態勢を立て直して、戦う直前の場所へ もどった！");
         setTimeout(function () {
-          try { endBattle(false); } catch (_) {
+          try { endBattle("giveup"); } catch (_) {
             try { var _bo = document.getElementById("battle-overlay"); if (_bo) _bo.classList.add("hidden"); } catch (__) {}
             active = false;
-            busy = false;
+            turnLocked = false;
           }
           setTimeout(function () {
             try {

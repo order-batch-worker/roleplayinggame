@@ -76,9 +76,9 @@
     {rate:0.85,short:"0.85x",label:"ゆっくり"},
     {rate:1.00,short:"1.0x",label:"ふつう"},
     {rate:1.15,short:"1.15x",label:"標準"},
-    {rate:1.35,short:"1.35x",label:"やや速"},
+    {rate:1.30,short:"1.3x",label:"やや速"},
     {rate:1.50,short:"1.5x",label:"速め"},
-    {rate:1.75,short:"1.75x",label:"超速"},
+    {rate:1.70,short:"1.7x",label:"超速"},
     {rate:2.00,short:"2.0x",label:"2倍速"}
   ];
   var INTRO_MODES=[
@@ -2595,3 +2595,63 @@
   }
 })();
 /* V14_AUDIO5_TTS_GUARD_END */
+
+/* === V15_TTS_ONCE_PER_PROMPT_AND_REPLAY_ONLY === */
+(function(){
+  if(typeof window==="undefined"||!window.SL||!window.SL.V14QuizTTS)return;
+  var api=window.SL.V14QuizTTS;
+  if(api._v15OnceReplayInstalled)return;
+  api._v15OnceReplayInstalled=true;
+  var spokenPromptKeys=Object.create(null);
+  var lastPromptKey="";
+  var replayRequested=false;
+  function normKey(q,choices){
+    var qt=String(q||"").replace(/(?:第\s*\d+\s*問|問\s*\d+|【問題】|★ひらめき[^】]*】)/g,"").replace(/\s+/g," ").trim();
+    var ch=Array.isArray(choices)?choices.map(function(c){return String(c||"").replace(/\s+/g," ").trim();}).join("|"):"";
+    return qt+"||"+ch;
+  }
+  function isReplayButtonEl(el){
+    if(!el||!el.closest)return false;
+    var b=el.closest("button,[role=button],.choice-btn,.v14-tts-btn,#v14-tts-pill");
+    if(!b)return false;
+    var idc=(String(b.id||"")+" "+String(b.className||"")).toLowerCase();
+    if(/replay|read|tts|speak|再読|読上|読み上/.test(idc))return true;
+    var tx=String(b.textContent||"").replace(/\s+/g," ").trim();
+    return /読み上げなおす|もう一度よむ|もう一度読む|再読み上げ|読み上げる|よみあげる/.test(tx);
+  }
+  if(typeof document!=="undefined"){
+    document.addEventListener("pointerdown",function(ev){
+      if(isReplayButtonEl(ev&&ev.target)){replayRequested=true;lastPromptKey="";}
+    },true);
+    document.addEventListener("keydown",function(ev){
+      if(!ev||(ev.key!=="Enter"&&ev.key!==" "))return;
+      var ae=document.activeElement;
+      if(ae&&isReplayButtonEl(ae)){replayRequested=true;lastPromptKey="";}
+    },true);
+  }
+  var origSpeak=api.speakQuiz||api.speak;
+  if(typeof origSpeak==="function"){
+    var wrapped=function(q,choices,btns,force,opts){
+      var o=opts||{};
+      var isManualReplay=!!(force||o.force||o.manual||o.replay||replayRequested);
+      var key=normKey(q,choices);
+      if(!isManualReplay){
+        if(key && (key===lastPromptKey || spokenPromptKeys[key])){
+          return false;
+        }
+        if(key){
+          lastPromptKey=key;
+          spokenPromptKeys[key]=true;
+          var keys=Object.keys(spokenPromptKeys);
+          if(keys.length>120)delete spokenPromptKeys[keys[0]];
+        }
+      }else{
+        replayRequested=false;
+        if(key)lastPromptKey=key;
+      }
+      return origSpeak.apply(this,arguments);
+    };
+    if(typeof api.speakQuiz==="function")api.speakQuiz=wrapped;
+    if(typeof api.speak==="function")api.speak=wrapped;
+  }
+})();
