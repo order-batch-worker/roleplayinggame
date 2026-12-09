@@ -1142,6 +1142,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       if (isPlayingEvQuiz) { isPlayingEvQuiz = false; qbgm._evHold = false; }
       return;
     }
+    if (SL._isMiningPopupActive && SL._isMiningPopupActive()) { if (isPlayingEvQuiz) { isPlayingEvQuiz = false; if (typeof qbgm.stopHiramekiEvent === "function") qbgm.stopHiramekiEvent(); } return; }
     var active = hasActiveEventQuizModal();
     if (active && !isPlayingEvQuiz) {
       isPlayingEvQuiz = true;
@@ -2119,7 +2120,8 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
         if(!el||el===document.body||el===document.documentElement)continue;
         if(el.getAttribute&&el.getAttribute("data-v14-m10s-hidden")==="1")continue;
         var tx=String(el.textContent||"").replace(/\s+/g," ").trim();
-        if(!tx||tx.length>400||!MINING_RE.test(tx))continue;
+        if(!tx||tx.length>8000||!/(?:採掘ポイント|キラキラ採掘|きらきら採掘)/.test(tx))continue;
+        if(el.id==="battle-overlay"||el.id==="menu-overlay"||(el.querySelector&&el.querySelector("#game-canvas")))continue;
         var cs=window.getComputedStyle?window.getComputedStyle(el):null;
         if(cs&&(cs.display==="none"||cs.visibility==="hidden"||parseFloat(cs.opacity||"1")<=0.01))continue;
         var r=el.getBoundingClientRect?el.getBoundingClientRect():null;
@@ -2129,20 +2131,4 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     return false;
   }
   SL._isMiningPopupActive=isMiningPopupVisible;
-  if(SL.V14QuizBGM){
-    var origStartH=SL.V14QuizBGM.startHiramekiEvent;
-    if(typeof origStartH==="function"){
-      SL.V14QuizBGM.startHiramekiEvent=function(){
-        if(isMiningPopupVisible())return false;
-        return origStartH.apply(this,arguments);
-      };
-    }
-    var origStartQ=SL.V14QuizBGM.start;
-    if(typeof origStartQ==="function"){
-      SL.V14QuizBGM.start=function(){
-        if(isMiningPopupVisible())return false;
-        return origStartQ.apply(this,arguments);
-      };
-    }
-  }
 })();

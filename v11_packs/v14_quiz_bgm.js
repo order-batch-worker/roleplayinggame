@@ -262,10 +262,42 @@
       savedElems=[];
     }
   }
+  function _v15IsBattleActive(){
+    try{
+      if(window.SL&&window.SL.Battle&&typeof window.SL.Battle.isActive==="function"&&window.SL.Battle.isActive())return true;
+      var bo=typeof document!=="undefined"?document.getElementById("battle-overlay"):null;
+      if(bo&&bo.classList&&bo.classList.contains("open"))return true;
+      if(bo&&typeof getComputedStyle==="function"){var bcs=getComputedStyle(bo);if(bcs&&bcs.display!=="none"&&bcs.visibility!=="hidden"&&parseFloat(bcs.opacity||"1")>0.01){var br=bo.getBoundingClientRect();if(br.width>50&&br.height>50)return true;}}
+    }catch(_){}
+    return false;
+  }
+  function _v15IsMiningActive(){
+    try{
+      if(window.SL&&typeof window.SL._isMiningPopupActive==="function"&&window.SL._isMiningPopupActive())return true;
+      if(typeof document==="undefined"||!document.querySelectorAll)return false;
+      var MRE=/(?:採掘ポイント|キラキラ採掘|きらきら採掘)/;
+      var nodes=document.querySelectorAll("div,section,aside,dialog,[role=dialog]");
+      for(var i=0;i<nodes.length;i++){
+        var el=nodes[i];
+        if(!el||el===document.body||el===document.documentElement||el.id==="battle-overlay"||el.id==="menu-overlay")continue;
+        if(el.querySelector&&el.querySelector("#game-canvas"))continue;
+        if(el.getAttribute&&el.getAttribute("data-v14-m10s-hidden")==="1")continue;
+        var tx=String(el.textContent||"").replace(/\s+/g," ").trim();
+        if(!tx||tx.length>8000||!MRE.test(tx))continue;
+        var cs=window.getComputedStyle?window.getComputedStyle(el):null;
+        if(cs&&(cs.display==="none"||cs.visibility==="hidden"||parseFloat(cs.opacity||"1")<=0.01))continue;
+        var r=el.getBoundingClientRect?el.getBoundingClientRect():null;
+        if(r&&r.width>20&&r.height>20)return true;
+      }
+    }catch(_){}
+    return false;
+  }
+  function _v15ShouldBlockQuizBgm(){ return _v15IsBattleActive() || _v15IsMiningActive(); }
+  window.SL._v15ShouldBlockQuizBgm = _v15ShouldBlockQuizBgm;
   function start(mode){/*V14_EV_START_GUARD*/
     try{
       if(window.SL&&window.SL._isBossPrePopupActive&&window.SL._isBossPrePopupActive())return;
-      if(window.SL&&window.SL._isMiningPopupActive&&window.SL._isMiningPopupActive())return;
+      if(_v15ShouldBlockQuizBgm()){stop(true);return false;}
       if(!manualMode&&!detectQuiz())return;
     }catch(_){}
     if(SL.V14QuizBGM&&SL.V14QuizBGM._ansCoolUntil&&Date.now()<SL.V14QuizBGM._ansCoolUntil)return;
@@ -314,6 +346,7 @@
   var EXCL="#menu-overlay,#sl-wagon-modal,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#v14-tts-pill,#v14-tts-hud,#v14-qbgm-btn";
 
   function notifyQuizStart(mode){
+    if(_v15ShouldBlockQuizBgm()){stop(true);return false;}
     answeredSig="";answeredAt=0;
     hookMode=(mode==="hirameki")?"hirameki":"std";
     hookAt=Date.now();
@@ -386,7 +419,7 @@
   function detectQuiz(){
     if(typeof document==="undefined")return null;
     if(window.SL&&window.SL._isBossPrePopupActive&&window.SL._isBossPrePopupActive())return null;
-    if(window.SL&&window.SL._isMiningPopupActive&&window.SL._isMiningPopupActive())return null;
+    if(_v15ShouldBlockQuizBgm())return null;
     if(manualMode&&Date.now()<manualUntil)return {mode:manualMode,sig:"_manual_"+manualMode};
     var _btl=document.getElementById("battle-overlay");
     var _bqm0=document.getElementById("sl-battle-quiz-modal");
@@ -680,6 +713,7 @@
   }
 
   function startTvBgm() {
+    if (SL._v15ShouldBlockQuizBgm && SL._v15ShouldBlockQuizBgm()) { stopTvBgm(0); return false; }
     if (Date.now() < coolUntil) return false;
     active = true;
     api._evHold = true;
@@ -703,6 +737,7 @@
   api.primeAudio = ensureAC;
   api.clearCooldown = function () { coolUntil = 0; };
   api.startHiramekiEvent = function () {
+    if (SL._v15ShouldBlockQuizBgm && SL._v15ShouldBlockQuizBgm()) { stopTvBgm(0); return false; }
     coolUntil = 0;
     return startTvBgm();
   };
@@ -1444,7 +1479,7 @@
     if (typeof orig !== "function" || orig._v14Audio5Wrapped) return;
     var wrapped = function () {
       var args = Array.prototype.slice.call(arguments);
-      if (isBossPopupNow()) {
+      if (isBossPopupNow() || (SL._v15ShouldBlockQuizBgm && SL._v15ShouldBlockQuizBgm())) {
         clearPendingSeStart();
         return false;
       }
@@ -1461,7 +1496,7 @@
           var fn = pendingStartFn;
           var a = pendingStartArgs;
           clearPendingSeStart();
-          if (isBossPopupNow()) {
+          if (isBossPopupNow() || (SL._v15ShouldBlockQuizBgm && SL._v15ShouldBlockQuizBgm())) {
             try { if (SL.Audio && typeof SL.Audio.setQuizBgmMute === "function") SL.Audio.setQuizBgmMute(false, 0.06); } catch (_) {}
             return;
           }
@@ -1506,6 +1541,7 @@
   }
 
   Q.stopAllForField = function () {
+    var _wasRunning = !!(waitingForSe || Q._evHold || Q._tdHold || (typeof Q.isPlaying === "function" && Q.isPlaying()) || (typeof Q.isHiramekiEventActive === "function" && Q.isHiramekiEventActive()));
     clearPendingSeStart();
     chimeEndAt = 0;
     Q._evHold = false;
@@ -1514,10 +1550,12 @@
     try { if (typeof Q.stopTvQuizBgm === "function") Q.stopTvQuizBgm(0); } catch (_) {}
     try { if (typeof Q.stop === "function") Q.stop(); } catch (_) {}
     try { if (SL.V14QuizTTS && typeof SL.V14QuizTTS.stopAllForField === "function") SL.V14QuizTTS.stopAllForField(); } catch (_) {}
-    try {
-      if (SL.Audio && typeof SL.Audio.setQuizBgmMute === "function") SL.Audio.setQuizBgmMute(false, 0.08);
-      if (SL.Audio && typeof SL.Audio.setBgmDuck === "function") SL.Audio.setBgmDuck(1.0, 0.08);
-    } catch (_) {}
+    if (_wasRunning) {
+      try {
+        if (SL.Audio && typeof SL.Audio.setQuizBgmMute === "function") SL.Audio.setQuizBgmMute(false, 0.08);
+        if (SL.Audio && typeof SL.Audio.setBgmDuck === "function") SL.Audio.setBgmDuck(1.0, 0.08);
+      } catch (_) {}
+    }
     fieldStoppedCount++;
     return true;
   };

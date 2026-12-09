@@ -635,7 +635,7 @@
       e.preventDefault(); e.stopImmediatePropagation(); advBtn.click(); return;
     }
     var bqm = document.getElementById("sl-battle-quiz-modal");
-    var cmd = document.getElementById("battle-cmd");
+    var cmd = document.getElementById("battle-cmd-grid") || document.getElementById("battle-cmd");
     var sp = document.getElementById("battle-subpanel");
     var spBtns = sp && isVis(sp) ? sp.querySelectorAll("button:not(:disabled)").length : 0;
     var isWaitingAdv = (bo.classList && bo.classList.contains("v14-btl-victory")) ||

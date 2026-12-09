@@ -87,15 +87,15 @@
     {id:"voice",btn:"🗣️",label:"もんだい！のみ"},
     {id:"off",btn:"🔕",label:"前奏なし"}
   ];
-  var cfg={enabled:true,rate:1.15,readChoices:true,introMode:"both"};
+  var cfg={enabled:true,rate:1.15,readChoices:false,introMode:"both"};
   /*V14_TTS_RATE_115*/try{
     var _h4=typeof localStorage!=="undefined"&&localStorage.getItem(STORE_KEY);
     if(_h4){
       var _p4=JSON.parse(_h4);
       if(_p4&&typeof _p4==="object"){
         if(typeof _p4.enabled==="boolean")cfg.enabled=_p4.enabled;
-        if(typeof _p4.rate==="number"&&_p4.rate>=0.7&&_p4.rate<=2.0)cfg.rate=_p4.rate;
-        if(typeof _p4.readChoices==="boolean")cfg.readChoices=_p4.readChoices;
+        if(typeof _p4.rate==="number"&&_p4.rate>=0.7&&_p4.rate<=2.0){var _np=PRESETS[2],_nd=99;for(var _pi=0;_pi<PRESETS.length;_pi++){var _dd=Math.abs(PRESETS[_pi].rate-_p4.rate);if(_dd<_nd){_nd=_dd;_np=PRESETS[_pi];}}cfg.rate=_np.rate;}
+        cfg.readChoices=false; /*V15_NO_CHOICE_READ*/
         if(typeof _p4.introMode==="string")cfg.introMode=_p4.introMode;
       }
     }else{cfg.rate=1.15;}
@@ -248,7 +248,7 @@
         for(var k=0;k<cs.length;k++)items.push({lang:"ja-JP",text:cs[k],btn:null,gap:(il&&k===cs.length-1)?165:15});
       }else items.push({lang:qs[i].lang,text:qs[i].text,btn:null,gap:il?165:20});
     }
-    if(cfg.readChoices&&choices&&choices.length){
+    if(false&&cfg.readChoices&&choices&&choices.length){ /*V15_NO_CHOICE_READ*/
       for(var c=0;c<choices.length;c++){
         var ct=cleanChoiceLead(choices[c]);if(!ct)continue;
         var btn=(btnEls&&btnEls[c])||null,segs=splitLangSegments(ct);
@@ -264,8 +264,14 @@
     }
     return items;
   }
+  var _v15SpokenQMap=Object.create(null);
+  function _v15NormQ(q){return String(q||"").replace(/(?:第\s*\d+\s*問|問\s*\d+|【問題】|★ひらめき[^】]*】)/g,"").replace(/[\s\u3000▶▷►●・]/g,"").trim();}
   function speakQuiz(qText,choices,btnEls,force,opts){
     if((!force&&!cfg.enabled)||!hasSynth())return false;
+    var _qk=_v15NormQ(qText);
+    if(!force&&_qk&&_v15SpokenQMap[_qk])return false;
+    if(force){try{if(SL.V14QuizTTS&&typeof SL.V14QuizTTS.allowManualRead==="function")SL.V14QuizTTS.allowManualRead(3500);}catch(_){}}
+    if(_qk){_v15SpokenQMap[_qk]=true;var _ks=Object.keys(_v15SpokenQMap);if(_ks.length>150)delete _v15SpokenQMap[_ks[0]];}
     refreshVoices();
     var queue=buildQueue(qText,choices,btnEls,opts);
     if(!queue.length)return false;
@@ -283,7 +289,7 @@
       var useEn=(it.lang==="en-US"&&!!enVoice);
       u.lang=useEn?(enVoice.lang||"en-US"):"ja-JP";
       if(useEn)u.voice=enVoice;else if(jaVoice)u.voice=jaVoice;
-      u.rate=it.isIntro?Math.min(1.65,+(cfg.rate*1.04).toFixed(2)):(useEn?Math.max(0.95,Math.min(2.0,+(cfg.rate*0.86).toFixed(2))):cfg.rate);
+      u.rate=it.isIntro?Math.min(2.0,+(cfg.rate*1.02).toFixed(2)):(useEn?Math.max(0.75,Math.min(2.0,+(cfg.rate*0.92).toFixed(2))):Math.max(0.75,Math.min(2.0,+cfg.rate.toFixed(2))));u._v14Meta={isIntro:!!it.isIntro,isQuestion:!it.isIntro,isManual:!!force,baseRate:cfg.rate};
       u.pitch=it.isIntro?1.16:(useEn?1.0:1.05);u.volume=1.0;
       var done=false,adv=function(){
         if(done||myId!==runId)return;done=true;curUtt=null;
@@ -513,15 +519,15 @@
     }
     if(gTimer){clearTimeout(gTimer);gTimer=0;}
     lastQuiz=qz;posPill(qz.anchor);updatePill();
-    var sig=qz.choices.join("|"),full=qz.q+"||"+sig;
-    if(full===lastSig)return;
-    if(sig!==pSig||qz.q!==pTxt){
+    var sig=_v15NormQ(qz.q),full=sig;
+    if(!full||full===lastSig)return;
+    if(sig!==pSig){
       pSig=sig;pTxt=qz.q;
       if(dTimer)clearTimeout(dTimer);
       dTimer=setTimeout(function(){
         dTimer=0;var c=detectQuiz();if(!c)return;
-        var cf=c.q+"||"+c.choices.join("|");if(cf===lastSig)return;
-        lastSig=cf;lastQuiz=c;if(cfg.enabled)speakQuiz(c.q,c.choices,c.btns,false);
+        var cf=_v15NormQ(c.q);if(!cf||cf===lastSig)return;
+        lastSig=cf;lastQuiz=c;if(cfg.enabled)speakQuiz(c.q,[],c.btns,false);
       },130);
     }
   }
@@ -1789,14 +1795,8 @@
       if (spokenCountInQuiz > 0 || isSpeakingNow()) return;
 
       triggerChime(false);
-      speakPlain(st.info.qText, { isQuestion: true });
-      for (var i = 0; i < st.info.choices.length; i++) {
-        var cTxt = st.info.choices[i];
-        if (!/^\s*(?:[1-4１-４]\s*[.．)）:：]|[①②③④]|[1-4]\s*ばん)/.test(cTxt)) {
-          cTxt = (i + 1) + "ばん、" + cTxt;
-        }
-        speakPlain(cTxt, { isChoice: true });
-      }
+      var _fbRate = (Q && Q.cfg && typeof Q.cfg.rate === "number") ? Q.cfg.rate : 1.15;
+      speakPlain(st.info.qText, { isQuestion: true, baseRate: _fbRate });
     }, 550);
     if (fallbackReadTimer && fallbackReadTimer.unref) fallbackReadTimer.unref();
   }
@@ -1916,14 +1916,15 @@
     }
 
     var qInfo = v ? qualityInfo(v, kind) : { isNeural: false };
-    var rawRate = (typeof utt.rate === "number" && isFinite(utt.rate) && utt.rate > 0) ? utt.rate : 1.15;
-    var baseRate = (typeof meta.baseRate === "number" && isFinite(meta.baseRate) && meta.baseRate > 0) ? meta.baseRate : rawRate;
+    var _cfgRate = (Q && Q.cfg && typeof Q.cfg.rate === "number" && isFinite(Q.cfg.rate)) ? Q.cfg.rate : 1.15;
+    var rawRate = (typeof utt.rate === "number" && isFinite(utt.rate) && utt.rate > 0) ? utt.rate : _cfgRate;
+    var baseRate = (typeof meta.baseRate === "number" && isFinite(meta.baseRate) && meta.baseRate > 0) ? meta.baseRate : _cfgRate;
     try {
-      utt.pitch = qInfo.isNeural ? 1.0 : (meta.isChoice ? 1.0 : (/[？?]$/.test(finalText) ? 1.03 : 0.99));
+      utt.pitch = qInfo.isNeural ? 1.0 : (/[？?]$/.test(finalText) ? 1.03 : 0.99);
       if (meta.isListen || baseRate <= 0.85) {
-        utt.rate = +clamp(baseRate, 0.55, 1.35).toFixed(2);
+        utt.rate = +clamp(baseRate, 0.55, 2.00).toFixed(2);
       } else {
-        utt.rate = isEn ? +clamp(baseRate * 0.88, 0.55, 1.32).toFixed(2) : +clamp(baseRate * 0.98, 0.55, 1.42).toFixed(2);
+        utt.rate = isEn ? +clamp(baseRate * 0.92, 0.55, 2.00).toFixed(2) : +clamp(baseRate, 0.55, 2.00).toFixed(2);
       }
       utt.volume = 1.0;
     } catch (_) {}
@@ -2050,6 +2051,7 @@
         if (!utt) return;
         var meta = utt._v14Meta || {};
         var now = Date.now();
+        if (meta.isChoice) return;
         var isSample = !!meta.isSample;
         var isExp = !!meta.isExplanation;
         var isManual = !!(isSample || meta.isListenManual || meta.isManual || now < manualUntil);
@@ -2083,7 +2085,7 @@
         if (!isManual && !isExp && now < recentlyClosedUntil) {
           if (isRecentlyClosedUtterance(rawKey, now) || (!findVisibleQuizRoot() && INTRO_ONLY_RE.test(rawKey))) return;
         }
-        if (!isSample && isDuplicateUtterance(rawKey, now)) {
+        if (!isSample && !isManual && isDuplicateUtterance(rawKey, now)) {
           return;
         }
 
@@ -2091,7 +2093,7 @@
         var finalTxt = String(utt.text || "").trim();
         if (!finalTxt) return;
         var finalKey = makeUtteranceKey(finalTxt);
-        if (!isSample && finalKey && finalKey !== rawKey && isDuplicateUtterance(finalKey, now)) {
+        if (!isSample && !isManual && finalKey && finalKey !== rawKey && isDuplicateUtterance(finalKey, now)) {
           return;
         }
 
@@ -2176,7 +2178,7 @@
         var txt = lang === "en" ? "What is Australia famous for?" : "正負の数の四則がまざった計算で、計算の順序として正しいものはどれですか。";
         var u = new SpeechSynthesisUtterance(txt);
         u.lang = lang === "en" ? "en-US" : "ja-JP";
-        u._v14Meta = { isSample: true, baseRate: 1.15 };
+        var _sr = (Q && Q.cfg && typeof Q.cfg.rate === "number") ? Q.cfg.rate : 1.15; u.rate = _sr; u._v14Meta = { isSample: true, baseRate: _sr };
         window.speechSynthesis.speak(u);
       }, 60);
       if (speakDelayTimer && speakDelayTimer.unref) speakDelayTimer.unref();
@@ -2205,6 +2207,12 @@
         '<div class="v14-ht-row"><span>使用中の日本語：</span><span class="v14-ht-badge">' + esc(curJaInfo.badge) + "</span></div>" +
         '<div><label class="v14-ht-lbl">日本語の声</label><select class="v14-ht-sel" id="v14-ht-ja">' + mkOpts(jaList, hcfg.jaVoiceURI) + "</select></div>" +
         '<div><label class="v14-ht-lbl">英語の声</label><select class="v14-ht-sel" id="v14-ht-en">' + mkOpts(enList, hcfg.enVoiceURI) + "</select></div>" +
+        '<div><label class="v14-ht-lbl">読み上げスピード</label><select class="v14-ht-sel" id="v14-ht-spd">' +
+          ((Q && Array.isArray(Q.PRESETS)) ? Q.PRESETS : [{rate:0.85,short:"0.85x",label:"ゆっくり"},{rate:1.0,short:"1.0x",label:"ふつう"},{rate:1.15,short:"1.15x",label:"標準"},{rate:1.3,short:"1.3x",label:"やや速"},{rate:1.5,short:"1.5x",label:"速め"},{rate:1.7,short:"1.7x",label:"超速"},{rate:2.0,short:"2.0x",label:"2倍速"}]).map(function(pr){
+            var cr = (Q && Q.cfg && typeof Q.cfg.rate === "number") ? Q.cfg.rate : 1.15;
+            var sel = Math.abs(pr.rate - cr) < 0.03 ? " selected" : "";
+            return '<option value="' + pr.rate + '"' + sel + '>' + esc(pr.short + "（" + pr.label + "）") + "</option>";
+          }).join("") + "</select></div>" +
         '<label class="v14-ht-row" style="cursor:pointer;"><input type="checkbox" id="v14-ht-nat"' + (hcfg.naturalize ? " checked" : "") + ' /><span>自然な読み補正（わかち書き詰め・数式/記号・抑揚）</span></label>' +
         '<div class="v14-ht-row"><button type="button" class="v14-ht-act" id="v14-ht-tja">🔊 試し聞き（日本語）</button><button type="button" class="v14-ht-act sub" id="v14-ht-ten">🔊 試し聞き（英語）</button></div>' +
       "</div>";
@@ -2214,6 +2222,15 @@
     if (bx) bx.addEventListener("click", closePicker);
     if (sJa) sJa.addEventListener("change", function () { hcfg.jaVoiceURI = sJa.value; saveHcfg(); });
     if (sEn) sEn.addEventListener("change", function () { hcfg.enVoiceURI = sEn.value; saveHcfg(); });
+    var sSpd = document.getElementById("v14-ht-spd");
+    if (sSpd) sSpd.addEventListener("change", function () {
+      var v = parseFloat(sSpd.value);
+      if (isFinite(v) && v >= 0.7 && v <= 2.0 && Q && Q.cfg) {
+        Q.cfg.rate = v;
+        try { localStorage.setItem("sl_v14_tts_cfg_v4", JSON.stringify(Q.cfg)); } catch (_) {}
+        try { if (typeof Q._syncPill === "function") Q._syncPill(); } catch (_) {}
+      }
+    });
     if (cNat) cNat.addEventListener("change", function () { hcfg.naturalize = !!cNat.checked; saveHcfg(); });
     if (tJa) tJa.addEventListener("click", function () { speakSample("ja"); });
     if (tEn) tEn.addEventListener("click", function () { speakSample("en"); });
@@ -2268,15 +2285,9 @@
     clearSpeakDelay();
     speakDelayTimer = setTimeout(function () {
       speakDelayTimer = 0;
-      var rate = slow ? 0.7 : 1.15;
+      var _curRate = (Q && Q.cfg && typeof Q.cfg.rate === "number") ? Q.cfg.rate : 1.15;
+      var rate = slow ? 0.7 : _curRate;
       speakPlain(info.qText, { isQuestion: true, isManual: true, baseRate: rate });
-      for (var i = 0; i < info.choices.length; i++) {
-        var cTxt = info.choices[i];
-        if (!/^\s*(?:[1-4１-４]\s*[.．)）:：]|[①②③④]|[1-4]\s*ばん)/.test(cTxt)) {
-          cTxt = (i + 1) + "ばん、" + cTxt;
-        }
-        speakPlain(cTxt, { isChoice: true, isManual: true, baseRate: rate });
-      }
     }, 60);
     if (speakDelayTimer && speakDelayTimer.unref) speakDelayTimer.unref();
     return true;
@@ -2612,7 +2623,7 @@
   }
   function isReplayButtonEl(el){
     if(!el||!el.closest)return false;
-    var b=el.closest("button,[role=button],.choice-btn,.v14-tts-btn,#v14-tts-pill");
+    var b=el.closest("button,[role=button],.v14-tts-btn,#v14-tts-pill");
     if(!b)return false;
     var idc=(String(b.id||"")+" "+String(b.className||"")).toLowerCase();
     if(/replay|read|tts|speak|再読|読上|読み上/.test(idc))return true;

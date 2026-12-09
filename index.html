@@ -11219,7 +11219,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v14_exp_ui.js"></script>
   <script src="v11_packs/v11_core_engine.js?v=40"></script>
 
-<script src="v11_packs/v12_adaptive_director.js?v=41"></script>
+<script src="v11_packs/v12_adaptive_director.js?v=43"></script>
 <script src="v11_packs/v12_battle_se_ux.js"></script>
 <script src="v11_packs/v12_party_save_zoom.js?v=37"></script>
 <script src="v11_packs/v12_bgm_tracks.js"></script>
@@ -11252,8 +11252,8 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v14_monster_avatars.js"></script>
   <script src="v11_packs/v14_choice_pos_fix.js"></script>
   <script src="v11_packs/v14_boss_defeat_hint.js?v=37"></script>
-  <script src="v11_packs/v14_quiz_tts.js?v=41"></script>
-  <script src="v11_packs/v14_quiz_bgm.js?v=41"></script>
+  <script src="v11_packs/v14_quiz_tts.js?v=43"></script>
+  <script src="v11_packs/v14_quiz_bgm.js?v=42"></script>
   <script src="v11_packs/v14_tabdori_quiz.js?v=12070517"></script>
 <script src="v11_packs/v14_victory_fit.js?v=37"></script>
 <style id="v14-btl-nonfull-scale-style">
@@ -11323,7 +11323,7 @@ window.addEventListener("unhandledrejection", function(ev) {
 <!-- V14_STUDY_PARK_END -->
 <!-- V15_3D_VIEW_START -->
 <script src="v11_packs/v15_3d_view.js?v=39"></script>
-  <script src="v11_packs/v15_study_quick.js?v=6"></script>
+  <script src="v11_packs/v15_study_quick.js?v=7"></script>
 <!-- V15_3D_VIEW_END -->
 <script>
 /* === V15_BOSS_PRE_AND_MONUMENT_HELPERS === */
@@ -11528,6 +11528,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     "boss_hakushi":   { item: "まなびの灯火",   cost: 180,  stage: "青の塔" },
     "boss_mujun":     { item: "思考の羅針盤",   cost: 360,  stage: "緑の塔" },
     "boss_taida":     { item: "実践の星印",     cost: 580,  stage: "黄の塔" },
+    "boss_xeno":   { item: "統合の星冠", label: "大魔王ゼノ" },
     "boss_xeno_1":    { item: "統合の星冠",     cost: 900,  stage: "分断の魔城" },
     "boss_xeno_2":    { item: "統合の星冠",     cost: 900,  stage: "分断の魔城" },
     "sboss_eureka":   { item: "蒼穹の真理鍵",   cost: 1350, stage: "S10 真理の深淵" },
@@ -11572,8 +11573,11 @@ window.addEventListener("unhandledrejection", function(ev) {
       var cb = document.getElementById("choice-box");
       var inBattle = !!(bo && bo.classList && bo.classList.contains("open"));
       var quizOpen = !!(bqm && bqm.offsetParent !== null) || !!(cb && cb.classList && cb.classList.contains("open"));
-      if (!inBattle && !quizOpen) {
+      var qbActive = !!(qb._evHold || qb._tdHold || (typeof qb.isPlaying === "function" && qb.isPlaying()) || (typeof qb.isHiramekiEventActive === "function" && qb.isHiramekiEventActive()));
+      var blockedNow = !!(window.SL._v15ShouldBlockQuizBgm && window.SL._v15ShouldBlockQuizBgm());
+      if (qbActive && (blockedNow || (!inBattle && !quizOpen))) {
         qb._evHold = false; qb._tdHold = false;
+        if (typeof qb.stopTvQuizBgm === "function") qb.stopTvQuizBgm(0);
         if (typeof qb.stop === "function") qb.stop(true);
       }
     } catch (_) {}
