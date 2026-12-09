@@ -777,7 +777,7 @@ function rebuildQuizIndex(force) {
               // enterLoadedGame は inTitle=false, BGM開始, HUD更新を行う
               window.SL.Engine.enterLoadedGame(slotNo, "新規冒険");
             }
-            window.SL.UI.say("プロローグ【星渡りの旅立ち】", [
+            window.SL.UI.say("母", [
               "かつて全ての学びが響き合っていた『マナビアの世界』——。\nだが今、知識を切り離すラスボス『分断の魔王』の闇が世界を覆い、各地に魔物が現れるようになってしまった。",
               hName + "よ、あなたは学びの知恵を結び直す『星渡りの継承者』。\nあなたの最終目的は、各地の試練を乗り越えて力をつけ、最奥に待つ『分断の魔王』を倒して世界に光を取り戻すことだ！",
               "【まずこれから具体的にすること】\n① 家を出たら、村の人たちに話しかけて冒険のルールを聞いたり、南の『はじまりの草原』で魔物と戦ってレベルを上げ、仲間を集めよう！",
@@ -972,6 +972,7 @@ function rebuildQuizIndex(force) {
     function allPartyDead() { return findNextAlive(0) === -1; }
 
     function showCommands() { try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
+      if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       ensureStateV9();
       var st = window.SL.State.get();
       var u = st.party[actingIdx];
@@ -1015,7 +1016,7 @@ function rebuildQuizIndex(force) {
       for (var i = 0; i < btns.length; i++) {
         (function(btn) {
           btn.addEventListener("click", function() {
-            if (turnLocked) return;
+            if (!active || turnLocked || !enemy || enemy.hp <= 0) return;
             window.SL.Audio.playSE("confirm");
             handleCommand(btn.getAttribute("data-act"));
           });
@@ -1025,12 +1026,18 @@ function rebuildQuizIndex(force) {
 
     function hideCommands() {
       turnLocked = true;
-      cmdBox.style.display = "none";
-      subPanel.classList.remove("open", "hirameki-mode");
-      renderParty();
+      if (cmdBox) {
+        cmdBox.style.display = "none";
+        try { cmdBox.querySelectorAll("button").forEach(function (b) { b.disabled = true; }); } catch (_) {}
+        if (!active || !enemy || enemy.hp <= 0) cmdBox.innerHTML = "";
+      }
+      if (subPanel) subPanel.classList.remove("open", "hirameki-mode");
+      if (active) renderParty();
     }
 
     function handleCommand(act, _mpRemoteData) {
+      if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
+      if (turnLocked && !_mpRemoteData) return;
       if (!_mpRemoteData && window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.onLocalCommand) {
         var _mpChk = window.SL.MP.Bridge.onLocalCommand(act);
         if (_mpChk && _mpChk.handled && !_mpChk.allowLocal) return;
@@ -1155,6 +1162,7 @@ function rebuildQuizIndex(force) {
 
     // Step 1: 教科選択（選択学年の全単元数＆済カウンターを表示）
     function openHiramekiSubjectSelect(u) { /*V14_QBGM_SUBJ*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
+      if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       cmdBox.style.display = "none";
       var st = window.SL.State.get();
       var grades = st.quizGrades;
@@ -1203,6 +1211,7 @@ function rebuildQuizIndex(force) {
 
     // Step 2: レベル解放済みの ひらめき段階（①〜④）選択
     function openHiramekiTierSelect(u, chosenSubject) { /*V14_QBGM_TIER*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
+      if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       var lv = u.lv || 1;
       var enemyAttr = enemy.attrSubject || enemy.subject;
       var isWeak = (chosenSubject === enemyAttr);
@@ -1262,6 +1271,7 @@ function rebuildQuizIndex(force) {
 
     // Step 3: 学年・教科・単元・節を明示した4択クイズ出題
     function openHiramekiQuiz(u, chosenSubject, tierObj, _swapPreset) { /*V14_QBGM_HIRA*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizStart('hirameki');}catch(_){}
+      if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       var _mpQuizRecorded = false;
       var quiz = (_swapPreset && _swapPreset.quiz) ? _swapPreset.quiz : pickNextUnitQuiz(chosenSubject, tierObj);
       if (!quiz) { showCommands(); return; }
@@ -1734,6 +1744,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
 }
 
     function openSkillMenu(u) {
+      if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       cmdBox.style.display = "none";
       var skills = u.skills || [];
       var html = '<div style="font-size:11px;color:#93c5fd;margin-bottom:5px;">' + esc(u.name) + ' の じゅもん・とくぎ（MP: ' + u.mp + '/' + u.maxMp + '）</div>';
@@ -1768,6 +1779,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
     }
 
     function executeSkill(u, sName, sk) {
+      if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       var party = window.SL.State.get().party;
       var eff = window.SL.State.getEffectiveStats(u);
       if (sk.type === "heal_one") {
@@ -1844,6 +1856,7 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
     }
 
     function openItemMenu(u) {
+      if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       cmdBox.style.display = "none";
       var st = window.SL.State.get();
       var defs = window.SL.State.ITEM_DEFS;
@@ -1933,10 +1946,12 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
     }
 
     function checkAfterPlayerAction() {
-      if (enemy.hp <= 0) { handleVictory(); return; }
+      if (!active || !enemy) { hideCommands(); return; }
+      if (enemy.hp <= 0) { hideCommands(); handleVictory(); return; }
       advanceTurn();
     }
     function advanceTurn() {
+      if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       var next = findNextAlive(actingIdx + 1);
       if (next !== -1) { actingIdx = next; showCommands(); }
       else {
@@ -1947,6 +1962,7 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
     }
 
     function enemyTurn() {
+      if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       if (window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.onBattleStateTick) { window.SL.MP.Bridge.onBattleStateTick(enemy, window.SL.State.get(), null, 'enemy'); }
       hideCommands();
       roundCount++;
@@ -2032,6 +2048,9 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
     }
 
     function handleVictory() {
+      if (!active || !enemy || enemy._v16Settled) return;
+      enemy._v16Settled = true;
+      hideCommands();
       enemyCanvas.classList.add("defeated");
       if (window.SL.Audio.playVictorySequence) { window.SL.Audio.playVictorySequence(enemy); } else { window.SL.Audio.playSE("fanfare"); }
       var st = window.SL.State.get();
@@ -2124,6 +2143,8 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
     }
 
     function handleDefeat() { /*V14_BHINT*/ try{window.SL&&window.SL.V14BossHint&&window.SL.V14BossHint.markDefeat();}catch(_){}
+      if (!active) return;
+      hideCommands();
       window.SL.Audio.playSE("wrong");
       var st = window.SL.State.get();
       var homeToAltar = st.visitedZooms && st.visitedZooms.indexOf("star_altar") !== -1;
@@ -2145,7 +2166,8 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
       battleSessionId++;
       clearBattleTimer();
       active = false;
-      turnLocked = false;
+      turnLocked = true;
+      if (cmdBox) { cmdBox.style.display = "none"; cmdBox.innerHTML = ""; }
       overlay.classList.remove("open");
       subPanel.classList.remove("open", "hirameki-mode");
       var st = window.SL.State.get();
