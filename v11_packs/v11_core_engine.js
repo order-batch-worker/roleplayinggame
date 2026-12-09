@@ -777,10 +777,11 @@ function rebuildQuizIndex(force) {
               // enterLoadedGame は inTitle=false, BGM開始, HUD更新を行う
               window.SL.Engine.enterLoadedGame(slotNo, "新規冒険");
             }
-            window.SL.UI.say("物語のはじまり【" + hName + "｜" + pGrade + "】", [
-              "所属学年：【" + pGrade + "】／ 出題希望学年：【" + formatGradesSummary(st.quizGrades) + "】（全" + totUnits + "単元・全節）",
-              hName + "、難易度『" + dObj.name + "』で冒険スタート！\n※学年設定や難易度は、画面上の「学年」ボタンやMENU『きろく』からいつでも変更できます。",
-              "バトルで『★ひらめき』を使うと、選んだ学年の全教科・全単元・全節から具体的なクイズが出題されるぞ！ さあ旅立とう！"
+            window.SL.UI.say("プロローグ【星渡りの旅立ち】", [
+              "かつて全ての学びが響き合っていた『マナビアの世界』——。\nだが今、知識を切り離すラスボス『分断の魔王』の闇が世界を覆い、各地に魔物が現れるようになってしまった。",
+              hName + "よ、あなたは学びの知恵を結び直す『星渡りの継承者』。\nあなたの最終目的は、各地の試練を乗り越えて力をつけ、最奥に待つ『分断の魔王』を倒して世界に光を取り戻すことだ！",
+              "【まずこれから具体的にすること】\n① 家を出たら、村の人たちに話しかけて冒険のルールを聞いたり、南の『はじまりの草原』で魔物と戦ってレベルを上げ、仲間を集めよう！",
+              "② 疲れたら家の『お母さん（セラ）』に話しかけて全回復し、十分に力がついたら東の橋の先・北東にある『知恵の祠』のボスに挑もう！\n（画面右下の『ミニゲーム広場』でも楽しみながら力を育てられるぞ！）"
             ]);
           }, {
             heroName: pickedName + "・" + pGrade,
@@ -968,7 +969,7 @@ function rebuildQuizIndex(force) {
     }
     function allPartyDead() { return findNextAlive(0) === -1; }
 
-    function showCommands() {
+    function showCommands() { try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
       ensureStateV9();
       var st = window.SL.State.get();
       var u = st.party[actingIdx];

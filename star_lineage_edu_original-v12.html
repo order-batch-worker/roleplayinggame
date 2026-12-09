@@ -2108,7 +2108,7 @@ html, body {
     <div class="topbar-controls">
       <button type="button" id="btn-diff" class="top-btn diff-normal">難:ふつう</button>
       <button type="button" id="btn-top-study" class="top-btn hidden" title="家庭学習ノートを提出してフィードバックを受けます">📘 家庭学習提出</button>
-      <button type="button" id="btn-top-minigames" class="top-btn hidden" title="家庭学習ポイントを使って8種類のミニゲームを遊びます">🎡 ミニゲーム</button>
+      <button type="button" id="btn-top-minigames" class="top-btn hidden" title="家庭学習ポイントを使って8種類のミニゲームを遊びます">🎡 ミニゲーム広場</button>
       <button type="button" id="btn-speed" class="top-btn">速度:1x</button>
       <button type="button" id="btn-sound" class="top-btn active">音:ON</button>
       <button type="button" id="btn-pad" class="top-btn active">パッド:ON</button>
@@ -2135,7 +2135,7 @@ html, body {
         <button type="button" id="btn-new-game" class="title-btn selected">▶ はじめから</button>
         <button type="button" id="btn-continue" class="title-btn" disabled>▶ つづきから（最大1500件）</button>
         <button type="button" id="btn-title-ency" class="title-btn">▶ 知恵の図鑑（1,027件）</button>
-          <button type="button" id="btn-title-minigames" class="title-btn" style="border-color:#38bdf8;color:#bae6fd;">🎡 家庭学習ミニゲーム（8種）</button>
+          <button type="button" id="btn-title-minigames" class="title-btn" style="border-color:#38bdf8;color:#bae6fd;">🎡 ミニゲーム広場（8種）</button>
       </div>
       <div class="title-note">
         審議まとめ対応・全1,027単元（情報・技術科／小・情報新設）｜モンスター38種<br>
@@ -3848,10 +3848,16 @@ window.addEventListener("unhandledrejection", function(ev) {
                 "北西の関所が開かれたはずだ！ さあ『統合の大陸』へ渡り、都トーゴで生涯のパートナーと出会い、3つの塔のオーブを集めてこい！"
               ];
             }
+            var stR = window.SL.State.get();
+            var pGr = stR.playerGrade || "中1";
+            var qGrs = (stR.quizGrades && stR.quizGrades.length) ? stR.quizGrades.join("・") : pGr;
+            var dName = (window.SL.Difficulty && window.SL.Difficulty.get)
+              ? window.SL.Difficulty.get(stR.difficulty).name : (stR.difficulty || "ふつう");
             return [
-              "よく来たな！ 草原や『知恵の祠』には 全12教科領域（11教科＋小『情報の領域』）の知恵を宿した魔物たちが現れるようになったぞ。",
-              "バトルで『★ひらめき』を使って正解すれば、強力な一撃が出るうえに魔物が仲間になりやすくなる！",
-              "まずは草原で仲間を増やして鍛え、北東の『知恵の祠』最奥にいる守護者に挑んでこい！"
+              "【冒険のルール案内】\n現在の所属学年：【" + pGr + "】／ 出題希望学年：【" + qGrs + "】／ 難易度：『" + dName + "』",
+              "※学年設定や難易度は、画面上の「学年」ボタンやMENU『きろく』からいつでも変更できるぞ。",
+              "バトルで『★ひらめき』を使うと、選んだ学年の全教科・全単元・全節から具体的なクイズが出題される！ 正解すれば強力な一撃になり、敵の属性と一致する教科なら2倍ダメージ＆仲間になりやすいぞ！",
+              "まずは南の『はじまりの草原』で魔物と戦って仲間を増やし、北東の『知恵の祠』最奥にいる守護者に挑んでこい！"
             ];
           }
         },
@@ -3911,7 +3917,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           id: "sage_main", name: "大賢者ソフィア", role: "sage", x: 5, y: 3, dir: "down",
           talk: function() {
             return [
-              "ようこそ、マナビア学舎へ。ここには次期学習指導要領『審議まとめ』の3つの類型が祀られておる。",
+              "ようこそ、マナビア学舎へ。ここには『なぜ全ての教科を学ぶのか』を、君の学年に合わせて教えてくれる3つの石碑が祀られておる。",
               "バトル中の『★ひらめき』は、目の前の魔物が司る教科の単元から出題されるぞ。",
               "正解すれば『統合ブレイク』で大ダメージを与え、さらに仲間勧誘率も大きく上がるのじゃ！"
             ];
@@ -3922,37 +3928,19 @@ window.addEventListener("unhandledrejection", function(ev) {
         {
           x: 2, y: 2,
           onInspect: function(ctx) {
-            var it = window.SL.DB.random({ pattern: "並行パターン" });
-            window.SL.State.discover(it.id);
-            ctx.say("青の石碑（並行パターン）", [
-              "【並行パターン：全" + window.SL.DB.filter({ pattern: "並行パターン" }).length + "件】\n国語・外国語（英語）・図画工作/美術・音楽",
-              "「思考力、判断力、表現力等」の深まりを「知識及び技能」が全体として支える教科群。",
-              "例）【" + it.subject + "／" + it.grade + "】" + it.item + "\n→ " + it.k2
-            ]);
+            window.SL.UI.showStudentMonument(ctx, "青の石碑【ことばと表現の学び】", "並行パターン");
           }
         },
         {
           x: 5, y: 2,
           onInspect: function(ctx) {
-            var it = window.SL.DB.random({ pattern: "並列パターン" });
-            window.SL.State.discover(it.id);
-            ctx.say("緑の石碑（並列パターン）", [
-              "【並列パターン：全" + window.SL.DB.filter({ pattern: "並列パターン" }).length + "件】\n算数/数学・社会・理科",
-              "「知識及び技能」の内容のまとまりに対応した「思考力、判断力、表現力等」が明確な教科群。",
-              "例）【" + it.subject + "／" + it.grade + "】" + it.item + "\n→ " + it.k2
-            ]);
+            window.SL.UI.showStudentMonument(ctx, "緑の石碑【しくみと探究の学び】", "並列パターン");
           }
         },
         {
           x: 9, y: 2,
           onInspect: function(ctx) {
-            var it = window.SL.DB.random({ pattern: "独自パターン" });
-            window.SL.State.discover(it.id);
-            ctx.say("黄の石碑（独自パターン）", [
-              "【独自パターン：全" + window.SL.DB.filter({ pattern: "独自パターン" }).length + "件】\n体育/保健体育・生活・情報・技術（技術の統合含む）・独立家庭・小『情報（探究）』",
-              "体験・実践・運動・ものづくりの中で、統合的な理解と総合的な発揮を一体的に育てる教科群。",
-              "例）【" + it.subject + "／" + it.grade + "】" + it.item + "\n→ " + it.k2
-            ]);
+            window.SL.UI.showStudentMonument(ctx, "黄の石碑【くらしと実践の学び】", "独自パターン");
           }
         }
       ]
@@ -4073,17 +4061,13 @@ window.addEventListener("unhandledrejection", function(ev) {
         {
           x: 3, y: 4,
           onInspect: function(ctx) {
-            var it = window.SL.DB.random({ pattern: "並行パターン" });
-            window.SL.State.discover(it.id);
-            ctx.say("祠の石碑（並行）", ["【" + it.subject + "／" + it.grade + "】" + it.item, "統合的な理解：" + it.k2, "総合的な発揮：" + it.t2]);
+            window.SL.UI.showStudentMonument(ctx, "祠の青石碑【学ぶ意味を知る】", "並行パターン");
           }
         },
         {
           x: 11, y: 4,
           onInspect: function(ctx) {
-            var it = window.SL.DB.random({ pattern: "並列パターン" });
-            window.SL.State.discover(it.id);
-            ctx.say("祠の石碑（並列）", ["【" + it.subject + "／" + it.grade + "】" + it.item, "統合的な理解：" + it.k2, "総合的な発揮：" + it.t2]);
+            window.SL.UI.showStudentMonument(ctx, "祠の緑石碑【未来をひらく学び】", "並列パターン");
           }
         },
         {
@@ -5320,7 +5304,58 @@ window.addEventListener("unhandledrejection", function(ev) {
   }
 
   // ---- Choice Menu ----
-  function showChoices(speaker, promptLine, choices, onSelect) { /*V14_QBGM_SC*/ try{var _vqT=String(speaker||'')+' '+String(promptLine||'');if(Array.isArray(choices)&&choices.length>=3&&choices.length<=5&&(/[？?]|どれ|何ですか|なんですか|なぜ|どうして|えら|選|正し|ただし|誤っ|まちが|空欄|意味|理由|問題|腕試し|クイズ|出題|ひらめき/.test(_vqT))){var _vqB=window.SL&&window.SL.V14QuizBGM;if(_vqB)_vqB.notifyQuizStart(/ひらめき|ヒラメキ|閃き/.test(_vqT)?'hirameki':'std');if(typeof onSelect==='function'){var _vqCb=onSelect;onSelect=function(){try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(true);}catch(_){}return _vqCb.apply(this,arguments);};}}}catch(_){}
+  function showChoices(speaker, promptLine, choices, onSelect) { /*V14_QBGM_SC_V2*/
+    try {
+      var _spStr = String(speaker || "");
+      var _prStr = String(promptLine || "");
+      var _cStr = Array.isArray(choices) ? choices.map(function(c){ return String((c && c.label) || ""); }).join(" ") : "";
+      var _vqT = _spStr + " " + _prStr + " " + _cStr;
+      var _isBossPre = (/ボス戦|に挑む|ブンダンガーディアン|試練の守護者/.test(_spStr + " " + _prStr) || /ボス戦/.test(_cStr))
+        && !/腕試し|クイズ|【問題】/.test(_spStr + " " + _prStr);
+      var _isNonQuiz = _isBossPre || /危険なステージ|星域ショップ|行商人|購入|次元の門|転移先|準備する|やめておく|仲間を逃がす|セーブ|ロード|難易度|学年|設定/.test(_vqT);
+      var _vqB = window.SL && window.SL.V14QuizBGM;
+      if (_isBossPre) {
+        if (window.SL && window.SL._enterBossPrePopup) window.SL._enterBossPrePopup();
+        if (typeof onSelect === "function") {
+          var _origBossCb = onSelect;
+          onSelect = function(pick) {
+            var _lbl = String((pick && pick.label) || "");
+            var _mode = String((pick && pick.mode) || "");
+            var _isCancel = (_mode === "cancel" || pick === null || /準備|やめ|もどる|戻る|キャンセル|いいえ/.test(_lbl));
+            var _isExplicitShrine = (_mode === "boss" && /試練の守護者/.test(_spStr));
+            if (_isCancel) {
+              if (window.SL && window.SL._leaveBossPrePopup) window.SL._leaveBossPrePopup(true);
+              return _origBossCb.apply(this, arguments);
+            }
+            if (_isExplicitShrine) {
+              return _origBossCb.apply(this, arguments);
+            }
+            var _bNameMatch = _prStr.match(/^(.+?)\s*に挑む/);
+            var _bName = (_bNameMatch && _bNameMatch[1]) ? _bNameMatch[1].trim() : (_spStr.replace(/^S\d+\s*/, "").trim() || "ボス");
+            var _self = this, _args = arguments;
+            window.SL.UI.say(_bName, [
+              "ほう……ここまでたどり着いたか。",
+              "これまで積み重ねてきた学びの力、全力で見せてみろ！ さあ、かかってこい！！"
+            ], function() {
+              if (window.SL && window.SL._leaveBossPrePopup) window.SL._leaveBossPrePopup(false);
+              _origBossCb.apply(_self, _args);
+            });
+          };
+        }
+      } else if (!_isNonQuiz && Array.isArray(choices) && choices.length >= 3 && choices.length <= 5 &&
+        (/腕試し|クイズ|【問題】|出題|どれでしょう|何ですか|なんですか|正しいもの|当てはまる|空欄/.test(_spStr + " " + _prStr))) {
+        if (_vqB) _vqB.notifyQuizStart(/ひらめき|ヒラメキ|閃き/.test(_vqT) ? "hirameki" : "std");
+        if (typeof onSelect === "function") {
+          var _vqCb = onSelect;
+          onSelect = function() {
+            try { window.SL && window.SL.V14QuizBGM && window.SL.V14QuizBGM.notifyQuizEnd(true); } catch (_) {}
+            return _vqCb.apply(this, arguments);
+          };
+        }
+      } else {
+        if (_vqB) _vqB.notifyQuizEnd(true);
+      }
+    } catch (_) {}
     choiceActive = true;
     choiceItems = choices;
     choiceCursor = 0;
@@ -7031,18 +7066,17 @@ window.addEventListener("unhandledrejection", function(ev) {
     var intro = bossCleared
       ? [
           "よくぞ再び訪れた、星渡りの継承者よ。",
-          "守護者との再戦か、あるいは3類型の『知恵の試練』か、望む修行を選ぶがよい！"
+          "知識を分断する魔像『ブンダンガーディアン』との再戦に挑むか？"
         ]
       : [
           "我は『知恵の祠』の守護者なり。",
-          "この先へ進むには、知識を分断する魔像『ブンダンガーディアン』を打ち破るか、3類型の試練を突破する力を示せ！",
+          "この先へ進むには、知識を分断する魔像『ブンダンガーディアン』を打ち破り、学びの力を示せ！",
           "（※推奨：草原や祠で仲間を1〜2匹増やし、『★ひらめき』を活用して挑もう！）"
         ];
 
     window.SL.UI.say("試練の守護者", intro, function() {
-      window.SL.UI.showChoices("試練の守護者", "どちらの試練に 挑戦しますか？", [
-        { label: "⚔ ボス戦：ブンダンガーディアンに挑む！", mode: "boss" },
-        { label: "📖 知識試練：3類型ランダムクイズ（全3問）", mode: "quiz" },
+      window.SL.UI.showChoices("試練の守護者", "ボス戦に 挑戦しますか？", [
+        { label: "⚔ ボス戦に挑戦する（ブンダンガーディアン）", mode: "boss" },
         { label: "もう少し準備する", mode: "cancel" }
       ], function(pick) {
         if (pick.mode === "cancel") {
@@ -7050,6 +7084,12 @@ window.addEventListener("unhandledrejection", function(ev) {
           return;
         }
         if (pick.mode === "boss") {
+          window.SL.UI.say("ブンダンガーディアン", [
+            "グオオオ……！ 知識を結びつけようとする者よ、我が前に立つか！",
+            "よいだろう……お前の積み重ねた学びの力、本物かどうか試してやる。さあ、かかってこい！！"
+          ], function() {
+            if (window.SL && window.SL._leaveBossPrePopup) window.SL._leaveBossPrePopup(false);
+
           var bossSp = window.SL.Monsters.get("boss_bundan_guardian");
           window.SL.Battle.start(bossSp, "shrine_wisdom", function(res) {
             if (res === "victory") {
@@ -7068,6 +7108,9 @@ window.addEventListener("unhandledrejection", function(ev) {
                 "学びの村マナビアの父エルドに報告しよう。\n北西の関所が解放されたぞ！ いざ第2部『統合の大陸』と都トーゴ・3つの塔へ旅立とう！"
               ]);
             }
+          });
+          return;
+        
           });
           return;
         }
@@ -10056,17 +10099,13 @@ window.addEventListener("unhandledrejection", function(ev) {
         {
           x: 3, y: 4,
           onInspect: function(ctx) {
-            var it = window.SL.DB.random({ pattern: "並行パターン" });
-            window.SL.State.discover(it.id);
-            ctx.say("星の石碑（並行）", ["【" + it.subject + "／" + it.grade + "】" + it.item, "総合的な発揮：" + it.t2]);
+            window.SL.UI.showStudentMonument(ctx, "星の石碑【学びをつなぐ力】", "並行パターン");
           }
         },
         {
           x: 11, y: 4,
           onInspect: function(ctx) {
-            var it = window.SL.DB.random({ pattern: "並列パターン" });
-            window.SL.State.discover(it.id);
-            ctx.say("星の石碑（並列）", ["【" + it.subject + "／" + it.grade + "】" + it.item, "総合的な発揮：" + it.t2]);
+            window.SL.UI.showStudentMonument(ctx, "星の石碑【時代を生き抜く力】", "並列パターン");
           }
         }
       ]
@@ -11121,7 +11160,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v11_pack_30.js" onerror="this.remove()"></script>
   <script src="v11_packs/v14_student_quiz.js"></script>
   <script src="v11_packs/v14_exp_ui.js"></script>
-  <script src="v11_packs/v11_core_engine.js?v=37"></script>
+  <script src="v11_packs/v11_core_engine.js?v=38"></script>
 
 <script src="v11_packs/v12_adaptive_director.js"></script>
 <script src="v11_packs/v12_battle_se_ux.js"></script>
@@ -11156,8 +11195,8 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v14_monster_avatars.js"></script>
   <script src="v11_packs/v14_choice_pos_fix.js"></script>
   <script src="v11_packs/v14_boss_defeat_hint.js?v=37"></script>
-  <script src="v11_packs/v14_quiz_tts.js?v=37"></script>
-  <script src="v11_packs/v14_quiz_bgm.js?v=12070517"></script>
+  <script src="v11_packs/v14_quiz_tts.js?v=38"></script>
+  <script src="v11_packs/v14_quiz_bgm.js?v=38"></script>
   <script src="v11_packs/v14_tabdori_quiz.js?v=12070517"></script>
 <script src="v11_packs/v14_victory_fit.js?v=37"></script>
 <style id="v14-btl-nonfull-scale-style">
@@ -11221,13 +11260,185 @@ window.addEventListener("unhandledrejection", function(ev) {
 
 <!-- V14_STUDY_PARK_START -->
 <script src="v11_packs/v14_study_inquiry100.js"></script>
-<script src="v11_packs/v14_park_core.js"></script>
+<script src="v11_packs/v14_park_core.js?v=38"></script>
 <script src="v11_packs/v14_park_games_a.js"></script>
 <script src="v11_packs/v14_park_games_b.js"></script>
 <!-- V14_STUDY_PARK_END -->
 <!-- V15_3D_VIEW_START -->
 <script src="v11_packs/v15_3d_view.js?v=37"></script>
-  <script src="v11_packs/v15_study_quick.js?v=3"></script>
+  <script src="v11_packs/v15_study_quick.js?v=4"></script>
 <!-- V15_3D_VIEW_END -->
+<script>
+/* === V15_BOSS_PRE_AND_MONUMENT_HELPERS === */
+(function(){
+  window.SL = window.SL || {};
+  window.SL._bossPrePopupActive = false;
+  window.SL._isBossPrePopupActive = function() {
+    if (window.SL._bossPrePopupActive) return true;
+    try {
+      var cb = document.getElementById("choice-box");
+      var db = document.getElementById("dialogue-box");
+      if (cb && cb.classList && cb.classList.contains("open")) {
+        var t = ((db ? db.textContent : "") + " " + (cb.textContent || "")).replace(/\s+/g, " ");
+        if ((/ボス戦|に挑む|ブンダンガーディアン/.test(t)) && !/腕試し|クイズ|【問題】/.test(t)) return true;
+      }
+    } catch (_) {}
+    return false;
+  };
+  window.SL._enterBossPrePopup = function() {
+    window.SL._bossPrePopupActive = true;
+    try { if (window.SL.V14QuizTTS && window.SL.V14QuizTTS.stop) window.SL.V14QuizTTS.stop(); } catch (_) {}
+    try {
+      if (window.SL.V14QuizBGM) {
+        window.SL.V14QuizBGM._evHold = false;
+        window.SL.V14QuizBGM._tdHold = false;
+        if (window.SL.V14QuizBGM.notifyQuizEnd) window.SL.V14QuizBGM.notifyQuizEnd(true);
+        if (window.SL.V14QuizBGM.stop) window.SL.V14QuizBGM.stop(true);
+      }
+    } catch (_) {}
+    try { if (window.SL.Audio && window.SL.Audio.stopBGM) window.SL.Audio.stopBGM(); } catch (_) {}
+    try { if (window.SL.V12BGM && window.SL.V12BGM.stop) window.SL.V12BGM.stop(); } catch (_) {}
+    try { if (window.SL.V12EpicField && window.SL.V12EpicField.stop) window.SL.V12EpicField.stop(); } catch (_) {}
+  };
+  window.SL._leaveBossPrePopup = function(restoreMapBgm) {
+    window.SL._bossPrePopupActive = false;
+    if (restoreMapBgm) {
+      try {
+        var st = window.SL.State && window.SL.State.get && window.SL.State.get();
+        var map = st && window.SL.Maps && window.SL.Maps[st.mapId];
+        if (map && map.bgm && window.SL.Audio && window.SL.Audio.playBGM) {
+          window.SL.Audio.playBGM(map.bgm);
+        }
+      } catch (_) {}
+    }
+  };
+  var SUBJ_WHY = {
+    "国語": {
+      low: "自分のきもちをうまくつたえたり、ともだちのおもいやほんのことを正しくわかるちからになるよ。",
+      mid: "自分の考えをわかりやすく伝え、相手の思いやネットの情報の中から本当のことを見ぬく力になるよ。",
+      jh:  "AIやSNSがあふれる時代ほど、言葉で深く考え、相手に正確に伝え、情報の真偽を見抜く力が自分の武器になる。"
+    },
+    "算数・数学": {
+      low: "おかねのけいさんやじかん、かたちのきまりがわかって、まいにちのこまりごとをじぶんでとけるようになるよ。",
+      mid: "「なんとなく」ではなく、筋道を立てて考え、データや割合・図形を使って納得のいく答えを選ぶ力になるよ。",
+      jh:  "感情や思い込みに流されず、論理やデータ・確率から最適解を導き出す『考える土台』が身につく。"
+    },
+    "外国語・英語": {
+      low: "せかいのいろんな国の人とおはなししたり、あたらしいせかいを知るためのまほうのことばだよ。",
+      mid: "ことばや文化のちがう人とつながり、世界中の楽しい情報やチャンスを自分の手でつかめるようになるよ。",
+      jh:  "国境を越えて人と協働し、翻訳ツール任せにせず世界中の一次情報や機会に直接アクセスする力になる。"
+    },
+    "社会": {
+      low: "じぶんたちのまちや、くらしをささえてくれる人たちのことがわかって、みんなと仲良くくらせるよ。",
+      mid: "ニュースや歴史・地域のしくみを知ることで、『どうすればみんなが暮らしやすくなるか』を自分で考えられるよ。",
+      jh:  "歴史・地理・社会の仕組みを多角的に捉え、正解のない社会課題に対して自分の判断で未来を選ぶ力になる。"
+    },
+    "理科": {
+      low: "しぜんやいきもの、もののはたらきのふしぎを見つけて、たしかめるたのしさがわかるよ。",
+      mid: "身近なふしぎや天気・防災・科学のしくみを実験や根拠で確かめ、うそにだまされず工夫する力になるよ。",
+      jh:  "自然現象や災害・環境・先端技術を科学的根拠で検証し、未知の課題に仮説と検証で挑む力になる。"
+    },
+    "図画工作・美術": {
+      low: "こたえがひとつじゃないからこそ、じぶんだけのアイデアをじゆうにかたちにするちからがそだつよ。",
+      mid: "決まった答えがない中で、自分の感じ方や工夫を形にして、人の心を動かす新しい価値を生み出せるよ。",
+      jh:  "AIには代替しにくい感性や美意識を磨き、ゼロから新しい表現やデザインを構想する創造力が育つ。"
+    },
+    "音楽": {
+      low: "うたやリズムできもちをあらわしたり、みんなと音を合わせてこころをひとつにできるよ。",
+      mid: "言葉では表せない気持ちを音で表現し、仲間と息を合わせてハーモニーをつくる共感力が育つよ。",
+      jh:  "言葉を超えた感性で表現し、他者の音に耳を傾けて調和を生み出す豊かな心と協働力が養われる。"
+    },
+    "体育・保健体育": {
+      low: "げんきなからだをつくり、ルールをまもってともだちとあきらめずにちょうせんするちからになるよ。",
+      mid: "一生つきあう自分の体と心を守り、仲間と作戦を立てて目標に向かって粘り強く挑む力が育つよ。",
+      jh:  "心身の健康を自ら管理し、仲間と戦略を練りながら変化する状況に即応する実践力とタフさが身につく。"
+    },
+    "生活": {
+      low: "まわりのしぜんやちいきの人とかかわって、じぶんで気づいてやってみる『いきるちから』の土台になるよ。",
+      mid: "身近な人・自然・社会と関わり、自分で気づいて工夫しながら毎日を豊かにする土台になるよ。",
+      jh:  "身近な体験から問いを見つけ、自分で試して暮らしを良くしていく探究の原点がここにある。"
+    },
+    "家庭": {
+      low: "たべること・きること・かたづけることなど、じぶんやかぞくのまいにちをまもるちからになるよ。",
+      mid: "食事・衣類・お金・暮らしの工夫を学び、これから自立して自分や大切な人の生活を守る力になるよ。",
+      jh:  "衣食住・消費・福祉の知識を実践し、変化の激しい社会で自分と周囲の暮らしを自律的に設計する力になる。"
+    },
+    "情報・技術": {
+      low: "コンピュータやどうぐをあんぜんにつかって、べんりなものをつくりだすちからになるよ。",
+      mid: "デジタルやものづくりの仕組みを知り、安全に使いこなして身近な困りごとを解決する力になるよ。",
+      jh:  "AIやデジタル技術に『使われる側』ではなく、仕組みを理解し安全・創造的に『使いこなす側』になるための必須の力だ。"
+    },
+    "情報（小・探究）": {
+      low: "タブレットやじょうほうをあんぜんにつかって、しらべたりつたえたりするちからになるよ。",
+      mid: "たくさんの情報から必要なものを選び、デジタルを安全・上手に使って自分の問いを解決する力になるよ。",
+      jh:  "情報を批判的に読み解き、デジタルツールを活用して自ら課題を発見・解決する探究力の基盤になる。"
+    }
+  };
+  function getGradeBand(g) {
+    if (g === "小1" || g === "小2") return "low";
+    if (/^小/.test(g)) return "mid";
+    return "jh";
+  }
+  function pickMonumentItem(patternFilter) {
+    var st = window.SL.State && window.SL.State.get ? window.SL.State.get() : {};
+    var pGrade = st.playerGrade || "中1";
+    var qGrades = (st.quizGrades && st.quizGrades.length) ? st.quizGrades : [pGrade];
+    var list = [];
+    if (window.SL.DB && window.SL.DB.filter) {
+      if (patternFilter) list = window.SL.DB.filter({ grade: pGrade, pattern: patternFilter });
+      if (!list.length && patternFilter) {
+        var allP = window.SL.DB.filter({ pattern: patternFilter });
+        list = allP.filter(function(x){ return qGrades.indexOf(x.grade) >= 0; });
+      }
+      if (!list.length) list = window.SL.DB.filter({ grade: pGrade });
+      if (!list.length) list = window.SL.DB.filter({});
+    }
+    if (!list.length) return null;
+    return list[Math.floor(Math.random() * list.length)];
+  }
+  window.SL.UI = window.SL.UI || {};
+  window.SL.UI.showStudentMonument = function(ctx, titleLabel, patternFilter) {
+    var st = window.SL.State && window.SL.State.get ? window.SL.State.get() : {};
+    var pGrade = st.playerGrade || "中1";
+    var band = getGradeBand(pGrade);
+    var it = pickMonumentItem(patternFilter);
+    if (!it) {
+      ctx.say(titleLabel, ["すべての教科の学びは、予測できない未来を生き抜くための大切な力につながっている。"]);
+      return;
+    }
+    try { window.SL.State.discover(it.id); } catch (_) {}
+    var subj = it.subject || "学び";
+    var whyObj = SUBJ_WHY[subj] || SUBJ_WHY["情報・技術"];
+    var whyText = whyObj[band] || whyObj.jh;
+    var itemLabel = it.item || "この単元";
+    var coreUnderstand = String(it.k2 || "").replace(/\s+/g, " ").trim();
+    var coreApply = String(it.t2 || "").replace(/\s+/g, " ").trim();
+    var pages;
+    if (band === "low") {
+      pages = [
+        "【" + pGrade + "の きみへ：どうして ぜんぶの べんきょうをするの？】\nこれから先の あたらしい せかいでは、こたえが ひとつじゃない ことが たくさんあるよ。いろんな きょうかを べんきょうすると、じぶんで かんがえて まえにすすむ ちからが そだつんだ！",
+        "【" + subj + " を まなぶ たいせつさ】\n" + whyText,
+        "【いま まなぶ『" + itemLabel + "』との つながり】\n" + (coreUnderstand ? "・わかること：" + coreUnderstand + "\n" : "") + (coreApply ? "・いかせること：" + coreApply : "まいにちの くらしや あそびの中でも しっかり いかせるよ！"),
+        "べんきょうが ちょっぴり にがてでも だいじょうぶ！ 1つずつ『なるほど！』が ふえると、きみの みらいを たすける たからものに なるよ。"
+      ];
+    } else if (band === "mid") {
+      pages = [
+        "【" + pGrade + "の 君へ：なぜ全ての教科を学ぶの？】\nAIが進歩し、先の見えにくいこれからの時代を生き抜くには、1つの得意だけでなく、いろいろな教科の『見方・考え方』を組み合わせて、自分で判断し仲間と解決する力が必要なんだ。",
+        "【" + subj + " を学ぶ本当の意味】\n" + whyText,
+        "【" + it.grade + "・" + subj + "『" + itemLabel + "』が未来につながる！】\n・深くつなげて理解する力：" + (coreUnderstand || "知識どうしを結びつけて仕組みを理解する力") + "\n・生活や社会で生かす力：" + (coreApply || "学んだことを初めての場面でも役立てる力"),
+        "今はむずかしく感じたり、苦手な教科があっても大丈夫。テストのためだけでなく、これからの君自身を守り、選択肢を広げてくれる『生き抜く力』が少しずつ積み重なっているよ！"
+      ];
+    } else {
+      pages = [
+        "【" + pGrade + "の君へ：なぜ全教科を学ぶ必要があるのか】\nAIの進化や社会の変化が激しい『予測不能な新時代』では、決まった正解を暗記するだけでは生き抜けない。全教科の『見方・考え方』を統合し、未知の課題を自ら考え抜く力こそが不可欠だ。",
+        "【『" + subj + "』を学ぶ必然性】\n" + whyText,
+        "【" + it.grade + "・" + subj + "『" + itemLabel + "』と新時代の力】\n・知識をつなげて本質をつかむ力：" + (coreUnderstand || "個別の知識を関連づけて構造的に理解する力") + "\n・現実の課題で発揮する力：" + (coreApply || "変化する社会や実生活の中で判断し実践する力"),
+        "勉強が苦手だと感じる瞬間があっても心配いらない。『点数のため』ではなく『予測できない未来を自分の足で選び取るため』の力だと知ったとき、すべての学びは君の味方に変わる。"
+      ];
+    }
+    ctx.say(titleLabel, pages);
+  };
+})();
+</script>
 </body>
 </html>

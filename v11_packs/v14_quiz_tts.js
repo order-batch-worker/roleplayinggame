@@ -71,12 +71,15 @@
   var SL=window.SL=window.SL||{};
   if(SL.V14QuizTTS&&SL.V14QuizTTS._ver===2)return;
   var Q_BOX=["sl-battle-quiz-modal", "quiz-box", "quiz-overlay", "quiz-modal", "quiz-popup", "battle-quiz", "quiz-panel", "quiz-area", "q-box"],Q_TXT=["quiz-question", "quiz-q", "quiz-text", "battle-quiz-q", "battle-quiz-text", "q-text"],Q_CHO=["quiz-choices", "battle-quiz-choices", "quiz-options", "quiz-answers", "q-choices"],D_BOX=["dialogue-box", "dialog-box", "dlg-box", "dialog-panel", "dialog-window", "dialog", "message-box"],C_BOX=["choice-box", "choices-box", "choice-panel", "choice-popup", "choice-overlay", "choice-list", "choices"];
-  var STORE_KEY="sl_v14_tts_cfg_v3";
+  var STORE_KEY="sl_v14_tts_cfg_v4";
   var PRESETS=[
+    {rate:0.85,short:"0.85x",label:"ゆっくり"},
     {rate:1.00,short:"1.0x",label:"ふつう"},
-    {rate:1.15,short:"1.15x",label:"やや速"},
-    {rate:1.32,short:"1.3x",label:"番組風"},
-    {rate:1.50,short:"1.5x",label:"超速"}
+    {rate:1.15,short:"1.15x",label:"標準"},
+    {rate:1.35,short:"1.35x",label:"やや速"},
+    {rate:1.50,short:"1.5x",label:"速め"},
+    {rate:1.75,short:"1.75x",label:"超速"},
+    {rate:2.00,short:"2.0x",label:"2倍速"}
   ];
   var INTRO_MODES=[
     {id:"both",btn:"🔔",label:"チャイム＋もんだい！"},
@@ -85,7 +88,18 @@
     {id:"off",btn:"🔕",label:"前奏なし"}
   ];
   var cfg={enabled:true,rate:1.15,readChoices:true,introMode:"both"};
-  /*V14_TTS_RATE_115*/try{var _hasV3=typeof localStorage!=="undefined"&&localStorage.getItem(STORE_KEY);var sv=_hasV3||(typeof localStorage!=="undefined"&&(localStorage.getItem("sl_v14_tts_cfg_v2")||localStorage.getItem("sl_v14_tts_cfg_v1")));if(sv){var ps=JSON.parse(sv);if(typeof ps.enabled==="boolean")cfg.enabled=ps.enabled;if(typeof ps.rate==="number"&&ps.rate>=0.8&&ps.rate<=2.0){cfg.rate=(!_hasV3&&Math.abs(ps.rate-1.32)<0.01)?1.15:ps.rate;}if(typeof ps.readChoices==="boolean")cfg.readChoices=ps.readChoices;if(/^(?:both|chime|voice|off)$/.test(String(ps.introMode||"")))cfg.introMode=ps.introMode;}}catch(_){}
+  /*V14_TTS_RATE_115*/try{
+    var _h4=typeof localStorage!=="undefined"&&localStorage.getItem(STORE_KEY);
+    if(_h4){
+      var _p4=JSON.parse(_h4);
+      if(_p4&&typeof _p4==="object"){
+        if(typeof _p4.enabled==="boolean")cfg.enabled=_p4.enabled;
+        if(typeof _p4.rate==="number"&&_p4.rate>=0.7&&_p4.rate<=2.0)cfg.rate=_p4.rate;
+        if(typeof _p4.readChoices==="boolean")cfg.readChoices=_p4.readChoices;
+        if(typeof _p4.introMode==="string")cfg.introMode=_p4.introMode;
+      }
+    }else{cfg.rate=1.15;}
+  }catch(_){cfg.rate=1.15;}
   function saveCfg(){try{if(typeof localStorage!=="undefined")localStorage.setItem(STORE_KEY,JSON.stringify(cfg));}catch(_){}}
   function hasSynth(){return typeof window!=="undefined"&&!!window.speechSynthesis&&typeof SpeechSynthesisUtterance==="function";}
   function introInfo(){for(var i=0;i<INTRO_MODES.length;i++)if(INTRO_MODES[i].id===cfg.introMode)return INTRO_MODES[i];return INTRO_MODES[0];}
@@ -269,7 +283,7 @@
       var useEn=(it.lang==="en-US"&&!!enVoice);
       u.lang=useEn?(enVoice.lang||"en-US"):"ja-JP";
       if(useEn)u.voice=enVoice;else if(jaVoice)u.voice=jaVoice;
-      u.rate=it.isIntro?Math.min(1.65,+(cfg.rate*1.04).toFixed(2)):(useEn?Math.max(0.95,Math.min(1.5,+(cfg.rate*0.86).toFixed(2))):cfg.rate);
+      u.rate=it.isIntro?Math.min(1.65,+(cfg.rate*1.04).toFixed(2)):(useEn?Math.max(0.95,Math.min(2.0,+(cfg.rate*0.86).toFixed(2))):cfg.rate);
       u.pitch=it.isIntro?1.16:(useEn?1.0:1.05);u.volume=1.0;
       var done=false,adv=function(){
         if(done||myId!==runId)return;done=true;curUtt=null;
@@ -329,8 +343,19 @@
     if(el&&isVis(el)&&el.tagName!=="BUTTON"){var tx=(el.textContent||"").trim();if(tx.length>=4)return tx;}
     return "";
   }
+  function isNonQuizPromptText(t){
+    var x=String(t||"").replace(/\s+/g," ");
+    return /ボス戦|に挑む|挑戦しますか|準備する|やめておく|危険なステージ|星域ショップ|行商人|購入|次元の門|転移先|仲間を逃がす|セーブ|ロード|難易度|学年設定|表示モード|リセット|タイトルに戻る|じゅもん・とくぎ|★ひらめき【[12]\/3/.test(x);
+  }
+  function isBossPreActive(){
+    try{
+      if(window.SL&&window.SL._isBossPrePopupActive&&window.SL._isBossPrePopupActive())return true;
+    }catch(_){}
+    return false;
+  }
   function detectQuiz(){
     if(typeof document==="undefined")return null;
+    if(isBossPreActive())return null;
     /*V14_BQM_TTS*/
     var bqm=document.getElementById("sl-battle-quiz-modal");
     if(bqm&&isVis(bqm)){
@@ -362,7 +387,10 @@
       if(b4.length>=3){
         var dq=((document.getElementById("dlg-text")||document.getElementById("dialogue-text")||document.getElementById("dialog-text")||dBox).textContent||"").trim();
         var spEl=document.getElementById("dlg-speaker")||document.getElementById("dialog-speaker")||document.getElementById("dialog-name");
-        if(dq.length>=5&&(QUIZ_Q.test(dq)||/腕試し|クイズ|問題|出題|テスト|試験|試練/.test(spEl?(spEl.textContent||""):"")))return mkRes(dq,b4,cBox);
+        var spTx=spEl?(spEl.textContent||""):"";
+        var allBtnTx=b4.map(function(o){return o.txt||"";}).join(" ");
+        if(!isNonQuizPromptText(spTx+" "+dq+" "+allBtnTx)&&dq.length>=5&&
+          (QUIZ_Q.test(dq)||/腕試し|クイズ|問題|出題|テスト|試験/.test(spTx)))return mkRes(dq,b4,cBox);
       }
     }
     if(hookedChoices&&(Date.now()-hookedChoices.at)<30000&&cBox){var b5=getBtns(cBox);if(b5.length>=3&&QUIZ_Q.test(hookedChoices.q))return mkRes(hookedChoices.q,b5,cBox);}
@@ -371,7 +399,8 @@
     for(var g=0;g<grp.length;g++){
       var fb=filterBtns(grp[g]);if(fb.length<3||fb.length>4)continue;
       var anc=par[g],qt=findQText(anc,anc.parentElement||anc)||((document.getElementById("dlg-text")||document.getElementById("dialogue-text")||document.getElementById("dialog-text")||dBox||{}).textContent||"").trim();
-      if(qt.length>=6&&QUIZ_Q.test(qt))return mkRes(qt.slice(-300),fb,anc);
+      var fbTx=fb.map(function(o){return o.txt||"";}).join(" ");
+      if(!isNonQuizPromptText(qt+" "+fbTx)&&qt.length>=6&&QUIZ_Q.test(qt))return mkRes(qt.slice(-300),fb,anc);
     }
     return null;
   }

@@ -317,7 +317,7 @@
     try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("confirm"); } catch (_) {}
     var pk = window.SL && window.SL.V14Park;
     if (!pk || typeof pk.open !== "function") {
-      try { window.SL.UI && window.SL.UI.showToast && window.SL.UI.showToast("探究パーク（ミニゲーム）を読み込み中です"); } catch (_) {}
+      try { window.SL.UI && window.SL.UI.showToast && window.SL.UI.showToast("ミニゲーム広場を読み込み中です"); } catch (_) {}
       return;
     }
     try { pk.open("park"); } catch (e) { console.error("openMiniGames error:", e); }
@@ -434,3 +434,233 @@
   window.SL.V15MiniGames = { open: openMiniGames, sync: syncTopMinigamesBtn };
 })();
 /* V15_MINIGAMES_AND_TABLET_HOVER_END */
+
+/* === V15_UX_CONTROLS_NAV_AND_RCLICK === */
+(function () {
+  "use strict";
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  window.SL = window.SL || {};
+  if (window.SL._v15UxNavInstalled) return;
+  window.SL._v15UxNavInstalled = true;
+  function ensureUxCss() {
+    if (document.getElementById("v15-ux-nav-style")) return;
+    var st = document.createElement("style");
+    st.id = "v15-ux-nav-style";
+    st.textContent = ".sl-arrow-active{outline:3px solid #fde047!important;outline-offset:2px!important;" +
+      "box-shadow:0 0 0 2px rgba(250,204,21,.55),0 0 14px rgba(250,204,21,.65)!important;" +
+      "filter:brightness(1.14)!important;position:relative;z-index:3;}";
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function isVis(el) {
+    if (!el || !el.isConnected) return false;
+    var cs = window.getComputedStyle(el);
+    if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+  function getActiveChoiceContext() {
+    var bqm = document.getElementById("sl-battle-quiz-modal");
+    if (bqm && isVis(bqm)) {
+      var bqf = document.getElementById("sl-bq-feedback");
+      if (!(bqf && isVis(bqf))) {
+        var bqc = document.getElementById("sl-bq-choices") || bqm;
+        var qBtns = Array.prototype.slice.call(bqc.querySelectorAll("[data-hq],button.choice-btn"))
+          .filter(function (b) { return !b.disabled && isVis(b); });
+        if (qBtns.length >= 2) return { kind: "quiz", container: bqm, btns: qBtns, cancelBtn: null };
+      }
+    }
+    var sp = document.getElementById("battle-subpanel");
+    if (sp && isVis(sp) && (sp.classList.contains("open") || sp.children.length > 0)) {
+      var sBtns = Array.prototype.slice.call(sp.querySelectorAll("button"))
+        .filter(function (b) { return !b.disabled && isVis(b); });
+      if (sBtns.length >= 1) {
+        var cancelBtn = sp.querySelector("#hsubj-cancel,#htier-cancel,#skill-cancel,#item-cancel") ||
+          sBtns.filter(function (b) { return /もどる|戻る|キャンセル/.test(b.textContent || ""); })[0] || null;
+        return { kind: "subpanel", container: sp, btns: sBtns, cancelBtn: cancelBtn };
+      }
+    }
+    var cb = document.getElementById("choice-box");
+    if (cb && cb.classList && cb.classList.contains("open") && isVis(cb)) {
+      var cBtns = Array.prototype.slice.call(cb.querySelectorAll("button,.choice-item,[role='button']"))
+        .filter(function (b) { return !b.disabled && isVis(b); });
+      if (cBtns.length >= 1) return { kind: "choicebox", container: cb, btns: cBtns, cancelBtn: null };
+    }
+    return null;
+  }
+  function clearActive(container) {
+    if (!container) return;
+    var old = container.querySelectorAll(".sl-arrow-active");
+    for (var i = 0; i < old.length; i++) old[i].classList.remove("sl-arrow-active");
+  }
+  function setActiveBtn(ctx, btn) {
+    if (!ctx || !btn) return;
+    ensureUxCss();
+    clearActive(ctx.container);
+    btn.classList.add("sl-arrow-active");
+    try { btn.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (_) {}
+  }
+  function move2D(btns, curIdx, dir) {
+    if (!btns.length) return -1;
+    if (curIdx < 0 || curIdx >= btns.length) return (dir === "up" || dir === "left") ? (btns.length - 1) : 0;
+    if (btns.length === 1) return 0;
+    var rects = btns.map(function (b) {
+      var r = b.getBoundingClientRect();
+      return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height, left: r.left, right: r.right };
+    });
+    var cur = rects[curIdx], bestIdx = -1, bestScore = Infinity;
+    for (var i = 0; i < rects.length; i++) {
+      if (i === curIdx) continue;
+      var t = rects[i], dx = t.cx - cur.cx, dy = t.cy - cur.cy, score = Infinity;
+      if (dir === "right" && dx > 8 && Math.abs(dy) <= Math.max(cur.h, t.h) * 0.75) score = dx + Math.abs(dy) * 2.5;
+      else if (dir === "left" && dx < -8 && Math.abs(dy) <= Math.max(cur.h, t.h) * 0.75) score = (-dx) + Math.abs(dy) * 2.5;
+      else if (dir === "down" && dy > 8) { var ox = !(t.right < cur.left || t.left > cur.right); score = dy + (ox ? 0 : Math.abs(dx) * 1.8); }
+      else if (dir === "up" && dy < -8) { var ox2 = !(t.right < cur.left || t.left > cur.right); score = (-dy) + (ox2 ? 0 : Math.abs(dx) * 1.8); }
+      if (score < bestScore) { bestScore = score; bestIdx = i; }
+    }
+    if (bestIdx >= 0) return bestIdx;
+    return (dir === "right" || dir === "down") ? ((curIdx + 1) % btns.length) : ((curIdx - 1 + btns.length) % btns.length);
+  }
+  function handleDirMove(dir) {
+    var ctx = getActiveChoiceContext();
+    if (!ctx) return false;
+    if (ctx.kind === "choicebox" && !handleDirMove._fromPad) return false;
+    var curIdx = -1;
+    for (var i = 0; i < ctx.btns.length; i++) if (ctx.btns[i].classList.contains("sl-arrow-active")) { curIdx = i; break; }
+    var nextIdx = move2D(ctx.btns, curIdx, dir);
+    if (nextIdx >= 0 && ctx.btns[nextIdx]) {
+      setActiveBtn(ctx, ctx.btns[nextIdx]);
+      try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("cursor"); } catch (_) {}
+      return true;
+    }
+    return false;
+  }
+  function handleConfirm() {
+    var ctx = getActiveChoiceContext();
+    if (!ctx || ctx.kind === "choicebox") return false;
+    var active = null;
+    for (var i = 0; i < ctx.btns.length; i++) if (ctx.btns[i].classList.contains("sl-arrow-active")) { active = ctx.btns[i]; break; }
+    if (!active && ctx.kind === "subpanel") active = ctx.btns[0];
+    if (active) { active.click(); return true; }
+    return false;
+  }
+  function handleCancel() {
+    var ctx = getActiveChoiceContext();
+    if (!ctx || !ctx.cancelBtn) return false;
+    ctx.cancelBtn.click();
+    return true;
+  }
+  window.addEventListener("keydown", function (e) {
+    if (!e || e.defaultPrevented) return;
+    var tag = e.target && e.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    var ctx = getActiveChoiceContext();
+    if (!ctx || ctx.kind === "choicebox") return;
+    var dirMap = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+    if (dirMap[e.key]) {
+      handleDirMove._fromPad = false;
+      if (handleDirMove(dirMap[e.key])) { e.preventDefault(); e.stopImmediatePropagation(); }
+      return;
+    }
+    if (e.key === "Enter" || e.key === " " || e.key === "z" || e.key === "Z") {
+      if (handleConfirm()) { e.preventDefault(); e.stopImmediatePropagation(); }
+      return;
+    }
+    if (e.key === "Escape" || e.key === "x" || e.key === "X") {
+      if (handleCancel()) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }
+  }, true);
+  document.addEventListener("pointerover", function (e) {
+    if (!e || e.pointerType === "touch") return;
+    var ctx = getActiveChoiceContext();
+    if (!ctx || ctx.kind !== "subpanel") return;
+    var btn = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (btn && !btn.disabled && ctx.btns.indexOf(btn) >= 0) setActiveBtn(ctx, btn);
+  }, true);
+  function bindVirtualPad() {
+    document.addEventListener("pointerdown", function (e) {
+      var t = e.target && e.target.closest
+        ? e.target.closest("[data-dir],[data-act],[id^='dpad'],[id^='btn-dpad'],[id^='pad-'],#btn-a,#btn-b,.dpad-btn")
+        : null;
+      if (!t) return;
+      var ctx = getActiveChoiceContext();
+      if (!ctx) return;
+      var id = String(t.id || "").toLowerCase();
+      var dAttr = String(t.getAttribute("data-dir") || t.getAttribute("data-dpad") || "").toLowerCase();
+      var dir = /up/.test(dAttr) || /up/.test(id) ? "up"
+        : (/down/.test(dAttr) || /down/.test(id) ? "down"
+        : (/left/.test(dAttr) || /left/.test(id) ? "left"
+        : (/right/.test(dAttr) || /right/.test(id) ? "right" : "")));
+      if (dir) {
+        if (ctx.kind === "choicebox") {
+          var kn = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" }[dir];
+          window.dispatchEvent(new KeyboardEvent("keydown", { key: kn, bubbles: true, cancelable: true }));
+          e.preventDefault(); e.stopImmediatePropagation(); return;
+        }
+        handleDirMove._fromPad = true;
+        if (handleDirMove(dir)) { e.preventDefault(); e.stopImmediatePropagation(); }
+        return;
+      }
+      if (id === "btn-a" || t.getAttribute("data-act") === "a") {
+        if (ctx.kind !== "choicebox" && handleConfirm()) { e.preventDefault(); e.stopImmediatePropagation(); }
+      } else if (id === "btn-b" || t.getAttribute("data-act") === "b") {
+        if (ctx.kind !== "choicebox" && handleCancel()) { e.preventDefault(); e.stopImmediatePropagation(); }
+      }
+    }, true);
+  }
+  bindVirtualPad();
+  var ADV_RE = /(つぎへすすむ|次へ進む|つづきをよむ|続きを読む|つぎへ|次へ|OK|とじる|閉じる)/;
+  function findBattleAdvanceButton() {
+    var bo = document.getElementById("battle-overlay");
+    if (!bo || !isVis(bo)) return null;
+    var bqm = document.getElementById("sl-battle-quiz-modal");
+    var bqf = document.getElementById("sl-bq-feedback");
+    if (bqm && isVis(bqm) && !(bqf && isVis(bqf))) return null;
+    var inlineBtn = bo.querySelector(".v13-inline-adv-btn");
+    if (inlineBtn && !inlineBtn.disabled && isVis(inlineBtn)) return inlineBtn;
+    var btns = bo.querySelectorAll("button");
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      if (b.disabled || !isVis(b)) continue;
+      if (b.closest && b.closest("#battle-cmd")) continue;
+      var txt = (b.textContent || "").replace(/\s+/g, "").trim();
+      if (ADV_RE.test(txt)) return b;
+    }
+    return null;
+  }
+  window.addEventListener("contextmenu", function (e) {
+    var bo = document.getElementById("battle-overlay");
+    if (!bo || !isVis(bo)) return;
+    var advBtn = findBattleAdvanceButton();
+    if (advBtn) {
+      e.preventDefault(); e.stopImmediatePropagation(); advBtn.click(); return;
+    }
+    var bqm = document.getElementById("sl-battle-quiz-modal");
+    var cmd = document.getElementById("battle-cmd");
+    var sp = document.getElementById("battle-subpanel");
+    var spBtns = sp && isVis(sp) ? sp.querySelectorAll("button:not(:disabled)").length : 0;
+    var isWaitingAdv = (bo.classList && bo.classList.contains("v14-btl-victory")) ||
+      (!(bqm && isVis(bqm)) && !(cmd && isVis(cmd)) && spBtns <= 1);
+    if (isWaitingAdv) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true }));
+    }
+  }, true);
+  try {
+    var spEl = document.getElementById("battle-subpanel");
+    if (spEl && typeof MutationObserver !== "undefined") {
+      var mo = new MutationObserver(function () {
+        var ctx = getActiveChoiceContext();
+        if (ctx && ctx.kind === "subpanel" && ctx.btns.length > 0) {
+          var hasAct = ctx.btns.some(function (b) { return b.classList.contains("sl-arrow-active"); });
+          if (!hasAct) setActiveBtn(ctx, ctx.btns[0]);
+        }
+      });
+      mo.observe(spEl, { childList: true, attributes: true, attributeFilter: ["class"] });
+    }
+  } catch (_) {}
+  window.SL.V15UxNav = {
+    getActiveChoiceContext: getActiveChoiceContext,
+    move2D: move2D,
+    findBattleAdvanceButton: findBattleAdvanceButton
+  };
+})();

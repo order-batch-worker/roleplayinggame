@@ -309,7 +309,9 @@
       "border:2px solid #38bdf8;background:linear-gradient(135deg,#0f172a,#1d4ed8);color:#fef08a;font-weight:700;" +
       "font-size:13px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);display:flex;align-items:center;gap:6px;}" +
       "#" + BTN_ID + ":hover{transform:translateY(-1px);filter:brightness(1.1);}" +
+      "#" + BTN_ID + ":not(.v14-battle-hidden){display:inline-flex!important;align-items:center;gap:6px;}" +
       "#" + BTN_ID + ".v14-locked{opacity:.42;pointer-events:none;}" +
+      "#" + BTN_ID + ".v14-battle-hidden{display:none!important;}" +
       "#" + MODAL_ID + "{position:fixed;inset:0;z-index:2147481500;background:rgba(2,6,23,.84);display:none;align-items:center;justify-content:center;padding:10px;box-sizing:border-box;}" +
       "#" + MODAL_ID + ".open{display:flex;}" +
       ".v14-pk-box{width:min(980px,98vw);max-height:94vh;display:flex;flex-direction:column;border-radius:16px;border:2px solid #38bdf8;color:#f8fafc;overflow:hidden;box-shadow:0 16px 50px rgba(0,0,0,.65);font-family:system-ui,-apple-system,sans-serif;}" +
@@ -618,12 +620,12 @@
       modalEl.innerHTML =
         '<div class="v14-pk-box">' +
         '  <div class="v14-pk-head">' +
-        '    <div><strong style="font-size:16px;color:#fef08a;">✨ 星の探究パーク ＆ 家庭学習ノート評価</strong> <span id="v14-pk-hdr-lv" class="v14-pk-pill"></span></div>' +
+        '    <div><strong style="font-size:16px;color:#fef08a;">✨ ミニゲーム広場 ＆ 家庭学習ノート評価</strong> <span id="v14-pk-hdr-lv" class="v14-pk-pill"></span></div>' +
         '    <div style="display:flex;align-items:center;gap:8px;"><span id="v14-pk-hdr-pt" style="font-size:15px;font-weight:800;color:#4ade80;"></span><button type="button" id="v14-pk-close" class="v14-pk-btn sec">✕ とじる</button></div>' +
         '  </div>' +
         '  <div class="v14-pk-tabs">' +
         '    <button type="button" class="v14-pk-tab" data-tab="note">📓 ノート提出(100段階)</button>' +
-        '    <button type="button" class="v14-pk-tab" data-tab="park">🎡 探究パーク(8種目)</button>' +
+        '    <button type="button" class="v14-pk-tab" data-tab="park">🎡 ミニゲーム広場(8種目)</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="prizes">🎁 ごほうび交換＆テーマ</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="ach">🏆 戦績＆100実績</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="sheet">📊 シート連携設定</button>' +
@@ -643,8 +645,6 @@
     try {
       var bo = document.getElementById("battle-overlay");
       if (bo && bo.classList && bo.classList.contains("open")) return true;
-      var db = document.getElementById("dialogue-box");
-      if (db && db.classList && db.classList.contains("open")) return true;
     } catch (_) {}
     return false;
   }
@@ -671,10 +671,19 @@
     if (typeof document === "undefined" || !document.body || document.getElementById(BTN_ID)) return;
     ensureStyles();
     var btn = document.createElement("button");
-    btn.type = "button"; btn.id = BTN_ID; btn.innerHTML = "📓 ノート＆スターパーク";
-    btn.addEventListener("click", function () { open("note"); });
+    btn.type = "button"; btn.id = BTN_ID; btn.innerHTML = "🎡 ミニゲーム広場";
+    btn.title = "ミニゲーム広場（8種目）＆家庭学習ノート提出を開く";
+    btn.addEventListener("click", function () { open("park"); });
     document.body.appendChild(btn);
-    var iv = setInterval(function () { var b = document.getElementById(BTN_ID); if (b) b.classList.toggle("v14-locked", isBlockedByGame()); }, 350);
+    function syncParkBtnVis() {
+      var b = document.getElementById(BTN_ID);
+      if (!b) return;
+      var inBattle = isBlockedByGame();
+      b.classList.toggle("v14-battle-hidden", inBattle);
+      b.classList.remove("v14-locked");
+    }
+    syncParkBtnVis();
+    var iv = setInterval(syncParkBtnVis, 250);
     if (iv && iv.unref) iv.unref();
   }
 

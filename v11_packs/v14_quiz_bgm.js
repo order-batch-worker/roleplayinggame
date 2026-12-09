@@ -251,7 +251,12 @@
       savedElems=[];
     }
   }
-  function start(mode){/*V14_EV_START_GUARD*/if(SL.V14QuizBGM&&((SL.V14QuizBGM._evHold&&arguments[0]!=='hirameki')||(SL.V14QuizBGM._ansCoolUntil&&Date.now()<SL.V14QuizBGM._ansCoolUntil)))return;
+  function start(mode){/*V14_EV_START_GUARD*/
+    try{
+      if(window.SL&&window.SL._isBossPrePopupActive&&window.SL._isBossPrePopupActive())return;
+      if(!manualMode&&!detectQuiz())return;
+    }catch(_){}
+    if(SL.V14QuizBGM&&SL.V14QuizBGM._ansCoolUntil&&Date.now()<SL.V14QuizBGM._ansCoolUntil)return;
     var m=(mode==="hirameki")?"hirameki":"std";
     if(!cfg.enabled||isGlobalMuted())return false;
     var ctx=getAC();if(!ctx)return false;
@@ -264,7 +269,9 @@
     }
     syncGain(0.05);updateBtn();return true;
   }
-  function stop(){/*V14_EV_STOP_GUARD*/if(SL.V14QuizBGM&&(SL.V14QuizBGM._evHold||SL.V14QuizBGM._tdHold)&&cfg.enabled&&!isGlobalMuted())return;
+  function stop(force){/*V14_EV_STOP_GUARD*/
+    if(SL.V14QuizBGM){SL.V14QuizBGM._evHold=false;SL.V14QuizBGM._tdHold=false;}
+    if(force){manualMode="";manualUntil=0;hookMode="";hookAt=0;}
     if(!playing&&!bgmHeld)return;
     playing=false;curMode="";
     if(schedId){clearInterval(schedId);schedId=0;}
@@ -357,9 +364,18 @@
     if(/教科をえら|教科を選|段階をえら|段階を選|難易度を選|なかまにしますか|仲間にしますか/.test(tx))return true;
     return false;
   }
+  function isNonQuizChoiceText(t){
+    var x=String(t||"").replace(/\s+/g," ");
+    return /ボス戦|に挑む|挑戦しますか|準備する|やめておく|危険なステージ|星域ショップ|行商人|購入|次元の門|転移先|仲間を逃がす|セーブ|ロード|難易度|学年設定|表示モード|リセット|タイトルに戻る|じゅもん・とくぎ|★ひらめき【[12]\/3|つぎへすすむ|つづきをよむ/.test(x);
+  }
   function detectQuiz(){
     if(typeof document==="undefined")return null;
+    if(window.SL&&window.SL._isBossPrePopupActive&&window.SL._isBossPrePopupActive())return null;
     if(manualMode&&Date.now()<manualUntil)return {mode:manualMode,sig:"_manual_"+manualMode};
+    var _btl=document.getElementById("battle-overlay");
+    var _bqm0=document.getElementById("sl-battle-quiz-modal");
+    var _cmd0=document.getElementById("battle-cmd");
+    if(_btl&&isVis(_btl)&&!(_bqm0&&isVis(_bqm0))&&_cmd0&&isVis(_cmd0))return null;
     /*V14_BQM_BGM*/
     var bqm=document.getElementById("sl-battle-quiz-modal");
     if(bqm&&isVis(bqm)){
@@ -390,14 +406,13 @@
     }
     var sp=document.getElementById("battle-subpanel");
     if(sp&&isVis(sp)&&(sp.classList.contains("open")||sp.children.length>0)){
-      if(!isNonQuizSubpanel(sp)){
+      var spTx=(sp.textContent||"").slice(0,260);
+      var isMenuSub=!!sp.querySelector(".hirameki-subj-grid,#hsubj-cancel,[data-hsubj],[data-htier],[data-skill],[data-item]")||isNonQuizChoiceText(spTx);
+      if(!isMenuSub&&!isNonQuizSubpanel(sp)){
         var sItems=collectChoiceItems(sp);
-        if(sItems.length>=3){
-          var isH=sp.classList.contains("hirameki-mode")||hookMode==="hirameki"||HIRA_RE.test((sp.textContent||"").slice(0,220));
+        if(sItems.length>=3&&!isNonQuizChoiceText(sItems.join(" "))){
+          var isH=sp.classList.contains("hirameki-mode")||hookMode==="hirameki"||HIRA_RE.test(spTx);
           return {mode:isH?"hirameki":"std",sig:"sp|"+sItems.join("|")};
-        }
-        if(hookMode&&Date.now()-hookAt<900&&sp.querySelectorAll(".correct,.wrong,.answered").length===0){
-          return {mode:hookMode,sig:"hk|"+hookAt};
         }
       }
     }
@@ -407,7 +422,10 @@
       var cItems=collectChoiceItems(cb);
       if(cItems.length>=3){
         var dt=((db&&isVis(db)?db.textContent:"")||"").replace(/\s+/g," ").trim();
-        /*V14_BOSS_INTRO_CBGUARD*/if(window.SL&&SL.V14Audio5&&SL.V14Audio5.isBossIntroPopupActive&&SL.V14Audio5.isBossIntroPopupActive())return null;if(QUIZ_Q_RE.test(dt)||/腕試し|クイズ|問題|出題|テスト|試験|試練|ひらめき/.test(dt)||hookMode){
+        /*V14_BOSS_INTRO_CBGUARD*/
+        if(window.SL&&SL.V14Audio5&&SL.V14Audio5.isBossIntroPopupActive&&SL.V14Audio5.isBossIntroPopupActive())return null;
+        var _cbAll=dt+" "+cItems.join(" ");
+        if(!isNonQuizChoiceText(_cbAll)&&(QUIZ_Q_RE.test(dt)||/腕試し|クイズ|【問題】|出題|テスト|試験/.test(dt))){
           var isH2=hookMode==="hirameki"||HIRA_RE.test(dt.slice(0,180));
           return {mode:isH2?"hirameki":"std",sig:"cb|"+cItems.join("|")};
         }
