@@ -218,10 +218,20 @@ html, body {
   cursor: pointer;
 }
 .choice-btn:last-child { margin-bottom: 0; }
-.choice-btn.selected, .choice-btn:hover {
-  background: #1e3a8a;
-  border-color: #fde68a;
-  color: #fef08a;
+.choice-btn:focus {
+  outline: none !important;
+}
+.choice-btn:focus-visible {
+  outline: 2px solid #38bdf8 !important;
+  outline-offset: 1px;
+}
+.choice-btn.selected, .choice-btn:hover, .choice-btn.sl-hover,
+[data-hq]:hover, [data-hq].sl-hover,
+.bcmd-btn.sl-hover, .title-btn.sl-hover {
+  background: #1e3a8a !important;
+  border-color: #fde68a !important;
+  color: #fef08a !important;
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.35);
 }
 
 /* Title Screen Overlay */
@@ -2098,6 +2108,7 @@ html, body {
     <div class="topbar-controls">
       <button type="button" id="btn-diff" class="top-btn diff-normal">難:ふつう</button>
       <button type="button" id="btn-top-study" class="top-btn hidden" title="家庭学習ノートを提出してフィードバックを受けます">📘 家庭学習提出</button>
+      <button type="button" id="btn-top-minigames" class="top-btn hidden" title="家庭学習ポイントを使って8種類のミニゲームを遊びます">🎡 ミニゲーム</button>
       <button type="button" id="btn-speed" class="top-btn">速度:1x</button>
       <button type="button" id="btn-sound" class="top-btn active">音:ON</button>
       <button type="button" id="btn-pad" class="top-btn active">パッド:ON</button>
@@ -2124,6 +2135,7 @@ html, body {
         <button type="button" id="btn-new-game" class="title-btn selected">▶ はじめから</button>
         <button type="button" id="btn-continue" class="title-btn" disabled>▶ つづきから（最大1500件）</button>
         <button type="button" id="btn-title-ency" class="title-btn">▶ 知恵の図鑑（1,027件）</button>
+          <button type="button" id="btn-title-minigames" class="title-btn" style="border-color:#38bdf8;color:#bae6fd;">🎡 家庭学習ミニゲーム（8種）</button>
       </div>
       <div class="title-note">
         審議まとめ対応・全1,027単元（情報・技術科／小・情報新設）｜モンスター38種<br>
@@ -7215,21 +7227,28 @@ window.addEventListener("unhandledrejection", function(ev) {
     if (!m) return;
 
     var carryProgress = 0;
+    var stepDelta = Math.min(0.22, MOVE_SPEED * ds);
     if (moving) {
-      moveProgress += MOVE_SPEED * ds;
+      moveProgress += stepDelta;
+      walkFrame += stepDelta * 2.0;
       if (moveProgress >= 1) {
         carryProgress = Math.min(0.45, moveProgress - 1);
         moving = false;
         moveProgress = 0;
-        if (window.SL.PartyTrail && window.SL.PartyTrail.recordStep) window.SL.PartyTrail.recordStep(moveFromX, moveFromY, st.dir);
+        if (window.SL.PartyTrail && window.SL.PartyTrail.recordStep) window.SL.PartyTrail.recordStep(moveFromX, moveFromY, st.dir, st.mapId);
         st.x = moveToX;
         st.y = moveToY;
         st.steps++;
         window.SL.State.markDirty();
-        walkFrame = 1 - walkFrame;
         if (window.SL.V12 && window.SL.V12.onFieldStep) window.SL.V12.onFieldStep(m);
-        if (checkWarp(m, st.x, st.y)) return;
-        if (checkEncounter(m)) return;
+        if (checkWarp(m, st.x, st.y)) {
+          window.SL._moveRenderState = { moving: false, worldX: st.x, worldY: st.y, fromX: st.x, fromY: st.y, toX: st.x, toY: st.y, progress: 0, dir: st.dir, walkCycle: walkFrame };
+          return;
+        }
+        if (checkEncounter(m)) {
+          window.SL._moveRenderState = { moving: false, worldX: st.x, worldY: st.y, fromX: st.x, fromY: st.y, toX: st.x, toY: st.y, progress: 0, dir: st.dir, walkCycle: walkFrame };
+          return;
+        }
       }
     }
 
@@ -7250,6 +7269,13 @@ window.addEventListener("unhandledrejection", function(ev) {
         }
       }
     }
+    var _wx = moving ? (moveFromX + (moveToX - moveFromX) * moveProgress) : st.x;
+    var _wy = moving ? (moveFromY + (moveToY - moveFromY) * moveProgress) : st.y;
+    window.SL._moveRenderState = {
+      moving: moving, worldX: _wx, worldY: _wy,
+      fromX: moveFromX, fromY: moveFromY, toX: moveToX, toY: moveToY,
+      progress: moveProgress, dir: st.dir, walkCycle: walkFrame
+    };
   }
 
   function draw() {
@@ -7274,6 +7300,7 @@ window.addEventListener("unhandledrejection", function(ev) {
 
     var px = moving ? (moveFromX + (moveToX - moveFromX) * moveProgress) * TILE : st.x * TILE;
     var py = moving ? (moveFromY + (moveToY - moveFromY) * moveProgress) * TILE : st.y * TILE;
+    var _heroBob = moving ? Math.round(Math.sin(moveProgress * Math.PI) * 1.1) : 0;
 
     var mapW = m.grid[0].length * TILE;
     var mapH = m.grid.length * TILE;
@@ -7321,8 +7348,8 @@ window.addEventListener("unhandledrejection", function(ev) {
     if (window.SL.PartyTrail && window.SL.PartyTrail.drawPartyAndWagon) {
       window.SL.PartyTrail.drawPartyAndWagon(ctx, st, m, camX, camY, moving, moveFromX, moveFromY, moveToX, moveToY, moveProgress, animTick, TILE);
     } else {
-      var heroStep = moving ? (moveProgress > 0.5 ? 1 : 0) : 0;
-      ctx.drawImage(sprites.getChar("hero", st.dir, heroStep), Math.round(px - camX), Math.round(py - camY));
+      var heroStep = moving ? (Math.floor(walkFrame) & 1) : 0;
+      ctx.drawImage(sprites.getChar("hero", st.dir, heroStep), Math.round(px - camX), Math.round(py - camY) - _heroBob);
     }
 
     if (fadeAlpha > 0) {
@@ -7443,10 +7470,11 @@ window.addEventListener("unhandledrejection", function(ev) {
     var m = window.SL.Maps.get(window.SL.State.get().mapId);
     window.SL.Audio.playBGM(m.id || m.bgm);
     window.SL.UI.updateHUD();
-    window.SL.UI.say("物語のはじまり【" + hName + "／難易度：" + dObj.name + "】", [
-      "ここは次期指導要領『審議まとめ』対応・全" + window.SL.DB.total() + "単元の知恵が息づく星『マナビア』。",
-      hName + "、難易度『" + dObj.name + "』で冒険スタート！（保存候補：スロット" + slotNo + "）\n※名前や難易度は途中からでもいつでも変更でき、アプリ終了時に保存するか選べます！",
-      "まずは村を出て草原で仲間モンスターを集め、北東の『知恵の祠』ボスに挑もう！"
+    window.SL.UI.say("お母さん【旅立ちの朝】", [
+      "おはよう、" + hName + "！ いよいよ冒険へ旅立つ日ね。\nいま、私たちの星『マナビア』は『分断の魔城』の魔王に知恵をバラバラにされ、世界に魔物があふれてしまっているの。",
+      "【あなたの最終目的】\n星じゅうの知恵を取り戻し、最奥の『分断の魔城』にいる魔王を倒して、マナビアに平和を取り戻すことよ。（全" + window.SL.DB.total() + "単元の知恵が力になるわ！）",
+      "【目的達成のために必要なこと】\nいきなり魔王には勝てないから、各地の『知恵の祠』や3つの塔、強敵ボスを順番にクリアしながら、①クイズでレベルを上げ、②頼もしい仲間モンスターを増やし、③強い装備や回復アイテムを整えていく必要があるの。",
+      "【まずこれから具体的にすること】\n① 南から村を出て『はじまりの草原』で魔物と戦い、レベル上げと仲間集めをしよう！\n② 村の家で休んだり店で装備を整えたら、東の橋の先・北東にある『知恵の祠』のボスに挑戦してね。\n③ 画面上の『家庭学習提出』や『ミニゲーム』も冒険の力になるわ！（難易度：" + dObj.name + "／スロット" + slotNo + "・いつでも変更＆終了時自動保存）"
     ]);
   }
 
@@ -8622,7 +8650,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       '<button type="button" class="bcmd-btn" data-act="magic">✨ じゅもん</button>' +
       '<button type="button" class="bcmd-btn" data-act="item">🎒 どうぐ</button>' +
       '<button type="button" class="bcmd-btn" data-act="defend">🛡 ぼうぎょ</button>' +
-      '<button type="button" class="bcmd-btn" data-act="run"' + (enemy.isBoss ? ' disabled' : '') + '>💨 にげる</button>';
+      (enemy.isBoss ? '<button type="button" class="bcmd-btn" data-act="giveup" style="border-color:#f87171;color:#fecaca;">🏳 あきらめる</button>' : '<button type="button" class="bcmd-btn" data-act="run">💨 にげる</button>');
 
     var btns = cmdBox.querySelectorAll(".bcmd-btn");
     for (var i = 0; i < btns.length; i++) {
@@ -11093,11 +11121,11 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v11_pack_30.js" onerror="this.remove()"></script>
   <script src="v11_packs/v14_student_quiz.js"></script>
   <script src="v11_packs/v14_exp_ui.js"></script>
-  <script src="v11_packs/v11_core_engine.js"></script>
+  <script src="v11_packs/v11_core_engine.js?v=37"></script>
 
 <script src="v11_packs/v12_adaptive_director.js"></script>
 <script src="v11_packs/v12_battle_se_ux.js"></script>
-<script src="v11_packs/v12_party_save_zoom.js"></script>
+<script src="v11_packs/v12_party_save_zoom.js?v=37"></script>
 <script src="v11_packs/v12_bgm_tracks.js"></script>
 <script src="v11_packs/v12_bgm_engine.js?v=35"></script>
 <script src="v11_packs/v12_spell_crit_fx.js"></script>
@@ -11127,11 +11155,11 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v12_battle_avatars_fx.js"></script>
   <script src="v11_packs/v14_monster_avatars.js"></script>
   <script src="v11_packs/v14_choice_pos_fix.js"></script>
-  <script src="v11_packs/v14_boss_defeat_hint.js"></script>
-  <script src="v11_packs/v14_quiz_tts.js?v=12070517"></script>
+  <script src="v11_packs/v14_boss_defeat_hint.js?v=37"></script>
+  <script src="v11_packs/v14_quiz_tts.js?v=37"></script>
   <script src="v11_packs/v14_quiz_bgm.js?v=12070517"></script>
   <script src="v11_packs/v14_tabdori_quiz.js?v=12070517"></script>
-<script src="v11_packs/v14_victory_fit.js"></script>
+<script src="v11_packs/v14_victory_fit.js?v=37"></script>
 <style id="v14-btl-nonfull-scale-style">
 /* V14_BTL_NONFULL_SCALE_START */
 /* 非全画面・ウィンドウ縮小時の戦闘レイアウト重なり・はみ出し防止 */
@@ -11198,8 +11226,8 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v14_park_games_b.js"></script>
 <!-- V14_STUDY_PARK_END -->
 <!-- V15_3D_VIEW_START -->
-<script src="v11_packs/v15_3d_view.js?v=36"></script>
-  <script src="v11_packs/v15_study_quick.js?v=2"></script>
+<script src="v11_packs/v15_3d_view.js?v=37"></script>
+  <script src="v11_packs/v15_study_quick.js?v=3"></script>
 <!-- V15_3D_VIEW_END -->
 </body>
 </html>

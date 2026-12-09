@@ -580,196 +580,267 @@
   if (typeof window === "undefined") return;
   var SL = (window.SL = window.SL || {});
   var Q = (SL.V14QuizTTS = SL.V14QuizTTS || {});
-  if (SL.V14QuizFanfare && SL.V14QuizFanfare._ver >= 4) return;
+  if (SL.V14QuizFanfare && SL.V14QuizFanfare._ver === 3) return;
 
+  /*VOL_SCALE:2.4*/
+  var volScale = 2.4;
   var chimeCtx = null;
   var lastPlayAt = 0;
-  var lastChimeEndAt = 0;
-  var volScale = 1.0;
-  var CHIME_DURATION_MS = 580;
-
-  var BOSS_INTRO_RE = /(?:ボス戦|最終決戦|神域裏ボス|裏ボス戦|【ボス出現|ボス出現|分断の魔王|のボスに\s*挑みますか|に\s*挑みますか|ボスが\s*あらわれた)/;
-  var QUIZ_MARK_RE = /(?:第\s*\d+\s*問|問題\s*[:：]|次のうち|正しいものを|どれでしょう|当てはまる|答えなさい|^[①-④1-4][.．)）])/;
-
-  function isElVisible(el) {
-    if (!el || el.nodeType !== 1 || el.hidden) return false;
-    if (el.style && (el.style.display === "none" || el.style.visibility === "hidden" || el.style.opacity === "0")) return false;
-    try {
-      if (typeof window.getComputedStyle === "function") {
-        var cs = window.getComputedStyle(el);
-        if (cs && (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0")) return false;
-      }
-    } catch (_) {}
-    return true;
-  }
-
-  function isBossIntroPopupActive() {
-    if (typeof document === "undefined") return false;
-    var quizModalIds = ["sl-battle-quiz-modal", "battle-quiz-modal", "v14-tabdori-modal"];
-    for (var qi = 0; qi < quizModalIds.length; qi++) {
-      var qm = document.getElementById(quizModalIds[qi]);
-      if (qm && isElVisible(qm)) return false;
-    }
-
-    var dlg = document.getElementById("dialogue-box") || document.getElementById("dialog-box");
-    var ch = document.getElementById("choice-box") || document.getElementById("choices-box");
-    var dlgVis = !!(dlg && isElVisible(dlg));
-    var chVis = !!(ch && isElVisible(ch));
-    if (dlgVis || chVis) {
-      var dt = ((dlgVis ? dlg.textContent : "") + " " + (chVis ? ch.textContent : "")).replace(/\s+/g, " ").trim();
-      if (BOSS_INTRO_RE.test(dt) && !QUIZ_MARK_RE.test(dt)) return true;
-    }
-
-    var sp = document.getElementById("battle-subpanel");
-    if (sp && isElVisible(sp)) {
-      var st = (sp.textContent || "").replace(/\s+/g, " ").trim();
-      if (BOSS_INTRO_RE.test(st) && !QUIZ_MARK_RE.test(st)) return true;
-    }
-
-    var blog = document.getElementById("battle-log");
-    var ov = document.getElementById("battle-overlay");
-    if (ov && isElVisible(ov) && blog && isElVisible(blog)) {
-      var bt = (blog.textContent || "").replace(/\s+/g, " ").trim();
-      var visBtnCount = 0;
-      if (sp && isElVisible(sp) && sp.querySelectorAll) {
-        var spBtns = sp.querySelectorAll("button, [data-hq]");
-        for (var bi = 0; bi < spBtns.length; bi++) {
-          if (isElVisible(spBtns[bi]) && !spBtns[bi].disabled) visBtnCount++;
-        }
-      }
-      var hasChoices = visBtnCount >= 3;
-      if (!hasChoices && /【ボス出現！】/.test(bt) && !QUIZ_MARK_RE.test(bt)) return true;
-    }
-    return false;
-  }
-
-  SL.V14Audio5 = SL.V14Audio5 || {};
-  SL.V14Audio5.isBossIntroPopupActive = isBossIntroPopupActive;
-  SL.V14Audio5.isBossIntroText = function (txt) {
-    var s = String(txt || "").replace(/\s+/g, " ").trim();
-    return !!(s && BOSS_INTRO_RE.test(s) && !QUIZ_MARK_RE.test(s));
-  };
 
   function getAudioCtx() {
-    if (chimeCtx) {
-      try { if (chimeCtx.state === "suspended" && chimeCtx.resume) chimeCtx.resume(); } catch (_) {}
-      return chimeCtx;
-    }
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
     try {
+      if (chimeCtx && chimeCtx.state !== "closed") return chimeCtx;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
       chimeCtx = ((window.SL && window.SL._getSharedAudioCtx && window.SL._getSharedAudioCtx()) || new AC());
-      if (chimeCtx.state === "suspended" && chimeCtx.resume) chimeCtx.resume();
+      return chimeCtx;
     } catch (_) {
-      chimeCtx = null;
+      return null;
     }
-    return chimeCtx;
   }
 
   function isMutedNow() {
     try {
-      if (SL.Audio && typeof SL.Audio.isMuted === "function" && SL.Audio.isMuted()) return true;
-      if (SL.Audio && typeof SL.Audio.isEnabled === "function" && !SL.Audio.isEnabled()) return true;
-      if (SL.Audio && SL.Audio.muted === true) return true;
+      if (SL.Audio) {
+        if (typeof SL.Audio.isMuted === "function" && SL.Audio.isMuted()) return true;
+        if (typeof SL.Audio.isEnabled === "function" && !SL.Audio.isEnabled()) return true;
+      }
     } catch (_) {}
     return false;
   }
 
   function getBaseVolume() {
-    var v = 0.72;
+    var base = 0.85;
     try {
       if (SL.Audio && typeof SL.Audio.getVolume === "function") {
-        var av = Number(SL.Audio.getVolume());
-        if (isFinite(av) && av >= 0) v = Math.max(0.15, Math.min(1.0, av));
+        var v = Number(SL.Audio.getVolume());
+        if (isFinite(v) && v >= 0) base = Math.max(0.58, Math.min(1.0, v));
       }
     } catch (_) {}
-    return Math.min(1.2, v * volScale);
+    return base;
   }
 
-  function playBellTone(ctx, dst, freq, startAt, dur, amp, type) {
+  function playNoiseBurst(ctx, dst, startAt, dur, freq, gainPeak) {
     try {
-      var osc = ctx.createOscillator();
+      if (typeof ctx.createBuffer !== "function" || typeof ctx.createBufferSource !== "function") return;
+      var sr = ctx.sampleRate || 44100;
+      var len = Math.max(64, Math.floor(sr * dur));
+      var buf = ctx.createBuffer(1, len, sr);
+      var ch = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) {
+        ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
+      }
+      var ns = ctx.createBufferSource();
+      ns.buffer = buf;
+      var flt = (typeof ctx.createBiquadFilter === "function") ? ctx.createBiquadFilter() : null;
       var g = ctx.createGain();
-      osc.type = type || "triangle";
-      osc.frequency.setValueAtTime(freq, startAt);
       g.gain.setValueAtTime(0.0001, startAt);
-      g.gain.linearRampToValueAtTime(amp, startAt + 0.012);
+      g.gain.linearRampToValueAtTime(gainPeak, startAt + 0.004);
       g.gain.exponentialRampToValueAtTime(0.0001, startAt + dur);
-      osc.connect(g);
+      if (flt) {
+        flt.type = "bandpass";
+        flt.frequency.setValueAtTime(freq, startAt);
+        ns.connect(flt);
+        flt.connect(g);
+      } else {
+        ns.connect(g);
+      }
       g.connect(dst);
-      osc.start(startAt);
-      osc.stop(startAt + dur + 0.02);
+      ns.start(startAt);
+      ns.stop(startAt + dur + 0.01);
     } catch (_) {}
   }
 
-  function playQuizChimeV4(force) {
-    var nowMs = Date.now();
-    if (!force) {
-      if (isMutedNow()) return 0;
-      if (isBossIntroPopupActive()) return 0;
-      if (nowMs - lastPlayAt < 380) return 0;
-    }
-    lastPlayAt = nowMs;
-    lastChimeEndAt = nowMs + CHIME_DURATION_MS;
-    SL.V14QuizFanfare.lastChimeEndAt = lastChimeEndAt;
-    SL.V14QuizFanfare._lastPlayAt = nowMs;
+  function playSparkleNote(ctx, dst, freq, startAt, dur, amp) {
+    // マリンバ＋クリスタルベル風の弾む音（基本波triangle + 2倍音sine）
+    var o1 = ctx.createOscillator();
+    var o2 = ctx.createOscillator();
+    var g = ctx.createGain();
+    o1.type = "triangle";
+    o2.type = "sine";
+    o1.frequency.setValueAtTime(freq, startAt);
+    o2.frequency.setValueAtTime(freq * 2, startAt);
 
-    try {
-      if (SL.V14QuizBGM && typeof SL.V14QuizBGM.notifyChimePlayed === "function") {
-        SL.V14QuizBGM.notifyChimePlayed(CHIME_DURATION_MS);
+    var g2 = ctx.createGain();
+    g2.gain.setValueAtTime(0.38, startAt);
+
+    g.gain.setValueAtTime(0.0001, startAt);
+    g.gain.linearRampToValueAtTime(amp, startAt + 0.008);
+    g.gain.exponentialRampToValueAtTime(amp * 0.42, startAt + dur * 0.45);
+    g.gain.exponentialRampToValueAtTime(0.0001, startAt + dur);
+
+    o1.connect(g);
+    o2.connect(g2);
+    g2.connect(g);
+    g.connect(dst);
+
+    o1.start(startAt);
+    o2.start(startAt);
+    o1.stop(startAt + dur + 0.02);
+    o2.stop(startAt + dur + 0.02);
+  }
+
+  function playBrassVoice(ctx, dst, freq, startAt, dur, amp) {
+    // 明るく華やかなクイズ番組風シンセブラス（微デチューン2声＋ローパス）
+    var o1 = ctx.createOscillator();
+    var o2 = ctx.createOscillator();
+    var flt = (typeof ctx.createBiquadFilter === "function") ? ctx.createBiquadFilter() : null;
+    var g = ctx.createGain();
+
+    o1.type = "sawtooth";
+    o2.type = "triangle";
+    o1.frequency.setValueAtTime(freq * 0.997, startAt);
+    o2.frequency.setValueAtTime(freq * 1.003, startAt);
+
+    g.gain.setValueAtTime(0.0001, startAt);
+    g.gain.linearRampToValueAtTime(amp, startAt + 0.016);
+    g.gain.exponentialRampToValueAtTime(amp * 0.62, startAt + dur * 0.52);
+    g.gain.exponentialRampToValueAtTime(0.0001, startAt + dur);
+
+    if (flt) {
+      flt.type = "lowpass";
+      flt.frequency.setValueAtTime(4200, startAt);
+      if (typeof flt.frequency.exponentialRampToValueAtTime === "function") {
+        flt.frequency.exponentialRampToValueAtTime(1900, startAt + dur);
       }
-    } catch (_) {}
+      o1.connect(flt);
+      o2.connect(flt);
+      flt.connect(g);
+    } else {
+      o1.connect(g);
+      o2.connect(g);
+    }
+    g.connect(dst);
+
+    o1.start(startAt);
+    o2.start(startAt);
+    o1.stop(startAt + dur + 0.03);
+    o2.stop(startAt + dur + 0.03);
+  }
+
+  function playSparkleQuizFanfare(force) {
+    if (isMutedNow()) return 0;
+    var nowMs = Date.now();
+    if (!force && nowMs - lastPlayAt < 650) return 0;
+    lastPlayAt = nowMs;
+      try { if (SL.V14QuizFanfare) { SL.V14QuizFanfare.lastChimeEndAt = nowMs + CHIME_DURATION_MS; SL.V14QuizFanfare._lastPlayAt = nowMs; } } catch (_) {}
+      try { if (SL.V14QuizBGM && typeof SL.V14QuizBGM.notifyChimePlayed === "function") SL.V14QuizBGM.notifyChimePlayed(CHIME_DURATION_MS); } catch (_) {}
 
     var ctx = getAudioCtx();
-    if (!ctx) return CHIME_DURATION_MS;
-
-    var t0 = (typeof ctx.currentTime === "number" ? ctx.currentTime : 0) + 0.015;
-    var baseVol = getBaseVolume();
-    var dst = ctx.destination;
-
+    if (!ctx) return 0;
     try {
-      if (typeof ctx.createBiquadFilter === "function") {
-        var lp = ctx.createBiquadFilter();
-        lp.type = "lowpass";
-        lp.frequency.setValueAtTime(4600, t0);
-        lp.connect(ctx.destination);
-        dst = lp;
+      if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+        ctx.resume().catch(function () {});
       }
     } catch (_) {}
 
-    // v4: 明るく歯切れの良い4段階チャイム (C5→E5→G5→C6) + 澄んだベル倍音終止
-    var steps = [
-      { f: 523.25, t: 0.00, d: 0.13, a: 0.24, ty: "triangle" },
-      { f: 659.25, t: 0.09, d: 0.13, a: 0.25, ty: "triangle" },
-      { f: 783.99, t: 0.18, d: 0.15, a: 0.26, ty: "triangle" },
-      { f: 1046.50, t: 0.28, d: 0.30, a: 0.30, ty: "triangle" },
-      { f: 1318.51, t: 0.29, d: 0.28, a: 0.16, ty: "sine" },
-      { f: 1567.98, t: 0.30, d: 0.26, a: 0.12, ty: "sine" },
-      { f: 523.25,  t: 0.28, d: 0.26, a: 0.14, ty: "sine" }
-    ];
-    for (var i = 0; i < steps.length; i++) {
-      var st = steps[i];
-      playBellTone(ctx, dst, st.f, t0 + st.t, st.d, st.a * baseVol, st.ty);
+    try {
+      var t0 = (typeof ctx.currentTime === "number" ? ctx.currentTime : 0) + 0.01;
+      var master = ctx.createGain();
+      var outLevel = Math.min(0.96, 0.38 * getBaseVolume() * volScale);
+      master.gain.setValueAtTime(outLevel, t0);
+
+      // 音割れを防ぎつつ音圧をしっかり上げるコンプレッサー（BGMダッキングを通さず直接destinationへ）
+      var dest = ctx.destination;
+      if (typeof ctx.createDynamicsCompressor === "function") {
+        var comp = ctx.createDynamicsCompressor();
+        if (comp.threshold && comp.threshold.setValueAtTime) comp.threshold.setValueAtTime(-12, t0);
+        if (comp.knee && comp.knee.setValueAtTime) comp.knee.setValueAtTime(12, t0);
+        if (comp.ratio && comp.ratio.setValueAtTime) comp.ratio.setValueAtTime(5, t0);
+        if (comp.attack && comp.attack.setValueAtTime) comp.attack.setValueAtTime(0.003, t0);
+        if (comp.release && comp.release.setValueAtTime) comp.release.setValueAtTime(0.14, t0);
+        master.connect(comp);
+        comp.connect(dest);
+      } else {
+        master.connect(dest);
+      }
+
+      // 1) 導入の軽い低音アタック＆リズム粒（「さあ始まる！」の合図）
+      var kick = ctx.createOscillator();
+      var kg = ctx.createGain();
+      kick.type = "sine";
+      kick.frequency.setValueAtTime(155, t0);
+      if (typeof kick.frequency.exponentialRampToValueAtTime === "function") {
+        kick.frequency.exponentialRampToValueAtTime(66, t0 + 0.09);
+      }
+      kg.gain.setValueAtTime(0.0001, t0);
+      kg.gain.linearRampToValueAtTime(0.45, t0 + 0.006);
+      kg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
+      kick.connect(kg);
+      kg.connect(master);
+      kick.start(t0);
+      kick.stop(t0 + 0.12);
+      playNoiseBurst(ctx, master, t0, 0.035, 2200, 0.22);
+
+      // 2) ワクワク上昇アルペジオ（G4 -> C5 -> E5 -> G5）
+      var arp = [
+        [392.00, 0.000, 0.11, 0.36],
+        [523.25, 0.062, 0.12, 0.42],
+        [659.25, 0.124, 0.12, 0.46],
+        [783.99, 0.186, 0.13, 0.50]
+      ];
+      for (var i = 0; i < arp.length; i++) {
+        playSparkleNote(ctx, master, arp[i][0], t0 + arp[i][1], arp[i][2], arp[i][3]);
+      }
+
+      // 3) 決めファンファーレ和音「ジャーン！✨」（Cadd9：C4 + G4 + D5 + E5 + G5 + C6）
+      var tHit = t0 + 0.255;
+      playNoiseBurst(ctx, master, tHit, 0.055, 2800, 0.28);
+
+      // 低音ベースパンチ（C3）
+      var bass = ctx.createOscillator();
+      var bg = ctx.createGain();
+      bass.type = "triangle";
+      bass.frequency.setValueAtTime(130.81, tHit);
+      bg.gain.setValueAtTime(0.0001, tHit);
+      bg.gain.linearRampToValueAtTime(0.48, tHit + 0.012);
+      bg.gain.exponentialRampToValueAtTime(0.0001, tHit + 0.42);
+      bass.connect(bg);
+      bg.connect(master);
+      bass.start(tHit);
+      bass.stop(tHit + 0.44);
+
+      var chord = [
+        [261.63, 0.24],
+        [392.00, 0.26],
+        [587.33, 0.24],
+        [659.25, 0.28],
+        [783.99, 0.26],
+        [1046.50, 0.34]
+      ];
+      for (var j = 0; j < chord.length; j++) {
+        playBrassVoice(ctx, master, chord[j][0], tHit, 0.45, chord[j][1]);
+      }
+
+      // 4) きらめきグロッケンベル（C6 -> E6 -> G6 -> C7）で「解きたい！」高揚感を演出
+      var bells = [
+        [1046.50, 0.260, 0.32, 0.32],
+        [1318.51, 0.305, 0.32, 0.30],
+        [1567.98, 0.350, 0.34, 0.30],
+        [2093.00, 0.400, 0.38, 0.26]
+      ];
+      for (var k = 0; k < bells.length; k++) {
+        playSparkleNote(ctx, master, bells[k][0], t0 + bells[k][1], bells[k][2], bells[k][3]);
+      }
+
+      return 560;
+    } catch (_) {
+      return 0;
     }
-    return CHIME_DURATION_MS;
   }
 
-  Q.playJaJajan = playQuizChimeV4;
-  Q.playChimeNow = function () { return playQuizChimeV4(false); };
+  Q.playJaJajan = playSparkleQuizFanfare;
+  Q.playChimeNow = function () { return playSparkleQuizFanfare(false); };
   Q.setChimeVolume = function (s) {
     if (typeof s === "number" && isFinite(s) && s > 0 && s <= 5) volScale = s;
   };
   Q.getChimeVolume = function () { return volScale; };
-  Q.testChime = function () { return playQuizChimeV4(true); };
+  Q.testChime = function () { return playSparkleQuizFanfare(true); };
 
   SL.V14QuizFanfare = {
-    _ver: 4,
-    name: "BrightQuizChimeV4",
-    durationMs: CHIME_DURATION_MS,
-    lastChimeEndAt: 0,
-    _lastPlayAt: 0,
-    play: playQuizChimeV4,
-    isBossIntroPopupActive: isBossIntroPopupActive,
+    _ver: 3,
+    name: "SparkleQuizFanfare",
+    play: playSparkleQuizFanfare,
     getVolumeScale: function () { return volScale; },
     setVolumeScale: Q.setChimeVolume
   };

@@ -1129,7 +1129,9 @@
     var mapObj = SL.Maps.get(st.mapId);
     if (!mapObj || !Array.isArray(mapObj.grid) || !mapObj.grid.length) return false;
 
-    var rawX = Number(st.x), rawY = Number(st.y);
+    var _mrs3d = window.SL && window.SL._moveRenderState;
+    var rawX = (_mrs3d && typeof _mrs3d.worldX === "number") ? _mrs3d.worldX : Number(st.x);
+    var rawY = (_mrs3d && typeof _mrs3d.worldY === "number") ? _mrs3d.worldY : Number(st.y);
     var gx = isFinite(rawX) ? rawX : 0;
     var gy = isFinite(rawY) ? rawY : 0;
     if (lastMapId !== st.mapId || !isFinite(smoothX) || !isFinite(smoothY) || smoothX === null || Math.abs(gx - lastTileX) + Math.abs(gy - lastTileY) > 2) {

@@ -286,3 +286,151 @@
   }
 })();
 /* V15_STUDY_QUICK_END */
+/* V15_MINIGAMES_AND_TABLET_HOVER_START */
+(function () {
+  "use strict";
+  if (window.SL && window.SL._v15MinigameHoverInstalled) return;
+  window.SL = window.SL || {};
+  window.SL._v15MinigameHoverInstalled = true;
+
+  function injectAddonStyle() {
+    if (typeof document === "undefined" || document.getElementById("sl-v15-addon-style")) return;
+    var st = document.createElement("style");
+    st.id = "sl-v15-addon-style";
+    st.textContent = [
+      "#btn-top-minigames { background: linear-gradient(135deg,#0891b2,#0284c7); color:#fff; border-color:#38bdf8; font-weight:700; }",
+      "#btn-top-minigames:hover, #btn-top-minigames.sl-hover { filter: brightness(1.12); border-color:#fde68a !important; }",
+      "@media (max-width: 600px) { #btn-top-minigames { font-size: 11px; padding: 3px 6px; } }",
+      ".choice-btn:focus, [data-hq]:focus, .v14-td-c4btn:focus, .v14-td-oxbtn:focus, .sl-mp-quiz-choice:focus { outline: none !important; }",
+      ".choice-btn.sl-hover, [data-hq].sl-hover, .v14-td-c4btn.sl-hover, .v14-td-oxbtn.sl-hover, .sl-mp-quiz-choice.sl-hover {",
+      "  background: #1e3a8a !important;",
+      "  border-color: #fde68a !important;",
+      "  color: #fef08a !important;",
+      "  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.45) !important;",
+      "}"
+    ].join("\n");
+    document.head.appendChild(st);
+  }
+
+  function openMiniGames(fromTitle) {
+    try { window.SL.Audio && window.SL.Audio.unlock && window.SL.Audio.unlock(); } catch (_) {}
+    try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("confirm"); } catch (_) {}
+    var pk = window.SL && window.SL.V14Park;
+    if (!pk || typeof pk.open !== "function") {
+      try { window.SL.UI && window.SL.UI.showToast && window.SL.UI.showToast("探究パーク（ミニゲーム）を読み込み中です"); } catch (_) {}
+      return;
+    }
+    try { pk.open("park"); } catch (e) { console.error("openMiniGames error:", e); }
+    try {
+      if (!pk._v15CloseSaveHooked && typeof pk.close === "function") {
+        pk._v15CloseSaveHooked = true;
+        var _origClose = pk.close;
+        pk.close = function () {
+          try { if (typeof pk.saveData === "function") pk.saveData(); } catch (_) {}
+          var ret = _origClose.apply(this, arguments);
+          try {
+            var ov = document.getElementById("title-overlay");
+            var inTitleNow = !!(ov && !ov.classList.contains("hidden"));
+            if (!inTitleNow && window.SL.State && typeof window.SL.State.saveToSlot === "function" && typeof window.SL.State.getActiveSlot === "function") {
+              var slNo = window.SL.State.getActiveSlot();
+              if (slNo) window.SL.State.saveToSlot(slNo);
+            }
+          } catch (_) {}
+          return ret;
+        };
+      }
+    } catch (_) {}
+  }
+
+  function syncTopMinigamesBtn() {
+    var topStudy = document.getElementById("btn-top-study");
+    var topMini = document.getElementById("btn-top-minigames");
+    if (!topMini) return;
+    if (topStudy) {
+      topMini.classList.toggle("hidden", topStudy.classList.contains("hidden"));
+      return;
+    }
+    var ov = document.getElementById("title-overlay");
+    var bo = document.getElementById("battle-overlay");
+    var inTitle = !!(ov && !ov.classList.contains("hidden"));
+    var inBattle = !!(bo && !bo.classList.contains("hidden"));
+    topMini.classList.toggle("hidden", inTitle || inBattle);
+  }
+
+  function installHoverAndFocusFix() {
+    if (typeof document === "undefined") return;
+    var HOVER_SEL = ".choice-btn, [data-hq], .bcmd-btn, .v14-td-c4btn, .v14-td-oxbtn, .sl-mp-quiz-choice, .title-btn";
+    var curHoverEl = null;
+
+    function clearHover() {
+      if (curHoverEl) {
+        try { curHoverEl.classList.remove("sl-hover"); } catch (_) {}
+        curHoverEl = null;
+      }
+    }
+    function setHover(el) {
+      if (el === curHoverEl) return;
+      clearHover();
+      if (el && !el.disabled) {
+        curHoverEl = el;
+        try { curHoverEl.classList.add("sl-hover"); } catch (_) {}
+      }
+    }
+    function handleMove(ev) {
+      if (!ev) return;
+      if (ev.pointerType === "touch") return;
+      var t = ev.target && ev.target.closest ? ev.target.closest(HOVER_SEL) : null;
+      if (t) setHover(t);
+      else clearHover();
+    }
+
+    document.addEventListener("pointerover", handleMove, true);
+    document.addEventListener("pointermove", handleMove, true);
+    document.addEventListener("mousemove", handleMove, true);
+    document.addEventListener("pointerleave", clearHover, true);
+    document.addEventListener("pointercancel", clearHover, true);
+    document.addEventListener("click", clearHover, true);
+
+    if (typeof MutationObserver === "function" && document.body) {
+      var obs = new MutationObserver(function () {
+        syncTopMinigamesBtn();
+        try {
+          var qm = document.getElementById("sl-battle-quiz-modal");
+          var cb = document.getElementById("choice-box");
+          var qOpen = !!(qm && !qm.classList.contains("hidden") && qm.style.display !== "none");
+          var cOpen = !!(cb && cb.classList.contains("open"));
+          if (qOpen || cOpen) {
+            var ae = document.activeElement;
+            if (ae && ae.matches && ae.matches("[data-hq], .choice-btn, .v14-td-c4btn, .v14-td-oxbtn")) {
+              ae.blur();
+            }
+          }
+        } catch (_) {}
+      });
+      obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+    }
+  }
+
+  function initAddon() {
+    injectAddonStyle();
+    var btnTitle = document.getElementById("btn-title-minigames");
+    if (btnTitle && !btnTitle._v15Bound) {
+      btnTitle._v15Bound = true;
+      btnTitle.addEventListener("click", function () { openMiniGames(true); });
+    }
+    var btnTop = document.getElementById("btn-top-minigames");
+    if (btnTop && !btnTop._v15Bound) {
+      btnTop._v15Bound = true;
+      btnTop.addEventListener("click", function () { openMiniGames(false); });
+    }
+    syncTopMinigamesBtn();
+    installHoverAndFocusFix();
+  }
+
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initAddon);
+    else setTimeout(initAddon, 0);
+  }
+  window.SL.V15MiniGames = { open: openMiniGames, sync: syncTopMinigamesBtn };
+})();
+/* V15_MINIGAMES_AND_TABLET_HOVER_END */

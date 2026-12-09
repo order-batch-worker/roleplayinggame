@@ -337,11 +337,13 @@
     var neededSlots = Math.max(0, party.length - 1) + (hasWagon ? 1 : 0);
     ensureTrailLength(neededSlots, st, mapObj);
 
-    var stepFrame = moving ? (moveProgress > 0.5 ? 1 : 0) : 0;
+    var _mrs = window.SL && window.SL._moveRenderState;
+    var stepFrame = moving ? ((_mrs && typeof _mrs.walkCycle === "number") ? (Math.floor(_mrs.walkCycle) & 1) : (moveProgress > 0.5 ? 1 : 0)) : 0;
+    var _stepBob = moving ? Math.round(Math.sin(moveProgress * Math.PI) * 1.1) : 0;
     var entities = [];
 
     var hx = moving ? (moveFromX + (moveToX - moveFromX) * moveProgress) * TILE : st.x * TILE;
-    var hy = moving ? (moveFromY + (moveToY - moveFromY) * moveProgress) * TILE : st.y * TILE;
+    var hy = (moving ? (moveFromY + (moveToY - moveFromY) * moveProgress) * TILE : st.y * TILE) - _stepBob;
     entities.push({
       kind: "hero", order: 0, px: hx, py: hy,
       dir: st.dir || "down", step: stepFrame, unit: party[0]

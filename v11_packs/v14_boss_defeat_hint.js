@@ -199,7 +199,8 @@
     var ov=typeof document!=="undefined"?document.getElementById("v14-bh-ov"):null;
     if(ov&&ov.parentNode)ov.parentNode.removeChild(ov);
   }
-  function showHintModal(snap){
+  function showHintModal(snap, opts){
+  var isGiveUp = !!(opts && opts.isGiveUp);
     if(!snap||typeof document==="undefined"||!document.body)return false;
     var now=Date.now();if(now-lastShown<2500)return false;
     lastShown=now;injectCss();closeModal();
@@ -242,6 +243,14 @@
     };
     ov.onclick=function(ev){if(ev.target===ov)done();};
     document.body.appendChild(ov);
+  if (isGiveUp && ov) {
+    try {
+      var _hd = ov.querySelector("h2,h3,.v14-bh-ttl,.v14-bh-title");
+      if (_hd) _hd.textContent = "🏳 撤退アドバイス：『" + (snap && snap.bossName ? snap.bossName : "ボス") + "』を倒すための攻略法";
+      var _sub = ov.querySelector(".v14-bh-sub,.v14-bh-lead,p");
+      if (_sub) _sub.textContent = "無理せずあきらめて態勢を整えるのも立派な作戦！ 次のポイントを準備すれば勝てるようになるよ。";
+    } catch (_) {}
+  }
     if(window.addEventListener)window.addEventListener("keydown",onKey,true);
     var ok=document.getElementById("v14-bh-ok");if(ok){ok.onclick=done;try{ok.focus();}catch(_){}}
     var bg=document.getElementById("v14-bh-bag");if(bg)bg.onclick=function(){done();try{SL.UI.openMenu("bag");}catch(_){}};
@@ -355,7 +364,14 @@
       setTimeout(attach,300);
     }
   }
-  SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapshot,
+  function showGiveUpHint(enemy, mapId){
+  var sp = enemy ? Object.assign({}, enemy, { isBoss: true }) : { id: "boss", name: "ボス", isBoss: true };
+  var snap = makeSnapshot(sp, mapId);
+  if (cur && cur.isBoss) { cur.escaped = true; cur.defeated = false; }
+  pending = null;
+  return showHintModal(snap, { isGiveUp: true });
+}
+SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapshot,showGiveUpHint:showGiveUpHint,
     buildHints:buildHints,captureEnemy:captureEnemy,markDefeat:markDefeat,checkText:checkText,
     _tick:tick,showHintModal:showHintModal,closeModal:closeModal,testPreview:testPreview};
 })();

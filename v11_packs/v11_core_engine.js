@@ -991,7 +991,7 @@ function rebuildQuizIndex(force) {
         '<button type="button" class="bcmd-btn" data-act="magic">✨ じゅもん</button>' +
         '<button type="button" class="bcmd-btn" data-act="item">🎒 どうぐ</button>' +
         '<button type="button" class="bcmd-btn" data-act="defend">🛡 ぼうぎょ<br><small style="font-size:9.5px;color:#38bdf8;">ひP+2</small></button>' +
-        '<button type="button" class="bcmd-btn" data-act="run"' + (enemy.isBoss ? ' disabled' : '') + '>💨 にげる</button>';
+        ((enemy && (enemy.isBoss || enemy.isSuperBoss || enemy.isLastBoss)) ? '<button type="button" class="bcmd-btn" data-act="giveup" style="border-color:#f87171;color:#fecaca;">🏳 あきらめる</button>' : '<button type="button" class="bcmd-btn" data-act="run">💨 にげる</button>');
 
       var btns = cmdBox.querySelectorAll(".bcmd-btn");
       window.SL._mpCoreRunCmd = function(cmd) {
@@ -1084,6 +1084,35 @@ function rebuildQuizIndex(force) {
         renderParty();
         setLog(u.name + " は みをまもり 集中した！" + (defGain > 0 ? "（ひP +" + defGain + " 回復！）" : ""));
         wait(650, checkAfterPlayerAction);
+      } else if (act === "giveup" || (act === "run" && enemy && (enemy.isBoss || enemy.isSuperBoss || enemy.isLastBoss))) {
+        if (busy) return;
+        busy = true;
+        clearCommands();
+        try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("escape"); } catch (_) {}
+        var _guEnemy = enemy;
+        var _guMapId = (window.SL.State && window.SL.State.get && window.SL.State.get().mapId) || "";
+        var _stGu = window.SL.State && window.SL.State.get ? window.SL.State.get() : null;
+        if (_stGu && Array.isArray(_stGu.party)) {
+          for (var _gi = 0; _gi < _stGu.party.length; _gi++) {
+            var _gm = _stGu.party[_gi];
+            if (_gm && (_gm.hp || 0) <= 0) _gm.hp = Math.max(1, Math.floor((_gm.maxHp || 20) * 0.25));
+          }
+        }
+        setLog("パーティは 戦いを あきらめた…\n無理せず態勢を立て直して、戦う直前の場所へ もどった！");
+        setTimeout(function () {
+          try { endBattle(false); } catch (_) {
+            try { var _bo = document.getElementById("battle-overlay"); if (_bo) _bo.classList.add("hidden"); } catch (__) {}
+            active = false;
+            busy = false;
+          }
+          setTimeout(function () {
+            try {
+              if (window.SL && window.SL.V14BossHint && typeof window.SL.V14BossHint.showGiveUpHint === "function") {
+                window.SL.V14BossHint.showGiveUpHint(_guEnemy, _guMapId);
+              }
+            } catch (_) {}
+          }, 120);
+        }, 750);
       } else if (act === "run") {
         if (enemy.isBoss) return;
         hideCommands();
@@ -1284,6 +1313,10 @@ var choicesHtml = "";
       }
 
       var qBtns = modal.querySelectorAll("[data-hq]");
+      try {
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        for (var _bi = 0; _bi < qBtns.length; _bi++) { qBtns[_bi].classList.remove("selected", "sl-hover", "v14-knav-active"); }
+      } catch (_) {}
       var quizAnswered = false;
       for (var j = 0; j < qBtns.length; j++) {
         (function(idx) {

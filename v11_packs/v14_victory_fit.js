@@ -1010,12 +1010,17 @@
       isMutating = false;
     }
     if (focusBtn && typeof btn.focus === "function") {
-      try { btn.focus({ preventScroll: true }); } catch (_) { try { btn.focus(); } catch (__) {} }
+      var _isQuizOpt = !!(btn && btn.matches && btn.matches("[data-hq],.choice-btn,.v14-td-c4btn,.v14-td-oxbtn,.sl-mp-quiz-choice"));
+        if (!_isQuizOpt) { try { btn.focus({ preventScroll: true }); } catch (_) { try { btn.focus(); } catch (__) {} } }
     }
     return activeBtn;
   }
 
   function ensureInitialActive(focusBtn) {
+      try {
+        var _qm = document.getElementById("sl-battle-quiz-modal");
+        if (_qm && !_qm.classList.contains("hidden") && _qm.style.display !== "none") return false;
+      } catch (_) {}
     var btns = getCommandButtons();
     if (!btns.length) {
       if (activeBtn) clearActive(null);
@@ -1191,7 +1196,7 @@
 
   function bindHoverSync() {
     document.addEventListener("pointerenter", function (ev) {
-      /*V14_TOUCH_HOVER_GUARD*/if (ev && ev.pointerType && ev.pointerType !== "mouse") return;
+      /*V14_TOUCH_HOVER_GUARD*/if (ev && ev.pointerType === "touch") return;
       var t = ev && ev.target;
       if (!t || typeof t.closest !== "function") return;
       var btn = t.closest("#battle-cmd-grid .bcmd-btn");
