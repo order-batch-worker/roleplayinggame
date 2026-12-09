@@ -5,7 +5,7 @@
   var SL = (window.SL = window.SL || {});
   if (SL.View3D && SL.View3D._version >= 3.3) return;
 
-  var STORE_MODE_KEY    = "sl_v15_3d_mode_v1";
+  var STORE_MODE_KEY    = "sl_v15_3d_mode_v2";
   var STORE_ZOOM_KEY    = "sl_v15_3d_zoom_v2";
   var STORE_TIME_KEY    = "sl_v15_3d_time_v3";
   var STORE_WEATHER_KEY = "sl_v15_3d_weather_v3";
@@ -68,7 +68,7 @@
     };
   }
 
-  var mode = "hd2d";
+  var mode = "2d";
   var zoomPreset = "mid";
   var timeMode = "auto";
   var weatherMode = "auto";
@@ -1083,7 +1083,7 @@
     syncBattle3DStyle();
 
     var active = isFieldActive();
-    if (uiWrap) uiWrap.style.display = active ? "flex" : "none";
+    if (uiWrap) uiWrap.style.display = (active && mode !== "2d") ? "flex" : "none";
 
     if (!active || mode === "2d") {
       canvas3d.style.display = "none";

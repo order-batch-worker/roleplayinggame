@@ -2097,6 +2097,7 @@ html, body {
     <div class="topbar-title">星渡りの系譜 ～知恵を継ぐ三代の旅路～ DX</div>
     <div class="topbar-controls">
       <button type="button" id="btn-diff" class="top-btn diff-normal">難:ふつう</button>
+      <button type="button" id="btn-top-study" class="top-btn hidden" title="家庭学習ノートを提出してフィードバックを受けます">📘 家庭学習提出</button>
       <button type="button" id="btn-speed" class="top-btn">速度:1x</button>
       <button type="button" id="btn-sound" class="top-btn active">音:ON</button>
       <button type="button" id="btn-pad" class="top-btn active">パッド:ON</button>
@@ -6512,6 +6513,15 @@ window.addEventListener("unhandledrejection", function(ev) {
           '<button type="button" class="action-btn" id="btn-save-diff" style="flex:1;margin-top:0;">⚙ 難易度を変更（4段階）</button>' +
         '</div>' +
       '</div>' +
+      '<div class="stat-card">' +
+        '<div style="font-weight:700;color:#7dd3fc;margin-bottom:5px;">■ 画面表示設定（基本：2D ／ 設定で3D切替）</div>' +
+        '<div style="font-size:11px;color:#cbd5e1;margin-bottom:6px;">現在の表示：<strong>' + (window.SL.V15_3D && window.SL.V15_3D.getMode ? ({ "2d":"2D（基本）", hd2d:"HD-2D", tps:"背後3D" }[window.SL.V15_3D.getMode()] || "2D（基本）") : "2D（基本）") + '</strong></div>' +
+        '<div style="display:flex;gap:5px;">' +
+          '<button type="button" class="top-btn' + ((!window.SL.V15_3D || !window.SL.V15_3D.getMode || window.SL.V15_3D.getMode() === "2d") ? ' active' : '') + '" id="btn-view-2d" style="flex:1;">2D（基本）</button>' +
+          '<button type="button" class="top-btn' + ((window.SL.V15_3D && window.SL.V15_3D.getMode && window.SL.V15_3D.getMode() === "hd2d") ? ' active' : '') + '" id="btn-view-hd2d" style="flex:1;">🧊 HD-2D</button>' +
+          '<button type="button" class="top-btn' + ((window.SL.V15_3D && window.SL.V15_3D.getMode && window.SL.V15_3D.getMode() === "tps") ? ' active' : '') + '" id="btn-view-tps" style="flex:1;">🎮 背後3D</button>' +
+        '</div>' +
+      '</div>' +
       (window.SL.State.getStorageMode && window.SL.State.getStorageMode() === "memory"
         ? '<div class="storage-warn">⚠ 現在のブラウザ環境（シークレットモードや制限付きビュー等）では自動保存領域が制限されています。下の「ファイル保存(.json)」を使えば、どのブラウザでも確実にセーブを持ち運べます！</div>'
         : '') +
@@ -6544,6 +6554,17 @@ window.addEventListener("unhandledrejection", function(ev) {
     });
     document.getElementById("btn-to-exit").addEventListener("click", function() {
       openExitModal();
+    });
+    ["2d", "hd2d", "tps"].forEach(function(mKey) {
+      var b = document.getElementById("btn-view-" + mKey);
+      if (b) b.addEventListener("click", function() {
+        if (window.SL.V15_3D && typeof window.SL.V15_3D.setMode === "function") {
+          window.SL.V15_3D.setMode(mKey);
+          window.SL.Audio.playSE("confirm");
+          showToast("画面表示を " + ({ "2d":"2D（基本）", hd2d:"HD-2D", tps:"背後3D" }[mKey]) + " に変更しました");
+          renderSaveTab();
+        }
+      });
     });
     document.getElementById("btn-save-rename").addEventListener("click", function() {
       openNameModal("rename");
@@ -7451,7 +7472,16 @@ window.addEventListener("unhandledrejection", function(ev) {
     window.SL.Audio.playSE("confirm");
     window.SL.UI.openSlotModal("load", {
       onLoaded: function(sNo, ver, verLabel) {
-        enterLoadedGame(sNo, verLabel);
+        if (window.SL.V15StudyQuick && typeof window.SL.V15StudyQuick.showPreStartChoiceModal === "function") {
+          window.SL.V15StudyQuick.showPreStartChoiceModal({
+            slotNo: sNo,
+            verLabel: verLabel,
+            enterFn: function() { enterLoadedGame(sNo, verLabel); },
+            titleFn: function(msg) { showTitle(msg); }
+          });
+        } else {
+          enterLoadedGame(sNo, verLabel);
+        }
       }
     });
   }
@@ -11158,7 +11188,8 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v14_park_games_b.js"></script>
 <!-- V14_STUDY_PARK_END -->
 <!-- V15_3D_VIEW_START -->
-<script src="v11_packs/v15_3d_view.js?v=33"></script>
+<script src="v11_packs/v15_3d_view.js?v=34"></script>
+  <script src="v11_packs/v15_study_quick.js?v=1"></script>
 <!-- V15_3D_VIEW_END -->
 </body>
 </html>
