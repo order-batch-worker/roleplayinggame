@@ -29,7 +29,7 @@
         '<div class="v14-pk-card">' +
         '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;"><strong>🎵 星音メモリー（現在：' + sm.seq.length + '連鎖）</strong><span class="v14-pk-pill">最高記録：' + best + ' 連鎖</span></div>' +
         '  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:320px;margin:14px auto;">' + pads + '</div>' +
-        '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;"><button type="button" id="v14-sm-start" class="v14-pk-btn"' + (sm.showing ? " disabled" : "") + '>▶ チャレンジ開始</button><button type="button" id="v14-sm-hint" class="v14-pk-btn sec"' + (!sm.active || sm.showing ? " disabled" : "") + '>💡 ヒント(' + Math.min(2, sm.hintLv + 1) + '/2)</button></div>' +
+        '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;"><button type="button" id="v14-sm-start" class="v14-pk-btn"' + (sm.showing ? " disabled" : "") + '>▶ チャレンジ開始</button><button type="button" id="v14-sm-hint" class="v14-pk-btn sec"' + (!sm.active || sm.showing ? " disabled" : "") + '>💡 ヒント(' + Math.min(4, sm.hintLv + 1) + '/4)</button></div>' +
         '  <div style="text-align:center;margin-top:8px;font-size:13px;color:#fef08a;">' + P.esc(sm.msg) + '</div>' +
         '</div>';
 
@@ -45,17 +45,27 @@
       }
 
       el.querySelector("#v14-sm-start").addEventListener("click", function () {
-        sm.seq = [Math.floor(Math.random() * 4)]; sm.active = true; playSequence();
+        sm.seq = [Math.floor(Math.random() * 4)]; sm.active = true; sm.hintLv = 0; playSequence();
       });
       var smHintB = el.querySelector("#v14-sm-hint");
       if (smHintB) smHintB.addEventListener("click", function () {
-        if (!sm.active || sm.showing || sm.step >= sm.seq.length) return;
-        sm.hintLv = Math.min(2, sm.hintLv + 1);
-        var nextPad = SM_PADS[sm.seq[sm.step]];
+        if (!sm.active || sm.showing || sm.step >= sm.seq.length) {
+          sm.msg = "💡 まずは「スタート」を押して、星が光り終わってからヒントを使ってね！";
+          renderSimon(el); return;
+        }
+        sm.hintLv = Math.min(4, sm.hintLv + 1);
+        var nextId = sm.seq[sm.step];
+        var nextPad = SM_PADS[nextId];
+        var rowLbl = nextId < 2 ? "上の段" : "下の段";
+        var colLbl = (nextId % 2 === 0) ? "左側" : "右側";
         if (sm.hintLv === 1) {
-          sm.msg = "💡 ヒント1/2：いま" + (sm.step + 1) + "番目（残り" + (sm.seq.length - sm.step) + "回）だよ！答えを知りたいときはもう一度ヒントを押してね。";
+          sm.msg = "💡 ヒント1/4（方向性）：いま" + (sm.step + 1) + "番目（残り" + (sm.seq.length - sm.step) + "回）だよ！場所とリズムをセットで思い出そう！";
+        } else if (sm.hintLv === 2) {
+          sm.msg = "💡 ヒント2/4（注目ポイント）：次にタップする星は【" + rowLbl + "】にあるよ！";
+        } else if (sm.hintLv === 3) {
+          sm.msg = "💡 ヒント3/4（絞り込み）：【" + rowLbl + "】の【" + colLbl + "】にある星をタップしよう！";
         } else {
-          sm.msg = "💡 ヒント2/2：次にタップするのは【" + nextPad.label + "】だよ！";
+          sm.msg = "💡 ヒント4/4（次の一手）：ズバリ次にタップするのは【" + nextPad.label + "】だよ！";
         }
         P.playSE("spark"); renderSimon(el);
       });
@@ -86,16 +96,16 @@
   // 6) メイク10数理パズル（4つの数字を1回ずつ使って10を作る）
   // =========================================================================
   var MAKE10_BANK = [
-    { nums: [1, 2, 3, 4], hints: ["たし算だけで10が作れるよ！", "1+2+3 に、あと4をどうする？", "答えの例： 1+2+3+4"] },
-    { nums: [2, 3, 4, 5], hints: ["5+3+4 から2を引いてみよう！", "5+3+4 は 12 だね。ここから…", "答えの例： 5+3+4-2"] },
-    { nums: [1, 3, 4, 8], hints: ["たし算とひき算だけで10が作れるよ！", "8+4 は 12。ここから3を引いて1を足すと…？", "答えの例： 8+4-3+1"] },
-    { nums: [2, 2, 4, 6], hints: ["6+4 でちょうど10になるよ！残りの2と2は？", "6+4 に +2 と -2 をつけてみよう！", "答えの例： 6+4+2-2"] },
-    { nums: [3, 4, 5, 6], hints: ["たし算とひき算だけで作れるよ！", "6+5+3 は 14。ここから4を引くと…？", "答えの例： 6+5+3-4"] },
-    { nums: [1, 2, 5, 8], hints: ["8+5 から2と1を引いてみよう！", "8+5 は 13。ここから 2 と 1 を引くと…？", "答えの例： 8+5-2-1"] },
-    { nums: [2, 4, 6, 8], hints: ["カッコとかけ算を使ってみよう！", "(8-6) は 2。これに4をかけて2を足すと…？", "答えの例： (8-6)*4+2"] },
-    { nums: [1, 5, 5, 9], hints: ["9+1 で10！残りの 5 と 5 はひき算すると 0 になるよ！", "9+1 に (5-5) をたしてみよう！", "答えの例： 9+1+5-5"] },
-    { nums: [3, 3, 5, 8], hints: ["かけ算とたし算・ひき算で10を作ろう！", "3×5 は 15。ここから8を引いて3を足すと…？", "答えの例： 3*5-8+3"] },
-    { nums: [2, 5, 6, 7], hints: ["たし算とひき算だけで10が作れるよ！", "6+7 は 13。ここから5を引いて2を足すと…？", "答えの例： 6+7-5+2"] }
+    { nums: [1, 2, 3, 4], hints: ["使う記号は「＋（たし算）」だけで作れるよ！", "4つの数字をそのまま全部足してみるといくつかな？", "1+2+3 は 6 だね。ここに残りの 4 を足すと…？", "答えの例： 1+2+3+4"] },
+    { nums: [2, 3, 4, 5], hints: ["「＋（たし算）」と「−（ひき算）」だけで10が作れるよ！", "大きい3つの数（5・4・3）をまず全部足してみよう！", "5+3+4 は 12 だね。ここから残りの 2 をどうする？", "答えの例： 5+3+4-2"] },
+    { nums: [1, 3, 4, 8], hints: ["「＋（たし算）」と「−（ひき算）」だけで10が作れるよ！", "まず大きい 8 と 4 を足して 12 を作ってみよう！", "8+4=12。残りの 3 と 1 で 2 だけ減らすには（-3+1）…？", "答えの例： 8+4-3+1"] },
+    { nums: [2, 2, 4, 6], hints: ["「＋」と「−」だけで作れるよ！ちょうど10になるペアを探そう！", "6+4 でちょうど10になるね！残りの 2 と 2 はどうする？", "残りの 2 と 2 を「+2-2」にすると 0 になって10のまま保てるよ！", "答えの例： 6+4+2-2"] },
+    { nums: [3, 4, 5, 6], hints: ["「＋（たし算）」と「−（ひき算）」だけで10が作れるよ！", "6・5・3 の3つをまず全部足してみよう！", "6+5+3 は 14 だね。ここから残りの 4 を引くと…？", "答えの例： 6+5+3-4"] },
+    { nums: [1, 2, 5, 8], hints: ["「＋（たし算）」と「−（ひき算）」だけで10が作れるよ！", "まず大きい 8 と 5 を足してみよう！10よりどれだけ多いかな？", "8+5 は 13 だね。ここから残りの 2 と 1 をどちらも引くと…？", "答えの例： 8+5-2-1"] },
+    { nums: [2, 4, 6, 8], hints: ["「( ) カッコ」と「×（かけ算）」と「＋（たし算）」を使ってみよう！", "まず 8−6 で小さい数「2」を作ってみよう！", "(8-6) は 2。これに 4 をかけて 8 にし、残りの 2 を足すと…？", "答えの例： (8-6)*4+2"] },
+    { nums: [1, 5, 5, 9], hints: ["「＋」と「−」だけで作れるよ！ちょうど10になるペアを探そう！", "9+1 でちょうど10になるね！残りの 5 と 5 はどうする？", "5−5=0 だから、9+1 に +5 と -5 をつけてみよう！", "答えの例： 9+1+5-5"] },
+    { nums: [3, 3, 5, 8], hints: ["「×（かけ算）」と「＋（たし算）」と「−（ひき算）」を組み合わせて10を作ろう！", "まず 3×5 で 15 を作ってみよう！", "3×5=15 から 8 を引くと 7。ここに残りの 3 を足すと…？", "答えの例： 3*5-8+3"] },
+    { nums: [2, 5, 6, 7], hints: ["「＋（たし算）」と「−（ひき算）」だけで10が作れるよ！", "まず大きい 6 と 7 を足して 13 を作ってみよう！", "6+7=13 から 5 を引くと 8。ここに残りの 2 を足すと…？", "答えの例： 6+7-5+2"] }
   ];
   var mt = { idx: 0, expr: "", hintLv: 0, msg: "4つの数字を1回ずつ＋ − × ÷ ( ) でつないで答えを「10」にしよう！" };
 
@@ -131,7 +141,7 @@
         '    <button type="button" id="v14-mt-go" class="v14-pk-btn" style="white-space:nowrap;">判定！</button>' +
         '  </div>' +
         '  <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;">' +
-        '    <button type="button" id="v14-mt-hint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(3, mt.hintLv + 1) + '/3)</button>' +
+        '    <button type="button" id="v14-mt-hint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(4, mt.hintLv + 1) + '/4)</button>' +
         '    <button type="button" id="v14-mt-next" class="v14-pk-btn sec">🔄 別の問題へ</button>' +
         '  </div>' +
         '  <div style="text-align:center;margin-top:8px;font-size:13px;color:#fef08a;">' + P.esc(mt.msg) + '</div>' +
@@ -152,9 +162,10 @@
       });
       var mtHintB = el.querySelector("#v14-mt-hint");
       if (mtHintB) mtHintB.addEventListener("click", function () {
-        mt.hintLv = Math.min(3, mt.hintLv + 1);
+        mt.hintLv = Math.min(4, mt.hintLv + 1);
         var hArr = q.hints || ["たし算・ひき算・かけ算・わり算を組み合わせてみよう！"];
-        mt.msg = "💡 ヒント" + mt.hintLv + "/3：" + hArr[Math.min(hArr.length - 1, mt.hintLv - 1)];
+        var tag = ["方向性", "注目ポイント", "考え方", "答えの例"][mt.hintLv - 1] || "ヒント";
+        mt.msg = "💡 ヒント" + mt.hintLv + "/4（" + tag + "）：" + hArr[Math.min(hArr.length - 1, mt.hintLv - 1)];
         P.playSE("spark"); renderMath(el);
       });
       el.querySelector("#v14-mt-next").addEventListener("click", function () {
@@ -204,17 +215,23 @@
         '  </div>' +
         '  <div style="display:flex;flex-wrap:wrap;gap:5px;margin:8px 0;">' + palette + ' <button type="button" data-gd="" class="v14-pk-btn ' + (gd.selected === "" ? "" : "sec") + '" style="padding:5px 8px;font-size:12px;">🧹 消す</button></div>' +
         '  <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-width:440px;margin:10px auto;">' + cells + '</div>' +
-        '  <div style="text-align:center;margin-top:6px;"><button type="button" id="v14-gd-hint" class="v14-pk-btn sec">💡 お庭づくりのヒント(' + Math.min(3, gd.hintLv + 1) + '/3)</button></div>' +
+        '  <div style="text-align:center;margin-top:6px;"><button type="button" id="v14-gd-hint" class="v14-pk-btn sec">💡 お庭づくりのヒント(' + ((gd.hintLv % 4) + 1) + '/4)</button></div>' +
         '  <div style="text-align:center;margin-top:6px;font-size:13px;color:#fef08a;">' + P.esc(gd.msg) + '</div>' +
         '</div>';
 
       var gdHintB = el.querySelector("#v14-gd-hint");
       if (gdHintB) gdHintB.addEventListener("click", function () {
-        gd.hintLv = (gd.hintLv % 3) + 1;
+        gd.hintLv = (gd.hintLv % 4) + 1;
+        var locked = DECO_SHOP.filter(function (x) { return !d.ownedDecos[x.ic]; });
+        var nextDeco = locked.length ? locked[0] : null;
+        var nextGuide = nextDeco
+          ? ("次の目標は『" + nextDeco.ic + " " + nextDeco.name + "（" + nextDeco.cost + "pt）』！ノート提出やパズルで貯めよう！")
+          : "すべての飾りを解放済み！お気に入りを自由に組み合わせて飾ろう！";
         var tips = [
-          "💡 ヒント1/3：上の飾りボタンを選んで、下の6×4のマスをタップすると自由に配置できるよ！",
-          "💡 ヒント2/3：ノート提出やパズルでスターポイントを貯めると、レアな飾りを解放できるよ！",
-          "💡 ヒント3/3：たくさんの飾りを置くと実績が解放されてボーナスももらえるよ！"
+          "💡 ヒント1/4（基本操作）：上のパレットから飾りを選んで、下の6×4のマスをタップすると自由に配置できるよ！（「けす」で撤去もOK）",
+          "💡 ヒント2/4（飾りの解放）：" + nextGuide,
+          "💡 ヒント3/4（おトク機能）：『🌟 星のたね』を使うとポイントなしでレア飾りを1つ解放！配置数を増やすと実績ボーナスももらえるよ！",
+          "💡 ヒント4/4（おすすめ配置）：中央に『⛲ 星の泉』や『🌈 虹のアーチ』、四隅に『🌸 夜桜』や『⭐ 星ランプ』を置くと星空ガーデンらしくなるよ！"
         ];
         gd.msg = tips[gd.hintLv - 1]; P.playSE("spark"); renderGarden(el);
       });
@@ -270,15 +287,15 @@
     { q: "英語で「水曜日」はどれ？", opts: ["Tuesday", "Wednesday", "Thursday", "Friday"], ans: 1 }
   ];
   var DAILY_HINTS = [
-    ["1+10=11、2+9=11…のようにペアで足すとカンタンだよ！", "11のペアが5組できるから 11×5 はいくつ？", "答えは「55」だよ！"],
-    ["まっすぐな線の角度（直線）と同じ角度だよ！", "90度が2つ分と同じ角度だよ！", "答えは「180度」だよ！"],
-    ["四角形は、対角線を1本ひくと三角形が2つ分になるよ！", "180度×2 はいくつになるかな？", "答えは「360度」だよ！"],
-    ["時計の短い針が1日に2周するよ！", "12時間×2 で計算してみよう！", "答えは「24時間」だよ！"],
-    ["朝、太陽がのぼる方角を思い出してみよう！", "「日出ずる国」はどっちの方角かな？", "答えは「東」だよ！"],
-    ["とてもつめたい氷点下のさかい目の温度だよ！", "100℃は沸とう、氷になるのはもっと低い…", "答えは「0℃」だよ！"],
-    ["むかしのことから新しい知恵を学ぶという意味の言葉だよ！", "「故郷（こきょう）」などの『故』と同じ漢字だよ！", "答えは「古いこと」だよ！"],
-    ["カッコの中（4+6）を先に計算するのがルールだよ！", "4+6=10 だから、5×10 はいくつ？", "答えは「50」だよ！"],
-    ["月(Mon)→火(Tue)→水(？)→木(Thu)→金(Fri)の順だよ！", "Wから始まる曜日だよ！", "答えは「Wednesday」だよ！"]
+    ["順番に全部足さなくても、ペアを作るとカンタンに計算できるよ！", "1+10=11、2+9=11…のように最初と最後を足すと全部11になるよ！", "11のペアが5組できるから、11×5 を計算してみよう！", "答えは「55」だよ！（11×5=55）"],
+    ["三角形の3つの角をちぎって並べると、ある決まった形になるよ！", "3つの角を合わせると、まっすぐな直線と同じ角度になるよ！", "直角（90度）が2つ分集まった角度はいくつかな？", "答えは「180度」だよ！"],
+    ["四角形にナナメの線（対角線）を1本ひいて分けて考えよう！", "四角形は、三角形がちょうど2つ分集まってできているよ！", "三角形1つが180度だから、180度×2 を計算してみよう！", "答えは「360度」だよ！（180×2=360）"],
+    ["1日を『午前』と『午後』の2つに分けて考えてみよう！", "時計の短い針は、1日のあいだに文字盤を2周するよ！", "12時間×2（午前12時間＋午後12時間）はいくつかな？", "答えは「24時間」だよ！"],
+    ["朝、太陽がのぼる方角を思い出してみよう！", "日本はむかし『日出ずる国』と呼ばれていたよ。地図の右側の方角だよ！", "夕方にしずむ『西』とちょうど反対側の方角だよ！", "答えは「東」だよ！"],
+    ["水が氷に変わる、とてもつめたいさかい目の温度だよ！", "100℃は水がふっとうする温度。氷になるのはそれよりずっと低いよ！", "これより低くなると『マイナス（氷点下）』になる基準の温度だよ！", "答えは「0℃」だよ！"],
+    ["『温故知新』は、むかしから新しい知恵を学ぶという意味の言葉だよ！", "『新（新しいこと）』とペアになっている反対の意味の漢字だよ！", "『故郷（こきょう）』や『故事（こじ）』の『故』と同じ漢字だよ！", "答えは「古いこと」だよ！"],
+    ["計算の順番のルールを思い出してみよう！どこから先に計算する？", "かけ算より先に『カッコの中（4+6）』を計算するのがルールだよ！", "4+6=10 だから、残りは 5×10 を計算するだけだよ！", "答えは「50」だよ！（5×10=50）"],
+    ["1週間の英語の曜日を月曜日から順番に並べてみよう！", "月(Mon)→火(Tue)→水(？)→木(Thu)→金(Fri)の3番目だよ！", "頭文字が「W」から始まる英語の単語だよ！", "答えは「Wednesday」だよ！"]
   ];
   DAILY_QS.forEach(function (q, idx) { q.hints = DAILY_HINTS[idx] || ["よく問題文を読んで考えてみよう！"]; });
   var dy = { active: false, step: 0, score: 0, list: [], hintLv: 0, msg: "毎日1回無料で参加できる日替わり知恵チャレンジ！3問正解でボーナススター！" };
@@ -305,7 +322,7 @@
         '    <span class="v14-pk-pill">累計達成：' + (st.dailyClears || 0) + '日 ／ 最高：' + (st.dailyBestScore || 0) + '点</span>' +
         '  </div>' +
         '  <div style="text-align:center;">' + bodyHtml + '</div>' +
-        (dy.active ? '  <div style="text-align:center;margin-top:8px;"><button type="button" id="v14-dy-hint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(3, dy.hintLv + 1) + '/3)</button></div>' : '') +
+        (dy.active ? '  <div style="text-align:center;margin-top:8px;"><button type="button" id="v14-dy-hint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(4, dy.hintLv + 1) + '/4)</button></div>' : '') +
         '  <div style="text-align:center;margin-top:10px;font-size:13px;color:#fef08a;">' + P.esc(dy.msg) + '</div>' +
         '</div>';
 
@@ -320,9 +337,10 @@
       var dyHintB = el.querySelector("#v14-dy-hint");
       if (dyHintB) dyHintB.addEventListener("click", function () {
         if (!dy.active || !dy.list[dy.step]) return;
-        dy.hintLv = Math.min(3, dy.hintLv + 1);
+        dy.hintLv = Math.min(4, dy.hintLv + 1);
         var hArr = dy.list[dy.step].hints || ["よく考えて選ぼう！"];
-        dy.msg = "💡 ヒント" + dy.hintLv + "/3：" + hArr[Math.min(hArr.length - 1, dy.hintLv - 1)];
+        var tag = ["方向性", "法則・コツ", "あと一歩", "答え"][dy.hintLv - 1] || "ヒント";
+        dy.msg = "💡 ヒント" + dy.hintLv + "/4（" + tag + "）：" + hArr[Math.min(hArr.length - 1, dy.hintLv - 1)];
         P.playSE("spark"); renderDaily(el);
       });
       el.querySelectorAll("[data-da]").forEach(function (b) {

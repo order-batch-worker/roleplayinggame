@@ -38,9 +38,16 @@
     }
     return b;
   }
-  var _pool = null, _byS = null, _byP = null, _byU = null;
+  var _pool = null, _byS = null, _byP = null, _byU = null, _poolSig = "";
   function buildPool(force){
-    if (_pool && !force && _pool.length) return;
+    if (SL.QuizPackLoader && typeof SL.QuizPackLoader.ensureAllLoadedSync === "function") {
+      try { SL.QuizPackLoader.ensureAllLoadedSync(); } catch (_) {}
+    }
+    var _v11Len = Array.isArray(SL.V11_PACKS) ? SL.V11_PACKS.length : 0;
+    var _v10Len = Array.isArray(SL.QUIZ_PACKS) ? SL.QUIZ_PACKS.length : 0;
+    var _sig = _v11Len + ":" + _v10Len;
+    if (_pool && !force && _pool.length && _poolSig === _sig) return;
+    _poolSig = _sig;
     _pool = []; _byS = {}; _byP = {}; _byU = {};
     function add(u, t, q, c, a, e){
       if (!q || !Array.isArray(c) || c.length < 2 || isTeacherRow(q, c, e)) return;

@@ -393,7 +393,7 @@
   if (SL.V14BattleEndLock && SL.V14BattleEndLock._ver === 1) return;
 
   var STYLE_ID = "v14-btl-end-lock-style";
-  var END_TEXT_RE = /(?:を\s*たおした|を\s*倒した|に\s*しょうりした|に\s*勝利した|けいけんち.*獲得|経験値.*獲得|を手に入れた|ぜんめつした|全滅した|目の前が真っ暗|うまく逃げ切れた|にげだした|逃げ出した|つづきをよむ|つぎへすすむ)/;
+  var END_TEXT_RE = /(?:を\s*(?:やっつけた|たおした|倒した)|に\s*(?:しょうりした|勝利した)|けいけんち.*(?:獲得|てにいれた|手に入れた)|経験値.*(?:獲得|手に入れた)|ぜんめつ(?:した|してしまった)|全滅(?:した|してしまった)|目の前が真っ暗|うまく\s*(?:逃げ切れた|にげきった)|つづきをよむ|つぎへすすむ)/;
   var ALLOW_POST_RE = /^(?:つづきをよむ|つぎへすすむ|次へすすむ|次へ進む|次へ|つぎへ|OK|とじる|閉じる|仲間にする|なかまにする|見送る|みおくる|はい|いいえ)(?:[（(][^）)]{1,20}[）)])?$/i;
   var CMD_BTN_RE = /^(?:たたかう|こうげき|攻撃|ひらめき|ヒラメキ|じゅもん|呪文|とくぎ|特技|まほう|魔法|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|さくせん|作戦|いれかえ|入れ替え|交代|こうたい)$/;
 
@@ -462,14 +462,29 @@
   function isBattleEnded() {
     var ov = document.getElementById("battle-overlay");
     if (!ov || !isBattleOverlayOpen()) return false;
+    var bApi = SL.Battle;
+    if (bApi && typeof bApi.isCommandPhase === "function" && bApi.isCommandPhase()) {
+      if (ov.classList) { ov.classList.remove("v14-btl-victory", "v14-btl-ended"); }
+      return false;
+    }
+    var cmdGrid = document.getElementById("battle-cmd-grid");
+    if (cmdGrid && isTreeVisible(cmdGrid) && cmdGrid.querySelector && cmdGrid.querySelector(".bcmd-btn")) {
+      var enemyAlive = !(bApi && typeof bApi.getEnemyHp === "function" && bApi.getEnemyHp() <= 0);
+      var settled = !!(bApi && typeof bApi.isSettled === "function" && bApi.isSettled());
+      if (enemyAlive && !settled) {
+        if (ov.classList) { ov.classList.remove("v14-btl-victory", "v14-btl-ended"); }
+        return false;
+      }
+    }
     if (ov.classList && ov.classList.contains("v14-btl-victory")) return true;
 
     var logEl = document.getElementById("battle-log");
     var logTxt = logEl ? String(logEl.textContent || "") : "";
     if (logTxt && END_TEXT_RE.test(logTxt)) return true;
 
-    var ovTxt = String(ov.textContent || "");
-    return END_TEXT_RE.test(ovTxt);
+    var subEl = document.getElementById("battle-subpanel");
+    var subTxt = (subEl && isTreeVisible(subEl)) ? String(subEl.textContent || "") : "";
+    return !!(subTxt && END_TEXT_RE.test(subTxt));
   }
 
   function isPostBattleAllowedButton(btn) {
@@ -485,7 +500,7 @@
     var ov = document.getElementById("battle-overlay");
     if (!ov || (ov.contains && !ov.contains(btn))) return false;
     if (isPostBattleAllowedButton(btn)) return false;
-    if (btn.closest && btn.closest("#battle-cmds,.battle-cmds")) return true;
+    if (btn.closest && btn.closest("#battle-cmds,.battle-cmds,#battle-cmd-grid")) return true;
     var clean = stripDecor(btn.textContent);
     return CMD_BTN_RE.test(clean);
   }

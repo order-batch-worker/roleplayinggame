@@ -105,6 +105,11 @@
       if (typeof localStorage !== "undefined") localStorage.setItem(STORE_KEY, JSON.stringify(data));
     } catch (_) {}
     syncBadges();
+    var bo = document.getElementById("battle-overlay");
+    if (bo && typeof MutationObserver === "function" && !bo._v16GachaBattleObs) {
+      bo._v16GachaBattleObs = true;
+      new MutationObserver(syncBattleGuard).observe(bo, { attributes: true, attributeFilter: ["class", "style"] });
+    }
   }
 
   function esc(s) {
@@ -335,7 +340,70 @@
     return { item: item, isNew: isNew, dupeBonus: dupeBonus };
   }
 
+  function isInBattle() {
+    try {
+      if (SL.Battle && typeof SL.Battle.isActive === "function" && SL.Battle.isActive()) return true;
+    } catch (_) {}
+    if (typeof document !== "undefined") {
+      var bo = document.getElementById("battle-overlay");
+      if (bo && bo.classList && bo.classList.contains("open")) return true;
+    }
+    return false;
+  }
+
+  function notifyBattleBlocked() {
+    var msg = "⚔️ 戦闘中はガチャを利用できません。戦闘終了後にご利用ください！";
+    try { if (SL.Audio && SL.Audio.playSE) SL.Audio.playSE("cancel"); } catch (_) {}
+    try { if (SL.UI && SL.UI.showToast) SL.UI.showToast(msg); } catch (_) {}
+    return msg;
+  }
+
+  function playCapsuleSE(kind, rarity) {
+    try {
+      if (SL.Audio && typeof SL.Audio.isEnabled === "function" && !SL.Audio.isEnabled()) return;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ac = SL._sharedAudioCtx || (SL._sharedAudioCtx = new AC());
+      if (ac.state === "suspended" && ac.resume) ac.resume();
+      var t0 = ac.currentTime + 0.01;
+      var beep = function (freq, startOff, dur, type, vol) {
+        var o = ac.createOscillator(), g = ac.createGain();
+        o.type = type || "triangle";
+        o.frequency.setValueAtTime(freq, t0 + startOff);
+        g.gain.setValueAtTime(0.0001, t0 + startOff);
+        g.gain.linearRampToValueAtTime(vol || 0.14, t0 + startOff + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + startOff + dur);
+        o.connect(g); g.connect(ac.destination);
+        o.start(t0 + startOff); o.stop(t0 + startOff + dur + 0.02);
+      };
+      if (kind === "crank") {
+        beep(260, 0.00, 0.06, "square", 0.07);
+        beep(340, 0.09, 0.06, "square", 0.07);
+        beep(440, 0.18, 0.08, "triangle", 0.10);
+      } else if (kind === "drop") {
+        beep(520, 0.00, 0.08, "sine", 0.12);
+        beep(390, 0.09, 0.10, "sine", 0.13);
+        beep(460, 0.20, 0.09, "triangle", 0.10);
+      } else if (kind === "upgrade") {
+        [523, 659, 784, 1046, 1318].forEach(function (fr, idx) { beep(fr, idx * 0.055, 0.22, "triangle", 0.14); });
+      } else if (kind === "open") {
+        var r = rarity || 3;
+        if (r >= 6) {
+          [523, 659, 784, 1046, 1318, 1568, 2093].forEach(function (fr, idx) { beep(fr, idx * 0.05, 0.35, "triangle", 0.16); });
+        } else if (r === 5) {
+          [587, 740, 880, 1175, 1480].forEach(function (fr, idx) { beep(fr, idx * 0.055, 0.28, "triangle", 0.15); });
+        } else if (r === 4) {
+          [523, 659, 784, 1046].forEach(function (fr, idx) { beep(fr, idx * 0.06, 0.22, "triangle", 0.14); });
+        } else {
+          beep(523, 0.00, 0.14, "sine", 0.12);
+          beep(659, 0.07, 0.18, "sine", 0.13);
+        }
+      }
+    } catch (_) {}
+  }
+
   function pullGacha(mode) {
+    if (isInBattle()) return { ok: false, blockedByBattle: true, msg: notifyBattleBlocked() };
     loadData();
     var results = [];
     if (mode === "ticket") {
@@ -383,7 +451,54 @@
       ".v16-lg-card.r4{border-color:#facc15;}.v16-lg-card.r5{border-color:#38bdf8;background:rgba(30,58,138,.45);}.v16-lg-card.r6{border-color:#f472b6;background:linear-gradient(145deg,rgba(157,23,77,.5),rgba(88,28,135,.55));}" +
       ".v16-tier-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;margin:10px 0;}" +
       ".v16-tier-chip{padding:8px;border-radius:10px;border:1px solid rgba(148,163,184,.35);background:rgba(15,23,42,.65);font-size:11.5px;}" +
-      ".v16-tier-chip.active{border:2px solid #fde047;background:rgba(131,24,67,.55);}";
+      ".v16-tier-chip.active{border:2px solid #fde047;background:rgba(131,24,67,.55);}" +
+      "#btn-top-gacha.v16-battle-locked{opacity:.42!important;filter:grayscale(.65)!important;cursor:not-allowed!important;}" +
+      ".v16-cap-stage{position:relative;overflow:hidden;margin:10px 0;padding:18px 12px 16px;border-radius:16px;text-align:center;background:radial-gradient(circle at 50% 35%,rgba(56,189,248,.22),rgba(15,23,42,.92) 72%);border:2px solid #f472b6;min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;}" +
+      ".v16-cap-stage.r4{background:radial-gradient(circle at 50% 40%,rgba(250,204,21,.34),rgba(120,53,15,.45) 45%,rgba(15,23,42,.95) 78%);border-color:#fde047;box-shadow:inset 0 0 38px rgba(250,204,21,.25);}" +
+      ".v16-cap-stage.r5{background:radial-gradient(circle at 50% 40%,rgba(56,189,248,.42),rgba(139,92,246,.38) 46%,rgba(15,23,42,.95) 78%);border-color:#67e8f9;box-shadow:inset 0 0 46px rgba(56,189,248,.32);}" +
+      ".v16-cap-stage.r6{background:radial-gradient(circle at 50% 40%,rgba(244,114,182,.45),rgba(250,204,21,.30) 32%,rgba(56,189,248,.34) 56%,rgba(15,23,42,.96) 82%);border-color:#fff;box-shadow:0 0 28px rgba(244,114,182,.65),inset 0 0 56px rgba(254,240,138,.35);}" +
+      ".v16-machine{position:relative;width:136px;height:112px;border-radius:18px 18px 12px 12px;background:linear-gradient(180deg,#ec4899,#9333ea 58%,#3b0764);border:3px solid #fbcfe8;box-shadow:0 8px 20px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px;}" +
+      ".v16-machine-dome{width:96px;height:44px;border-radius:48px 48px 12px 12px;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.78),rgba(186,230,253,.32) 60%,rgba(15,23,42,.35));border:2px solid rgba(255,255,255,.65);display:flex;align-items:center;justify-content:center;gap:4px;font-size:15px;}" +
+      ".v16-machine-knob{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fef08a,#d97706);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:900;color:#78350f;box-shadow:0 2px 8px rgba(0,0,0,.4);}" +
+      ".v16-machine.cranking .v16-machine-knob{animation:v16KnobSpin .55s ease-in-out 2;}" +
+      ".v16-machine.cranking{animation:v16MachShake .28s ease-in-out 3;}" +
+      ".v16-cap-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;min-height:142px;position:relative;z-index:2;}" +
+      ".v16-cap-wrap{position:relative;width:112px;min-height:136px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;}" +
+      ".v16-cap-aura{position:absolute;inset:-10px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .35s;}" +
+      ".v16-cap-wrap.r4 .v16-cap-aura{opacity:.9;background:radial-gradient(circle,rgba(250,204,21,.58),transparent 68%);animation:v16AuraPulse 1.1s ease-in-out infinite;}" +
+      ".v16-cap-wrap.r5 .v16-cap-aura{opacity:.95;background:conic-gradient(from 0deg,rgba(56,189,248,.65),rgba(192,132,252,.65),rgba(103,232,249,.65),rgba(56,189,248,.65));filter:blur(8px);animation:v16AuraSpin 2.4s linear infinite;}" +
+      ".v16-cap-wrap.r6 .v16-cap-aura{opacity:1;background:conic-gradient(from 0deg,#f472b6,#fde047,#34d399,#38bdf8,#c084fc,#f472b6);filter:blur(9px);animation:v16AuraSpin 1.6s linear infinite;}" +
+      ".v16-capsule{position:relative;width:82px;height:82px;border-radius:50%;animation:v16CapDrop .75s cubic-bezier(.22,1.28,.45,1) both;}" +
+      ".v16-cap-top{position:absolute;left:0;right:0;top:0;height:50%;border-radius:82px 82px 0 0;border:2.5px solid rgba(255,255,255,.85);border-bottom:none;transform-origin:15% 100%;transition:transform .48s cubic-bezier(.2,1.35,.4,1),opacity .45s;overflow:hidden;}" +
+      ".v16-cap-top::after{content:'';position:absolute;top:7px;left:13px;width:24px;height:12px;border-radius:50%;background:rgba(255,255,255,.55);transform:rotate(-22deg);}" +
+      ".v16-cap-bot{position:absolute;left:0;right:0;bottom:0;height:50%;border-radius:0 0 82px 82px;background:radial-gradient(circle at 65% 75%,#ffffff,#cbd5e1);border:2.5px solid rgba(255,255,255,.85);border-top:none;transition:transform .48s ease,opacity .45s;}" +
+      ".v16-cap-band{position:absolute;left:-2px;right:-2px;top:calc(50% - 4px);height:8px;background:linear-gradient(90deg,#94a3b8,#f8fafc,#64748b);border-radius:4px;z-index:2;transition:opacity .35s,transform .35s;}" +
+      ".v16-cap-band::after{content:'';position:absolute;left:50%;top:50%;width:16px;height:16px;transform:translate(-50%,-50%);border-radius:50%;background:#fff;border:3px solid #475569;box-shadow:0 0 6px rgba(255,255,255,.8);}" +
+      ".v16-cap-wrap.r3 .v16-cap-top{background:linear-gradient(135deg,#e2e8f0,#60a5fa 60%,#3b82f6);}" +
+      ".v16-cap-wrap.r4 .v16-cap-top{background:linear-gradient(135deg,#fef9c3,#facc15 48%,#b45309);box-shadow:0 0 18px rgba(250,204,21,.75);}" +
+      ".v16-cap-wrap.r4 .v16-cap-band{background:linear-gradient(90deg,#b45309,#fef08a,#b45309);}" +
+      ".v16-cap-wrap.r5 .v16-cap-top{background:linear-gradient(135deg,#e0f2fe,#38bdf8 40%,#818cf8 75%,#a855f7);box-shadow:0 0 24px rgba(56,189,248,.9);}" +
+      ".v16-cap-wrap.r5 .v16-cap-band{background:linear-gradient(90deg,#0284c7,#e0f2fe,#7c3aed);}" +
+      ".v16-cap-wrap.r6 .v16-cap-top{background:conic-gradient(from 0deg,#f472b6,#fde047,#34d399,#38bdf8,#c084fc,#f472b6);box-shadow:0 0 32px rgba(244,114,182,.95);}" +
+      ".v16-cap-wrap.r6 .v16-cap-band{background:linear-gradient(90deg,#f472b6,#fef08a,#38bdf8,#c084fc);}" +
+      ".v16-cap-wrap.upgrading .v16-capsule{animation:v16UpgradeFlash .52s ease-in-out;}" +
+      ".v16-cap-wrap.shaking .v16-capsule{animation:v16CapWobble .38s ease-in-out 2;}" +
+      ".v16-cap-flash{position:absolute;inset:-8px;border-radius:50%;background:radial-gradient(circle,#fff 15%,rgba(254,240,138,.85) 48%,transparent 72%);opacity:0;pointer-events:none;z-index:4;}" +
+      ".v16-cap-wrap.opening .v16-cap-flash{animation:v16BurstFlash .55s ease-out forwards;}" +
+      ".v16-cap-wrap.opening .v16-cap-top,.v16-cap-wrap.opened .v16-cap-top{transform:translate(-14px,-34px) rotate(-52deg);opacity:0;}" +
+      ".v16-cap-wrap.opening .v16-cap-bot,.v16-cap-wrap.opened .v16-cap-bot{transform:translateY(26px) scale(.86);opacity:0;}" +
+      ".v16-cap-wrap.opening .v16-cap-band,.v16-cap-wrap.opened .v16-cap-band{opacity:0;transform:scale(1.35);}" +
+      ".v16-cap-reveal{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transform:scale(.25) translateY(18px);transition:transform .46s cubic-bezier(.18,1.38,.36,1),opacity .35s;z-index:5;pointer-events:none;}" +
+      ".v16-cap-wrap.opened .v16-cap-reveal{opacity:1;transform:scale(1) translateY(0);}" +
+      ".v16-cap-rare-tag{font-size:10.5px;font-weight:900;padding:2px 8px;border-radius:999px;margin-top:6px;background:rgba(15,23,42,.82);border:1px solid rgba(255,255,255,.35);color:#fef08a;}" +
+      "@keyframes v16KnobSpin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}" +
+      "@keyframes v16MachShake{0%,100%{transform:translateX(0);}25%{transform:translateX(-4px) rotate(-2deg);}75%{transform:translateX(4px) rotate(2deg);}}" +
+      "@keyframes v16CapDrop{0%{transform:translateY(-85px) scale(.45) rotate(-28deg);opacity:0;}55%{transform:translateY(8px) scale(1.06) rotate(8deg);opacity:1;}78%{transform:translateY(-10px) scale(.96) rotate(-4deg);}100%{transform:translateY(0) scale(1) rotate(0deg);opacity:1;}}" +
+      "@keyframes v16CapWobble{0%,100%{transform:rotate(0deg);}25%{transform:rotate(-13deg) scale(1.04);}75%{transform:rotate(13deg) scale(1.04);}}" +
+      "@keyframes v16UpgradeFlash{0%{transform:scale(1);filter:brightness(1);}50%{transform:scale(1.24);filter:brightness(2.3) drop-shadow(0 0 18px #fff);}100%{transform:scale(1);filter:brightness(1);}}" +
+      "@keyframes v16BurstFlash{0%{opacity:0;transform:scale(.4);}35%{opacity:1;transform:scale(1.45);}100%{opacity:0;transform:scale(2.1);}}" +
+      "@keyframes v16AuraPulse{0%,100%{transform:scale(.95);opacity:.65;}50%{transform:scale(1.14);opacity:1;}}" +
+      "@keyframes v16AuraSpin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}";
     document.head.appendChild(st);
   }
 
@@ -395,6 +510,7 @@
 
   function openLoginModal(claimInfo) {
     if (typeof document === "undefined" || !document.body) return false;
+    if (isInBattle()) { notifyBattleBlocked(); return false; }
     loadData();
     ensureStyles();
     closeModal(LOGIN_MODAL_ID);
@@ -453,6 +569,7 @@
 
   function openGachaModal(lastPullRes, viewTab) {
     if (typeof document === "undefined" || !document.body) return false;
+    if (isInBattle()) { notifyBattleBlocked(); return false; }
     loadData();
     ensureStyles();
     closeModal(GACHA_MODAL_ID);
@@ -536,10 +653,192 @@
     var tp = ov.querySelector("#v16-tab-pull"); if (tp) tp.addEventListener("click", function () { openGachaModal(null, "pull"); });
     var td = ov.querySelector("#v16-tab-dex"); if (td) td.addEventListener("click", function () { openGachaModal(null, "dex"); });
     var tl = ov.querySelector("#v16-tab-login"); if (tl) tl.addEventListener("click", function () { closeModal(GACHA_MODAL_ID); openLoginModal(); });
-    var p1 = ov.querySelector("#v16-pull-1"); if (p1) p1.addEventListener("click", function () { openGachaModal(pullGacha("single"), "pull"); });
-    var p5 = ov.querySelector("#v16-pull-5"); if (p5) p5.addEventListener("click", function () { openGachaModal(pullGacha("multi5"), "pull"); });
-    var pt = ov.querySelector("#v16-pull-tk"); if (pt) pt.addEventListener("click", function () { openGachaModal(pullGacha("ticket"), "pull"); });
+    var isAnimating = false;
+    function startAnimatedPull(mode) {
+      if (isAnimating) return;
+      if (isInBattle()) { closeModal(GACHA_MODAL_ID); notifyBattleBlocked(); return; }
+      var res = pullGacha(mode);
+      if (!res || !res.ok) { openGachaModal(res, "pull"); return; }
+      isAnimating = true;
+      playGachaCapsuleStage(ov, res);
+    }
+    var p1 = ov.querySelector("#v16-pull-1"); if (p1) p1.addEventListener("click", function () { startAnimatedPull("single"); });
+    var p5 = ov.querySelector("#v16-pull-5"); if (p5) p5.addEventListener("click", function () { startAnimatedPull("multi5"); });
+    var pt = ov.querySelector("#v16-pull-tk"); if (pt) pt.addEventListener("click", function () { startAnimatedPull("ticket"); });
     return true;
+  }
+
+  function rarityCapLabel(r) {
+    if (r >= 6) return "🌈 虹ダイヤカプセル (★6神レア!)";
+    if (r === 5) return "💎 クリスタルカプセル (★5超レア!)";
+    if (r === 4) return "🥇 ゴールドカプセル (★4レア!)";
+    return "🥈 ブルーカプセル (★3)";
+  }
+
+  function playGachaCapsuleStage(ov, res) {
+    if (!ov || !res || !res.results) { openGachaModal(res, "pull"); return; }
+    var box = ov.querySelector(".v16-lg-box");
+    if (!box) { openGachaModal(res, "pull"); return; }
+    var maxR = res.maxRarity || 3;
+    var timers = [];
+    var finished = false;
+    function sched(fn, ms) {
+      var id = setTimeout(function () {
+        if (finished || !ov.isConnected) { finished = true; return; }
+        fn();
+      }, ms);
+      timers.push(id);
+      return id;
+    }
+    function finishToResults() {
+      if (finished) return;
+      finished = true;
+      for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]);
+      if (ov.isConnected) openGachaModal(res, "pull");
+    }
+
+    var stage = document.createElement("div");
+    stage.className = "v16-cap-stage";
+    stage.id = "v16-cap-stage";
+    stage.innerHTML =
+      '<div id="v16-cap-msg" style="font-size:15px;font-weight:900;color:#fef08a;text-shadow:0 2px 8px rgba(0,0,0,.6);">🎰 ハンドルを回しています…！</div>' +
+      '<div id="v16-machine" class="v16-machine cranking">' +
+      '  <div class="v16-machine-dome"><span>🔮</span><span>🟡</span><span>🌈</span><span>🔵</span></div>' +
+      '  <div class="v16-machine-knob">⟳</div>' +
+      '</div>' +
+      '<div id="v16-cap-row" class="v16-cap-row" style="display:none;"></div>' +
+      '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px;position:relative;z-index:6;">' +
+      '  <button type="button" id="v16-cap-open-all" class="v16-lg-btn gold" style="display:none;">✨ カプセルをあける！</button>' +
+      '  <button type="button" id="v16-cap-skip" class="v16-lg-btn sec">⏭ 結果を見る</button>' +
+      '</div>';
+
+    while (box.children.length > 2) box.removeChild(box.lastChild);
+    box.appendChild(stage);
+    playCapsuleSE("crank", maxR);
+
+    var msgEl = stage.querySelector("#v16-cap-msg");
+    var machEl = stage.querySelector("#v16-machine");
+    var rowEl = stage.querySelector("#v16-cap-row");
+    var openBtn = stage.querySelector("#v16-cap-open-all");
+    var skipBtn = stage.querySelector("#v16-cap-skip");
+    if (skipBtn) skipBtn.addEventListener("click", finishToResults);
+
+    var capWraps = res.results.map(function (entry, idx) {
+      var it = entry.item;
+      var finalR = it.rarity || 3;
+      var initR = (finalR >= 5) ? 4 : finalR;
+      var w = document.createElement("div");
+      w.className = "v16-cap-wrap r" + initR;
+      w.setAttribute("data-final-r", String(finalR));
+      w.setAttribute("data-cap-idx", String(idx));
+      w.innerHTML =
+        '<div class="v16-cap-aura"></div>' +
+        '<div class="v16-cap-flash"></div>' +
+        '<div class="v16-capsule" style="animation-delay:' + (idx * 0.12) + 's;">' +
+        '  <div class="v16-cap-top"></div>' +
+        '  <div class="v16-cap-band"></div>' +
+        '  <div class="v16-cap-bot"></div>' +
+        '</div>' +
+        '<div class="v16-cap-reveal">' +
+        '  <div style="font-size:38px;line-height:1;filter:drop-shadow(0 0 10px rgba(255,255,255,.75));">' + it.icon + '</div>' +
+        '  <div style="font-size:10.5px;font-weight:900;color:#fef08a;margin-top:3px;">' + "★".repeat(finalR) + '</div>' +
+        '  <div style="font-size:10.5px;font-weight:800;color:#fff;max-width:108px;line-height:1.25;">' + esc(it.name) + '</div>' +
+        (entry.isNew ? '<div style="font-size:10px;font-weight:900;color:#4ade80;">✨ NEW!</div>' : '') +
+        '</div>' +
+        '<div class="v16-cap-rare-tag">' + (initR >= 4 ? "🥇 レア予感…" : "🥈 カプセル") + '</div>';
+      rowEl.appendChild(w);
+      return { el: w, entry: entry, finalR: finalR, opened: false };
+    });
+
+    function openOneCapsule(cObj) {
+      if (!cObj || cObj.opened) return;
+      cObj.opened = true;
+      cObj.el.classList.remove("shaking", "upgrading");
+      cObj.el.classList.add("opening");
+      playCapsuleSE("open", cObj.finalR);
+      var tag = cObj.el.querySelector(".v16-cap-rare-tag");
+      if (tag) tag.style.display = "none";
+      sched(function () {
+        cObj.el.classList.remove("opening");
+        cObj.el.classList.add("opened");
+      }, 260);
+    }
+
+    var openSequenceStarted = false;
+    function runOpenSequence() {
+      if (openSequenceStarted) return;
+      openSequenceStarted = true;
+      if (openBtn) openBtn.style.display = "none";
+      if (msgEl) msgEl.textContent = "✨ パカッ！カプセルが開いてアイテムが出現！！";
+      capWraps.forEach(function (cObj, i) {
+        sched(function () {
+          cObj.el.classList.add("shaking");
+          sched(function () { openOneCapsule(cObj); }, 280);
+        }, i * 320);
+      });
+      var totalMs = capWraps.length * 320 + 1350;
+      sched(function () {
+        if (msgEl) msgEl.textContent = "🎉 獲得完了！「結果を見る」で詳細＆図鑑をチェック！";
+        if (skipBtn) { skipBtn.textContent = "✨ 結果一覧へすすむ"; skipBtn.className = "v16-lg-btn"; }
+      }, totalMs - 200);
+    }
+
+    capWraps.forEach(function (cObj) {
+      cObj.el.addEventListener("click", function () {
+        if (!openSequenceStarted) runOpenSequence();
+      });
+    });
+    if (openBtn) openBtn.addEventListener("click", runOpenSequence);
+
+    sched(function () {
+      if (machEl) machEl.style.display = "none";
+      if (rowEl) rowEl.style.display = "flex";
+      playCapsuleSE("drop", maxR);
+      if (maxR >= 4) stage.classList.add("r4");
+      if (msgEl) msgEl.textContent = maxR >= 4 ? "✨ おっ！？キラキラ輝く高級カプセルが出てきた！！" : "🎉 カプセルが出てきた！";
+
+      var hasUpgrade = capWraps.some(function (c) { return c.finalR >= 5; });
+      if (hasUpgrade) {
+        sched(function () {
+          playCapsuleSE("upgrade", maxR);
+          stage.classList.remove("r4");
+          stage.classList.add("r" + maxR);
+          capWraps.forEach(function (c) {
+            if (c.finalR >= 5) {
+              c.el.classList.remove("r3", "r4");
+              c.el.classList.add("r" + c.finalR, "upgrading");
+            }
+            var tag = c.el.querySelector(".v16-cap-rare-tag");
+            if (tag) tag.textContent = rarityCapLabel(c.finalR);
+          });
+          if (msgEl) msgEl.textContent = maxR >= 6 ? "🌈 昇格！！超高級レインボーダイヤカプセルに変化した！！" : "💎 昇格！！輝くクリスタルカプセルに変化した！！";
+          if (openBtn) openBtn.style.display = "inline-flex";
+          sched(runOpenSequence, 780);
+        }, 620);
+      } else {
+        capWraps.forEach(function (c) {
+          var tag = c.el.querySelector(".v16-cap-rare-tag");
+          if (tag) tag.textContent = rarityCapLabel(c.finalR);
+        });
+        if (openBtn) openBtn.style.display = "inline-flex";
+        sched(runOpenSequence, 750);
+      }
+    }, 680);
+  }
+
+  function syncBattleGuard() {
+    if (typeof document === "undefined") return;
+    var inB = isInBattle();
+    var topB = document.getElementById("btn-top-gacha");
+    if (topB) {
+      topB.disabled = inB;
+      topB.classList.toggle("v16-battle-locked", inB);
+      topB.title = inB ? "戦闘中はガチャを利用できません" : "ゆめかわ星ドラガチャを開く";
+    }
+    if (inB) {
+      closeModal(GACHA_MODAL_ID);
+      closeModal(LOGIN_MODAL_ID);
+    }
   }
 
   function syncBadges() {
@@ -548,6 +847,7 @@
     if (tb) tb.textContent = "💎 星ガチャ＆ログボ（かけら " + (data.gems || 0) + "）";
     var topB = document.getElementById("btn-top-gacha");
     if (topB) topB.textContent = "💎 ガチャ(" + (data.gems || 0) + ")";
+    syncBattleGuard();
   }
 
   // 家庭学習・クイズ・ミニゲームのポイント獲得に連動して💎星のかけらを自動付与
@@ -640,6 +940,8 @@
     pullGacha: pullGacha,
     openLoginModal: openLoginModal,
     openGachaModal: openGachaModal,
+    isInBattle: isInBattle,
+    syncBattleGuard: syncBattleGuard,
     closeAll: function () { closeModal(LOGIN_MODAL_ID); closeModal(GACHA_MODAL_ID); }
   };
 })();

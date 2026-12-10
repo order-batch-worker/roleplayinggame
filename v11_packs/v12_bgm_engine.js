@@ -127,6 +127,26 @@
   function bgmNow() { return (_bgmSchedTime !== null) ? _bgmSchedTime : (ctx ? ctx.currentTime : 0); }
   var timerId = null, victoryTimer = null, stepIdx = 0;
   var currentSig = null, currentKey = null, currentShift = 0, lastBattleTier = "battle";
+  var _activeFanfareBuses = [];
+  function stopVictoryFanfare() {
+    cancelVictoryTimer();
+    if (!_activeFanfareBuses.length) return;
+    var buses = _activeFanfareBuses.splice(0);
+    for (var i = 0; i < buses.length; i++) {
+      var b = buses[i];
+      try {
+        if (b && b.gain && ctx) {
+          var now = ctx.currentTime;
+          b.gain.cancelScheduledValues(now);
+          b.gain.setValueAtTime(Math.max(0.0001, b.gain.value || 0.0001), now);
+          b.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
+        }
+      } catch (_) {}
+      (function (node) {
+        setTimeout(function () { try { node && node.disconnect && node.disconnect(); } catch (_) {} }, 40);
+      })(b);
+    }
+  }
 
   function tracks() { return window.SL.BGM_TRACKS_V12 || {}; }
 
@@ -457,6 +477,14 @@
 
   function playVictoryFanfareAudio(tier) {
     if (!enabled || !ensureCtx() || ctx.state !== "running") return;
+    stopVictoryFanfare();
+    var vfBus = seBus;
+    try {
+      vfBus = ctx.createGain();
+      vfBus.gain.setValueAtTime(1.0, ctx.currentTime);
+      vfBus.connect(seBus);
+      _activeFanfareBuses.push(vfBus);
+    } catch (_) { vfBus = vfBus; }
     var heavy = (tier === "boss" || tier === "lastboss" || tier === "superboss");
     var grand = (tier === "lastboss" || tier === "superboss");
     if (!heavy) {
@@ -467,19 +495,19 @@
         ["C6",1.16,0.92]
       ];
       seq.forEach(function(n) {
-        playVoice(noteToFreq(n[0], 0), n[2], "brass", 0.28, n[1], seBus);
-        playVoice(noteToFreq(n[0], 0), n[2] * 1.05, "strings", 0.13, n[1], seBus);
+        playVoice(noteToFreq(n[0], 0), n[2], "brass", 0.28, n[1], vfBus);
+        playVoice(noteToFreq(n[0], 0), n[2] * 1.05, "strings", 0.13, n[1], vfBus);
       });
       ["C4","E4","G4","C5"].forEach(function(cn, idx) {
-        playVoice(noteToFreq(cn, 0), 0.90, "strings", 0.14, 1.16, seBus);
-        playVoice(noteToFreq(cn, 0), 0.55, "harp", 0.15, 1.16 + idx * 0.045, seBus);
+        playVoice(noteToFreq(cn, 0), 0.90, "strings", 0.14, 1.16, vfBus);
+        playVoice(noteToFreq(cn, 0), 0.55, "harp", 0.15, 1.16 + idx * 0.045, vfBus);
       });
-      playVoice(noteToFreq("C3", 0), 0.95, "bass", 0.30, 1.16, seBus);
-      playVoice(noteToFreq("C6", 0), 0.70, "bell", 0.16, 1.16, seBus);
-      playDrum("T", 0.32, 0.00, seBus); playDrum("S", 0.24, 0.11, seBus);
-      playDrum("S", 0.24, 0.22, seBus); playDrum("T", 0.34, 0.33, seBus);
-      playDrum("S", 0.26, 0.81, seBus); playDrum("S", 0.26, 1.01, seBus);
-      playDrum("T", 0.38, 1.16, seBus); playDrum("C", 0.26, 1.16, seBus);
+      playVoice(noteToFreq("C3", 0), 0.95, "bass", 0.30, 1.16, vfBus);
+      playVoice(noteToFreq("C6", 0), 0.70, "bell", 0.16, 1.16, vfBus);
+      playDrum("T", 0.32, 0.00, vfBus); playDrum("S", 0.24, 0.11, vfBus);
+      playDrum("S", 0.24, 0.22, vfBus); playDrum("T", 0.34, 0.33, vfBus);
+      playDrum("S", 0.26, 0.81, vfBus); playDrum("S", 0.26, 1.01, vfBus);
+      playDrum("T", 0.38, 1.16, vfBus); playDrum("C", 0.26, 1.16, vfBus);
     } else {
       // ボス/魔王/裏ボス戦: 重厚なオーケストラC長調ファンファーレ
       var bseq = [
@@ -488,9 +516,9 @@
         ["A5",1.45,0.20], ["B5",1.67,0.23], ["C6",1.92,1.35]
       ];
       bseq.forEach(function(n) {
-        playVoice(noteToFreq(n[0], 0), n[2], "brass", 0.31, n[1], seBus);
-        playVoice(noteToFreq(n[0], -12), n[2], "horn", 0.19, n[1], seBus);
-        if (grand) playVoice(noteToFreq(n[0], 0), n[2] * 1.08, "organ", 0.15, n[1], seBus);
+        playVoice(noteToFreq(n[0], 0), n[2], "brass", 0.31, n[1], vfBus);
+        playVoice(noteToFreq(n[0], -12), n[2], "horn", 0.19, n[1], vfBus);
+        if (grand) playVoice(noteToFreq(n[0], 0), n[2] * 1.08, "organ", 0.15, n[1], vfBus);
       });
       var chords = [
         [0.53, 0.34, ["C4","E4","G4"]],
@@ -501,19 +529,19 @@
       ];
       chords.forEach(function(ch) {
         ch[2].forEach(function(cn) {
-          playVoice(noteToFreq(cn, 0), ch[1], "strings", 0.15, ch[0], seBus);
-          if (grand) playVoice(noteToFreq(cn, 0), ch[1], "organ", 0.09, ch[0], seBus);
+          playVoice(noteToFreq(cn, 0), ch[1], "strings", 0.15, ch[0], vfBus);
+          if (grand) playVoice(noteToFreq(cn, 0), ch[1], "organ", 0.09, ch[0], vfBus);
         });
       });
       ["C4","E4","G4","C5","E5","G5","C6"].forEach(function(hn, i) {
-        playVoice(noteToFreq(hn, 0), 0.72, "harp", 0.16, 1.92 + i * 0.055, seBus);
+        playVoice(noteToFreq(hn, 0), 0.72, "harp", 0.16, 1.92 + i * 0.055, vfBus);
       });
-      playVoice(noteToFreq("C2", 0), 1.35, grand ? "subbass" : "bass", 0.36, 1.92, seBus);
-      playVoice(noteToFreq("C6", 0), 1.05, "bell", grand ? 0.22 : 0.17, 1.92, seBus);
-      if (grand) playVoice(noteToFreq("G6", 0), 0.90, "bell", 0.12, 2.02, seBus);
-      [0.00, 0.53, 1.04, 1.45, 1.67].forEach(function(td) { playDrum("T", 0.36, td, seBus); });
-      [0.14, 0.26, 0.39, 1.23, 1.56, 1.79].forEach(function(sd) { playDrum("S", 0.26, sd, seBus); });
-      playDrum("D", 0.42, 1.92, seBus); playDrum("C", 0.36, 1.92, seBus);
+      playVoice(noteToFreq("C2", 0), 1.35, grand ? "subbass" : "bass", 0.36, 1.92, vfBus);
+      playVoice(noteToFreq("C6", 0), 1.05, "bell", grand ? 0.22 : 0.17, 1.92, vfBus);
+      if (grand) playVoice(noteToFreq("G6", 0), 0.90, "bell", 0.12, 2.02, vfBus);
+      [0.00, 0.53, 1.04, 1.45, 1.67].forEach(function(td) { playDrum("T", 0.36, td, vfBus); });
+      [0.14, 0.26, 0.39, 1.23, 1.56, 1.79].forEach(function(sd) { playDrum("S", 0.26, sd, vfBus); });
+      playDrum("D", 0.42, 1.92, vfBus); playDrum("C", 0.36, 1.92, vfBus);
     }
     return heavy ? 2680 : 1580;
   }
@@ -533,14 +561,24 @@
     if (isNaN(masterVol)) masterVol = 0.88;
 
     A.version = "v12-complete-21tracks";
-    A.stopBGM = function() {
-      cancelVictoryTimer();
+    A.stopVictoryFanfare = stopVictoryFanfare;
+    A.stopBattleAudio = function() {
+      stopVictoryFanfare();
       clearLoop();
+      currentKey = null; currentSig = null;
+      try { origStop(); } catch (_) {}
+      try { if (window.SL && window.SL.V14QuizBGM && window.SL.V14QuizBGM.stopAllForField) window.SL.V14QuizBGM.stopAllForField(); } catch (_) {}
+      try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stop) window.SL.V14QuizTTS.stop(); } catch (_) {}
+    };
+    A.stopBGM = function() {
+      stopVictoryFanfare();
+      clearLoop();
+      currentKey = null; currentSig = null;
       origStop();
     };
     A.playBGM = function(name) {
       origStop();
-      cancelVictoryTimer();
+      stopVictoryFanfare();
       var r = resolveTrack(name);
       if (BATTLE_KEYS[r.k]) lastBattleTier = r.k;
       var sig = r.k + "@" + r.tr;
@@ -867,6 +905,9 @@
       var waitMs = playVictoryFanfareAudio(tier) || 1580;
       victoryTimer = setTimeout(function() {
         victoryTimer = null;
+        var bo = (typeof document !== "undefined") ? document.getElementById("battle-overlay") : null;
+        var battleOpen = !!(bo && bo.classList && bo.classList.contains("open"));
+        if (!battleOpen) return;
         if (currentKey === "victory" && enabled) startLoop("victory", 0, true);
       }, waitMs);
     };

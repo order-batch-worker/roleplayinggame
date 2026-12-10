@@ -11180,50 +11180,194 @@ window.addEventListener("unhandledrejection", function(ev) {
 </script>
 
 <!-- v11.0 無停止・分割ロード構成（v10既存パック ＋ v11 4要素①②③④×各5問パック01〜30 ＋ コアエンジン） -->
-  <script src="v10_packs/quiz_pack_1.js" onerror="this.remove()"></script>
-  <script src="v10_packs/quiz_pack_2.js" onerror="this.remove()"></script>
-  <script src="v10_packs/quiz_pack_3.js" onerror="this.remove()"></script>
-  <script src="v10_packs/quiz_pack_4.js" onerror="this.remove()"></script>
-  <script src="v10_packs/quiz_pack_5.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_01.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_02.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_03.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_04.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_05.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_06.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_07.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_08.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_09.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_10.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_11.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_12.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_13.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_14.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_15.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_16.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_17.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_18.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_19.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_20.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_21.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_22.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_23.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_24.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_25.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_26.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_27.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_28.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_29.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v11_pack_30.js" onerror="this.remove()"></script>
-  <script src="v11_packs/v14_student_quiz.js?v=44"></script>
+<script id="sl-lazy-pack-loader">
+/* === V16_FAST_BOOT_LAZY_QUIZ_PACK_LOADER === */
+(function(){
+  "use strict";
+  var SL = window.SL = window.SL || {};
+  SL.V11_PACKS = SL.V11_PACKS || [];
+  SL.QUIZ_PACKS = SL.QUIZ_PACKS || [];
+  var PACK_LIST = ["v11_packs/v11_pack_01.js","v11_packs/v11_pack_06.js","v11_packs/v11_pack_11.js","v11_packs/v11_pack_16.js","v11_packs/v11_pack_21.js","v11_packs/v11_pack_26.js","v11_packs/v11_pack_02.js","v11_packs/v11_pack_07.js","v11_packs/v11_pack_12.js","v11_packs/v11_pack_17.js","v11_packs/v11_pack_22.js","v11_packs/v11_pack_27.js","v11_packs/v11_pack_03.js","v11_packs/v11_pack_08.js","v11_packs/v11_pack_13.js","v11_packs/v11_pack_18.js","v11_packs/v11_pack_23.js","v11_packs/v11_pack_28.js","v11_packs/v11_pack_04.js","v11_packs/v11_pack_09.js","v11_packs/v11_pack_14.js","v11_packs/v11_pack_19.js","v11_packs/v11_pack_24.js","v11_packs/v11_pack_29.js","v11_packs/v11_pack_05.js","v11_packs/v11_pack_10.js","v11_packs/v11_pack_15.js","v11_packs/v11_pack_20.js","v11_packs/v11_pack_25.js","v11_packs/v11_pack_30.js","v10_packs/quiz_pack_1.js","v10_packs/quiz_pack_2.js","v10_packs/quiz_pack_3.js","v10_packs/quiz_pack_4.js","v10_packs/quiz_pack_5.js"];
+  var loadedMap = Object.create(null);
+  var loadedCount = 0;
+  var started = false;
+  var rebuildTimer = 0;
+  var doneCallbacks = [];
+  var inlineNodes = null;
+
+  function getInlineNodes() {
+    if (inlineNodes !== null) return inlineNodes;
+    if (typeof document === "undefined" || !document.querySelectorAll) return (inlineNodes = []);
+    var list = document.querySelectorAll('script[type="application/x-sl-pack"][data-pack-src]');
+    inlineNodes = Array.prototype.slice.call(list);
+    return inlineNodes;
+  }
+
+  function scheduleIndexRefresh(immediate) {
+    var run = function () {
+      rebuildTimer = 0;
+      try {
+        if (SL.HiramekiV9 && typeof SL.HiramekiV9.rebuildQuizIndex === "function") {
+          SL.HiramekiV9.rebuildQuizIndex(false);
+        }
+      } catch (_) {}
+    };
+    if (immediate) {
+      if (rebuildTimer) { clearTimeout(rebuildTimer); rebuildTimer = 0; }
+      run();
+      return;
+    }
+    if (rebuildTimer) return;
+    rebuildTimer = setTimeout(run, 180);
+    if (rebuildTimer && rebuildTimer.unref) rebuildTimer.unref();
+  }
+
+  function flushDoneIfComplete() {
+    if (loadedCount < PACK_LIST.length) return;
+    scheduleIndexRefresh(true);
+    while (doneCallbacks.length) {
+      var cb = doneCallbacks.shift();
+      try { cb(); } catch (_) {}
+    }
+  }
+
+  function evalInlineNode(node) {
+    if (!node) return false;
+    var src = node.getAttribute("data-pack-src") || "";
+    if (!src || loadedMap[src]) return false;
+    loadedMap[src] = true;
+    try {
+      var code = node.textContent || "";
+      if (code) (0, eval)(code);
+    } catch (e) {
+      if (typeof console !== "undefined" && console.warn) console.warn("Lazy inline pack error:", src, e);
+    }
+    node.textContent = "";
+    loadedCount++;
+    return true;
+  }
+
+  function ensureAllLoadedSync() {
+    var nodes = getInlineNodes();
+    if (!nodes.length) return loadedCount >= PACK_LIST.length;
+    var changed = false;
+    for (var i = 0; i < nodes.length; i++) {
+      if (evalInlineNode(nodes[i])) changed = true;
+    }
+    if (changed) flushDoneIfComplete();
+    return loadedCount >= PACK_LIST.length;
+  }
+
+  function startInlineChunked() {
+    var nodes = getInlineNodes();
+    var idx = 0;
+    function step() {
+      var processed = 0;
+      while (idx < nodes.length && processed < 2) {
+        var did = evalInlineNode(nodes[idx++]);
+        if (did) processed++;
+      }
+      if (idx < nodes.length) {
+        if (loadedCount === 2 || loadedCount % 10 === 0) scheduleIndexRefresh(false);
+        var tid = setTimeout(step, 16);
+        if (tid && tid.unref) tid.unref();
+      } else {
+        flushDoneIfComplete();
+      }
+    }
+    var t0 = setTimeout(step, 30);
+    if (t0 && t0.unref) t0.unref();
+  }
+
+  function startNetworkParallel() {
+    if (typeof document === "undefined" || !document.head) return;
+    var queue = PACK_LIST.slice();
+    var active = 0;
+    var MAX_CONC = 4;
+    function pump() {
+      while (active < MAX_CONC && queue.length) {
+        var src = queue.shift();
+        if (loadedMap[src]) continue;
+        loadedMap[src] = "loading";
+        active++;
+        (function (packSrc) {
+          var sc = document.createElement("script");
+          sc.src = packSrc;
+          sc.async = true;
+          var done = function () {
+            if (loadedMap[packSrc] === true) return;
+            loadedMap[packSrc] = true;
+            active--;
+            loadedCount++;
+            if (loadedCount === 1 || loadedCount === 5 || loadedCount % 8 === 0) scheduleIndexRefresh(false);
+            if (loadedCount >= PACK_LIST.length) flushDoneIfComplete();
+            else pump();
+          };
+          sc.onload = done;
+          sc.onerror = function () { try { sc.remove(); } catch (_) {} done(); };
+          (document.head || document.body || document.documentElement).appendChild(sc);
+        })(src);
+      }
+    }
+    pump();
+  }
+
+  function hookCoreRebuild() {
+    if (SL.HiramekiV9 && typeof SL.HiramekiV9.rebuildQuizIndex === "function" && !SL.HiramekiV9._v16LazyWrapped) {
+      var orig = SL.HiramekiV9.rebuildQuizIndex;
+      SL.HiramekiV9.rebuildQuizIndex = function (force) {
+        ensureAllLoadedSync();
+        return orig.call(this, force);
+      };
+      SL.HiramekiV9._v16LazyWrapped = true;
+    }
+  }
+
+  function startBackgroundLoad() {
+    if (started) return;
+    started = true;
+    hookCoreRebuild();
+    var nodes = getInlineNodes();
+    if (nodes.length > 0) startInlineChunked();
+    else startNetworkParallel();
+  }
+
+  SL.QuizPackLoader = {
+    PACK_LIST: PACK_LIST,
+    start: startBackgroundLoad,
+    ensureAllLoadedSync: ensureAllLoadedSync,
+    isReady: function () { return loadedCount >= PACK_LIST.length; },
+    getProgress: function () { return { loaded: loadedCount, total: PACK_LIST.length }; },
+    onReady: function (cb) {
+      if (typeof cb !== "function") return;
+      if (loadedCount >= PACK_LIST.length) { try { cb(); } catch (_) {} }
+      else doneCallbacks.push(cb);
+    }
+  };
+
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", function () {
+        hookCoreRebuild();
+        var t = setTimeout(startBackgroundLoad, 35);
+        if (t && t.unref) t.unref();
+      });
+    } else {
+      var t2 = setTimeout(startBackgroundLoad, 35);
+      if (t2 && t2.unref) t2.unref();
+    }
+  }
+})();
+</script>
+  <script src="v11_packs/v14_student_quiz.js?v=45"></script>
   <script src="v11_packs/v14_exp_ui.js?v=44"></script>
-  <script src="v11_packs/v11_core_engine.js?v=47"></script>
+  <script src="v11_packs/v11_core_engine.js?v=48"></script>
 
 <script src="v11_packs/v12_adaptive_director.js?v=44"></script>
 <script src="v11_packs/v12_battle_se_ux.js?v=44"></script>
 <script src="v11_packs/v12_party_save_zoom.js?v=44"></script>
 <script src="v11_packs/v12_bgm_tracks.js?v=44"></script>
-<script src="v11_packs/v12_bgm_engine.js?v=44"></script>
+<script src="v11_packs/v12_bgm_engine.js?v=45"></script>
 <script src="v11_packs/v12_spell_crit_fx.js?v=44"></script>
 <script src="v11_packs/v12_party_ui.js?v=44"></script>
 <script src="v11_packs/v12_virtual_joystick.js?v=44"></script>
@@ -11255,7 +11399,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v14_quiz_tts.js?v=49"></script>
   <script src="v11_packs/v14_quiz_bgm.js?v=44"></script>
   <script src="v11_packs/v14_tabdori_quiz.js?v=44"></script>
-<script src="v11_packs/v14_victory_fit.js?v=44"></script>
+<script src="v11_packs/v14_victory_fit.js?v=45"></script>
 <style id="v14-btl-nonfull-scale-style">
 /* V14_BTL_NONFULL_SCALE_START */
 /* 非全画面・ウィンドウ縮小時の戦闘レイアウト重なり・はみ出し防止 */
@@ -11318,16 +11462,16 @@ window.addEventListener("unhandledrejection", function(ev) {
 <!-- V14_STUDY_PARK_START -->
 <script src="v11_packs/v14_study_inquiry100.js?v=44"></script>
 <script src="v11_packs/v14_park_core.js?v=44"></script>
-<script src="v11_packs/v14_park_games_a.js?v=45"></script>
-<script src="v11_packs/v14_park_games_b.js?v=45"></script>
-<script src="v11_packs/v16_login_gacha.js?v=1"></script>
-<script src="v11_packs/v16_animal_island.js?v=1"></script>
+<script src="v11_packs/v14_park_games_a.js?v=46"></script>
+<script src="v11_packs/v14_park_games_b.js?v=46"></script>
+<script src="v11_packs/v16_login_gacha.js?v=2"></script>
+<script src="v11_packs/v16_animal_island.js?v=2"></script>
 <script src="v11_packs/v16_mobile_zoom.js?v=1"></script>
 <script src="v11_packs/v16_epilogue.js?v=1"></script>
 <script src="v11_packs/v16_group_gather_chat.js?v=2"></script>
 <!-- V14_STUDY_PARK_END -->
 <!-- V15_3D_VIEW_START -->
-<script src="v11_packs/v15_3d_view.js?v=44"></script>
+<script src="v11_packs/v15_3d_view.js?v=45"></script>
   <script src="v11_packs/v15_study_quick.js?v=44"></script>
 <!-- V15_3D_VIEW_END -->
 <script>

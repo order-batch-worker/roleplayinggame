@@ -259,11 +259,11 @@
     }
     if (phase === "morning") {
       return {
-        sky0: "#2b6cb0", sky1: "#7fb8f0", sky2: "#fbcfe8", sky3: "#fde68a",
-        tint: lMul > 0.01 ? rgbaStr(254, 215, 170, clamp(0.12 * lMul, 0, 0.35)) : null,
-        topFog: rgbaStr(254, 243, 199, clamp(0.26 * lMul, 0, 0.45)),
-        hill: "rgba(116,138,186,0.48)", sunCol: "rgba(254,240,138,0.92)",
-        warmWindows: false, lanternAlpha: clamp(0.06 * gMul, 0, 0.3), starAlpha: clamp(0.08 * gMul, 0, 0.35), shadowAlpha: 0.27
+        sky0: "#2a96ef", sky1: "#7fd3ff", sky2: "#fce7f3", sky3: "#fef0a8",
+        tint: lMul > 0.01 ? rgbaStr(255, 232, 185, clamp(0.09 * lMul, 0, 0.26)) : null,
+        topFog: rgbaStr(254, 249, 215, clamp(0.22 * lMul, 0, 0.38)),
+        hill: "rgba(92,168,148,0.48)", sunCol: "rgba(255,248,176,0.96)",
+        warmWindows: false, lanternAlpha: clamp(0.05 * gMul, 0, 0.24), starAlpha: clamp(0.06 * gMul, 0, 0.28), shadowAlpha: 0.23
       };
     }
     if (phase === "evening") {
@@ -285,11 +285,11 @@
       };
     }
     return {
-      sky0: "#1555ad", sky1: "#4f9df7", sky2: "#bae6fd", sky3: "#2c6b35",
-      tint: null,
-      topFog: rgbaStr(224, 242, 254, clamp(0.24 * lMul, 0, 0.42)),
-      hill: "rgba(56,118,166,0.45)", sunCol: "rgba(255,253,238,0.96)",
-      warmWindows: false, lanternAlpha: 0, starAlpha: 0, shadowAlpha: 0.28
+      sky0: "#198af0", sky1: "#62caff", sky2: "#d0f4ff", sky3: "#56c74a",
+      tint: lMul > 0.01 ? rgbaStr(255, 251, 224, clamp(0.05 * lMul, 0, 0.14)) : null,
+      topFog: rgbaStr(224, 247, 255, clamp(0.18 * lMul, 0, 0.34)),
+      hill: "rgba(74,174,132,0.52)", sunCol: "rgba(255,253,230,0.98)",
+      warmWindows: false, lanternAlpha: 0, starAlpha: 0, shadowAlpha: 0.23
     };
   }
 
@@ -437,6 +437,34 @@
     pushTri(list, cam, nw, sw, apex, cW || cS, edge, zBias);
   }
 
+  function pushOrb(list, cam, wx, wy, wz, rad, fill, shade, hi, zBias) {
+    var p = project(cam, wx, wy, wz);
+    if (!p) return;
+    var rPx = p.s * rad;
+    if (rPx < 1.2 || rPx > cam.H * 0.85) return;
+    list.push({
+      type: "orb",
+      z: p.z + (zBias || 0),
+      x: p.x, y: p.y, r: rPx,
+      fill: fill, shade: shade || null, hi: hi || null
+    });
+  }
+  function fillRoundedPill(g, x, y, w, h, r, fill, stroke, lw) {
+    var rr = Math.min(r, w * 0.5, h * 0.5);
+    g.beginPath();
+    g.moveTo(x + rr, y);
+    g.lineTo(x + w - rr, y);
+    g.quadraticCurveTo(x + w, y, x + w, y + rr);
+    g.lineTo(x + w, y + h - rr);
+    g.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    g.lineTo(x + rr, y + h);
+    g.quadraticCurveTo(x, y + h, x, y + h - rr);
+    g.lineTo(x, y + rr);
+    g.quadraticCurveTo(x, y, x + rr, y);
+    g.closePath();
+    if (fill) { g.fillStyle = fill; g.fill(); }
+    if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 1.2; g.stroke(); }
+  }
   function pushFacadeDetails(list, cam, x0, y0, z0, x1, y1, z1, kind, isWarmGlow, glowList) {
     var cx = (x0 + x1) * 0.5, cz = (z0 + z1) * 0.5;
     var faces = [];
@@ -470,29 +498,30 @@
           }
         }
       } else if (kind === "house") {
-        var winCol = (isWarmGlow && tuning.glowStrength > 0.05) ? "#fde047" : "#bae6fd";
-        var frameCol = "#451a03";
+        var winCol = (isWarmGlow && tuning.glowStrength > 0.05) ? "#fef08a" : "#d6f4ff";
+        var frameCol = "#854d1e";
         var wy0 = y0 + 0.36, wy1 = y0 + 0.72;
         if (f === "S") {
-          pushQuad(list, cam, [x0, y0, z1 + eps], [x1, y0, z1 + eps], [x1, y0 + 0.22, z1 + eps], [x0, y0 + 0.22, z1 + eps], "#64748b", null, -0.03);
-          pushQuad(list, cam, [cx - 0.22, wy0, z1 + eps], [cx + 0.22, wy0, z1 + eps], [cx + 0.22, wy1, z1 + eps], [cx - 0.22, wy1, z1 + eps], winCol, frameCol, -0.05, 1.2);
-          pushLine(list, cam, [cx, wy0, z1 + eps * 1.4], [cx, wy1, z1 + eps * 1.4], frameCol, 1.0, -0.06);
-          pushLine(list, cam, [cx - 0.22, (wy0 + wy1) * 0.5, z1 + eps * 1.4], [cx + 0.22, (wy0 + wy1) * 0.5, z1 + eps * 1.4], frameCol, 1.0, -0.06);
+          pushQuad(list, cam, [x0, y0, z1 + eps], [x1, y0, z1 + eps], [x1, y0 + 0.20, z1 + eps], [x0, y0 + 0.20, z1 + eps], "#c29b70", null, -0.04);
+          pushQuad(list, cam, [cx - 0.24, wy0, z1 + eps], [cx + 0.24, wy0, z1 + eps], [cx + 0.24, wy1, z1 + eps], [cx - 0.24, wy1, z1 + eps], winCol, frameCol, -0.05, 1.3);
+          pushQuad(list, cam, [cx - 0.28, wy1, z1 + eps * 1.4], [cx + 0.28, wy1, z1 + eps * 1.4], [cx + 0.28, wy1 + 0.11, z1 + eps * 1.4], [cx - 0.28, wy1 + 0.11, z1 + eps * 1.4], "#2596ef", "#ffffff", -0.06, 0.9);
+          pushLine(list, cam, [cx, wy0, z1 + eps * 1.6], [cx, wy1, z1 + eps * 1.6], frameCol, 1.0, -0.07);
+          pushLine(list, cam, [cx - 0.24, (wy0 + wy1) * 0.5, z1 + eps * 1.6], [cx + 0.24, (wy0 + wy1) * 0.5, z1 + eps * 1.6], frameCol, 1.0, -0.07);
           if (isWarmGlow && glowList && tuning.glowStrength > 0.02) {
             var gp = project(cam, cx, (wy0 + wy1) * 0.5, z1 + 0.06);
             if (gp) glowList.push({ x: gp.x, y: gp.y, r: clamp(gp.s * 0.55 * (0.7 + tuning.glowStrength * 0.3), 8, 52) });
           }
         } else if (f === "N") {
-          pushQuad(list, cam, [cx + 0.22, wy0, z0 - eps], [cx - 0.22, wy0, z0 - eps], [cx - 0.22, wy1, z0 - eps], [cx + 0.22, wy1, z0 - eps], winCol, frameCol, -0.05, 1.2);
+          pushQuad(list, cam, [cx + 0.22, wy0, z0 - eps], [cx - 0.22, wy0, z0 - eps], [cx - 0.22, wy1, z0 - eps], [cx + 0.22, wy1, z0 - eps], winCol, frameCol, -0.05, 1.1);
         } else if (f === "E") {
-          pushQuad(list, cam, [x1 + eps, y0, z0], [x1 + eps, y0, z1], [x1 + eps, y0 + 0.22, z1], [x1 + eps, y0 + 0.22, z0], "#475569", null, -0.03);
-          pushQuad(list, cam, [x1 + eps, wy0, cz + 0.2], [x1 + eps, wy0, cz - 0.2], [x1 + eps, wy1, cz - 0.2], [x1 + eps, wy1, cz + 0.2], winCol, frameCol, -0.05, 1.2);
+          pushQuad(list, cam, [x1 + eps, y0, z0], [x1 + eps, y0, z1], [x1 + eps, y0 + 0.20, z1], [x1 + eps, y0 + 0.20, z0], "#a8835a", null, -0.04);
+          pushQuad(list, cam, [x1 + eps, wy0, cz + 0.20], [x1 + eps, wy0, cz - 0.20], [x1 + eps, wy1, cz - 0.20], [x1 + eps, wy1, cz + 0.20], winCol, frameCol, -0.05, 1.2);
           if (isWarmGlow && glowList && tuning.glowStrength > 0.02) {
             var gp2 = project(cam, x1 + 0.06, (wy0 + wy1) * 0.5, cz);
             if (gp2) glowList.push({ x: gp2.x, y: gp2.y, r: clamp(gp2.s * 0.5 * (0.7 + tuning.glowStrength * 0.3), 8, 46) });
           }
         } else if (f === "W") {
-          pushQuad(list, cam, [x0 - eps, wy0, cz - 0.2], [x0 - eps, wy0, cz + 0.2], [x0 - eps, wy1, cz + 0.2], [x0 - eps, wy1, cz - 0.2], winCol, frameCol, -0.05, 1.2);
+          pushQuad(list, cam, [x0 - eps, wy0, cz - 0.20], [x0 - eps, wy0, cz + 0.20], [x0 - eps, wy1, cz + 0.20], [x0 - eps, wy1, cz - 0.20], winCol, frameCol, -0.05, 1.1);
         }
       }
     }
@@ -504,10 +533,10 @@
     var h = tileHash(tx, tz);
     var isSnowy = (weather === "snow");
     switch (name) {
-      case "grass":         return isSnowy ? (alt ? "#dbeafe" : "#cbd5e1") : (h > 0.66 ? "#54a649" : (alt ? "#4b9841" : "#448c3b"));
-      case "flower":        return isSnowy ? (alt ? "#e2e8f0" : "#cbd5e1") : (alt ? "#58ab4d" : "#4ea043");
-      case "road":          return h > 0.6 ? "#d4bc88" : (alt ? "#c8ae78" : "#bda26c");
-      case "floor_wood":    return alt ? "#9e6e40" : "#8f6136";
+      case "grass":         return isSnowy ? (alt ? "#e6f5ff" : "#d4ebfb") : (h > 0.66 ? "#6cd64c" : (alt ? "#5fca42" : "#55be3a"));
+      case "flower":        return isSnowy ? (alt ? "#eef8ff" : "#d9ecfa") : (alt ? "#74dc54" : "#65ce46");
+      case "road":          return h > 0.6 ? "#f0dcb0" : (alt ? "#e6cf9d" : "#dcc28c");
+      case "floor_wood":    return alt ? "#bd8a52" : "#ad7a44";
       case "floor_stone":   return alt ? "#8a96a6" : "#7b8798";
       case "floor_blue":    return alt ? "#2563eb" : "#1d4ed8";
       case "floor_green":   return alt ? "#16a34a" : "#15803d";
@@ -527,7 +556,7 @@
       case "portal_gold":   return "#92400e";
       case "door":          return "#8f6136";
       case "bridge":        return "#a16207";
-      case "water":         return "#1c6fb8";
+      case "water":         return "#22b8e6";
       case "lava":          return "#ea580c";
       case "bookshelf":     return "#8f6136";
       case "desk":          return "#9e6e40";
@@ -537,7 +566,7 @@
       case "monument_p":
       case "monument_l":
       case "monument_u":    return "#7c8ca3";
-      default:              return alt ? "#579c4c" : "#4d8f43";
+      default:              return alt ? "#68cf4a" : "#5cc340";
     }
   }
 
@@ -552,12 +581,12 @@
     if (name === "water") {
       var wave = Math.sin(animTime * 2.5 + tx * 0.95 + tz * 0.75) * 0.028;
       var wy = -0.22 + wave;
-      var wCol = ((tx + tz) & 1) ? "#1b6eb8" : "#227cc9";
-      pushQuad(groundList, cam, [x0, wy, z0], [x1, wy, z0], [x1, wy, z1], [x0, wy, z1], wCol, "rgba(186,230,253,0.22)", 0.25);
+      var wCol = ((tx + tz) & 1) ? "#1db4e6" : "#28c7e4";
+      pushQuad(groundList, cam, [x0, wy, z0], [x1, wy, z0], [x1, wy, z1], [x0, wy, z1], wCol, "rgba(255,255,255,0.26)", 0.25);
       if (highDetail && (((tx * 7 + tz * 11) & 1) === 0)) {
-        var sw = 0.22 + Math.sin(animTime * 3.1 + tx * 1.3) * 0.08;
-        pushQuad(groundList, cam, [tx - sw, wy + 0.012, tz - 0.04], [tx + sw, wy + 0.012, tz - 0.04],
-          [tx + sw, wy + 0.012, tz + 0.04], [tx - sw, wy + 0.012, tz + 0.04], "rgba(224,242,254,0.48)", null, 0.2);
+        var sw = 0.24 + Math.sin(animTime * 3.1 + tx * 1.3) * 0.08;
+        pushQuad(groundList, cam, [tx - sw, wy + 0.014, tz - 0.035], [tx + sw, wy + 0.014, tz - 0.035],
+          [tx + sw, wy + 0.014, tz + 0.035], [tx - sw, wy + 0.014, tz + 0.035], "rgba(255,255,255,0.68)", null, 0.2);
       }
       return;
     }
@@ -576,7 +605,7 @@
     }
 
     if (name === "bridge") {
-      pushQuad(groundList, cam, [x0, -0.22, z0], [x1, -0.22, z0], [x1, -0.22, z1], [x0, -0.22, z1], "#1b6eb8", null, 0.26);
+      pushQuad(groundList, cam, [x0, -0.22, z0], [x1, -0.22, z0], [x1, -0.22, z1], [x0, -0.22, z1], "#22b8e6", null, 0.26);
       pushBox(objList, cam, x0, -0.05, z0, x1, 0.07, z1, {
         top: "#c08238", south: "#7c4d1a", north: "#693e12", east: "#8f5920", west: "#9e6628", edge: "#5c3610"
       });
@@ -590,7 +619,18 @@
     }
 
     var gCol = tileColorPair(name, tx, tz, weather);
-    pushQuad(groundList, cam, [x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1], gCol, "rgba(0,0,0,0.05)", 0.16);
+    var gStroke = (name === "grass" || name === "flower" || name === "road") ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.05)";
+    pushQuad(groundList, cam, [x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1], gCol, gStroke, 0.16);
+    if (highDetail && !isSnowy && (name === "grass" || name === "flower")) {
+      if (((tx + tz) & 1) === 0) {
+        pushTri(groundList, cam, [tx - 0.13, 0.006, tz - 0.07], [tx + 0.13, 0.006, tz - 0.07], [tx, 0.006, tz + 0.14], "rgba(220,255,150,0.22)", null, 0.14);
+      }
+      if (name === "grass" && hVal > 0.74) {
+        var gSw = Math.sin(animTime * 2.4 + tx * 1.3 + tz) * 0.025;
+        pushTri(objList, cam, [tx - 0.16, 0, tz + 0.08], [tx - 0.06, 0, tz + 0.08], [tx - 0.11 + gSw, 0.19, tz + 0.08], "#2ca83c", null, -0.01);
+        pushTri(objList, cam, [tx + 0.05, 0, tz - 0.10], [tx + 0.15, 0, tz - 0.10], [tx + 0.10 - gSw, 0.17, tz - 0.10], "#44c24a", null, -0.01);
+      }
+    }
 
     if (highDetail && name === "road" && hVal > 0.52) {
       pushQuad(groundList, cam, [tx - 0.22, 0.008, tz - 0.14], [tx + 0.08, 0.008, tz - 0.14],
@@ -604,37 +644,49 @@
 
     if (name === "flower") {
       var sway = Math.sin(animTime * 2.8 + tx + tz) * 0.035;
-      var fCols = ["#fde047", "#f472b6", "#f8fafc", "#60a5fa"];
-      pushQuad(objList, cam, [tx - 0.22 + sway, 0.17, tz - 0.12], [tx - 0.06 + sway, 0.17, tz - 0.12],
-        [tx - 0.06 + sway, 0.03, tz - 0.12], [tx - 0.22 + sway, 0.03, tz - 0.12], fCols[(tx * 3 + tz * 5) & 3], null);
-      pushQuad(objList, cam, [tx + 0.06 - sway, 0.19, tz + 0.14], [tx + 0.22 - sway, 0.19, tz + 0.14],
-        [tx + 0.22 - sway, 0.03, tz + 0.14], [tx + 0.06 - sway, 0.03, tz + 0.14], fCols[(tx * 5 + tz * 3 + 1) & 3], null);
-    } else if (name === "tree") {
-      pushQuad(groundList, cam, [tx - 0.34, 0.01, tz - 0.42], [tx + 0.46, 0.01, tz - 0.42],
-        [tx + 0.46, 0.01, tz + 0.34], [tx - 0.34, 0.01, tz + 0.34], "rgba(15,23,42," + pal.shadowAlpha + ")", null, 0.12);
-      var scaleH = 0.88 + hVal * 0.34;
-      var wind = Math.sin(animTime * 1.9 + tx * 0.7 + tz * 0.5) * 0.028;
-      pushBox(objList, cam, tx - 0.15, 0, tz - 0.15, tx + 0.15, 0.22, tz + 0.15, { top: "#6b4226", south: "#784826", north: "#522f17", east: "#633b1e", west: "#8c5730" });
-      pushBox(objList, cam, tx - 0.11, 0.22, tz - 0.11, tx + 0.11, 0.56 * scaleH, tz + 0.11, { top: "#6b4226", south: "#85522c", north: "#59341a", east: "#6e4222", west: "#996036" });
-      var isSakuraTree = (weather === "sakura" && hVal > 0.58);
-      var l1S, l1E, l1N, l1W, l2S, l2E, l2N, l2W, l3S, l3E, l3N, l3W;
-      if (isSakuraTree) {
-        l1S = "#f472b6"; l1E = "#db2777"; l1N = "#be185d"; l1W = "#f9a8d4";
-        l2S = "#f9a8d4"; l2E = "#ec4899"; l2N = "#db2777"; l2W = "#fbcfe8";
-        l3S = "#fbcfe8"; l3E = "#f472b6"; l3N = "#ec4899"; l3W = "#fdf2f8";
-      } else if (isSnowy) {
-        l1S = "#2b6e4e"; l1E = "#1f543b"; l1N = "#153d2a"; l1W = "#388560";
-        l2S = "#cbd5e1"; l2E = "#94a3b8"; l2N = "#64748b"; l2W = "#e2e8f0";
-        l3S = "#ffffff"; l3E = "#e2e8f0"; l3N = "#cbd5e1"; l3W = "#ffffff";
-      } else {
-        var darkTone = hVal > 0.5;
-        l1S = darkTone ? "#1e7e36" : "#25913f"; l1E = darkTone ? "#166429" : "#1c7531"; l1N = "#124f21"; l1W = darkTone ? "#289943" : "#2fa84d";
-        l2S = darkTone ? "#269641" : "#2da84b"; l2E = darkTone ? "#1d7a33" : "#228a3b"; l2N = "#17632a"; l2W = darkTone ? "#34b554" : "#3cc45d";
-        l3S = "#3ec960"; l3E = "#2ea44a"; l3N = "#228238"; l3W = "#57db77";
+      var fCols = ["#fde047", "#fb7185", "#ffffff", "#c084fc", "#fb923c"];
+      var fc1 = fCols[(tx * 3 + tz * 5) % fCols.length];
+      var fc2 = fCols[(tx * 5 + tz * 3 + 2) % fCols.length];
+      pushLine(objList, cam, [tx - 0.16, 0, tz - 0.12], [tx - 0.16 + sway, 0.19, tz - 0.12], "#1f9d3a", 2.0, 0);
+      pushOrb(objList, cam, tx - 0.16 + sway, 0.21, tz - 0.12, 0.11, fc1, null, "#fef08a", -0.02);
+      pushLine(objList, cam, [tx + 0.15, 0, tz + 0.14], [tx + 0.15 - sway, 0.21, tz + 0.14], "#1f9d3a", 2.0, 0);
+      pushOrb(objList, cam, tx + 0.15 - sway, 0.23, tz + 0.14, 0.12, fc2, null, "#fef08a", -0.02);
+      if (highDetail) {
+        pushOrb(objList, cam, tx + 0.02 + sway * 0.6, 0.16, tz - 0.18, 0.09, fCols[(tx + tz + 1) % fCols.length], null, "#fff", -0.01);
       }
-      pushPyramid(objList, cam, tx + wind * 0.6, 0.44 * scaleH, tz, 0.48, 0.48, 0.66 * scaleH, l1S, l1E, l1N, l1W, "rgba(0,0,0,0.12)");
-      pushPyramid(objList, cam, tx + wind * 1.1, 0.80 * scaleH, tz, 0.38, 0.38, 0.58 * scaleH, l2S, l2E, l2N, l2W, "rgba(0,0,0,0.10)");
-      if (highDetail) pushPyramid(objList, cam, tx + wind * 1.6, 1.14 * scaleH, tz, 0.25, 0.25, 0.44 * scaleH, l3S, l3E, l3N, l3W, null);
+    } else if (name === "tree") {
+      pushQuad(groundList, cam, [tx - 0.36, 0.01, tz - 0.38], [tx + 0.42, 0.01, tz - 0.38],
+        [tx + 0.42, 0.01, tz + 0.36], [tx - 0.36, 0.01, tz + 0.36], "rgba(18,62,28," + pal.shadowAlpha + ")", null, 0.12);
+      var scaleH = 0.90 + hVal * 0.28;
+      var wind = Math.sin(animTime * 1.9 + tx * 0.7 + tz * 0.5) * 0.026;
+      pushBox(objList, cam, tx - 0.14, 0, tz - 0.14, tx + 0.14, 0.24, tz + 0.14, { top: "#9e602e", south: "#a66430", north: "#6e3e19", east: "#8a5022", west: "#ba763c" });
+      pushBox(objList, cam, tx - 0.10, 0.24, tz - 0.10, tx + 0.10, 0.64 * scaleH, tz + 0.10, { top: "#9e602e", south: "#b06d36", north: "#73411a", east: "#925525", west: "#c47f45" });
+      var isSakuraTree = (weather === "sakura" && hVal > 0.55);
+      var isPineTree = (!isSakuraTree && hVal >= 0.66);
+      if (isPineTree) {
+        var l1S = isSnowy ? "#2f7a58" : "#228b44", l1E = isSnowy ? "#235f44" : "#187035", l1N = "#125027", l1W = isSnowy ? "#3c946b" : "#30a653";
+        var l2S = isSnowy ? "#dbeafe" : "#2ca64e", l2E = isSnowy ? "#bfdbfe" : "#1f853d", l2N = isSnowy ? "#93c5fd" : "#16682f", l2W = isSnowy ? "#ffffff" : "#3ec25f";
+        var l3S = isSnowy ? "#ffffff" : "#44c95e", l3E = isSnowy ? "#e2e8f0" : "#30a64a", l3N = isSnowy ? "#cbd5e1" : "#228538", l3W = isSnowy ? "#ffffff" : "#62e074";
+        pushPyramid(objList, cam, tx + wind * 0.6, 0.46 * scaleH, tz, 0.48, 0.48, 0.68 * scaleH, l1S, l1E, l1N, l1W, "rgba(0,0,0,0.09)");
+        pushPyramid(objList, cam, tx + wind * 1.1, 0.84 * scaleH, tz, 0.37, 0.37, 0.58 * scaleH, l2S, l2E, l2N, l2W, "rgba(0,0,0,0.08)");
+        if (highDetail) pushPyramid(objList, cam, tx + wind * 1.5, 1.18 * scaleH, tz, 0.24, 0.24, 0.44 * scaleH, l3S, l3E, l3N, l3W, null);
+      } else {
+        // 丸みのある広葉樹＆リンゴ/オレンジ果樹（添付資料テイスト）
+        var cFill = isSakuraTree ? "#f9a8d4" : (isSnowy ? "#e2f2ff" : "#32bd44");
+        var cShade = isSakuraTree ? "#db2777" : (isSnowy ? "#94b8d8" : "#167a2c");
+        var cHi = isSakuraTree ? "#fdf2f8" : (isSnowy ? "#ffffff" : "#78ee63");
+        var cyBase = 0.84 * scaleH;
+        pushOrb(objList, cam, tx - 0.22 + wind * 0.8, cyBase, tz + 0.04, 0.34, cFill, cShade, cHi, 0.01);
+        pushOrb(objList, cam, tx + 0.22 + wind * 0.8, cyBase, tz - 0.04, 0.34, cFill, cShade, cHi, 0.01);
+        pushOrb(objList, cam, tx + wind * 1.1, cyBase + 0.26 * scaleH, tz, 0.39, cFill, cShade, cHi, -0.02);
+        if (highDetail && !isSakuraTree && !isSnowy && hVal < 0.44) {
+          var frCol = hVal < 0.28 ? "#ef4444" : "#fb923c";
+          var frShade = hVal < 0.28 ? "#991b1b" : "#c2410c";
+          pushOrb(objList, cam, tx - 0.20 + wind, cyBase + 0.08, tz + 0.26, 0.095, frCol, frShade, "#ffe4e6", -0.06);
+          pushOrb(objList, cam, tx + 0.18 + wind, cyBase + 0.22, tz + 0.24, 0.095, frCol, frShade, "#ffe4e6", -0.06);
+          pushOrb(objList, cam, tx + 0.02 + wind, cyBase - 0.02, tz + 0.30, 0.090, frCol, frShade, "#ffe4e6", -0.06);
+        }
+      }
     } else if (name === "mountain") {
       var mh = 1.42 + hVal * 0.48;
       var ox = (hVal - 0.5) * 0.14;
@@ -661,30 +713,27 @@
       }
     } else if (name === "roof_red" || name === "roof_blue" || name === "roof_gold") {
       var isRed = (name === "roof_red"), isGold = (name === "roof_gold");
-      pushBox(objList, cam, x0 + 0.02, 0, z0 + 0.02, x1 - 0.02, 0.92, z1 - 0.02, {
-        top: isGold ? "#ca8a04" : (isRed ? "#b91c1c" : "#1d4ed8"),
-        south: isGold ? "#fef9c3" : "#e8e3d9", north: isGold ? "#fde047" : "#bfb8ab",
-        east: isGold ? "#fef08a" : "#d2cbbd", west: "#f8fafc", edge: "rgba(30,41,59,0.28)"
+      pushBox(objList, cam, x0 + 0.02, 0, z0 + 0.02, x1 - 0.02, 0.94, z1 - 0.02, {
+        top: isGold ? "#d97706" : (isRed ? "#dc2626" : "#1d78d8"),
+        south: isGold ? "#fef9c3" : "#fff9eb", north: isGold ? "#fde047" : "#e2d4bc",
+        east: isGold ? "#fef08a" : "#f2e5ce", west: "#ffffff", edge: "rgba(92,64,51,0.22)"
       });
-      if (highDetail) pushFacadeDetails(objList, cam, x0 + 0.02, 0, z0 + 0.02, x1 - 0.02, 0.92, z1 - 0.02, "house", pal.warmWindows, glowList);
-
-      var rS = isSnowy && !isGold ? "#e2e8f0" : (isGold ? "#eab308" : (isRed ? "#dc2626" : "#2563eb"));
-      var rE = isSnowy && !isGold ? "#cbd5e1" : (isGold ? "#ca8a04" : (isRed ? "#b91c1c" : "#1d4ed8"));
-      var rN = isSnowy && !isGold ? "#94a3b8" : (isGold ? "#a16207" : (isRed ? "#991b1b" : "#1e3a8a"));
-      var rW = isSnowy && !isGold ? "#ffffff" : (isGold ? "#facc15" : (isRed ? "#ef4444" : "#3b82f6"));
-      pushPyramid(objList, cam, tx, 0.90, tz, 0.58, 0.58, 0.72, rS, rE, rN, rW, "rgba(15,23,42,0.22)");
-
+      if (highDetail) pushFacadeDetails(objList, cam, x0 + 0.02, 0, z0 + 0.02, x1 - 0.02, 0.94, z1 - 0.02, "house", pal.warmWindows, glowList);
+      var rS = isSnowy && !isGold ? "#eef8ff" : (isGold ? "#f59e0b" : (isRed ? "#ef4444" : "#2596ef"));
+      var rE = isSnowy && !isGold ? "#cfe6f8" : (isGold ? "#d97706" : (isRed ? "#dc2626" : "#1d78d8"));
+      var rN = isSnowy && !isGold ? "#a5c8e8" : (isGold ? "#b45309" : (isRed ? "#b91c1c" : "#1e56a0"));
+      var rW = isSnowy && !isGold ? "#ffffff" : (isGold ? "#fde047" : (isRed ? "#f87171" : "#52b6ff"));
+      pushPyramid(objList, cam, tx, 0.91, tz, 0.60, 0.60, 0.74, rS, rE, rN, rW, "rgba(70,40,25,0.18)");
       if (highDetail) {
-        var tileHL = isGold ? "rgba(254,249,195,0.65)" : (isRed ? "rgba(254,202,202,0.42)" : "rgba(191,219,254,0.42)");
-        pushLine(objList, cam, [tx - 0.34, 1.20, tz + 0.34], [tx + 0.34, 1.20, tz + 0.34], tileHL, 1.1, -0.05);
-        pushLine(objList, cam, [tx - 0.18, 1.42, tz + 0.18], [tx + 0.18, 1.42, tz + 0.18], tileHL, 1.0, -0.05);
-        pushBox(objList, cam, tx - 0.08, 1.56, tz - 0.08, tx + 0.08, 1.66, tz + 0.08, { top: "#fef08a", south: "#d97706", north: "#92400e", east: "#b45309", west: "#f59e0b" }, -0.04);
-        if (hVal > 0.62 && !isGold) {
-          pushBox(objList, cam, tx + 0.18, 1.18, tz - 0.24, tx + 0.32, 1.62, tz - 0.10, { top: "#475569", south: "#78716c", north: "#44403c", east: "#57534e", west: "#a8a29e" });
-          var smY = 1.72 + ((animTime * 0.45 + hVal) % 0.65);
+        var tileHL = isGold ? "rgba(254,249,195,0.68)" : (isRed ? "rgba(255,228,230,0.48)" : "rgba(224,242,254,0.52)");
+        pushLine(objList, cam, [tx - 0.35, 1.22, tz + 0.35], [tx + 0.35, 1.22, tz + 0.35], tileHL, 1.2, -0.05);
+        pushLine(objList, cam, [tx - 0.19, 1.44, tz + 0.19], [tx + 0.19, 1.44, tz + 0.19], tileHL, 1.0, -0.05);
+        pushBox(objList, cam, tx - 0.08, 1.58, tz - 0.08, tx + 0.08, 1.68, tz + 0.08, { top: "#fef08a", south: "#f59e0b", north: "#b45309", east: "#d97706", west: "#fde047" });
+        if (hVal > 0.58 && !isGold) {
+          pushBox(objList, cam, tx + 0.18, 1.20, tz - 0.24, tx + 0.32, 1.64, tz - 0.10, { top: "#9a5b38", south: "#c27852", north: "#7c462a", east: "#a66341", west: "#d68c65" });
+          var smY = 1.74 + ((animTime * 0.45 + hVal) % 0.65);
           var smX = tx + 0.25 + Math.sin(animTime * 2 + tx) * 0.08;
-          pushQuad(objList, cam, [smX - 0.09, smY, tz - 0.17], [smX + 0.09, smY, tz - 0.17],
-            [smX + 0.09, smY + 0.15, tz - 0.17], [smX - 0.09, smY + 0.15, tz - 0.17], "rgba(241,245,249,0.52)", null, -0.04);
+          pushOrb(objList, cam, smX, smY, tz - 0.17, 0.11, "rgba(255,255,255,0.72)", null, null, -0.05);
         }
       }
     } else if (name === "tower_b" || name === "tower_g" || name === "tower_y") {
@@ -874,12 +923,15 @@
         g.fillStyle = sg;
         g.beginPath(); g.arc(sunX, sunY, H * 0.19, 0, Math.PI * 2); g.fill();
 
-        g.fillStyle = phase === "evening" ? "rgba(254,215,170,0.44)" : "rgba(255,255,255,0.45)";
+        g.fillStyle = phase === "evening" ? "rgba(254,220,185,0.68)" : "rgba(255,255,255,0.82)";
         for (var ci = 0; ci < 6; ci++) {
-          var cxp = ((ci * 0.23 * W - yaw * W * 0.36 + animTime * 7) % (W + 180) + (W + 180)) % (W + 180) - 90;
-          var cyp = H * (0.10 + (ci % 3) * 0.062);
+          var cxp = ((ci * 0.23 * W - yaw * W * 0.36 + animTime * 7) % (W + 200) + (W + 200)) % (W + 200) - 100;
+          var cyp = H * (0.10 + (ci % 3) * 0.058);
+          var cr = H * 0.030;
           g.beginPath();
-          g.ellipse(cxp, cyp, W * 0.085, H * 0.026, 0, 0, Math.PI * 2);
+          g.arc(cxp - cr * 1.15, cyp + cr * 0.15, cr * 0.82, 0, Math.PI * 2);
+          g.arc(cxp, cyp - cr * 0.22, cr * 1.12, 0, Math.PI * 2);
+          g.arc(cxp + cr * 1.15, cyp + cr * 0.12, cr * 0.86, 0, Math.PI * 2);
           g.fill();
         }
       }
@@ -1220,7 +1272,7 @@
       if (npc.hideFlag && st.flags && st.flags[npc.hideFlag]) continue;
       if (npc.reqFlag && !(st.flags && st.flags[npc.reqFlag])) continue;
       if (Math.abs(npc.x - smoothX) > radius || Math.abs(npc.y - smoothY) > radius) continue;
-      var npcImg = resolveCharCanvas([npc.sprite, npc.charType, npc.type, "npc", "villager"], npc.dir || "down", 0, "rgba(15,23,42,0.92)");
+      var npcImg = resolveCharCanvas([npc.sprite, npc.charType, npc.type, "npc", "villager"], npc.dir || "down", 0, "rgba(58,38,24,0.82)");
       pushBillboard(objList, cam, Number(npc.x), 0, Number(npc.y), npcImg, "#f59e0b", npc.name || "", 1.15, Math.sin(animTime * 2.5 + ni) * 0.024, false, true);
     }
 
@@ -1237,7 +1289,7 @@
       if (!allySmooth[pi - 1]) allySmooth[pi - 1] = { x: tr.x, y: tr.y };
       allySmooth[pi - 1].x += (tr.x - allySmooth[pi - 1].x) * lerpK;
       allySmooth[pi - 1].y += (tr.y - allySmooth[pi - 1].y) * lerpK;
-      var allyImg = resolveCharCanvas([party[pi] && party[pi].sprite, party[pi] && party[pi].id, "ally", "hero"], tr.dir || "down", stepFrame, "rgba(15,23,42,0.92)");
+      var allyImg = resolveCharCanvas([party[pi] && party[pi].sprite, party[pi] && party[pi].id, "ally", "hero"], tr.dir || "down", stepFrame, "rgba(58,38,24,0.82)");
       pushBillboard(objList, cam, allySmooth[pi - 1].x, 0, allySmooth[pi - 1].y, allyImg, allyCols[(pi - 1) % allyCols.length], "", 1.12, bobHero * 0.85, false, false);
     }
 
@@ -1278,19 +1330,39 @@
         ctx3d.strokeStyle = item.stroke;
         ctx3d.lineWidth = item.lw || 1.0;
         ctx3d.stroke();
-      } else if (item.type === "billboard") {
-        ctx3d.fillStyle = "rgba(15,23,42,0.18)";
+      } else if (item.type === "orb") {
+        var or = item.r;
         ctx3d.beginPath();
-        ctx3d.ellipse(item.x, item.y + 1, item.size * 0.42, item.size * 0.17, 0, 0, Math.PI * 2);
+        ctx3d.arc(item.x, item.y, or, 0, Math.PI * 2);
+        if (item.shade && or >= 4) {
+          var og = ctx3d.createRadialGradient(item.x - or * 0.28, item.y - or * 0.30, or * 0.10, item.x, item.y, or);
+          og.addColorStop(0, item.hi || item.fill);
+          og.addColorStop(0.62, item.fill);
+          og.addColorStop(1, item.shade);
+          ctx3d.fillStyle = og;
+        } else {
+          ctx3d.fillStyle = item.fill;
+        }
         ctx3d.fill();
-        ctx3d.fillStyle = "rgba(15,23,42,0.42)";
+        if (item.hi && or >= 3 && !item.shade) {
+          ctx3d.fillStyle = item.hi;
+          ctx3d.beginPath();
+          ctx3d.arc(item.x - or * 0.26, item.y - or * 0.26, or * 0.28, 0, Math.PI * 2);
+          ctx3d.fill();
+        }
+      } else if (item.type === "billboard") {
+        ctx3d.fillStyle = "rgba(16,58,30,0.16)";
         ctx3d.beginPath();
-        ctx3d.ellipse(item.x, item.y, item.size * 0.28, item.size * 0.11, 0, 0, Math.PI * 2);
+        ctx3d.ellipse(item.x, item.y + 1.5, item.size * 0.44, item.size * 0.18, 0, 0, Math.PI * 2);
+        ctx3d.fill();
+        ctx3d.fillStyle = "rgba(16,58,30,0.34)";
+        ctx3d.beginPath();
+        ctx3d.ellipse(item.x, item.y, item.size * 0.29, item.size * 0.11, 0, 0, Math.PI * 2);
         ctx3d.fill();
 
         if (item.isHero) {
-          ctx3d.strokeStyle = "rgba(125,211,252,0.55)";
-          ctx3d.lineWidth = 1.6;
+          ctx3d.strokeStyle = "rgba(254,240,138,0.68)";
+          ctx3d.lineWidth = 1.8;
           ctx3d.beginPath();
           ctx3d.ellipse(item.x, item.y, item.size * 0.36, item.size * 0.14, 0, 0, Math.PI * 2);
           ctx3d.stroke();
@@ -1317,12 +1389,8 @@
           ctx3d.textAlign = "center";
           var tw = ctx3d.measureText(item.label).width + 12;
           var th = fsz + 6;
-          ctx3d.fillStyle = "rgba(15,23,42,0.80)";
-          ctx3d.fillRect(item.x - tw * 0.5, drawY - th - 4, tw, th);
-          ctx3d.strokeStyle = "rgba(253,224,71,0.55)";
-          ctx3d.lineWidth = 1;
-          ctx3d.strokeRect(item.x - tw * 0.5, drawY - th - 4, tw, th);
-          ctx3d.fillStyle = "#fef08a";
+          fillRoundedPill(ctx3d, item.x - tw * 0.5 - 3, drawY - th - 5, tw + 6, th + 2, (th + 2) * 0.5, "rgba(255,250,235,0.95)", "#f5b841", 1.6);
+          ctx3d.fillStyle = "#5c4033";
           ctx3d.fillText(item.label, item.x, drawY - 8);
         }
       }

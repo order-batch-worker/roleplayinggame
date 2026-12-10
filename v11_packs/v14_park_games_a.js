@@ -48,7 +48,7 @@
         '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">' +
         '    <button type="button" id="v14-sl-pay" class="v14-pk-btn">🌟 チャレンジ開始（5pt → クリア報酬' + (sl.size === 3 ? 25 : 65) + 'pt）</button>' +
         '    <button type="button" id="v14-sl-free" class="v14-pk-btn sec">🔄 無料練習シャッフル</button>' +
-        '    <button type="button" id="v14-sl-hint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(3, sl.hintLv + 1) + '/3)</button>' +
+        '    <button type="button" id="v14-sl-hint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(4, sl.hintLv + 1) + '/4)</button>' +
         '  </div>' +
         '  <div style="text-align:center;margin-top:8px;font-size:13px;color:#fef08a;">' + P.esc(sl.msg) + '</div>' +
         '</div>';
@@ -56,13 +56,13 @@
       el.querySelectorAll("[data-ssz]").forEach(function (b) {
         b.addEventListener("click", function () {
           sl.size = Number(b.getAttribute("data-ssz"));
-          sl.board = makeSlideBoard(sl.size); sl.moves = 0; sl.solved = false; sl.paid = false;
+          sl.board = makeSlideBoard(sl.size); sl.moves = 0; sl.solved = false; sl.paid = false; sl.hintLv = 0; sl.lastBlank = -1;
           P.playSE("cursor"); renderSlide(el);
         });
       });
       el.querySelector("#v14-sl-pay").addEventListener("click", function () {
         if (!P.spendPoints(5)) { sl.msg = "スターポイントが5pt足りません。無料練習またはノート提出で貯めよう！"; P.playSE("wrong"); renderSlide(el); return; }
-        sl.board = makeSlideBoard(sl.size); sl.moves = 0; sl.solved = false; sl.paid = true;
+        sl.board = makeSlideBoard(sl.size); sl.moves = 0; sl.solved = false; sl.paid = true; sl.hintLv = 0; sl.lastBlank = -1;
         sl.msg = "チャレンジ開始！1から順に並べてクリアしよう！";
         P.playSE("cursor"); renderSlide(el);
       });
@@ -74,16 +74,18 @@
       var slHintB = el.querySelector("#v14-sl-hint");
       if (slHintB) slHintB.addEventListener("click", function () {
         if (sl.solved) { sl.msg = "すでにクリア済みです！新しい問題に挑戦しよう！"; renderSlide(el); return; }
-        sl.hintLv = Math.min(3, sl.hintLv + 1);
+        sl.hintLv = Math.min(4, sl.hintLv + 1);
         var targetNum = 1;
         for (var ti = 0; ti < sl.board.length - 1; ti++) { if (sl.board[ti] !== ti + 1) { targetNum = ti + 1; break; } }
         var curIdx = sl.board.indexOf(targetNum), goalIdx = targetNum - 1;
         var cr = Math.floor(curIdx / sl.size), cc = curIdx % sl.size, gr = Math.floor(goalIdx / sl.size), gc = goalIdx % sl.size;
         if (sl.hintLv === 1) {
-          sl.msg = "💡 ヒント1/3：まずは数字【" + targetNum + "】を「上から" + (gr + 1) + "段目・左から" + (gc + 1) + "番目」に運ぼう！";
+          sl.msg = "💡 ヒント1/4（方向性）：上の段から順番にそろえるのがコツ！次は数字【" + targetNum + "】を定位置へ運ぼう！";
         } else if (sl.hintLv === 2) {
+          sl.msg = "💡 ヒント2/4（注目ポイント）：数字【" + targetNum + "】のゴールは「上から" + (gr + 1) + "段目・左から" + (gc + 1) + "番目」だよ！（今は" + (cr + 1) + "段目・左から" + (cc + 1) + "番目）";
+        } else if (sl.hintLv === 3) {
           var dir = (cr > gr ? "上" : (cr < gr ? "下" : "")) + (cc > gc ? "左" : (cc < gc ? "右" : ""));
-          sl.msg = "💡 ヒント2/3：数字【" + targetNum + "】を「" + (dir || "ゴール方向") + "」へ動かすため、空きマスを【" + targetNum + "】の隣へ寄せよう！";
+          sl.msg = "💡 ヒント3/4（考え方）：数字【" + targetNum + "】を「" + (dir || "ゴール方向") + "」へ動かすため、まず空きマスを【" + targetNum + "】の隣へ寄せよう！";
         } else {
           var blk = sl.board.indexOf(0), br = Math.floor(blk / sl.size), bc = blk % sl.size, nbrs = [];
           if (br > 0) nbrs.push(blk - sl.size); if (br < sl.size - 1) nbrs.push(blk + sl.size);
@@ -92,11 +94,15 @@
           nbrs.forEach(function (ni) {
             var nb = sl.board.slice(); nb[blk] = nb[ni]; nb[ni] = 0;
             var sc = 0;
-            for (var k = 0; k < nb.length; k++) { var v = nb[k]; if (!v) continue; sc += Math.abs(Math.floor(k / sl.size) - Math.floor((v - 1) / sl.size)) + Math.abs((k % sl.size) - ((v - 1) % sl.size)); }
-            if (ni === sl.lastBlank) sc += 3;
+            for (var k = 0; k < nb.length; k++) {
+              var v = nb[k]; if (!v) continue;
+              var weight = (v === targetNum) ? 2 : 1;
+              sc += weight * (Math.abs(Math.floor(k / sl.size) - Math.floor((v - 1) / sl.size)) + Math.abs((k % sl.size) - ((v - 1) % sl.size)));
+            }
+            if (ni === sl.lastBlank) sc += 4;
             if (sc < bestSc) { bestSc = sc; best = ni; }
           });
-          sl.msg = "💡 ヒント3/3：今は空きマスの隣にある数字【" + sl.board[best] + "】をタップしてみよう！";
+          sl.msg = "💡 ヒント4/4（次の一手）：いまは空きマスの隣にある数字【" + sl.board[best] + "】をタップしてみよう！";
         }
         P.playSE("spark"); renderSlide(el);
       });
@@ -151,7 +157,7 @@
         '    <div><button type="button" class="v14-pk-btn ' + (mem.pairs === 6 ? "" : "sec") + '" data-mp="6">12枚</button> <button type="button" class="v14-pk-btn ' + (mem.pairs === 8 ? "" : "sec") + '" data-mp="8">16枚</button> <button type="button" class="v14-pk-btn ' + (mem.pairs === 10 ? "" : "sec") + '" data-mp="10">20枚</button></div>' +
         '  </div>' +
         '  <div style="display:grid;grid-template-columns:repeat(' + cols + ',1fr);gap:6px;max-width:380px;margin:12px auto;">' + htmlCards + '</div>' +
-        '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;"><button type="button" id="v14-mem-new" class="v14-pk-btn sec">🔄 新しいカードで遊ぶ</button><button type="button" id="v14-mem-hint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(3, mem.hintLv + 1) + '/3)</button></div>' +
+        '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;"><button type="button" id="v14-mem-new" class="v14-pk-btn sec">🔄 新しいカードで遊ぶ</button><button type="button" id="v14-mem-hint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(4, mem.hintLv + 1) + '/4)</button></div>' +
         '  <div style="text-align:center;margin-top:8px;font-size:13px;color:#fef08a;">' + P.esc(mem.msg) + '</div>' +
         '</div>';
 
@@ -162,25 +168,40 @@
         });
       });
       el.querySelector("#v14-mem-new").addEventListener("click", function () {
-        mem.cards = makeMemCards(mem.pairs); mem.picks = []; mem.turns = 0; mem.combo = 0; mem.lock = false; mem.msg = "スタート！同じ絵柄を見つけよう！";
+        mem.cards = makeMemCards(mem.pairs); mem.picks = []; mem.turns = 0; mem.combo = 0; mem.lock = false; mem.hintLv = 0; mem.msg = "スタート！同じ絵柄を見つけよう！";
         renderMem(el);
       });
       var memHintB = el.querySelector("#v14-mem-hint");
       if (memHintB) memHintB.addEventListener("click", function () {
         var idx1 = -1, idx2 = -1;
-        for (var i = 0; i < mem.cards.length; i++) {
-          if (!mem.cards[i].done) {
-            idx1 = i;
-            for (var j = i + 1; j < mem.cards.length; j++) { if (!mem.cards[j].done && mem.cards[j].ic === mem.cards[i].ic) { idx2 = j; break; } }
-            break;
+        if (mem.picks && mem.picks.length === 1 && mem.cards[mem.picks[0]] && !mem.cards[mem.picks[0]].done) {
+          idx1 = mem.picks[0];
+          for (var j0 = 0; j0 < mem.cards.length; j0++) {
+            if (j0 !== idx1 && !mem.cards[j0].done && mem.cards[j0].ic === mem.cards[idx1].ic) { idx2 = j0; break; }
+          }
+        }
+        if (idx1 < 0 || idx2 < 0) {
+          for (var i = 0; i < mem.cards.length; i++) {
+            if (!mem.cards[i].done) {
+              idx1 = i;
+              for (var j = i + 1; j < mem.cards.length; j++) { if (!mem.cards[j].done && mem.cards[j].ic === mem.cards[i].ic) { idx2 = j; break; } }
+              break;
+            }
           }
         }
         if (idx1 < 0 || idx2 < 0) { mem.msg = "すべて揃っています！新しいカードで遊ぼう！"; renderMem(el); return; }
-        mem.hintLv = Math.min(3, mem.hintLv + 1);
+        mem.hintLv = Math.min(4, mem.hintLv + 1);
         var r1 = Math.floor(idx1 / cols) + 1, c1 = (idx1 % cols) + 1, r2 = Math.floor(idx2 / cols) + 1, c2 = (idx2 % cols) + 1;
-        if (mem.hintLv === 1) mem.msg = "💡 ヒント1/3：まだ揃っていない【" + mem.cards[idx1].ic + "】が「上から" + r1 + "段目」に隠れているよ！";
-        else if (mem.hintLv === 2) mem.msg = "💡 ヒント2/3：「" + r1 + "段目の左から" + c1 + "番目」をめくると【" + mem.cards[idx1].ic + "】が出るよ！";
-        else mem.msg = "💡 ヒント3/3：【" + mem.cards[idx1].ic + "】のペアは「" + r1 + "段目・左から" + c1 + "番目」と「" + r2 + "段目・左から" + c2 + "番目」だよ！";
+        var ic = mem.cards[idx1].ic;
+        if (mem.hintLv === 1) {
+          mem.msg = "💡 ヒント1/4（方向性）：まだ揃っていない【" + ic + "】を探そう！「上から" + r1 + "段目」に1枚あるよ！";
+        } else if (mem.hintLv === 2) {
+          mem.msg = "💡 ヒント2/4（注目ポイント）：「" + r1 + "段目の左から" + c1 + "番目」をめくると【" + ic + "】が出るよ！";
+        } else if (mem.hintLv === 3) {
+          mem.msg = "💡 ヒント3/4（絞り込み）：もう1枚の【" + ic + "】は「上から" + r2 + "段目」のどこかに隠れているよ！";
+        } else {
+          mem.msg = "💡 ヒント4/4（ズバリ）：【" + ic + "】のペアは「" + r1 + "段目・左から" + c1 + "番目」と「" + r2 + "段目・左から" + c2 + "番目」だよ！";
+        }
         P.playSE("spark"); renderMem(el);
       });
       el.querySelectorAll("[data-mi]").forEach(function (b) {
@@ -200,7 +221,7 @@
                 mem.msg = "🎉 全ペア完成！（" + mem.turns + "回）＋" + r.actualDelta + " pt 獲得！";
                 P.playSE("fanfare");
               } else {
-                mem.msg = "✨ ペア発見！（" + mem.combo + "連続コンボ）"; P.playSE("spark");
+                mem.hintLv = 0; mem.msg = "✨ ペア発見！（" + mem.combo + "連続コンボ）"; P.playSE("spark");
               }
             } else {
               mem.combo = 0; mem.lock = true; mem.msg = "おしい！場所を覚えて次へ！";
@@ -272,7 +293,7 @@
         '    <div><button type="button" class="v14-pk-btn ' + (lg.size === 3 ? "" : "sec") + '" data-lsz="3">3×3</button> <button type="button" class="v14-pk-btn ' + (lg.size === 4 ? "" : "sec") + '" data-lsz="4">4×4</button></div>' +
         '  </div>' +
         '  <div style="display:grid;grid-template-columns:repeat(' + lg.size + ',1fr);gap:8px;max-width:290px;margin:12px auto;">' + cells + '</div>' +
-        '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;"><button type="button" id="v14-lg-new" class="v14-pk-btn sec">🔄 新しい問題を作る</button><button type="button" id="v14-lg-hint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(3, lg.hintLv + 1) + '/3)</button></div>' +
+        '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;"><button type="button" id="v14-lg-new" class="v14-pk-btn sec">🔄 新しい問題を作る</button><button type="button" id="v14-lg-hint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(4, lg.hintLv + 1) + '/4)</button></div>' +
         '  <div style="text-align:center;margin-top:8px;font-size:13px;color:#fef08a;">' + P.esc(lg.msg) + '</div>' +
         '</div>';
 
@@ -283,12 +304,18 @@
       var lgHintB = el.querySelector("#v14-lg-hint");
       if (lgHintB) lgHintB.addEventListener("click", function () {
         if (lg.solved) { lg.msg = "全消灯クリア済みです！新しい問題に挑戦しよう！"; renderLights(el); return; }
-        lg.hintLv = Math.min(3, lg.hintLv + 1);
+        lg.hintLv = Math.min(4, lg.hintLv + 1);
         var idx = solveLightsStep(lg.board, lg.size);
         var rr = Math.floor(idx / lg.size) + 1, cc = (idx % lg.size) + 1;
-        if (lg.hintLv === 1) lg.msg = "💡 ヒント1/3：上の段から順番に、光っているマスの『1つ下のマス』を押して消していくのがコツだよ！";
-        else if (lg.hintLv === 2) lg.msg = "💡 ヒント2/3：次は「上から" + rr + "段目」のどこかのマスを押すと全消灯に近づくよ！";
-        else lg.msg = "💡 ヒント3/3：「上から" + rr + "段目・左から" + cc + "番目」のマスを押してみよう！";
+        if (lg.hintLv === 1) {
+          lg.msg = "💡 ヒント1/4（方向性）：上の段から順番に、光っているマスの『1つ下のマス』を押して消していくのがコツだよ！";
+        } else if (lg.hintLv === 2) {
+          lg.msg = "💡 ヒント2/4（注目ポイント）：いまの盤面では「上から" + rr + "段目」のどこかのマスを押すと全消灯に近づくよ！";
+        } else if (lg.hintLv === 3) {
+          lg.msg = "💡 ヒント3/4（絞り込み）：タテの列は「左から" + cc + "番目」の列に注目！（そのマスと上下左右が反転するよ）";
+        } else {
+          lg.msg = "💡 ヒント4/4（次の一手）：ズバリ「上から" + rr + "段目・左から" + cc + "番目」のマスを押してみよう！";
+        }
         P.playSE("spark"); renderLights(el);
       });
       el.querySelectorAll("[data-li]").forEach(function (b) {
@@ -343,7 +370,7 @@
         '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;">' +
         '    <button type="button" id="v14-cd-try" class="v14-pk-btn"' + (cd.done ? " disabled" : "") + '>🔍 推理する！</button>' +
         ((d.gifts.hintTicket || 0) > 0 && !cd.done ? '<button type="button" id="v14-cd-hint" class="v14-pk-btn sec">🎁 ヒント券(残り' + d.gifts.hintTicket + ')</button>' : '') +
-        (!cd.done ? '    <button type="button" id="v14-cd-stephint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(cd.len + 1, cd.hintLv + 1) + '/' + (cd.len + 1) + ')</button>' : '') +
+        (!cd.done ? '    <button type="button" id="v14-cd-stephint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(4, cd.hintLv + 1) + '/4)</button>' : '') +
         '    <button type="button" id="v14-cd-new" class="v14-pk-btn sec">🔄 新しい暗号</button>' +
         '  </div>' +
         '  <div style="max-width:420px;margin:0 auto;">' + logHtml + '</div>' +
@@ -353,7 +380,7 @@
       el.querySelectorAll("[data-clen]").forEach(function (b) {
         b.addEventListener("click", function () {
           cd.len = Number(b.getAttribute("data-clen")); cd.secret = makeSecret(cd.len);
-          cd.guess = COLORS.slice(0, cd.len); cd.logs = []; cd.done = false; renderCode(el);
+          cd.guess = COLORS.slice(0, cd.len); cd.logs = []; cd.done = false; cd.hintLv = 0; renderCode(el);
         });
       });
       el.querySelectorAll("[data-cg]").forEach(function (b) {
@@ -371,12 +398,16 @@
       var cdStepHint = el.querySelector("#v14-cd-stephint");
       if (cdStepHint) cdStepHint.addEventListener("click", function () {
         if (cd.done) return;
-        cd.hintLv = Math.min(cd.len + 1, cd.hintLv + 1);
+        cd.hintLv = Math.min(4, cd.hintLv + 1);
         if (cd.hintLv === 1) {
-          cd.msg = "💡 ヒント1/" + (cd.len + 1) + "：正解の中には【" + cd.secret[cd.len - 1] + "】が含まれているよ！（位置は推理してみよう）";
+          cd.msg = "💡 ヒント1/4（方向性）：正解の中には【" + cd.secret[cd.len - 1] + "】が含まれているよ！（位置はヒットとブローから推理しよう）";
+        } else if (cd.hintLv === 2) {
+          cd.msg = "💡 ヒント2/4（注目ポイント）：左から1番目の色は【" + cd.secret[0] + "】だよ！";
+        } else if (cd.hintLv === 3) {
+          cd.msg = "💡 ヒント3/4（絞り込み）：左から2番目の色は【" + cd.secret[1] + "】だよ！（1番目と合わせて整理しよう）";
         } else {
-          var pos = Math.min(cd.len - 1, cd.hintLv - 2);
-          cd.msg = "💡 ヒント" + cd.hintLv + "/" + (cd.len + 1) + "：左から" + (pos + 1) + "番目の色は【" + cd.secret[pos] + "】だよ！";
+          var extra4 = cd.len >= 4 ? "（4番目は残りの色のうち、ヒント1の【" + cd.secret[cd.len - 1] + "】だよ！）" : "（これで3色すべて確定！並べて推理を押そう！）";
+          cd.msg = "💡 ヒント4/4（核心ガイド）：左から3番目の色は【" + cd.secret[2] + "】だよ！" + extra4;
         }
         P.playSE("spark"); renderCode(el);
       });

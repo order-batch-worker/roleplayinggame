@@ -27,9 +27,10 @@ if (html.includes("</head>")) {
 }
 
 let inlinedCount = 0;
+let lazyPackCount = 0;
 const missingFiles = [];
 
-// <script src="..."></script> を順番そのままインライン化
+// 1) 通常の <script src="..."></script> を順番そのままインライン化
 html = html.replace(
   /<script\b([^>]*?)\s+src=["']([^"']+)["']([^>]*)>\s*<\/script>/gi,
   (full, pre, rawSrc) => {
@@ -43,7 +44,6 @@ html = html.replace(
       return full;
     }
     const jsCode = fs.readFileSync(absPath, "utf8");
-    // HTMLパーサが </script や <!-- で誤終了しないようエスケープ
     const safeJs = jsCode
       .replace(/<\/(script)/gi, "<\\/$1")
       .replace(/<!--/g, "<\\!--");
@@ -52,6 +52,35 @@ html = html.replace(
   }
 );
 
+// 2) 遅延ローダーの PACK_LIST を検出し、実行をブロックしない type="application/x-sl-pack" として </body> 直前へ埋め込む
+const packListM = html.match(/var PACK_LIST\s*=\s*(\[[^\]]+\]);/);
+if (packListM) {
+  let packList = [];
+  try {
+    packList = JSON.parse(packListM[1]);
+  } catch (e) {
+    console.error("[ERROR] PACK_LIST の解析に失敗しました:", e.message);
+    process.exit(1);
+  }
+  const packTags = [];
+  for (const relPath of packList) {
+    const absPath = path.resolve(relPath);
+    if (!fs.existsSync(absPath)) {
+      missingFiles.push(relPath);
+      continue;
+    }
+    const jsCode = fs.readFileSync(absPath, "utf8");
+    const safeJs = jsCode
+      .replace(/<\/(script)/gi, "<\\/$1")
+      .replace(/<!--/g, "<\\!--");
+    packTags.push(`<script type="application/x-sl-pack" data-pack-src="${relPath}">\n${safeJs}\n</script>`);
+    lazyPackCount++;
+  }
+  if (packTags.length > 0 && html.includes("</body>")) {
+    html = html.replace("</body>", () => "\n" + packTags.join("\n") + "\n</body>");
+  }
+}
+
 if (missingFiles.length > 0) {
   console.error("[ERROR] 埋め込み対象ファイルが見つかりません:", missingFiles);
   process.exit(1);
@@ -59,7 +88,7 @@ if (missingFiles.length > 0) {
 
 fs.writeFileSync(OUT_HTML, html, "utf8");
 
-// --- 生成ファイルの検証 ---
+// --- 生成ファイルの厳密検証 ---
 const outHtml = fs.readFileSync(OUT_HTML, "utf8");
 const remainSrcs = [...outHtml.matchAll(/<script\b[^>]*?\ssrc\s*=\s*["']([^"']+)["']/gi)].map(m => m[1]);
 const scriptBlocks = [...outHtml.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
@@ -68,7 +97,7 @@ const scriptBlocks = [...outHtml.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script
 let syntaxErrors = 0;
 scriptBlocks.forEach((m, idx) => {
   const tagAttr = m[1] || "";
-  const fileM = tagAttr.match(/data-bundled-file="([^"]+)"/);
+  const fileM = tagAttr.match(/data-(?:bundled-file|pack-src)="([^"]+)"/);
   const label = fileM ? fileM[1] : `${OUT_HTML}#inline_${idx}`;
   try {
     new vm.Script(m[2], { filename: label });
@@ -79,14 +108,15 @@ scriptBlocks.forEach((m, idx) => {
 });
 
 const outBytes = fs.statSync(OUT_HTML).size;
-console.log("================ 学校端末向けオフライン1ファイル版 検証結果 ================");
-console.log(`出力ファイル       : ${OUT_HTML}`);
-console.log(`ファイルサイズ     : ${(outBytes / 1024 / 1024).toFixed(2)} MB`);
-console.log(`インライン化JS数   : ${inlinedCount} ファイル`);
-console.log(`残存外部script src : ${remainSrcs.length} 件`);
-console.log(`構文検証ブロック数 : ${scriptBlocks.length} ブロック / エラー: ${syntaxErrors} 件`);
-console.log("============================================================================");
+console.log("================ 学校端末向けオフライン1ファイル版（高速起動対応）検証 ================");
+console.log(`出力ファイル         : ${OUT_HTML}`);
+console.log(`ファイルサイズ       : ${(outBytes / 1024 / 1024).toFixed(2)} MB`);
+console.log(`即時インラインJS数   : ${inlinedCount} ファイル`);
+console.log(`遅延展開パック数     : ${lazyPackCount} ファイル`);
+console.log(`残存外部script src   : ${remainSrcs.length} 件`);
+console.log(`構文検証ブロック数   : ${scriptBlocks.length} ブロック / エラー: ${syntaxErrors} 件`);
+console.log("=====================================================================================");
 
-if (remainSrcs.length > 0 || syntaxErrors > 0 || inlinedCount === 0) {
+if (remainSrcs.length > 0 || syntaxErrors > 0 || inlinedCount === 0 || lazyPackCount !== 35) {
   process.exit(1);
 }

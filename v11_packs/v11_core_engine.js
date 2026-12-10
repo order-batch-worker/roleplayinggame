@@ -979,9 +979,15 @@ function rebuildQuizIndex(force) {
       if (!u || u.hp <= 0) { advanceTurn(); return; }
       ensureUnitIp(u);
       turnLocked = false;
+      lastBattleActionAt = Date.now();
+      if (overlay && overlay.classList) overlay.classList.remove("v14-btl-ended", "v14-btl-victory");
+      if (window.SL && window.SL.V14BattleEndLock && typeof window.SL.V14BattleEndLock.unlockAll === "function") {
+        try { window.SL.V14BattleEndLock.unlockAll(); } catch (_) {}
+      }
       subPanel.classList.remove("open", "hirameki-mode");
       subPanel.innerHTML = "";
       cmdBox.style.display = "grid";
+      cmdBox.style.pointerEvents = "auto";
       if (window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.onTurnShowCommands) {
         window.SL.MP.Bridge.onTurnShowCommands(actingIdx, st, enemy);
       }
@@ -1015,10 +1021,26 @@ function rebuildQuizIndex(force) {
       window.SL._mpCoreRenderParty = renderParty;
       for (var i = 0; i < btns.length; i++) {
         (function(btn) {
+          btn.disabled = false;
+          btn.removeAttribute("aria-disabled");
+          btn.removeAttribute("data-v14-btl-end-locked");
+          btn.style.pointerEvents = "auto";
           btn.addEventListener("click", function() {
-            if (!active || turnLocked || !enemy || enemy.hp <= 0) return;
+            if (!active || !enemy || enemy.hp <= 0) return;
+            if (turnLocked) {
+              if (cmdBox && cmdBox.style.display !== "none" && (!subPanel || !subPanel.classList.contains("open")) && pendingTimer === null) {
+                turnLocked = false;
+              } else { return; }
+            }
+            lastBattleActionAt = Date.now();
             window.SL.Audio.playSE("confirm");
-            handleCommand(btn.getAttribute("data-act"));
+            try {
+              handleCommand(btn.getAttribute("data-act"));
+            } catch (err) {
+              console.error("Battle handleCommand error:", err);
+              turnLocked = false;
+              showCommands();
+            }
           });
         })(btns[i]);
       }
@@ -2168,11 +2190,22 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
       active = false;
       turnLocked = true;
       if (cmdBox) { cmdBox.style.display = "none"; cmdBox.innerHTML = ""; }
-      overlay.classList.remove("open");
+      overlay.classList.remove("open", "v14-btl-ended", "v14-btl-victory");
       subPanel.classList.remove("open", "hirameki-mode");
+      subPanel.innerHTML = "";
+      try {
+        if (window.SL.Audio) {
+          if (typeof window.SL.Audio.stopBattleAudio === "function") window.SL.Audio.stopBattleAudio();
+          else if (typeof window.SL.Audio.stopBGM === "function") window.SL.Audio.stopBGM();
+        }
+      } catch (_) {}
+      try { if (window.SL.V14QuizBGM && window.SL.V14QuizBGM.stopAllForField) window.SL.V14QuizBGM.stopAllForField(); } catch (_) {}
+      try { if (window.SL.V14QuizTTS && window.SL.V14QuizTTS.stop) window.SL.V14QuizTTS.stop(); } catch (_) {}
+      try { if (window.SL.V14BattleEndLock && window.SL.V14BattleEndLock.unlockAll) window.SL.V14BattleEndLock.unlockAll(); } catch (_) {}
       var st = window.SL.State.get();
       var m = window.SL.Maps.get(st.mapId);
       if (m && (m.id || m.bgm)) window.SL.Audio.playBGM(m.id || m.bgm);
+      try { if (window.SL.V16LoginGacha && window.SL.V16LoginGacha.syncBattleGuard) window.SL.V16LoginGacha.syncBattleGuard(); } catch (_) {}
       if (window.SL.Ach) try { window.SL.Ach.checkAll(); } catch (e) {}
       try { window.SL.UI.updateHUD(); } catch (e) {}
       if (window.SL.Engine && window.SL.Engine.clearAllInputs) window.SL.Engine.clearAllInputs();
@@ -2188,6 +2221,9 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
       clearBattleTimer();
       lastBattleActionAt = Date.now();
       active = true;
+      if (subPanel) { subPanel.classList.remove("open", "hirameki-mode"); subPanel.innerHTML = ""; }
+      try { if (window.SL.V16LoginGacha) { window.SL.V16LoginGacha.closeAll(); if (window.SL.V16LoginGacha.syncBattleGuard) window.SL.V16LoginGacha.syncBattleGuard(); } } catch (_) {}
+      try { if (window.SL.V14BattleEndLock && window.SL.V14BattleEndLock.unlockAll) window.SL.V14BattleEndLock.unlockAll(); } catch (_) {}
       enemy = window.SL.Monsters.createEnemy(species);
       // 敵の属性は選択学年に存在する教科へ自動適合（弱点2倍が必ず狙える！）
       enemy.attrSubject = pickValidEnemyAttr(enemy.subject);
@@ -2224,6 +2260,23 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
       if (window.SL.V12 && window.SL.V12.isOpen && window.SL.V12.isOpen()) { lastBattleActionAt = Date.now(); return; }
       var cmdVisible = cmdBox.style.display !== "none" && cmdBox.innerHTML.trim() !== "";
       var subVisible = subPanel.classList.contains("open") && subPanel.innerHTML.trim() !== "";
+      var qModal = document.getElementById("sl-battle-quiz-modal");
+      var qOpen = !!(qModal && qModal.classList && qModal.classList.contains("open"));
+      if (qOpen) { lastBattleActionAt = Date.now(); return; }
+      if (cmdVisible && !subVisible && pendingTimer === null && enemy && enemy.hp > 0 && !enemy._v16Settled) {
+        var cBtns = cmdBox.querySelectorAll(".bcmd-btn");
+        var allDisabled = cBtns.length > 0 && Array.prototype.every.call(cBtns, function (b) { return !!b.disabled || b.getAttribute("data-v14-btl-end-locked") === "1"; });
+        if (allDisabled || turnLocked) {
+          if (Date.now() - lastBattleActionAt > 1800) {
+            console.warn("Battle watchdog unlocked frozen command buttons.");
+            turnLocked = false;
+            if (overlay && overlay.classList) overlay.classList.remove("v14-btl-ended", "v14-btl-victory");
+            if (window.SL.V14BattleEndLock && window.SL.V14BattleEndLock.unlockAll) window.SL.V14BattleEndLock.unlockAll();
+            for (var bi = 0; bi < cBtns.length; bi++) { cBtns[bi].disabled = false; cBtns[bi].removeAttribute("aria-disabled"); cBtns[bi].removeAttribute("data-v14-btl-end-locked"); cBtns[bi].style.pointerEvents = "auto"; }
+            lastBattleActionAt = Date.now();
+          }
+        }
+      }
       if (!cmdVisible && !subVisible && pendingTimer === null) {
         if (Date.now() - lastBattleActionAt > 2500) {
           console.warn("Battle watchdog triggered auto-recovery.");
@@ -2233,6 +2286,11 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
     }, 1500);
 
     window.SL.Battle = {
+      isCommandPhase: function() {
+        return !!(active && enemy && enemy.hp > 0 && !enemy._v16Settled && !turnLocked && cmdBox && cmdBox.style.display !== "none" && cmdBox.querySelector && cmdBox.querySelector(".bcmd-btn"));
+      },
+      getEnemyHp: function() { return enemy ? Number(enemy.hp || 0) : 0; },
+      isSettled: function() { return !!(enemy && enemy._v16Settled); },
       init: function() {
         overlay = document.getElementById("battle-overlay");
         partyRow = document.getElementById("battle-party-row");
