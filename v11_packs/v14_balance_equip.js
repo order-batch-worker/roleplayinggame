@@ -4,13 +4,54 @@
   if(SL.V14Balance&&SL.V14Balance._ready)return;
   var EG=[0,0,0,15,24,32,44,60,82,98,115,130,150,170,190,210,235,260,290,325,365];
   var SM={
-    1:[1.00,1.00,1.00,1.35,1.25],2:[1.15,1.15,1.12,1.55,1.35],
-    3:[1.28,1.26,1.22,1.80,1.45],4:[1.42,1.36,1.32,2.15,1.55],
-    5:[1.55,1.45,1.40,2.50,1.65],6:[1.68,1.54,1.48,2.90,1.75],
-    7:[1.82,1.62,1.56,3.40,1.90],8:[1.98,1.70,1.65,3.90,2.10],
-    9:[2.12,1.78,1.74,4.50,2.25],10:[2.28,1.86,1.82,5.20,2.40],
-    11:[2.45,1.94,1.90,6.00,2.60]
+    1:[1.00,1.00,1.00,1.00,1.00],2:[1.15,1.15,1.12,1.00,1.00],
+    3:[1.28,1.26,1.22,1.00,1.00],4:[1.42,1.36,1.32,1.00,1.00],
+    5:[1.55,1.45,1.40,1.00,1.00],6:[1.68,1.54,1.48,1.00,1.00],
+    7:[1.82,1.62,1.56,1.00,1.00],8:[1.98,1.70,1.65,1.00,1.00],
+    9:[2.12,1.78,1.74,1.00,1.00],10:[2.28,1.86,1.82,1.00,1.00],
+    11:[2.45,1.94,1.90,1.00,1.00]
   };
+  var DQ_STAGE_CURVE={
+    1:[5,6,45,65],
+    2:[16,18,120,160],
+    3:[36,38,260,340],
+    4:[78,75,580,720],
+    5:[135,125,950,1150],
+    6:[220,195,1550,1800],
+    7:[380,320,2500,2800],
+    8:[560,460,4800,5200],
+    9:[880,680,7200,7600],
+    10:[1350,980,11000,11000],
+    11:[2050,1400,16500,16000],
+    12:[3100,2000,24000,22000],
+    13:[4500,2800,34000,30000],
+    14:[6400,3900,48000,41000],
+    15:[9000,5300,66000,55000],
+    16:[12500,7200,90000,74000],
+    17:[17000,9600,122000,98000],
+    18:[23000,12800,165000,130000],
+    19:[31000,17000,220000,170000],
+    20:[42000,22500,320000,250000]
+  };
+  SL.DQ_STAGE_CURVE=DQ_STAGE_CURVE;
+  function calcDqReward(sp,stageNo,isBoss,diffObj){
+    var d=diffObj||(SL.State&&SL.State.getDifficulty?SL.State.getDifficulty():{expMult:1,goldMult:1});
+    if(sp&&sp.isMetal){
+      var me=sp.metalTier>=2?30010:10050;
+      var mg=sp.metalTier>=2?300:150;
+      return {exp:Math.max(1,Math.round(me*(d.expMult||1))),gold:Math.max(1,Math.round(mg*(d.goldMult||1)))};
+    }
+    var sn=Math.max(1,Math.min(20,Math.floor(+stageNo||1)));
+    var row=DQ_STAGE_CURVE[sn]||DQ_STAGE_CURVE[1];
+    var hash=0,idStr=String((sp&&sp.id)||"");
+    for(var i=0;i<idStr.length;i++)hash=((hash*31)+idStr.charCodeAt(i))&1023;
+    var jitter=0.88+((hash%25)/100);
+    var baseE=isBoss?row[2]:Math.round(row[0]*jitter);
+    var baseG=isBoss?row[3]:Math.round(row[1]*jitter);
+    if(sp&&sp.rare&&!isBoss){baseE=Math.round(baseE*3.8);baseG=Math.round(baseG*2.6);}
+    if(sp&&sp.isLastBoss&&sn===8){baseE=Math.round(baseE*1.35);baseG=Math.round(baseG*1.35);}
+    return {exp:Math.max(1,Math.round(baseE*(d.expMult||1))),gold:Math.max(1,Math.round(baseG*(d.goldMult||1)))};
+  }
   var BM={
     boss_bundan_guardian:[2,4],boss_hakushi:[4,9],boss_mujun:[5,11],
     boss_taida:[6,13],sboss_akashic:[9,22],sboss_eureka:[10,25],sboss_arcadia:[11,28]
@@ -113,13 +154,14 @@
       if(sm&&!(sp&&sp.stageNo>=12)){
         if(!(sp&&sp.rare)){e.hp=Math.max(10,Math.round(e.hp*sm[0]));e.maxHp=e.hp;e.def=Math.max(2,Math.round(e.def*sm[2]));}
         e.atk=Math.max(4,Math.round(e.atk*sm[1]));e.wis=Math.max(4,Math.round((e.wis||e.atk)*sm[1]));
-        e.exp=Math.max(1,Math.round(e.exp*sm[3]));e.gold=Math.max(1,Math.round(e.gold*sm[4]));
       }
+      var rw=calcDqReward(sp,m.no,m.isBoss);
+      e.exp=rw.exp;e.gold=rw.gold;
       return e;
     };
   }
   wrapCreateEnemy();
-  SL.V14Balance={_ready:true,getMeta:getMeta,heroLv:hLv,unitGearScore:gSc,expectedGear:expG,gearRatio:gRat,
+  SL.V14Balance={_ready:true,DQ_STAGE_CURVE:DQ_STAGE_CURVE,calcDqReward:calcDqReward,getMeta:getMeta,heroLv:hLv,unitGearScore:gSc,expectedGear:expG,gearRatio:gRat,
     hasPartyEquip:hasEq,adjustPlayerDmg:adjustPlayerDmg,guardEnemyHp:guardEnemyHp,
     adjustEnemyDmg:adjustEnemyDmg,battleBanner:battleBanner,wrapCreateEnemy:wrapCreateEnemy};
 })();

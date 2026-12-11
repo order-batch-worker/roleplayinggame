@@ -275,7 +275,7 @@
     try{
       if(window.SL&&typeof window.SL._isMiningPopupActive==="function"&&window.SL._isMiningPopupActive())return true;
       if(typeof document==="undefined"||!document.querySelectorAll)return false;
-      var MRE=/(?:採掘ポイント|キラキラ採掘|きらきら採掘|焚き火・スタミナ回復チャンス|街の噴水ご利益クイズ|隠し通路＆秘宝スポット発見)/;
+      var MRE=(window.SL&&window.SL.EXPLORE_BANNER_RE)||/(?:採掘ポイント|キラキラ採掘|きらきら採掘|街の噴水ご利益クイズ|噴水ご利益|焚き火・スタミナ回復チャンス|隠し通路＆秘宝スポット発見)/;
       var nodes=document.querySelectorAll("div,section,aside,dialog,[role=dialog]");
       for(var i=0;i<nodes.length;i++){
         var el=nodes[i];
@@ -283,7 +283,8 @@
         if(el.querySelector&&el.querySelector("#game-canvas"))continue;
         if(el.getAttribute&&el.getAttribute("data-v14-m10s-hidden")==="1")continue;
         var tx=String(el.textContent||"").replace(/\s+/g," ").trim();
-        if(!tx||tx.length>8000||!MRE.test(tx))continue;
+        var _isExAttr=!!(el.getAttribute&&(el.getAttribute("data-sl-explore-banner")==="1"||el.getAttribute("data-sl-explore-quiz")==="1"));
+        if(!_isExAttr&&(!tx||tx.length>8000||!MRE.test(tx)))continue;
         var cs=window.getComputedStyle?window.getComputedStyle(el):null;
         if(cs&&(cs.display==="none"||cs.visibility==="hidden"||parseFloat(cs.opacity||"1")<=0.01))continue;
         var r=el.getBoundingClientRect?el.getBoundingClientRect():null;
@@ -1213,7 +1214,9 @@
       if (!isTreeVisible(el)) continue;
       var txt = String(el.textContent || "").replace(/\s+/g, " ").trim();
       if (txt.length < 35 || txt.length > 8000) continue;
-      if (!/(?:採掘ポイント|キラキラ採掘|きらきら採掘)/.test(txt)) continue;
+      var _exRe = (SL && SL.EXPLORE_BANNER_RE) || /(?:採掘ポイント|キラキラ採掘|きらきら採掘|街の噴水ご利益クイズ|噴水ご利益|焚き火・スタミナ回復チャンス|隠し通路＆秘宝スポット発見)/;
+      var _hasExQuizAttr = !!(el.getAttribute && el.getAttribute("data-sl-explore-quiz") === "1");
+      if (!_hasExQuizAttr && !_exRe.test(txt)) continue;
       // フィールドの小バナー（挑戦 / × のみ）は除外し、クイズモーダル本体のみ対象
       var isModal =
         /【単元】|【節】|正解報酬\s*[:：]|テンポ最適化|今回は見送る|まだ習ってない|[？?]/.test(txt) ||
@@ -1363,8 +1366,10 @@
     var bt = String(btn.textContent || "").replace(/\s+/g, "").trim();
     if (/^(?:挑戦|ちょうせん)$/.test(bt)) {
       var parTxt = String((btn.parentElement && btn.parentElement.textContent) || "");
-      if (/(?:採掘|キラキラ|きらきら)/.test(parTxt)) {
-        preDuckUntil = Date.now() + 2200;
+      var _exRe2 = (SL && SL.EXPLORE_BANNER_RE) || /(?:採掘ポイント|キラキラ採掘|きらきら採掘|街の噴水ご利益クイズ|噴水ご利益|焚き火・スタミナ回復チャンス|隠し通路＆秘宝スポット発見)/;
+      var _inExBanner = !!(btn.closest && btn.closest("[data-sl-explore-banner='1']"));
+      if (_inExBanner || _exRe2.test(parTxt) || /(?:採掘|キラキラ|きらきら|噴水|ご利益|焚き火|隠し通路)/.test(parTxt)) {
+        preDuckUntil = Date.now() + 3000;
         applyDuck();
       }
     }
@@ -1386,7 +1391,8 @@
   }
 
   SL.V14MiningBgmDuck = {
-    _ver: 2,
+    _ver: 3,
+    boost: function (ms) { preDuckUntil = Math.max(preDuckUntil, Date.now() + (Number(ms) || 3000)); applyDuck(); },
     sync: sync,
     isActive: function () { return active; },
     isMiningQuizVisible: isMiningQuizVisible,

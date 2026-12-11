@@ -3,7 +3,7 @@
   var SL=window.SL=window.SL||{};
   if(SL.V14Avatar&&SL.V14Avatar._ready)return;
   var KNOWN={bat:1,bird:1,boss:1,demon_lord:1,dragon:1,flask:1,golem:1,knight:1,
-    mage:1,omega_boss:1,orb:1,palette:1,phoenix:1,sprout:1,starblob:1,
+    mage:1,metal_hagure:1,metal_king:1,omega_boss:1,orb:1,palette:1,phoenix:1,sprout:1,starblob:1,
     super_akashic:1,super_arcadia:1,super_eureka:1,wolf:1};
   function hexRgb(h){
     var m=/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(String(h||""));
@@ -79,6 +79,193 @@
     px(g,9,6,14,18,c1);px(g,11,4,10,4,c2);px(g,6,11,3,10,c2);px(g,23,11,3,10,c2);
     px(g,11,11,4,3,c3);px(g,17,11,4,3,c3);px(g,13,17,6,4,c3);
   }
+
+  var SPECIES_STYLE = {
+    kazu_bomb:       { custom: "bomb_math",   badge: "plus",   ac: "#f97316" },
+    bit_pipo:        { custom: "cyber_pipo",  badge: "chip",   ac: "#22d3ee" },
+    kotoba_maru:     { head: "scroll",  side: "brush",  belly: "hiragana", ac: "#fde047" },
+    silver_bunbuku:  { head: "kettle",  side: "tail",   belly: "silver",   ac: "#e2e8f0" },
+    swift_bunbuku:   { head: "feather", side: "wings",  belly: "stripe",   ac: "#38bdf8" },
+    platinum_bunbuku:{ head: "crown",   side: "halo",   belly: "gem",      ac: "#f8fafc" },
+    diamond_bunbuku: { head: "crystal", side: "shards", belly: "prism",    ac: "#67e8f9" },
+    melody_bird:     { head: "note",    side: "music",  belly: "treble",   ac: "#f472b6" },
+    symphony_angel:  { head: "halo",    side: "harp",   belly: "cross",    ac: "#fef08a" },
+    net_owl:         { head: "antenna", side: "wifi",   belly: "glasses",  ac: "#38bdf8" },
+    sporty_wolf:     { head: "headband",side: "dash",   belly: "jersey",   ac: "#22c55e" },
+    olympia_lion:    { head: "mane",    side: "torch",  belly: "medal",    ac: "#f59e0b" },
+    chizu_golem:     { head: "compass", side: "map",    belly: "globe",    ac: "#34d399" },
+    chronicle_titan: { head: "hourglass",side:"pillar", belly: "clock",    ac: "#fbbf24" },
+    craft_overlord:  { head: "anvil",   side: "hammer", belly: "gear",     ac: "#fb923c" },
+    gear_knight:     { head: "cog",     side: "wrench", belly: "bolt",     ac: "#facc15" },
+    fractal_knight:  { head: "tri",     side: "prism",  belly: "grid",     ac: "#a78bfa" },
+    cyber_golem:     { head: "visor",   side: "laser",  belly: "binary",   ac: "#22d3ee" },
+    paradox_emperor: { head: "horns",   side: "lance",  belly: "eye",      ac: "#f43f5e" },
+    eureka_golem:    { head: "bulb",    side: "coil",   belly: "atom",     ac: "#38bdf8" },
+    apron_mage:      { head: "chefhat", side: "ladle",  belly: "apron",    ac: "#fb7185" },
+    gourmet_valkyrie:{ head: "tiara",   side: "fork",   belly: "ribbon",   ac: "#f97316" },
+    void_librarian:  { head: "hood",    side: "tome",   belly: "void",     ac: "#c084fc" },
+    genesis_valkyrie:{ head: "laurel",  side: "staff",  belly: "star",     ac: "#fef08a" },
+    kotodama_dragon: { head: "callig",  side: "scrolls",belly: "scales",   ac: "#60a5fa" },
+    quantum_wyrm:    { head: "orbit",   side: "rings",  belly: "wave",     ac: "#22d3ee" },
+    synergy_dragon:  { head: "triple",  side: "jets",   belly: "core",     ac: "#facc15" },
+    cosmos_dragon:   { head: "galaxy",  side: "stars",  belly: "nebula",   ac: "#a855f7" },
+    epic_wyvern:     { head: "quill",   side: "banner", belly: "crest",    ac: "#fb7185" },
+    theorem_dragon:  { head: "sigma",   side: "ruler",  belly: "proof",    ac: "#34d399" },
+    chroma_phoenix:  { head: "plume",   side: "rainbow",belly: "prism",    ac: "#f472b6" },
+    global_griffin:  { head: "globe",   side: "flag",   belly: "wings",    ac: "#38bdf8" },
+    eclipse_seraph:  { head: "eclipse", side: "blades", belly: "crescent", ac: "#facc15" },
+    akashic_muse:    { head: "lyre",    side: "notes",  belly: "book",     ac: "#e879f9" },
+    alpha_bat:       { head: "abc",     side: "fangs",  belly: "bowtie",   ac: "#fde047" },
+    mebae_koro:      { head: "flower",  side: "dew",    belly: "leaf",     ac: "#4ade80" },
+    flask_spirit:    { head: "bubble",  side: "vapor",  belly: "liquid",   ac: "#38bdf8" },
+    palette_mimic:   { head: "beret",   side: "brush",  belly: "dots",     ac: "#f472b6" },
+    boss_bundan_guardian: { head: "shield",  side: "pillars",belly: "chain",   ac: "#ef4444" },
+    boss_hakushi:         { head: "blank",   side: "pages",  belly: "ink",     ac: "#60a5fa" },
+    boss_mujun:           { head: "gears",   side: "pistons",belly: "crack",   ac: "#4ade80" },
+    boss_taida:           { head: "boulder", side: "clubs",  belly: "moss",    ac: "#facc15" },
+    boss_seal_parallel:   { head: "seal_b",  side: "chains", belly: "eye_b",   ac: "#38bdf8" },
+    boss_seal_serial:     { head: "seal_g",  side: "chains", belly: "eye_g",   ac: "#22c55e" },
+    boss_seal_unique:     { head: "seal_y",  side: "chains", belly: "eye_y",   ac: "#facc15" }
+  };
+
+  function hashId(id){
+    var s=String(id||""),h=2166136261;
+    for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=(h*16777619)>>>0;}
+    return h>>>0;
+  }
+
+  function drawBombMath32(g, sp){
+    var c1="#1e293b", c2=sp.c1||"#0ea5e9", c3=sp.c3||"#f97316";
+    px(g,13,5,6,3,"#94a3b8"); px(g,15,2,2,4,"#fde68a");
+    px(g,16,0,3,2,c3); px(g,18,1,2,2,"#fef08a"); px(g,14,1,2,1,"#ef4444");
+    px(g,8,8,16,17,c1); px(g,6,10,20,13,c1); px(g,10,7,12,2,"#334155");
+    px(g,8,10,4,4,"#475569"); px(g,9,11,2,2,"#cbd5e1");
+    px(g,6,18,20,2,c2); px(g,14,19,4,6,c2); px(g,12,21,8,2,c2);
+    px(g,9,13,5,3,"#ffffff"); px(g,18,13,5,3,"#ffffff");
+    px(g,11,14,2,2,"#ef4444"); px(g,19,14,2,2,"#ef4444");
+    px(g,9,12,5,1,c3); px(g,18,12,5,1,c3);
+    px(g,9,25,4,3,"#475569"); px(g,19,25,4,3,"#475569");
+  }
+
+  function drawCyberPipo32(g, sp){
+    var c1=sp.c1||"#06b6d4", c2=sp.c2||"#a5f3fc", c3=sp.c3||"#fde047";
+    px(g,9,3,2,5,"#cbd5e1"); px(g,21,3,2,5,"#cbd5e1");
+    px(g,8,1,4,3,c3); px(g,20,1,4,3,"#f472b6");
+    px(g,6,8,20,15,c1); px(g,8,7,16,2,c2); px(g,5,12,2,6,"#64748b"); px(g,25,12,2,6,"#64748b");
+    px(g,8,10,16,10,"#0f172a");
+    px(g,10,13,4,2,"#38bdf8"); px(g,18,13,4,2,"#38bdf8");
+    px(g,11,12,2,1,"#ffffff"); px(g,19,12,2,1,"#ffffff");
+    px(g,13,17,6,2,"#4ade80");
+    px(g,10,23,12,3,"#334155");
+    px(g,12,24,2,1,"#22d3ee"); px(g,15,24,2,1,c3); px(g,18,24,2,1,"#f472b6");
+    px(g,12,26,3,2,"#38bdf8"); px(g,17,26,3,2,"#38bdf8");
+  }
+
+  function drawSpeciesSignature32(g, sp){
+    if(!sp)return;
+    if(sp.isMetal||sp.shape==="metal_hagure"||sp.shape==="metal_king")return;
+    var id=String(sp.id||"");
+    var st=SPECIES_STYLE[id];
+    var h=hashId(id);
+    var ac=(st&&st.ac)||sp.c3||"#facc15";
+    var c2=sp.c2||"#e0f2fe";
+    var c1=sp.c1||"#38bdf8";
+
+    if(st&&st.custom==="bomb_math"){
+      g.clearRect(0,0,32,32);
+      px(g,7,27,18,3,"rgba(0,0,0,0.45)");
+      drawBombMath32(g,sp);
+      return;
+    }
+    if(st&&st.custom==="cyber_pipo"){
+      g.clearRect(0,0,32,32);
+      px(g,7,27,18,3,"rgba(0,0,0,0.45)");
+      drawCyberPipo32(g,sp);
+      return;
+    }
+
+    var headType=(st&&st.head)||(["horn","crest","gem","halo","ears","crown","antenna","plume"][h%8]);
+    var sideType=(st&&st.side)||(["blade","orb","wing","shield","staff","ring"][(h>>3)%6]);
+    var bellyType=(st&&st.belly)||(["dot","bar","diamond","cross","stripe","vmark"][(h>>6)%6]);
+
+    if(headType==="scroll"){ px(g,9,2,14,4,"#fef3c7"); px(g,8,2,2,4,"#b45309"); px(g,22,2,2,4,"#b45309"); }
+    else if(headType==="kettle"){ px(g,10,3,12,3,"#94a3b8"); px(g,14,1,4,2,"#f8fafc"); px(g,23,12,5,2,"#94a3b8"); }
+    else if(headType==="feather"){ px(g,7,2,6,3,ac); px(g,19,2,6,3,ac); px(g,13,1,6,2,"#ffffff"); }
+    else if(headType==="crown"){ px(g,10,2,12,4,"#facc15"); px(g,10,0,2,3,"#fef08a"); px(g,15,0,2,3,"#ffffff"); px(g,20,0,2,3,"#fef08a"); }
+    else if(headType==="crystal"){ px(g,14,0,4,6,"#67e8f9"); px(g,11,2,3,5,"#e0f2fe"); px(g,18,2,3,5,"#38bdf8"); }
+    else if(headType==="note"){ px(g,16,0,2,7,ac); px(g,18,0,5,2,ac); px(g,13,5,4,3,ac); }
+    else if(headType==="halo"){ px(g,10,1,12,2,"#fef08a"); px(g,9,2,2,1,"#ffffff"); px(g,21,2,2,1,"#ffffff"); }
+    else if(headType==="antenna"){ px(g,12,1,2,5,ac); px(g,18,1,2,5,ac); px(g,11,0,10,2,"#e0f2fe"); }
+    else if(headType==="headband"){ px(g,8,8,16,2,"#ef4444"); px(g,23,8,4,2,"#f87171"); px(g,25,10,3,2,"#ef4444"); }
+    else if(headType==="mane"){ px(g,6,5,20,4,"#f59e0b"); px(g,5,9,3,8,"#d97706"); px(g,24,9,3,8,"#d97706"); }
+    else if(headType==="compass"){ px(g,13,1,6,6,"#fef08a"); px(g,15,2,2,4,"#ef4444"); }
+    else if(headType==="hourglass"){ px(g,12,1,8,2,ac); px(g,14,3,4,2,"#e0f2fe"); px(g,12,5,8,2,ac); }
+    else if(headType==="anvil"){ px(g,9,2,14,3,"#64748b"); px(g,12,5,8,2,"#94a3b8"); }
+    else if(headType==="cog"){ px(g,12,1,8,6,ac); px(g,14,3,4,2,"#0f172a"); }
+    else if(headType==="tri"){ px(g,15,0,2,2,ac); px(g,13,2,6,2,ac); px(g,11,4,10,2,c2); }
+    else if(headType==="visor"){ px(g,9,10,14,3,"#0f172a"); px(g,10,11,12,1,"#22d3ee"); }
+    else if(headType==="horns"||headType==="horn"){ px(g,8,1,3,6,ac); px(g,21,1,3,6,ac); px(g,7,0,2,3,"#ffffff"); px(g,23,0,2,3,"#ffffff"); }
+    else if(headType==="bulb"){ px(g,13,0,6,5,"#fef08a"); px(g,14,5,4,2,"#94a3b8"); }
+    else if(headType==="chefhat"){ px(g,10,0,12,5,"#ffffff"); px(g,11,5,10,2,"#e2e8f0"); }
+    else if(headType==="tiara"){ px(g,11,2,10,3,"#fde047"); px(g,15,1,2,3,"#f43f5e"); }
+    else if(headType==="hood"){ px(g,9,2,14,5,"#3b0764"); px(g,12,4,8,2,ac); }
+    else if(headType==="laurel"){ px(g,8,3,5,2,"#4ade80"); px(g,19,3,5,2,"#4ade80"); px(g,13,1,6,2,ac); }
+    else if(headType==="callig"){ px(g,14,0,4,6,"#ffffff"); px(g,15,1,2,4,"#0f172a"); }
+    else if(headType==="orbit"){ px(g,8,3,16,1,ac); px(g,15,0,2,7,c2); }
+    else if(headType==="triple"){ px(g,9,1,3,5,"#38bdf8"); px(g,15,0,3,6,"#facc15"); px(g,21,1,3,5,"#4ade80"); }
+    else if(headType==="galaxy"){ px(g,10,2,12,2,"#e879f9"); px(g,14,0,4,6,"#ffffff"); }
+    else if(headType==="quill"){ px(g,18,0,6,2,"#ffffff"); px(g,16,2,4,3,ac); }
+    else if(headType==="sigma"){ px(g,12,1,8,1,ac); px(g,12,5,8,1,ac); px(g,14,2,2,3,ac); }
+    else if(headType==="plume"){ px(g,13,0,6,4,ac); px(g,11,2,3,4,c2); px(g,18,2,3,4,c2); }
+    else if(headType==="globe"){ px(g,12,0,8,6,"#0ea5e9"); px(g,14,1,4,4,"#22c55e"); }
+    else if(headType==="eclipse"){ px(g,12,0,8,6,"#0f172a"); px(g,11,1,10,4,ac); px(g,13,1,6,4,"#0f172a"); }
+    else if(headType==="lyre"){ px(g,11,0,2,6,ac); px(g,19,0,2,6,ac); px(g,13,4,6,2,ac); }
+    else if(headType==="beret"){ px(g,9,2,14,4,"#ef4444"); px(g,15,0,2,2,"#0f172a"); }
+    else if(headType==="flower"){ px(g,13,0,6,2,"#f472b6"); px(g,11,2,10,2,"#f472b6"); px(g,14,1,4,2,"#fef08a"); }
+    else if(headType==="bubble"){ px(g,11,0,4,4,"#e0f2fe"); px(g,18,1,3,3,"#38bdf8"); }
+    else if(headType==="abc"){ px(g,11,1,10,3,ac); px(g,13,2,2,1,"#0f172a"); px(g,17,2,2,1,"#0f172a"); }
+    else if(headType==="crest"){ px(g,14,0,4,6,ac); px(g,12,3,8,2,c2); }
+    else if(headType==="gem"){ px(g,14,1,4,5,ac); px(g,15,2,2,2,"#ffffff"); }
+    else if(headType==="ears"){ px(g,9,1,3,5,c2); px(g,20,1,3,5,c2); px(g,10,2,1,3,ac); px(g,21,2,1,3,ac); }
+    else { px(g,11,1,10,3,ac); px(g,15,0,2,5,"#ffffff"); }
+
+    if(sideType==="brush"||sideType==="staff"||sideType==="lance"||sideType==="blade"){
+      px(g,2,8,2,16,c2); px(g,1,6,4,3,ac);
+    }else if(sideType==="hammer"||sideType==="wrench"||sideType==="fork"||sideType==="ladle"){
+      px(g,27,9,2,14,"#cbd5e1"); px(g,25,6,6,4,ac);
+    }else if(sideType==="tome"||sideType==="map"||sideType==="shield"||sideType==="scrolls"){
+      px(g,1,13,5,7,ac); px(g,2,14,3,5,"#ffffff");
+    }else if(sideType==="tail"){
+      px(g,26,18,4,6,c1); px(g,28,15,3,4,c2);
+    }else if(sideType==="wings"||sideType==="rainbow"||sideType==="jets"){
+      px(g,0,10,4,8,ac); px(g,28,10,4,8,ac); px(g,1,12,2,4,"#ffffff"); px(g,29,12,2,4,"#ffffff");
+    }else if(sideType==="wifi"||sideType==="notes"||sideType==="music"||sideType==="stars"||sideType==="shards"){
+      px(g,2,7,3,3,ac); px(g,27,7,3,3,ac); px(g,3,18,2,2,"#ffffff"); px(g,27,18,2,2,"#ffffff");
+    }else{
+      px(g,2,11,3,6,ac); px(g,27,11,3,6,c2);
+    }
+
+    var stNo=Number(sp.stageNo||0);
+    if(stNo>=12){
+      var colA=stNo%2===0?ac:"#ffffff";
+      px(g,3,23,4,3,c1); px(g,25,23,4,3,c2);
+      px(g,13+(stNo%3),20,4,3,colA);
+      if(id.indexOf("_m2")!==-1){ px(g,4,5,3,3,ac); px(g,25,5,3,3,ac); }
+      if(id.indexOf("boss_")===0){ px(g,1,2,4,4,"#fef08a"); px(g,27,2,4,4,"#fef08a"); }
+    } else if(bellyType==="glasses"){
+      px(g,10,10,5,4,"#fef08a"); px(g,17,10,5,4,"#fef08a"); px(g,15,11,2,1,"#fef08a");
+    } else if(bellyType==="diamond"||bellyType==="prism"||bellyType==="gem"){
+      px(g,15,19,2,5,ac); px(g,13,21,6,2,"#ffffff");
+    } else if(bellyType==="cross"||bellyType==="plus"){
+      px(g,15,19,2,5,ac); px(g,13,21,6,1,ac);
+    } else if(bellyType==="stripe"||bellyType==="jersey"){
+      px(g,10,20,12,2,ac); px(g,11,23,10,1,"#ffffff");
+    } else {
+      var bx=11+(h%5), by=19+((h>>2)%3);
+      px(g,bx,by,4,2,ac); px(g,bx+1,by,2,1,"#ffffff");
+    }
+  }
+
   function drawRing(g,cx,cy,rx,ry,col,lw){
     g.save();g.strokeStyle=col;g.lineWidth=lw||1.5;
     g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);g.stroke();g.restore();
@@ -273,8 +460,11 @@
           drawCustom32(cg,sp);
         }
         var sg=cv.getContext&&cv.getContext("2d");
-        if(sg&&(info.kind==="boss"||info.kind==="super"||info.kind==="omega")){
-          px(sg,11,0,10,2,sp.c3||"#facc15");px(sg,15,0,2,1,"#ffffff");
+        if(sg){
+          drawSpeciesSignature32(sg,sp);
+          if(info.kind==="boss"||info.kind==="super"||info.kind==="omega"){
+            px(sg,11,0,10,2,sp.c3||"#facc15");px(sg,15,0,2,1,"#ffffff");
+          }
         }
         return;
       }
@@ -284,6 +474,8 @@
         var tg=tmp.getContext("2d");tg.imageSmoothingEnabled=false;
         drawCustom32(tg,sp);
       }
+      var tgSig=tmp.getContext&&tmp.getContext("2d");
+      if(tgSig)drawSpeciesSignature32(tgSig,sp);
       var oc=info.kind==="omega"?"#fef08a":(info.kind==="super"?"#1e1b4b":"#020617");
       var spr=info.tier>=2?makeOutlined32(tmp,oc):tmp;
       cv.width=64;cv.height=64;
@@ -297,5 +489,5 @@
     };
   }
   wrapDraw();
-  SL.V14Avatar={_ready:true,calcTier:calcTier,drawCustom32:drawCustom32,wrapDraw:wrapDraw};
+  SL.V14Avatar={_ready:true,KNOWN:KNOWN,SPECIES_STYLE:SPECIES_STYLE,calcTier:calcTier,drawCustom32:drawCustom32,drawSpeciesSignature32:drawSpeciesSignature32,wrapDraw:wrapDraw};
 })();

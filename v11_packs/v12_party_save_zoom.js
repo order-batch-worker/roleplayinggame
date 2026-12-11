@@ -32,8 +32,10 @@
   var ZOOM_DISPLAY_ORDER = [
     "manabia_home", "manabia_town", "manabia_school", "field_start", "shrine_wisdom",
     "continent_main", "togo_city", "tower_parallel", "tower_serial", "tower_unique",
-    "star_altar", "demon_castle_1f",
-    "hidden_dungeon_1", "hidden_dungeon_2", "hidden_dungeon_3"
+    "star_altar", "demon_castle_1f", "demon_throne",
+    "hidden_dungeon_1", "hidden_dungeon_2", "hidden_dungeon_3",
+    "stage_12", "stage_13", "stage_14", "stage_15", "stage_16",
+    "stage_17", "stage_18", "stage_19", "stage_20"
   ];
 
   function registerHoshitobiSpellAndPoints() {

@@ -9,7 +9,7 @@
     {no:5,id:"tower_serial",name:"緑の塔・探究",reqLv:11,boss:"boss_mujun",reqEq:"",prev:"tower_parallel",next:"tower_unique"},
     {no:6,id:"tower_unique",name:"黄の塔・実践",reqLv:13,boss:"boss_taida",reqEq:"",prev:"tower_serial",next:"demon_castle_1f"},
     {no:7,id:"demon_castle_1f",name:"分断の魔城 1F",reqLv:16,boss:"",reqEq:"",prev:"tower_unique",next:"demon_throne"},
-    {no:8,id:"demon_throne",name:"魔城・玉座の間",reqLv:19,boss:"boss_xeno",reqEq:"",prev:"demon_castle_1f",next:"hidden_dungeon_1"},
+    {no:8,id:"demon_throne",name:"魔城・玉座の間",reqLv:19,boss:"boss_xeno_1",reqEq:"",prev:"demon_castle_1f",next:"hidden_dungeon_1"},
     {no:9,id:"hidden_dungeon_1",name:"蒼穹の迷宮",reqLv:22,boss:"sboss_akashic",reqEq:"",prev:"demon_throne",next:"hidden_dungeon_2"},
     {no:10,id:"hidden_dungeon_2",name:"真理の深淵",reqLv:25,boss:"sboss_eureka",reqEq:"",prev:"hidden_dungeon_1",next:"hidden_dungeon_3"},
     {no:11,id:"hidden_dungeon_3",name:"星海の神殿",reqLv:28,boss:"sboss_arcadia",reqEq:"",prev:"hidden_dungeon_2",next:"stage_12"}

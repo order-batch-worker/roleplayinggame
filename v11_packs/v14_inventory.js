@@ -26,7 +26,7 @@
   function catOf(d){
     if(!d)return "buff";
     var t=d.type;
-    if(t==="heal_hp"||t==="heal_mp"||t==="revive"||t==="elixir_all")return "heal";
+    if(t==="heal_hp"||t==="heal_all_hp"||t==="heal_mp"||t==="revive"||t==="revive_all"||t==="elixir_all")return "heal";
     if(t==="weapon"||t==="armor"||t==="key")return t;
     return "buff";
   }
@@ -34,8 +34,10 @@
     if(!d)return "🎒";
     if(d.type==="heal_hp")return "🌿";
     if(d.type==="heal_mp")return "💧";
-    if(d.type==="revive")return "🍃";
+    if(d.type==="revive"||d.type==="revive_all")return "🍃";
+    if(d.type==="heal_all_hp")return "💚";
     if(d.type==="elixir_all")return "🧪";
+    if(d.type==="item_dmg")return "💣";
     if(d.type==="buff_wis")return "🌱";
     if(d.type==="weapon")return /杖|タクト/.test(n)?"🪄":"⚔️";
     if(d.type==="armor")return n.indexOf("鎧")!==-1?"🛡️":"🧥";
@@ -172,10 +174,23 @@
       if(!SL.State.consumeItem(name))return false;
       u.mp=Math.min(u.maxMp,u.mp+Number(d.power||25));
       se("heal");toast(u.name+" のMPが "+d.power+" 回復！");
+    }else if(d.type==="heal_all_hp"){
+      var anyNeed=st.party.some(function(m){return m&&m.hp>0&&m.hp<m.maxHp;});
+      if(!anyNeed){se("wrong");toast("生きている仲間は全員HPまんたんだ！");return false;}
+      if(!SL.State.consumeItem(name))return false;
+      var hpA=Number(d.power||85);
+      st.party.forEach(function(m){if(m&&m.hp>0)m.hp=Math.min(m.maxHp,m.hp+hpA);});
+      se("heal");toast("生きている味方全員のHPが回復した！");
     }else if(d.type==="revive"){
       if(u.hp>0){se("wrong");toast(u.name+" は たおれていない！");return false;}
       if(!SL.State.consumeItem(name))return false;
-      u.hp=u.maxHp;se("heal");toast(u.name+" が いきかえった！");
+      u.hp=u.maxHp;se("revive");toast(u.name+" が いきかえった！");
+    }else if(d.type==="revive_all"){
+      var deadList=st.party.filter(function(m){return m&&m.hp<=0;});
+      if(!deadList.length){se("wrong");toast("たおれている仲間はいない！");return false;}
+      if(!SL.State.consumeItem(name))return false;
+      deadList.forEach(function(m){m.hp=Math.max(1,Math.floor(m.maxHp*0.6));});
+      se("revive");toast("倒れていた仲間全員が いきかえった！");
     }else if(d.type==="elixir_all"){
       var need=false,i;
       for(i=0;i<st.party.length;i++){

@@ -125,8 +125,8 @@
     var lv = clampLv(opts.lv || lvFromPower(opts.power || 0, opts.mult || 0, opts.dmg || 0));
     var all = !!opts.all || /全体|全員|嵐|波動|ブレス|調べ|満点|祈り/.test(n);
     var elem = "flash";
-    if (/蘇生|めざめ|祈り|復活/.test(n)) elem = "revive";
-    else if (/いやし|回復|えいよう|ヒール|キュア/.test(n)) elem = "heal";
+    if (/蘇生|めざめ|いのち|祈り|復活/.test(n)) elem = "revive";
+    else if (/いやし|回復|えいよう|泉|ヒール|キュア/.test(n)) elem = "heal";
     else if (/ちから|攻撃|バイキ|鼓舞|気合/.test(n)) elem = "buff_atk";
     else if (/まもり|守備|防御|バリア|シールド/.test(n)) elem = "buff_def";
     else if (/炎|火|ひばな|業火|ブレス|灼熱|マグマ|フレイム|メラ/.test(n)) elem = "fire";

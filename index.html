@@ -3775,11 +3775,12 @@ window.addEventListener("unhandledrejection", function(ev) {
         {
           id: "mother", name: "母 セラ", role: "mother", x: 6, y: 3, dir: "down",
           onInteract: function(ctx) {
-            window.SL.State.healAll();
+            var _hr = window.SL.State.healAll() || { deadCount: 0 };
             window.SL.Audio.playSE("heal");
             window.SL.UI.updateHUD();
+            var _mNote = _hr.deadCount > 0 ? "\n（※たおれた仲間は村の教会・蘇生呪文・めぶきの葉で生き返らせましょう）" : "";
             ctx.say("母 セラ", [
-              "おかえりなさい！ 少し休んでいきなさいね。\n（パーティと馬車の全員のHP・MPが全回復した！）",
+              "おかえりなさい！ 少し休んでいきなさいね。\n（生きているみんなのHP・MPが全回復した！）" + _mNote,
               "草原や祠では 11教科＋小『情報の領域』の魔物たちが現れるから、『ひらめき』で弱点を突いて 仲間にしていくといいわよ。"
             ]);
           }
@@ -3870,6 +3871,14 @@ window.addEventListener("unhandledrejection", function(ev) {
               "疲れたらお家のセラおばさんに話しかけると、パーティも馬車も全員全回復してくれるよ！"
             ];
           }
+        },
+        {
+          id: "manabia_priest", name: "教会の神父（蘇生・お祈り）", role: "priest", x: 10, y: 6, dir: "down",
+          onInteract: function() { if (window.SL.Events && window.SL.Events.openChurchMenu) window.SL.Events.openChurchMenu("マナビア教会の神父"); }
+        },
+        {
+          id: "manabia_shop", name: "村のよろず屋（武器・防具・道具）", role: "merchant", x: 6, y: 6, dir: "down",
+          onInteract: function() { if (window.SL.Events && window.SL.Events.openShop) window.SL.Events.openShop("all"); }
         },
         {
           id: "villager1", name: "馬車屋の親方", role: "villager", x: 12, y: 8, dir: "left",
@@ -4114,7 +4123,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     "かいふく草":         { price: 12, desc: "味方1人のHPを35回復する。", usableField: true, usableBattle: true, type: "heal_hp", power: 35 },
     "特上かいふく草":       { price: 35, desc: "味方1人のHPを85回復する。", usableField: true, usableBattle: true, type: "heal_hp", power: 85 },
     "ちえのしずく":     { price: 45, desc: "味方1人のMPを25回復する。", usableField: true, usableBattle: true, type: "heal_mp", power: 25 },
-    "めぶきの葉":   { price: 180, desc: "倒れた味方1人をHP全快で蘇生する。", usableField: true, usableBattle: true, type: "revive", power: 999 },
+    "めぶきの葉":   { price: 3000, desc: "【希少蘇生】倒れた味方1人を確実にHP全快で蘇生する（せかいじゅの葉相当）。", usableField: true, usableBattle: true, type: "revive", power: 999 },
     "星くずの霊薬":     { price: 220, desc: "味方全員のHPとMPを大きく回復する。", usableField: true, usableBattle: true, type: "elixir_all", power: 140 },
     "ひらめきの種":     { price: 0,  desc: "主人公のちえを永久に+2上げる。", usableField: true, usableBattle: false, type: "buff_wis", power: 2 },
     // Weapons
@@ -4890,7 +4899,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       var gWis = 2 + (u.lv % 3 === 0 ? 1 : 0);
       var gSpd = 1 + (u.lv % 3 === 1 ? 1 : 0);
       u.maxHp += gHp;
-      u.hp = Math.min(u.maxHp, u.hp + gHp);
+      if (u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + gHp);
       u.maxMp += gMp;
       u.mp = Math.min(u.maxMp, u.mp + gMp);
       u.atk += gAtk;
@@ -4906,7 +4915,16 @@ window.addEventListener("unhandledrejection", function(ev) {
         if (u.lv === 7 && u.skills.indexOf("ちからアップ") === -1) { u.skills.push("ちからアップ"); msgs.push(u.name + "は じゅもん「ちからアップ」を おぼえた！"); }
         if (u.lv === 9 && u.skills.indexOf("ほしづち") === -1) { u.skills.push("ほしづち"); msgs.push(u.name + "は じゅもん「ほしづち」を おぼえた！"); }
         if (u.lv === 11 && u.skills.indexOf("全体いやし") === -1) { u.skills.push("全体いやし"); msgs.push(u.name + "は じゅもん「全体いやし」を おぼえた！"); }
+        if (u.lv === 12 && u.skills.indexOf("めざめの光") === -1) { u.skills.push("めざめの光"); msgs.push(u.name + "は 蘇生じゅもん「めざめの光」（約50%蘇生）を おぼえた！"); }
         if (u.lv === 13 && u.skills.indexOf("星雷の極み") === -1) { u.skills.push("星雷の極み"); msgs.push(u.name + "は 究極じゅもん「星雷の極み」を おぼえた！"); }
+        if (u.lv === 26 && u.skills.indexOf("いのちの星光") === -1) { u.skills.push("いのちの星光"); msgs.push(u.name + "は 高位蘇生じゅもん「いのちの星光」（確実全快蘇生）を おぼえた！"); }
+        if (u.lv === 42 && u.skills.indexOf("星海の祈り") === -1) { u.skills.push("星海の祈り"); msgs.push(u.name + "は 究極蘇生じゅもん「星海の祈り」を おぼえた！"); }
+        if (window.SL && window.SL.DQCatalog && window.SL.DQCatalog.syncHeroSpells) {
+          var _unl = window.SL.DQCatalog.syncHeroSpells(u) || [];
+          for (var _ui = 0; _ui < _unl.length; _ui++) {
+            msgs.push("🔓 " + u.name + " は じゅもん「" + _unl[_ui] + "」のカギを解放しておぼえた！");
+          }
+        }
       }
       msgs.unshift(u.name + "は Lv." + u.lv + " にあがった！（HP+" + gHp + " MP+" + gMp + " 攻+" + gAtk + "）");
     }
@@ -5003,13 +5021,21 @@ window.addEventListener("unhandledrejection", function(ev) {
     return true;
   }
 
-  function healAll() {
+  function healAll(opts) {
+    var allowRevive = !!(opts && opts.allowRevive);
     var all = state.party.concat(state.wagon);
+    var healedCount = 0, deadCount = 0;
     for (var i = 0; i < all.length; i++) {
-      all[i].hp = all[i].maxHp;
-      all[i].mp = all[i].maxMp;
+      if (all[i].hp > 0 || allowRevive) {
+        all[i].hp = all[i].maxHp;
+        all[i].mp = all[i].maxMp;
+        healedCount++;
+      } else {
+        deadCount++;
+      }
     }
     dirty = true;
+    return { healedCount: healedCount, deadCount: deadCount };
   }
 
   function registerZoom(mapId) {
@@ -6108,24 +6134,44 @@ window.addEventListener("unhandledrejection", function(ev) {
   function renderShop() {
     var st = window.SL.State.get();
     var defs = window.SL.State.ITEM_DEFS;
-    menuTitle.textContent = shopMode.title + "（所持金：" + st.gold + " G）";
-    menuTabs.innerHTML = '<div style="font-size:11px;color:#93c5fd;padding:3px 2px;">ほしい装備・どうぐをタップして購入できます（購入後はMENU→『どうぐ』から装備できます）</div>';
+    var cat = window.SL.DQCatalog;
+    var reached = cat ? cat.getReachedStage(st) : 20;
+    if (!shopMode.filter) shopMode.filter = "all";
+    menuTitle.textContent = shopMode.title + "（所持金：" + st.gold.toLocaleString() + " G ｜ 到達S" + reached + "）";
+    menuTabs.innerHTML =
+      '<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:2px 0;">' +
+      '<button type="button" class="menu-tab' + (shopMode.filter === "all" ? " active" : "") + '" data-sf="all" style="font-size:10.5px;">すべて(' + shopMode.list.length + ')</button>' +
+      '<button type="button" class="menu-tab' + (shopMode.filter === "open" ? " active" : "") + '" data-sf="open" style="font-size:10.5px;">🔓 解放済</button>' +
+      '<button type="button" class="menu-tab' + (shopMode.filter === "locked" ? " active" : "") + '" data-sf="locked" style="font-size:10.5px;">🔒 未解放</button>' +
+      '<span style="font-size:10px;color:#93c5fd;">※ステージが進むと🔒カギが外れます</span></div>';
+    var sfBtns = menuTabs.querySelectorAll("[data-sf]");
+    for (var fi = 0; fi < sfBtns.length; fi++) {
+      (function(b){ b.addEventListener("click", function(){ shopMode.filter = b.getAttribute("data-sf"); renderShop(); }); })(sfBtns[fi]);
+    }
 
     var html = "";
     for (var i = 0; i < shopMode.list.length; i++) {
       var name = shopMode.list[i];
       var def = defs[name];
-      if (!def) continue;
-      var afford = st.gold >= def.price;
-      html += '<div class="stat-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+      if (!def || !(def.price > 0)) continue;
+      var reqSt = Number(def.stageReq || 1);
+      var unlocked = reached >= reqSt;
+      if (shopMode.filter === "open" && !unlocked) continue;
+      if (shopMode.filter === "locked" && unlocked) continue;
+      var alreadyKey = (def.type === "key") && st.items.some(function(x){ return x && x.name === name && x.qty > 0; });
+      var afford = unlocked && !alreadyKey && st.gold >= def.price;
+      var btnLbl = alreadyKey ? "所持済" : (!unlocked ? ("🔒 S" + reqSt) : "かう");
+      var cardOp = unlocked ? "1" : "0.62";
+      var badge = unlocked ? ('<span style="color:#4ade80;font-size:10px;margin-left:4px;">🔓S' + reqSt + '</span>') : ('<span style="color:#fbbf24;font-size:10px;margin-left:4px;">🔒 S' + reqSt + '到達で解放</span>');
+      html += '<div class="stat-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;opacity:' + cardOp + ';">' +
         '<div>' +
-          '<div style="font-weight:700;color:#fde68a;">' + esc(name) + ' <span style="color:#93c5fd;font-size:11px;">' + def.price + ' G</span></div>' +
+          '<div style="font-weight:700;color:' + (unlocked ? "#fde68a" : "#94a3b8") + ';">' + (unlocked ? "" : "🔒 ") + esc(name) + ' <span style="color:#93c5fd;font-size:11px;">' + def.price.toLocaleString() + ' G</span>' + badge + '</div>' +
           '<div style="color:#cbd5e1;font-size:11px;">' + esc(def.desc) + '</div>' +
         '</div>' +
-        '<button type="button" class="top-btn ' + (afford ? 'active' : '') + '" data-buy="' + esc(name) + '"' + (afford ? '' : ' disabled') + '>かう</button>' +
+        '<button type="button" class="top-btn ' + (afford ? 'active' : '') + '" data-buy="' + esc(name) + '"' + (afford ? '' : ' disabled') + '>' + btnLbl + '</button>' +
       '</div>';
     }
-    menuBody.innerHTML = html;
+    menuBody.innerHTML = html || '<div class="stat-card" style="color:#94a3b8;">該当する品はありません。</div>';
 
     var bBtns = menuBody.querySelectorAll("[data-buy]");
     for (var j = 0; j < bBtns.length; j++) {
@@ -6134,10 +6180,11 @@ window.addEventListener("unhandledrejection", function(ev) {
           var name = btn.getAttribute("data-buy");
           var def = defs[name];
           if (!def || st.gold < def.price) return;
+          if (cat && !cat.isItemUnlocked(name, st)) { showToast("🔒 ステージ" + (def.stageReq || 1) + "到達で解放されます！"); return; }
           window.SL.State.addGold(-def.price);
           window.SL.State.addItem(name, 1);
           window.SL.Audio.playSE("buy");
-          showToast(name + " を 購入した！（残 " + st.gold + "G）");
+          showToast(name + " を 購入した！（残 " + st.gold.toLocaleString() + "G）");
           renderShop();
           updateHUD();
         });
@@ -6241,7 +6288,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         '<div class="stat-row"><span class="stat-label">HP / MP</span><span class="stat-val">' + h.hp + '/' + h.maxHp + '  |  MP ' + h.mp + '/' + h.maxMp + '</span></div>' +
         '<div class="stat-row"><span class="stat-label">攻 / 守 / 知</span><span class="stat-val">' + eff.atk + ' / ' + eff.def + ' / ' + eff.wis + '</span></div>' +
         '<div class="stat-row"><span class="stat-label">武器 / 防具</span><span class="stat-val">' + esc(h.weapon || "なし") + ' / ' + esc(h.armor || "なし") + '</span></div>' +
-        '<div class="stat-row"><span class="stat-label">じゅもん</span><span class="stat-val">' + esc((h.skills || []).join("・")) + '</span></div>' +
+        '<div class="stat-row"><span class="stat-label">じゅもん解放</span><span class="stat-val">' + ((window.SL.DQCatalog && window.SL.DQCatalog.getUnitSpellEntries) ? (function(){ var es=window.SL.DQCatalog.getUnitSpellEntries(h); var u=es.filter(function(x){return x.unlocked;}).length; return u + " / " + es.length + " 種解放（下の一覧で確認）"; })() : esc((h.skills || []).join("・"))) + '</span></div>' +
         '<div class="stat-row"><span class="stat-label">所持金</span><span class="stat-val">' + st.gold + ' G</span></div>' +
       '</div>' +
       '<div class="stat-card">' +
@@ -6254,6 +6301,13 @@ window.addEventListener("unhandledrejection", function(ev) {
         '<div class="stat-row"><span class="stat-label">知恵の図鑑 習得★</span><span class="stat-val">' + window.SL.State.countMastered() + ' / ' + window.SL.DB.total() + ' 件</span></div>' +
         '<div class="stat-row"><span class="stat-label">称号実績 / 闘技場連勝</span><span class="stat-val">' + (window.SL.Ach ? window.SL.Ach.countUnlocked() : 0) + '/' + (window.SL.Ach ? window.SL.Ach.LIST.length : 20) + '種 ｜ 最高' + (st.bestStreak || 0) + '連勝</span></div>' +
       '</div>';
+    if (window.SL.DQCatalog && window.SL.DQCatalog.getUnitSpellEntries) {
+      var spEntries = window.SL.DQCatalog.getUnitSpellEntries(h);
+      var spRows = spEntries.map(function(e){
+        return '<span style="display:inline-block;margin:2px;padding:2px 6px;border-radius:6px;font-size:10.5px;border:1px solid ' + (e.unlocked ? "#38bdf8" : "#475569") + ';background:' + (e.unlocked ? "rgba(3,105,161,.35)" : "rgba(15,23,42,.75)") + ';color:' + (e.unlocked ? "#f8fafc" : "#94a3b8") + ';" title="' + esc(e.def.desc || "") + '">' + (e.unlocked ? "" : "🔒") + esc(e.name) + (e.unlocked ? ("(MP" + (e.def.mp || 0) + ")") : ("(Lv." + e.learnLv + ")")) + '</span>';
+      }).join("");
+      html += '<div class="stat-card"><div style="font-weight:700;color:#fde68a;font-size:11.5px;margin-bottom:4px;">📖 じゅもん・とくぎ一覧（Lvアップで🔒カギが外れます）</div><div>' + spRows + '</div></div>';
+    }
     menuBody.innerHTML = html;
     /*V14_STEXP*/ if(window.SL&&window.SL.V14Exp)window.SL.V14Exp.enhanceStatus(menuBody,h);
     var rnBtn = document.getElementById("btn-status-rename");
@@ -7655,8 +7709,13 @@ window.addEventListener("unhandledrejection", function(ev) {
     var gamepadEl = document.getElementById("gamepad");
     padBtn.addEventListener("click", function() {
       var hidden = gamepadEl.classList.toggle("hidden");
+      gamepadEl.dataset.userToggled = "1";
+      try { localStorage.setItem("sl_v16_pad_hidden", hidden ? "1" : "0"); } catch (_) {}
       padBtn.textContent = hidden ? "パッド:OFF" : "パッド:ON";
       padBtn.classList.toggle("active", !hidden);
+      var reBtn = document.getElementById("v12-pad-reopen-btn");
+      if (reBtn) reBtn.style.display = hidden ? "inline-flex" : "none";
+      if (window.SL && typeof window.SL.syncViewport === "function") window.SL.syncViewport();
     });
 
     function bindHoldButton(el, onDown, onUp) {
@@ -7846,7 +7905,8 @@ window.addEventListener("unhandledrejection", function(ev) {
     "いやしの調べ":   { mp: 7,  type: "heal_all", power: 40, desc: "味方全員のHPを回復" },
     "えいよう満点":   { mp: 9,  type: "heal_all", power: 68, desc: "味方全員のHPを大きく回復" },
     "全体いやし":     { mp: 12, type: "heal_all", power: 95, desc: "味方全員のHPを特大回復" },
-    "めざめの光":       { mp: 10, type: "revive",   power: 0.6, desc: "倒れた味方1人を復活させる" },
+    "めざめの光":       { mp: 10, type: "revive",   power: 0.5, chance: 0.50, learnLv: 12, desc: "倒れた味方1人を約50%の確率でHP半分で蘇生する（ザオラル相当）" },
+    "いのちの星光":     { mp: 18, type: "revive",   power: 1.0, chance: 1.00, learnLv: 26, desc: "倒れた味方1人を確実にHP全快で蘇生する（ザオリク相当）" },
     "ひばな":           { mp: 3,  type: "magic",    power: 18, desc: "炎の魔法で単体攻撃" },
     "せんこう":           { mp: 5,  type: "magic",    power: 30, desc: "閃光魔法で強攻撃" },
     "ほしづち":     { mp: 8,  type: "magic",    power: 52, desc: "星渡りの雷撃を落とす" },
@@ -7865,7 +7925,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     "星渡りの極光":   { mp: 15, type: "magic",    power: 112,  desc: "全12教科領域の知恵を放つ最終奥義" },
     "完全いやし":     { mp: 18, type: "heal_full_all", power: 999, desc: "味方全員のHPを完全回復する" },
     "アストラルノヴァ":{ mp: 20, type: "magic",         power: 155, desc: "星海の極限エネルギーで敵を貫く神域魔法" },
-    "星海の祈り":     { mp: 22, type: "heal_revive_all", power: 999, desc: "倒れた仲間も蘇生し全員のHPを完全回復" }
+    "星海の祈り":     { mp: 28, type: "heal_revive_all", power: 999, chance: 1.00, learnLv: 42, desc: "倒れた仲間も確実に蘇生し全員のHPを完全回復" }
   };
 
   var SPECIES = [
@@ -8350,8 +8410,8 @@ window.addEventListener("unhandledrejection", function(ev) {
       subject: "情報・技術", pattern: "独自パターン", shape: "metal_hagure",
       c1: "#94a3b8", c2: "#e2e8f0", c3: "#38bdf8",
       hp: 8, mp: 30, atk: 24, def: 999, wis: 20, spd: 95,
-      exp: 1200, gold: 350, recruitRate: 0.04,
-      rare: true, isMetal: true, metalTier: 1, metalRate: 0.09, fleeRate: 0.45,
+      exp: 10050, gold: 150, recruitRate: 0.03,
+      rare: true, isMetal: true, metalTier: 1, metalRate: 0.045, fleeRate: 0.50,
       skills: ["きらめき体当たり"],
       zones: ["continent_main", "tower_parallel", "tower_serial", "tower_unique", "demon_castle_1f"]
     },
@@ -8360,8 +8420,8 @@ window.addEventListener("unhandledrejection", function(ev) {
       subject: "算数・数学", pattern: "並列パターン", shape: "metal_king",
       c1: "#cbd5e1", c2: "#f8fafc", c3: "#facc15",
       hp: 20, mp: 80, atk: 42, def: 999, wis: 36, spd: 120,
-      exp: 4500, gold: 1000, recruitRate: 0.02,
-      rare: true, isMetal: true, metalTier: 2, metalRate: 0.06, fleeRate: 0.50,
+      exp: 30010, gold: 300, recruitRate: 0.015,
+      rare: true, isMetal: true, metalTier: 2, metalRate: 0.025, fleeRate: 0.55,
       skills: ["銀星の波動", "きらめき体当たり"],
       zones: ["demon_castle_1f", "hidden_dungeon_1", "hidden_dungeon_2", "hidden_dungeon_3"]
     }
@@ -8385,8 +8445,8 @@ window.addEventListener("unhandledrejection", function(ev) {
       }
     }
     if (/^stage_(1[2-9]|20)$/.test(String(zoneId || ""))) {
-      if (Math.random() < 0.06 && byId["metal_king"]) return byId["metal_king"];
-      if (Math.random() < 0.07 && byId["metal_hagure"]) return byId["metal_hagure"];
+      if (byId["metal_king"] && Math.random() < (byId["metal_king"].metalRate || 0.025)) return byId["metal_king"];
+      if (byId["metal_hagure"] && Math.random() < (byId["metal_hagure"].metalRate || 0.045)) return byId["metal_hagure"];
     }
     if (pool.length === 0) return SPECIES[0];
     return pool[Math.floor(Math.random() * pool.length)];
@@ -8774,7 +8834,8 @@ window.addEventListener("unhandledrejection", function(ev) {
     if (act === "attack") {
       hideCommands();
       var baseDmg = Math.max(1, Math.floor((eff.atk * atkBuff * 1.18) - enemy.def * 0.45));
-      var crit = Math.random() < 0.12;
+      window.SL.DQ_CRIT_RATE = 1 / 32;
+      var crit = Math.random() < window.SL.DQ_CRIT_RATE;
       var dmg = crit ? Math.floor(baseDmg * 1.8) + 4 : Math.max(1, baseDmg + Math.floor(Math.random() * 5) - 2);
       enemy.hp = Math.max(0, enemy.hp - dmg);
       if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "normal", unit: u, enemy: enemy, crit: crit, dmg: dmg }); } else { window.SL.Audio.playSE(crit ? "crit" : "hit"); }
@@ -9270,7 +9331,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       : (homeToTogo ? "統合の都トーゴの宿へ はこばれた。" : "母セラの祈りにみちびかれ マナビアの自宅へ もどった。");
     setLog("パーティは ぜんめつしてしまった…！\n" + destMsg + goldNote);
     if (lossRate > 0) st.gold = Math.floor(st.gold * (1 - lossRate));
-    window.SL.State.healAll();
+    window.SL.State.healAll({ allowRevive: true });
     if (homeToAltar) {
       st.mapId = "star_altar"; st.x = 7; st.y = 10; st.dir = "up";
     } else if (homeToTogo) {
@@ -9850,12 +9911,13 @@ window.addEventListener("unhandledrejection", function(ev) {
           return;
         }
         window.SL.State.addGold(-fee);
-        window.SL.State.healAll();
+        var _ir = window.SL.State.healAll() || { deadCount: 0 };
         window.SL.State.markDirty();
         window.SL.Audio.playSE("heal");
         window.SL.UI.updateHUD();
+        var _iNote = _ir.deadCount > 0 ? "\n（※たおれた仲間は宿屋では生き返りません。神殿の教会・蘇生呪文・めぶきの葉を使ってくださいね）" : "";
         window.SL.UI.say("宿屋の女将", [
-          "ぐっすり休んで、パーティも馬車のみんなも HP・MPが全回復した！"
+          "ぐっすり休んで、生きているみんなの HP・MPが全回復した！" + _iNote
         ], function() {
           window.SL.UI.showChoices("まなびの記録", "今の冒険を まなびの記録に 記録しますか？", [
             { label: "💾 はい、スロットを選んで記録する", save: true },
@@ -9869,21 +9931,80 @@ window.addEventListener("unhandledrejection", function(ev) {
   }
 
   function openShop(mode) {
+    var cat = window.SL.DQCatalog;
+    if (cat) {
+      var list = mode === "weapon" ? cat.SHOP_EQUIP_CATALOG : (mode === "item" ? cat.SHOP_ITEM_CATALOG : cat.SHOP_ALL_CATALOG);
+      var title = mode === "weapon" ? "武器・防具屋（全装備カタログ）" : (mode === "item" ? "道具屋（全道具・秘宝カタログ）" : "よろず屋（全装備・道具・秘宝）");
+      window.SL.UI.openShopPanel(title, list);
+      return;
+    }
     var baseList = mode === "weapon" ? WEAPON_SHOP_LIST : ITEM_SHOP_LIST;
     var extra = mode === "weapon" ? ["メタルキラーの剣", "星銀のまじん槍"] : ["メタル封じのすず", "銀砕きの星砂"];
-    var list = baseList.concat(extra.filter(function(nm){ return baseList.indexOf(nm) < 0; }));
-    var title = mode === "weapon" ? "トーゴ 武器・防具屋" : "トーゴ 道具屋";
-    window.SL.UI.openShopPanel(title, list);
+    var list2 = baseList.concat(extra.filter(function(nm){ return baseList.indexOf(nm) < 0; }));
+    var title2 = mode === "weapon" ? "トーゴ 武器・防具屋" : "トーゴ 道具屋";
+    window.SL.UI.openShopPanel(title2, list2);
+  }
+
+
+  function calcChurchReviveFee(u) {
+    var lv = Math.max(1, Math.floor(Number((u && u.lv) || 1)));
+    return Math.max(20, lv * 10);
+  }
+  function openChurchMenu(priestName) {
+    var pName = priestName || "教会の神父";
+    var st = window.SL.State.get();
+    var all = (st.party || []).concat(st.wagon || []);
+    var deadList = all.filter(function(u){ return u && u.hp <= 0; });
+    var opts = [];
+    if (deadList.length > 0) {
+      var totalFee = 0;
+      for (var i = 0; i < deadList.length; i++) {
+        var u = deadList[i], fee = calcChurchReviveFee(u);
+        totalFee += fee;
+        opts.push({ label: "✨ " + u.name + " (Lv." + (u.lv || 1) + ") を生き返らせる（" + fee + "G）", kind: "one", unit: u, fee: fee });
+      }
+      if (deadList.length > 1) {
+        opts.push({ label: "🌟 倒れた全員(" + deadList.length + "人)を生き返らせる（" + totalFee + "G）", kind: "all", fee: totalFee });
+      }
+    }
+    opts.push({ label: "💾 おいのりをする（冒険の記録）", kind: "save" });
+    opts.push({ label: "やめる", kind: null });
+    var intro = deadList.length > 0
+      ? "星々の教会へようこそ。倒れた仲間が " + deadList.length + "人おりますな（蘇生のお布施：Lv×10G）。"
+      : "星々の教会へようこそ。倒れている仲間はいないようです。おいのり（記録）をされますか？";
+    window.SL.UI.showChoices("⛪ " + pName + "（所持金 " + st.gold + "G）", intro, opts, function(pick) {
+      if (!pick || !pick.kind) return;
+      if (pick.kind === "save") { window.SL.UI.openSlotModal("save"); return; }
+      if (st.gold < pick.fee) {
+        window.SL.Audio.playSE("wrong");
+        window.SL.UI.say(pName, ["お布施が足りないようです（必要 " + pick.fee + "G ／ 所持金 " + st.gold + "G）。"]);
+        return;
+      }
+      window.SL.State.addGold(-pick.fee);
+      if (pick.kind === "one" && pick.unit) {
+        pick.unit.hp = pick.unit.maxHp;
+        pick.unit.mp = pick.unit.maxMp;
+        window.SL.Audio.playSE("revive");
+        window.SL.State.markDirty();
+        window.SL.UI.updateHUD();
+        window.SL.UI.say(pName, ["星々の加護があらんことを！ " + pick.unit.name + " は いきかえった！"]);
+      } else if (pick.kind === "all") {
+        for (var j = 0; j < deadList.length; j++) {
+          deadList[j].hp = deadList[j].maxHp;
+          deadList[j].mp = deadList[j].maxMp;
+        }
+        window.SL.Audio.playSE("revive");
+        window.SL.State.markDirty();
+        window.SL.UI.updateHUD();
+        window.SL.UI.say(pName, ["星々の加護があらんことを！ 倒れていた仲間全員が いきかえった！"]);
+      }
+    });
   }
 
   function startPartnerCeremony() {
     var st = window.SL.State.get();
     if (st.partnerId) {
-      var pName = PARTNERS[st.partnerId] ? PARTNERS[st.partnerId].name : "パートナー";
-      window.SL.UI.say("誓いの神官", [
-        "おお、星渡りの継承者と " + pName + " よ！",
-        "二人が結んだ『誓いのリング』の絆は永遠なり。3つの塔のオーブを集め、次世代へ知恵をつなぐのだ！"
-      ]);
+      openChurchMenu("トーゴ神殿の誓いの神官");
       return;
     }
 
@@ -10024,6 +10145,8 @@ window.addEventListener("unhandledrejection", function(ev) {
     PARTNERS: PARTNERS,
     stayInn: stayInn,
     openShop: openShop,
+    openChurchMenu: openChurchMenu,
+    calcChurchReviveFee: calcChurchReviveFee,
     startPartnerCeremony: startPartnerCeremony,
     startTowerBoss: startTowerBoss,
     inspectSubjectMonument: inspectSubjectMonument
@@ -10115,26 +10238,29 @@ window.addEventListener("unhandledrejection", function(ev) {
           onInteract: function() { window.SL.Part3.openLegendShop(); }
         },
         {
-          id: "altar_healer", name: "星の巫女（無料全回復＆記録）", role: "priest", x: 11, y: 8, dir: "up",
+          id: "altar_healer", name: "星の巫女（回復・教会蘇生＆記録）", role: "priest", x: 11, y: 8, dir: "up",
           onInteract: function(ctx) {
-            window.SL.State.healAll();
+            var _ar = window.SL.State.healAll() || { deadCount: 0 };
             window.SL.State.markDirty();
             window.SL.Audio.playSE("heal");
             window.SL.UI.updateHUD();
-            ctx.say("星の巫女", [
-              "星の祝福がみなぎった！（パーティ・馬車全員のHP・MPが全回復した！）"
-            ], function() {
-              window.SL.UI.showChoices("まなびの記録", "今の冒険を まなびの記録に 記録しますか？", [
-                { label: "💾 はい、スロットを選んで記録する", save: true },
-                { label: "いいえ、回復だけにする", save: false }
+            var _aMsg = _ar.deadCount > 0
+              ? "生きている仲間のHP・MPが全回復した！（倒れた仲間 " + _ar.deadCount + "人は下の『教会で生き返らせる』から蘇生できます）"
+              : "星の祝福がみなぎった！（生きているみんなのHP・MPが全回復した！）";
+            ctx.say("星の巫女", [_aMsg], function() {
+              window.SL.UI.showChoices("星の巫女", "ご用件を選んでください", [
+                { label: "⛪ 倒れた仲間を生き返らせる（有料：Lv×10G）", act: "church" },
+                { label: "💾 今の冒険を まなびの記録に 記録する", act: "save" },
+                { label: "回復だけにする", act: null }
               ], function(sp) {
-                if (sp.save) window.SL.UI.openSlotModal("save");
+                if (sp && sp.act === "church" && window.SL.Events && window.SL.Events.openChurchMenu) window.SL.Events.openChurchMenu("星の祭壇・星の巫女");
+                else if (sp && sp.act === "save") window.SL.UI.openSlotModal("save");
               });
             });
           }
         },
         {
-          id: "altar_dim_guide", name: "次元の番人（隠しダンジョン3種）", role: "spirit", x: 11, y: 5, dir: "left",
+          id: "altar_dim_guide", name: "次元の番人（全20ステージ／S9〜S20）", role: "spirit", x: 11, y: 5, dir: "left",
           onInteract: function() { window.SL.Ach.openHiddenGateMenu(); }
         },
         {
@@ -10398,7 +10524,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   }
 
   function openLegendShop() {
-    window.SL.UI.openShopPanel("星の祭壇・伝説の星鍛冶", LEGEND_SHOP_LIST);
+    window.SL.UI.openShopPanel("星の祭壇・伝説の星鍛冶（全装備・道具）", (window.SL.DQCatalog ? window.SL.DQCatalog.SHOP_ALL_CATALOG : LEGEND_SHOP_LIST));
   }
 
   var SEAL_INFO = {
@@ -11123,7 +11249,9 @@ window.addEventListener("unhandledrejection", function(ev) {
         if (isNewBest) st.bestStreak = nextStreak;
 
         var dA = window.SL.State.getDifficulty();
-        var rewardGold = Math.round((25 + nextStreak * 12) * dA.goldMult);
+        var _arSt = (window.SL.DQCatalog ? window.SL.DQCatalog.getReachedStage(st) : 1);
+            var _arBaseG = (window.SL.DQ_STAGE_CURVE && window.SL.DQ_STAGE_CURVE[_arSt]) ? window.SL.DQ_STAGE_CURVE[_arSt][1] : 25;
+            var rewardGold = Math.round((_arBaseG * (1.2 + nextStreak * 0.45)) * dA.goldMult);
         var rewardExp = Math.round((18 + nextStreak * 8) * dA.expMult);
         window.SL.State.addGold(rewardGold);
         window.SL.State.grantExpAll(rewardExp);
@@ -11360,17 +11488,17 @@ window.addEventListener("unhandledrejection", function(ev) {
 })();
 </script>
   <script src="v11_packs/v14_student_quiz.js?v=45"></script>
-  <script src="v11_packs/v14_exp_ui.js?v=44"></script>
-  <script src="v11_packs/v11_core_engine.js?v=48"></script>
+  <script src="v11_packs/v14_exp_ui.js?v=50"></script>
+  <script src="v11_packs/v11_core_engine.js?v=51"></script>
 
-<script src="v11_packs/v12_adaptive_director.js?v=44"></script>
+<script src="v11_packs/v12_adaptive_director.js?v=51"></script>
 <script src="v11_packs/v12_battle_se_ux.js?v=44"></script>
-<script src="v11_packs/v12_party_save_zoom.js?v=44"></script>
+<script src="v11_packs/v12_party_save_zoom.js?v=50"></script>
 <script src="v11_packs/v12_bgm_tracks.js?v=44"></script>
 <script src="v11_packs/v12_bgm_engine.js?v=45"></script>
-<script src="v11_packs/v12_spell_crit_fx.js?v=44"></script>
+<script src="v11_packs/v12_spell_crit_fx.js?v=51"></script>
 <script src="v11_packs/v12_party_ui.js?v=44"></script>
-<script src="v11_packs/v12_virtual_joystick.js?v=44"></script>
+<script src="v11_packs/v12_virtual_joystick.js?v=49"></script>
 <script src="v11_packs/v12_epic_field_bgm.js?v=44"></script>
 <script src="v11_packs/v12_enemy_hp_ui.js?v=44"></script>
 <script src="v11_packs/v12_curriculum_schedule.js?v=44"></script>
@@ -11384,20 +11512,21 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v12_mp_bridge.js?v=44"></script>
 <script src="v11_packs/v12_subpanel_popup.js?v=44"></script>
 <script src="v11_packs/v12_dialog_expand.js?v=44"></script>
-<script src="v11_packs/v14_stages20_data.js?v=44"></script>
-  <script src="v11_packs/v14_stages20_builder.js?v=44"></script>
-  <script src="v11_packs/v14_balance_equip.js?v=44"></script>
-  <script src="v11_packs/v14_inventory.js?v=44"></script>
+<script src="v11_packs/v14_stages20_data.js?v=50"></script>
+  <script src="v11_packs/v14_stages20_builder.js?v=51"></script>
+  <script src="v11_packs/v14_balance_equip.js?v=50"></script>
+  <script src="v11_packs/v16_dq_catalog.js?v=51"></script>
+  <script src="v11_packs/v14_inventory.js?v=51"></script>
   <script src="v11_packs/v14_party_release.js?v=44"></script>
   <script src="v11_packs/v12_stage_hint.js?v=44"></script>
   <script src="v11_packs/v14_hint_warp_fix.js?v=44"></script>
 <script src="v11_packs/v12_party_swap_ux.js?v=44"></script>
 <script src="v11_packs/v12_battle_avatars_fx.js?v=44"></script>
-  <script src="v11_packs/v14_monster_avatars.js?v=44"></script>
+  <script src="v11_packs/v14_monster_avatars.js?v=50"></script>
   <script src="v11_packs/v14_choice_pos_fix.js?v=44"></script>
   <script src="v11_packs/v14_boss_defeat_hint.js?v=44"></script>
   <script src="v11_packs/v14_quiz_tts.js?v=49"></script>
-  <script src="v11_packs/v14_quiz_bgm.js?v=44"></script>
+  <script src="v11_packs/v14_quiz_bgm.js?v=49"></script>
   <script src="v11_packs/v14_tabdori_quiz.js?v=44"></script>
 <script src="v11_packs/v14_victory_fit.js?v=45"></script>
 <style id="v14-btl-nonfull-scale-style">
@@ -11461,11 +11590,11 @@ window.addEventListener("unhandledrejection", function(ev) {
 
 <!-- V14_STUDY_PARK_START -->
 <script src="v11_packs/v14_study_inquiry100.js?v=44"></script>
-<script src="v11_packs/v14_park_core.js?v=44"></script>
+<script src="v11_packs/v14_park_core.js?v=51"></script>
 <script src="v11_packs/v14_park_games_a.js?v=46"></script>
 <script src="v11_packs/v14_park_games_b.js?v=46"></script>
 <script src="v11_packs/v16_login_gacha.js?v=2"></script>
-<script src="v11_packs/v16_animal_island.js?v=2"></script>
+<script src="v11_packs/v16_animal_island.js?v=3"></script>
 <script src="v11_packs/v16_mobile_zoom.js?v=1"></script>
 <script src="v11_packs/v16_epilogue.js?v=1"></script>
 <script src="v11_packs/v16_group_gather_chat.js?v=2"></script>
@@ -11681,10 +11810,14 @@ window.addEventListener("unhandledrejection", function(ev) {
     "boss_xeno_1":    { item: "統合の星冠",     cost: 900,  stage: "分断の魔城" },
     "boss_xeno_2":    { item: "統合の星冠",     cost: 900,  stage: "分断の魔城" },
     "sboss_eureka":   { item: "蒼穹の真理鍵",   cost: 1350, stage: "S10 真理の深淵" },
-    "v14_boss_13":    { item: "蒼穹の真理鍵",   cost: 1350, stage: "S13 焦熱星域" },
-    "v14_boss_16":    { item: "星界の極光石",   cost: 2000, stage: "S16 音響星域" },
-    "v14_boss_18":    { item: "星界の極光石",   cost: 2000, stage: "S18 量子星域" },
-    "v14_boss_20":    { item: "創星の天啓書",   cost: 2800, stage: "S20 創星神殿" }
+    "v14_boss_13":    { item: "蒼穹の真理鍵",   cost: 1350, stage: "S13 紅蓮の火山回廊" },
+    "boss_st13":      { item: "蒼穹の真理鍵",   cost: 1350, stage: "S13 紅蓮の火山回廊" },
+    "v14_boss_16":    { item: "星界の極光石",   cost: 2000, stage: "S16 音律の幻想宮" },
+    "boss_st16":      { item: "星界の極光石",   cost: 2000, stage: "S16 音律の幻想宮" },
+    "v14_boss_18":    { item: "星界の極光石",   cost: 2000, stage: "S18 電脳の星環" },
+    "boss_st18":      { item: "星界の極光石",   cost: 2000, stage: "S18 電脳の星環" },
+    "v14_boss_20":    { item: "創星の天啓書",   cost: 2800, stage: "S20 創星の終極殿" },
+    "boss_st20":      { item: "創星の天啓書",   cost: 2800, stage: "S20 創星の終極殿" }
   };
   function hasPlayerItem(itemName) {
     try {
@@ -11706,8 +11839,8 @@ window.addEventListener("unhandledrejection", function(ev) {
     try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("wrong"); } catch (_) {}
     window.SL.UI && window.SL.UI.say("絶対結界の警告", [
       (bossLabel || "このボス") + " は強大な『分断の絶対結界』に守られている！",
-      "この結界を打ち破ってクリアするには、家庭学習ポイント専用アイテム『" + miss.item + "』（" + miss.cost + " pt）が必要だ！",
-      "画面右下の『ミニゲーム広場』→『📓 ノート提出』で家庭学習の写真を送ってポイントを貯め、『🎁 ごほうび交換』で『" + miss.item + "』を手に入れてから再び挑もう！"
+      "この結界を打ち破ってクリアするには、結界秘宝『" + miss.item + "』が必要だ！",
+      "『" + miss.item + "』は ①ショップ（道具屋・よろず屋）でG購入 ②ミニゲーム等のゲーム内ポイント交換 ③家庭学習ノート提出ポイント交換 のどれでも入手できるぞ！"
     ]);
     return false;
   };

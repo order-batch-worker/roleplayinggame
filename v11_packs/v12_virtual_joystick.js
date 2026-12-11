@@ -5,6 +5,7 @@
   window.__v12VJoyMounted = true;
 
   var STYLE_KEY = "sl_v12_pad_style"; // "joy" | "dpad"
+  var HIDE_KEY = "sl_v16_pad_hidden"; // "1" | "0"
   var DEADZONE = 12;
   var HYSTERESIS = 1.25;
   var CHOICE_REPEAT_DELAY = 280;
@@ -145,8 +146,34 @@
     }
   }
 
+  function readHiddenPref() {
+    try { return localStorage.getItem(HIDE_KEY) === "1"; } catch (_) { return false; }
+  }
+  function writeHiddenPref(hide) {
+    try { localStorage.setItem(HIDE_KEY, hide ? "1" : "0"); } catch (_) {}
+  }
+  function syncPadUi(gp, pb, hide, markUser) {
+    if (!gp) return;
+    var wantHide = !!hide;
+    if (markUser) {
+      gp.dataset.userToggled = "1";
+      writeHiddenPref(wantHide);
+    }
+    gp.classList.toggle("hidden", wantHide);
+    if (pb) {
+      pb.textContent = wantHide ? "パッド:OFF" : "パッド:ON";
+      pb.classList.toggle("active", !wantHide);
+    }
+    var reopen = document.getElementById("v12-pad-reopen-btn");
+    if (reopen) reopen.style.display = wantHide ? "inline-flex" : "none";
+    if (window.SL && typeof window.SL.syncViewport === "function") {
+      try { window.SL.syncViewport(); } catch (_) {}
+    }
+  }
   function ensureVisibleOnBoot(gp, pb) {
     if (!gp || !pb || gp.dataset.userToggled === "1") return;
+    var savedHide = readHiddenPref();
+    if (savedHide) { syncPadUi(gp, pb, true, true); return; }
     gp.classList.remove("hidden");
     pb.textContent = "パッド:ON";
     pb.classList.add("active");
@@ -274,7 +301,7 @@
       activeTouchId = null;
       isMouseDragging = false;
       base.classList.remove("is-active");
-      knob.style.transform = "translate(-50%, -50%)";
+      if (knob) knob.style.transform = "translate(-50%, -50%)";
       setDir(null);
     }
 
@@ -364,7 +391,37 @@
         writeStyle(currentStyle);
         applyStyle();
       });
+
+      var hideBtn = document.createElement("button");
+      hideBtn.type = "button";
+      hideBtn.id = "v12-pad-hide-btn";
+      hideBtn.className = "v12-style-btn";
+      hideBtn.textContent = "🙈 隠す";
+      hideBtn.title = "下の十字キー・ボタンを隠す（左下のボタンまたは上部のパッドボタンで再表示）";
+      mid.appendChild(hideBtn);
+      hideBtn.addEventListener("click", function (e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        resetStick();
+        syncPadUi(gp, pb, true, true);
+      });
     }
+
+    var reopenBtn = document.getElementById("v12-pad-reopen-btn");
+    if (!reopenBtn && document.body) {
+      reopenBtn = document.createElement("button");
+      reopenBtn.type = "button";
+      reopenBtn.id = "v12-pad-reopen-btn";
+      reopenBtn.textContent = "🎮 パッド表示";
+      reopenBtn.title = "十字キー・スティック・A/Bボタンを表示する";
+      reopenBtn.style.cssText = "position:fixed;bottom:8px;left:8px;z-index:2147481500;display:none;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;border:1.5px solid #38bdf8;background:rgba(15,23,42,0.92);color:#e0f2fe;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.45);";
+      reopenBtn.addEventListener("click", function (e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        syncPadUi(gp, pb, false, true);
+      });
+      document.body.appendChild(reopenBtn);
+    }
+    window.SL = window.SL || {};
+    window.SL.setGamepadHidden = function (hide) { resetStick(); syncPadUi(gp, pb, !!hide, true); };
 
     function applyStyle() {
       var isJoy = currentStyle === "joy";
@@ -376,6 +433,10 @@
     if (pb) {
       pb.addEventListener("click", function () {
         resetStick();
+        setTimeout(function () {
+          var isHidden = gp.classList.contains("hidden");
+          syncPadUi(gp, pb, isHidden, true);
+        }, 0);
       });
     }
     window.addEventListener("blur", resetStick);

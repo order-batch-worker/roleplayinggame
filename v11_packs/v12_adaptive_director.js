@@ -329,6 +329,9 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       if (activeModalEl) activeModalEl.remove();
       var wrap = document.createElement("div");
       wrap.id = "v12-modal-overlay";
+      if (opts.isExploreBannerQuiz || (opts.title && /(?:採掘ポイント|キラキラ採掘|きらきら採掘|街の噴水ご利益クイズ|噴水ご利益|焚き火・スタミナ回復チャンス|隠し通路＆秘宝スポット発見)/.test(String(opts.title)))) {
+        wrap.setAttribute("data-sl-explore-quiz", "1");
+      }
       wrap.style.cssText = "position:fixed;inset:0;z-index:9990;background:rgba(4,8,22,0.88);display:flex;align-items:center;justify-content:center;padding:10px;";
 
       var _tlInfo = (opts.timeLimitSec && opts.timeLimitSec > 0 && window.SL && window.SL.calcQuizTimeLimit)
@@ -588,14 +591,18 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
 
     var pickId = hpRatio < 0.5 ? 29 : (isTown ? 44 : (isDungeon ? 24 : 31));
     var labels = {
-      29: { title: "🔥 焚き火・スタミナ回復チャンス", reward: "全員HP+35＆ひP+4" },
-      44: { title: "⛲ 街の噴水ご利益クイズ", reward: "50G＆運気アップ" },
-      24: { title: "🗝️ 隠し通路＆秘宝スポット発見！", reward: "特上かいふく草＆80G" },
-      31: { title: "⛏️ キラキラ採掘ポイント発見！", reward: "上質アイテム＆60G" }
+      29: { title: "🔥 焚き火・スタミナ回復チャンス", reward: "全員HP+35＆ひP+4", gold: 0, item: null, healAmt: 35 },
+      44: { title: "⛲ 街の噴水ご利益クイズ", reward: "50G＆運気アップ", gold: 50, item: null, healAmt: 0 },
+      24: { title: "🗝️ 隠し通路＆秘宝スポット発見！", reward: "特上かいふく草＆80G", gold: 80, item: "特上かいふく草", healAmt: 0 },
+      31: { title: "⛏️ キラキラ採掘ポイント発見！", reward: "上質アイテム＆60G", gold: 60, item: "かいふく草", healAmt: 0 }
     };
-    var info = labels[pickId];
+    var info = (window.SL && window.SL.DQCatalog && window.SL.DQCatalog.calcExploreEventReward)
+      ? window.SL.DQCatalog.calcExploreEventReward(pickId, st)
+      : labels[pickId];
 
     var bar = document.createElement("div");
+    bar.setAttribute("data-sl-explore-banner", "1");
+    bar.setAttribute("data-sl-explore-id", String(pickId));
     bar.style.cssText = "position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:8500;background:rgba(15,23,42,0.95);border:1.5px solid #38bdf8;border-radius:999px;padding:6px 12px;display:flex;align-items:center;gap:8px;color:#f8fafc;font-size:11.5px;box-shadow:0 6px 20px rgba(0,0,0,0.5);max-width:94vw;";
     bar.innerHTML =
       '<span>' + esc(info.title) + '（' + esc(info.reward) + '）</span>' +
@@ -613,28 +620,29 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     document.getElementById("v12-bn-x").addEventListener("click", closeBanner);
     document.getElementById("v12-bn-go").addEventListener("click", function () {
       closeBanner();
+      try {
+        if (window.SL && window.SL.V14MiningBgmDuck && typeof window.SL.V14MiningBgmDuck.boost === "function") window.SL.V14MiningBgmDuck.boost(3500);
+        if (window.SL && window.SL.V14QuizBGM && typeof window.SL.V14QuizBGM.stop === "function") window.SL.V14QuizBGM.stop(true);
+      } catch (_) {}
       runQuizChallenge({
         mechanicId: pickId,
+        isExploreBannerQuiz: true,
         title: info.title,
         subtitle: "正解報酬：" + info.reward,
         tier: isDungeon ? 2 : 1
       }, function (res) {
         if (!res.ok) return;
         if (pickId === 29) {
+          var hAmt = info.healAmt || 35;
           for (var i = 0; i < st.party.length; i++) {
             if (st.party[i].hp > 0) {
-              st.party[i].hp = Math.min(st.party[i].maxHp, st.party[i].hp + 35);
-              st.party[i].ip = Math.min(st.party[i].maxIp || 10, (st.party[i].ip || 0) + 4);
+              st.party[i].hp = Math.min(st.party[i].maxHp, st.party[i].hp + hAmt);
+              st.party[i].ip = Math.min(st.party[i].maxIp || 10, (st.party[i].ip || 0) + 5);
             }
           }
-        } else if (pickId === 44) {
-          window.SL.State.addGold(50);
-        } else if (pickId === 24) {
-          window.SL.State.addItem("特上かいふく草", 1);
-          window.SL.State.addGold(80);
         } else {
-          window.SL.State.addItem("かいふく草", 1);
-          window.SL.State.addGold(60);
+          if (info.item) window.SL.State.addItem(info.item, 1);
+          if (info.gold > 0) window.SL.State.addGold(info.gold);
         }
         if (window.SL.UI) {
           window.SL.UI.updateHUD();
@@ -1227,7 +1235,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
   var AUTO_HIDE_MS = 10000;
   var STYLE_ID = "v14-mining-10s-style";
   var EXCL_SEL = "#battle-overlay,#menu-overlay,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#sl-wagon-modal,[id^='sl-mp-'],#topbar,header,nav,#hud,.top-bar,#title-screen,#gamepad,#dialog-box,#dialogue-box,#choice-box,#choices-box,.v14-td-wrap,.v14-td-host,.v12-qswap-bar,#sl-battle-quiz-modal";
-  var TARGET_RE = /(?:[きキ][らラ][きキ][らラ]\s*)?採掘ポイント発見/;
+  var TARGET_RE = (window.SL && window.SL.EXPLORE_BANNER_RE) || /(?:採掘ポイント|キラキラ採掘|きらきら採掘|街の噴水ご利益クイズ|噴水ご利益|焚き火・スタミナ回復チャンス|隠し通路＆秘宝スポット発見)/;
   var CLOSE_BTN_RE = /^(?:[×xX✕✖閉]|とじる|閉じる)$/;
 
   var watched = [];    // { el, text, timer, onClick }
@@ -1649,7 +1657,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
   if (SL.V14BannerFX && SL.V14BannerFX._ver === 8) return;
 
   var STYLE_ID = "v14-banner-fx-safe-style";
-  var TARGET_RE = /(?:[きキ][らラ][きキ][らラ]\s*)?採掘ポイント発見/;
+  var TARGET_RE = (window.SL && window.SL.EXPLORE_BANNER_RE) || /(?:採掘ポイント|キラキラ採掘|きらきら採掘|街の噴水ご利益クイズ|噴水ご利益|焚き火・スタミナ回復チャンス|隠し通路＆秘宝スポット発見)/;
   var EXCL_SEL = "#battle-overlay,#menu-overlay,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#sl-wagon-modal,[id^='sl-mp-'],#topbar,header,nav,#hud,.top-bar,#title-screen,#gamepad,#dialog-box,#dialogue-box,#choice-box,#choices-box,.v14-td-wrap,.v14-td-host,.v12-qswap-bar,#sl-battle-quiz-modal";
   var BATTLE_TXT_RE = /(?:は\s*どうする|たたかう|ひらめき|じゅもん|たおした|倒した|けいけんち)/;
   var CLOSE_BTN_RE = /^(?:[×xX✕✖閉]|とじる|閉じる)$/;
@@ -2111,7 +2119,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
   var SL=(window.SL=window.SL||{});
   if(SL._v15MiningNoBgmInstalled)return;
   SL._v15MiningNoBgmInstalled=true;
-  var MINING_RE=/(?:[きキ][らラ][きキ][らラ]\s*)?採掘ポイント発見/;
+  var MINING_RE = (window.SL && window.SL.EXPLORE_BANNER_RE) || /(?:採掘ポイント|キラキラ採掘|きらきら採掘|街の噴水ご利益クイズ|噴水ご利益|焚き火・スタミナ回復チャンス|隠し通路＆秘宝スポット発見)/;
   function isMiningPopupVisible(){
     try{
       var nodes=document.querySelectorAll("div,section,aside,dialog,[role=dialog]");
@@ -2120,7 +2128,9 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
         if(!el||el===document.body||el===document.documentElement)continue;
         if(el.getAttribute&&el.getAttribute("data-v14-m10s-hidden")==="1")continue;
         var tx=String(el.textContent||"").replace(/\s+/g," ").trim();
-        if(!tx||tx.length>8000||!/(?:採掘ポイント|キラキラ採掘|きらきら採掘|焚き火・スタミナ回復チャンス|街の噴水ご利益クイズ|隠し通路＆秘宝スポット発見)/.test(tx))continue;
+        var _exRe=(window.SL&&window.SL.EXPLORE_BANNER_RE)||/(?:採掘ポイント|キラキラ採掘|きらきら採掘|街の噴水ご利益クイズ|噴水ご利益|焚き火・スタミナ回復チャンス|隠し通路＆秘宝スポット発見)/;
+        var _byAttr=!!(el.getAttribute&&(el.getAttribute("data-sl-explore-banner")==="1"||el.getAttribute("data-sl-explore-quiz")==="1"));
+        if(!_byAttr&&(!tx||tx.length>8000||!_exRe.test(tx)))continue;
         if(el.id==="battle-overlay"||el.id==="menu-overlay"||(el.querySelector&&el.querySelector("#game-canvas")))continue;
         var cs=window.getComputedStyle?window.getComputedStyle(el):null;
         if(cs&&(cs.display==="none"||cs.visibility==="hidden"||parseFloat(cs.opacity||"1")<=0.01))continue;
@@ -2130,5 +2140,6 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     }catch(_){}
     return false;
   }
+  SL.EXPLORE_BANNER_RE=/(?:採掘ポイント|キラキラ採掘|きらきら採掘|街の噴水ご利益クイズ|噴水ご利益|焚き火・スタミナ回復チャンス|隠し通路＆秘宝スポット発見)/;
   SL._isMiningPopupActive=isMiningPopupVisible;
 })();

@@ -685,12 +685,15 @@ function rebuildQuizIndex(force) {
     }
 
     var origHealAll = S.healAll;
-    S.healAll = function() {
-      origHealAll.apply(this, arguments);
+    S.healAll = function(opts) {
+      var res = origHealAll.apply(this, arguments);
       ensureStateV9();
       var st = S.get();
       var all = (st.party || []).concat(st.wagon || []);
-      for (var i = 0; i < all.length; i++) all[i].ip = all[i].maxIp;
+      for (var i = 0; i < all.length; i++) {
+        if (all[i].hp > 0) all[i].ip = all[i].maxIp;
+      }
+      return res;
     };
 
     var origGrantExpAll = S.grantExpAll;
@@ -833,6 +836,14 @@ function rebuildQuizIndex(force) {
     var turnLocked = false;
     var atkBuff = 1.0;
     var defBuff = 1.0;
+    var wisBuff = 1.0;
+    var mdefMult = 1.0;
+    var spdCritBonus = 0.0;
+    var enemyAtkMult = 1.0;
+    var enemyDefMult = 1.0;
+    var enemySleepTurns = 0;
+    var enemyBlindTurns = 0;
+    var enemySealTurns = 0;
     var sparkBonus = 0;
     var zoneType = "field";
     var roundCount = 0;
@@ -1071,8 +1082,9 @@ function rebuildQuizIndex(force) {
 
       if (act === "attack") {
         hideCommands();
-        var baseDmg = Math.max(1, Math.floor((eff.atk * atkBuff * 1.18) - enemy.def * 0.45));
-        var crit = Math.random() < 0.12;
+        var baseDmg = Math.max(1, Math.floor((eff.atk * atkBuff * 1.18) - (enemy.def * enemyDefMult) * 0.45));
+        var _dqCrit = ((window.SL && typeof window.SL.DQ_CRIT_RATE === "number") ? window.SL.DQ_CRIT_RATE : (1 / 32)) + spdCritBonus;
+        var crit = Math.random() < _dqCrit;
         var dmg = crit ? Math.floor(baseDmg * 1.8) + 4 : Math.max(1, baseDmg + Math.floor(Math.random() * 5) - 2);
         var applyNormalAtk = function (finishBoost) {
           var finalDmg = finishBoost ? Math.max(enemy.hp, Math.floor(dmg * 2.2) + 15) : dmg;
@@ -1148,10 +1160,8 @@ function rebuildQuizIndex(force) {
         var _guMapId = (window.SL.State && window.SL.State.get && window.SL.State.get().mapId) || "";
         var _stGu = window.SL.State && window.SL.State.get ? window.SL.State.get() : null;
         if (_stGu && Array.isArray(_stGu.party)) {
-          for (var _gi = 0; _gi < _stGu.party.length; _gi++) {
-            var _gm = _stGu.party[_gi];
-            if (_gm && (_gm.hp || 0) <= 0) _gm.hp = Math.max(1, Math.floor((_gm.maxHp || 20) * 0.25));
-          }
+          var _anyAlive = _stGu.party.some(function(_m){ return _m && (_m.hp || 0) > 0; });
+          if (!_anyAlive && _stGu.party[0]) _stGu.party[0].hp = 1;
         }
         setLog("パーティは 戦いを あきらめた…\n無理せず態勢を立て直して、戦う直前の場所へ もどった！");
         setTimeout(function () {
@@ -1768,15 +1778,21 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
     function openSkillMenu(u) {
       if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       cmdBox.style.display = "none";
-      var skills = u.skills || [];
-      var html = '<div style="font-size:11px;color:#93c5fd;margin-bottom:5px;">' + esc(u.name) + ' の じゅもん・とくぎ（MP: ' + u.mp + '/' + u.maxMp + '）</div>';
-      for (var i = 0; i < skills.length; i++) {
-        var sName = skills[i];
-        var sk = window.SL.Monsters.SKILLS[sName];
+      if (window.SL && window.SL.DQCatalog && window.SL.DQCatalog.syncHeroSpells) window.SL.DQCatalog.syncHeroSpells(u);
+      var entries = (window.SL && window.SL.DQCatalog && window.SL.DQCatalog.getUnitSpellEntries)
+        ? window.SL.DQCatalog.getUnitSpellEntries(u)
+        : (u.skills || []).map(function (n) { return { name: n, def: window.SL.Monsters.SKILLS[n], unlocked: true, learnLv: 1 }; }).filter(function (x) { return !!x.def; });
+      var unlCnt = entries.filter(function (x) { return x.unlocked; }).length;
+      var html = '<div style="font-size:11px;color:#93c5fd;margin-bottom:5px;">' + esc(u.name) + '（Lv.' + (u.lv || 1) + '）の じゅもん・とくぎ（解放 ' + unlCnt + '/' + entries.length + ' ｜ MP: ' + u.mp + '/' + u.maxMp + '）</div>';
+      for (var i = 0; i < entries.length; i++) {
+        var ent = entries[i], sName = ent.name, sk = ent.def;
         if (!sk) continue;
-        var can = (u.mp >= sk.mp) && !sk.fieldOnly;
-        html += '<button type="button" class="choice-btn" data-sk="' + esc(sName) + '"' + (can ? '' : ' disabled style="opacity:0.45;"') + '>' +
-          esc(sName) + (sk.fieldOnly ? '【移動専用】' : ('（MP ' + sk.mp + '）')) + '— ' + esc(sk.desc) + '</button>';
+        var locked = !ent.unlocked;
+        var can = !locked && (u.mp >= sk.mp) && !sk.fieldOnly;
+        var tag = locked ? ('🔒 Lv.' + ent.learnLv + '解放 ') : (sk.cat ? ('[' + sk.cat + '] ') : '');
+        var costTxt = sk.fieldOnly ? '【移動専用】' : ('（MP ' + sk.mp + '）');
+        html += '<button type="button" class="choice-btn" data-sk="' + esc(sName) + '"' + (can ? '' : ' disabled style="opacity:' + (locked ? '0.38' : '0.52') + ';"') + '>' +
+          esc(tag + sName) + costTxt + '— ' + esc(sk.desc) + '</button>';
       }
       html += '<button type="button" class="bcmd-btn" id="sk-cancel" style="width:100%;margin-top:4px;">← もどる</button>';
       subPanel.innerHTML = html;
@@ -1834,15 +1850,75 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         var deadAlly = null;
         for (var d = 0; d < party.length; d++) if (party[d].hp <= 0) { deadAlly = party[d]; break; }
         if (deadAlly) {
-          deadAlly.hp = Math.max(1, Math.floor(deadAlly.maxHp * sk.power));
-          if (window.SL.FX && window.SL.FX.playSpellFX) { window.SL.FX.playSpellFX(sName, { side:"party", target:deadAlly, targetIdx:party.indexOf(deadAlly), all:false }); } else { window.SL.Audio.playSE("revive"); } renderParty();
-          setLog(u.name + " は " + sName + " を となえた！\n" + deadAlly.name + " が いきかえった！");
+          var rChance = (typeof sk.chance === "number") ? sk.chance : 1.0;
+          if (Math.random() < rChance) {
+            deadAlly.hp = Math.max(1, Math.floor(deadAlly.maxHp * (sk.power || 0.5)));
+            if (window.SL.FX && window.SL.FX.playSpellFX) { window.SL.FX.playSpellFX(sName, { side:"party", target:deadAlly, targetIdx:party.indexOf(deadAlly), all:false }); } else { window.SL.Audio.playSE("revive"); } renderParty();
+            setLog(u.name + " は " + sName + " を となえた！\n" + deadAlly.name + " が いきかえった！" + (sk.power >= 1 ? "（HP全快）" : "（HP半分で復帰）"));
+          } else {
+            window.SL.Audio.playSE("wrong"); renderParty();
+            setLog(u.name + " は " + sName + " を となえた！\n……しかし " + deadAlly.name + " は いきかえらなかった！");
+          }
         } else {
           setLog(u.name + " は " + sName + " を となえたが、たおれている仲間はいなかった！");
         }
         wait(850, checkAfterPlayerAction);
+      } else if (sk.type === "heal_full_one") {
+        var tOne = u, minR1 = 2;
+        for (var i1 = 0; i1 < party.length; i1++) if (party[i1].hp > 0 && (party[i1].hp / party[i1].maxHp) < minR1) { minR1 = party[i1].hp / party[i1].maxHp; tOne = party[i1]; }
+        tOne.hp = tOne.maxHp;
+        if (window.SL.FX && window.SL.FX.playSpellFX) { window.SL.FX.playSpellFX(sName, { side:"party", target:tOne, targetIdx:party.indexOf(tOne), all:false }); } else { window.SL.Audio.playSE("heal"); } renderParty();
+        setLog(u.name + " は " + sName + " を となえた！\n" + tOne.name + " のHPが 完全回復した！");
+        wait(800, checkAfterPlayerAction);
+      } else if (sk.type === "buff_wis") {
+        wisBuff = Math.min(2.0, wisBuff * (sk.power || 1.5));
+        if (window.SL.FX && window.SL.FX.playSpellFX) window.SL.FX.playSpellFX(sName, { side:"party", all:true }); else window.SL.Audio.playSE("buff_atk");
+        setLog(u.name + " は " + sName + " を となえた！\n味方全員の じゅもん威力が 大きくあがった！");
+        wait(800, checkAfterPlayerAction);
+      } else if (sk.type === "buff_mdef") {
+        mdefMult = Math.max(0.45, mdefMult * (sk.power || 0.72));
+        if (window.SL.FX && window.SL.FX.playSpellFX) window.SL.FX.playSpellFX(sName, { side:"party", all:true }); else window.SL.Audio.playSE("buff_def");
+        setLog(u.name + " は " + sName + " を となえた！\n味方全員に 魔力の防壁が はられた！");
+        wait(800, checkAfterPlayerAction);
+      } else if (sk.type === "buff_spd") {
+        spdCritBonus = Math.min(0.12, spdCritBonus + 0.04);
+        defBuff = Math.min(2.0, defBuff * 1.12);
+        if (window.SL.FX && window.SL.FX.playSpellFX) window.SL.FX.playSpellFX(sName, { side:"party", all:true }); else window.SL.Audio.playSE("buff_def");
+        setLog(u.name + " は " + sName + " を となえた！\n味方全員の動きが 素早くなり 会心＆回避力が あがった！");
+        wait(800, checkAfterPlayerAction);
+      } else if (sk.type === "regen_mp") {
+        var mpAdd = Math.max(12, Math.floor((sk.power || 24) + eff.wis * 0.25));
+        u.mp = Math.min(u.maxMp, u.mp + mpAdd);
+        u.ip = Math.min(u.maxIp, (u.ip || 0) + 4);
+        window.SL.Audio.playSE("heal"); renderParty();
+        setLog(u.name + " は " + sName + " を となえた！\nMPが " + mpAdd + "・ひPが 4 かいふくした！");
+        wait(800, checkAfterPlayerAction);
+      } else if (sk.type === "debuff_def") {
+        enemyDefMult = Math.max(0.35, enemyDefMult * (sk.power || 0.72));
+        if (window.SL.FX && window.SL.FX.playSpellFX) window.SL.FX.playSpellFX(sName, { side:"enemy" }); else window.SL.Audio.playSE("magic");
+        setLog(u.name + " は " + sName + " を となえた！\n" + enemy.name + " の しゅび力が 下がった！");
+        wait(800, checkAfterPlayerAction);
+      } else if (sk.type === "debuff_atk") {
+        enemyAtkMult = Math.max(0.50, enemyAtkMult * (sk.power || 0.75));
+        if (window.SL.FX && window.SL.FX.playSpellFX) window.SL.FX.playSpellFX(sName, { side:"enemy" }); else window.SL.Audio.playSE("magic");
+        setLog(u.name + " は " + sName + " を となえた！\n" + enemy.name + " の こうげき力が 下がった！");
+        wait(800, checkAfterPlayerAction);
+      } else if (sk.type === "status_sleep" || sk.type === "status_blind" || sk.type === "status_seal") {
+        var sCh = (typeof sk.chance === "number" ? sk.chance : 0.6) * (enemy.isBoss ? 0.55 : 1.0);
+        if (Math.random() < sCh) {
+          if (sk.type === "status_sleep") enemySleepTurns = Math.max(enemySleepTurns, 2);
+          else if (sk.type === "status_blind") enemyBlindTurns = Math.max(enemyBlindTurns, 3);
+          else enemySealTurns = Math.max(enemySealTurns, 3);
+          window.SL.Audio.playSE("spark");
+          var sTxt = sk.type === "status_sleep" ? "ぐっすり 眠ってしまった！" : (sk.type === "status_blind" ? "幻影に包まれ 視界がくらんだ！" : "特技・呪文が 封じられた！");
+          setLog(u.name + " は " + sName + " を となえた！\n" + enemy.name + " は " + sTxt);
+        } else {
+          window.SL.Audio.playSE("wrong");
+          setLog(u.name + " は " + sName + " を となえた！\n……しかし " + enemy.name + " には 効かなかった！");
+        }
+        wait(800, checkAfterPlayerAction);
       } else if (sk.type === "magic") {
-        var dmgM = Math.max(5, Math.floor(sk.power + eff.wis * 0.95 - enemy.def * 0.2));
+        var dmgM = Math.max(5, Math.floor((sk.power + eff.wis * 0.95) * wisBuff - (enemy.def * enemyDefMult) * 0.2));
         /*V14_BAL_SM*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgM,u,enemy);dmgM=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
         if (enemy && enemy.species && enemy.species.isMetal) { dmgM = enemy._metalSealed ? 2 : 0; }
 if (window.SL && window.SL.getMissingStudyItemForBoss && enemy && enemy.id && window.SL.getMissingStudyItemForBoss(enemy.id)) { dmgM = 0; }
@@ -1852,9 +1928,13 @@ enemy.hp = Math.max(0, enemy.hp - dmgM);
         setLog(u.name + " の " + sName + "！\n" + enemy.name + " に " + dmgM + " のダメージ！");
         wait(800, checkAfterPlayerAction);
       } else if (sk.type === "phys") {
-        var dmgP = Math.max(4, Math.floor((eff.atk * atkBuff * sk.mult) - enemy.def * 0.35));
+        var dmgP = Math.max(4, Math.floor((eff.atk * atkBuff * sk.mult) - (enemy.def * enemyDefMult) * 0.35));
         /*V14_BAL_SP*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgP,u,enemy);dmgP=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
-        if (enemy && enemy.species && enemy.species.isMetal) { dmgP = (u.weapon === "メタルキラーの剣" || u.weapon === "星銀のまじん槍") ? 4 : (enemy._metalSealed ? 2 : 1); }
+        if (enemy && enemy.species && enemy.species.isMetal) {
+          if (sk.metalCrit && Math.random() < sk.metalCrit) { dmgP = Math.max(enemy.hp, 24); }
+          else if (sk.hits && sk.hits >= 2) { dmgP = (u.weapon === "メタルキラーの剣" || u.weapon === "星銀のまじん槍") ? 6 : 2; }
+          else { dmgP = (u.weapon === "メタルキラーの剣" || u.weapon === "星銀のまじん槍") ? 4 : (enemy._metalSealed ? 2 : 1); }
+        }
 if (window.SL && window.SL.getMissingStudyItemForBoss && enemy && enemy.id && window.SL.getMissingStudyItemForBoss(enemy.id)) { dmgP = 0; }
 enemy.hp = Math.max(0, enemy.hp - dmgP);
         if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(enemy);
@@ -1950,17 +2030,70 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
               enemy.hp = Math.max(0, enemy.hp - _mdmg);
               window.SL.Audio.playSE("spark"); flashEnemy(); renderEnemy();
               setLog(u.name + " は " + name + " を 投げつけた！\n銀の星砂が装甲を貫き、" + enemy.name + " に " + _mdmg + " の確定ダメージ！");
+            } else if (def.type === "heal_all_hp") {
+              for (var ah = 0; ah < party.length; ah++) if (party[ah].hp > 0) party[ah].hp = Math.min(party[ah].maxHp, party[ah].hp + (def.power || 85));
+              window.SL.Audio.playSE("heal"); renderParty();
+              setLog(u.name + " は " + name + " を つかった！\n生きている味方全員のHPが " + (def.power >= 9000 ? "完全回復" : (def.power + " 回復")) + " した！（ひP+1）");
             } else if (def.type === "revive") {
               var deadA = null;
               for (var d = 0; d < party.length; d++) if (party[d].hp <= 0) { deadA = party[d]; break; }
               if (deadA) {
-                deadA.hp = deadA.maxHp; window.SL.Audio.playSE("heal"); renderParty();
-                setLog(u.name + " は " + name + " を つかった！\n" + deadA.name + " が 全快で いきかえった！");
+                deadA.hp = deadA.maxHp; window.SL.Audio.playSE("revive"); renderParty();
+                setLog(u.name + " は " + name + " を つかった！\n" + deadA.name + " が 全快で いきかえった！（ひP+1）");
               } else {
                 window.SL.State.addItem(name, 1);
                 setLog("たおれている 仲間はいなかった！（消費しなかった）");
               }
+            } else if (def.type === "revive_all") {
+              var rCnt = 0;
+              for (var da = 0; da < party.length; da++) if (party[da].hp <= 0) { party[da].hp = Math.max(1, Math.floor(party[da].maxHp * 0.6)); rCnt++; }
+              if (rCnt > 0) {
+                window.SL.Audio.playSE("revive"); renderParty();
+                setLog(u.name + " は " + name + " を 掲げた！\n倒れていた仲間 " + rCnt + "人全員が いきかえった！");
+              } else {
+                window.SL.State.addItem(name, 1);
+                setLog("たおれている 仲間はいなかった！（消費しなかった）");
+              }
+            } else if (def.type === "item_buff_atk") {
+              atkBuff = Math.min(2.0, atkBuff * (def.power || 1.45));
+              window.SL.Audio.playSE("buff_atk");
+              setLog(u.name + " は " + name + " を 鳴らした！\n味方全員の こうげき力が 大幅アップ！（ひP+1）");
+            } else if (def.type === "item_buff_def") {
+              defBuff = Math.min(2.0, defBuff * (def.power || 1.45));
+              window.SL.Audio.playSE("buff_def");
+              setLog(u.name + " は " + name + " を かざした！\n味方全員の しゅび力が 大幅アップ！（ひP+1）");
+            } else if (def.type === "item_buff_wis") {
+              wisBuff = Math.min(2.0, wisBuff * (def.power || 1.50));
+              window.SL.Audio.playSE("buff_atk");
+              setLog(u.name + " は " + name + " を 使った！\n味方全員の じゅもん威力が 大幅アップ！（ひP+1）");
+            } else if (def.type === "item_debuff_def") {
+              enemyDefMult = Math.max(0.35, enemyDefMult * (def.power || 0.65));
+              window.SL.Audio.playSE("spark");
+              setLog(u.name + " は " + name + " を 打ち込んだ！\n" + enemy.name + " の しゅび力が 大きく下がった！");
+            } else if (def.type === "item_debuff_atk") {
+              enemyAtkMult = Math.max(0.50, enemyAtkMult * (def.power || 0.72));
+              window.SL.Audio.playSE("spark");
+              setLog(u.name + " は " + name + " を 吹き鳴らした！\n" + enemy.name + " の こうげき力が 下がった！");
+            } else if (def.type === "item_sleep" || def.type === "item_blind") {
+              var ic = (def.chance || 0.72) * (enemy.isBoss ? 0.60 : 1.0);
+              if (Math.random() < ic) {
+                if (def.type === "item_sleep") enemySleepTurns = Math.max(enemySleepTurns, 2);
+                else enemyBlindTurns = Math.max(enemyBlindTurns, 3);
+                window.SL.Audio.playSE("spark");
+                setLog(u.name + " は " + name + " を 使った！\n" + enemy.name + (def.type === "item_sleep" ? " は ぐっすり眠ってしまった！" : " は 視界がくらんだ！"));
+              } else {
+                window.SL.Audio.playSE("wrong");
+                setLog(u.name + " は " + name + " を 使ったが、" + enemy.name + " は 踏みとどまった！");
+              }
+            } else if (def.type === "item_dmg") {
+              var idmg = Math.max(10, Math.round((def.power || 65) * (enemy && enemy.species && enemy.species.isMetal ? 0.05 : 1.0)));
+              if (window.SL && window.SL.getMissingStudyItemForBoss && enemy && enemy.id && window.SL.getMissingStudyItemForBoss(enemy.id)) idmg = 0;
+              enemy.hp = Math.max(0, enemy.hp - idmg);
+              window.SL.Audio.playSE("magic"); flashEnemy(); renderEnemy();
+              setLog(u.name + " は " + name + " を 投げつけた！\n" + enemy.name + " に " + idmg + " のダメージ！");
             }
+            if (u && u.hp > 0 && u.maxIp) u.ip = Math.min(u.maxIp, (u.ip || 0) + 1);
+            renderParty();
             wait(750, checkAfterPlayerAction);
           });
         })(bBtns[k]);
@@ -1989,7 +2122,7 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
       hideCommands();
       roundCount++;
       if (enemy && enemy.species && enemy.species.isMetal && !enemy._metalSealed) {
-        var _fleeRate = enemy.species.fleeRate || 0.45;
+        var _fleeRate = enemy.species.fleeRate || 0.50;
         if (Math.random() < _fleeRate) {
           try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("escape"); } catch (_) {}
           setLog(enemy.name + " は 素早く身をひるがえして 逃げ出してしまった！\n（ヒント：『メタル封じのすず』を使うと逃走を止められるぞ！）");
@@ -2004,15 +2137,29 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
       var tgt = alive[Math.floor(Math.random() * alive.length)];
       var effTgt = window.SL.State.getEffectiveStats(tgt);
       var dObj = window.SL.State.getDifficulty();
-      var useSkill = enemy.skills.length > 0 && Math.random() < (enemy.isBoss ? dObj.skillRateBoss : dObj.skillRateNormal);
+      if (enemySleepTurns > 0) {
+        enemySleepTurns--;
+        setLog(enemy.name + " は ぐっすり 眠っている…！");
+        wait(750, function(){ actingIdx = findNextAlive(0); if (actingIdx === -1) handleDefeat(); else showCommands(); });
+        return;
+      }
+      var _blinded = enemyBlindTurns > 0; if (_blinded) enemyBlindTurns--;
+      var _sealedSp = enemySealTurns > 0; if (_sealedSp) enemySealTurns--;
+      if (_blinded && Math.random() < 0.48) {
+        window.SL.Audio.playSE("cancel");
+        setLog(enemy.name + " の こうげき！\n……しかし 幻影に惑わされ 空を切った！（ミス！）");
+        wait(750, function(){ actingIdx = findNextAlive(0); if (actingIdx === -1) handleDefeat(); else showCommands(); });
+        return;
+      }
+      var useSkill = !_sealedSp && enemy.skills.length > 0 && Math.random() < (enemy.isBoss ? dObj.skillRateBoss : dObj.skillRateNormal);
       var dmg = 0, msg = "", usedSkillName = "", wasDefending = !!tgt._defending;
       if (useSkill) {
         var sName = enemy.skills[Math.floor(Math.random() * enemy.skills.length)]; usedSkillName = sName;
-        dmg = Math.max(2, Math.floor((enemy.atk * 1.25) - (effTgt.def * defBuff * 0.48)));
+        dmg = Math.max(2, Math.floor(((enemy.atk * enemyAtkMult * 1.25) - (effTgt.def * defBuff * 0.48)) * mdefMult));
         if (tgt._defending) dmg = Math.max(1, Math.floor(dmg * 0.5));
         msg = enemy.name + " の 「" + sName + "」！\n" + tgt.name + " は " + dmg + " のダメージをうけた！";
       } else {
-        dmg = Math.max(1, Math.floor((enemy.atk * 1.05) - (effTgt.def * defBuff * 0.52)) + Math.floor(Math.random() * 3) - 1);
+        dmg = Math.max(1, Math.floor((enemy.atk * enemyAtkMult * 1.05) - (effTgt.def * defBuff * 0.52)) + Math.floor(Math.random() * 3) - 1);
         if (tgt._defending) dmg = Math.max(1, Math.floor(dmg * 0.5));
         msg = enemy.name + " の こうげき！\n" + tgt.name + " は " + dmg + " のダメージをうけた！";
       }
@@ -2177,7 +2324,7 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
       var destMsg = homeToAltar ? "星の祭壇の巫女の祈りにみちびかれ もどった。" : (homeToTogo ? "統合の都トーゴの宿へ はこばれた。" : "母セラの祈りにみちびかれ マナビアの自宅へ もどった。");
       setLog("パーティは ぜんめつしてしまった…！\n" + destMsg + goldNote);
       if (lossRate > 0) st.gold = Math.floor(st.gold * (1 - lossRate));
-      window.SL.State.healAll();
+      window.SL.State.healAll({ allowRevive: true });
       if (homeToAltar) { st.mapId = "star_altar"; st.x = 7; st.y = 10; st.dir = "up"; }
       else if (homeToTogo) { st.mapId = "togo_city"; st.x = 8; st.y = 13; st.dir = "up"; }
       else { st.mapId = "manabia_home"; st.x = 6; st.y = 4; st.dir = "up"; }
@@ -2228,7 +2375,7 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
       // 敵の属性は選択学年に存在する教科へ自動適合（弱点2倍が必ず狙える！）
       enemy.attrSubject = pickValidEnemyAttr(enemy.subject);
       onBattleEnd = callback || null;
-      atkBuff = 1.0; defBuff = 1.0; sparkBonus = 0; roundCount = 0;
+      atkBuff = 1.0; defBuff = 1.0; wisBuff = 1.0; mdefMult = 1.0; spdCritBonus = 0.0; enemyAtkMult = 1.0; enemyDefMult = 1.0; enemySleepTurns = 0; enemyBlindTurns = 0; enemySealTurns = 0; sparkBonus = 0; roundCount = 0;
       zoneType = (typeof bgType === "string" && bgType) ? bgType : "field";
 
       overlay.className = "open";

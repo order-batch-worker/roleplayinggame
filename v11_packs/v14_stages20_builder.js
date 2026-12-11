@@ -29,6 +29,10 @@
     }else go();
   }
   function openStarShop(no){
+    if(SL.UI&&SL.UI.openShopPanel&&SL.DQCatalog){
+      SL.UI.openShopPanel("S"+no+" 星域の行商人（全装備・道具・秘宝）", SL.DQCatalog.SHOP_ALL_CATALOG);
+      return;
+    }
     var st=SL.State.get(),defs=SL.State.ITEM_DEFS||{},ls=SL.V14_NEW_ITEMS||[],opts=[];
     for(var i=0;i<ls.length;i++){
       var n=ls[i][0],d=defs[n];
@@ -67,16 +71,36 @@
         });
     });
   }
-  function openGateMenu(){
-    var st=SL.State.get(),opts=[];
+  function isStageCleared(st, s){
+    if(!st||!s)return false;
+    var fl=st.flags||{},ob=st.orbs||{},hc=st.hiddenClears||{};
+    if(s.no===1)return !!(fl.shrine_clear||fl.shrine_boss_clear||(st.visitedZooms&&st.visitedZooms.indexOf("shrine_wisdom")>=0));
+    if(s.no===2)return !!(fl.shrine_clear||fl.shrine_boss_clear);
+    if(s.no===3)return !!(ob.parallel||ob.serial||ob.unique);
+    if(s.no===4)return !!ob.parallel;
+    if(s.no===5)return !!ob.serial;
+    if(s.no===6)return !!ob.unique;
+    if(s.no===7)return !!(fl.seal_parallel&&fl.seal_serial&&fl.seal_unique);
+    if(s.no===8)return !!st.gameCleared;
+    if(s.no<=11)return !!hc["d"+(s.no-8)];
+    return SL.State.hasFlag("v14_stage_"+s.no+"_clear");
+  }
+  function openGateMenu(showAll){
+    var st=SL.State.get(),opts=[],minNo=showAll?1:9;
     for(var i=0;i<SL.V14_STAGE_LIST.length;i++){
-      var s=SL.V14_STAGE_LIST[i];if(s.no<9)continue;
-      var ok=s.no<=11?!!(st.hiddenClears&&st.hiddenClears["d"+(s.no-8)]):SL.State.hasFlag("v14_stage_"+s.no+"_clear");
-      opts.push({label:(ok?"★":"・")+"S"+s.no+" "+s.name+" (Lv."+s.reqLv+(s.reqEq?"/要:"+s.reqEq:"")+")",id:s.id});
+      var s=SL.V14_STAGE_LIST[i];if(s.no<minNo)continue;
+      var ok=isStageCleared(st,s);
+      opts.push({label:(ok?"★":"・")+"Stage "+s.no+" "+s.name+" (推奨Lv."+s.reqLv+(s.reqEq?"/要:"+s.reqEq:"")+")",id:s.id});
     }
+    if(!showAll)opts.push({label:"🗺 全20ステージ一覧（S1〜S20）を見る",all:true});
     opts.push({label:"やめる",id:null});
-    SL.UI.showChoices("次元の門（S9〜S20）","転移先を選択（低Lvでも突入可）",opts,function(p){
-      if(p&&p.id)goStage(p.id,7,11,"up");
+    SL.UI.showChoices(showAll?"全20ステージ転移（S1〜S20）":"次元の門（全20ステージ／S9〜S20）","転移先を選択（低Lvでも突入可）",opts,function(p){
+      if(!p)return;
+      if(p.all){openGateMenu(true);return;}
+      if(p.id){
+        var zp=SL.State&&SL.State.ZOOM_POINTS&&SL.State.ZOOM_POINTS[p.id];
+        goStage(p.id,zp?zp.x:7,zp?zp.y:11,zp?zp.dir:"up");
+      }
     });
   }
   function mkMob(id,nm,sb,pt,sh,c1,c2,c3,hp,mp,ak,df,ws,sp,ex,gd,rc,no,lv,tr,sk,zn){
@@ -111,8 +135,11 @@
       return function(c){SL.Events&&SL.Events.inspectSubjectMonument(s,c);};
     };
     var healFn=function(c){
-      SL.State.healAll();SL.Audio&&SL.Audio.playSE("heal");
-      SL.UI.updateHUD();c.say("星域の泉",["全員のHP・MPが全回復した！"]);
+      var r=SL.State.healAll()||{deadCount:0};SL.Audio&&SL.Audio.playSE("heal");
+      SL.UI.updateHUD();
+      var msg=["生きている仲間のHP・MPが全回復した！"];
+      if(r.deadCount>0)msg.push("（※戦闘不能の仲間 "+r.deadCount+"人は泉では生き返りません。案内人の教会祈り・蘇生呪文・めぶきの葉を使ってください）");
+      c.say("星域の泉",msg);
     };
     for(var r=0;r<SL.V14_NEW_STAGES.length;r++){
       var d=SL.V14_NEW_STAGES[r],no=d[0],id="stage_"+no,k=no-11,tr=3+Math.ceil(k/3);
@@ -160,12 +187,21 @@
             onInteract:(function(n){return function(){startStageBoss(n);};})(no)},
           {id:id+"_shop",name:"星域の行商人",role:"merchant",x:4,y:10,dir:"right",
             onInteract:(function(n){return function(){openStarShop(n);};})(no)},
-          {id:id+"_guide",name:"星域の案内人",role:"spirit",x:10,y:10,dir:"left",
+          {id:id+"_guide",name:"星域の案内人（祈り・転移）",role:"spirit",x:10,y:10,dir:"left",
             onInteract:(function(mm){return function(c){
               var tip=mm.reqEq
                 ?"ボス『"+mm.bossName+"』には『"+mm.reqEq+"』装備が必須！"
                 :"ボス『"+mm.bossName+"』に挑もう！";
-              c.say("案内人",["Stage "+mm.no+"『"+mm.name+"』（推奨Lv."+mm.reqLv+"）。",tip]);
+              c.say("星域の案内人",["Stage "+mm.no+"/20『"+mm.name+"』（推奨Lv."+mm.reqLv+"）。",tip],function(){
+                SL.UI.showChoices("星域の案内人","ご用件を選んでください",[
+                  {label:"⛪ 仲間を生き返らせる・お祈り（教会）",act:"church"},
+                  {label:"🗺 全20ステージ転移メニュー",act:"gate"},
+                  {label:"とじる",act:null}
+                ],function(pk){
+                  if(pk&&pk.act==="church"&&SL.Events&&SL.Events.openChurchMenu)SL.Events.openChurchMenu("星域の案内人");
+                  else if(pk&&pk.act==="gate")openGateMenu(true);
+                });
+              });
             };})(mt)}
         ],
         triggers:tg
@@ -190,7 +226,7 @@
     getByNo:function(n){return byNo[n]||null;},
     list:function(){return SL.V14_STAGE_LIST||[];},
     goStage:goStage,startStageBoss:startStageBoss,
-    openStarShop:openStarShop,openGateMenu:openGateMenu
+    openStarShop:openStarShop,openGateMenu:openGateMenu,isStageCleared:isStageCleared
   };
   build();
 })();

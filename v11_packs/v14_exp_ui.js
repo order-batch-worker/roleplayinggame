@@ -3,8 +3,11 @@
   var SL = window.SL = window.SL || {};
   function stepNeed(lv){
     var n = Math.max(1, Math.floor(Number(lv) || 1));
-    var b = 20 + (n - 1) * 18 + Math.pow(n - 1, 2) * 5.5;
-    if (n > 20) b += Math.pow(n - 20, 2.2) * 6;
+    if (n <= 1) return 18;
+    var b = 18 * Math.pow(1.38, Math.min(n - 1, 14));
+    if (n > 15) b *= Math.pow(1.16, Math.min(n - 15, 15));
+    if (n > 30) b *= Math.pow(1.12, Math.min(n - 30, 26));
+    if (n > 56) b *= Math.pow(1.04, n - 56);
     return Math.round(b);
   }
   function info(u){

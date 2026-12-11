@@ -234,13 +234,13 @@
   }
 
   var STUDY_EXCLUSIVE_PRIZES = [
-    { id: "study_ex_1", kind: "study_key", itemName: "まなびの灯火", name: "【家庭学習限定】まなびの灯火", desc: "青の塔ボス『ハクシの幻影』の結界を破る必須秘宝（購入後は消費されません）", cost: 180 },
-    { id: "study_ex_2", kind: "study_key", itemName: "思考の羅針盤", name: "【家庭学習限定】思考の羅針盤", desc: "緑の塔ボス『ムジュン機神』の結界を破る必須秘宝（購入後は消費されません）", cost: 360 },
-    { id: "study_ex_3", kind: "study_key", itemName: "実践の星印", name: "【家庭学習限定】実践の星印", desc: "黄の塔ボス『タイダ巨人』の結界を破る必須秘宝（購入後は消費されません）", cost: 580 },
-    { id: "study_ex_4", kind: "study_key", itemName: "統合の星冠", name: "【家庭学習限定】統合の星冠", desc: "魔王『ゼノ・ブンダン』の分断結界を破る必須秘宝（購入後は消費されません）", cost: 900 },
-    { id: "study_ex_5", kind: "study_key", itemName: "蒼穹の真理鍵", name: "【家庭学習限定】蒼穹の真理鍵", desc: "S10エウレーカ・S13炎龍の結界を破る高位の必須秘宝", cost: 1350 },
-    { id: "study_ex_6", kind: "study_key", itemName: "星界の極光石", name: "【家庭学習限定】星界の極光石", desc: "S16音響の賢龍・S18量子の賢神の結界を破る必須秘宝", cost: 2000 },
-    { id: "study_ex_7", kind: "study_key", itemName: "創星の天啓書", name: "【家庭学習限定】創星の天啓書", desc: "S20最終ボス『創世の真龍オメガ』の結界を破る最高位の必須秘宝", cost: 2800 },
+    { id: "study_ex_1", kind: "study_key", itemName: "まなびの灯火", name: "🔑 結界秘宝：まなびの灯火", desc: "青の塔ボス結界を破る秘宝（ゲーム内スターpt・家庭学習pt・ショップ1,200Gどれでも入手可）", cost: 180 },
+    { id: "study_ex_2", kind: "study_key", itemName: "思考の羅針盤", name: "🔑 結界秘宝：思考の羅針盤", desc: "緑の塔ボス結界を破る秘宝（ゲーム内スターpt・家庭学習pt・ショップ2,400Gどれでも入手可）", cost: 360 },
+    { id: "study_ex_3", kind: "study_key", itemName: "実践の星印", name: "🔑 結界秘宝：実践の星印", desc: "黄の塔ボス結界を破る秘宝（ゲーム内スターpt・家庭学習pt・ショップ4,200Gどれでも入手可）", cost: 580 },
+    { id: "study_ex_4", kind: "study_key", itemName: "統合の星冠", name: "🔑 結界秘宝：統合の星冠", desc: "魔王ゼノ結界を破る秘宝（ゲーム内スターpt・家庭学習pt・ショップ9,000Gどれでも入手可）", cost: 900 },
+    { id: "study_ex_5", kind: "study_key", itemName: "蒼穹の真理鍵", name: "🔑 結界秘宝：蒼穹の真理鍵", desc: "S10・S13ボス結界を破る秘宝（ゲーム内スターpt・家庭学習pt・ショップ24,000Gどれでも入手可）", cost: 1350 },
+    { id: "study_ex_6", kind: "study_key", itemName: "星界の極光石", name: "🔑 結界秘宝：星界の極光石", desc: "S16・S18ボス結界を破る秘宝（ゲーム内スターpt・家庭学習pt・ショップ120,000Gどれでも入手可）", cost: 2000 },
+    { id: "study_ex_7", kind: "study_key", itemName: "創星の天啓書", name: "🔑 結界秘宝：創星の天啓書", desc: "S20真ボス結界を破る秘宝（ゲーム内スターpt・家庭学習pt・ショップ320,000Gどれでも入手可）", cost: 2800 },
     { id: "metal_bell", kind: "item", itemName: "メタル封じのすず", name: "🔔 メタル封じのすず", desc: "メタル系モンスターの逃走を完全阻止＆装甲を弱める！", cost: 80 },
     { id: "metal_sand", kind: "item", itemName: "銀砕きの星砂", name: "✨ 銀砕きの星砂", desc: "メタル系に6〜10の確定貫通ダメージを与える星砂！", cost: 110 },
     { id: "metal_sword", kind: "item", itemName: "メタルキラーの剣", name: "⚔ メタルキラーの剣", desc: "攻+36。メタル系に確実ヒット＆会心率35%の対メタル武器！", cost: 420 },
@@ -255,8 +255,9 @@
   }
   function buildPrizeCatalog() {
     var prizes = STUDY_EXCLUSIVE_PRIZES.slice().concat([
-      { id: "gold_500", kind: "gold", name: "冒険資金 500G", desc: "ゲーム本編の所持金が500G増える", cost: 120, amount: 500 },
-      { id: "gold_2000", kind: "gold", name: "冒険資金 2,000G", desc: "ゲーム本編の所持金が2,000G増える", cost: 450, amount: 2000 }
+      { id: "gold_500", kind: "gold", name: "冒険資金 500G", desc: "ゲーム本編の所持金が500G増える", cost: 160, amount: 500 },
+      { id: "gold_2500", kind: "gold", name: "冒険資金 2,500G", desc: "ゲーム本編の所持金が2,500G増える", cost: 720, amount: 2500 },
+      { id: "gold_10000", kind: "gold", name: "冒険資金 10,000G", desc: "ゲーム本編の所持金が10,000G増える（後半装備向け）", cost: 2600, amount: 10000 }
     ]);
     try {
       var defs = SL.State && SL.State.ITEM_DEFS ? SL.State.ITEM_DEFS : null;
@@ -289,15 +290,15 @@
         return { ok: true, msg: "テーマを『" + prize.name + "』に変更しました！" };
       }
       if (prize.minLv && getParkLevel() < prize.minLv) return { ok: false, msg: "パークLv." + prize.minLv + "以上で解放されます。" };
-      if (prize.kind === "study_key" && hasGameItem(prize.itemName || prize.name)) {
-      return { ok: false, msg: "『" + (prize.itemName || prize.name) + "』はすでに所持しています！" };
-    }
-    if (!spendPoints(prize.cost)) return { ok: false, msg: "家庭学習ポイントが足りません。ノートを提出して貯めよう！" };
+      if (!spendPoints(prize.cost)) return { ok: false, msg: "スターポイントが足りません（ミニゲーム・島・家庭学習で貯めよう！）。" };
       parkData.ownedThemes[prize.id] = true; parkData.activeTheme = prize.id; saveParkData(); applyActiveTheme();
       playSE("fanfare");
       return { ok: true, msg: "『" + prize.name + "』を獲得して適用しました！" };
     }
-    if (!spendPoints(prize.cost)) return { ok: false, msg: "スターポイントが足りません。" };
+    if (prize.kind === "study_key" && hasGameItem(prize.itemName || prize.name)) {
+      return { ok: false, msg: "『" + (prize.itemName || prize.name) + "』はすでに所持しています！" };
+    }
+    if (!spendPoints(prize.cost)) return { ok: false, msg: "スターポイントが足りません（ミニゲーム・実績・家庭学習で貯めるか、ショップでG購入できます）。" };
     try {
       if (prize.kind === "gold") {
         if (SL.State && typeof SL.State.addGold === "function") SL.State.addGold(prize.amount);

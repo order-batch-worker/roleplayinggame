@@ -228,13 +228,59 @@
     fishPos: 50,
     fishDir: 1,
     fishTimer: 0,
-    fishRunning: false
+    fishRunning: false,
+    handTool: "auto", // auto | rod | net | water
+    player: { x: 372, y: 294, tx: null, ty: null, dir: 1, moving: false, walkPhase: 0, pendingKind: null, pendingObj: null },
+    islandBugs: [
+      { id: "b1", x: 260, y: 268, vx: 0.75, vy: 0.35, icon: "🦋", caughtUntil: 0 },
+      { id: "b2", x: 540, y: 295, vx: -0.65, vy: 0.42, icon: "✨", caughtUntil: 0 }
+    ],
+    beachItems: [
+      { id: "s1", x: 245, y: 196, icon: "🐚", kind: "shell", pickedUntil: 0 },
+      { id: "s2", x: 505, y: 192, icon: "⭐", kind: "starfrag", pickedUntil: 0 },
+      { id: "s3", x: 705, y: 198, icon: "🐚", kind: "shell", pickedUntil: 0 }
+    ],
+    nearTarget: null,
+    actionFx: null
   };
 
   var animRaf = 0;
   var animCanvas = null;
   var animHotspots = [];
   var walkState = null;
+  var islandKeys = Object.create(null);
+  var islandKeyBound = false;
+  var activeIslandCtx = null;
+  function clearIslandKeys() { islandKeys = Object.create(null); }
+  function isIslandModalOpen() {
+    if (typeof document === "undefined") return false;
+    var cv = document.getElementById("v16-island-canvas");
+    return !!(cv && ui.tab === "out");
+  }
+  function bindIslandKeyboard() {
+    if (islandKeyBound || typeof window === "undefined" || !window.addEventListener) return;
+    islandKeyBound = true;
+    window.addEventListener("keydown", function (ev) {
+      if (!isIslandModalOpen()) return;
+      var k = String(ev.key || "").toLowerCase();
+      if (k === "arrowup" || k === "w") { islandKeys.up = true; ui.player.tx = null; ev.preventDefault(); }
+      else if (k === "arrowdown" || k === "s") { islandKeys.down = true; ui.player.tx = null; ev.preventDefault(); }
+      else if (k === "arrowleft" || k === "a") { islandKeys.left = true; ui.player.tx = null; ev.preventDefault(); }
+      else if (k === "arrowright" || k === "d") { islandKeys.right = true; ui.player.tx = null; ev.preventDefault(); }
+      else if (k === " " || k === "enter" || k === "z") {
+        if (activeIslandCtx && triggerNearestAction(activeIslandCtx.container, activeIslandCtx.isStandalone)) {
+          ev.preventDefault();
+        }
+      }
+    });
+    window.addEventListener("keyup", function (ev) {
+      var k = String(ev.key || "").toLowerCase();
+      if (k === "arrowup" || k === "w") islandKeys.up = false;
+      else if (k === "arrowdown" || k === "s") islandKeys.down = false;
+      else if (k === "arrowleft" || k === "a") islandKeys.left = false;
+      else if (k === "arrowright" || k === "d") islandKeys.right = false;
+    });
+  }
 
   function todayKey() {
     var d = new Date();
@@ -674,6 +720,92 @@
     ctx.restore();
   }
 
+
+  function directCatchFish(container, isStandalone) {
+    var fishes = CRITTERS.filter(function (c) { return c.kind === "fish"; });
+    var bonus = (ui.handTool === "rod") ? 0.25 : 0;
+    var rare = Math.random() < (0.35 + bonus);
+    var pick = rare
+      ? fishes[Math.min(fishes.length - 1, Math.floor(Math.random() * 4) + 3)]
+      : fishes[Math.floor(Math.random() * 3)];
+    isl.dexCritters[pick.id] = (isl.dexCritters[pick.id] || 0) + 1;
+    isl.mats.star += rare ? 2 : 1;
+    addPts(pick.pts);
+    if (pick.gems) addGems(pick.gems);
+    ui.actionFx = { icon: pick.icon, text: pick.name + "を釣った！", x: ui.player.x, y: ui.player.y - 34, until: Date.now() + 1400 };
+    ui.msg = "🎣 " + pick.icon + "『" + pick.name + "』を直接釣り上げた！（✨+" + pick.pts + "pt・星粉+" + (rare ? 2 : 1) + (pick.gems ? "・💎+" + pick.gems : "") + "）";
+    bumpRequest("fish");
+    saveIsland(); se(rare ? "fanfare" : "spark");
+    renderInto(container, isStandalone);
+  }
+
+  function directCatchBug(bugObj, container, isStandalone) {
+    var bugs = CRITTERS.filter(function (c) { return c.kind === "bug"; });
+    var pick = bugs[Math.floor(Math.random() * bugs.length)];
+    if (bugObj) bugObj.caughtUntil = Date.now() + 8500;
+    isl.dexCritters[pick.id] = (isl.dexCritters[pick.id] || 0) + 1;
+    isl.mats.wood += 1; isl.mats.petal += 2;
+    addPts(pick.pts);
+    if (pick.gems) addGems(pick.gems);
+    ui.actionFx = { icon: pick.icon, text: pick.name + "をキャッチ！", x: ui.player.x, y: ui.player.y - 34, until: Date.now() + 1400 };
+    ui.msg = "🦋 " + pick.icon + "『" + pick.name + "』を虫あみでキャッチ！（🌸花びら+2・🪵木+1・✨+" + pick.pts + "pt）";
+    bumpRequest("gather");
+    saveIsland(); se("spark");
+    renderInto(container, isStandalone);
+  }
+
+  function directPickBeach(itemObj, container, isStandalone) {
+    if (itemObj) itemObj.pickedUntil = Date.now() + 10000;
+    var isStar = itemObj && itemObj.kind === "starfrag";
+    if (isStar) {
+      isl.mats.star += 2;
+      addPts(12);
+      ui.msg = "⭐ 砂浜で『星のかけら』を拾った！（✨星粉+2・+12pt）";
+    } else {
+      isl.mats.wood += 1; isl.mats.petal += 1;
+      addPts(8);
+      ui.msg = "🐚 砂浜で『きれいな貝殻』を拾った！（🪵木+1・🌸花びら+1・+8pt）";
+    }
+    ui.actionFx = { icon: isStar ? "⭐" : "🐚", text: "ひろった！", x: ui.player.x, y: ui.player.y - 32, until: Date.now() + 1200 };
+    bumpRequest("gather");
+    saveIsland(); se("spark");
+    renderInto(container, isStandalone);
+  }
+
+  function directWaterFlowers(container, isStandalone) {
+    isl.mats.petal += 2;
+    addPts(8);
+    ui.actionFx = { icon: "💧", text: "キラキラ水やり！", x: ui.player.x, y: ui.player.y - 32, until: Date.now() + 1200 };
+    ui.msg = "🚿 お花畑に水をあげてキラキラ咲いた！（🌸花びら+2・✨+8pt）";
+    bumpRequest("water");
+    saveIsland(); se("spark");
+    renderInto(container, isStandalone);
+  }
+
+  function executeIslandHotspot(hs, container, isStandalone) {
+    if (!hs) return false;
+    if (hs.kind === "resident") { talkWithResident(hs.res, container, isStandalone); return true; }
+    if (hs.kind === "tree") { shakeFruitTree(hs.treeIdx, container, isStandalone); return true; }
+    if (hs.kind === "fish") { directCatchFish(container, isStandalone); return true; }
+    if (hs.kind === "bug") { directCatchBug(hs.bug, container, isStandalone); return true; }
+    if (hs.kind === "beach") { directPickBeach(hs.item, container, isStandalone); return true; }
+    if (hs.kind === "flowerbed") { directWaterFlowers(container, isStandalone); return true; }
+    if (hs.kind === "diy") { ui.tab = "diy"; se("cursor"); renderInto(container, isStandalone); return true; }
+    if (hs.kind === "room") { ui.tab = "room"; se("cursor"); renderInto(container, isStandalone); return true; }
+    if (hs.kind === "post") { if (SL.V16LoginGacha && SL.V16LoginGacha.openLoginModal) SL.V16LoginGacha.openLoginModal(); return true; }
+    return false;
+  }
+
+  function triggerNearestAction(container, isStandalone) {
+    var hs = ui.nearTarget;
+    if (hs) return executeIslandHotspot(hs, container, isStandalone);
+    if (ui.handTool === "water") { directWaterFlowers(container, isStandalone); return true; }
+    ui.msg = "💡 住民・果樹・魚影・チョウ・貝殻・花壇・切り株の近くへ歩いて [A] を押そう！";
+    se("cursor");
+    renderInto(container, isStandalone);
+    return false;
+  }
+
   // ライブ島キャンバスの描画とアニメーション開始
   function startIslandCanvas(canvas, container, isStandalone) {
     stopIslandAnim();
@@ -681,6 +813,8 @@
     var ctx = canvas.getContext("2d");
     if (!ctx) return;
     animCanvas = canvas;
+    activeIslandCtx = { container: container, isStandalone: isStandalone };
+    bindIslandKeyboard();
 
     var W = canvas.width || 900;
     var H = canvas.height || 360;
@@ -871,9 +1005,75 @@
         ctx.fillText(fObj.icon, fx, fy + 4);
       });
 
-      // 7. 住民たちの歩行＆プレイヤー表示
-      var pBob = Math.sin(t * 4.2) * 2.5;
-      drawPlayerAvatar(ctx, curOut, 372, 294, pBob);
+      // 6.5. お花畑・砂浜の貝殻＆星のかけら・飛び回るチョウ/ホタル
+      var nowT = Date.now();
+      // 芝生のお花畑（水やりスポット）
+      ctx.font = "18px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("🌷🌼🌸", 285, 326);
+      animHotspots.push({ kind: "flowerbed", label: "💧 水やり [A]", x: 285, y: 318, r: 34 });
+      // 砂浜の貝殻・星のかけら
+      for (var bi = 0; bi < ui.beachItems.length; bi++) {
+        var bit = ui.beachItems[bi];
+        if (nowT < (bit.pickedUntil || 0)) continue;
+        var bGlow = 0.65 + 0.35 * Math.sin(t * 3.5 + bi);
+        ctx.globalAlpha = bGlow;
+        ctx.font = "18px sans-serif";
+        ctx.fillText(bit.icon, bit.x, bit.y + Math.sin(t * 2 + bi) * 2);
+        ctx.globalAlpha = 1;
+        animHotspots.push({ kind: "beach", item: bit, label: (bit.kind === "starfrag" ? "⭐ ひろう [A]" : "🐚 ひろう [A]"), x: bit.x, y: bit.y, r: 28 });
+      }
+      // 島を飛び回るチョウ・ホタル
+      for (var bui = 0; bui < ui.islandBugs.length; bui++) {
+        var bg = ui.islandBugs[bui];
+        if (nowT < (bg.caughtUntil || 0)) continue;
+        bg.x += bg.vx; bg.y += bg.vy + Math.sin(t * 4 + bui) * 0.35;
+        if (bg.x < 120 || bg.x > W - 120) bg.vx *= -1;
+        if (bg.y < 215 || bg.y > H - 30) bg.vy *= -1;
+        ctx.font = "18px sans-serif";
+        ctx.fillText(bg.icon, bg.x, bg.y);
+        animHotspots.push({ kind: "bug", bug: bg, label: "🦋 とる [A]", x: bg.x, y: bg.y, r: 30 });
+      }
+
+      // 7. プレイヤーの自由歩行更新（キーボード／ボタン／タップ目標）
+      var pl = ui.player;
+      var spd = 3.1, dx = 0, dy = 0;
+      if (islandKeys.left) dx -= 1;
+      if (islandKeys.right) dx += 1;
+      if (islandKeys.up) dy -= 1;
+      if (islandKeys.down) dy += 1;
+      if (dx !== 0 || dy !== 0) {
+        var len = Math.hypot(dx, dy) || 1;
+        pl.x += (dx / len) * spd; pl.y += (dy / len) * spd;
+        if (dx !== 0) pl.dir = dx > 0 ? 1 : -1;
+        pl.moving = true; pl.walkPhase += 0.28;
+      } else if (pl.tx !== null && pl.ty !== null) {
+        var tdx = pl.tx - pl.x, tdy = pl.ty - pl.y, dist = Math.hypot(tdx, tdy);
+        if (dist <= 6) {
+          pl.x = pl.tx; pl.y = pl.ty; pl.tx = null; pl.ty = null; pl.moving = false;
+          if (pl.pendingObj) {
+            var pObj = pl.pendingObj; pl.pendingObj = null;
+            executeIslandHotspot(pObj, container, isStandalone);
+            return;
+          }
+        } else {
+          pl.x += (tdx / dist) * spd; pl.y += (tdy / dist) * spd;
+          if (Math.abs(tdx) > 1) pl.dir = tdx > 0 ? 1 : -1;
+          pl.moving = true; pl.walkPhase += 0.28;
+          ctx.strokeStyle = "rgba(56,189,248,0.75)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(pl.tx, pl.ty, 7 + Math.sin(t * 8) * 2.5, 0, Math.PI * 2); ctx.stroke();
+        }
+      } else {
+        pl.moving = false;
+      }
+      pl.x = Math.max(46, Math.min(W - 46, pl.x));
+      pl.y = Math.max(182, Math.min(H - 22, pl.y));
+      var pBob = pl.moving ? Math.abs(Math.sin(pl.walkPhase)) * -5.2 : Math.sin(t * 4.2) * 1.8;
+      drawPlayerAvatar(ctx, curOut, pl.x, pl.y, pBob);
+      var toolIconMap = { rod: "🎣", net: "🦋", water: "🚿" };
+      if (toolIconMap[ui.handTool]) {
+        ctx.font = "16px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(toolIconMap[ui.handTool], pl.x + (pl.dir >= 0 ? 18 : -18), pl.y - 6 + pBob);
+      }
 
       walkState.actors.forEach(function (a) {
         a.x += a.vx;
@@ -884,6 +1084,41 @@
         animHotspots.push({ kind: "resident", res: a.res, x: a.x, y: a.y, r: 28 });
       });
 
+      // 最寄りインタラクト対象の自動検出＆頭上ガイド吹き出し
+      var bestHs = null, bestD = 76;
+      for (var hi = 0; hi < animHotspots.length; hi++) {
+        var cand = animHotspots[hi];
+        var dd = Math.hypot(ui.player.x - cand.x, ui.player.y - cand.y);
+        var lim = (cand.kind === "fish" || cand.kind === "room") ? 96 : 74;
+        if (dd < lim && dd < bestD) { bestD = dd; bestHs = cand; }
+      }
+      ui.nearTarget = bestHs;
+      if (bestHs) {
+        var lbl = bestHs.label || (bestHs.kind === "resident" ? ("💬 " + bestHs.res.name + " [A]") : (bestHs.kind === "tree" ? "🍎 ゆする [A]" : (bestHs.kind === "fish" ? "🎣 つる [A]" : (bestHs.kind === "diy" ? "🔨 DIY [A]" : (bestHs.kind === "room" ? "🏠 お部屋 [A]" : "📮 ポスト [A]")))));
+        ctx.save();
+        ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center";
+        var tw = Math.max(76, lbl.length * 10 + 16);
+        var bx = Math.max(tw / 2 + 6, Math.min(W - tw / 2 - 6, bestHs.x));
+        var by = Math.max(24, bestHs.y - 36);
+        ctx.fillStyle = "rgba(15,23,42,0.88)";
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx - tw / 2, by - 14, tw, 22, 10) : ctx.fillRect(bx - tw / 2, by - 14, tw, 22); ctx.fill();
+        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = "#fef08a"; ctx.fillText(lbl, bx, by + 1);
+        ctx.restore();
+      }
+      if (ui.actionFx && Date.now() < ui.actionFx.until) {
+        ctx.save();
+        ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
+        ctx.fillStyle = "#fef08a";
+        ctx.fillText(ui.actionFx.icon + " " + ui.actionFx.text, ui.actionFx.x, ui.actionFx.y);
+        ctx.restore();
+      }
+      var actMainBtn = container.querySelector("#v16-act-nearest");
+      if (actMainBtn) {
+        var bTxt = bestHs ? ("✨ " + (bestHs.label || "しらべる").replace(" [A]", "")) : "✨ まわりをしらべる (A)";
+        if (actMainBtn.textContent !== bTxt) actMainBtn.textContent = bTxt;
+      }
+
       if (typeof requestAnimationFrame === "function") {
         animRaf = requestAnimationFrame(drawFrame);
       }
@@ -891,39 +1126,29 @@
 
     drawFrame(Date.now());
 
-    // キャンバス上のタップ判定（住民・果樹・DIY切り株・魚影・コテージ・ポスト）
+    // キャンバス上のタップ判定（近ければ即実行／遠ければ歩いて実行／地面タップで自由歩行）
     canvas.onclick = function (ev) {
       var rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: W, height: H };
       var cx = ((ev.clientX || 0) - rect.left) * (W / Math.max(1, rect.width || W));
       var cy = ((ev.clientY || 0) - rect.top) * (H / Math.max(1, rect.height || H));
-      // 後ろに描かれた（手前の）ホットスポットから優先ヒット
       for (var i = animHotspots.length - 1; i >= 0; i--) {
         var hs = animHotspots[i];
         var dx = cx - hs.x, dy = cy - hs.y;
         if (dx * dx + dy * dy <= hs.r * hs.r) {
-          if (hs.kind === "resident") {
-            talkWithResident(hs.res, container, isStandalone);
-            return;
+          var dist = Math.hypot(ui.player.x - hs.x, ui.player.y - hs.y);
+          if (dist <= 95) {
+            executeIslandHotspot(hs, container, isStandalone);
+          } else {
+            ui.player.tx = Math.max(46, Math.min(W - 46, hs.x));
+            ui.player.ty = Math.max(182, Math.min(H - 22, hs.y + 16));
+            ui.player.pendingObj = hs;
           }
-          if (hs.kind === "tree") {
-            shakeFruitTree(hs.treeIdx, container, isStandalone);
-            return;
-          }
-          if (hs.kind === "diy") {
-            ui.tab = "diy"; se("cursor"); renderInto(container, isStandalone); return;
-          }
-          if (hs.kind === "fish") {
-            ui.tab = "play"; se("cursor"); renderInto(container, isStandalone); return;
-          }
-          if (hs.kind === "room") {
-            ui.tab = "room"; se("cursor"); renderInto(container, isStandalone); return;
-          }
-          if (hs.kind === "post") {
-            if (SL.V16LoginGacha && SL.V16LoginGacha.openLoginModal) SL.V16LoginGacha.openLoginModal();
-            return;
-          }
+          return;
         }
       }
+      ui.player.tx = Math.max(46, Math.min(W - 46, cx));
+      ui.player.ty = Math.max(182, Math.min(H - 22, cy));
+      ui.player.pendingObj = null;
     };
   }
 
@@ -1087,14 +1312,23 @@
           '  <canvas id="v16-island-canvas" class="v16-isl-canvas" width="900" height="360"></canvas>' +
           '  <div class="v16-isl-float-bar">' +
           '    <span class="v16-isl-rank-badge">🌟 島ひょうばん ' + "★".repeat(rankInfo.rank) + '（' + esc(rankInfo.label) + '）</span>' +
-          '    <span class="v16-isl-rank-badge" style="border-color:#38bdf8;color:#0369a1;">👆 住民・リンゴの木・切り株DIY・魚影をタップ！</span>' +
+          '    <span class="v16-isl-rank-badge" style="border-color:#38bdf8;color:#0369a1;">🚶 地面タップ / 矢印・WASDで自由に歩ける！ [A/Space]で直接アクション</span>' +
           '  </div>' +
           '</div>' +
-          '<div class="v16-isl-quick-acts">' +
-          '  <button type="button" id="v16-act-shake" class="v16-isl-btn sun">🍎 フルーツの木をゆする</button>' +
-          '  <button type="button" id="v16-act-talk" class="v16-isl-btn mint">💬 近くの住民とおしゃべり</button>' +
-          '  <button type="button" id="v16-act-diy" class="v16-isl-btn">🔨 切り株でDIYを作る</button>' +
-          '  <button type="button" id="v16-act-fish" class="v16-isl-btn mint">🎣 桟橋で星つり</button>' +
+          '<div class="v16-isl-quick-acts" style="align-items:center;">' +
+          '  <div style="display:inline-flex;gap:3px;align-items:center;background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:10px;padding:3px 6px;">' +
+          '    <button type="button" class="v16-isl-btn sec" style="padding:3px 7px;" data-iwalk="left">◀</button>' +
+          '    <button type="button" class="v16-isl-btn sec" style="padding:3px 7px;" data-iwalk="up">▲</button>' +
+          '    <button type="button" class="v16-isl-btn sec" style="padding:3px 7px;" data-iwalk="down">▼</button>' +
+          '    <button type="button" class="v16-isl-btn sec" style="padding:3px 7px;" data-iwalk="right">▶</button>' +
+          '  </div>' +
+          '  <button type="button" id="v16-act-nearest" class="v16-isl-btn sun">✨ まわりをしらべる (A)</button>' +
+          '  <div style="display:inline-flex;gap:3px;flex-wrap:wrap;">' +
+          '    <button type="button" class="v16-isl-btn ' + (ui.handTool === "auto" ? "mint" : "sec") + '" style="padding:4px 8px;font-size:11.5px;" data-htool="auto">✋てぶら</button>' +
+          '    <button type="button" class="v16-isl-btn ' + (ui.handTool === "rod" ? "mint" : "sec") + '" style="padding:4px 8px;font-size:11.5px;" data-htool="rod">🎣つりざお</button>' +
+          '    <button type="button" class="v16-isl-btn ' + (ui.handTool === "net" ? "mint" : "sec") + '" style="padding:4px 8px;font-size:11.5px;" data-htool="net">🦋むしあみ</button>' +
+          '    <button type="button" class="v16-isl-btn ' + (ui.handTool === "water" ? "mint" : "sec") + '" style="padding:4px 8px;font-size:11.5px;" data-htool="water">🚿じょうろ</button>' +
+          '  </div>' +
           '  <button type="button" id="v16-toggle-grid" class="v16-isl-btn sec">' + (ui.showEditGrid ? '▲ 模様替えマスをたたむ' : '▼ 島を模様替えする') + '</button>' +
           '</div>';
       }
@@ -1286,7 +1520,31 @@
     var spClose = container.querySelector("#v16-speech-close");
     if (spClose) spClose.addEventListener("click", function () { ui.speech = null; se("cursor"); renderInto(container, isStandalone); });
 
-    // クイックアクション（ライブ島直下）
+    // あつ森風・直接アクション＆移動パッド＆どうぐ持ち替え
+    var actNear = container.querySelector("#v16-act-nearest");
+    if (actNear) actNear.addEventListener("click", function () { triggerNearestAction(container, isStandalone); });
+    container.querySelectorAll("[data-htool]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        ui.handTool = b.getAttribute("data-htool") || "auto";
+        se("cursor"); renderInto(container, isStandalone);
+      });
+    });
+    container.querySelectorAll("[data-iwalk]").forEach(function (b) {
+      var dir = b.getAttribute("data-iwalk");
+      var onDown = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); islandKeys[dir] = true; ui.player.tx = null; };
+      var onUp = function () { islandKeys[dir] = false; };
+      b.addEventListener("pointerdown", onDown);
+      b.addEventListener("pointerup", onUp);
+      b.addEventListener("pointerleave", onUp);
+      b.addEventListener("pointercancel", onUp);
+      b.addEventListener("click", function () {
+        var step = 28;
+        if (dir === "left") { ui.player.x = Math.max(46, ui.player.x - step); ui.player.dir = -1; }
+        else if (dir === "right") { ui.player.x = Math.min(854, ui.player.x + step); ui.player.dir = 1; }
+        else if (dir === "up") ui.player.y = Math.max(182, ui.player.y - step);
+        else if (dir === "down") ui.player.y = Math.min(338, ui.player.y + step);
+      });
+    });
     var actShake = container.querySelector("#v16-act-shake");
     if (actShake) actShake.addEventListener("click", function () { shakeFruitTree((isl.treeShakesToday || 0) % 2, container, isStandalone); });
     var actTalk = container.querySelector("#v16-act-talk");
@@ -1557,6 +1815,8 @@
   }
 
   function close() {
+    clearIslandKeys();
+    activeIslandCtx = null;
     stopFishTimer();
     stopIslandAnim();
     if (typeof document === "undefined") return;
@@ -1608,7 +1868,9 @@
   }
 
   SL.V16Island = {
-    _ver: 2,
+    _ver: 3,
+    getUiState: function () { return ui; },
+    triggerNearestAction: triggerNearestAction,
     RESIDENTS: RESIDENTS,
     CATALOG: CATALOG,
     OUTFITS: OUTFITS,
