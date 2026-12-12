@@ -787,7 +787,7 @@ function rebuildQuizIndex(force) {
               "② 疲れたら家の『お母さん（セラ）』に話しかけて全回復し、十分に力がついたら東の橋の先・北東にある『知恵の祠』のボスに挑もう！",
               "③【ミニゲーム広場と家庭学習】\n自分が行った家庭学習を、内容の入力やノート写真で提出すると、ミニゲーム広場で使えるスターポイントがもらえるぞ！ 丁寧で質の高い良い家庭学習ほど、もらえるポイントがぐんと増えるんだ。",
               "貯めたポイントで20種類のミニゲームを遊んだり、冒険に役立つアイテムを購入できる。中には『家庭学習ポイントでしか手に入らない特別なアイテム』もあり、中盤以降の強敵ボスを倒すための大切な鍵になるぞ！"
-            ]);
+            ], null, { ttsRate: 1.15 });
           }, {
             heroName: pickedName + "・" + pGrade,
             onBack: function() { startV9NewGame(pickedName, pGrade, qGrades); }
@@ -983,6 +983,84 @@ function rebuildQuizIndex(force) {
     }
     function allPartyDead() { return findNextAlive(0) === -1; }
 
+    function calcBossGiveUpPenalty(rawGold) {
+      var cur = Math.max(0, Math.floor(Number(rawGold) || 0));
+      var loss = cur > 0 ? Math.max(1, Math.floor(cur * 0.10)) : 0;
+      return { before: cur, loss: loss, after: Math.max(0, cur - loss) };
+    }
+
+    function openBossGiveUpConfirm(bossEnemy, penalty, onConfirm, onCancel) {
+      if (typeof document === "undefined" || !document.body) {
+        if (typeof onConfirm === "function") onConfirm();
+        return null;
+      }
+      var old = document.getElementById("v16-giveup-confirm-overlay");
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+
+      var ov = document.createElement("div");
+      ov.id = "v16-giveup-confirm-overlay";
+      ov.style.cssText = "position:fixed;inset:0;z-index:2147483100;background:rgba(2,6,23,0.82);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;";
+      var bossName = (bossEnemy && bossEnemy.name) ? String(bossEnemy.name) : "ボス";
+      var p = penalty || calcBossGiveUpPenalty(0);
+      var goldNote = p.loss > 0
+        ? ("所持ゴールドの1割（<strong style=\"color:#fca5a5;\">" + p.loss + "G</strong>）が減ります。<br><span style=\"color:#fde68a;\">現在 " + p.before + "G → 撤退後 " + p.after + "G</span>")
+        : "現在の所持ゴールドは 0G のため、ゴールドの減少はありません。";
+
+      ov.innerHTML =
+        '<div role="dialog" aria-modal="true" style="width:min(420px,94vw);background:linear-gradient(180deg,#1e293b,#0f172a);border:2px solid #f87171;border-radius:14px;padding:16px 18px;color:#f8fafc;box-shadow:0 18px 42px rgba(0,0,0,0.72);font-family:system-ui,sans-serif;">' +
+          '<div style="font-size:16px;font-weight:900;color:#fecaca;margin-bottom:8px;">🏳 ボス戦をあきらめますか？</div>' +
+          '<div style="font-size:13.5px;line-height:1.65;color:#e2e8f0;margin-bottom:14px;">' +
+            '『' + bossName.replace(/[<>&"]/g, "") + '』との戦いから撤退すると、<br>' + goldNote + '<br>本当によろしいですか？' +
+          '</div>' +
+          '<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">' +
+            '<button type="button" id="v16-giveup-cancel-btn" style="flex:1 1 130px;min-height:42px;padding:8px 12px;border-radius:9px;border:1.5px solid #38bdf8;background:#1d4ed8;color:#fff;font-size:13px;font-weight:800;cursor:pointer;">⚔ 戦いつづける</button>' +
+            '<button type="button" id="v16-giveup-ok-btn" style="flex:1 1 150px;min-height:42px;padding:8px 12px;border-radius:9px;border:1.5px solid #f87171;background:#991b1b;color:#fef2f2;font-size:13px;font-weight:800;cursor:pointer;">🏳 あきらめる' + (p.loss > 0 ? '（-' + p.loss + 'G）' : '') + '</button>' +
+          '</div>' +
+        '</div>';
+
+      var closed = false;
+      function cleanup() {
+        if (closed) return;
+        closed = true;
+        if (window.removeEventListener) window.removeEventListener("keydown", onKey, true);
+        if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+      }
+      function doCancel() {
+        cleanup();
+        try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("cancel"); } catch (_) {}
+        if (typeof onCancel === "function") onCancel();
+      }
+      function doConfirm() {
+        cleanup();
+        try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("confirm"); } catch (_) {}
+        if (typeof onConfirm === "function") onConfirm();
+      }
+      function onKey(ev) {
+        if (!ev) return;
+        if (ev.key === "Escape" || ev.key === "x" || ev.key === "X") {
+          ev.preventDefault();
+          if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+          doCancel();
+        }
+      }
+      ov.addEventListener("click", function (ev) { if (ev.target === ov) doCancel(); });
+      document.body.appendChild(ov);
+      if (window.addEventListener) window.addEventListener("keydown", onKey, true);
+      var btnCancel = ov.querySelector("#v16-giveup-cancel-btn");
+      var btnOk = ov.querySelector("#v16-giveup-ok-btn");
+      if (btnCancel) {
+        btnCancel.addEventListener("click", doCancel);
+        try { btnCancel.focus({ preventScroll: true }); } catch (_) { try { btnCancel.focus(); } catch (__) {} }
+      }
+      if (btnOk) btnOk.addEventListener("click", doConfirm);
+      return ov;
+    }
+
+    window.SL.V16BossGiveUp = {
+      calcPenalty: calcBossGiveUpPenalty,
+      openConfirm: openBossGiveUpConfirm
+    };
+
     function showCommands() { try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
       if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       ensureStateV9();
@@ -1055,6 +1133,17 @@ function rebuildQuizIndex(force) {
             }
           });
         })(btns[i]);
+      }
+      var atkBtn = cmdBox.querySelector('.bcmd-btn[data-act="attack"]') || btns[0];
+      for (var j = 0; j < btns.length; j++) {
+        btns[j].classList.remove("selected", "sl-hover", "v14-knav-active");
+      }
+      if (atkBtn) {
+        atkBtn.classList.add("v14-knav-active");
+        try { atkBtn.focus({ preventScroll: true }); } catch (_) { try { atkBtn.focus(); } catch (__) {} }
+      }
+      if (window.SL && window.SL.V14BattleCmdKeyNav && typeof window.SL.V14BattleCmdKeyNav.resetToPrimary === "function") {
+        try { window.SL.V14BattleCmdKeyNav.resetToPrimary(true); } catch (_) {}
       }
     }
 
@@ -1155,31 +1244,55 @@ function rebuildQuizIndex(force) {
         wait(650, checkAfterPlayerAction);
       } else if (act === "giveup" || (act === "run" && enemy && (enemy.isBoss || enemy.isSuperBoss || enemy.isLastBoss))) {
         if (turnLocked) return;
-        turnLocked = true;
-        hideCommands();
-        try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("escape"); } catch (_) {}
-        var _guEnemy = enemy;
-        var _guMapId = (window.SL.State && window.SL.State.get && window.SL.State.get().mapId) || "";
-        var _stGu = window.SL.State && window.SL.State.get ? window.SL.State.get() : null;
-        if (_stGu && Array.isArray(_stGu.party)) {
-          var _anyAlive = _stGu.party.some(function(_m){ return _m && (_m.hp || 0) > 0; });
-          if (!_anyAlive && _stGu.party[0]) _stGu.party[0].hp = 1;
-        }
-        setLog("パーティは 戦いを あきらめた…\n無理せず態勢を立て直して、戦う直前の場所へ もどった！");
-        setTimeout(function () {
-          try { endBattle("giveup"); } catch (_) {
-            try { var _bo = document.getElementById("battle-overlay"); if (_bo) _bo.classList.add("hidden"); } catch (__) {}
-            active = false;
-            turnLocked = false;
+        var _stGuPre = window.SL.State && window.SL.State.get ? window.SL.State.get() : null;
+        var _guPenalty = calcBossGiveUpPenalty(_stGuPre ? _stGuPre.gold : 0);
+        var _executeGiveUp = function () {
+          if (!active || turnLocked) return;
+          turnLocked = true;
+          hideCommands();
+          try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("escape"); } catch (_) {}
+          var _guEnemy = enemy;
+          var _guMapId = (window.SL.State && window.SL.State.get && window.SL.State.get().mapId) || "";
+          var _stGu = window.SL.State && window.SL.State.get ? window.SL.State.get() : null;
+          var _appliedLoss = 0;
+          if (_stGu) {
+            var _pNow = calcBossGiveUpPenalty(_stGu.gold);
+            _appliedLoss = _pNow.loss;
+            _stGu.gold = _pNow.after;
+            if (window.SL.State && typeof window.SL.State.markDirty === "function") {
+              try { window.SL.State.markDirty(); } catch (_) {}
+            }
+            if (window.SL.UI && typeof window.SL.UI.updateHUD === "function") {
+              try { window.SL.UI.updateHUD(); } catch (_) {}
+            }
+            if (Array.isArray(_stGu.party)) {
+              var _anyAlive = _stGu.party.some(function(_m){ return _m && (_m.hp || 0) > 0; });
+              if (!_anyAlive && _stGu.party[0]) _stGu.party[0].hp = 1;
+            }
           }
+          setLog("パーティは 戦いを あきらめた…" + (_appliedLoss > 0 ? "（所持Gを " + _appliedLoss + "G 失った）" : "") + "\n無理せず態勢を立て直して、戦う直前の場所へ もどった！");
           setTimeout(function () {
-            try {
-              if (window.SL && window.SL.V14BossHint && typeof window.SL.V14BossHint.showGiveUpHint === "function") {
-                window.SL.V14BossHint.showGiveUpHint(_guEnemy, _guMapId);
-              }
-            } catch (_) {}
-          }, 120);
-        }, 750);
+            try { endBattle("giveup"); } catch (_) {
+              try { var _bo = document.getElementById("battle-overlay"); if (_bo) _bo.classList.add("hidden"); } catch (__) {}
+              active = false;
+              turnLocked = false;
+            }
+            setTimeout(function () {
+              try {
+                if (window.SL && window.SL.V14BossHint && typeof window.SL.V14BossHint.showGiveUpHint === "function") {
+                  window.SL.V14BossHint.showGiveUpHint(_guEnemy, _guMapId);
+                }
+              } catch (_) {}
+            }, 120);
+          }, 750);
+        };
+        if (_mpRemoteData && _mpRemoteData.confirmedGiveUp) {
+          _executeGiveUp();
+        } else {
+          openBossGiveUpConfirm(enemy, _guPenalty, _executeGiveUp, function () {
+            if (active && !turnLocked) showCommands();
+          });
+        }
       } else if (act === "run") {
         if (enemy.isBoss || enemy.isSuperBoss || enemy.isLastBoss) return;
         hideCommands();

@@ -878,12 +878,14 @@
     "menu-overlay",
     "ending-overlay",
     "choice-box",
-    "dialogue-box"
+    "dialogue-box",
+    "v16-giveup-confirm-overlay"
   ];
 
   var activeBtn = null;
   var syncTimer = null;
   var isMutating = false;
+  var hoverGuardUntil = 0;
   var observers = [];
   var observedTargets = [];
 
@@ -893,11 +895,19 @@
     var st = document.createElement("style");
     st.id = STYLE_ID;
     st.textContent = [
+      "#battle-cmd-grid .bcmd-btn.spark:not(." + ACTIVE_CLS + "):not(:hover) {",
+      "  background: linear-gradient(180deg, #573316, #3b210d) !important;",
+      "  border-color: rgba(251, 191, 36, 0.55) !important;",
+      "  color: #fde68a !important;",
+      "}",
       "#battle-cmd-grid .bcmd-btn." + ACTIVE_CLS + " {",
+      "  background: linear-gradient(180deg, #2563eb, #1d4ed8) !important;",
+      "  border-color: #fde047 !important;",
+      "  color: #fef9c3 !important;",
       "  outline: 3px solid #ffe45e !important;",
       "  outline-offset: -2px !important;",
-      "  box-shadow: 0 0 0 2px rgba(255,228,94,0.85), 0 0 12px rgba(255,215,64,0.75) !important;",
-      "  filter: brightness(1.12);",
+      "  box-shadow: 0 0 0 2px rgba(255,228,94,0.92), 0 0 14px rgba(56,189,248,0.65) !important;",
+      "  filter: brightness(1.08);",
       "}"
     ].join("\n");
     document.head.appendChild(st);
@@ -1031,6 +1041,31 @@
     return activeBtn;
   }
 
+  function pickPrimaryButton(btns) {
+    if (!btns || !btns.length) return null;
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i] && btns[i].getAttribute && btns[i].getAttribute("data-act") === "attack") return btns[i];
+    }
+    return btns[0];
+  }
+
+  function resetToPrimary(focusBtn) {
+    hoverGuardUntil = Date.now() + 160;
+    try {
+      var _qm = document.getElementById("sl-battle-quiz-modal");
+      if (_qm && !_qm.classList.contains("hidden") && _qm.style.display !== "none") return null;
+    } catch (_) {}
+    var all = getAllGridButtons();
+    for (var i = 0; i < all.length; i++) {
+      if (all[i] && all[i].classList) all[i].classList.remove("selected", "sl-hover", ACTIVE_CLS);
+    }
+    activeBtn = null;
+    var btns = getCommandButtons();
+    var target = pickPrimaryButton(btns);
+    if (!target) return null;
+    return setActive(target, focusBtn !== false);
+  }
+
   function ensureInitialActive(focusBtn) {
       try {
         var _qm = document.getElementById("sl-battle-quiz-modal");
@@ -1047,7 +1082,7 @@
       }
       return activeBtn;
     }
-    return setActive(btns[0], !!focusBtn);
+    return setActive(pickPrimaryButton(btns), !!focusBtn);
   }
 
   function buildGridLayout(allBtns, enabledBtns) {
@@ -1212,6 +1247,7 @@
   function bindHoverSync() {
     document.addEventListener("pointerenter", function (ev) {
       /*V14_TOUCH_HOVER_GUARD*/if (ev && ev.pointerType === "touch") return;
+      if (Date.now() < hoverGuardUntil) return;
       var t = ev && ev.target;
       if (!t || typeof t.closest !== "function") return;
       var btn = t.closest("#battle-cmd-grid .bcmd-btn");
@@ -1267,7 +1303,9 @@
   }
 
   SL.V14BattleCmdKeyNav = {
-    _ver: 2,
+    _ver: 3,
+    resetToPrimary: resetToPrimary,
+    pickPrimaryButton: pickPrimaryButton,
     sync: function () { return ensureInitialActive(false); },
     scheduleSync: scheduleSync,
     isActivePhase: isBattleCommandPhaseActive,

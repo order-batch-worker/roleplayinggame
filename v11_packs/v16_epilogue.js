@@ -391,14 +391,14 @@
     if (!SL.UI || SL.UI._v16Stage20EpiHooked || typeof SL.UI.say !== "function") return;
     SL.UI._v16Stage20EpiHooked = true;
     var origSay = SL.UI.say;
-    SL.UI.say = function (speaker, lines, onDone) {
+    SL.UI.say = function (speaker, lines, onDone, opts) {
       var joined = Array.isArray(lines) ? lines.join(" ") : String(lines || "");
       if (joined.indexOf("全20ステージ完全制覇おめでとう") !== -1) {
         var wrappedDone = function () {
           try { if (typeof onDone === "function") onDone(); } catch (_) {}
           setTimeout(function () { play({ mode: "stage20", noWarp: true }); }, 250);
         };
-        return origSay.call(this, speaker, lines, wrappedDone);
+        return origSay.call(this, speaker, lines, wrappedDone, opts);
       }
       return origSay.apply(this, arguments);
     };
