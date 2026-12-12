@@ -346,7 +346,7 @@
       var b = document.createElement("button");
       b.type = "button"; b.id = "btn-title-megahub"; b.className = "title-btn";
       b.style.cssText = "border-color:#fbbf24;color:#fef3c7;background:linear-gradient(135deg,rgba(180,83,9,.42),rgba(124,58,237,.38));";
-      b.textContent = "🎮 大型学習ゲーム館（アクション4種ほか）";
+      b.textContent = "🎮 大型学習ゲーム館（全8作：アクション・パズル・育成・創作）";
       b.addEventListener("click", function () { open(); });
       titleMini.parentElement.appendChild(b);
     }
