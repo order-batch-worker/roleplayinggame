@@ -102,7 +102,8 @@
       stats: {
         slideClears: 0, memoryClears: 0, lightsClears: 0, codeClears: 0,
         simonBest: 0, mathClears: 0, gardenItems: 0, dailyClears: 0,
-        totalEarned: 0, noteCount: 0, bestNoteRank: 0, dailyBestScore: 0, dailyLastDate: ""
+        totalEarned: 0, noteCount: 0, bestNoteRank: 0, dailyBestScore: 0, dailyLastDate: "",
+        clearedGames: {}
       },
       garden: new Array(24).fill(""),
       ownedDecos: { "🌱": true, "🌸": true, "⭐": true },
@@ -122,6 +123,7 @@
         parkData = Object.assign(defaultParkData(), st.v14StudyPark);
         parkData.gifts = Object.assign(defaultParkData().gifts, st.v14StudyPark.gifts || {});
         parkData.stats = Object.assign(defaultParkData().stats, st.v14StudyPark.stats || {});
+        parkData.stats.clearedGames = Object.assign({}, (st.v14StudyPark.stats && st.v14StudyPark.stats.clearedGames) || {});
         if (!Array.isArray(parkData.garden) || parkData.garden.length !== 24) parkData.garden = new Array(24).fill("");
         return parkData;
       }
@@ -134,6 +136,7 @@
           parkData = Object.assign(defaultParkData(), parsed);
           parkData.gifts = Object.assign(defaultParkData().gifts, parsed.gifts || {});
           parkData.stats = Object.assign(defaultParkData().stats, parsed.stats || {});
+          parkData.stats.clearedGames = Object.assign({}, (parsed.stats && parsed.stats.clearedGames) || {});
           if (!Array.isArray(parkData.garden) || parkData.garden.length !== 24) parkData.garden = new Array(24).fill("");
         }
       }
@@ -192,10 +195,17 @@
     var o = opts || {};
     var bonus = getTodayBonus();
     var mult = (o.gameId && bonus.game === o.gameId) ? bonus.ptMult : (bonus.game ? 1.0 : bonus.ptMult);
-    var d = Math.round((Number(delta) || 0) * (o.fromGame ? mult : 1));
+    var synPtMult = (o.fromGame && SL.StudySynergy && SL.StudySynergy.getParkPtMult) ? SL.StudySynergy.getParkPtMult() : 1;
+    var synExpMult = (SL.StudySynergy && SL.StudySynergy.getParkExpMult) ? SL.StudySynergy.getParkExpMult() : 1;
+    var d = Math.round((Number(delta) || 0) * (o.fromGame ? (mult * synPtMult) : 1));
     parkData.points = Math.max(0, parkData.points + d);
     if (d > 0) parkData.stats.totalEarned = (parkData.stats.totalEarned || 0) + d;
-    if (o.exp && o.exp > 0) parkData.parkExp = (parkData.parkExp || 0) + Math.round(o.exp * (bonus.expMult || 1));
+    if (o.exp && o.exp > 0) parkData.parkExp = (parkData.parkExp || 0) + Math.round(o.exp * (bonus.expMult || 1) * synExpMult);
+    var trackGameId = o.gameId || (o.statKey === "dailyClears" ? "daily" : (o.statKey === "gardenItems" ? "garden" : ""));
+    if (trackGameId) {
+      parkData.stats.clearedGames = parkData.stats.clearedGames || {};
+      parkData.stats.clearedGames[trackGameId] = (parkData.stats.clearedGames[trackGameId] || 0) + 1;
+    }
     if (o.statKey) {
       if (o.statMode === "max") parkData.stats[o.statKey] = Math.max(Number(parkData.stats[o.statKey] || 0), Number(o.statVal || 0));
       else parkData.stats[o.statKey] = (parkData.stats[o.statKey] || 0) + (o.statInc || 1);
@@ -732,6 +742,10 @@
     else if (currentTab === "park") renderParkTab(body);
     else if (currentTab === "prizes") renderPrizesTab(body);
     else if (currentTab === "ach") renderAchTab(body);
+    else if (currentTab === "synergy") {
+      if (SL.StudySynergy && SL.StudySynergy.renderInto) SL.StudySynergy.renderInto(body);
+      else body.innerHTML = '<div class="v14-pk-card">学び連動モジュールを読み込み中です…</div>';
+    }
     else if (currentTab === "sheet") renderSheetTab(body);
   }
 
@@ -752,6 +766,7 @@
         '    <button type="button" class="v14-pk-tab" data-tab="park">🎡 ミニゲーム広場(20種目)</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="prizes">🎁 ごほうび交換＆テーマ</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="ach">🏆 戦績＆100実績</button>' +
+        '    <button type="button" class="v14-pk-tab" data-tab="synergy">🌟 学び連動</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="sheet">📊 シート連携設定</button>' +
         '  </div>' +
         '  <div class="v14-pk-body"></div>' +
@@ -836,6 +851,7 @@
     esc: esc,
     registerGame: registerGame,
     getRegisteredGames: function () { return Object.keys(registeredGames); },
+    getGameCategory: getGameCategory,
     buildPrizeCatalog: buildPrizeCatalog,
     exchangePrize: exchangePrize,
     open: open,

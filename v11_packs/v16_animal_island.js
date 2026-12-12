@@ -3,7 +3,7 @@
   "use strict";
   if (typeof window === "undefined") return;
   var SL = (window.SL = window.SL || {});
-  if (SL.V16Island && SL.V16Island._ver === 2) return;
+  if (SL.V16Island && SL.V16Island._ver === 5) return;
 
   var STORE_KEY = "sl_v16_animal_island_v1";
   var STYLE_ID = "v16-isl-style";
@@ -50,7 +50,15 @@
     { id: "stella", icon: "🦊", name: "ステラ", type: "星キツネ", color: "#ddd6fe", fur: "#fde68a", ear: "#7c3aed", shirt: "#6366f1", cheek: "#fda4af", shape: "fox", starter: false, gachaOnly: true, fav: "カフェ",
       lines: ["満天の星空の下でティータイムを🫖", "今日はどんな物語を島に描こうかしら。", "星のかけらは努力のあかしだよ💎"],
       giftLine: "ふふっ、よくがんばっているあなたへ。私からの小さなごほうびよ。",
-      request: { text: "家具を3つ飾って模様替えを楽しもう！", kind: "place", goal: 3, rewardGems: 5, rewardPts: 50 } }
+      request: { text: "家具を3つ飾って模様替えを楽しもう！", kind: "place", goal: 3, rewardGems: 5, rewardPts: 50 } },
+    { id: "cobalt", icon: "🐬", name: "コバルト", type: "星イルカ", color: "#bae6fd", fur: "#7dd3fc", ear: "#0284c7", shirt: "#0ea5e9", cheek: "#fda4af", shape: "dolphin", starter: false, costPts: 150, reqStage: 5, fav: "化石発掘",
+      lines: ["星うみの向こうから泳いできたよ！本編ステージ5突破おめでとう！", "スコップで古代の化石を掘り当ててミュージアムに飾ろう⛏️", "キミの冒険のうわさ、海の仲間にも広まってるよ🌊"],
+      giftLine: "キミの冒険パワーに感動したよ！海で見つけた宝物をどうぞ！",
+      request: { text: "スコップで化石・星石を1回発掘しよう！", kind: "dig", goal: 1, rewardGems: 4, rewardPts: 45 } },
+    { id: "aurora", icon: "🦢", name: "オーロラ", type: "星白鳥", color: "#ede9fe", fur: "#ffffff", ear: "#8b5cf6", shirt: "#6366f1", cheek: "#fbcfe8", shape: "swan", starter: false, costPts: 200, reqStage: 10, fav: "星空クイズ",
+      lines: ["ステージ10到達の輝きに導かれて舞い降りたわ✨", "学びのクイズ石碑に挑戦すると、島にも流れ星が降るそうよ🌠", "本編の旅も島づくりも、美しいハーモニーを奏でましょう♪"],
+      giftLine: "努力を重ねるあなたへ、オーロラの祝福を贈るわ✨",
+      request: { text: "学びのクイズ石碑に1問正解しよう！", kind: "quiz", goal: 1, rewardGems: 5, rewardPts: 55 } }
   ];
 
   // 屋外・マイハウス家具＆お花カタログ（既存30種完全維持＋キャンプ＆リゾート系9種追加＝39種）
@@ -94,7 +102,15 @@
     { id: "r_white_piano", area: "room", icon: "🎹", name: "ホワイトグランドピアノ", cost: 180 },
     { id: "r_princess_bed", area: "room", icon: "👑", name: "星空の天蓋ベッド", cost: 260 },
     { id: "r_aquarium", area: "room", icon: "🐠", name: "きらきらアクアリウム", cost: 140 },
-    { id: "r_music_box", area: "room", icon: "🎵", name: "星くずオルゴール", cost: 95 }
+    { id: "r_music_box", area: "room", icon: "🎵", name: "星くずオルゴール", cost: 95 },
+    { id: "f_study_desk", area: "out", icon: "📚", name: "ほしぞら探究デスク", tag: "study", cost: 90 },
+    { id: "f_fossil_pedestal", area: "out", icon: "🦴", name: "化石展示モニュメント", tag: "museum", reqStage: 3, cost: 130 },
+    { id: "f_star_observatory", area: "out", icon: "🌠", name: "星渡り大天文台", tag: "study", reqStage: 8, cost: 240 },
+    { id: "f_victory_arch", area: "out", icon: "🏆", name: "勇者の凱旋ゲート", tag: "rpg", reqStage: 12, cost: 280 },
+    { id: "f_aurora_pillar", area: "out", icon: "🌌", name: "オーロラ光の柱", tag: "rpg", reqStage: 16, cost: 340 },
+    { id: "r_study_globe", area: "room", icon: "🌍", name: "ほしぞら地球儀", tag: "study", cost: 85 },
+    { id: "r_craft_shelf", area: "room", icon: "🧰", name: "星職人クラフト棚", tag: "craft", cost: 100 },
+    { id: "r_trophy_case", area: "room", icon: "🏅", name: "学びのトロフィー棚", tag: "rpg", reqStage: 5, cost: 160 }
   ];
 
   // DIYレシピ（既存8種維持＋キャンプ＆リゾート系4種追加）
@@ -110,7 +126,31 @@
     { id: "diy_dresser", outId: "r_ribbon_dresser", name: "リボンドレッサー", icon: "🪞", need: { wood: 5, petal: 4, star: 4 } },
     { id: "diy_cafe", outId: "f_macaron_cafe", name: "マカロンカフェ屋台", icon: "🧁", need: { wood: 6, petal: 5, star: 4 } },
     { id: "diy_crown", outfitId: "o_flower_crown", name: "花かんむりコーデ", icon: "💐", need: { wood: 0, petal: 6, star: 2 } },
-    { id: "diy_camp_hat", outfitId: "o_camp_hat", name: "ぼうけん麦わらコーデ", icon: "👒", need: { wood: 2, petal: 3, star: 1 } }
+    { id: "diy_camp_hat", outfitId: "o_camp_hat", name: "ぼうけん麦わらコーデ", icon: "👒", need: { wood: 2, petal: 3, star: 1 } },
+    { id: "diy_study_desk", outId: "f_study_desk", cat: "学び", name: "ほしぞら探究デスク", icon: "📚", need: { wood: 4, petal: 2, star: 3 } },
+    { id: "diy_study_globe", outId: "r_study_globe", cat: "学び", name: "ほしぞら地球儀", icon: "🌍", need: { wood: 3, petal: 2, star: 3 } },
+    { id: "diy_craft_shelf", outId: "r_craft_shelf", cat: "工房", name: "星職人クラフト棚", icon: "🧰", need: { wood: 5, petal: 1, star: 2 } },
+    { id: "diy_fossil_pedestal", outId: "f_fossil_pedestal", cat: "記念", reqStage: 3, name: "化石展示モニュメント", icon: "🦴", need: { wood: 4, petal: 2, star: 4 } },
+    { id: "diy_trophy_case", outId: "r_trophy_case", cat: "記念", reqStage: 5, name: "学びのトロフィー棚", icon: "🏅", need: { wood: 5, petal: 3, star: 5 } },
+    { id: "diy_observatory", outId: "f_star_observatory", cat: "学び", reqStage: 8, name: "星渡り大天文台", icon: "🌠", need: { wood: 7, petal: 4, star: 7 } },
+    { id: "diy_victory_arch", outId: "f_victory_arch", cat: "記念", reqStage: 12, name: "勇者の凱旋ゲート", icon: "🏆", need: { wood: 8, petal: 6, star: 8 } },
+    { id: "diy_aurora_pillar", outId: "f_aurora_pillar", cat: "記念", reqStage: 16, name: "オーロラ光の柱", icon: "🌌", need: { wood: 6, petal: 8, star: 10 } }
+  ];
+
+  // 住民なかよし度マイルストーン（共通マスター）
+  var HEART_MILESTONES = [
+    { lv: 3,  tag: "friend",  label: "なかよし宣言",     pts: 25, gems: 1, mats: { wood: 2, petal: 2, star: 1 } },
+    { lv: 5,  tag: "badge",   label: "住民記念バッジ",   pts: 45, gems: 2, grantBadge: true },
+    { lv: 8,  tag: "cheer",   label: "RPG応援パートナー", pts: 60, gems: 3 },
+    { lv: 10, tag: "bestie",  label: "星渡り大親友",     pts: 90, gems: 5 }
+  ];
+
+  // 星空ミュージアム総合図鑑マイルストーン（共通マスター）
+  var DEX_MILESTONES = [
+    { id: "dex_25",  pct: 25,  title: "図鑑ビギナー館長",   pts: 50,  gems: 2, rpgItem: ["特上かいふく草", 2] },
+    { id: "dex_50",  pct: 50,  title: "図鑑エキスパート",   pts: 90,  gems: 3, rpgItem: ["星精の霊水", 2] },
+    { id: "dex_75",  pct: 75,  title: "星空ミュージアム博士", pts: 140, gems: 5, rpgItem: ["めぶきの葉", 1] },
+    { id: "dex_100", pct: 100, title: "完全図鑑マスター",   pts: 250, gems: 8, rpgItem: ["星精の霊水", 4] }
   ];
 
   // おしゃれきせかえアイテム（既存9種＋リゾート＆ぼうけん2種）
@@ -253,6 +293,10 @@
       mileProgress: {},
       mileClaimed: {},
       diyCount: 0,
+      craftedRecipes: {},
+      resBadges: {},
+      heartMilestones: {},
+      dexClaimed: {},
       treeShakesToday: 0,
       lastDay: ""
     };
@@ -358,9 +402,11 @@
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
 
-  function loadIsland() {
-    var def = defaultIsland();
-    try {
+  var islLoaded = false;
+  function loadIsland(force) {
+    if (!islLoaded || force) {
+      var def = defaultIsland();
+      try {
       var raw = typeof localStorage !== "undefined" ? localStorage.getItem(STORE_KEY) : null;
       if (raw) {
         var p = JSON.parse(raw);
@@ -382,11 +428,17 @@
           isl.reqDoneToday = Object.assign({}, p.reqDoneToday || {});
           isl.mileProgress = Object.assign({}, p.mileProgress || {});
           isl.mileClaimed = Object.assign({}, p.mileClaimed || {});
+          isl.craftedRecipes = Object.assign({}, p.craftedRecipes || {});
+          isl.resBadges = Object.assign({}, p.resBadges || {});
+          isl.heartMilestones = Object.assign({}, p.heartMilestones || {});
+          isl.dexClaimed = Object.assign({}, p.dexClaimed || {});
           if (!Array.isArray(isl.outGrid) || isl.outGrid.length !== 60) isl.outGrid = def.outGrid;
           if (!Array.isArray(isl.roomGrid) || isl.roomGrid.length !== 48) isl.roomGrid = def.roomGrid;
         }
       }
-    } catch (_) { isl = def; }
+      } catch (_) { isl = def; }
+      islLoaded = true;
+    }
 
     var td = todayKey();
     if (isl.lastDay !== td) {
@@ -430,6 +482,108 @@
     try { if (SL.V16LoginGacha && SL.V16LoginGacha.addGems && n > 0) SL.V16LoginGacha.addGems(n, true); } catch (_) {}
   }
 
+  function getIslandReachedStage() {
+    try {
+      if (SL.StudySynergy && typeof SL.StudySynergy.getReachedStage === "function") return SL.StudySynergy.getReachedStage();
+      if (SL.DQCatalog && typeof SL.DQCatalog.getReachedStage === "function") return SL.DQCatalog.getReachedStage();
+    } catch (_) {}
+    return 1;
+  }
+
+  function isStageReqMet(reqStage) {
+    if (!reqStage || reqStage <= 1) return true;
+    return getIslandReachedStage() >= reqStage;
+  }
+
+  function checkResidentMilestones(r) {
+    if (!r) return "";
+    var lv = isl.hearts[r.id] || 1;
+    isl.heartMilestones = isl.heartMilestones || {};
+    isl.resBadges = isl.resBadges || {};
+    var notes = [];
+    HEART_MILESTONES.forEach(function (hm) {
+      var key = r.id + "_" + hm.lv;
+      if (lv >= hm.lv && !isl.heartMilestones[key]) {
+        isl.heartMilestones[key] = Date.now();
+        if (hm.mats) { isl.mats.wood += hm.mats.wood || 0; isl.mats.petal += hm.mats.petal || 0; isl.mats.star += hm.mats.star || 0; }
+        if (hm.grantBadge) isl.resBadges[r.id] = { icon: r.icon, name: r.name + "の絆バッジ", at: Date.now() };
+        addPts(hm.pts); addGems(hm.gems);
+        notes.push("🏅Lv." + hm.lv + "『" + hm.label + "』達成！(✨+" + hm.pts + "pt・💎+" + hm.gems + ")");
+      }
+    });
+    if (notes.length) saveIsland();
+    return notes.join(" ");
+  }
+
+  function calcDecorBonus() {
+    var all = (isl.outGrid || []).concat(isl.roomGrid || []).filter(Boolean);
+    var seen = {}, studyCnt = 0, rpgCnt = 0, museumCnt = 0, craftCnt = 0, flowerCnt = 0;
+    all.forEach(function (fid) {
+      if (seen[fid]) return;
+      seen[fid] = true;
+      var item = findFurn(fid);
+      if (!item) return;
+      if (item.tag === "study") studyCnt++;
+      if (item.tag === "rpg") rpgCnt++;
+      if (item.tag === "museum") museumCnt++;
+      if (item.tag === "craft") craftCnt++;
+      if (item.flower) flowerCnt++;
+    });
+    var studyBonusPct = Math.min(18, studyCnt * 4 + museumCnt * 2);
+    var rpgBonusPct = Math.min(16, rpgCnt * 4 + studyCnt * 2);
+    var gatherRarePct = Math.min(15, flowerCnt * 2 + craftCnt * 3 + museumCnt * 3);
+    return { uniquePlaced: Object.keys(seen).length, studyCnt: studyCnt, rpgCnt: rpgCnt, museumCnt: museumCnt, craftCnt: craftCnt, flowerCnt: flowerCnt, studyBonusPct: studyBonusPct, rpgBonusPct: rpgBonusPct, gatherRarePct: gatherRarePct };
+  }
+
+  function getDexSummary() {
+    var fishAll = CRITTERS.filter(function (c) { return c.kind === "fish"; });
+    var bugAll = CRITTERS.filter(function (c) { return c.kind === "bug"; });
+    var flowerAll = CATALOG.filter(function (c) { return !!c.flower; });
+    var fishFound = fishAll.filter(function (c) { return (isl.dexCritters && isl.dexCritters[c.id]) > 0; }).length;
+    var bugFound = bugAll.filter(function (c) { return (isl.dexCritters && isl.dexCritters[c.id]) > 0; }).length;
+    var fosFound = FOSSILS.filter(function (f) { return (isl.dexFossils && isl.dexFossils[f.id]) > 0; }).length;
+    var flowerFound = flowerAll.filter(function (f) { return !!(isl.dexFlowers && isl.dexFlowers[f.id]) || !!(isl.ownedFurn && isl.ownedFurn[f.id]); }).length;
+    var diyDone = DIY_RECIPES.filter(function (rc) {
+      if (isl.craftedRecipes && isl.craftedRecipes[rc.id]) return true;
+      return rc.outfitId ? !!(isl.ownedOutfits && isl.ownedOutfits[rc.outfitId]) : !!(isl.ownedFurn && isl.ownedFurn[rc.outId]);
+    }).length;
+    var totalFound = fishFound + bugFound + fosFound + flowerFound + diyDone;
+    var totalMax = fishAll.length + bugAll.length + FOSSILS.length + flowerAll.length + DIY_RECIPES.length;
+    var totalPct = totalMax ? Math.round((totalFound / totalMax) * 100) : 0;
+    return {
+      fishFound: fishFound, fishMax: fishAll.length,
+      bugFound: bugFound, bugMax: bugAll.length,
+      fosFound: fosFound, fosMax: FOSSILS.length,
+      flowerFound: flowerFound, flowerMax: flowerAll.length,
+      diyDone: diyDone, diyMax: DIY_RECIPES.length,
+      totalFound: totalFound, totalMax: totalMax, totalPct: totalPct
+    };
+  }
+
+  function claimDexMilestone(msId) {
+    var ms = DEX_MILESTONES.find(function (x) { return x.id === msId; });
+    if (!ms) return { ok: false, msg: "対象が見つかりません。" };
+    isl.dexClaimed = isl.dexClaimed || {};
+    if (isl.dexClaimed[msId]) return { ok: false, msg: "すでに受け取り済みです。" };
+    var sum = getDexSummary();
+    if (sum.totalPct < ms.pct) return { ok: false, msg: "総合図鑑達成率 " + ms.pct + "% が必要です（現在 " + sum.totalPct + "%）。" };
+    isl.dexClaimed[msId] = Date.now();
+    addPts(ms.pts); addGems(ms.gems);
+    var extra = "";
+    if (ms.rpgItem) {
+      try { if (SL.State && SL.State.addItem) { SL.State.addItem(ms.rpgItem[0], ms.rpgItem[1]); extra = "・🎒" + ms.rpgItem[0] + "×" + ms.rpgItem[1]; } } catch (_) {}
+    }
+    saveIsland(); se("fanfare");
+    return { ok: true, msg: "🏆 図鑑報酬『" + ms.title + "』獲得！（✨+" + ms.pts + "pt・💎+" + ms.gems + extra + "）" };
+  }
+
+  function recordCritterDiscovery(pick) {
+    var isNew = !(isl.dexCritters && isl.dexCritters[pick.id]);
+    isl.dexCritters[pick.id] = (isl.dexCritters[pick.id] || 0) + 1;
+    if (isNew) addPts(15);
+    return isNew;
+  }
+
   function calcIslandRank() {
     var activeRes = RESIDENTS.filter(function (r) { return !!isl.unlockedRes[r.id]; }).length;
     var placedOut = (isl.outGrid || []).filter(Boolean).length;
@@ -437,7 +591,8 @@
     var dexCnt = Object.keys(isl.dexCritters || {}).length;
     var fosCnt = Object.keys(isl.dexFossils || {}).length;
     var musCnt = Object.keys(isl.museumDonated || {}).length;
-    var score = activeRes * 12 + placedOut * 4 + placedRoom * 4 + dexCnt * 6 + fosCnt * 7 + musCnt * 5 + (isl.diyCount || 0) * 8;
+    var badgeCnt = Object.keys(isl.resBadges || {}).length;
+    var score = activeRes * 12 + placedOut * 4 + placedRoom * 4 + dexCnt * 6 + fosCnt * 7 + musCnt * 5 + badgeCnt * 10 + (isl.diyCount || 0) * 8;
     var rank = score >= 210 ? 5 : (score >= 150 ? 4 : (score >= 100 ? 3 : (score >= 60 ? 2 : 1)));
     var labels = ["", "はじまりのキャンプ島", "にぎやか自然アイランド", "はなやか海辺コテージ島", "あこがれリゾート島", "星降る5つ星パラダイス"];
     return { rank: rank, score: score, label: labels[rank] };
@@ -596,6 +751,15 @@
       ctx.beginPath(); ctx.moveTo(-3.5, -15); ctx.lineTo(0, -29); ctx.lineTo(3.5, -15); ctx.closePath(); ctx.fill();
       ctx.fillStyle = r.fur || "#f5f3ff";
       ctx.beginPath(); ctx.arc(-11, -16, 4.5, 0, Math.PI * 2); ctx.arc(11, -16, 4.5, 0, Math.PI * 2); ctx.fill();
+    } else if (r.shape === "dolphin") {
+      ctx.fillStyle = r.ear || "#0284c7";
+      ctx.beginPath(); ctx.moveTo(-4, -18); ctx.quadraticCurveTo(3, -30, 8, -17); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-13, -6, 5, 2.8, -0.4, 0, Math.PI * 2); ctx.ellipse(13, -6, 5, 2.8, 0.4, 0, Math.PI * 2); ctx.fill();
+    } else if (r.shape === "swan") {
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath(); ctx.moveTo(-5, -19); ctx.lineTo(-2.5, -26); ctx.lineTo(0, -21); ctx.lineTo(2.5, -26); ctx.lineTo(5, -19); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = r.ear || "#8b5cf6";
+      ctx.beginPath(); ctx.ellipse(-14, 4, 6, 3.5, -0.5, 0, Math.PI * 2); ctx.ellipse(14, 4, 6, 3.5, 0.5, 0, Math.PI * 2); ctx.fill();
     } else {
       ctx.beginPath(); ctx.arc(-11, -16, 5.5, 0, Math.PI * 2); ctx.arc(11, -16, 5.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = r.ear || "#f59e0b";
@@ -808,8 +972,10 @@
     } catch (_) {}
     var quizSolved = isl.studyQuizSolvedToday || 0;
     var lv = Math.min(5, Math.floor(noteCount / 2) + (quizSolved > 0 ? 1 : 0) + (quizSolved >= 3 ? 1 : 0));
-    var rareBonus = Math.min(0.32, lv * 0.06);
-    return { level: lv, noteCount: noteCount, quizSolved: quizSolved, rareBonus: rareBonus, meteorActive: lv >= 1 };
+    var decorRare = (calcDecorBonus().gatherRarePct || 0) / 100;
+    var synRare = (SL.StudySynergy && SL.StudySynergy.getIslandRareBonus) ? SL.StudySynergy.getIslandRareBonus() : 0;
+    var rareBonus = Math.min(0.45, lv * 0.06 + decorRare + synRare);
+    return { level: lv, noteCount: noteCount, quizSolved: quizSolved, rareBonus: rareBonus, meteorActive: lv >= 1 || synRare >= 0.04 };
   }
 
   function detectZoneName(x, y) {
@@ -841,12 +1007,12 @@
     var pick = rare
       ? fishes[Math.min(fishes.length - 1, Math.floor(Math.random() * 4) + 3)]
       : fishes[Math.floor(Math.random() * 3)];
-    isl.dexCritters[pick.id] = (isl.dexCritters[pick.id] || 0) + 1;
+    var isNewF = recordCritterDiscovery(pick);
     isl.mats.star += rare ? 2 : 1;
     addPts(pick.pts);
     if (pick.gems) addGems(pick.gems);
-    ui.actionFx = { icon: pick.icon, text: pick.name + "を釣った！", x: ui.player.x, y: ui.player.y - 38, until: Date.now() + 1500 };
-    ui.msg = "🎣 " + pick.icon + "『" + pick.name + "』を釣り上げた！（✨+" + pick.pts + "pt・星粉+" + (rare ? 2 : 1) + (pick.gems ? "・💎+" + pick.gems : "") + (stLink.meteorActive ? "・🌠学びブースト中" : "") + "）";
+    ui.actionFx = { icon: pick.icon, text: (isNewF ? "NEW! " : "") + pick.name + "を釣った！", x: ui.player.x, y: ui.player.y - 38, until: Date.now() + 1500 };
+    ui.msg = "🎣 " + pick.icon + "『" + pick.name + "』を釣り上げた！" + (isNewF ? "【図鑑初登録 +15pt！】" : "") + "（✨+" + pick.pts + "pt・星粉+" + (rare ? 2 : 1) + (pick.gems ? "・💎+" + pick.gems : "") + (stLink.meteorActive ? "・🌠学びブースト中" : "") + "）";
     bumpRequest("fish");
     saveIsland(); se(rare ? "fanfare" : "spark");
     renderInto(container, isStandalone);
@@ -858,12 +1024,12 @@
     var rarePick = (ui.handTool === "net" || stLink.meteorActive) && Math.random() < (0.4 + stLink.rareBonus);
     var pick = rarePick ? bugs[Math.min(bugs.length - 1, Math.floor(bugs.length / 2) + Math.floor(Math.random() * Math.ceil(bugs.length / 2)))] : bugs[Math.floor(Math.random() * bugs.length)];
     if (bugObj) bugObj.caughtUntil = Date.now() + 9000;
-    isl.dexCritters[pick.id] = (isl.dexCritters[pick.id] || 0) + 1;
+    var isNewB = recordCritterDiscovery(pick);
     isl.mats.wood += 1; isl.mats.petal += 2;
     addPts(pick.pts);
     if (pick.gems) addGems(pick.gems);
-    ui.actionFx = { icon: pick.icon, text: pick.name + "をキャッチ！", x: ui.player.x, y: ui.player.y - 38, until: Date.now() + 1500 };
-    ui.msg = "🦋 " + pick.icon + "『" + pick.name + "』を虫あみでキャッチ！（🌸花びら+2・🪵木+1・✨+" + pick.pts + "pt）";
+    ui.actionFx = { icon: pick.icon, text: (isNewB ? "NEW! " : "") + pick.name + "をキャッチ！", x: ui.player.x, y: ui.player.y - 38, until: Date.now() + 1500 };
+    ui.msg = "🦋 " + pick.icon + "『" + pick.name + "』を虫あみでキャッチ！" + (isNewB ? "【図鑑初登録 +15pt！】" : "") + "（🌸花びら+2・🪵木+1・✨+" + pick.pts + "pt）";
     bumpRequest("gather");
     saveIsland(); se("spark");
     renderInto(container, isStandalone);
@@ -878,11 +1044,11 @@
     var isNew = !isl.dexFossils[pick.id];
     isl.dexFossils[pick.id] = (isl.dexFossils[pick.id] || 0) + 1;
     isl.mats.star += (pick.rarity >= 3 ? 3 : 1);
-    addPts(pick.pts);
+    addPts(pick.pts + (isNew ? 15 : 0));
     if (pick.gems) addGems(pick.gems);
     ui.actionFx = { icon: pick.icon, text: (isNew ? "NEW! " : "") + pick.name + "発掘！", x: ui.player.x, y: ui.player.y - 40, until: Date.now() + 1700 };
-    ui.msg = "⛏️ " + pick.icon + "『" + pick.name + "』を掘り当てた！" + (isNew ? "【初発見！】" : "") + "（✨+" + pick.pts + "pt" + (pick.gems ? "・💎+" + pick.gems : "") + "） — " + pick.trivia;
-    bumpRequest("gather");
+    ui.msg = "⛏️ " + pick.icon + "『" + pick.name + "』を掘り当てた！" + (isNew ? "【初発見 +15pt！】" : "") + "（✨+" + pick.pts + "pt" + (pick.gems ? "・💎+" + pick.gems : "") + "） — " + pick.trivia;
+    bumpRequest("gather"); bumpRequest("dig");
     saveIsland(); se(isNew || pick.rarity >= 3 ? "fanfare" : "spark");
     renderInto(container, isStandalone);
   }
@@ -1534,11 +1700,13 @@
     var line = r.lines[Math.floor(Math.random() * r.lines.length)];
     var giftNote = "";
     bumpRequest("talk");
+    var msNote = "";
     if (!isl.talkedToday[r.id]) {
       isl.talkedToday[r.id] = true;
       isl.hearts[r.id] = Math.min(10, (isl.hearts[r.id] || 1) + 1);
       addPts(10);
-      se("spark");
+      msNote = checkResidentMilestones(r);
+      se(msNote ? "fanfare" : "spark");
     } else {
       se("cursor");
     }
@@ -1552,7 +1720,7 @@
       else { isl.mats.star += 1; addGems(1); giftNote = "🎁 突然のプレゼント！✨星粉+1・💎星のかけら+1 をもらったよ！"; }
       se("fanfare");
     }
-    ui.speech = { res: r, text: line, giftNote: giftNote };
+    ui.speech = { res: r, text: line, giftNote: [giftNote, msNote].filter(Boolean).join(" ／ ") };
     ui.msg = r.icon + r.name + "とおしゃべりしたよ！（❤️なかよしLv." + (isl.hearts[r.id] || 1) + "）";
     saveIsland();
     renderInto(container, isStandalone);
@@ -1603,6 +1771,7 @@
       '  <span class="v16-isl-pill">🍰 スイーツ:' + isl.sweets + ' 🌷 レア種:' + isl.rareSeeds + '</span>' +
       '  <button type="button" id="v16-isl-hint" class="v16-isl-btn sec" style="padding:3px 10px;">💡 ガイド(' + ((ui.hintStep % 4) + 1) + '/4)</button>' +
       '  <button type="button" id="v16-isl-gacha" class="v16-isl-btn" style="padding:3px 10px;">💎 星ガチャへ</button>' +
+      '  <button type="button" id="v16-isl-synergy" class="v16-isl-btn mint" style="padding:3px 10px;">🌟 学び連動ボード</button>' +
       '</div>';
 
     var tabs = [
@@ -1790,26 +1959,35 @@
 
     // --- 3. どうぶつ住民 ---
     else if (ui.tab === "residents") {
+      var badgeCnt = Object.keys(isl.resBadges || {}).length;
       var rRows = RESIDENTS.map(function (r) {
         var unlocked = !!isl.unlockedRes[r.id];
         var lv = isl.hearts[r.id] || 0;
         var prog = isl.reqProgress[r.id] || 0;
         var done = !!isl.reqDoneToday[r.id];
-        return '<div class="v16-res-card" style="background:' + (unlocked ? "#fff" : "#f8fafc") + ';opacity:' + (unlocked ? "1" : ".72") + ';">' +
+        var hasBadge = !!(isl.resBadges && isl.resBadges[r.id]);
+        var stOk = isStageReqMet(r.reqStage);
+        var heartBar = unlocked ? ('<div style="width:120px;height:6px;background:#ffe4e6;border-radius:999px;overflow:hidden;margin-top:3px;"><div style="height:100%;width:' + Math.min(100, lv * 10) + '%;background:linear-gradient(90deg,#fb7185,#e11d48);"></div></div>') : "";
+        var lockText = r.gachaOnly
+          ? '✨ 星ガチャで招待できる特別な住民！'
+          : (!stOk ? ('🔒 RPG本編 ステージ' + r.reqStage + '到達で招待解放（現在S' + getIslandReachedStage() + '）') : ('招待コスト：✨' + r.costPts + ' pt' + (r.reqStage ? '（S' + r.reqStage + '到達特典！）' : '')));
+        var actionBtns = unlocked
+          ? '<button type="button" class="v16-isl-btn mint" data-rtalk="' + r.id + '">💬 はなす</button><button type="button" class="v16-isl-btn" data-rgift="' + r.id + '">🍰 スイーツ贈る</button>'
+          : (r.gachaOnly
+              ? '<button type="button" class="v16-isl-btn" data-rgacha="1">💎 ガチャへ</button>'
+              : (stOk ? '<button type="button" class="v16-isl-btn sun" data-rinv="' + r.id + '">💌 島に招待(' + r.costPts + 'pt)</button>' : '<button type="button" class="v16-isl-btn sec" disabled>🔒 S' + r.reqStage + '到達で解放</button>'));
+        return '<div class="v16-res-card" style="background:' + (unlocked ? "#fff" : "#f8fafc") + ';opacity:' + (unlocked ? "1" : ".78") + ';">' +
           '<div style="display:flex;align-items:center;gap:10px;">' +
           '  <div style="width:46px;height:46px;border-radius:50%;background:' + r.color + ';display:flex;align-items:center;justify-content:center;font-size:25px;border:2px solid #fff;">' + r.icon + '</div>' +
           '  <div>' +
-          '    <div style="font-weight:900;font-size:14px;">' + esc(r.name) + '（' + esc(r.type) + '）' + (unlocked ? ' <span style="color:#e11d48;font-size:12px;">❤️Lv.' + lv + '</span>' : '') + '</div>' +
-          '    <div style="font-size:11.5px;color:#475569;">' + (unlocked ? ('おねがい：' + esc(r.request.text) + '（' + (done ? '✅達成済！' : (prog + '/' + r.request.goal)) + '）') : (r.gachaOnly ? '✨ 星ガチャで招待できる特別な住民！' : ('招待コスト：✨' + r.costPts + ' pt'))) + '</div>' +
+          '    <div style="font-weight:900;font-size:14px;">' + esc(r.name) + '（' + esc(r.type) + '）' + (unlocked ? ' <span style="color:#e11d48;font-size:12px;">❤️Lv.' + lv + '/10</span>' : '') + (hasBadge ? ' <span style="font-size:11px;background:#fef3c7;color:#b45309;padding:1px 6px;border-radius:999px;">🏅絆バッジ</span>' : '') + '</div>' +
+          '    <div style="font-size:11px;color:#64748b;">好き：' + esc(r.fav || "のんびり") + ' ／ ' + (unlocked ? ('おねがい：' + esc(r.request.text) + '（' + (done ? '✅達成済！' : (prog + '/' + r.request.goal)) + '）') : lockText) + '</div>' +
+          heartBar +
           '  </div>' +
           '</div>' +
-          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-          (unlocked
-            ? '<button type="button" class="v16-isl-btn mint" data-rtalk="' + r.id + '">💬 はなす</button><button type="button" class="v16-isl-btn" data-rgift="' + r.id + '">🍰 スイーツ贈る</button>'
-            : (r.gachaOnly ? '<button type="button" class="v16-isl-btn" data-rgacha="1">💎 ガチャへ</button>' : '<button type="button" class="v16-isl-btn sun" data-rinv="' + r.id + '">💌 島に招待(' + r.costPts + 'pt)</button>')) +
-          '</div></div>';
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + actionBtns + '</div></div>';
       }).join("");
-      mainHtml = speechHtml + '<div class="v16-isl-card"><div style="font-weight:900;color:#0f766e;margin-bottom:8px;">🐾 どうぶつ住民と仲良くなろう！（毎日話しかけると突然のプレゼントがもらえることも！）</div>' + rRows + '</div>';
+      mainHtml = speechHtml + '<div class="v16-isl-card"><div style="font-weight:900;color:#0f766e;margin-bottom:4px;">🐾 どうぶつ住民（全' + RESIDENTS.length + '体 ／ 🏅絆バッジ獲得 ' + badgeCnt + '個）</div><div style="font-size:11.5px;color:#475569;margin-bottom:8px;">❤️Lv.3素材ボーナス・Lv.5記念バッジ・Lv.8RPG本編応援UP・Lv.10大親友ボーナス！S5/S10到達で特別住民も登場！</div>' + rRows + '</div>';
     }
 
     // --- 4. あそび（星つり・ちょうちょ・お花交配） ---
@@ -1840,12 +2018,18 @@
 
     // --- 5. DIY＆きせかえ ---
     else if (ui.tab === "diy") {
+      var dBonus = calcDecorBonus();
+      var bonusBar = '<div style="padding:8px 10px;border-radius:11px;background:#ecfdf5;border:1.5px solid #6ee7b7;margin-bottom:8px;font-size:12px;color:#065f46;font-weight:700;">' +
+        '✨ 設置済みインテリア常時ボーナス：ミニゲームPt +' + dBonus.studyBonusPct + '% ／ RPG経験値＆G +' + dBonus.rpgBonusPct + '% ／ 島レア発見 +' + dBonus.gatherRarePct + '%（島やお部屋に飾ると自動発動！）</div>';
       var diyRows = DIY_RECIPES.map(function (rc) {
         var owned = rc.outfitId ? !!isl.ownedOutfits[rc.outfitId] : !!isl.ownedFurn[rc.outId];
-        var can = isl.mats.wood >= rc.need.wood && isl.mats.petal >= rc.need.petal && isl.mats.star >= rc.need.star;
-        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:#fff;border:1.5px solid #bbf7d0;margin-bottom:6px;">' +
-          '<div><strong>' + rc.icon + ' ' + esc(rc.name) + '</strong> <span style="font-size:11px;color:#64748b;">（🪵木' + rc.need.wood + '・🌸花' + rc.need.petal + '・✨星粉' + rc.need.star + '）</span></div>' +
-          '<button type="button" class="v16-isl-btn ' + (can && !owned ? "mint" : "sec") + '" data-diy="' + rc.id + '"' + (owned ? " disabled" : "") + '>' + (owned ? "✅ 作成済" : "🔨 DIYする！") + '</button>' +
+        var stOk = isStageReqMet(rc.reqStage);
+        var can = stOk && isl.mats.wood >= rc.need.wood && isl.mats.petal >= rc.need.petal && isl.mats.star >= rc.need.star;
+        var catTag = rc.cat ? ('<span style="font-size:10px;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:999px;margin-right:4px;">' + esc(rc.cat) + '</span>') : "";
+        var stTag = rc.reqStage ? ('<span style="font-size:10px;background:' + (stOk ? '#dcfce7;color:#166534' : '#fef3c7;color:#b45309') + ';padding:1px 6px;border-radius:999px;margin-left:4px;">' + (stOk ? 'S' + rc.reqStage + '解放済' : '🔒S' + rc.reqStage + '到達') + '</span>') : "";
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;background:#fff;border:1.5px solid ' + (stOk ? '#bbf7d0' : '#fde68a') + ';margin-bottom:6px;opacity:' + (stOk ? '1' : '.78') + ';">' +
+          '<div>' + catTag + '<strong>' + rc.icon + ' ' + esc(rc.name) + '</strong>' + stTag + ' <span style="font-size:11px;color:#64748b;">（🪵木' + rc.need.wood + '・🌸花' + rc.need.petal + '・✨星粉' + rc.need.star + '）</span></div>' +
+          '<button type="button" class="v16-isl-btn ' + (can && !owned ? "mint" : "sec") + '" data-diy="' + rc.id + '"' + ((owned || !stOk) ? " disabled" : "") + '>' + (owned ? "✅ 作成済" : (!stOk ? ("🔒 S" + rc.reqStage + "到達") : "🔨 DIYする！")) + '</button>' +
         '</div>';
       }).join("");
 
@@ -1861,42 +2045,73 @@
 
       mainHtml =
         diyBannerHtml +
-        '<div class="v16-isl-card"><div style="font-weight:900;color:#0f766e;margin-bottom:8px;">🔨 切り株DIYクラフト工房（素材で無料手作り！累計 ' + (isl.diyCount || 0) + ' 回）</div>' + diyRows + '</div>' +
+        '<div class="v16-isl-card"><div style="font-weight:900;color:#0f766e;margin-bottom:6px;">🔨 切り株DIYクラフト工房（全' + DIY_RECIPES.length + '種・累計 ' + (isl.diyCount || 0) + ' 回）</div>' + bonusBar + diyRows + '</div>' +
         '<div class="v16-isl-card"><div style="font-weight:900;color:#be185d;margin-bottom:8px;">👗 おしゃれアバターきせかえ</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px;">' + outRows + '</div></div>';
     }
 
-    // --- 6. ずかん ---
+    // --- 6. ずかん（5カテゴリ総合ミュージアム＆段階報酬） ---
     else if (ui.tab === "dex") {
-      var cFound = Object.keys(isl.dexCritters || {}).length;
+      var sum = getDexSummary();
       var fOwned = Object.keys(isl.ownedFurn || {}).length;
-      var cCards = CRITTERS.map(function (c) {
-        var cnt = isl.dexCritters[c.id] || 0;
-        return '<div style="padding:8px;border-radius:12px;border:1.5px solid #bae6fd;background:#fff;text-align:center;opacity:' + (cnt ? "1" : ".48") + ';">' +
-          '<div style="font-size:24px;">' + (cnt ? c.icon : "❓") + '</div>' +
-          '<div style="font-size:11.5px;font-weight:800;">' + esc(cnt ? c.name : "未発見") + '</div>' +
-          '<div style="font-size:10px;color:#64748b;">' + (cnt ? (cnt + "匹発見") : (c.kind === "fish" ? "🎣 星つり" : "🦋 虫あみ")) + '</div>' +
+      var musCnt = Object.keys(isl.museumDonated || {}).length;
+      var msCards = DEX_MILESTONES.map(function (ms) {
+        var ok = sum.totalPct >= ms.pct;
+        var cl = !!(isl.dexClaimed && isl.dexClaimed[ms.id]);
+        return '<div style="padding:7px 9px;border-radius:11px;border:1.5px solid ' + (ok && !cl ? '#f59e0b' : '#cbd5e1') + ';background:' + (cl ? '#f1f5f9' : '#fff') + ';display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
+          '<div><div style="font-weight:800;font-size:12px;">🏆 ' + ms.pct + '% ' + esc(ms.title) + '</div><div style="font-size:10.5px;color:#64748b;">✨+' + ms.pts + 'pt・💎+' + ms.gems + (ms.rpgItem ? ('・🎒' + ms.rpgItem[0] + '×' + ms.rpgItem[1]) : '') + '</div></div>' +
+          (cl ? '<span style="font-size:11px;color:#10b981;font-weight:800;">✅受取済</span>' : (ok ? '<button type="button" class="v16-isl-btn sun" data-dexclaim="' + ms.id + '">🎁 受取</button>' : '<span style="font-size:11px;color:#94a3b8;">🔒' + ms.pct + '%</span>')) +
         '</div>';
       }).join("");
-      var fosFound = Object.keys(isl.dexFossils || {}).length;
-      var musCnt = Object.keys(isl.museumDonated || {}).length;
+      var cCards = CRITTERS.map(function (c) {
+        var cnt = isl.dexCritters[c.id] || 0;
+        var don = !!(isl.museumDonated && isl.museumDonated["c_" + c.id]);
+        return '<div style="padding:8px;border-radius:12px;border:1.5px solid ' + (don ? "#facc15" : "#bae6fd") + ';background:#fff;text-align:center;opacity:' + (cnt ? "1" : ".48") + ';">' +
+          '<div style="font-size:24px;">' + (cnt ? c.icon : "❓") + '</div>' +
+          '<div style="font-size:11.5px;font-weight:800;">' + esc(cnt ? c.name : "未発見") + '</div>' +
+          '<div style="font-size:10px;color:#f59e0b;">' + "★".repeat(c.rarity || 1) + '</div>' +
+          '<div style="font-size:10px;color:#64748b;">' + (cnt ? (cnt + "匹" + (don ? "・🏛️寄贈済" : "")) : (c.kind === "fish" ? "🎣 星つり" : "🦋 虫あみ")) + '</div>' +
+        '</div>';
+      }).join("");
       var fCards = FOSSILS.map(function (fs) {
         var cnt = (isl.dexFossils && isl.dexFossils[fs.id]) || 0;
         var don = !!(isl.museumDonated && isl.museumDonated["f_" + fs.id]);
-        return '<div style="padding:8px;border-radius:12px;border:1.5px solid ' + (don ? "#facc15" : "#bae6fd") + ';background:#fff;text-align:center;opacity:' + (cnt ? "1" : ".48") + ';">' +
+        return '<div style="padding:8px;border-radius:12px;border:1.5px solid ' + (don ? "#facc15" : "#bae6fd") + ';background:#fff;text-align:center;opacity:' + (cnt ? "1" : ".48") + ';" title="' + esc(cnt ? fs.trivia : "スコップで発掘") + '">' +
           '<div style="font-size:24px;">' + (cnt ? fs.icon : "❓") + '</div>' +
           '<div style="font-size:11.5px;font-weight:800;">' + esc(cnt ? fs.name : "未発掘") + '</div>' +
           '<div style="font-size:10px;color:#64748b;">' + (cnt ? (cnt + "個" + (don ? "・🏛️寄贈済" : "・未寄贈")) : "⛏️ スコップで発掘") + '</div>' +
+          (cnt ? '<div style="font-size:9.5px;color:#0f766e;margin-top:2px;line-height:1.3;">' + esc(fs.trivia) + '</div>' : '') +
+        '</div>';
+      }).join("");
+      var flCards = CATALOG.filter(function (c) { return !!c.flower; }).map(function (fl) {
+        var got = !!(isl.dexFlowers && isl.dexFlowers[fl.id]) || !!(isl.ownedFurn && isl.ownedFurn[fl.id]);
+        return '<div style="padding:7px;border-radius:11px;border:1.5px solid #f9a8d4;background:#fff;text-align:center;opacity:' + (got ? "1" : ".48") + ';">' +
+          '<div style="font-size:22px;">' + (got ? fl.icon : "🌱") + '</div>' +
+          '<div style="font-size:11px;font-weight:800;">' + esc(got ? fl.name : "未開花") + '</div>' +
+        '</div>';
+      }).join("");
+      var diyCards = DIY_RECIPES.map(function (rc) {
+        var got = !!(isl.craftedRecipes && isl.craftedRecipes[rc.id]) || (rc.outfitId ? !!isl.ownedOutfits[rc.outfitId] : !!isl.ownedFurn[rc.outId]);
+        return '<div style="padding:7px;border-radius:11px;border:1.5px solid #a7f3d0;background:#fff;text-align:center;opacity:' + (got ? "1" : ".48") + ';">' +
+          '<div style="font-size:20px;">' + (got ? rc.icon : "🔨") + '</div>' +
+          '<div style="font-size:10.5px;font-weight:800;">' + esc(got ? rc.name : "未作成") + '</div>' +
         '</div>';
       }).join("");
       mainHtml =
         '<div class="v16-isl-card">' +
-        '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
-        '    <div style="font-weight:900;color:#0f766e;">🏛️ 星空ミュージアム（寄贈 ' + musCnt + ' / ' + (CRITTERS.length + FOSSILS.length) + '）＆ 化石・星石図鑑（' + fosFound + ' / ' + FOSSILS.length + '）</div>' +
+        '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' +
+        '    <div style="font-weight:900;color:#0f766e;">🏛️ 星空ミュージアム総合図鑑：' + sum.totalFound + ' / ' + sum.totalMax + '（' + sum.totalPct + '%） ／ 寄贈 ' + musCnt + '/' + (CRITTERS.length + FOSSILS.length) + '</div>' +
         '    <button type="button" id="v16-donate-all" class="v16-isl-btn sun">🏛️ まとめて寄贈する</button>' +
         '  </div>' +
-        '  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:8px;margin-bottom:12px;">' + fCards + '</div>' +
-        '  <div style="font-weight:900;color:#0f766e;margin-bottom:8px;">📖 いきもの図鑑（' + cFound + ' / ' + CRITTERS.length + '） ／ 家具コレクション（' + fOwned + ' / ' + CATALOG.length + '）</div>' +
-        '  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;">' + cCards + '</div>' +
+        '  <div style="height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:8px;"><div style="height:100%;width:' + sum.totalPct + '%;background:linear-gradient(90deg,#10b981,#0ea5e9,#f59e0b);"></div></div>' +
+        '  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px;margin-bottom:12px;">' + msCards + '</div>' +
+        '  <div style="font-weight:900;color:#0f766e;margin-bottom:6px;">🦖 化石・星石図鑑（' + sum.fosFound + ' / ' + sum.fosMax + '）</div>' +
+        '  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px;margin-bottom:12px;">' + fCards + '</div>' +
+        '  <div style="font-weight:900;color:#0f766e;margin-bottom:6px;">🐠 いきもの図鑑（魚 ' + sum.fishFound + '/' + sum.fishMax + '・虫 ' + sum.bugFound + '/' + sum.bugMax + '） ／ 家具（' + fOwned + '/' + CATALOG.length + '）</div>' +
+        '  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:12px;">' + cCards + '</div>' +
+        '  <div style="font-weight:900;color:#be185d;margin-bottom:6px;">🌷 お花図鑑（' + sum.flowerFound + ' / ' + sum.flowerMax + '）</div>' +
+        '  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-bottom:12px;">' + flCards + '</div>' +
+        '  <div style="font-weight:900;color:#0369a1;margin-bottom:6px;">🔨 DIYレシピ図鑑（' + sum.diyDone + ' / ' + sum.diyMax + '）</div>' +
+        '  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:6px;">' + diyCards + '</div>' +
         '</div>';
     }
 
@@ -1939,6 +2154,15 @@
     if (expB) expB.addEventListener("click", function () { open(); });
     var gachaB = container.querySelector("#v16-isl-gacha");
     if (gachaB) gachaB.addEventListener("click", function () { if (SL.V16LoginGacha) SL.V16LoginGacha.openGachaModal(); });
+    var synB = container.querySelector("#v16-isl-synergy");
+    if (synB) synB.addEventListener("click", function () { if (SL.StudySynergy && SL.StudySynergy.openBoard) SL.StudySynergy.openBoard(); });
+    container.querySelectorAll("[data-dexclaim]").forEach(function (db) {
+      db.addEventListener("click", function () {
+        var res = claimDexMilestone(db.getAttribute("data-dexclaim"));
+        ui.msg = res.msg;
+        renderInto(container, isStandalone);
+      });
+    });
 
     var spClose = container.querySelector("#v16-speech-close");
     if (spClose) spClose.addEventListener("click", function () { ui.speech = null; se("cursor"); renderInto(container, isStandalone); });
@@ -2000,6 +2224,7 @@
           isl.mats.wood += 2; isl.mats.petal += 2; isl.mats.star += 2;
           addPts(15); addGems(1);
           try { if (SL.State && SL.State.healAll) SL.State.healAll(); } catch (_) {}
+          bumpRequest("quiz");
           ui.studyQuizModal.resultMsg = "🎉 大正解！ " + qm.exp + "（🪵木+2・🌸花+2・✨星粉+2・✨+15pt・💎+1・🌠流星ブーストUP！）";
           ui.msg = "📘 学びのクイズ石碑に正解！ 島とRPGの両方がパワーアップしたよ！";
           se("fanfare"); saveIsland();
@@ -2074,6 +2299,7 @@
         var item = findFurn(fid);
         if (!item) return;
         if (!isl.ownedFurn[fid]) {
+          if (!isStageReqMet(item.reqStage)) { ui.msg = "🔒 RPG本編 ステージ" + item.reqStage + "到達で解放されます！"; se("wrong"); renderInto(container, isStandalone); return; }
           if (SL.V14StudyPark && SL.V14StudyPark.spendPoints && SL.V14StudyPark.spendPoints(item.cost)) {
             isl.ownedFurn[fid] = true;
             ui.msg = "✨ 『" + item.icon + " " + item.name + "』を解放しました！マスをタップして飾ろう！";
@@ -2146,7 +2372,8 @@
         isl.sweets -= 1;
         isl.hearts[r.id] = Math.min(10, (isl.hearts[r.id] || 1) + 1);
         isl.mats.star += 1;
-        ui.speech = { res: r, text: "わぁっ！大好きなスイーツありがとう！お返しに✨星粉をどうぞ！", giftNote: "❤️なかよしLv." + isl.hearts[r.id] + " ／ ✨星粉+1！" };
+        var msG = checkResidentMilestones(r);
+        ui.speech = { res: r, text: "わぁっ！大好きなスイーツありがとう！お返しに✨星粉をどうぞ！", giftNote: "❤️なかよしLv." + isl.hearts[r.id] + " ／ ✨星粉+1！" + (msG ? (" ／ " + msG) : "") };
         ui.msg = "🎁 " + r.icon + r.name + "にスイーツをプレゼント！（❤️Lv." + isl.hearts[r.id] + "）";
         bumpRequest("gift");
         addPts(12); saveIsland(); se("fanfare"); renderInto(container, isStandalone);
@@ -2156,6 +2383,7 @@
       b.addEventListener("click", function () {
         var r = RESIDENTS.find(function (x) { return x.id === b.getAttribute("data-rinv"); });
         if (!r) return;
+        if (!isStageReqMet(r.reqStage)) { ui.msg = "🔒 RPG本編 ステージ" + r.reqStage + "到達で招待解放されます！"; se("wrong"); renderInto(container, isStandalone); return; }
         if (SL.V14StudyPark && SL.V14StudyPark.spendPoints && SL.V14StudyPark.spendPoints(r.costPts)) {
           isl.unlockedRes[r.id] = true; isl.hearts[r.id] = 1;
           ui.msg = "🎉 " + r.icon + r.name + "がほしぞらアイランドに引っ越してきたよ！";
@@ -2189,7 +2417,7 @@
         var pick = perfect
           ? fishes[Math.min(fishes.length - 1, Math.floor(Math.random() * 4) + 3)]
           : fishes[Math.floor(Math.random() * 3)];
-        isl.dexCritters[pick.id] = (isl.dexCritters[pick.id] || 0) + 1;
+        recordCritterDiscovery(pick);
         isl.mats.star += perfect ? 2 : 1;
         addPts(pick.pts);
         if (pick.gems) addGems(pick.gems);
@@ -2203,7 +2431,7 @@
     if (bugB) bugB.addEventListener("click", function () {
       var bugs = CRITTERS.filter(function (c) { return c.kind === "bug"; });
       var pick = bugs[Math.floor(Math.random() * bugs.length)];
-      isl.dexCritters[pick.id] = (isl.dexCritters[pick.id] || 0) + 1;
+      recordCritterDiscovery(pick);
       isl.mats.wood += 2; isl.mats.petal += 2;
       addPts(pick.pts);
       if (pick.gems) addGems(pick.gems);
@@ -2229,6 +2457,7 @@
       b.addEventListener("click", function () {
         var rc = DIY_RECIPES.find(function (x) { return x.id === b.getAttribute("data-diy"); });
         if (!rc) return;
+        if (!isStageReqMet(rc.reqStage)) { ui.msg = "🔒 RPG本編 ステージ" + rc.reqStage + "到達でDIYレシピが解放されます！"; se("wrong"); renderInto(container, isStandalone); return; }
         if (isl.mats.wood < rc.need.wood || isl.mats.petal < rc.need.petal || isl.mats.star < rc.need.star) {
           ui.msg = "素材が足りません！木ゆすり・星つり・虫あみ・水やりで集めよう！"; se("wrong"); renderInto(container, isStandalone); return;
         }
@@ -2236,6 +2465,8 @@
         if (rc.outfitId) isl.ownedOutfits[rc.outfitId] = true;
         else isl.ownedFurn[rc.outId] = true;
         isl.diyCount = (isl.diyCount || 0) + 1;
+        isl.craftedRecipes = isl.craftedRecipes || {};
+        isl.craftedRecipes[rc.id] = true;
         ui.diyBanner = { icon: rc.icon, name: rc.name };
         ui.msg = "🔨✨ DIY完成！『" + rc.icon + " " + rc.name + "』が できた！";
         bumpRequest("diy");
@@ -2325,7 +2556,15 @@
   }
 
   SL.V16Island = {
-    _ver: 4,
+    _ver: 5,
+    HEART_MILESTONES: HEART_MILESTONES,
+    DEX_MILESTONES: DEX_MILESTONES,
+    calcDecorBonus: calcDecorBonus,
+    getDexSummary: getDexSummary,
+    claimDexMilestone: claimDexMilestone,
+    checkResidentMilestones: checkResidentMilestones,
+    isStageReqMet: isStageReqMet,
+    peekData: function () { return isl; },
     WORLD_W: WORLD_W,
     WORLD_H: WORLD_H,
     ISLAND_ZONES: ISLAND_ZONES,

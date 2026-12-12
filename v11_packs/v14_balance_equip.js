@@ -36,10 +36,12 @@
   SL.DQ_STAGE_CURVE=DQ_STAGE_CURVE;
   function calcDqReward(sp,stageNo,isBoss,diffObj){
     var d=diffObj||(SL.State&&SL.State.getDifficulty?SL.State.getDifficulty():{expMult:1,goldMult:1});
+    var synRw=(SL.StudySynergy&&SL.StudySynergy.getRpgRewardMult)?SL.StudySynergy.getRpgRewardMult():{expMult:1,goldMult:1};
+    var eMul=(d.expMult||1)*(synRw.expMult||1),gMul=(d.goldMult||1)*(synRw.goldMult||1);
     if(sp&&sp.isMetal){
       var me=sp.metalTier>=2?30010:10050;
       var mg=sp.metalTier>=2?300:150;
-      return {exp:Math.max(1,Math.round(me*(d.expMult||1))),gold:Math.max(1,Math.round(mg*(d.goldMult||1)))};
+      return {exp:Math.max(1,Math.round(me*eMul)),gold:Math.max(1,Math.round(mg*gMul))};
     }
     var sn=Math.max(1,Math.min(20,Math.floor(+stageNo||1)));
     var row=DQ_STAGE_CURVE[sn]||DQ_STAGE_CURVE[1];
@@ -50,7 +52,7 @@
     var baseG=isBoss?row[3]:Math.round(row[1]*jitter);
     if(sp&&sp.rare&&!isBoss){baseE=Math.round(baseE*3.8);baseG=Math.round(baseG*2.6);}
     if(sp&&sp.isLastBoss&&sn===8){baseE=Math.round(baseE*1.35);baseG=Math.round(baseG*1.35);}
-    return {exp:Math.max(1,Math.round(baseE*(d.expMult||1))),gold:Math.max(1,Math.round(baseG*(d.goldMult||1)))};
+    return {exp:Math.max(1,Math.round(baseE*eMul)),gold:Math.max(1,Math.round(baseG*gMul))};
   }
   var BM={
     boss_bundan_guardian:[2,4],boss_hakushi:[4,9],boss_mujun:[5,11],
@@ -210,6 +212,8 @@
     // 難易度「やさしい」の緩やかな緩和（最大1.25倍）
     var diffB = Number(o.diffBonus || 0);
     if (diffB > 0) rate *= (1 + Math.min(0.25, diffB * 1.5));
+    var synRec = (SL.StudySynergy && SL.StudySynergy.getRpgRecruitMult) ? Number(SL.StudySynergy.getRpgRecruitMult() || 1) : 1;
+    if (synRec > 1) rate *= synRec;
     // 上限ガード（メタル系は最大 1/128、通常種は最大 1/2）
     var cap = (sp.isMetal || sp.id === "metal_hagure" || sp.id === "metal_king") ? (1 / 128) : 0.5;
     rate = Math.min(cap, Math.max(0, rate));

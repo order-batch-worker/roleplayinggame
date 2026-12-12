@@ -44,13 +44,17 @@
     if (rb) rb.addEventListener("click", function () { state.hintLv = 0; playSE("cursor"); onReset(); rerender(); });
   }
 
-  function awardGameClear(state, basePt, expAmt) {
+  function awardGameClear(state, basePt, expAmt, gameId) {
     var mult = state.paid ? 3 : 1;
     var pts = Math.round(basePt * mult);
     state.paid = false;
-    if (P.addPoints) P.addPoints(pts, { exp: expAmt || 14, statKey: "gamesWon", statInc: 1 });
+    var actual = pts;
+    if (P.addPoints) {
+      var r = P.addPoints(pts, { fromGame: true, gameId: gameId || "", exp: expAmt || 14, statKey: "gamesWon", statInc: 1 });
+      if (r && typeof r.actualDelta === "number" && r.actualDelta > 0) actual = r.actualDelta;
+    }
     playSE("fanfare");
-    return pts;
+    return actual;
   }
 
   // =========================================================================
@@ -108,7 +112,7 @@
           var n = parseInt(b.getAttribute("data-sdk-num"), 10);
           gSudoku.board[gSudoku.sel] = n; playSE("confirm");
           var ok = gSudoku.board.every(function (v, i) { return v === gSudoku.sol[i]; });
-          if (ok) { gSudoku.solved = true; var pts = awardGameClear(gSudoku, 18, 18); gSudoku.msg = "🎉 4×4星数独クリア！ ⭐+" + pts + "pt 獲得！"; }
+          if (ok) { gSudoku.solved = true; var pts = awardGameClear(gSudoku, 18, 18, "sudoku4"); gSudoku.msg = "🎉 4×4星数独クリア！ ⭐+" + pts + "pt 獲得！"; }
           renderSudoku(el);
         });
       });
@@ -168,7 +172,7 @@
               dst.push(src.pop()); gHanoi.moves++; gHanoi.from = -1; playSE("confirm");
               if (gHanoi.pegs[2].length === gHanoi.n) {
                 gHanoi.solved = true;
-                var pts = awardGameClear(gHanoi, gHanoi.n === 4 ? 26 : 16, 18);
+                var pts = awardGameClear(gHanoi, gHanoi.n === 4 ? 26 : 16, 18, "hanoi");
                 gHanoi.msg = "🎉 ハノイ塔クリア（" + gHanoi.moves + "手）！ ⭐+" + pts + "pt 獲得！";
               }
             } else { gHanoi.msg = "⚠ 大きい円盤は小さい円盤の上に乗せられないよ！"; gHanoi.from = -1; playSE("wrong"); }
@@ -238,7 +242,7 @@
           if (pick && pick.s === last.e && pick.e !== "ん") {
             gShiri.chain.push(pick); gShiri.hintLv = 0; playSE("correct");
             if (gShiri.chain.length - 1 >= gShiri.target) {
-              gShiri.solved = true; var pts = awardGameClear(gShiri, 16, 14); gShiri.msg = "🎉 5連鎖達成！ ⭐+" + pts + "pt 獲得！";
+              gShiri.solved = true; var pts = awardGameClear(gShiri, 16, 14, "wordchain"); gShiri.msg = "🎉 5連鎖達成！ ⭐+" + pts + "pt 獲得！";
             } else {
               var used = gShiri.chain.map(function (x) { return x.w; });
               gShiri.choices = buildShiriChoices(pick.e, used);
@@ -305,7 +309,7 @@
           if (pick === gClock.ans) {
             gClock.streak++; playSE("correct");
             if (gClock.streak >= 3) {
-              var pts = awardGameClear(gClock, 18, 16);
+              var pts = awardGameClear(gClock, 18, 16, "clock");
               var keepPaid = false; gClock = newClockQ(); gClock.paid = keepPaid; gClock.msg = "🎉 3問連続クリア！ ⭐+" + pts + "pt 獲得！ 次の問題に挑戦しよう！";
             } else {
               var st = gClock.streak, pd = gClock.paid; gClock = newClockQ(); gClock.streak = st; gClock.paid = pd; gClock.msg = "✅ 正解！ あと " + (3 - st) + " 問！";
@@ -356,7 +360,7 @@
           if (op === gFrac.ans) {
             gFrac.streak++; playSE("correct");
             if (gFrac.streak >= 4) {
-              var pts = awardGameClear(gFrac, 20, 16);
+              var pts = awardGameClear(gFrac, 20, 16, "fraction");
               gFrac = newFracQ(); gFrac.msg = "🎉 4問連続クリア！ ⭐+" + pts + "pt 獲得！";
             } else {
               var st = gFrac.streak, pd = gFrac.paid; gFrac = newFracQ(); gFrac.streak = st; gFrac.paid = pd; gFrac.msg = "✅ 正解！ あと " + (4 - st) + " 問！";
@@ -409,7 +413,7 @@
           var pick = b.getAttribute("data-kj-o");
           if (pick === gKanji.q.ans) {
             gKanji.streak++; playSE("correct");
-            if (gKanji.streak >= 3) { var pts = awardGameClear(gKanji, 18, 15); gKanji = newKanji(); gKanji.msg = "🎉 漢字合成3連勝クリア！ ⭐+" + pts + "pt 獲得！"; }
+            if (gKanji.streak >= 3) { var pts = awardGameClear(gKanji, 18, 15, "kanjibuild"); gKanji = newKanji(); gKanji.msg = "🎉 漢字合成3連勝クリア！ ⭐+" + pts + "pt 獲得！"; }
             else { var st = gKanji.streak, pd = gKanji.paid; gKanji = newKanji(); gKanji.streak = st; gKanji.paid = pd; gKanji.msg = "✅ 正解！ あと " + (3 - st) + " 問！"; }
           } else { gKanji.streak = 0; playSE("wrong"); gKanji.msg = "おしい！ 部首をよく見て選ぼう。"; }
           renderKanji(el);
@@ -461,7 +465,7 @@
         var v = String(val || "").trim().toLowerCase();
         if (v === gTyp.word.en) {
           gTyp.streak++; playSE("correct");
-          if (gTyp.streak >= 3) { var pts = awardGameClear(gTyp, 20, 16); gTyp = newTyping(); gTyp.msg = "🎉 3単語連続クリア！ ⭐+" + pts + "pt 獲得！"; }
+          if (gTyp.streak >= 3) { var pts = awardGameClear(gTyp, 20, 16, "typing"); gTyp = newTyping(); gTyp.msg = "🎉 3単語連続クリア！ ⭐+" + pts + "pt 獲得！"; }
           else { var st = gTyp.streak, pd = gTyp.paid; gTyp = newTyping(); gTyp.streak = st; gTyp.paid = pd; gTyp.msg = "✅ 正解！ あと " + (3 - st) + " 問！"; }
         } else { playSE("wrong"); gTyp.msg = "スペルが違うよ！ ヒントも使ってみてね。"; }
         renderTyp(el);
@@ -532,7 +536,7 @@
           if (nx < 0 || ny < 0 || nx >= w || ny >= h || gMaze.grid[ny].charAt(nx) === "#") { playSE("wrong"); return; }
           gMaze.x = nx; gMaze.y = ny; gMaze.steps++; playSE("cursor");
           if (nx === gx && ny === gy) {
-            gMaze.solved = true; var pts = awardGameClear(gMaze, 18, 15); gMaze.msg = "🎉 星の迷路ゴール（" + gMaze.steps + "歩）！ ⭐+" + pts + "pt 獲得！";
+            gMaze.solved = true; var pts = awardGameClear(gMaze, 18, 15, "maze"); gMaze.msg = "🎉 星の迷路ゴール（" + gMaze.steps + "歩）！ ⭐+" + pts + "pt 獲得！";
           }
           renderMaze(el);
         });
@@ -581,7 +585,7 @@
           var v = parseInt(b.getAttribute("data-sq-o"), 10);
           if (v === gSeq.q.ans) {
             gSeq.streak++; playSE("correct");
-            if (gSeq.streak >= 3) { var pts = awardGameClear(gSeq, 20, 18); gSeq = newSeq(); gSeq.msg = "🎉 法則発見3連勝！ ⭐+" + pts + "pt 獲得！"; }
+            if (gSeq.streak >= 3) { var pts = awardGameClear(gSeq, 20, 18, "pattern"); gSeq = newSeq(); gSeq.msg = "🎉 法則発見3連勝！ ⭐+" + pts + "pt 獲得！"; }
             else { var st = gSeq.streak, pd = gSeq.paid; gSeq = newSeq(); gSeq.streak = st; gSeq.paid = pd; gSeq.msg = "✅ 正解！ あと " + (3 - st) + " 問！"; }
           } else { gSeq.streak = 0; playSE("wrong"); gSeq.msg = "おしい！ 隣どうしの関係をもう一度見よう。"; }
           renderSeq(el);
@@ -629,7 +633,7 @@
           var idx = parseInt(b.getAttribute("data-rf"), 10);
           if (idx === gRef.starIdx) {
             gRef.score++; playSE("coin");
-            if (gRef.score >= gRef.goal) { gRef.solved = true; var pts = awardGameClear(gRef, 16, 12); gRef.msg = "🎉 流れ星8個キャッチクリア！ ⭐+" + pts + "pt 獲得！"; }
+            if (gRef.score >= gRef.goal) { gRef.solved = true; var pts = awardGameClear(gRef, 16, 12, "reflex"); gRef.msg = "🎉 流れ星8個キャッチクリア！ ⭐+" + pts + "pt 獲得！"; }
             else { nextRefPos(); gRef.msg = "ナイスキャッチ！ あと " + (gRef.goal - gRef.score) + " 個！"; }
           } else if (idx === gRef.trapIdx) {
             gRef.score = Math.max(0, gRef.score - 1); playSE("wrong"); nextRefPos(); gRef.msg = "⚡ビリッ！ トラップに当たってしまった！";
@@ -685,7 +689,7 @@
           var need = gRhy.bp.pat[gRhy.input.length];
           if (v === need) {
             gRhy.input.push(v); playSE(v ? "confirm" : "cursor");
-            if (gRhy.input.length >= 8) { gRhy.solved = true; var pts = awardGameClear(gRhy, 16, 14); gRhy.msg = "🎉 完璧なリズム演奏！ ⭐+" + pts + "pt 獲得！"; }
+            if (gRhy.input.length >= 8) { gRhy.solved = true; var pts = awardGameClear(gRhy, 16, 14, "rhythm"); gRhy.msg = "🎉 完璧なリズム演奏！ ⭐+" + pts + "pt 獲得！"; }
           } else { gRhy.input = []; playSE("wrong"); gRhy.msg = "リズムがずれた！ 1拍目からやり直そう。"; }
           renderRhy(el);
         });
@@ -740,7 +744,7 @@
           var idx = parseInt(b.getAttribute("data-cs-i"), 10);
           if (idx === gConst.step) {
             gConst.step++; playSE("coin");
-            if (gConst.step >= c.pts.length) { gConst.solved = true; var pts = awardGameClear(gConst, 18, 16); gConst.msg = "🎉『" + c.name + "』が完成！ ⭐+" + pts + "pt 獲得！"; }
+            if (gConst.step >= c.pts.length) { gConst.solved = true; var pts = awardGameClear(gConst, 18, 16, "constellation"); gConst.msg = "🎉『" + c.name + "』が完成！ ⭐+" + pts + "pt 獲得！"; }
           } else { playSE("wrong"); gConst.msg = "次は『" + (gConst.step + 1) + "番』の星だよ！"; }
           renderConst(el);
         });

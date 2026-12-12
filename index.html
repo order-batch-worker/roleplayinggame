@@ -5645,6 +5645,12 @@ window.addEventListener("unhandledrejection", function(ev) {
     dlgCharIdx = 0;
     dlgText.textContent = "";
     dlgNext.style.visibility = "hidden";
+    var _ttsReadOk = false;
+    try {
+      if (window.SL && window.SL.V14QuizTTS && typeof window.SL.V14QuizTTS.speakDialogue === "function") {
+        _ttsReadOk = !!window.SL.V14QuizTTS.speakDialogue(dlgFullText, dlgSpeaker ? dlgSpeaker.textContent : "");
+      }
+    } catch (_) {}
     dlgTimer = setInterval(function() {
       dlgCharIdx += 2;
       if (dlgCharIdx >= dlgFullText.length) {
@@ -5654,7 +5660,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         dlgNext.style.visibility = "visible";
       } else {
         dlgText.textContent = dlgFullText.slice(0, dlgCharIdx);
-        if (dlgCharIdx % 6 === 0) window.SL.Audio.playSE("talk");
+        if (!_ttsReadOk && dlgCharIdx % 6 === 0) window.SL.Audio.playSE("talk");
       }
     }, 22);
   }
@@ -5675,6 +5681,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     } else {
       dlgActive = false;
       dlgBox.classList.remove("open");
+      try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stopForSceneChange) window.SL.V14QuizTTS.stopForSceneChange("dialogue_end"); } catch (_) {}
       var cb = dlgOnDone;
       dlgOnDone = null;
       if (cb) {
@@ -7344,6 +7351,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       if (menuOverlay) menuOverlay.classList.remove("open");
       if (diffOverlay) diffOverlay.classList.remove("open");
       if (modalOverlay) { modalOverlay.classList.remove("open"); modalOverlay.innerHTML = ""; }
+      try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stopForSceneChange) window.SL.V14QuizTTS.stopForSceneChange("ui_recover"); } catch (_) {}
       try { updateHUD(); } catch (e) {}
     }
   };
@@ -7405,6 +7413,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   }
 
   function warpTo(mapId, tx, ty, dir) {
+    try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stopForSceneChange) window.SL.V14QuizTTS.stopForSceneChange("warp:" + mapId); } catch (_) {}
     var st = window.SL.State.get();
     st.mapId = mapId;
     st.x = tx;
@@ -9692,6 +9701,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   }
 
   function endBattle(result) {
+    try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stopForSceneChange) window.SL.V14QuizTTS.stopForSceneChange("battle_end"); } catch (_) {}
     active = false;
     overlay.classList.remove("open");
     subPanel.classList.remove("open");
@@ -9706,6 +9716,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   }
 
   function start(species, bgType, callback) {
+    try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stopForSceneChange) window.SL.V14QuizTTS.stopForSceneChange("battle_start"); } catch (_) {}
     active = true;
     enemy = window.SL.Monsters.createEnemy(species);
     onBattleEnd = callback || null;
@@ -11852,7 +11863,7 @@ window.addEventListener("unhandledrejection", function(ev) {
 </script>
   <script src="v11_packs/v14_student_quiz.js?v=45"></script>
   <script src="v11_packs/v14_exp_ui.js?v=50"></script>
-  <script src="v11_packs/v11_core_engine.js?v=54"></script>
+  <script src="v11_packs/v11_core_engine.js?v=55"></script>
 
 <script src="v11_packs/v12_adaptive_director.js?v=52"></script>
 <script src="v11_packs/v12_battle_se_ux.js?v=45"></script>
@@ -11877,7 +11888,7 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v12_dialog_expand.js?v=44"></script>
 <script src="v11_packs/v14_stages20_data.js?v=51"></script>
   <script src="v11_packs/v14_stages20_builder.js?v=51"></script>
-  <script src="v11_packs/v14_balance_equip.js?v=51"></script>
+  <script src="v11_packs/v14_balance_equip.js?v=52"></script>
   <script src="v11_packs/v16_event_fx.js?v=1"></script>
 <script src="v11_packs/v16_dq_catalog.js?v=52"></script>
   <script src="v11_packs/v14_inventory.js?v=52"></script>
@@ -11889,7 +11900,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v14_monster_avatars.js?v=50"></script>
   <script src="v11_packs/v14_choice_pos_fix.js?v=44"></script>
   <script src="v11_packs/v14_boss_defeat_hint.js?v=44"></script>
-  <script src="v11_packs/v14_quiz_tts.js?v=50"></script>
+  <script src="v11_packs/v14_quiz_tts.js?v=51"></script>
   <script src="v11_packs/v14_quiz_bgm.js?v=49"></script>
   <script src="v11_packs/v14_tabdori_quiz.js?v=45"></script>
 <script src="v11_packs/v14_victory_fit.js?v=45"></script>
@@ -12002,12 +12013,13 @@ window.addEventListener("unhandledrejection", function(ev) {
 
 <!-- V14_STUDY_PARK_START -->
 <script src="v11_packs/v14_study_inquiry100.js?v=45"></script>
-<script src="v11_packs/v14_park_core.js?v=53"></script>
+<script src="v11_packs/v14_park_core.js?v=54"></script>
 <script src="v11_packs/v14_park_games_a.js?v=46"></script>
 <script src="v11_packs/v14_park_games_b.js?v=46"></script>
-<script src="v11_packs/v16_park_games_c.js?v=1"></script>
+<script src="v11_packs/v16_park_games_c.js?v=2"></script>
 <script src="v11_packs/v16_login_gacha.js?v=3"></script>
-<script src="v11_packs/v16_animal_island.js?v=5"></script>
+<script src="v11_packs/v16_animal_island.js?v=6"></script>
+<script src="v11_packs/v16_study_synergy.js?v=1"></script>
 <script src="v11_packs/v16_mobile_zoom.js?v=1"></script>
 <script src="v11_packs/v16_epilogue.js?v=1"></script>
 <script src="v11_packs/v16_group_gather_chat.js?v=2"></script>

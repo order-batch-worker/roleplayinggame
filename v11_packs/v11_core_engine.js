@@ -1084,7 +1084,8 @@ function rebuildQuizIndex(force) {
       if (act === "attack") {
         hideCommands();
         var baseDmg = Math.max(1, Math.floor((eff.atk * atkBuff * 1.18) - (enemy.def * enemyDefMult) * 0.45));
-        var _dqCrit = ((window.SL && typeof window.SL.DQ_CRIT_RATE === "number") ? window.SL.DQ_CRIT_RATE : (1 / 32)) + spdCritBonus;
+        var _synCrit = (window.SL && window.SL.StudySynergy && window.SL.StudySynergy.getRpgCritBonus) ? Number(window.SL.StudySynergy.getRpgCritBonus() || 0) : 0;
+        var _dqCrit = ((window.SL && typeof window.SL.DQ_CRIT_RATE === "number") ? window.SL.DQ_CRIT_RATE : (1 / 32)) + spdCritBonus + _synCrit;
         var crit = Math.random() < _dqCrit;
         var dmg = crit ? Math.floor(baseDmg * 1.8) + 4 : Math.max(1, baseDmg + Math.floor(Math.random() * 5) - 2);
         var applyNormalAtk = function (finishBoost) {
@@ -2235,7 +2236,10 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
       if (enemy.isBoss && window.SL.State.getDifficultyId() === "master") st.masterBossWins = (st.masterBossWins || 0) + 1;
       window.SL.State.addGold(enemy.gold);
       var lvLogs = window.SL.State.grantExpAll(enemy.exp);
+      var _synSn = (window.SL && window.SL.StudySynergy && window.SL.StudySynergy.getSnapshot) ? window.SL.StudySynergy.getSnapshot() : null;
+      var _synTag = (_synSn && (_synSn.rpgExpMult > 1.005 || _synSn.rpgGoldMult > 1.005)) ? ("🌟 学び連動ボーナス発動中！（EXP×" + _synSn.rpgExpMult.toFixed(2) + "・G×" + _synSn.rpgGoldMult.toFixed(2) + "）") : "";
       var lines = [enemy.name + " を やっつけた！", enemy.exp + " の けいけんち と " + enemy.gold + "G を てにいれた！"];
+      if (_synTag) lines.push(_synTag);
       for (var i = 0; i < lvLogs.length; i++) lines.push(lvLogs[i]);
       if (Math.random() < 0.25) {
         var dropName = enemy.maxHp >= 60 ? "特上かいふく草" : "かいふく草";
