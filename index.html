@@ -4471,8 +4471,8 @@ window.addEventListener("unhandledrejection", function(ev) {
   var MAX_HISTORY      = 2; // Keeps current + 1つ前 + 2つ前
 
   var ITEM_DEFS = {
-    "かいふく草":         { price: 12, desc: "味方1人のHPを35回復する。", usableField: true, usableBattle: true, type: "heal_hp", power: 35 },
-    "特上かいふく草":       { price: 35, desc: "味方1人のHPを85回復する。", usableField: true, usableBattle: true, type: "heal_hp", power: 85 },
+    "かいふく草":         { price: 10, desc: "味方1人のHPを35回復する。", usableField: true, usableBattle: true, type: "heal_hp", power: 35 },
+    "特上かいふく草":       { price: 120, desc: "味方1人のHPを180回復する。", usableField: true, usableBattle: true, type: "heal_hp", power: 180 },
     "ちえのしずく":     { price: 45, desc: "味方1人のMPを25回復する。", usableField: true, usableBattle: true, type: "heal_mp", power: 25 },
     "めぶきの葉":   { price: 3000, desc: "【希少蘇生】倒れた味方1人を確実にHP全快で蘇生する。", usableField: true, usableBattle: true, type: "revive", power: 999 },
     "星くずの霊薬":     { price: 220, desc: "味方全員のHPとMPを大きく回復する。", usableField: true, usableBattle: true, type: "elixir_all", power: 140 },
@@ -8265,32 +8265,32 @@ window.addEventListener("unhandledrejection", function(ev) {
   window.SL = window.SL || {};
 
   var SKILLS = {
-    "いやし":         { mp: 3,  type: "heal_one", power: 34, desc: "味方1人のHPを回復" },
-    "大いやし":       { mp: 6,  type: "heal_one", power: 82, desc: "味方1人のHPを大きく回復" },
-    "いやしの調べ":   { mp: 7,  type: "heal_all", power: 40, desc: "味方全員のHPを回復" },
-    "えいよう満点":   { mp: 9,  type: "heal_all", power: 68, desc: "味方全員のHPを大きく回復" },
-    "全体いやし":     { mp: 12, type: "heal_all", power: 95, desc: "味方全員のHPを特大回復" },
-    "めざめの光":       { mp: 10, type: "revive",   power: 0.5, chance: 0.50, learnLv: 12, desc: "倒れた味方1人を約50%の確率でHP半分で蘇生する" },
-    "いのちの星光":     { mp: 18, type: "revive",   power: 1.0, chance: 1.00, learnLv: 26, desc: "倒れた味方1人を確実にHP全快で蘇生する" },
-    "ひばな":           { mp: 3,  type: "magic",    power: 18, desc: "炎の魔法で単体攻撃" },
-    "せんこう":           { mp: 5,  type: "magic",    power: 30, desc: "閃光魔法で強攻撃" },
-    "ほしづち":     { mp: 8,  type: "magic",    power: 52, desc: "星渡りの雷撃を落とす" },
-    "統合の光":       { mp: 10, type: "magic",    power: 68, desc: "全12教科領域の知恵を束ねた極大光線" },
-    "ことだま":       { mp: 4,  type: "magic",    power: 26, desc: "言葉の力で貫く魔法" },
-    "わりあい斬り":   { mp: 4,  type: "phys",     mult: 1.65, desc: "弱点の割合を突く強打" },
-    "スピーチ波":     { mp: 4,  type: "magic",    power: 27, desc: "響く音声の衝撃波" },
-    "ちけい砕き":     { mp: 4,  type: "phys",     mult: 1.75, desc: "大地を揺らす一撃" },
-    "でんりゅう":     { mp: 5,  type: "magic",    power: 34, desc: "オームの電撃を放つ" },
-    "いろどり閃光":   { mp: 4,  type: "magic",    power: 28, desc: "まばゆい色彩の光" },
-    "れんぞくキック": { mp: 4,  type: "phys",     mult: 1.85, desc: "素早い連続蹴り" },
-    "アルゴリズム斬り":{ mp: 5, type: "phys",     mult: 1.95, desc: "最適解の精密斬撃" },
-    "ちからアップ":     { mp: 5,  type: "buff_atk", power: 1.45, desc: "味方全員の攻撃力を上げる" },
-    "まもりアップ":       { mp: 4,  type: "buff_def", power: 1.4,  desc: "味方全員の守備力を上げる" },
-    "星雷の極み":     { mp: 14, type: "magic",    power: 96,   desc: "三代の絆が呼ぶ究極の雷撃" },
-    "星渡りの極光":   { mp: 15, type: "magic",    power: 112,  desc: "全12教科領域の知恵を放つ最終奥義" },
-    "完全いやし":     { mp: 18, type: "heal_full_all", power: 999, desc: "味方全員のHPを完全回復する" },
-    "アストラルノヴァ":{ mp: 20, type: "magic",         power: 155, desc: "星海の極限エネルギーで敵を貫く神域魔法" },
-    "星海の祈り":     { mp: 28, type: "heal_revive_all", power: 999, chance: 1.00, learnLv: 42, desc: "倒れた仲間も確実に蘇生し全員のHPを完全回復" }
+    "いやし":         { mp: 3,  type: "heal_one", power: 35, desc: "味方1人のHPを約35以上回復（MP3）" },
+    "大いやし":       { mp: 7,  type: "heal_one", power: 170, desc: "味方1人のHPを約170以上回復（MP7）" },
+    "いやしの調べ":   { mp: 8,  type: "heal_all", power: 55, desc: "味方全員のHPを約55以上回復（MP8）" },
+    "えいよう満点":   { mp: 12, type: "heal_all", power: 105, desc: "味方全員のHPを約105以上回復（MP12）" },
+    "全体いやし":     { mp: 16, type: "heal_all", power: 180, desc: "味方全員のHPを約180以上回復（MP16）" },
+    "めざめの光":     { mp: 10, type: "revive",   power: 0.5, chance: 0.50, learnLv: 12, desc: "倒れた味方1人を約50%の確率でHP半分で蘇生する（MP10）" },
+    "いのちの星光":   { mp: 18, type: "revive",   power: 1.0, chance: 1.00, learnLv: 26, desc: "倒れた味方1人を確実にHP全快で蘇生する（MP18）" },
+    "ひばな":         { mp: 2,  type: "magic",    power: 18, desc: "小さな火の玉を放つ初級炎呪文（MP2）" },
+    "せんこう":       { mp: 3,  type: "magic",    power: 30, desc: "まばゆい閃光を放つ初級光呪文（MP3）" },
+    "ほしづち":       { mp: 7,  type: "magic",    power: 68, desc: "星渡りの雷撃を落とす中級雷呪文（MP7）" },
+    "統合の光":       { mp: 10, type: "magic",    power: 92, desc: "全12教科領域の知恵を束ねた光線（MP10）" },
+    "ことだま":       { mp: 3,  type: "magic",    power: 28, desc: "言葉の波動で貫く呪文（MP3）" },
+    "わりあい斬り":   { mp: 3,  type: "phys",     mult: 1.65, desc: "弱点の割合を突く強打（MP3）" },
+    "スピーチ波":     { mp: 5,  type: "magic",    power: 48, desc: "響き渡る音声衝撃波（MP5）" },
+    "ちけい砕き":     { mp: 4,  type: "phys",     mult: 1.80, desc: "大地を揺らす渾身の一撃（MP4）" },
+    "でんりゅう":     { mp: 4,  type: "magic",    power: 38, desc: "鋭い電撃を放つ初級雷呪文（MP4）" },
+    "いろどり閃光":   { mp: 5,  type: "magic",    power: 48, desc: "七色の光波で貫く中級光呪文（MP5）" },
+    "れんぞくキック": { mp: 4,  type: "phys",     mult: 1.90, desc: "素早い連続蹴り（MP4）" },
+    "アルゴリズム斬り":{ mp: 7, type: "phys",     mult: 2.25, desc: "最適解を導く精密斬撃（MP7）" },
+    "ちからアップ":   { mp: 4,  type: "buff_atk", power: 1.40, desc: "味方全員の攻撃力を上げる（MP4）" },
+    "まもりアップ":   { mp: 3,  type: "buff_def", power: 1.35, desc: "味方全員の守備力を上げる（MP3）" },
+    "星雷の極み":     { mp: 16, type: "magic",    power: 160,  desc: "三代の絆が呼ぶ究極雷撃（MP16）" },
+    "星渡りの極光":   { mp: 18, type: "magic",    power: 180,  desc: "極光の奔流を放つ星域奥義（MP18）" },
+    "完全いやし":     { mp: 24, type: "heal_full_all", power: 9999, desc: "味方全員のHPを完全回復する（MP24）" },
+    "アストラルノヴァ":{ mp: 24, type: "magic",         power: 230,  desc: "星海の極限エネルギーで敵を貫く神域魔法（MP24）" },
+    "星海の祈り":     { mp: 30, type: "heal_revive_all", power: 9999, chance: 1.00, learnLv: 42, desc: "倒れた仲間も確実に蘇生し全員のHPを完全回復（MP30）" }
   };
 
   var SPECIES = [
@@ -8305,7 +8305,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       zones: ["field_start"]
     },
     {
-      id: "kazu_bomb", name: "カズボム", nick: "カズン",
+      id: "kazu_bomb", name: "カズポン", nick: "カズン",
       subject: "算数・数学", pattern: "並列パターン", shape: "orb",
       c1: "#0ea5e9", c2: "#bae6fd", c3: "#f97316",
       hp: 30, mp: 8, atk: 11, def: 6, wis: 10, spd: 7,
@@ -11511,7 +11511,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       rewardItem: "創世の星鎧",
       intro: [
         "創世の星龍 アルカディア「我は星海を創りし究極の知恵の龍――アルカディア。」",
-        "「小中全12教科領域・" + window.SL.DB.total() + "単元の『統合的な理解』と『総合的な発揮』、そのすべてを賭けて我と戦え！！」"
+        "「小中全12教科領域・" + window.SL.DB.total() + "単元の『統合的な理解』と『総合的な発揮』、そのすべてを懸けて我と戦え！！」"
       ]
     }
   };

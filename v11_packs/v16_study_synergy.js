@@ -81,7 +81,7 @@
     },
     {
       id: "syn_games_20", icon: "📺", title: "クイズ＆広場エキスパート",
-      desc: "ミニゲームを20種目以上クリアする",
+      desc: "ミニゲーム（全100種）を20種目以上クリアする",
       check: function (m) { return m.uniqueGames >= 20; },
       prog: function (m) { return Math.min(20, m.uniqueGames) + " / 20種目"; },
       rewards: { items: [["めぶきの葉", 2], ["星精の霊水", 3]], gold: 2000, parkPts: 180, gems: 5 }

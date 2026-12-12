@@ -447,7 +447,7 @@
         return;
       }
 
-      // 3) ミリオン段階賞金＆3種ライフライン
+      // 3) ミリオン段階報酬＆3種ライフライン
       if (mode === "million") {
         var curPrize = state.ladder[Math.min(state.ladder.length - 1, state.step)];
         var safePrize = state.step > 0 ? state.ladder[state.step - 1] : 0;
@@ -485,7 +485,7 @@
                 state = Object.assign(initState(), { msg: state.msg });
               } else {
                 playSE("spark");
-                state.msg = "⭕ 正解！賞金ステップUP！（解説：" + state.q.exp + "）";
+                state.msg = "⭕ 正解！スター報酬ステップUP！（解説：" + state.q.exp + "）";
                 state.q = fetchQuizItem(def.subj);
               }
             } else {
@@ -515,7 +515,7 @@
             } else if (k === "drop" && safePrize > 0) {
               var g2 = awardClear(def.id, safePrize, 14, state.paid);
               state.paid = false;
-              state = Object.assign(initState(), { msg: "💰 賢い判断！賞金 ＋" + g2 + " pt を確定して獲得！" });
+              state = Object.assign(initState(), { msg: "⭐ 賢い判断！スター報酬 ＋" + g2 + " pt を確定して獲得！" });
             }
             rerender();
           });
@@ -642,12 +642,12 @@
         return;
       }
 
-      // 6) 時限コード多答解除
+      // 6) 電子ロック多答解除
       if (mode === "bomb") {
         var reqCnt = state.item.items.filter(function (x) { return x.ok; }).length;
         var hitCnt = Object.keys(state.picked).filter(function (k) { return state.picked[k] === "ok"; }).length;
         var bHtml6 =
-          '<div style="font-size:14px;font-weight:800;margin-bottom:8px;color:#fca5a5;">💣 ' + esc(state.item.prompt) + '（正解 ' + hitCnt + '/' + reqCnt + '）</div>' +
+          '<div style="font-size:14px;font-weight:800;margin-bottom:8px;color:#fde68a;">🔐 ' + esc(state.item.prompt) + '（正解 ' + hitCnt + '/' + reqCnt + '）</div>' +
           '<div class="v14-pk-grid2">' +
           state.item.items.map(function (it, idx) {
             var stP = state.picked[idx];
@@ -665,16 +665,16 @@
               if (nowHit >= reqCnt) {
                 var g = awardClear(def.id, def.pt || 28, 18, state.paid);
                 state.paid = false;
-                state = Object.assign(initState(), { msg: "🎉 コード完全解除成功！＋" + g + " pt 獲得！" });
+                state = Object.assign(initState(), { msg: "🎉 ロック完全解除成功！＋" + g + " pt 獲得！" });
               } else {
-                state.msg = "⭕ 正しいコードを切断！残り " + (reqCnt - nowHit) + " 本！";
+                state.msg = "⭕ 正しいキーを解除！残り " + (reqCnt - nowHit) + " 個！";
               }
             } else {
               state.picked[idx] = "ng"; state.wrongCount++; playSE("wrong");
               if (state.wrongCount >= 2) {
-                state = Object.assign(initState(), { msg: "💥 ダミー線を2回切断！新しい問題で再挑戦しよう！" });
+                state = Object.assign(initState(), { msg: "🔒 セキュリティロック作動！新しい問題で再挑戦しよう！" });
               } else {
-                state.msg = "⚠ それはダミー線！あと1回ミスで爆発するよ！";
+                state.msg = "⚠ それはダミーキー！あと1回ミスでロックが作動するよ！";
               }
             }
             rerender();
@@ -1035,13 +1035,13 @@
         return;
       }
 
-      // 16) ボード＆ロジック（計算マイン／知識防衛）
+      // 16) ボード＆ロジック（鉱石探査／知識防衛）
       var bHtml16 =
         '<div style="font-size:13px;font-weight:800;margin-bottom:6px;color:#7dd3fc;">🛡️ 安全マスを' + state.targetSafe + '個開けよう！（クイズに正解するとシールド＋1）</div>' +
         '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;max-width:250px;margin:0 auto 10px;">' +
         state.grid.map(function (c, idx) {
           var bg = c.open ? (c.mine ? "#991b1b" : "#15803d") : "#1e293b";
-          var lbl = c.open ? (c.mine ? "💣" : String(c.v)) : "？";
+          var lbl = c.open ? (c.mine ? "🪨" : String(c.v)) : "？";
           return '<button type="button" data-bgc="' + idx + '" style="height:40px;border-radius:7px;border:1.5px solid #475569;background:' + bg + ';color:#fff;font-weight:900;cursor:pointer;"' + (c.open ? ' disabled' : '') + '>' + lbl + '</button>';
         }).join("") + '</div>' +
         '<div style="padding:8px;border-radius:9px;background:rgba(15,23,42,0.85);border:1px solid #facc15;font-size:12.5px;">' +
@@ -1057,10 +1057,10 @@
           if (c.mine) {
             if (state.shield > 0) {
               state.shield--; playSE("cursor");
-              state.msg = "🛡️ シールドでトラップを防いだ！（残シールド " + state.shield + "）";
+              state.msg = "🛡️ シールドで落石を防いだ！（残シールド " + state.shield + "）";
             } else {
               playSE("wrong");
-              state = Object.assign(initState(), { msg: "💥 トラップ発動！クイズでシールドを貯めて再挑戦しよう！" });
+              state = Object.assign(initState(), { msg: "🪨 落石ポイントに当たった！クイズでシールドを貯めて再挑戦しよう！" });
             }
           } else {
             state.safeOpened++; playSE("spark");
@@ -1104,14 +1104,14 @@
     { id: "tv_relay_words",    cat: "tv", icon: "🚄", name: "五文字リレー特急",       engine: "relay5",       pt: 28, desc: "1文字ずつパネルを繋いで言葉を完成させよう！" },
     { id: "tv_relay_idiom",    cat: "tv", icon: "📜", name: "四字熟語リレー隊",       engine: "relay5",       pt: 28, desc: "熟語の文字を順番どおりに素早くリレー入力！" },
     { id: "tv_relay_eng",      cat: "tv", icon: "🔤", name: "英単語スペルリレー",     engine: "relay5",       pt: 28, desc: "アルファベットを順番に並べて英単語を完成！" },
-    { id: "tv_million_all",    cat: "tv", icon: "💎", name: "スターミリオン挑戦",     engine: "million",      pt: 40, desc: "3つのライフラインを駆使して5段階賞金制覇！" },
-    { id: "tv_million_math",   cat: "tv", icon: "📐", name: "数理ミリオンステージ",   engine: "million",      subj: "算数", pt: 40, desc: "算数・数学の段階賞金クイズ！撤退判断もカギ" },
-    { id: "tv_million_eng",    cat: "tv", icon: "🌍", name: "英語ミリオンカップ",     engine: "million",      subj: "英語", pt: 40, desc: "英語力で5段階の賞金ラダーを駆け上がれ！" },
+    { id: "tv_million_all",    cat: "tv", icon: "💎", name: "スターミリオン挑戦",     engine: "million",      pt: 40, desc: "3つのヒントを駆使して5段階スター報酬を制覇！" },
+    { id: "tv_million_math",   cat: "tv", icon: "📐", name: "数理ミリオンステージ",   engine: "million",      subj: "算数", pt: 40, desc: "算数・数学の段階報酬クイズ！確定判断もカギ" },
+    { id: "tv_million_eng",    cat: "tv", icon: "🌍", name: "英語ミリオンカップ",     engine: "million",      subj: "英語", pt: 40, desc: "英語力で5段階のスターラダーを駆け上がれ！" },
     { id: "tv_buzzer_grand",   cat: "tv", icon: "🚨", name: "早押しグランプリ",       engine: "buzzer",       goal: 4, pt: 30, desc: "1文字ずつ流れる問題文を先読みして早押し！" },
     { id: "tv_buzzer_jp",      cat: "tv", icon: "📖", name: "国語ことば早押し戦",     engine: "buzzer",       subj: "国語", goal: 4, pt: 30, desc: "国語・文学・語彙の早押し1文字表示バトル！" },
     { id: "tv_panel25_std",    cat: "tv", icon: "🟦", name: "25マス知識アタック",     engine: "panel25",      pt: 34, desc: "クイズ正解でマス獲得＆挟み込み反転の頭脳戦！" },
     { id: "tv_panel25_soc",    cat: "tv", icon: "🏛️", name: "歴史地理25マス陣取",     engine: "panel25",      subj: "社会", pt: 34, desc: "社会の知識で角を取り盤面を青く染めろ！" },
-    { id: "tv_bomb_multi",     cat: "tv", icon: "💣", name: "時限コード多答解除",     engine: "bomb",         pt: 28, desc: "条件に合う正解コードをすべて見抜いて解除！" },
+    { id: "tv_bomb_multi",     cat: "tv", icon: "🔐", name: "電子ロック多答解除",     engine: "bomb",         pt: 28, desc: "条件に合う正解キーをすべて見抜いて解除！" },
     { id: "tv_bomb_science",   cat: "tv", icon: "⚗️", name: "ラボ防災コード解除",     engine: "bomb",         pt: 28, desc: "理科・地理の複数条件を正確に見極めて解除！" },
     { id: "tv_sprint_12",      cat: "tv", icon: "⏱️", name: "連続12問ショック",       engine: "sprint",       sec: 45, goal: 6, pt: 32, desc: "次々迫る全教科クイズを制限時間内に連続突破！" },
     { id: "tv_sprint_calc",    cat: "tv", icon: "🧮", name: "閃光タイム計算戦",       engine: "sprint",       subj: "算数", sec: 35, goal: 5, pt: 30, desc: "算数・数理問題をハイテンポで連続攻略！" },
@@ -1133,11 +1133,11 @@
     { id: "yt_fake_detect",    cat: "tube", icon: "🧐", name: "ウソの雑学を見破れ",     engine: "fake_spot",    pt: 28, desc: "もっともらしいフェイク解説を論理で見抜け！" },
     { id: "yt_anagram_dec",    cat: "tube", icon: "🔀", name: "文字シャッフル解読",     engine: "relay5",       pt: 28, desc: "バラバラの文字を正しい言葉へ再構成しよう！" },
     { id: "yt_100pt_surv",     cat: "tube", icon: "💯", name: "ノーミス連勝サバイバル", engine: "trolley",      goal: 6, lives: 1, pt: 36, desc: "ライフ1の真剣勝負！2択を6連続ノーミス突破！" },
-    { id: "yt_bet_million",    cat: "tube", icon: "🎲", name: "1問ベット倍増企画",      engine: "million",      pt: 40, desc: "続けるか確定するか！知識と判断力の駆け引き" },
+    { id: "yt_bet_million",    cat: "tube", icon: "📈", name: "1問ステップ倍増企画",    engine: "million",      pt: 40, desc: "続けるか確定するか！知識と判断力のステップ挑戦" },
     { id: "yt_map_silhouette", cat: "tube", icon: "🗺️", name: "都道府県・世界連想クイズ", engine: "hints3",     pt: 28, desc: "名産・地理ヒントから地域をズバリ的中させろ！" },
     { id: "yt_fermi_challenge",cat: "tube", icon: "🔭", name: "フェルミ推定ガチ検証",   engine: "fermi_graph",  pt: 32, desc: "概算と論理で世の中の大きな数を当てろ！" },
     { id: "yt_rank_guess",     cat: "tube", icon: "📊", name: "順位ピタリ並べ替え企画", engine: "sort_tower",   pt: 28, desc: "大きさ・長さ・時代を正しく並べる検証企画！" },
-    { id: "yt_bomb_6choice",   cat: "tube", icon: "🧨", name: "全正解ピック抜き企画",   engine: "bomb",         pt: 30, desc: "6択の中から条件に合う答えだけを完璧に抽出！" },
+    { id: "yt_bomb_6choice",   cat: "tube", icon: "🔑", name: "全正解ピック抜き企画",   engine: "bomb",         pt: 30, desc: "6択の中から条件に合う答えだけを完璧に抽出！" },
     { id: "yt_word_5step",     cat: "tube", icon: "🟩", name: "5手以内で単語を当てろ",  engine: "word_guess",   pt: 30, desc: "緑と黄色の判定から英単語を推理する人気企画！" },
     { id: "yt_panel_conquest", cat: "tube", icon: "🏁", name: "盤面制圧クイズ対決",     engine: "panel25",      pt: 34, desc: "5×5盤面で知識と陣取り戦略を同時勝負！" },
     { id: "yt_sci_marathon",   cat: "tube", icon: "🔬", name: "理科・宇宙ガチ早押し",   engine: "buzzer",       subj: "理科", goal: 4, pt: 30, desc: "理科・天体の知識を限界スピードで早押し！" },
@@ -1162,7 +1162,7 @@
     { id: "net_pref_hint",     cat: "net", icon: "📍", name: "ご当地3ヒント推理",      engine: "hints3",       pt: 28, desc: "地理・特産・文化の3ヒントから名所を特定！" },
     { id: "net_chem_connect",  cat: "net", icon: "⚛️", name: "元素＆物質スピード",     engine: "trolley",      subj: "理科", goal: 5, pt: 28, desc: "化学式や物質の性質をテンポよく2択判定！" },
     { id: "net_hist_connect",  cat: "net", icon: "🏯", name: "歴史人物コネクト戦",     engine: "hints3",       pt: 28, desc: "功績やエピソードから歴史人物を推理しよう！" },
-    { id: "net_logic_mine",    cat: "net", icon: "🚩", name: "論理マイン探索盤",       engine: "board_logic",  pt: 32, desc: "クイズでシールドを補充しつつ安全マスを開拓！" },
+    { id: "net_logic_mine",    cat: "net", icon: "🚩", name: "論理クリスタル探索盤",   engine: "board_logic",  pt: 32, desc: "クイズでシールドを補充しつつ安全マスを開拓！" },
     { id: "net_cross_panel",   cat: "net", icon: "💠", name: "知識クロス陣取り",       engine: "panel25",      pt: 34, desc: "全教科の知識を武器に25マスを戦略制圧！" },
     { id: "net_flash_reading", cat: "net", icon: "👀", name: "速読1文字推理テスト",    engine: "buzzer",       goal: 4, pt: 30, desc: "流れる文章を速読して素早く意味を捉えよう！" },
     { id: "net_study_million", cat: "net", icon: "🎓", name: "博学チャンピオン検定",   engine: "million",      pt: 40, desc: "大人も唸る教養ラダーを5問連続で突破せよ！" },
@@ -1175,7 +1175,7 @@
     { id: "arc_eng_defender",  cat: "arcade", icon: "🛸", name: "英単語ベース防衛隊",     engine: "arcade_shoot", subj: "英語", pt: 30, desc: "英語ターゲットを正確に撃破して基地を守れ！" },
     { id: "arc_jp_sniper",     cat: "arcade", icon: "🏹", name: "ことば弓矢スナイパー",   engine: "arcade_shoot", subj: "国語", pt: 30, desc: "国語の正解的を的確に射抜くアーケード挑戦！" },
     { id: "arc_reversi_know",  cat: "arcade", icon: "⚫", name: "知識リバーシ対戦",       engine: "panel25",      pt: 34, desc: "正解でマスを取り挟んで反転する白熱ボード戦！" },
-    { id: "arc_mine_calc",     cat: "arcade", icon: "⛏️", name: "星鉱マインスイーパー",   engine: "board_logic",  subj: "算数", pt: 32, desc: "算数クイズで盾を張り地雷を避けて採掘開拓！" },
+    { id: "arc_mine_calc",     cat: "arcade", icon: "⛏️", name: "星鉱クリスタル探査盤",   engine: "board_logic",  subj: "算数", pt: 32, desc: "算数クイズで盾を張り落石を避けて鉱石発掘！" },
     { id: "arc_tower_def",     cat: "arcade", icon: "🏰", name: "知恵の城タワー防衛",     engine: "board_logic",  subj: "社会", pt: 32, desc: "社会の知識で防御壁を固め領地を守り抜け！" },
     { id: "arc_dungeon_mine",  cat: "arcade", icon: "🗝️", name: "迷宮トラップ解除盤",     engine: "board_logic",  subj: "理科", pt: 32, desc: "理科クイズのシールドで迷宮の罠を突破！" },
     { id: "arc_rail_dash",     cat: "arcade", icon: "🎢", name: "星空コースター二択",     engine: "trolley",      goal: 5, pt: 28, desc: "スリル満点の二択分岐を連続クリア！" },
