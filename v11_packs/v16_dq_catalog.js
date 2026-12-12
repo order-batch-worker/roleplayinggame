@@ -6,107 +6,107 @@
   if (SL.DQCatalog && SL.DQCatalog._ver === 1) return;
 
   var EXTRA_SKILLS = {
-    "ひばな":           { mp: 2,  type: "magic", elem: "fire",    power: 16,  learnLv: 1,  stageReq: 1,  cat: "攻撃", desc: "小さな火の玉を放つ初級炎呪文（メラ相当）" },
-    "ほのお":           { mp: 5,  type: "magic", elem: "fire",    power: 38,  learnLv: 7,  stageReq: 3,  cat: "攻撃", desc: "激しい炎で敵を焼き払う中級炎呪文（メラミ相当）" },
-    "紅蓮炎":           { mp: 10, type: "magic", elem: "fire",    power: 76,  learnLv: 17, stageReq: 7,  cat: "攻撃", desc: "紅蓮の火柱で敵を焼き尽くす上級炎呪文（ベギラゴン相当）" },
-    "灼熱閃":           { mp: 14, type: "magic", elem: "fire",    power: 118, learnLv: 27, stageReq: 11, cat: "攻撃", desc: "超高熱の炎球を叩き込む極大炎呪文（メラゾーマ相当）" },
-    "れんごく火球":     { mp: 20, type: "magic", elem: "fire",    power: 175, learnLv: 38, stageReq: 15, cat: "攻撃", desc: "煉獄の業火で敵を灰にする神域炎呪文（メラガイアー相当）" },
+    "ひばな":           { mp: 2,  type: "magic", elem: "fire",    power: 16,  learnLv: 1,  stageReq: 1,  cat: "攻撃", desc: "小さな火の玉を放つ初級炎呪文" },
+    "ほのお":           { mp: 5,  type: "magic", elem: "fire",    power: 38,  learnLv: 7,  stageReq: 3,  cat: "攻撃", desc: "激しい炎で敵を焼き払う中級炎呪文" },
+    "紅蓮炎":           { mp: 10, type: "magic", elem: "fire",    power: 76,  learnLv: 17, stageReq: 7,  cat: "攻撃", desc: "紅蓮の火柱で敵を焼き尽くす上級炎呪文" },
+    "灼熱閃":           { mp: 14, type: "magic", elem: "fire",    power: 118, learnLv: 27, stageReq: 11, cat: "攻撃", desc: "超高熱の炎球を叩き込む極大炎呪文" },
+    "れんごく火球":     { mp: 20, type: "magic", elem: "fire",    power: 175, learnLv: 38, stageReq: 15, cat: "攻撃", desc: "煉獄の業火で敵を灰にする神域炎呪文" },
     "しゃくねつ太陽":   { mp: 28, type: "magic", elem: "fire",    power: 245, learnLv: 49, stageReq: 18, cat: "攻撃", desc: "小さな太陽を落とす究極の灼熱呪文" },
 
-    "こおりつぶ":       { mp: 3,  type: "magic", elem: "ice",     power: 22,  learnLv: 4,  stageReq: 2,  cat: "攻撃", desc: "鋭い氷の礫で敵を貫く初級氷呪文（ヒャド相当）" },
-    "氷柱の槍":         { mp: 6,  type: "magic", elem: "ice",     power: 46,  learnLv: 10, stageReq: 4,  cat: "攻撃", desc: "巨大な氷柱を落とす中級氷呪文（ヒャダルコ相当）" },
-    "吹雪の舞":         { mp: 12, type: "magic", elem: "ice",     power: 94,  learnLv: 22, stageReq: 9,  cat: "攻撃", desc: "極寒の猛吹雪で敵を凍らせる上級氷呪文（マヒャド相当）" },
-    "絶対零度":         { mp: 22, type: "magic", elem: "ice",     power: 190, learnLv: 40, stageReq: 16, cat: "攻撃", desc: "あらゆる動きを凍てつかせる神域氷呪文（マヒャデドス相当）" },
+    "こおりつぶ":       { mp: 3,  type: "magic", elem: "ice",     power: 22,  learnLv: 4,  stageReq: 2,  cat: "攻撃", desc: "鋭い氷の礫で敵を貫く初級氷呪文" },
+    "氷柱の槍":         { mp: 6,  type: "magic", elem: "ice",     power: 46,  learnLv: 10, stageReq: 4,  cat: "攻撃", desc: "巨大な氷柱を落とす中級氷呪文" },
+    "吹雪の舞":         { mp: 12, type: "magic", elem: "ice",     power: 94,  learnLv: 22, stageReq: 9,  cat: "攻撃", desc: "極寒の猛吹雪で敵を凍らせる上級氷呪文" },
+    "絶対零度":         { mp: 22, type: "magic", elem: "ice",     power: 190, learnLv: 40, stageReq: 16, cat: "攻撃", desc: "あらゆる動きを凍てつかせる神域氷呪文" },
 
-    "そよかぜ刃":       { mp: 3,  type: "magic", elem: "wind",    power: 24,  learnLv: 5,  stageReq: 2,  cat: "攻撃", desc: "鋭い風の刃で切り裂く初級風呪文（バギ相当）" },
-    "つむじ風":         { mp: 7,  type: "magic", elem: "wind",    power: 54,  learnLv: 12, stageReq: 5,  cat: "攻撃", desc: "激しい竜巻で敵を巻き上げる中級風呪文（バギマ相当）" },
-    "暴風嵐":           { mp: 13, type: "magic", elem: "wind",    power: 104, learnLv: 24, stageReq: 10, cat: "攻撃", desc: "荒れ狂う嵐で敵を切り刻む上級風呪文（バギクロス相当）" },
-    "真空竜巻":         { mp: 23, type: "magic", elem: "wind",    power: 198, learnLv: 41, stageReq: 16, cat: "攻撃", desc: "空間ごと切り裂く神域風呪文（バギムーチョ相当）" },
+    "そよかぜ刃":       { mp: 3,  type: "magic", elem: "wind",    power: 24,  learnLv: 5,  stageReq: 2,  cat: "攻撃", desc: "鋭い風の刃で切り裂く初級風呪文" },
+    "つむじ風":         { mp: 7,  type: "magic", elem: "wind",    power: 54,  learnLv: 12, stageReq: 5,  cat: "攻撃", desc: "激しい竜巻で敵を巻き上げる中級風呪文" },
+    "暴風嵐":           { mp: 13, type: "magic", elem: "wind",    power: 104, learnLv: 24, stageReq: 10, cat: "攻撃", desc: "荒れ狂う嵐で敵を切り刻む上級風呪文" },
+    "真空竜巻":         { mp: 23, type: "magic", elem: "wind",    power: 198, learnLv: 41, stageReq: 16, cat: "攻撃", desc: "空間ごと切り裂く神域風呪文" },
 
-    "せんこう":         { mp: 4,  type: "magic", elem: "flash",   power: 30,  learnLv: 3,  stageReq: 1,  cat: "攻撃", desc: "まばゆい閃光爆発を起こす初級光呪文（イオ相当）" },
+    "せんこう":         { mp: 4,  type: "magic", elem: "flash",   power: 30,  learnLv: 3,  stageReq: 1,  cat: "攻撃", desc: "まばゆい閃光爆発を起こす初級光呪文" },
     "いろどり閃光":     { mp: 6,  type: "magic", elem: "prism",   power: 42,  learnLv: 8,  stageReq: 3,  cat: "攻撃", desc: "七色の光波で貫く中級光呪文" },
-    "閃光爆":           { mp: 9,  type: "magic", elem: "flash",   power: 68,  learnLv: 15, stageReq: 6,  cat: "攻撃", desc: "強力な光の爆発を浴びせる中級爆発呪文（イオラ相当）" },
-    "光輪爆発":         { mp: 16, type: "magic", elem: "nova",    power: 132, learnLv: 30, stageReq: 12, cat: "攻撃", desc: "光の輪が炸裂する上級爆発呪文（イオナズン相当）" },
-    "ビッグバン光":     { mp: 26, type: "magic", elem: "nova",    power: 225, learnLv: 46, stageReq: 18, cat: "攻撃", desc: "星誕生の爆発を呼ぶ神域爆発呪文（イオグランデ相当）" },
+    "閃光爆":           { mp: 9,  type: "magic", elem: "flash",   power: 68,  learnLv: 15, stageReq: 6,  cat: "攻撃", desc: "強力な光の爆発を浴びせる中級爆発呪文" },
+    "光輪爆発":         { mp: 16, type: "magic", elem: "nova",    power: 132, learnLv: 30, stageReq: 12, cat: "攻撃", desc: "光の輪が炸裂する上級爆発呪文" },
+    "ビッグバン光":     { mp: 26, type: "magic", elem: "nova",    power: 225, learnLv: 46, stageReq: 18, cat: "攻撃", desc: "星誕生の爆発を呼ぶ神域爆発呪文" },
 
     "でんりゅう":       { mp: 5,  type: "magic", elem: "thunder", power: 36,  learnLv: 6,  stageReq: 3,  cat: "攻撃", desc: "鋭い電撃を放つ初級雷呪文" },
-    "ほしづち":         { mp: 8,  type: "magic", elem: "thunder", power: 58,  learnLv: 11, stageReq: 5,  cat: "攻撃", desc: "星渡りの雷撃を落とす中級雷呪文（ライデイン相当）" },
-    "らいめい閃":       { mp: 13, type: "magic", elem: "thunder", power: 96,  learnLv: 20, stageReq: 8,  cat: "攻撃", desc: "天を裂く大雷鳴を落とす上級雷呪文（ギガデイン相当）" },
-    "星雷の極み":       { mp: 18, type: "magic", elem: "thunder", power: 145, learnLv: 32, stageReq: 13, cat: "攻撃", desc: "三代の絆が呼ぶ究極雷撃（ジゴデイン相当）" },
-    "ギガ星雷":         { mp: 30, type: "magic", elem: "thunder", power: 265, learnLv: 52, stageReq: 19, cat: "攻撃", desc: "銀河の雷を束ねる最終雷呪文（ミナデイン相当）" },
+    "ほしづち":         { mp: 8,  type: "magic", elem: "thunder", power: 58,  learnLv: 11, stageReq: 5,  cat: "攻撃", desc: "星渡りの雷撃を落とす中級雷呪文" },
+    "らいめい閃":       { mp: 13, type: "magic", elem: "thunder", power: 96,  learnLv: 20, stageReq: 8,  cat: "攻撃", desc: "天を裂く大雷鳴を落とす上級雷呪文" },
+    "星雷の極み":       { mp: 18, type: "magic", elem: "thunder", power: 145, learnLv: 32, stageReq: 13, cat: "攻撃", desc: "三代の絆が呼ぶ究極雷撃" },
+    "ギガ星雷":         { mp: 30, type: "magic", elem: "thunder", power: 265, learnLv: 52, stageReq: 19, cat: "攻撃", desc: "銀河の雷を束ねる最終雷呪文" },
 
     "ことだま":         { mp: 4,  type: "magic", elem: "sonic",   power: 28,  learnLv: 4,  stageReq: 2,  cat: "攻撃", desc: "言葉の波動で貫く呪文" },
     "スピーチ波":       { mp: 6,  type: "magic", elem: "sonic",   power: 44,  learnLv: 9,  stageReq: 4,  cat: "攻撃", desc: "響き渡る音声衝撃波" },
     "統合の光":         { mp: 11, type: "magic", elem: "nova",    power: 82,  learnLv: 18, stageReq: 7,  cat: "攻撃", desc: "全12教科領域の知恵を束ねた光線" },
-    "重力波":           { mp: 15, type: "magic", elem: "nova",    power: 124, learnLv: 28, stageReq: 11, cat: "攻撃", desc: "強大な重力で敵を押し潰す呪文（ドルモーア相当）" },
+    "重力波":           { mp: 15, type: "magic", elem: "nova",    power: 124, learnLv: 28, stageReq: 11, cat: "攻撃", desc: "強大な重力で敵を押し潰す呪文" },
     "星渡りの極光":     { mp: 20, type: "magic", elem: "prism",   power: 165, learnLv: 35, stageReq: 14, cat: "攻撃", desc: "極光の奔流を放つ星域奥義" },
     "アストラルノヴァ": { mp: 25, type: "magic", elem: "nova",    power: 215, learnLv: 44, stageReq: 17, cat: "攻撃", desc: "星海の極限エネルギーで敵を貫く神域魔法" },
-    "ブラックホール":   { mp: 32, type: "magic", elem: "nova",    power: 285, learnLv: 55, stageReq: 20, cat: "攻撃", desc: "全てを呑み込む終極の重力魔法（ドルマドン相当）" },
+    "ブラックホール":   { mp: 32, type: "magic", elem: "nova",    power: 285, learnLv: 55, stageReq: 20, cat: "攻撃", desc: "全てを呑み込む終極の重力魔法" },
 
-    "いやし":           { mp: 3,  type: "heal_one",      elem: "heal", power: 36,  learnLv: 1,  stageReq: 1,  cat: "回復", desc: "味方1人のHPを小回復（ホイミ相当）" },
-    "中いやし":         { mp: 5,  type: "heal_one",      elem: "heal", power: 75,  learnLv: 8,  stageReq: 3,  cat: "回復", desc: "味方1人のHPを中回復（ベホイミ相当）" },
-    "大いやし":         { mp: 8,  type: "heal_one",      elem: "heal", power: 150, learnLv: 16, stageReq: 6,  cat: "回復", desc: "味方1人のHPを大回復（ベホイム相当）" },
-    "完全回復":         { mp: 12, type: "heal_full_one", elem: "heal", power: 9999,learnLv: 25, stageReq: 10, cat: "回復", desc: "味方1人のHPを完全回復（ベホマ相当）" },
-    "いやしの調べ":     { mp: 7,  type: "heal_all",      elem: "heal", power: 48,  learnLv: 10, stageReq: 4,  cat: "回復", desc: "生きている味方全員のHPを回復（ハッスルダンス相当）" },
-    "えいよう満点":     { mp: 10, type: "heal_all",      elem: "heal", power: 88,  learnLv: 18, stageReq: 7,  cat: "回復", desc: "生きている味方全員のHPを大きく回復（ベホマラー相当）" },
+    "いやし":           { mp: 3,  type: "heal_one",      elem: "heal", power: 36,  learnLv: 1,  stageReq: 1,  cat: "回復", desc: "味方1人のHPを小回復" },
+    "中いやし":         { mp: 5,  type: "heal_one",      elem: "heal", power: 75,  learnLv: 8,  stageReq: 3,  cat: "回復", desc: "味方1人のHPを中回復" },
+    "大いやし":         { mp: 8,  type: "heal_one",      elem: "heal", power: 150, learnLv: 16, stageReq: 6,  cat: "回復", desc: "味方1人のHPを大回復" },
+    "完全回復":         { mp: 12, type: "heal_full_one", elem: "heal", power: 9999,learnLv: 25, stageReq: 10, cat: "回復", desc: "味方1人のHPを完全回復" },
+    "いやしの調べ":     { mp: 7,  type: "heal_all",      elem: "heal", power: 48,  learnLv: 10, stageReq: 4,  cat: "回復", desc: "生きている味方全員のHPを回復" },
+    "えいよう満点":     { mp: 10, type: "heal_all",      elem: "heal", power: 88,  learnLv: 18, stageReq: 7,  cat: "回復", desc: "生きている味方全員のHPを大きく回復" },
     "全体いやし":       { mp: 14, type: "heal_all",      elem: "heal", power: 145, learnLv: 28, stageReq: 11, cat: "回復", desc: "生きている味方全員のHPを特大回復" },
-    "完全いやし":       { mp: 24, type: "heal_full_all", elem: "heal", power: 9999,learnLv: 38, stageReq: 15, cat: "回復", desc: "生きている味方全員のHPを完全回復（ベホマズン相当）" },
+    "完全いやし":       { mp: 24, type: "heal_full_all", elem: "heal", power: 9999,learnLv: 38, stageReq: 15, cat: "回復", desc: "生きている味方全員のHPを完全回復" },
 
-    "めざめの光":       { mp: 10, type: "revive",          elem: "revive", power: 0.5, chance: 0.50, learnLv: 12, stageReq: 5,  cat: "蘇生", desc: "倒れた味方1人を約50%の確率でHP半分蘇生（ザオラル相当）" },
-    "いのちの星光":     { mp: 18, type: "revive",          elem: "revive", power: 1.0, chance: 1.00, learnLv: 26, stageReq: 10, cat: "蘇生", desc: "倒れた味方1人を確実にHP全快蘇生（ザオリク相当）" },
+    "めざめの光":       { mp: 10, type: "revive",          elem: "revive", power: 0.5, chance: 0.50, learnLv: 12, stageReq: 5,  cat: "蘇生", desc: "倒れた味方1人を約50%の確率でHP半分蘇生" },
+    "いのちの星光":     { mp: 18, type: "revive",          elem: "revive", power: 1.0, chance: 1.00, learnLv: 26, stageReq: 10, cat: "蘇生", desc: "倒れた味方1人を確実にHP全快蘇生" },
     "星海の祈り":       { mp: 28, type: "heal_revive_all", elem: "revive", power: 9999,chance: 1.00, learnLv: 42, stageReq: 16, cat: "蘇生", desc: "倒れた仲間も確実に蘇生し全員のHPを全回復" },
 
-    "まもりアップ":     { mp: 4,  type: "buff_def",  elem: "buff_def", power: 1.35, learnLv: 5,  stageReq: 2,  cat: "補助", desc: "味方全員の守備力を上げる（スクルト相当）" },
-    "ちからアップ":     { mp: 5,  type: "buff_atk",  elem: "buff_atk", power: 1.40, learnLv: 7,  stageReq: 3,  cat: "補助", desc: "味方全員の攻撃力を上げる（バイシオン相当）" },
-    "はやての風":       { mp: 5,  type: "buff_spd",  elem: "buff_def", power: 1.30, learnLv: 9,  stageReq: 4,  cat: "補助", desc: "味方全員の回避＆会心率を高める（ピオリム相当）" },
-    "魔力の防壁":       { mp: 6,  type: "buff_mdef", elem: "buff_def", power: 0.72, learnLv: 14, stageReq: 6,  cat: "補助", desc: "敵の特技・魔法ダメージを軽減する（マジックバリア相当）" },
-    "魔力集中":         { mp: 8,  type: "buff_wis",  elem: "buff_atk", power: 1.50, learnLv: 19, stageReq: 8,  cat: "補助", desc: "味方全員の呪文威力を大きく高める（魔力かくせい相当）" },
-    "剛力覚醒":         { mp: 10, type: "buff_atk",  elem: "buff_atk", power: 1.75, learnLv: 23, stageReq: 9,  cat: "補助", desc: "味方全員の攻撃力を大幅強化（バイキルト全体相当）" },
+    "まもりアップ":     { mp: 4,  type: "buff_def",  elem: "buff_def", power: 1.35, learnLv: 5,  stageReq: 2,  cat: "補助", desc: "味方全員の守備力を上げる" },
+    "ちからアップ":     { mp: 5,  type: "buff_atk",  elem: "buff_atk", power: 1.40, learnLv: 7,  stageReq: 3,  cat: "補助", desc: "味方全員の攻撃力を上げる" },
+    "はやての風":       { mp: 5,  type: "buff_spd",  elem: "buff_def", power: 1.30, learnLv: 9,  stageReq: 4,  cat: "補助", desc: "味方全員の回避＆会心率を高める" },
+    "魔力の防壁":       { mp: 6,  type: "buff_mdef", elem: "buff_def", power: 0.72, learnLv: 14, stageReq: 6,  cat: "補助", desc: "敵の特技・魔法ダメージを軽減する" },
+    "魔力集中":         { mp: 8,  type: "buff_wis",  elem: "buff_atk", power: 1.50, learnLv: 19, stageReq: 8,  cat: "補助", desc: "味方全員の呪文威力を大きく高める" },
+    "剛力覚醒":         { mp: 10, type: "buff_atk",  elem: "buff_atk", power: 1.75, learnLv: 23, stageReq: 9,  cat: "補助", desc: "味方全員の攻撃力を大幅強化" },
     "鉄壁の守り":       { mp: 10, type: "buff_def",  elem: "buff_def", power: 1.70, learnLv: 29, stageReq: 12, cat: "補助", desc: "味方全員の守備力を鉄壁にする上級補助" },
-    "いのりの泉":       { mp: 0,  type: "regen_mp",  elem: "heal",     power: 24,   learnLv: 16, stageReq: 6,  cat: "補助", desc: "精神を統一し自分のMPとひPを回復する（マホトラ/瞑想相当）" },
+    "いのりの泉":       { mp: 0,  type: "regen_mp",  elem: "heal",     power: 24,   learnLv: 16, stageReq: 6,  cat: "補助", desc: "精神を統一し自分のMPとひPを回復する" },
 
-    "よろい砕き":       { mp: 4,  type: "debuff_def", elem: "earth",  power: 0.72, learnLv: 6,  stageReq: 3,  cat: "弱体", desc: "敵の守備力を下げる（ルカニ相当）" },
-    "やいば封じ":       { mp: 5,  type: "debuff_atk", elem: "sonic",  power: 0.75, learnLv: 11, stageReq: 5,  cat: "弱体", desc: "敵の攻撃力を下げる（ヘナトス相当）" },
-    "まどろみの歌":     { mp: 6,  type: "status_sleep",elem: "sonic", chance: 0.62, learnLv: 13, stageReq: 6,  cat: "弱体", desc: "敵を眠らせ1〜2ターン行動不能にする（ラリホー相当）" },
-    "幻影の霧":         { mp: 5,  type: "status_blind",elem: "prism", chance: 0.68, learnLv: 15, stageReq: 6,  cat: "弱体", desc: "敵の目をくらませ攻撃ミスを誘う（マヌーサ相当）" },
-    "呪文封じ":         { mp: 6,  type: "status_seal", elem: "flash", chance: 0.65, learnLv: 21, stageReq: 8,  cat: "弱体", desc: "敵の強力な特技・魔法を封じる（マホトーン相当）" },
-    "装甲崩壊":         { mp: 10, type: "debuff_def", elem: "earth",  power: 0.50, learnLv: 31, stageReq: 12, cat: "弱体", desc: "敵の守備力を半減させる上級弱体（ルカナン極相当）" },
+    "よろい砕き":       { mp: 4,  type: "debuff_def", elem: "earth",  power: 0.72, learnLv: 6,  stageReq: 3,  cat: "弱体", desc: "敵の守備力を下げる" },
+    "やいば封じ":       { mp: 5,  type: "debuff_atk", elem: "sonic",  power: 0.75, learnLv: 11, stageReq: 5,  cat: "弱体", desc: "敵の攻撃力を下げる" },
+    "まどろみの歌":     { mp: 6,  type: "status_sleep",elem: "sonic", chance: 0.62, learnLv: 13, stageReq: 6,  cat: "弱体", desc: "敵を眠らせ1〜2ターン行動不能にする" },
+    "幻影の霧":         { mp: 5,  type: "status_blind",elem: "prism", chance: 0.68, learnLv: 15, stageReq: 6,  cat: "弱体", desc: "敵の目をくらませ攻撃ミスを誘う" },
+    "呪文封じ":         { mp: 6,  type: "status_seal", elem: "flash", chance: 0.65, learnLv: 21, stageReq: 8,  cat: "弱体", desc: "敵の強力な特技・魔法を封じる" },
+    "装甲崩壊":         { mp: 10, type: "debuff_def", elem: "earth",  power: 0.50, learnLv: 31, stageReq: 12, cat: "弱体", desc: "敵の守備力を半減させる上級弱体" },
 
-    "わりあい斬り":     { mp: 4,  type: "phys", elem: "slash", mult: 1.65, learnLv: 4,  stageReq: 2,  cat: "特技", desc: "弱点の割合を突く強打（かえん斬り相当）" },
+    "わりあい斬り":     { mp: 4,  type: "phys", elem: "slash", mult: 1.65, learnLv: 4,  stageReq: 2,  cat: "特技", desc: "弱点の割合を突く強打" },
     "ちけい砕き":       { mp: 5,  type: "phys", elem: "earth", mult: 1.80, learnLv: 9,  stageReq: 4,  cat: "特技", desc: "大地を揺らす渾身の一撃" },
-    "れんぞくキック":   { mp: 5,  type: "phys", elem: "combo", mult: 1.90, learnLv: 12, stageReq: 5,  cat: "特技", desc: "素早い連続蹴り（ばくれつけん相当）" },
-    "はやぶさ二連斬り": { mp: 7,  type: "phys", elem: "slash", mult: 2.15, hits: 2, learnLv: 17, stageReq: 7, cat: "特技", desc: "電光石火の2連撃。メタル系にも有効（はやぶさ斬り相当）" },
+    "れんぞくキック":   { mp: 5,  type: "phys", elem: "combo", mult: 1.90, learnLv: 12, stageReq: 5,  cat: "特技", desc: "素早い連続蹴り" },
+    "疾風二連斬り": { mp: 7,  type: "phys", elem: "slash", mult: 2.15, hits: 2, learnLv: 17, stageReq: 7, cat: "特技", desc: "電光石火の2連撃。メタル系にも有効" },
     "アルゴリズム斬り": { mp: 8,  type: "phys", elem: "slash", mult: 2.25, learnLv: 22, stageReq: 9,  cat: "特技", desc: "最適解を導く精密斬撃" },
-    "まじんの一撃":     { mp: 12, type: "phys", elem: "slash", mult: 2.80, metalCrit: 0.45, learnLv: 30, stageReq: 12, cat: "特技", desc: "外れることもあるが当たれば会心級の剛撃。メタル系に高確率貫通（まじん斬り相当）" },
-    "星剣一閃":         { mp: 18, type: "phys", elem: "slash", mult: 3.15, learnLv: 45, stageReq: 17, cat: "特技", desc: "星光を刃に宿す究極剣技（ギガスラッシュ相当）" },
+    "渾身の一撃":     { mp: 12, type: "phys", elem: "slash", mult: 2.80, metalCrit: 0.45, learnLv: 30, stageReq: 12, cat: "特技", desc: "外れることもあるが当たれば会心級の剛撃。メタル系に高確率貫通" },
+    "星剣一閃":         { mp: 18, type: "phys", elem: "slash", mult: 3.15, learnLv: 45, stageReq: 17, cat: "特技", desc: "星光を刃に宿す究極剣技" },
 
-    "ほしとび":         { mp: 0,  type: "zoom", elem: "flash", fieldOnly: true, learnLv: 1, stageReq: 1, cat: "移動", desc: "一度訪れた村・都・ダンジョンへ瞬時に移動（ルーラ相当）" }
+    "ほしとび":         { mp: 0,  type: "zoom", elem: "flash", fieldOnly: true, learnLv: 1, stageReq: 1, cat: "移動", desc: "一度訪れた村・都・ダンジョンへ瞬時に移動" }
   };
 
   var SPELL_ORDER = Object.keys(EXTRA_SKILLS);
 
   var CATALOG_ITEMS = {
-    "かいふく草":       { price: 10,    stageReq: 1,  type: "heal_hp",      power: 38,   usableField: true,  usableBattle: true, desc: "味方1人のHPを38回復（やくそう相当・戦闘中はひP+1）" },
-    "上かいふく草":     { price: 45,    stageReq: 3,  type: "heal_hp",      power: 95,   usableField: true,  usableBattle: true, desc: "味方1人のHPを95回復（上やくそう相当）" },
-    "特上かいふく草":   { price: 140,   stageReq: 6,  type: "heal_hp",      power: 190,  usableField: true,  usableBattle: true, desc: "味方1人のHPを190回復（特やくそう相当）" },
+    "かいふく草":       { price: 10,    stageReq: 1,  type: "heal_hp",      power: 38,   usableField: true,  usableBattle: true, desc: "味方1人のHPを38回復（戦闘中はひP+1）" },
+    "上かいふく草":     { price: 45,    stageReq: 3,  type: "heal_hp",      power: 95,   usableField: true,  usableBattle: true, desc: "味方1人のHPを95回復" },
+    "特上かいふく草":   { price: 140,   stageReq: 6,  type: "heal_hp",      power: 190,  usableField: true,  usableBattle: true, desc: "味方1人のHPを190回復" },
     "極上いやし草":     { price: 420,   stageReq: 10, type: "heal_hp",      power: 420,  usableField: true,  usableBattle: true, desc: "味方1人のHPを420回復する最高級薬草" },
-    "いやしの風草":     { price: 180,   stageReq: 5,  type: "heal_all_hp",  power: 85,   usableField: true,  usableBattle: true, desc: "生きている味方全員のHPを85回復（いやしそう全体相当）" },
+    "いやしの風草":     { price: 180,   stageReq: 5,  type: "heal_all_hp",  power: 85,   usableField: true,  usableBattle: true, desc: "生きている味方全員のHPを85回復" },
     "世界樹のしずく":   { price: 2400,  stageReq: 12, type: "heal_all_hp",  power: 9999, usableField: true,  usableBattle: true, desc: "生きている味方全員のHPを完全回復する奇跡のしずく" },
-    "ちえのしずく":     { price: 90,    stageReq: 2,  type: "heal_mp",      power: 28,   usableField: true,  usableBattle: true, desc: "味方1人のMPを28・ひPを8回復（まほうの小びん相当）" },
-    "まほうの聖水":     { price: 320,   stageReq: 7,  type: "heal_mp",      power: 75,   usableField: true,  usableBattle: true, desc: "味方1人のMPを75・ひPを12回復（まほうのせいすい相当）" },
-    "エルフの霊水":     { price: 1800,  stageReq: 12, type: "heal_mp",      power: 999,  usableField: true,  usableBattle: true, desc: "味方1人のMP・ひPを完全回復（エルフののみぐすり相当）" },
+    "ちえのしずく":     { price: 90,    stageReq: 2,  type: "heal_mp",      power: 28,   usableField: true,  usableBattle: true, desc: "味方1人のMPを28・ひPを8回復" },
+    "まほうの聖水":     { price: 320,   stageReq: 7,  type: "heal_mp",      power: 75,   usableField: true,  usableBattle: true, desc: "味方1人のMPを75・ひPを12回復" },
+    "星精の霊水":     { price: 1800,  stageReq: 12, type: "heal_mp",      power: 999,  usableField: true,  usableBattle: true, desc: "味方1人のMP・ひPを完全回復" },
     "星くずの霊薬":     { price: 950,   stageReq: 8,  type: "elixir_all",   power: 180,  usableField: true,  usableBattle: true, desc: "生きている味方全員のHP180・MP50・ひP12回復" },
     "星界の秘薬":       { price: 3200,  stageReq: 13, type: "elixir_all",   power: 450,  usableField: true,  usableBattle: true, desc: "生きている味方全員のHP450・MP120・ひP全回復" },
-    "めぶきの葉":       { price: 3000,  stageReq: 6,  type: "revive",       power: 9999, usableField: true,  usableBattle: true, desc: "【希少蘇生】倒れた味方1人を確実にHP全快で蘇生（せかいじゅの葉相当）" },
+    "めぶきの葉":       { price: 3000,  stageReq: 6,  type: "revive",       power: 9999, usableField: true,  usableBattle: true, desc: "【希少蘇生】倒れた味方1人を確実にHP全快で蘇生" },
     "聖なる灰":         { price: 5500,  stageReq: 14, type: "revive_all",   power: 9999, usableField: true,  usableBattle: true, desc: "【至高蘇生】倒れた仲間全員をHP半分で蘇生する聖灰" },
-    "戦いの太鼓":       { price: 240,   stageReq: 4,  type: "item_buff_atk",power: 1.45, usableField: false, usableBattle: true, desc: "【戦闘補助】味方全員の攻撃力を大幅UP！（たたかいのドラム相当）" },
+    "戦いの太鼓":       { price: 240,   stageReq: 4,  type: "item_buff_atk",power: 1.45, usableField: false, usableBattle: true, desc: "【戦闘補助】味方全員の攻撃力を大幅UP！" },
     "守護の星結晶":     { price: 220,   stageReq: 4,  type: "item_buff_def",power: 1.45, usableField: false, usableBattle: true, desc: "【戦闘補助】味方全員の守備力を大幅UP！" },
     "賢者の星石":       { price: 480,   stageReq: 8,  type: "item_buff_wis",power: 1.50, usableField: false, usableBattle: true, desc: "【戦闘補助】味方全員の呪文威力を1.5倍にする" },
     "装甲砕きの楔":     { price: 200,   stageReq: 4,  type: "item_debuff_def",power: 0.65,usableField: false, usableBattle: true, desc: "【戦闘弱体】敵の守備力を大きく下げて物理ダメージUP！" },
     "威圧の角笛":       { price: 260,   stageReq: 5,  type: "item_debuff_atk",power: 0.72,usableField: false, usableBattle: true, desc: "【戦闘弱体】敵の攻撃力を下げて被ダメージを軽減！" },
     "ねむりの星粉":     { price: 160,   stageReq: 3,  type: "item_sleep",   chance: 0.72, usableField: false, usableBattle: true, desc: "【戦闘妨害】敵を高確率で眠らせ行動を止める！" },
     "幻惑の煙玉":       { price: 180,   stageReq: 4,  type: "item_blind",   chance: 0.78, usableField: false, usableBattle: true, desc: "【戦闘妨害】敵の視界を奪い攻撃ミスを誘発！" },
-    "火炎の爆弾石":     { price: 150,   stageReq: 3,  type: "item_dmg",     power: 65,   usableField: false, usableBattle: true, desc: "【戦闘攻撃】投げて敵に炎の65ダメージ！（ばくだんいわの欠片相当）" },
+    "火炎の爆弾石":     { price: 150,   stageReq: 3,  type: "item_dmg",     power: 65,   usableField: false, usableBattle: true, desc: "【戦闘攻撃】投げて敵に炎の65ダメージ！" },
     "星雷の魔石":       { price: 780,   stageReq: 9,  type: "item_dmg",     power: 210,  usableField: false, usableBattle: true, desc: "【戦闘攻撃】強大な雷撃で敵に210ダメージ！" },
     "メタル封じのすず": { price: 480,   stageReq: 4,  type: "metal_seal",   power: 1,    usableField: false, usableBattle: true, desc: "【対メタル】メタル系の逃走を完全阻止＆ダメージ通りやすくする！" },
     "銀砕きの星砂":     { price: 680,   stageReq: 5,  type: "metal_damage", power: 35,   usableField: false, usableBattle: true, desc: "【対メタル】メタル系にも6〜10の確定貫通ダメージ！" },
@@ -114,11 +114,11 @@
 
     "ひのきの棒":       { price: 35,     stageReq: 1,  type: "weapon", atk: 4,   def: 0,  wis: 0,  desc: "【武器 S1】攻+4。旅立ちの素朴な木の棒。" },
     "こんぼう":         { price: 75,     stageReq: 1,  type: "weapon", atk: 7,   def: 0,  wis: 0,  desc: "【武器 S1】攻+7。ずっしり重い樫のこんぼう。" },
-    "青銅の剣":         { price: 140,    stageReq: 1,  type: "weapon", atk: 10,  def: 0,  wis: 0,  desc: "【武器 S1】攻+10。どうのつるぎ相当の堅実な剣。" },
+    "青銅の剣":         { price: 140,    stageReq: 1,  type: "weapon", atk: 10,  def: 0,  wis: 0,  desc: "【武器 S1】攻+10。扱いやすく堅実な剣。" },
     "知恵のタクト":     { price: 220,    stageReq: 2,  type: "weapon", atk: 8,   def: 0,  wis: 12, desc: "【武器 S2】攻+8 知+12。呪文威力を高める杖。" },
     "くさりがま":       { price: 320,    stageReq: 2,  type: "weapon", atk: 15,  def: 0,  wis: 2,  desc: "【武器 S2】攻+15 知+2。祠攻略に頼れる鉄武器。" },
     "鉄のやり":         { price: 520,    stageReq: 3,  type: "weapon", atk: 20,  def: 1,  wis: 2,  desc: "【武器 S3】攻+20 守+1 知+2。統合の大陸の定番槍。" },
-    "鋼の剣":           { price: 720,    stageReq: 3,  type: "weapon", atk: 24,  def: 1,  wis: 2,  desc: "【武器 S3】攻+24 守+1 知+2。はがねのつるぎ相当。" },
+    "鋼の剣":           { price: 720,    stageReq: 3,  type: "weapon", atk: 24,  def: 1,  wis: 2,  desc: "【武器 S3】攻+24 守+1 知+2。鍛え抜かれた鋼の名剣。" },
     "統合の杖":         { price: 960,    stageReq: 4,  type: "weapon", atk: 16,  def: 2,  wis: 24, desc: "【武器 S4】攻+16 守+2 知+24。青の塔向け魔道杖。" },
     "はじゃの剣":       { price: 1350,   stageReq: 4,  type: "weapon", atk: 31,  def: 2,  wis: 6,  desc: "【武器 S4】攻+31 守+2 知+6。邪気を払う白銀の剣。" },
     "バトルアックス":   { price: 2100,   stageReq: 5,  type: "weapon", atk: 38,  def: 2,  wis: 4,  desc: "【武器 S5】攻+38 守+2 知+4。緑の塔の重装甲を砕く戦斧。" },
@@ -126,12 +126,12 @@
     "ほのおの剣":       { price: 3400,   stageReq: 6,  type: "weapon", atk: 46,  def: 3,  wis: 10, desc: "【武器 S6】攻+46 守+3 知+10。炎を纏う名剣。" },
     "星渡りの剣":       { price: 4200,   stageReq: 6,  type: "weapon", atk: 50,  def: 4,  wis: 14, desc: "【武器 S6】攻+50 守+4 知+14。三代に伝わる星の剣。" },
     "メタルキラーの剣": { price: 3800,   stageReq: 5,  type: "weapon", atk: 42,  def: 4,  wis: 8,  desc: "【対メタル武器 S5】攻+42。メタル系に確実ダメージ＆会心率35%！" },
-    "ドラゴンキラー":   { price: 5600,   stageReq: 7,  type: "weapon", atk: 58,  def: 5,  wis: 12, desc: "【武器 S7】攻+58 守+5 知+12。魔城の竜族を討つ大剣。" },
+    "竜砕きの大剣":   { price: 5600,   stageReq: 7,  type: "weapon", atk: 58,  def: 5,  wis: 12, desc: "【武器 S7】攻+58 守+5 知+12。魔城の竜族を討つ大剣。" },
     "総合発揮の杖":     { price: 6800,   stageReq: 7,  type: "weapon", atk: 36,  def: 6,  wis: 48, desc: "【伝説武器 S7】攻+36 守+6 知+48。魔城戦の魔導要。" },
     "ふぶきの剣":       { price: 8200,   stageReq: 8,  type: "weapon", atk: 66,  def: 6,  wis: 18, desc: "【武器 S8】攻+66 守+6 知+18。吹雪を纏う氷剣。" },
     "三代継承の聖剣":   { price: 9800,   stageReq: 8,  type: "weapon", atk: 72,  def: 8,  wis: 24, desc: "【伝説武器 S8】攻+72 守+8 知+24。魔王決戦の聖剣。" },
-    "星銀のまじん槍":   { price: 11500,  stageReq: 8,  type: "weapon", atk: 68,  def: 6,  wis: 14, desc: "【対メタル上位 S8】攻+68。メタル系に55%で会心貫通！" },
-    "はやぶさの星剣":   { price: 14500,  stageReq: 9,  type: "weapon", atk: 80,  def: 8,  wis: 26, desc: "【神域武器 S9】攻+80 守+8 知+26。蒼穹を裂く疾風剣。" },
+    "星銀の穿槍":   { price: 11500,  stageReq: 8,  type: "weapon", atk: 68,  def: 6,  wis: 14, desc: "【対メタル上位 S8】攻+68。メタル系に55%で会心貫通！" },
+    "疾風の星剣":   { price: 14500,  stageReq: 9,  type: "weapon", atk: 80,  def: 8,  wis: 26, desc: "【神域武器 S9】攻+80 守+8 知+26。蒼穹を裂く疾風剣。" },
     "アカシックの宝剣": { price: 16500,  stageReq: 9,  type: "weapon", atk: 84,  def: 10, wis: 34, desc: "【神域武器 S9】攻+84 守+10 知+34（裏①制覇またはS9解放）。" },
     "きせきの聖剣":     { price: 21000,  stageReq: 10, type: "weapon", atk: 90,  def: 12, wis: 36, desc: "【神域武器 S10】攻+90 守+12 知+36。真理の深淵向け聖剣。" },
     "真理の聖杖":       { price: 22500,  stageReq: 10, type: "weapon", atk: 60,  def: 12, wis: 74, desc: "【神域武器 S10】攻+60 守+12 知+74（裏②制覇またはS10解放）。" },
@@ -152,13 +152,13 @@
     "皮のよろい":       { price: 240,    stageReq: 2,  type: "armor", atk: 0,  def: 13,  wis: 0,  desc: "【防具 S2】守+13。祠の敵の攻撃を和らげる革鎧。" },
     "学者のローブ":     { price: 340,    stageReq: 2,  type: "armor", atk: 0,  def: 12,  wis: 12, desc: "【防具 S2】守+12 知+12。魔法使いに最適なローブ。" },
     "くさりかたびら":   { price: 540,    stageReq: 3,  type: "armor", atk: 0,  def: 19,  wis: 2,  desc: "【防具 S3】守+19 知+2。統合の大陸の定番防具。" },
-    "鉄の胸当て":       { price: 780,    stageReq: 3,  type: "armor", atk: 0,  def: 24,  wis: 2,  desc: "【防具 S3】守+24 知+2。てつのよろい相当の堅固な防具。" },
+    "鉄の胸当て":       { price: 780,    stageReq: 3,  type: "armor", atk: 0,  def: 24,  wis: 2,  desc: "【防具 S3】守+24 知+2。頼もしい堅固な防具。" },
     "みかわしの服":     { price: 1150,   stageReq: 4,  type: "armor", atk: 2,  def: 28,  wis: 8,  desc: "【防具 S4】攻+2 守+28 知+8。軽やかで避けやすい服。" },
     "魔法の法衣":       { price: 1550,   stageReq: 4,  type: "armor", atk: 0,  def: 30,  wis: 18, desc: "【防具 S4】守+30 知+18。青の塔の魔法に強い法衣。" },
     "はがねの鎧":       { price: 2250,   stageReq: 5,  type: "armor", atk: 2,  def: 38,  wis: 4,  desc: "【防具 S5】攻+2 守+38 知+4。緑の塔に耐える鋼鉄鎧。" },
     "光のマント":       { price: 3200,   stageReq: 6,  type: "armor", atk: 2,  def: 44,  wis: 18, desc: "【防具 S6】攻+2 守+44 知+18。星光を宿すマント。" },
     "まほうのよろい":   { price: 3900,   stageReq: 6,  type: "armor", atk: 4,  def: 48,  wis: 14, desc: "【防具 S6】攻+4 守+48 知+14。魔力耐性に優れる騎士鎧。" },
-    "ドラゴンメイル":   { price: 5800,   stageReq: 7,  type: "armor", atk: 5,  def: 56,  wis: 16, desc: "【防具 S7】攻+5 守+56 知+16。竜鱗で鍛えた重鎧。" },
+    "竜鱗の重鎧":   { price: 5800,   stageReq: 7,  type: "armor", atk: 5,  def: 56,  wis: 16, desc: "【防具 S7】攻+5 守+56 知+16。竜鱗で鍛えた重鎧。" },
     "統合の聖鎧":       { price: 8400,   stageReq: 8,  type: "armor", atk: 8,  def: 66,  wis: 24, desc: "【伝説防具 S8】攻+8 守+66 知+24。魔王決戦の聖鎧。" },
     "水のはごろも":     { price: 10500,  stageReq: 8,  type: "armor", atk: 4,  def: 62,  wis: 38, desc: "【伝説防具 S8】攻+4 守+62 知+38。炎と氷を和らげる羽衣。" },
     "やいばの星鎧":     { price: 14000,  stageReq: 9,  type: "armor", atk: 12, def: 74,  wis: 26, desc: "【神域防具 S9】攻+12 守+74 知+26。反撃の刃を仕込んだ鎧。" },
@@ -174,7 +174,7 @@
     "銀河の星衣":       { price: 255000, stageReq: 19, type: "armor", atk: 38, def: 142, wis: 92, desc: "【星域防具 S19】攻+38 守+142 知+92。S19ボスの裁きを防ぐ。" },
     "ひかりの創星鎧":   { price: 325000, stageReq: 20, type: "armor", atk: 44, def: 152, wis: 102,desc: "【究極防具 S20】攻+44 守+152 知+102。光り輝く創星の神鎧。" },
     "終極の星冠鎧":     { price: 390000, stageReq: 20, type: "armor", atk: 50, def: 164, wis: 112,desc: "【至高防具 S20】攻+50 守+164 知+112。全20ステージ最強の星冠鎧。" },
-    "メタルキングの鎧": { price: 290000, stageReq: 19, type: "armor", atk: 30, def: 158, wis: 80, desc: "【伝説防具 S19】攻+30 守+158 知+80。鉄壁の銀光鎧。" },
+    "銀星王の鎧": { price: 290000, stageReq: 19, type: "armor", atk: 30, def: 158, wis: 80, desc: "【伝説防具 S19】攻+30 守+158 知+80。鉄壁の銀光鎧。" },
 
     "まなびの灯火":     { price: 1200,   costPt: 180,  stageReq: 4,  type: "key", usableBattle: false, desc: "【結界秘宝 S4】青の塔ボス『ハクシの幻影』の結界を破る。（ショップG／ゲーム内Pt／家庭学習Ptで購入可）" },
     "思考の羅針盤":     { price: 2400,   costPt: 360,  stageReq: 5,  type: "key", usableBattle: false, desc: "【結界秘宝 S5】緑の塔ボス『ムジュン機神』の結界を破る。（ショップG／ゲーム内Pt／家庭学習Ptで購入可）" },
@@ -248,6 +248,7 @@
   }
 
   function syncHeroSpells(unit) {
+    if (SL.State && SL.State.get) { try { migrateLegacyNames(SL.State.get()); } catch (_) {} }
     if (!unit) return [];
     if (!Array.isArray(unit.skills)) unit.skills = [];
     var lv = Math.max(1, Number(unit.lv || 1));
@@ -357,7 +358,46 @@
     });
   }
 
+    var LEGACY_NAME_MAP = {
+    "\u30a8\u30eb\u30d5\u306e\u970a\u6c34": "星精の霊水",
+    "\u30e1\u30bf\u30eb\u30ad\u30f3\u30b0\u306e\u93a7": "銀星王の鎧",
+    "\u306f\u3084\u3076\u3055\u4e8c\u9023\u65ac\u308a": "疾風二連斬り",
+    "\u306f\u3084\u3076\u3055\u306e\u661f\u5263": "疾風の星剣",
+    "\u307e\u3058\u3093\u306e\u4e00\u6483": "渾身の一撃",
+    "\u661f\u9280\u306e\u307e\u3058\u3093\u69cd": "星銀の穿槍",
+    "\u30c9\u30e9\u30b4\u30f3\u30ad\u30e9\u30fc": "竜砕きの大剣",
+    "\u30c9\u30e9\u30b4\u30f3\u30e1\u30a4\u30eb": "竜鱗の重鎧"
+  };
+
+  function migrateLegacyNames(st) {
+    if (!st) return;
+    if (st.inventory) {
+      Object.keys(LEGACY_NAME_MAP).forEach(function (oldN) {
+        var newN = LEGACY_NAME_MAP[oldN];
+        if (st.inventory[oldN]) {
+          st.inventory[newN] = (st.inventory[newN] || 0) + st.inventory[oldN];
+          delete st.inventory[oldN];
+        }
+      });
+    }
+    var units = [].concat(st.party || [], st.wagon || []);
+    units.forEach(function (u) {
+      if (!u) return;
+      if (u.equip) {
+        if (u.equip.weapon && LEGACY_NAME_MAP[u.equip.weapon]) u.equip.weapon = LEGACY_NAME_MAP[u.equip.weapon];
+        if (u.equip.armor && LEGACY_NAME_MAP[u.equip.armor]) u.equip.armor = LEGACY_NAME_MAP[u.equip.armor];
+      }
+      if (Array.isArray(u.skills)) {
+        u.skills = u.skills.map(function (s) { return LEGACY_NAME_MAP[s] || s; });
+      }
+      if (u.speciesId === "metal_hagure" && u.name === "\u306f\u3050\u308c\u30e1\u30bf\u30eb\u30f3") u.name = "はぐれ銀星獣";
+      if (u.speciesId === "metal_king" && u.name === "\u30e1\u30bf\u30eb\u30ad\u30f3\u30b0\u30c0\u30e0") u.name = "銀星王メタリオン";
+    });
+  }
+
   SL.DQCatalog = {
+    LEGACY_NAME_MAP: LEGACY_NAME_MAP,
+    migrateLegacyNames: migrateLegacyNames,
     _ver: 1,
     EXTRA_SKILLS: EXTRA_SKILLS,
     SPELL_ORDER: SPELL_ORDER,

@@ -37,7 +37,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     "⭐ 普通の実力者",
     "📘 二流チャレンジャー",
     "🌀 三流みならい",
-    "💧 映す価値なし（スライム姿）"
+    "💧 修行中（しずく姿）"
   ];
 
   var CHICO_LINES = [
@@ -118,17 +118,17 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     { id: 69, cat: "仲間・育成", name: "家族・故郷からの差し入れ開封", ctx: "explore_town", tier: 1 },
     { id: 70, cat: "仲間・育成", name: "見方・考え方4段階制覇バッジ", ctx: "milestone", tier: 3 },
     { id: 71, cat: "テレビ番組", name: "早押しタイムアタック倍率", ctx: "tv_speed", tier: 1 },
-    { id: 72, cat: "テレビ番組", name: "ライフライン（50:50/観客/電話）", ctx: "tv_millionaire", tier: 2 },
+    { id: 72, cat: "クイズ番組風", name: "おたすけ機能（2択/みんなの予想/仲間相談）", ctx: "tv_millionaire", tier: 2 },
     { id: 73, cat: "テレビ番組", name: "賞金倍増＆ドロップアウト挑戦", ctx: "tv_millionaire", tier: 2 },
-    { id: 74, cat: "テレビ番組", name: "ファイナルアンサー確認演出", ctx: "tv_millionaire", tier: 3 },
+    { id: 74, cat: "クイズ番組風", name: "最終決定確認演出", ctx: "tv_millionaire", tier: 3 },
     { id: 75, cat: "テレビ番組", name: "芸能人格付けチェック風ランク", ctx: "tv_kakuzuke", tier: 2 },
     { id: 76, cat: "テレビ番組", name: "クイズ番組風ステップ選択", ctx: "tv_hub", tier: 2 },
     { id: 77, cat: "テレビ番組", name: "東大王風・見極めハイ難度戦", ctx: "tv_hub", tier: 3 },
     { id: 78, cat: "テレビ番組", name: "アタック25風パネル陣取り", ctx: "tv_panel", tier: 2 },
-    { id: 79, cat: "テレビ番組", name: "99人の壁・連勝サバイバル", ctx: "tv_streak", tier: 2 },
+    { id: 79, cat: "クイズ番組風", name: "連勝サバイバル挑戦", ctx: "tv_streak", tier: 2 },
     { id: 80, cat: "テレビ番組", name: "ヘキサゴン風お助け救済チャンス", ctx: "battle_retry", tier: 1 },
     { id: 81, cat: "テレビ番組", name: "ピンチランナー風ハラハラ追走", ctx: "explore_dungeon", tier: 2 },
-    { id: 82, cat: "テレビ番組", name: "逃走中風ハンター回避ミッション", ctx: "tv_tosochu", tier: 2 },
+    { id: 82, cat: "クイズ番組風", name: "追跡者回避タイムアタック", ctx: "tv_tosochu", tier: 2 },
     { id: 83, cat: "テレビ番組", name: "0円開拓風・素材クラフト獲得", ctx: "explore_field", tier: 1 },
     { id: 84, cat: "テレビ番組", name: "ポツンと一軒家・秘境のご褒美", ctx: "explore_field", tier: 2 },
     { id: 85, cat: "テレビ番組", name: "チコちゃん風コミカルツッコミ", ctx: "wrong_feedback", tier: 1 },
@@ -387,14 +387,14 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
         '<div id="v12-qswap-host" style="display:none;"></div>' +
         '<div id="v12-choices">' + choiceHtml + '</div>' +
         '<div id="v12-fa-box" style="display:none;margin:6px 0;padding:8px;background:#451a03;border:1px solid #f59e0b;border-radius:6px;text-align:center;">' +
-          '<div style="font-weight:700;color:#fde68a;margin-bottom:5px;">🎙 ファイナルアンサー？（これで決定しますか？）</div>' +
-          '<button type="button" id="v12-fa-yes" class="top-btn active" style="margin-right:6px;">ファイナルアンサー！</button>' +
+          '<div style="font-weight:700;color:#fde68a;margin-bottom:5px;">🎙 最終確認！この答えで決定しますか？</div>' +
+          '<button type="button" id="v12-fa-yes" class="top-btn active" style="margin-right:6px;">これで決定！</button>' +
           '<button type="button" id="v12-fa-no" class="top-btn">選び直す</button>' +
         '</div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:5px;justify-content:space-between;margin-top:7px;">' +
           '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
-            '<button type="button" id="v12-ll-50" class="top-btn"' + (ll.f50 > 0 ? '' : ' disabled') + '>50:50(' + ll.f50 + ')</button>' +
-            '<button type="button" id="v12-ll-aud" class="top-btn"' + (ll.aud > 0 ? '' : ' disabled') + '>観客(' + ll.aud + ')</button>' +
+            '<button type="button" id="v12-ll-50" class="top-btn"' + (ll.f50 > 0 ? '' : ' disabled') + '>2択にしぼる(' + ll.f50 + ')</button>' +
+            '<button type="button" id="v12-ll-aud" class="top-btn"' + (ll.aud > 0 ? '' : ' disabled') + '>みんなの予想(' + ll.aud + ')</button>' +
             '<button type="button" id="v12-ll-phn" class="top-btn"' + (ll.phn > 0 ? '' : ' disabled') + '>仲間(' + ll.phn + ')</button>' +
           '</div>' +
           (opts.allowPass !== false ? '<button type="button" id="v12-pass" class="top-btn" style="background:#334155;">' + esc(opts.passLabel || "今回は見送る") + '</button>' : '') +
@@ -505,7 +505,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
             if (opts.finalAnswer) {
               pendingChoiceIdx = idx;
               document.getElementById("v12-fa-box").style.display = "block";
-              markSeen(74, "ファイナルアンサー演出");
+              markSeen(74, "最終決定演出");
             } else {
               settle(!!quiz.choices[idx].correct, false);
             }
@@ -530,7 +530,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
 
       if (b50) b50.addEventListener("click", function () {
         if (!v || v.lifelines.f50 <= 0) return;
-        v.lifelines.f50--; usedHint = true; b50.disabled = true; markSeen(72, "50:50使用");
+        v.lifelines.f50--; usedHint = true; b50.disabled = true; markSeen(72, "2択にしぼる使用");
         var cut = 0;
         for (var k = 0; k < quiz.choices.length && cut < 2; k++) {
           if (!quiz.choices[k].correct) {
@@ -541,15 +541,15 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       });
       if (bAud) bAud.addEventListener("click", function () {
         if (!v || v.lifelines.aud <= 0) return;
-        v.lifelines.aud--; usedHint = true; bAud.disabled = true; markSeen(72, "オーディエンス使用");
+        v.lifelines.aud--; usedHint = true; bAud.disabled = true; markSeen(72, "みんなの予想使用");
         var rightIdx = 0;
         for (var k = 0; k < quiz.choices.length; k++) if (quiz.choices[k].correct) rightIdx = k;
         hLine.style.display = "block";
-        hLine.textContent = "👥 村人オーディエンス投票：『" + (rightIdx + 1) + "番』が 68% で最多支持！";
+        hLine.textContent = "👥 村人みんなの予想投票：『" + (rightIdx + 1) + "番』が 68% で最多支持！";
       });
       if (bPhn) bPhn.addEventListener("click", function () {
         if (!v || v.lifelines.phn <= 0) return;
-        v.lifelines.phn--; usedHint = true; bPhn.disabled = true; markSeen(72, "仲間テレフォン使用");
+        v.lifelines.phn--; usedHint = true; bPhn.disabled = true; markSeen(72, "仲間に相談使用");
         hLine.style.display = "block";
         hLine.textContent = "📞 仲間の助言：「" + (quiz.explain ? quiz.explain.slice(0, 26) + "…がヒントだよ！" : "単元のキーワードに注目しよう！") + "」";
       });
@@ -712,8 +712,8 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       } else if (tab === "tv") {
         html +=
           '<div class="stat-card">' +
-            '<div style="font-weight:700;color:#fde68a;margin-bottom:4px;">📺 クイズ・ミリオネア風 賞金倍増＆ファイナルアンサー</div>' +
-            '<div style="color:#cbd5e1;font-size:11px;margin-bottom:6px;">現在プール：' + v.tvPrizePool + 'G ／ ライフライン（50:50・観客・仲間）使用可能</div>' +
+            '<div style="font-weight:700;color:#fde68a;margin-bottom:4px;">📺 スター・ドリーム賞金倍増＆最終決定クイズ</div>' +
+            '<div style="color:#cbd5e1;font-size:11px;margin-bottom:6px;">現在プール：' + v.tvPrizePool + 'G ／ おたすけ機能（2択・みんなの予想・仲間相談）使用可能</div>' +
             '<button type="button" id="v12-tv-mil" class="top-btn active">挑戦する（成功で賞金獲得）</button>' +
           '</div>' +
           '<div class="stat-card">' +
@@ -722,7 +722,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
             '<button type="button" id="v12-tv-kaku" class="top-btn active">格付け問題に挑む</button>' +
           '</div>' +
           '<div class="stat-card">' +
-            '<div style="font-weight:700;color:#fde68a;margin-bottom:4px;">🏃 逃走中＆99人の壁 タイムアタック2連戦</div>' +
+            '<div style="font-weight:700;color:#fde68a;margin-bottom:4px;">🏃 スターチェイス＆連勝サバイバル 2連戦</div>' +
             '<div style="color:#cbd5e1;font-size:11px;margin-bottom:6px;">制限時間15秒〜(学年・文字数で自動調整)×2問連続突破でハンター回避ボーナス150G！</div>' +
             '<button type="button" id="v12-tv-run" class="top-btn active">ミッション開始</button>' +
           '</div>';
@@ -802,15 +802,15 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
         closeHub();
         runQuizChallenge({
           mechanicId: 73,
-          title: "📺 ミリオネア賞金倍増チャレンジ",
-          subtitle: "ファイナルアンサー突破で " + v.tvPrizePool + "G 獲得！",
+          title: "📺 スター・ドリーム賞金倍増チャレンジ",
+          subtitle: "最終決定を突破して " + v.tvPrizePool + "G 獲得！",
           tier: 2,
           finalAnswer: true
         }, function (res) {
           if (res.ok) {
             window.SL.State.addGold(v.tvPrizePool);
             v.tvPrizePool = Math.min(2000, Math.floor(v.tvPrizePool * 1.5));
-            if (window.SL.UI) { window.SL.UI.updateHUD(); window.SL.UI.showToast("🎉 ファイナルアンサー正解！賞金獲得！"); }
+            if (window.SL.UI) { window.SL.UI.updateHUD(); window.SL.UI.showToast("🎉 最終決定で大正解！賞金獲得！"); }
           }
         });
       });
@@ -836,7 +836,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
         closeHub();
         runQuizChallenge({
           mechanicId: 82,
-          title: "🏃 逃走中＆99人の壁 2連戦",
+          title: "🏃 スターチェイス＆連勝サバイバル 2連戦",
           subtitle: "制限時間15秒〜(学年・文字数で自動調整)×2問連続正解で150G！",
           questionCount: 2,
           timeLimitSec: 15,
@@ -1065,9 +1065,9 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
   var isPlayingEvQuiz = false;
   var scanTimer = 0;
   var EXCL_SEL = "#battle-overlay,#menu-overlay,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#sl-wagon-modal,[id^='sl-mp-'],.v14-bfx-banner";
-  var QUIZ_SIG_RE = /正解報酬|まだ習ってない|【単元】|【節】|ファイナルアンサー|ライフライン|早押し|格付け|99人の壁|パネル|ハンター|採掘ポイント|腕試し|弱点リベンジ|今日のミッション|クイック閃き|解説しっかり/;
+  var QUIZ_SIG_RE = /正解報酬|まだ習ってない|【単元】|【節】|最終確認|最終決定|おたすけ|早押し|格付け|連勝サバイバル|スターチェイス|パネル|ハンター|採掘ポイント|腕試し|弱点リベンジ|今日のミッション|クイック閃き|解説しっかり/;
   var ANSWERED_RE = /(?:⭕\s*せいかい|❌\s*おしい|❌\s*ざんねん|正解！|大正解|不正解|【かいせつ】|【解説】|報酬を獲得|を手に入れた|手に入れた！|を獲得！|G入手|ボーナス獲得|ボーッと冒険してんじゃねーよ|弱点リベンジリストに登録)/;
-  var NON_CHOICE_RE = /^(?:とじる|閉じる|OK|次へ|つぎへ|つぎへすすむ|つづきをよむ|やめる|もどる|戻る|キャンセル|×|x|X|✕|✖|ヒント|50:50|オーディエンス|観客|テレフォン|電話|ドロップアウト|ファイナルアンサー|🎙️\s*声|✏️\s*メモ|🔊|🐢|👀|🙈)/;
+  var NON_CHOICE_RE = /^(?:とじる|閉じる|OK|次へ|つぎへ|つぎへすすむ|つづきをよむ|やめる|もどる|戻る|キャンセル|×|x|X|✕|✖|ヒント|2択にしぼる|みんなの予想|観客|仲間に相談|電話|ドロップアウト|これで決定|最終決定|🎙️\s*声|✏️\s*メモ|🔊|🐢|👀|🙈)/;
 
   function isBattleOpen() {
     try {

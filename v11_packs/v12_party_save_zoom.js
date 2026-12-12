@@ -876,7 +876,7 @@
     render();
   }
 
-  // ---- C) 移動呪文「ほしとび」（ファストトラベル相当）ポップアップ ----
+  // ---- C) 移動呪文「ほしとび」（ファストトラベル）ポップアップ ----
   function openHoshitobiModal() {
     if (window.SL.Audio && window.SL.Audio.unlock) window.SL.Audio.unlock();
     if (document.getElementById("sl-zoom-modal")) {

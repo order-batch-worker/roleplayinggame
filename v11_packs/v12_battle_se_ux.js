@@ -489,8 +489,8 @@
   function classifySkillKey(skillName, forDamage) {
     var s = String(skillName || "");
     if (!s) return forDamage ? "dmg_normal" : "atk_sword";
-    if (/ひばな|炎|火|フレア|メラ|ギラ/.test(s)) return forDamage ? "dmg_fire" : "atk_fire";
-    if (/雷|でんりゅう|ほしづち|サンダ|デイン/.test(s)) return forDamage ? "dmg_thunder" : "atk_thunder";
+    if (/ひばな|ほのお|炎|火|紅蓮|灼熱|れんごく|フレア/.test(s)) return forDamage ? "dmg_fire" : "atk_fire";
+    if (/雷|らいめい|でんりゅう|ほしづち|サンダ/.test(s)) return forDamage ? "dmg_thunder" : "atk_thunder";
     if (/統合の光|極光|アストラル|ノヴァ/.test(s)) return forDamage ? "dmg_beam" : "atk_nova";
     if (/せんこう|閃光|いろどり|光/.test(s)) return forDamage ? "dmg_beam" : "atk_flash";
     if (/ことだま|スピーチ|波|調べ|音/.test(s)) return forDamage ? "dmg_sonic" : "atk_sonic";

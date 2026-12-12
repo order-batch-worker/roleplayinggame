@@ -184,13 +184,13 @@
     }else if(d.type==="revive"){
       if(u.hp>0){se("wrong");toast(u.name+" は たおれていない！");return false;}
       if(!SL.State.consumeItem(name))return false;
-      u.hp=u.maxHp;se("revive");toast(u.name+" が いきかえった！");
+      u.hp=u.maxHp;if(SL.EventFX&&SL.EventFX.playRevive)SL.EventFX.playRevive({name:u.name});else se("revive");toast(u.name+" が いきかえった！");
     }else if(d.type==="revive_all"){
       var deadList=st.party.filter(function(m){return m&&m.hp<=0;});
       if(!deadList.length){se("wrong");toast("たおれている仲間はいない！");return false;}
       if(!SL.State.consumeItem(name))return false;
       deadList.forEach(function(m){m.hp=Math.max(1,Math.floor(m.maxHp*0.6));});
-      se("revive");toast("倒れていた仲間全員が いきかえった！");
+      if(SL.EventFX&&SL.EventFX.playRevive)SL.EventFX.playRevive({label:"🌟 倒れていた仲間全員が いきかえった！"});else se("revive");toast("倒れていた仲間全員が いきかえった！");
     }else if(d.type==="elixir_all"){
       var need=false,i;
       for(i=0;i<st.party.length;i++){

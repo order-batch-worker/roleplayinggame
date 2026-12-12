@@ -244,7 +244,7 @@
     { id: "metal_bell", kind: "item", itemName: "メタル封じのすず", name: "🔔 メタル封じのすず", desc: "メタル系モンスターの逃走を完全阻止＆装甲を弱める！", cost: 80 },
     { id: "metal_sand", kind: "item", itemName: "銀砕きの星砂", name: "✨ 銀砕きの星砂", desc: "メタル系に6〜10の確定貫通ダメージを与える星砂！", cost: 110 },
     { id: "metal_sword", kind: "item", itemName: "メタルキラーの剣", name: "⚔ メタルキラーの剣", desc: "攻+36。メタル系に確実ヒット＆会心率35%の対メタル武器！", cost: 420 },
-    { id: "metal_spear", kind: "item", itemName: "星銀のまじん槍", name: "🔱 星銀のまじん槍", desc: "攻+54。メタル系に55%で会心貫通を放つ上位対メタル武器！", cost: 750 }
+    { id: "metal_spear", kind: "item", itemName: "星銀の穿槍", name: "🔱 星銀の穿槍", desc: "攻+54。メタル系に55%で会心貫通を放つ上位対メタル武器！", cost: 750 }
   ];
   function hasGameItem(name) {
     try {
@@ -317,7 +317,7 @@
   function registerGame(id, def) { registeredGames[id] = def; }
 
   var modalEl = null, currentTab = "note", currentGameId = "slide";
-  var lastMetrics = null, lastNoticeResult = null;
+  var lastMetrics = null, lastNoticeResult = null, noteSubmitMode = "text", parkCatFilter = "all";
   var profileCache = { school: "", cls: "", num: "", name: "" };
 
   function esc(s) {
@@ -390,7 +390,11 @@
       '    <strong style="font-size:15px;color:#fde047;">📓 家庭学習ノート提出（100段階探究ランク評価）</strong>' +
       '    <span class="v14-pk-pill">' + (connected ? "📊 スプレッドシート保存: ON" : "🔒 スプレッドシート未接続（記録は保存しません）") + '</span>' +
       '  </div>' +
-      '  <div style="font-size:12px;color:#cbd5e1;margin-bottom:10px;">写真はその場で解析してすぐ破棄されるため容量を圧迫しません。問い・根拠・振り返りが探究的なほどランク(1〜100)とスターポイントが増えます！</div>' +
+      '  <div style="font-size:12px;color:#cbd5e1;margin-bottom:8px;">カメラがないパソコンでも<strong>「入力して提出」</strong>から家庭学習を送れます！ ノート写真で提出することもでき、問い・根拠・振り返りが探究的なほどランク(1〜100)とスターポイントが増えます。</div>' +
+      '  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' +
+      '    <button type="button" id="v14-n-mode-text" class="v14-pk-tab ' + (noteSubmitMode === "text" ? "active" : "") + '">⌨️ 入力して提出（カメラ不要・PC対応）</button>' +
+      '    <button type="button" id="v14-n-mode-photo" class="v14-pk-tab ' + (noteSubmitMode === "photo" ? "active" : "") + '">📷 ノート写真＋入力で提出</button>' +
+      '  </div>' +
       '  <div class="v14-pk-grid4" style="margin-bottom:8px;">' +
       '    <div><label style="font-size:11px;color:#93c5fd;">教科</label><select id="v14-n-subj" class="v14-pk-select">' +
       (iq ? iq.SUBJECTS : ["国語", "算数・数学", "理科", "社会", "英語・外国語", "情報・総合・その他"]).map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join("") +
@@ -401,11 +405,31 @@
       '    <div><label style="font-size:11px;color:#93c5fd;">学校名（シート連携用・任意）</label><input id="v14-n-school" class="v14-pk-input" value="' + esc(profileCache.school) + '" placeholder="例：〇〇小学校"></div>' +
       '    <div><label style="font-size:11px;color:#93c5fd;">クラス／番号／氏名（任意）</label><div style="display:flex;gap:4px;"><input id="v14-n-cls" class="v14-pk-input" style="width:32%;" value="' + esc(profileCache.cls) + '" placeholder="1組"><input id="v14-n-num" class="v14-pk-input" style="width:24%;" value="' + esc(profileCache.num) + '" placeholder="番"><input id="v14-n-name" class="v14-pk-input" style="width:44%;" value="' + esc(profileCache.name) + '" placeholder="氏名"></div></div>' +
       '  </div>' +
-      '  <div style="margin-bottom:8px;">' +
-      '    <label style="font-size:12px;color:#fde047;font-weight:700;">① 家庭学習ノートの写真（必須・保存されません）</label>' +
-      '    <input type="file" id="v14-n-file" accept="image/*" class="v14-pk-input" style="margin-top:4px;">' +
-      '    <div id="v14-n-imgstat" style="font-size:11.5px;color:#94a3b8;margin-top:4px;">ノート写真を選ぶと書き込み量・色分け・図表構造を自動解析します。</div>' +
-      '  </div>' +
+      (noteSubmitMode === "text"
+        ? (
+          '  <div style="margin-bottom:8px;padding:10px;border-radius:10px;background:rgba(14,165,233,0.12);border:1px solid rgba(56,189,248,0.45);">' +
+          '    <label style="font-size:12px;color:#fde047;font-weight:700;">① 今日取り組んだ家庭学習の内容（必須・カメラ不要）</label>' +
+          '    <textarea id="v14-n-body" rows="4" class="v14-pk-textarea" style="margin-top:4px;" placeholder="例：算数の分数のわり算を10問解いた。3/4 ÷ 2/5 は、割る数を逆数にして 3/4 × 5/2 = 15/8 と計算した。図をかいて面積で確かめると、なぜ逆数をかけるのかが分かった！"></textarea>' +
+          '    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px;font-size:11.5px;color:#e2e8f0;">' +
+          '      <span>⏱ 学習時間：</span>' +
+          '      <select id="v14-n-mins" class="v14-pk-select" style="width:auto;padding:3px 8px;">' +
+          '        <option value="15">約15分</option><option value="30" selected>約30分</option><option value="45">約45分</option><option value="60">60分以上</option>' +
+          '      </select>' +
+          '      <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" class="v14-n-tag" value="自分の言葉で要約"> 自分の言葉で要約</label>' +
+          '      <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" class="v14-n-tag" value="例・式・図で整理"> 例・式・図で整理</label>' +
+          '      <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" class="v14-n-tag" value="まちがい直し"> まちがい直し</label>' +
+          '    </div>' +
+          '    <div id="v14-n-charstat" style="font-size:11.5px;color:#93c5fd;margin-top:4px;">入力文字数：0文字（15文字以上から提出できます。具体的に書くほど高ランク！）</div>' +
+          '  </div>'
+        )
+        : (
+          '  <div style="margin-bottom:8px;">' +
+          '    <label style="font-size:12px;color:#fde047;font-weight:700;">① 家庭学習ノートの写真（保存されません）</label>' +
+          '    <input type="file" id="v14-n-file" accept="image/*" class="v14-pk-input" style="margin-top:4px;">' +
+          '    <div id="v14-n-imgstat" style="font-size:11.5px;color:#94a3b8;margin-top:4px;">ノート写真を選ぶと書き込み量・色分け・図表構造を自動解析します。（カメラがない場合は上の「⌨️ 入力して提出」を選んでください）</div>' +
+          '  </div>'
+        )
+      ) +
       '  <div class="v14-pk-grid2" style="margin-bottom:8px;">' +
       '    <div><label style="font-size:11.5px;color:#93c5fd;">② 今日の「問い・なぜ？」（疑問・予想）</label><textarea id="v14-n-q" rows="2" class="v14-pk-textarea" placeholder="例：なぜ分数のわり算は逆数をかけるのかな？"></textarea></div>' +
       '    <div><label style="font-size:11.5px;color:#93c5fd;">③ 根拠・比べたこと・自分の発見</label><textarea id="v14-n-d" rows="2" class="v14-pk-textarea" placeholder="例：図で面積を分けると〜だから納得できた！"></textarea></div>' +
@@ -415,7 +439,7 @@
       '    <textarea id="v14-n-r" rows="2" class="v14-pk-textarea" placeholder="例：最初は難しいと思ったけど〜と分かった。次は小数でも試したい！"></textarea>' +
       '  </div>' +
       '  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
-      '    <button type="button" id="v14-n-submit" class="v14-pk-btn">✨ ノートを判定してスターポイントをうけとる！</button>' +
+      '    <button type="button" id="v14-n-submit" class="v14-pk-btn">✨ 家庭学習を提出して判定＆スターポイントをうけとる！</button>' +
       '    <span id="v14-n-msg" style="font-size:12px;color:#fca5a5;"></span>' +
       '  </div>' +
       '</div>';
@@ -461,6 +485,21 @@
     var statEl = container.querySelector("#v14-n-imgstat");
     var msgEl = container.querySelector("#v14-n-msg");
 
+    var btnModeText = container.querySelector("#v14-n-mode-text");
+    var btnModePhoto = container.querySelector("#v14-n-mode-photo");
+    if (btnModeText) btnModeText.addEventListener("click", function () { noteSubmitMode = "text"; playSE("cursor"); renderNoteTab(container); });
+    if (btnModePhoto) btnModePhoto.addEventListener("click", function () { noteSubmitMode = "photo"; playSE("cursor"); renderNoteTab(container); });
+
+    var bodyEl = container.querySelector("#v14-n-body");
+    var charStatEl = container.querySelector("#v14-n-charstat");
+    if (bodyEl && charStatEl) {
+      var updChars = function () {
+        var len = (bodyEl.value || "").trim().length;
+        charStatEl.textContent = "入力文字数：" + len + "文字" + (len >= 15 ? " ✅ 提出できます！" : "（15文字以上から提出できます。具体的に書くほど高ランク！）");
+      };
+      bodyEl.addEventListener("input", updChars);
+    }
+
     if (fileInp) {
       fileInp.addEventListener("change", function () {
         var f = fileInp.files && fileInp.files[0];
@@ -480,22 +519,50 @@
     var subBtn = container.querySelector("#v14-n-submit");
     if (subBtn) {
       subBtn.addEventListener("click", function () {
-        if (!lastMetrics) { msgEl.textContent = "先に①家庭学習ノートの写真を選んでください。"; playSE("wrong"); return; }
-        if (iq.isDuplicateInSession(lastMetrics.hash)) { msgEl.textContent = "同じノート写真はすでに提出済みです。別のノートで挑戦しよう！"; playSE("wrong"); return; }
+        var qVal = (container.querySelector("#v14-n-q").value || "").trim();
+        var dVal = (container.querySelector("#v14-n-d").value || "").trim();
+        var rVal = (container.querySelector("#v14-n-r").value || "").trim();
+        var bodyVal = bodyEl ? (bodyEl.value || "").trim() : "";
+
+        if (noteSubmitMode === "photo") {
+          if (!lastMetrics) { msgEl.textContent = "先に①家庭学習ノートの写真を選んでください。（カメラがない場合は上の「⌨️ 入力して提出」を使えます）"; playSE("wrong"); return; }
+          if (iq.isDuplicateInSession(lastMetrics.hash)) { msgEl.textContent = "同じノート写真はすでに提出済みです。別のノートで挑戦しよう！"; playSE("wrong"); return; }
+        } else {
+          var totalChars = (bodyVal + qVal + dVal + rVal).length;
+          if (bodyVal.length < 15 && totalChars < 20) {
+            msgEl.textContent = "①家庭学習の内容を15文字以上入力してから提出ボタンを押してください。";
+            playSE("wrong");
+            return;
+          }
+        }
 
         profileCache.school = (container.querySelector("#v14-n-school").value || "").trim();
         profileCache.cls = (container.querySelector("#v14-n-cls").value || "").trim();
         profileCache.num = (container.querySelector("#v14-n-num").value || "").trim();
         profileCache.name = (container.querySelector("#v14-n-name").value || "").trim();
 
+        var minsEl = container.querySelector("#v14-n-mins");
+        var tags = [];
+        container.querySelectorAll(".v14-n-tag:checked").forEach(function (ck) { tags.push(ck.value); });
+
         var res = iq.evaluateStudyNote({
+          submitMode: noteSubmitMode,
           subject: container.querySelector("#v14-n-subj").value,
           grade: container.querySelector("#v14-n-grade").value,
-          question: container.querySelector("#v14-n-q").value,
-          discovery: container.querySelector("#v14-n-d").value,
-          reflection: container.querySelector("#v14-n-r").value,
-          imageMetrics: lastMetrics
+          studyBody: bodyVal,
+          studyMinutes: minsEl ? parseInt(minsEl.value, 10) : 0,
+          effortTags: tags,
+          question: qVal,
+          discovery: dVal,
+          reflection: rVal,
+          imageMetrics: noteSubmitMode === "photo" ? lastMetrics : null
         });
+
+        if (noteSubmitMode === "text" && iq.isDuplicateInSession(res.hash)) {
+          msgEl.textContent = "同じ学習内容はすでに提出済みです。別の学習内容を入力して挑戦しよう！";
+          playSE("wrong");
+          return;
+        }
 
         iq.markSubmittedInSession(res.hash);
         addPoints(res.points, { exp: Math.round(res.rank * 1.4), statKey: "noteCount", statInc: 1 });
@@ -521,10 +588,37 @@
     }
   }
 
+  function getGameCategory(id, g) {
+    if (g && g.cat) return g.cat;
+    if (id === "slide" || id === "lights" || id === "code" || id === "sudoku4" || id === "hanoi" || id === "maze") return "puzzle";
+    if (id === "math" || id === "clock" || id === "fraction" || id === "pattern") return "math";
+    if (id === "wordchain" || id === "kanjibuild" || id === "typing" || id === "daily") return "lang";
+    return "action";
+  }
+
   function renderParkTab(container) {
     var bonus = getTodayBonus(), season = getSeasonEvent();
-    var order = ["slide", "memory", "lights", "code", "simon", "math", "garden", "daily"];
-    var navHtml = order.map(function (id) {
+    var baseOrder = ["slide", "memory", "lights", "code", "simon", "math", "garden", "daily"];
+    var allKeys = baseOrder.filter(function (id) { return !!registeredGames[id]; });
+    Object.keys(registeredGames).forEach(function (id) { if (allKeys.indexOf(id) < 0) allKeys.push(id); });
+
+    var filtered = allKeys.filter(function (id) {
+      return parkCatFilter === "all" || getGameCategory(id, registeredGames[id]) === parkCatFilter;
+    });
+    if (filtered.length && filtered.indexOf(currentGameId) < 0) currentGameId = filtered[0];
+
+    var cats = [
+      { id: "all", label: "🎡 すべて(" + allKeys.length + ")" },
+      { id: "puzzle", label: "🧩 パズル" },
+      { id: "math", label: "🔢 算数・論理" },
+      { id: "lang", label: "🔤 ことば・教科" },
+      { id: "action", label: "✨ 感覚・星図" }
+    ];
+    var catHtml = '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;">' + cats.map(function (c) {
+      return '<button type="button" class="v14-pk-tab ' + (parkCatFilter === c.id ? "active" : "") + '" style="font-size:11.5px;padding:4px 9px;" data-pcat="' + c.id + '">' + esc(c.label) + '</button>';
+    }).join("") + '</div>';
+
+    var navHtml = filtered.map(function (id) {
       var g = registeredGames[id];
       if (!g) return "";
       return '<button type="button" class="v14-pk-tab ' + (currentGameId === id ? "active" : "") + '" data-gid="' + id + '">' + esc(g.icon + " " + g.name) + '</button>';
@@ -538,7 +632,10 @@
       '<span class="v14-pk-pill">🎁 ヒント券:' + (gf.hintTicket || 0) + ' ／ 星のたね:' + (gf.starSeed || 0) + ' ／ 星王のあかし:' + (gf.goldenBadge || 0) + '</span>' +
       '</div>';
 
-    container.innerHTML = bar + '<div class="v14-pk-game-nav">' + navHtml + '</div><div id="v14-pk-game-stage"></div>';
+    container.innerHTML = bar + catHtml + '<div class="v14-pk-game-nav">' + navHtml + '</div><div id="v14-pk-game-stage"></div>';
+    container.querySelectorAll("[data-pcat]").forEach(function (b) {
+      b.addEventListener("click", function () { parkCatFilter = b.getAttribute("data-pcat"); playSE("cursor"); renderParkTab(container); });
+    });
     container.querySelectorAll("[data-gid]").forEach(function (b) {
       b.addEventListener("click", function () { currentGameId = b.getAttribute("data-gid"); playSE("cursor"); renderParkTab(container); });
     });
@@ -652,7 +749,7 @@
         '  </div>' +
         '  <div class="v14-pk-tabs">' +
         '    <button type="button" class="v14-pk-tab" data-tab="note">📓 ノート提出(100段階)</button>' +
-        '    <button type="button" class="v14-pk-tab" data-tab="park">🎡 ミニゲーム広場(8種目)</button>' +
+        '    <button type="button" class="v14-pk-tab" data-tab="park">🎡 ミニゲーム広場(20種目)</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="prizes">🎁 ごほうび交換＆テーマ</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="ach">🏆 戦績＆100実績</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="sheet">📊 シート連携設定</button>' +
@@ -699,7 +796,7 @@
     ensureStyles();
     var btn = document.createElement("button");
     btn.type = "button"; btn.id = BTN_ID; btn.innerHTML = "🎡 ミニゲーム広場";
-    btn.title = "ミニゲーム広場（8種目）＆家庭学習ノート提出を開く";
+    btn.title = "ミニゲーム広場（20種目）＆家庭学習ノート提出を開く";
     btn.addEventListener("click", function () { open("park"); });
     document.body.appendChild(btn);
     function syncParkBtnVis() {

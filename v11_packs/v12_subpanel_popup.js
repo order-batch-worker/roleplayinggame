@@ -67,7 +67,7 @@
       "#battle-subpanel.v13-popup-open.is-hirameki .v13-pop-head-end{border-bottom-color:rgba(250,204,21,0.45)!important;}",
       "#battle-subpanel.v13-popup-open .v13-pop-head *{font-size:inherit!important;line-height:inherit!important;}",
 
-      "#battle-subpanel.v13-popup-open button{min-height:54px!important;padding:13px 18px!important;font-size:clamp(15px,2vw,18px)!important;font-weight:800!important;line-height:1.38!important;border-radius:12px!important;white-space:normal!important;box-sizing:border-box!important;cursor:pointer!important;transition:transform 0.12s ease,box-shadow 0.14s ease,filter 0.14s ease!important;touch-action:manipulation!important;}",
+      "#battle-subpanel.v13-popup-open button{flex:0 0 auto!important;flex-shrink:0!important;height:auto!important;min-height:48px!important;max-width:100%!important;padding:12px 16px!important;font-size:clamp(14px,1.85vw,16.5px)!important;font-weight:800!important;line-height:1.45!important;border-radius:12px!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;overflow:visible!important;text-align:left!important;box-sizing:border-box!important;cursor:pointer!important;transition:transform 0.12s ease,box-shadow 0.14s ease,filter 0.14s ease!important;touch-action:manipulation!important;}",
       "#battle-subpanel.v13-popup-open button.v13-pop-btn-dark{background:linear-gradient(180deg,rgba(30,41,59,0.96),rgba(15,23,42,0.98))!important;border-top:1.5px solid rgba(148,163,184,0.62)!important;border-right:1.5px solid rgba(148,163,184,0.62)!important;border-bottom:1.5px solid rgba(148,163,184,0.62)!important;box-shadow:0 4px 14px rgba(0,0,0,0.38)!important;}",
       "#battle-subpanel.v13-popup-open button.v13-pop-btn-accent{border-left:5px solid #38bdf8!important;}",
       "#battle-subpanel.v13-popup-open.is-hirameki button.v13-pop-btn-accent{border-left:5px solid #facc15!important;}",
@@ -82,7 +82,7 @@
       "}",
       "#battle-subpanel.v13-popup-open button:not(:disabled):active{transform:scale(0.985)!important;}",
 
-      "#battle-subpanel.v13-popup-open button.v13-pop-back{min-height:44px!important;padding:10px 16px!important;font-size:clamp(13.5px,1.7vw,15.5px)!important;font-weight:700!important;background:rgba(15,23,42,0.9)!important;border:1.5px solid rgba(148,163,184,0.45)!important;color:#cbd5e1!important;margin-top:4px!important;box-shadow:none!important;}",
+      "#battle-subpanel.v13-popup-open button.v13-pop-back{flex:0 0 auto!important;height:auto!important;min-height:44px!important;text-align:center!important;padding:10px 16px!important;font-size:clamp(13.5px,1.7vw,15.5px)!important;font-weight:700!important;background:rgba(15,23,42,0.9)!important;border:1.5px solid rgba(148,163,184,0.45)!important;color:#cbd5e1!important;margin-top:4px!important;box-shadow:none!important;}",
       "#battle-subpanel.v13-popup-open button.v13-pop-back span{font-size:inherit!important;}",
 
       "#battle-subpanel.v13-popup-open .v13-pop-note{font-size:clamp(12.5px,1.6vw,14px)!important;line-height:1.5!important;color:#cbd5e1!important;background:rgba(30,41,59,0.58)!important;border:1px solid rgba(148,163,184,0.3)!important;border-radius:10px!important;padding:9px 13px!important;margin:2px 0!important;}",
@@ -91,7 +91,7 @@
       "  #battle-subpanel.v13-popup-open{width:94vw!important;max-height:88vh!important;padding:15px 14px 14px!important;border-radius:14px!important;gap:8px!important;}",
       "  #battle-subpanel.v13-popup-open .v13-pop-head{font-size:16px!important;}",
       "  #battle-subpanel.v13-popup-open .v13-pop-subhead{font-size:13.5px!important;}",
-      "  #battle-subpanel.v13-popup-open button{min-height:46px!important;padding:10px 13px!important;font-size:14.5px!important;}",
+      "  #battle-subpanel.v13-popup-open button{flex:0 0 auto!important;height:auto!important;min-height:44px!important;padding:10px 12px!important;font-size:13.5px!important;line-height:1.42!important;}",
       "  #battle-subpanel.v13-popup-open button span,#battle-subpanel.v13-popup-open button strong,#battle-subpanel.v13-popup-open button b{font-size:14px!important;}",
       "  #battle-subpanel.v13-popup-open button.v13-pop-back{min-height:40px!important;padding:8px 12px!important;font-size:13.5px!important;}",
       "  #battle-subpanel.v13-popup-open .v13-pop-note{font-size:12px!important;padding:7px 10px!important;}",

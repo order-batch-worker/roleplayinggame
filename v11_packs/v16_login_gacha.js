@@ -17,7 +17,7 @@
     { id: "g6_luna", rarity: 6, kind: "resident", targetId: "luna", icon: "🦄", name: "ゆめかわユニコーン・ルナ", desc: "島に特別なユニコーン住民『ルナ』を招待できる！" },
     { id: "g6_stella", rarity: 6, kind: "resident", targetId: "stella", icon: "🦊", name: "星よみキツネ・ステラ", desc: "星空カフェが大好きな『ステラ』を島に招待！" },
     { id: "g6_castle_fountain", rarity: 6, kind: "furniture", targetId: "f_crystal_fountain", icon: "⛲", name: "クリスタル星の噴水", desc: "虹色にきらめく憧れの大型噴水オブジェ。" },
-    { id: "g6_canopy_bed", rarity: 6, kind: "furniture", targetId: "r_princess_bed", icon: "🛏️", name: "星空の天蓋ベッド", desc: "マイルームが一気に夢のお城になる天蓋ベッド。" },
+    { id: "g6_canopy_bed", rarity: 6, kind: "furniture", targetId: "r_princess_bed", icon: "🛏️", name: "星空の天蓋ベッド", desc: "マイハウスが一気に夢のお城になる天蓋ベッド。" },
     { id: "g6_tiara_dress", rarity: 6, kind: "outfit", targetId: "o_star_princess", icon: "👑", name: "スタープリンセスドレス", desc: "きらめく星のティアラ付きプリンセスコーデ。" },
     { id: "g6_rainbow_arch", rarity: 6, kind: "furniture", targetId: "f_rainbow_arch", icon: "🌈", name: "にじいろ花のアーチ", desc: "くぐると幸せになれる伝説の虹アーチ。" },
 
@@ -26,7 +26,7 @@
     { id: "g5_latte", rarity: 5, kind: "resident", targetId: "latte", icon: "🦙", name: "ふわもこアルパカ・ラテ", desc: "おしゃれ雑貨好きの『ラテ』を島に招待！" },
     { id: "g5_sora", rarity: 5, kind: "resident", targetId: "sora", icon: "🐧", name: "星つりペンギン・ソラ", desc: "釣り名人の『ソラ』を島に招待！" },
     { id: "g5_macaron_cafe", rarity: 5, kind: "furniture", targetId: "f_macaron_cafe", icon: "🧁", name: "マカロンカフェ屋台", desc: "島のみんなが集まる甘い香りのカフェ。" },
-    { id: "g5_grand_piano", rarity: 5, kind: "furniture", targetId: "r_white_piano", icon: "🎹", name: "ホワイトグランドピアノ", desc: "マイルームに置ける優雅な白いピアノ。" },
+    { id: "g5_grand_piano", rarity: 5, kind: "furniture", targetId: "r_white_piano", icon: "🎹", name: "ホワイトグランドピアノ", desc: "マイハウスに置ける優雅な白いピアノ。" },
     { id: "g5_ferris", rarity: 5, kind: "furniture", targetId: "f_mini_carousel", icon: "🎠", name: "星空メリーゴーランド", desc: "ゆめかわ遊園地が作れるきらきらオブジェ。" },
     { id: "g5_dresser", rarity: 5, kind: "furniture", targetId: "r_ribbon_dresser", icon: "🪞", name: "リボンドレッサー", desc: "毎朝のおしゃれが楽しくなるピンクの鏡台。" },
     { id: "g5_pastel_dress", rarity: 5, kind: "outfit", targetId: "o_pastel_onepiece", icon: "👗", name: "パステルリボンワンピ", desc: "春風みたいにふんわり可愛いワンピース。" },
@@ -37,7 +37,7 @@
     { id: "g4_mint", rarity: 4, kind: "resident", targetId: "mint", icon: "🦉", name: "図書委員フクロウ・ミント", desc: "本と紅茶が好きな『ミント』を島に招待！" },
     { id: "g4_sakura_tree", rarity: 4, kind: "furniture", targetId: "f_sakura_tree", icon: "🌸", name: "しだれ夜桜の木", desc: "花びらが舞うおしゃれな桜の木。" },
     { id: "g4_gazebo", rarity: 4, kind: "furniture", targetId: "f_tea_table", icon: "🫖", name: "アフタヌーンティーセット", desc: "住民とお茶会ができるガーデンテーブル。" },
-    { id: "g4_plush_bear", rarity: 4, kind: "furniture", targetId: "r_bear_plush", icon: "🧸", name: "おおきなくまぬいぐるみ", desc: "マイルームに飾れるふわもこぬいぐるみ。" },
+    { id: "g4_plush_bear", rarity: 4, kind: "furniture", targetId: "r_bear_plush", icon: "🧸", name: "おおきなくまぬいぐるみ", desc: "マイハウスに飾れるふわもこぬいぐるみ。" },
     { id: "g4_star_lamp", rarity: 4, kind: "furniture", targetId: "f_star_lamp", icon: "🏮", name: "ほしあかりランタン", desc: "夜の島をロマンチックに照らすランタン。" },
     { id: "g4_bookshelf", rarity: 4, kind: "furniture", targetId: "r_pastel_shelf", icon: "📚", name: "パステル絵本棚", desc: "お気に入りの本や小物を並べる本棚。" },
     { id: "g4_flower_crown", rarity: 4, kind: "outfit", targetId: "o_flower_crown", icon: "💐", name: "花かんむりナチュラルコーデ", desc: "お花畑にぴったりのナチュラル衣装。" },
@@ -606,7 +606,7 @@
           '</div>';
         }).join("");
         resHtml = '<div style="margin:10px 0;padding:10px;border-radius:14px;background:rgba(2,6,23,.55);border:1px solid rgba(244,114,182,.45);">' +
-          '<div style="text-align:center;font-weight:900;color:#fef08a;font-size:15px;">✨ ガチャ結果！（どうぶつ村・マイルームに即時反映）</div>' +
+          '<div style="text-align:center;font-weight:900;color:#fef08a;font-size:15px;">✨ ガチャ結果！（どうぶつ村・マイハウスに即時反映）</div>' +
           '<div class="v16-lg-grid">' + rCards + '</div></div>';
       } else if (lastPullRes && !lastPullRes.ok) {
         resHtml = '<div style="margin:10px 0;padding:10px;border-radius:10px;background:rgba(127,29,29,.45);border:1px solid #f87171;color:#fecaca;text-align:center;font-weight:700;">' + esc(lastPullRes.msg) + '</div>';

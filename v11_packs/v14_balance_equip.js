@@ -161,7 +161,90 @@
     };
   }
   wrapCreateEnemy();
-  SL.V14Balance={_ready:true,DQ_STAGE_CURVE:DQ_STAGE_CURVE,calcDqReward:calcDqReward,getMeta:getMeta,heroLv:hLv,unitGearScore:gSc,expectedGear:expG,gearRatio:gRat,
+    // --- DQ準拠 仲間加入率（1/2〜1/256＋既所持1/2減衰・最大3体） ---
+  function countOwnedSpecies(speciesId) {
+    if (!speciesId) return 0;
+    var s = st();
+    if (!s) return 0;
+    var all = [].concat(s.party || [], s.wagon || []);
+    var cnt = 0;
+    for (var i = 0; i < all.length; i++) {
+      if (all[i] && all[i].speciesId === speciesId) cnt++;
+    }
+    return cnt;
+  }
+
+  function getDqBaseRecruitDenom(sp) {
+    if (!sp) return 0;
+    if (sp.isBoss || sp.isLastBoss || sp.isSuperBoss || sp.recruitRate === 0) return 0;
+    if (sp.isMetal || sp.id === "metal_hagure" || sp.id === "metal_king") return 256;
+    if (sp.rare) return 64;
+    var m = getMeta(null, sp);
+    var sn = Math.max(1, Math.min(20, Math.floor(+(sp.stageNo || m.no || 1))));
+    var orig = Number(sp.recruitRate || 0);
+    // ステージ帯＋個体の個性に応じて DQ5準拠の分母 (4/8/16/32/64/128) を割り当て
+    if (sn <= 1) return orig >= 0.42 ? 4 : 8;
+    if (sn <= 2) return orig >= 0.34 ? 4 : 8;
+    if (sn <= 4) return orig >= 0.27 ? 8 : 16;
+    if (sn <= 7) return orig >= 0.24 ? 16 : 32;
+    if (sn <= 11) return orig >= 0.20 ? 32 : 64;
+    if (sn <= 15) return 64;
+    return 128;
+  }
+
+  function calcRecruitRate(sp, opts) {
+    var o = opts || {};
+    var baseDenom = getDqBaseRecruitDenom(sp);
+    if (!baseDenom) return { rate: 0, denom: 0, owned: 0, canRecruit: false };
+    var owned = countOwnedSpecies(sp.id);
+    if (owned >= 3) return { rate: 0, denom: 0, owned: owned, canRecruit: false };
+    // DQ5準拠: 2匹目は確率1/2、3匹目は確率1/4（分母2倍・4倍）
+    var denom = baseDenom * (owned === 0 ? 1 : (owned === 1 ? 2 : 4));
+    var rate = 1 / denom;
+    // ひらめき正解による学習ボーナス（DQ希少感を保ちつつ最大1.5倍）
+    var sparkB = Number(o.sparkBonus || 0);
+    if (sparkB > 0) {
+      var mult = 1 + Math.min(0.5, sparkB * 1.1);
+      rate *= mult;
+    }
+    // 難易度「やさしい」の緩やかな緩和（最大1.25倍）
+    var diffB = Number(o.diffBonus || 0);
+    if (diffB > 0) rate *= (1 + Math.min(0.25, diffB * 1.5));
+    // 上限ガード（メタル系は最大 1/128、通常種は最大 1/2）
+    var cap = (sp.isMetal || sp.id === "metal_hagure" || sp.id === "metal_king") ? (1 / 128) : 0.5;
+    rate = Math.min(cap, Math.max(0, rate));
+    return { rate: rate, denom: Math.round(1 / Math.max(rate, 1 / 1024)), baseDenom: baseDenom, owned: owned, canRecruit: true };
+  }
+
+  // --- DQ準拠 逃走確率（1回目50% → 2回目50% → 3回目75% → 4回目以降100%、格下確定、ボス不可） ---
+  var DQ_ESCAPE_CURVE = [0.50, 0.50, 0.75, 1.00];
+
+  function calcEscapeResult(enemy, attemptNo, party) {
+    if (!enemy) return { canRun: true, chance: 1.0, guaranteed: true, reason: "no_enemy" };
+    if (enemy.isBoss || enemy.isSuperBoss || enemy.isLastBoss) {
+      return { canRun: false, chance: 0, guaranteed: false, reason: "boss" };
+    }
+    var att = Math.max(1, Math.floor(Number(attemptNo) || 1));
+    var sp = enemy.species || enemy;
+    var isMetal = !!(sp.isMetal || sp.id === "metal_hagure" || sp.id === "metal_king");
+    var m = getMeta(enemy);
+    var lv = hLv();
+    // 格下確定逃走（主人公Lvが敵推奨Lv+5以上、銀星獣系除く）
+    if (!isMetal && lv >= (m.reqLv || 1) + 5) {
+      return { canRun: true, chance: 1.0, guaranteed: true, reason: "overleveled", attempt: att };
+    }
+    // 4回目以降はDQ準拠で100%確定
+    if (att >= 4) {
+      return { canRun: true, chance: 1.0, guaranteed: true, reason: "fourth_try", attempt: att };
+    }
+    var baseChance = DQ_ESCAPE_CURVE[att - 1] || 0.50;
+    // 格上すぎる場合は1・2回目のみわずかに低下（最低35%）、3回目75%・4回目100%は維持
+    var gap = (m.reqLv || 1) - lv;
+    if (gap >= 3 && att <= 2) baseChance = Math.max(0.35, baseChance - 0.12);
+    return { canRun: true, chance: baseChance, guaranteed: false, reason: "dq_table", attempt: att };
+  }
+
+  SL.V14Balance={_ready:true,DQ_STAGE_CURVE:DQ_STAGE_CURVE,DQ_ESCAPE_CURVE:DQ_ESCAPE_CURVE,calcDqReward:calcDqReward,calcRecruitRate:calcRecruitRate,getDqBaseRecruitDenom:getDqBaseRecruitDenom,calcEscapeResult:calcEscapeResult,getMeta:getMeta,heroLv:hLv,unitGearScore:gSc,expectedGear:expG,gearRatio:gRat,
     hasPartyEquip:hasEq,adjustPlayerDmg:adjustPlayerDmg,guardEnemyHp:guardEnemyHp,
     adjustEnemyDmg:adjustEnemyDmg,battleBanner:battleBanner,wrapCreateEnemy:wrapCreateEnemy};
 })();

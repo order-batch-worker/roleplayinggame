@@ -328,16 +328,37 @@
     var gradeNum = parseGradeNum(inp.grade);
     var gradeLabel = gradeNumToLabel(gradeNum);
     var subject = SUBJECT_LEXICON[inp.subject] ? inp.subject : "情報・総合・その他";
+    var submitMode = inp.submitMode === "text" || (!inp.imageMetrics && String(inp.studyBody || "").trim().length > 0) ? "text" : "photo";
+    var bodyText = String(inp.studyBody || "").trim();
     var qText = String(inp.question || "").trim();
     var dText = String(inp.discovery || "").trim();
     var rText = String(inp.reflection || "").trim();
-    var img = inp.imageMetrics || {
-      inkRatio: 18, colorTypes: 1, activeBlocks: 8, densityScore: 55, structScore: 50,
-      isBlank: false, isNonNotePhoto: false, hash: "no_img", metaText: "密度:18% / 色:1色 / 構造:50"
-    };
+    var studyMinutes = Math.max(0, parseInt(inp.studyMinutes, 10) || 0);
+    var effortTags = Array.isArray(inp.effortTags) ? inp.effortTags : [];
 
-    var combinedText = [qText, dText, rText].filter(Boolean).join(" ");
-    var spamFlag = isSpamText(qText) || isSpamText(dText) || isSpamText(rText);
+    var combinedText = [bodyText, qText, dText, rText].filter(Boolean).join(" ");
+    var spamFlag = isSpamText(bodyText) || isSpamText(qText) || isSpamText(dText) || isSpamText(rText);
+
+    var img = inp.imageMetrics;
+    if (!img) {
+      var bodyLines = bodyText ? bodyText.split(/\r?\n/).filter(function (s) { return s.trim().length > 0; }).length : 0;
+      var hasExample = /[0-9０-９＝=＋+×÷・①②③④1-9\.、。]/.test(bodyText);
+      var txtDensity = Math.min(100, Math.round(bodyText.length * 0.72 + (studyMinutes >= 30 ? 18 : (studyMinutes >= 15 ? 10 : 0))));
+      var txtStruct = Math.min(100, Math.round(Math.min(40, bodyLines * 10) + (hasExample ? 18 : 0) + effortTags.length * 14 + Math.min(24, combinedText.length / 10)));
+      var txtHash = "txt_" + simpleHashString(subject + "|" + gradeLabel + "|" + combinedText.replace(/\s+/g, "").slice(0, 260));
+      img = {
+        isTextMode: true,
+        inkRatio: Math.min(95, Math.max(5, Math.round(bodyText.length / 2.2))),
+        colorTypes: Math.min(4, 1 + effortTags.length),
+        activeBlocks: Math.min(16, Math.max(2, bodyLines * 2 + effortTags.length * 2)),
+        densityScore: txtDensity,
+        structScore: txtStruct,
+        isBlank: combinedText.length < 12,
+        isNonNotePhoto: false,
+        hash: txtHash,
+        metaText: "テキスト提出(" + combinedText.length + "字" + (studyMinutes ? "・" + studyMinutes + "分" : "") + (effortTags.length ? "・工夫" + effortTags.length + "件" : "") + ")"
+      };
+    }
 
     // 4観点スコア（各25点）
     var s1Img = img.isBlank ? 2 : (img.isNonNotePhoto ? 4 : Math.min(7, Math.round((img.densityScore || 0) / 14)) + Math.min(4, (img.colorTypes || 0) + (img.colorTypes >= 2 ? 1 : 0)) + Math.min(4, Math.round((img.activeBlocks || 0) / 3.5)));
@@ -345,17 +366,18 @@
     var s1 = Math.max(1, Math.min(25, s1Img + Math.min(10, (spamFlag ? 0 : Math.min(5, Math.floor(combinedText.length / 26)) + Math.min(5, ownHits.length * 2)))));
 
     var subjHits = spamFlag ? [] : findMatchedKeywords(combinedText, SUBJECT_LEXICON[subject]);
-    var s2 = spamFlag ? 0 : Math.min(16, subjHits.length * 4) + (dText.length >= 20 ? 4 : 0) + (dText.length >= 45 ? 3 : 0) + (qText.length >= 12 && dText.length >= 25 ? 2 : 0);
+    var richDiscLen = dText.length + Math.floor(bodyText.length * 0.55);
+    var s2 = spamFlag ? 0 : Math.min(16, subjHits.length * 4) + (richDiscLen >= 20 ? 4 : 0) + (richDiscLen >= 45 ? 3 : 0) + ((qText.length >= 12 || bodyText.length >= 35) && richDiscLen >= 25 ? 2 : 0);
     if (s2 === 0) s2 = img.isBlank ? 0 : 2;
     s2 = Math.max(0, Math.min(25, s2));
 
-    var qHits = spamFlag ? [] : findMatchedKeywords(qText + " " + dText, QUESTION_WORDS);
-    var eHits = spamFlag ? [] : findMatchedKeywords(dText + " " + rText, EVIDENCE_WORDS);
-    var s3 = (spamFlag ? 0 : Math.min(8, qHits.length * 3 + (qText.length >= 10 ? 2 : 0)) + Math.min(11, eHits.length * 3 + (dText.length >= 30 ? 2 : 0))) + (img.isBlank ? 0 : Math.min(6, Math.round((img.structScore || 0) / 16)));
+    var qHits = spamFlag ? [] : findMatchedKeywords(bodyText + " " + qText + " " + dText, QUESTION_WORDS);
+    var eHits = spamFlag ? [] : findMatchedKeywords(bodyText + " " + dText + " " + rText, EVIDENCE_WORDS);
+    var s3 = (spamFlag ? 0 : Math.min(8, qHits.length * 3 + ((qText.length >= 10 || bodyText.length >= 40) ? 2 : 0)) + Math.min(11, eHits.length * 3 + (richDiscLen >= 30 ? 2 : 0))) + (img.isBlank ? 0 : Math.min(6, Math.round((img.structScore || 0) / 16)));
     s3 = Math.max(0, Math.min(25, s3));
 
-    var rHits = spamFlag ? [] : findMatchedKeywords(rText + " " + dText, REFLECT_WORDS);
-    var s4 = spamFlag ? 0 : Math.min(15, rHits.length * 4) + (rText.length >= 15 ? 4 : 0) + (rText.length >= 38 ? 3 : 0) + (/(次は|つぎは|今度|こんど|調べ|試|ためし|生活|くらし|ほか|他)/.test(rText) ? 3 : 0);
+    var rHits = spamFlag ? [] : findMatchedKeywords(rText + " " + dText + " " + bodyText, REFLECT_WORDS);
+    var s4 = spamFlag ? 0 : Math.min(15, rHits.length * 4) + (rText.length >= 15 ? 4 : (bodyText.length >= 60 ? 2 : 0)) + (rText.length >= 38 ? 3 : 0) + (/(次は|つぎは|今度|こんど|調べ|試|ためし|生活|くらし|ほか|他)/.test(rText + " " + bodyText) ? 3 : 0);
     if (s4 === 0 && !img.isBlank && combinedText.length >= 10 && !spamFlag) s4 = 2;
     s4 = Math.max(0, Math.min(25, s4));
 
@@ -369,13 +391,21 @@
     var tier = gradeNum <= 2 ? "low" : (gradeNum <= 4 ? "mid" : (gradeNum <= 6 ? "high" : "jh"));
     var evList = [];
 
-    var ev1Raw = img.isBlank
-      ? (tier === "low" ? "ノートが まだ しろい ところが おおいよ。たくさん かいてみよう！" : "ノートへの書き込みが少ないようです。要点や手順をしっかり書いてみましょう。")
-      : (tier === "low"
-        ? "ノートに しっかり 字をかいて、" + (img.colorTypes >= 2 ? (img.colorTypes + "つの 色で 見やすく ") : "") + "まとめる くふうが できていたよ！"
-        : (tier === "jh"
-          ? "色分け（" + img.colorTypes + "色）とレイアウト構成（構造" + img.structScore + "）に加え、" + (ownHits.length ? ("「" + ownHits.slice(0, 2).join("・") + "」など自分の言葉での構造化が確認できます。") : "基礎知識の定着と整理が確認できます。")
-          : "ノートの書き込み（" + Math.round(img.inkRatio) + "%）と" + (img.colorTypes >= 2 ? (img.colorTypes + "色の色分け・") : "") + "まとまりがあり、大切なことが整理できているよ。"));
+    var ev1Raw = img.isTextMode
+      ? (img.isBlank
+        ? (tier === "low" ? "まだ ぶんが すくないよ。べんきょうした ことを もうすこし くわしく かいてみよう！" : "入力内容が少し短めです。取り組んだ問題や手順、わかった要点を詳しく書いてみましょう。")
+        : (tier === "low"
+          ? "じぶんの ことばで しっかり " + combinedText.length + "もじ まとめて かけたよ！"
+          : (tier === "jh"
+            ? "テキスト記述（" + combinedText.length + "字・構成" + img.structScore + "）にまとまりがあり、" + (ownHits.length ? ("「" + ownHits.slice(0, 2).join("・") + "」など自分の言葉での構造化が確認できます。") : "学習内容の整理と定着が確認できます。")
+            : "学んだ内容を " + combinedText.length + "文字でしっかり整理し、" + (effortTags.length ? ("学習の工夫（" + effortTags.join("・") + "）も活かして") : "") + "分かりやすくまとめられているよ。")))
+      : (img.isBlank
+        ? (tier === "low" ? "ノートが まだ しろい ところが おおいよ。たくさん かいてみよう！" : "ノートへの書き込みが少ないようです。要点や手順をしっかり書いてみましょう。")
+        : (tier === "low"
+          ? "ノートに しっかり 字をかいて、" + (img.colorTypes >= 2 ? (img.colorTypes + "つの 色で 見やすく ") : "") + "まとめる くふうが できていたよ！"
+          : (tier === "jh"
+            ? "色分け（" + img.colorTypes + "色）とレイアウト構成（構造" + img.structScore + "）に加え、" + (ownHits.length ? ("「" + ownHits.slice(0, 2).join("・") + "」など自分の言葉での構造化が確認できます。") : "基礎知識の定着と整理が確認できます。")
+            : "ノートの書き込み（" + Math.round(img.inkRatio) + "%）と" + (img.colorTypes >= 2 ? (img.colorTypes + "色の色分け・") : "") + "まとまりがあり、大切なことが整理できているよ。")));
     evList.push({ area: toGradeReadableText(tier === "low" ? "ノートの くふう" : (tier === "jh" ? "Ⅰ.知識・構造化" : "知識と整理"), gradeNum), score: s1, text: toGradeReadableText(ev1Raw, gradeNum) });
 
     var ev2Raw = subjHits.length > 0
@@ -439,7 +469,9 @@
       evidenceSummary: evidenceSummary,
       imgMeta: img.metaText || "",
       hash: img.hash || ("txt_" + simpleHashString(combinedText + Date.now())),
+      submitMode: submitMode,
       contentCombined: [
+        bodyText ? ("【学習内容】" + bodyText) : "",
         qText ? ("【問い】" + qText) : "",
         dText ? ("【発見・根拠】" + dText) : "",
         rText ? ("【振り返り】" + rText) : ""

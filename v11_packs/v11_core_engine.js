@@ -785,8 +785,8 @@ function rebuildQuizIndex(force) {
               hName + "よ、あなたは学びの知恵を結び直す『星渡りの継承者』。\nあなたの最終目的は、各地の試練を乗り越えて力をつけ、最奥に待つ『分断の魔王』を倒して世界に光を取り戻すことだ！",
               "【まずこれから具体的にすること】\n① 家を出たら、村の人たちに話しかけて冒険のルールを聞いたり、南の『はじまりの草原』で魔物と戦ってレベルを上げ、仲間を集めよう！",
               "② 疲れたら家の『お母さん（セラ）』に話しかけて全回復し、十分に力がついたら東の橋の先・北東にある『知恵の祠』のボスに挑もう！",
-              "③【ミニゲーム広場と家庭学習】\n自分が行った家庭学習を写真に撮って提出すると、ミニゲーム広場で使えるポイントがもらえるぞ！ 丁寧で質の高い良い家庭学習ほど、もらえるポイントがぐんと増えるんだ。",
-              "貯めたポイントで8種類のミニゲームを遊んだり、冒険に役立つアイテムを購入できる。中には『家庭学習ポイントでしか手に入らない特別なアイテム』もあり、中盤以降の強敵ボスを倒すための大切な鍵になるぞ！"
+              "③【ミニゲーム広場と家庭学習】\n自分が行った家庭学習を、内容の入力やノート写真で提出すると、ミニゲーム広場で使えるスターポイントがもらえるぞ！ 丁寧で質の高い良い家庭学習ほど、もらえるポイントがぐんと増えるんだ。",
+              "貯めたポイントで20種類のミニゲームを遊んだり、冒険に役立つアイテムを購入できる。中には『家庭学習ポイントでしか手に入らない特別なアイテム』もあり、中盤以降の強敵ボスを倒すための大切な鍵になるぞ！"
             ]);
           }, {
             heroName: pickedName + "・" + pGrade,
@@ -847,6 +847,7 @@ function rebuildQuizIndex(force) {
     var sparkBonus = 0;
     var zoneType = "field";
     var roundCount = 0;
+    var escapeAttempts = 0;
     var battleSessionId = 0;
     var pendingTimer = null;
     var lastBattleActionAt = 0;
@@ -1092,10 +1093,10 @@ function rebuildQuizIndex(force) {
           if (enemy && enemy.species && enemy.species.isMetal) {
             var _w = u.weapon || "";
             var _isMK = (_w === "メタルキラーの剣");
-            var _isMS = (_w === "星銀のまじん槍");
+            var _isMS = (_w === "星銀の穿槍");
             var _sealed = !!enemy._metalSealed;
             if (_isMS && Math.random() < 0.55) {
-              crit = true; finalDmg = Math.max(enemy.hp, 24); _metalNote = "\n⚡ 星銀のまじん槍が銀の装甲を貫いた！！";
+              crit = true; finalDmg = Math.max(enemy.hp, 24); _metalNote = "\n⚡ 星銀の穿槍が銀の装甲を貫いた！！";
             } else if (_isMK) {
               if (Math.random() < 0.35) { crit = true; finalDmg = Math.max(enemy.hp, 18); _metalNote = "\n⚡ メタルキラーの剣が急所を貫いた！！"; }
               else { finalDmg = 2 + Math.floor(Math.random() * 3) + (_sealed ? 2 : 0); _metalNote = "\n⚔ メタルキラーの剣で確実にダメージ！"; }
@@ -1179,15 +1180,20 @@ function rebuildQuizIndex(force) {
           }, 120);
         }, 750);
       } else if (act === "run") {
-        if (enemy.isBoss) return;
+        if (enemy.isBoss || enemy.isSuperBoss || enemy.isLastBoss) return;
         hideCommands();
-        if (Math.random() < 0.78) {
+        escapeAttempts++;
+        var escInfo = (window.SL.V14Balance && window.SL.V14Balance.calcEscapeResult)
+          ? window.SL.V14Balance.calcEscapeResult(enemy, escapeAttempts, window.SL.State.get().party)
+          : { canRun: true, chance: escapeAttempts >= 4 ? 1.0 : (escapeAttempts === 3 ? 0.75 : 0.50), guaranteed: escapeAttempts >= 4 };
+        if (escInfo.canRun && (escInfo.guaranteed || Math.random() < escInfo.chance)) {
           window.SL.Audio.playSE("run");
           setLog("パーティは うまく にげきった！");
           wait(700, function() { endBattle("escaped"); });
         } else {
-          setLog("しかし まわりこまれてしまった！");
-          wait(650, enemyTurn);
+          window.SL.Audio.playSE("escape_fail");
+          setLog("パーティは にげだした！\nしかし まわりこまれてしまった！（" + escapeAttempts + "回目）");
+          wait(750, enemyTurn);
         }
       }
     }
@@ -1460,7 +1466,7 @@ var choicesHtml = "";
                 /*V14_BAL_H*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmg,u,enemy);dmg=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
             if (enemy && enemy.species && enemy.species.isMetal) {
   var _hw = u.weapon || "";
-  var _hb = (_hw === "メタルキラーの剣" || _hw === "星銀のまじん槍") ? 4 : 0;
+  var _hb = (_hw === "メタルキラーの剣" || _hw === "星銀の穿槍") ? 4 : 0;
   dmg = (enemy._metalSealed ? 4 : 2) + _hb;
 }
 if (window.SL && window.SL.getMissingStudyItemForBoss && enemy && enemy.id && window.SL.getMissingStudyItemForBoss(enemy.id)) { dmg = 0; }
@@ -1843,7 +1849,8 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         wait(850, checkAfterPlayerAction);
       } else if (sk.type === "heal_revive_all") {
         for (var jr = 0; jr < party.length; jr++) party[jr].hp = party[jr].maxHp;
-        if (window.SL.FX && window.SL.FX.playSpellFX) { window.SL.FX.playSpellFX(sName, { side:"party", all:true }); } else { window.SL.Audio.playSE("revive"); } renderParty();
+        if (window.SL.EventFX && window.SL.EventFX.playRevive) window.SL.EventFX.playRevive({ label: "🌟 " + sName + "！ 倒れた仲間が よみがえった！" }); else window.SL.Audio.playSE("revive");
+        if (window.SL.FX && window.SL.FX.playSpellFX) { window.SL.FX.playSpellFX(sName, { side:"party", all:true }); } renderParty();
         setLog(u.name + " は " + sName + " を ささげた！\n倒れた仲間もよみがえり、全員のHPが完全回復した！");
         wait(900, checkAfterPlayerAction);
       } else if (sk.type === "revive") {
@@ -1853,7 +1860,8 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
           var rChance = (typeof sk.chance === "number") ? sk.chance : 1.0;
           if (Math.random() < rChance) {
             deadAlly.hp = Math.max(1, Math.floor(deadAlly.maxHp * (sk.power || 0.5)));
-            if (window.SL.FX && window.SL.FX.playSpellFX) { window.SL.FX.playSpellFX(sName, { side:"party", target:deadAlly, targetIdx:party.indexOf(deadAlly), all:false }); } else { window.SL.Audio.playSE("revive"); } renderParty();
+            if (window.SL.EventFX && window.SL.EventFX.playRevive) window.SL.EventFX.playRevive({ name: deadAlly.name }); else window.SL.Audio.playSE("revive");
+            if (window.SL.FX && window.SL.FX.playSpellFX) { window.SL.FX.playSpellFX(sName, { side:"party", target:deadAlly, targetIdx:party.indexOf(deadAlly), all:false }); } renderParty();
             setLog(u.name + " は " + sName + " を となえた！\n" + deadAlly.name + " が いきかえった！" + (sk.power >= 1 ? "（HP全快）" : "（HP半分で復帰）"));
           } else {
             window.SL.Audio.playSE("wrong"); renderParty();
@@ -1932,8 +1940,8 @@ enemy.hp = Math.max(0, enemy.hp - dmgM);
         /*V14_BAL_SP*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgP,u,enemy);dmgP=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
         if (enemy && enemy.species && enemy.species.isMetal) {
           if (sk.metalCrit && Math.random() < sk.metalCrit) { dmgP = Math.max(enemy.hp, 24); }
-          else if (sk.hits && sk.hits >= 2) { dmgP = (u.weapon === "メタルキラーの剣" || u.weapon === "星銀のまじん槍") ? 6 : 2; }
-          else { dmgP = (u.weapon === "メタルキラーの剣" || u.weapon === "星銀のまじん槍") ? 4 : (enemy._metalSealed ? 2 : 1); }
+          else if (sk.hits && sk.hits >= 2) { dmgP = (u.weapon === "メタルキラーの剣" || u.weapon === "星銀の穿槍") ? 6 : 2; }
+          else { dmgP = (u.weapon === "メタルキラーの剣" || u.weapon === "星銀の穿槍") ? 4 : (enemy._metalSealed ? 2 : 1); }
         }
 if (window.SL && window.SL.getMissingStudyItemForBoss && enemy && enemy.id && window.SL.getMissingStudyItemForBoss(enemy.id)) { dmgP = 0; }
 enemy.hp = Math.max(0, enemy.hp - dmgP);
@@ -2038,7 +2046,7 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
               var deadA = null;
               for (var d = 0; d < party.length; d++) if (party[d].hp <= 0) { deadA = party[d]; break; }
               if (deadA) {
-                deadA.hp = deadA.maxHp; window.SL.Audio.playSE("revive"); renderParty();
+                deadA.hp = deadA.maxHp; if (window.SL.EventFX && window.SL.EventFX.playRevive) window.SL.EventFX.playRevive({ name: deadA.name }); else window.SL.Audio.playSE("revive"); renderParty();
                 setLog(u.name + " は " + name + " を つかった！\n" + deadA.name + " が 全快で いきかえった！（ひP+1）");
               } else {
                 window.SL.State.addItem(name, 1);
@@ -2048,7 +2056,7 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
               var rCnt = 0;
               for (var da = 0; da < party.length; da++) if (party[da].hp <= 0) { party[da].hp = Math.max(1, Math.floor(party[da].maxHp * 0.6)); rCnt++; }
               if (rCnt > 0) {
-                window.SL.Audio.playSE("revive"); renderParty();
+                if (window.SL.EventFX && window.SL.EventFX.playRevive) window.SL.EventFX.playRevive({ label: "🌟 倒れていた仲間全員が いきかえった！" }); else window.SL.Audio.playSE("revive"); renderParty();
                 setLog(u.name + " は " + name + " を 掲げた！\n倒れていた仲間 " + rCnt + "人全員が いきかえった！");
               } else {
                 window.SL.State.addItem(name, 1);
@@ -2244,8 +2252,10 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
         var sp = enemy.species;
         var totalAllies = st.party.length + st.wagon.length;
         var dObjV = window.SL.State.getDifficulty();
-        var rate = (sp.recruitRate || 0) + sparkBonus + (dObjV.recruitBonus || 0);
-        if (!enemy.isBoss && totalAllies < 12 && Math.random() < rate) askRecruit(sp);
+        var recInfo = (window.SL.V14Balance && window.SL.V14Balance.calcRecruitRate)
+          ? window.SL.V14Balance.calcRecruitRate(sp, { sparkBonus: sparkBonus, diffBonus: dObjV.recruitBonus || 0 })
+          : { rate: Math.min(0.25, (sp.recruitRate || 0) * 0.4), canRecruit: !enemy.isBoss };
+        if (!enemy.isBoss && !enemy.isSuperBoss && !enemy.isLastBoss && recInfo.canRecruit && totalAllies < 12 && Math.random() < recInfo.rate) askRecruit(sp);
         else showContinueBtn("victory");
       }
       function showVictoryPage() {
@@ -2314,7 +2324,7 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
     function handleDefeat() { /*V14_BHINT*/ try{window.SL&&window.SL.V14BossHint&&window.SL.V14BossHint.markDefeat();}catch(_){}
       if (!active) return;
       hideCommands();
-      window.SL.Audio.playSE("wrong");
+      if (window.SL.EventFX && window.SL.EventFX.playDefeatFade) window.SL.EventFX.playDefeatFade({ label: "パーティは ぜんめつしてしまった……" }); else window.SL.Audio.playSE("defeat");
       var st = window.SL.State.get();
       var homeToAltar = st.visitedZooms && st.visitedZooms.indexOf("star_altar") !== -1;
       var homeToTogo = st.visitedZooms && st.visitedZooms.indexOf("togo_city") !== -1;
@@ -2375,7 +2385,7 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
       // 敵の属性は選択学年に存在する教科へ自動適合（弱点2倍が必ず狙える！）
       enemy.attrSubject = pickValidEnemyAttr(enemy.subject);
       onBattleEnd = callback || null;
-      atkBuff = 1.0; defBuff = 1.0; wisBuff = 1.0; mdefMult = 1.0; spdCritBonus = 0.0; enemyAtkMult = 1.0; enemyDefMult = 1.0; enemySleepTurns = 0; enemyBlindTurns = 0; enemySealTurns = 0; sparkBonus = 0; roundCount = 0;
+      atkBuff = 1.0; defBuff = 1.0; wisBuff = 1.0; mdefMult = 1.0; spdCritBonus = 0.0; enemyAtkMult = 1.0; enemyDefMult = 1.0; enemySleepTurns = 0; enemyBlindTurns = 0; enemySealTurns = 0; sparkBonus = 0; roundCount = 0; escapeAttempts = 0;
       zoneType = (typeof bgType === "string" && bgType) ? bgType : "field";
 
       overlay.className = "open";

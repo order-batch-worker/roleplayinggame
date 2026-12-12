@@ -16,7 +16,7 @@
       giftLine: "フフッ、いつも遊んでくれるお礼に、とっておきのプレゼントだよ！",
       request: { text: "お花に水をあげてほしいな！", kind: "water", goal: 2, rewardGems: 2, rewardPts: 25 } },
     { id: "milk", icon: "🐱", name: "ミルク", type: "ねこ", color: "#e0f2fe", fur: "#f8fafc", ear: "#93c5fd", shirt: "#60a5fa", cheek: "#fda4af", shape: "cat", starter: true, fav: "おしゃれ",
-      lines: ["マイルームの客室コーデ、すっごく楽しみだにゃ！", "きょうのコーデ、すごく似合ってるよ🎀", "桟橋から見える海って、ずっと眺めていられるね〜"],
+      lines: ["マイハウスの客室コーデ、すっごく楽しみだにゃ！", "きょうのコーデ、すごく似合ってるよ🎀", "桟橋から見える海って、ずっと眺めていられるね〜"],
       giftLine: "にゃふふ、突然のプレゼントに驚いた？ こういうのも、いいでしょ！",
       request: { text: "お庭かお部屋に家具を2コ置いてみて！", kind: "place", goal: 2, rewardGems: 2, rewardPts: 25 } },
     { id: "honey", icon: "🐻", name: "ハニー", type: "こぐま", color: "#fef08a", fur: "#fcd34d", ear: "#d97706", shirt: "#34d399", cheek: "#fb923c", shape: "bear", starter: true, fav: "フルーツ",
@@ -53,7 +53,7 @@
       request: { text: "家具を3つ飾って模様替えを楽しもう！", kind: "place", goal: 3, rewardGems: 5, rewardPts: 50 } }
   ];
 
-  // 屋外・マイルーム家具＆お花カタログ（既存30種完全維持＋キャンプ＆リゾート系9種追加＝39種）
+  // 屋外・マイハウス家具＆お花カタログ（既存30種完全維持＋キャンプ＆リゾート系9種追加＝39種）
   var CATALOG = [
     { id: "f_tulip", area: "out", icon: "🌷", name: "チューリップの芽", flower: true, cost: 0, starter: true },
     { id: "f_daisy", area: "out", icon: "🌼", name: "デイジーの花", flower: true, cost: 0, starter: true },
@@ -79,7 +79,7 @@
     { id: "f_crystal_fountain", area: "out", icon: "⛲", name: "クリスタル星の噴水", cost: 260 },
     { id: "f_rainbow_arch", area: "out", icon: "🌈", name: "にじいろ花のアーチ", cost: 300 },
     { id: "f_telescope", area: "out", icon: "🔭", name: "星よみ天体望遠鏡", cost: 150 },
-    // マイルーム＆リゾート客室家具
+    // マイハウス＆リゾート客室家具
     { id: "r_bed", area: "room", icon: "🛏️", name: "パステルベッド", cost: 0, starter: true },
     { id: "r_table", area: "room", icon: "🍰", name: "スイーツテーブル", cost: 0, starter: true },
     { id: "r_potted_plant", area: "room", icon: "🪴", name: "観葉植物ポット", cost: 0, starter: true },
@@ -161,7 +161,48 @@
     { id: "c_star_bf", kind: "bug", icon: "✨", name: "ほしくずパピヨン", rarity: 3, pts: 40, gems: 2 }
   ];
 
-  // きょうの島マイル（毎日遊びたくなる日替わりプチ目標）
+  // きょうの島スタンプ（毎日遊びたくなる日替わりプチ目標）
+  // 超広大スクロールマップ定数（2880×1920：約16画面分のスローライフ島）
+  var WORLD_W = 2880;
+  var WORLD_H = 1920;
+
+  // 島の9エリア定義（カメラ表示・エリア名・ショートカット案内用）
+  var ISLAND_ZONES = [
+    { id: "plaza",    name: "🏛️ ほしぞら中央広場",       x: 1440, y: 980,  badge: "中央" },
+    { id: "museum",   name: "🦖 星空ミュージアム",         x: 620,  y: 440,  badge: "北西" },
+    { id: "hill",     name: "🔭 星見が丘・展望台",         x: 1440, y: 310,  badge: "北高台" },
+    { id: "study",    name: "🎡 学びのアトラクション広場", x: 2260, y: 450,  badge: "北東" },
+    { id: "orchard",  name: "🍎 果樹園＆DIY工房",          x: 560,  y: 1020, badge: "西" },
+    { id: "garden",   name: "🌷 フラワー＆キャンプ場",     x: 2320, y: 1040, badge: "東" },
+    { id: "beach_w",  name: "🏖️ 西のサンセットビーチ",     x: 660,  y: 1620, badge: "南西" },
+    { id: "lodge",    name: "🏡 リゾート桟橋＆マイハウス", x: 1860, y: 1580, badge: "南東" },
+    { id: "cape",     name: "🗼 秘密の灯台みさき",         x: 2540, y: 1620, badge: "最東端" }
+  ];
+
+  // スコップで発掘できる化石＆星石コレクション（8種）
+  var FOSSILS = [
+    { id: "fs_ammo",   icon: "🐚", name: "ほしぞらアンモナイト", pts: 18, gems: 0, rarity: 1, trivia: "大昔の海にいた巻き貝の仲間。うずまき模様が星のように美しい！" },
+    { id: "fs_trilo",  icon: "🪲", name: "古代の三葉虫化石",     pts: 20, gems: 0, rarity: 1, trivia: "約5億年前の海を泳いでいた古生代の生き物だよ。" },
+    { id: "fs_amber",  icon: "🟠", name: "こはくの星しずく",     pts: 24, gems: 1, rarity: 2, trivia: "大昔の木のしずくが固まってできた宝石のような化石。" },
+    { id: "fs_dino",   icon: "🦕", name: "ほし竜のあしあと石",   pts: 28, gems: 1, rarity: 2, trivia: "大きな草食恐竜が歩いたあとが岩になって残ったよ。" },
+    { id: "fs_trex",   icon: "🦖", name: "星王竜のキバ化石",     pts: 36, gems: 1, rarity: 3, trivia: "鋭いキバの化石。ミュージアムの目玉展示になるぞ！" },
+    { id: "fs_meteor", icon: "☄️", name: "きらめく星のかけら岩", pts: 30, gems: 1, rarity: 2, trivia: "夜空から落ちてきた小さな隕石。ほのかに光っている。" },
+    { id: "fs_crystal",icon: "💎", name: "オーロラ水晶クラスター",pts: 40, gems: 2, rarity: 3, trivia: "七色に輝く透明な結晶。学びの力でさらに美しく光る！" },
+    { id: "fs_crown",  icon: "👑", name: "古代星渡りの石板",     pts: 55, gems: 2, rarity: 4, trivia: "はるか昔にこの島へ渡った星渡り人の記録が刻まれた秘宝！" }
+  ];
+
+  // 島内の学び石碑ミニクイズ（教科横断・1問即決で島＆RPG同時ブースト）
+  var ISLAND_STUDY_QUIZZES = [
+    { q: "【理科】地球が太陽のまわりを1周するのにかかる時間はおよそ？", opts: ["約1日", "約1か月", "約1年（365日）", "約10年"], ans: 2, exp: "地球の公転は約365日（1年）です！" },
+    { q: "【算数】三角形の3つの内角の和は何度？", opts: ["90度", "180度", "270度", "360度"], ans: 1, exp: "どんな三角形も内角の和は180度です！" },
+    { q: "【国語】『温故知新』の意味に最も近いものは？", opts: ["古いことをたずねて新しい知識を得る", "新しいものだけを追いかける", "寒い日に体を温める", "友達と仲良くする"], ans: 0, exp: "昔のことを学び直して新しい考えを見つけるという意味です！" },
+    { q: "【社会】日本の国土の面積のうち、森林が占める割合はおよそ？", opts: ["約1割", "約3割", "約7割", "約9割"], ans: 2, exp: "日本は国土の約3分の2（約67%）が森林の豊かな国です！" },
+    { q: "【英語】『星（ほし）』を英語で正しく書いたものはどれ？", opts: ["star", "stir", "stay", "step"], ans: 0, exp: "star が『星』を意味します！" },
+    { q: "【理科】植物が光を使ってでんぷんと酸素をつくるはたらきは？", opts: ["蒸散", "光合成", "呼吸", "発芽"], ans: 1, exp: "太陽の光・水・二酸化炭素から養分と酸素をつくるのが光合成です！" },
+    { q: "【算数】1L（リットル）は何mL（ミリリットル）？", opts: ["10mL", "100mL", "1000mL", "10000mL"], ans: 2, exp: "1L ＝ 1000mL ＝ 10dL です！" },
+    { q: "【音楽】『ド・レ・ミ・ファ・ソ・ラ・シ』を日本語（音名）で表すと最初の『ド』は？", opts: ["イ", "ロ", "ハ", "ニ"], ans: 2, exp: "ド＝ハ、レ＝ニ、ミ＝ホ、ファ＝ヘ、ソ＝ト、ラ＝イ、シ＝ロ です！" }
+  ];
+
   var DAILY_MILES = [
     { id: "m_talk", kind: "talk", icon: "💬", title: "どうぶつ住民と1回はなそう", goal: 1, pts: 15, gems: 1 },
     { id: "m_gather", kind: "gather", icon: "🍎", title: "木ゆすり・虫あみで2回収穫しよう", goal: 2, pts: 20, gems: 2 },
@@ -202,6 +243,10 @@
       sweets: 2,
       rareSeeds: 1,
       dexCritters: {},
+      dexFossils: {},
+      museumDonated: {},
+      studyQuizStreak: 0,
+      studyQuizSolvedToday: 0,
       dexFlowers: { "f_tulip": 1, "f_daisy": 1 },
       reqProgress: {},
       reqDoneToday: {},
@@ -229,16 +274,40 @@
     fishDir: 1,
     fishTimer: 0,
     fishRunning: false,
-    handTool: "auto", // auto | rod | net | water
-    player: { x: 372, y: 294, tx: null, ty: null, dir: 1, moving: false, walkPhase: 0, pendingKind: null, pendingObj: null },
+    handTool: "auto", // auto | rod | net | shovel | water
+    dashMode: false,
+    camX: 990,
+    camY: 760,
+    currentZoneName: "🏛️ ほしぞら中央広場",
+    studyQuizModal: null,
+    player: { x: 1440, y: 1020, tx: null, ty: null, dir: 1, moving: false, walkPhase: 0, pendingKind: null, pendingObj: null },
     islandBugs: [
-      { id: "b1", x: 260, y: 268, vx: 0.75, vy: 0.35, icon: "🦋", caughtUntil: 0 },
-      { id: "b2", x: 540, y: 295, vx: -0.65, vy: 0.42, icon: "✨", caughtUntil: 0 }
+      { id: "b1", x: 560,  y: 960,  vx: 0.85,  vy: 0.40,  icon: "🦋", caughtUntil: 0 },
+      { id: "b2", x: 1360, y: 840,  vx: -0.75, vy: 0.50,  icon: "✨", caughtUntil: 0 },
+      { id: "b3", x: 2240, y: 980,  vx: 0.90,  vy: -0.45, icon: "🦋", caughtUntil: 0 },
+      { id: "b4", x: 1460, y: 360,  vx: -0.80, vy: 0.38,  icon: "🐞", caughtUntil: 0 },
+      { id: "b5", x: 2360, y: 1180, vx: 0.70,  vy: 0.55,  icon: "🐝", caughtUntil: 0 },
+      { id: "b6", x: 760,  y: 1220, vx: -0.85, vy: -0.42, icon: "✨", caughtUntil: 0 }
     ],
     beachItems: [
-      { id: "s1", x: 245, y: 196, icon: "🐚", kind: "shell", pickedUntil: 0 },
-      { id: "s2", x: 505, y: 192, icon: "⭐", kind: "starfrag", pickedUntil: 0 },
-      { id: "s3", x: 705, y: 198, icon: "🐚", kind: "shell", pickedUntil: 0 }
+      { id: "s1", x: 380,  y: 1640, icon: "🐚", kind: "shell",    pickedUntil: 0 },
+      { id: "s2", x: 820,  y: 1670, icon: "⭐", kind: "starfrag", pickedUntil: 0 },
+      { id: "s3", x: 1240, y: 1650, icon: "🐚", kind: "shell",    pickedUntil: 0 },
+      { id: "s4", x: 1660, y: 1675, icon: "⭐", kind: "starfrag", pickedUntil: 0 },
+      { id: "s5", x: 2140, y: 1650, icon: "🐚", kind: "shell",    pickedUntil: 0 },
+      { id: "s6", x: 2560, y: 1665, icon: "⭐", kind: "starfrag", pickedUntil: 0 }
+    ],
+    digSpots: [
+      { id: "d1", x: 480,  y: 520,  dugUntil: 0 },
+      { id: "d2", x: 1260, y: 360,  dugUntil: 0 },
+      { id: "d3", x: 860,  y: 1140, dugUntil: 0 },
+      { id: "d4", x: 2080, y: 1240, dugUntil: 0 },
+      { id: "d5", x: 2480, y: 740,  dugUntil: 0 }
+    ],
+    rockSpots: [
+      { id: "rk1", x: 420,  y: 860,  hitUntil: 0 },
+      { id: "rk2", x: 1660, y: 340,  hitUntil: 0 },
+      { id: "rk3", x: 2520, y: 1320, hitUntil: 0 }
     ],
     nearTarget: null,
     actionFx: null
@@ -263,7 +332,8 @@
     window.addEventListener("keydown", function (ev) {
       if (!isIslandModalOpen()) return;
       var k = String(ev.key || "").toLowerCase();
-      if (k === "arrowup" || k === "w") { islandKeys.up = true; ui.player.tx = null; ev.preventDefault(); }
+      if (k === "shift") { islandKeys.shift = true; }
+      else if (k === "arrowup" || k === "w") { islandKeys.up = true; ui.player.tx = null; ev.preventDefault(); }
       else if (k === "arrowdown" || k === "s") { islandKeys.down = true; ui.player.tx = null; ev.preventDefault(); }
       else if (k === "arrowleft" || k === "a") { islandKeys.left = true; ui.player.tx = null; ev.preventDefault(); }
       else if (k === "arrowright" || k === "d") { islandKeys.right = true; ui.player.tx = null; ev.preventDefault(); }
@@ -275,7 +345,8 @@
     });
     window.addEventListener("keyup", function (ev) {
       var k = String(ev.key || "").toLowerCase();
-      if (k === "arrowup" || k === "w") islandKeys.up = false;
+      if (k === "shift") islandKeys.shift = false;
+      else if (k === "arrowup" || k === "w") islandKeys.up = false;
       else if (k === "arrowdown" || k === "s") islandKeys.down = false;
       else if (k === "arrowleft" || k === "a") islandKeys.left = false;
       else if (k === "arrowright" || k === "d") islandKeys.right = false;
@@ -301,6 +372,8 @@
           isl.hearts = Object.assign(def.hearts, p.hearts || {});
           isl.mats = Object.assign(def.mats, p.mats || {});
           isl.dexCritters = Object.assign({}, p.dexCritters || {});
+          isl.dexFossils = Object.assign({}, p.dexFossils || {});
+          isl.museumDonated = Object.assign({}, p.museumDonated || {});
           isl.dexFlowers = Object.assign(def.dexFlowers, p.dexFlowers || {});
           isl.watered = Object.assign({}, p.watered || {});
           isl.talkedToday = Object.assign({}, p.talkedToday || {});
@@ -325,6 +398,7 @@
       isl.mileProgress = {};
       isl.mileClaimed = {};
       isl.treeShakesToday = 0;
+      isl.studyQuizSolvedToday = 0;
       saveIsland();
     }
 
@@ -361,14 +435,16 @@
     var placedOut = (isl.outGrid || []).filter(Boolean).length;
     var placedRoom = (isl.roomGrid || []).filter(Boolean).length;
     var dexCnt = Object.keys(isl.dexCritters || {}).length;
-    var score = activeRes * 12 + placedOut * 4 + placedRoom * 4 + dexCnt * 6 + (isl.diyCount || 0) * 8;
+    var fosCnt = Object.keys(isl.dexFossils || {}).length;
+    var musCnt = Object.keys(isl.museumDonated || {}).length;
+    var score = activeRes * 12 + placedOut * 4 + placedRoom * 4 + dexCnt * 6 + fosCnt * 7 + musCnt * 5 + (isl.diyCount || 0) * 8;
     var rank = score >= 210 ? 5 : (score >= 150 ? 4 : (score >= 100 ? 3 : (score >= 60 ? 2 : 1)));
     var labels = ["", "はじまりのキャンプ島", "にぎやか自然アイランド", "はなやか海辺コテージ島", "あこがれリゾート島", "星降る5つ星パラダイス"];
     return { rank: rank, score: score, label: labels[rank] };
   }
 
   function bumpRequest(kind) {
-    // 島マイルの進捗も連動更新
+    // 島スタンプの進捗も連動更新
     isl.mileProgress = isl.mileProgress || {};
     isl.mileProgress[kind] = (isl.mileProgress[kind] || 0) + 1;
 
@@ -721,10 +797,47 @@
   }
 
 
+  // 学習連動ブースト算出（家庭学習提出数＋島内クイズ実績でレア出現＆流星群アップ）
+  function getStudyLinkStatus() {
+    var noteCount = 0;
+    try {
+      if (SL.V14StudyPark && SL.V14StudyPark.getData) {
+        var pd = SL.V14StudyPark.getData();
+        noteCount = (pd && pd.stats && pd.stats.noteCount) || 0;
+      }
+    } catch (_) {}
+    var quizSolved = isl.studyQuizSolvedToday || 0;
+    var lv = Math.min(5, Math.floor(noteCount / 2) + (quizSolved > 0 ? 1 : 0) + (quizSolved >= 3 ? 1 : 0));
+    var rareBonus = Math.min(0.32, lv * 0.06);
+    return { level: lv, noteCount: noteCount, quizSolved: quizSolved, rareBonus: rareBonus, meteorActive: lv >= 1 };
+  }
+
+  function detectZoneName(x, y) {
+    var best = ISLAND_ZONES[0], bestD = 1e9;
+    for (var i = 0; i < ISLAND_ZONES.length; i++) {
+      var z = ISLAND_ZONES[i];
+      var d = Math.hypot(x - z.x, y - z.y);
+      if (d < bestD) { bestD = d; best = z; }
+    }
+    return best.name;
+  }
+
+  function warpToIslandZone(zoneId, container, isStandalone) {
+    var z = ISLAND_ZONES.find(function (it) { return it.id === zoneId; }) || ISLAND_ZONES[0];
+    ui.player.x = z.x;
+    ui.player.y = Math.min(WORLD_H - 120, z.y + 42);
+    ui.player.tx = null; ui.player.ty = null; ui.player.pendingObj = null;
+    ui.currentZoneName = z.name;
+    ui.msg = "🧭『" + z.name + "』へ移動したよ！ まわりを自由に歩いて探検しよう！";
+    se("cursor");
+    renderInto(container, isStandalone);
+  }
+
   function directCatchFish(container, isStandalone) {
     var fishes = CRITTERS.filter(function (c) { return c.kind === "fish"; });
-    var bonus = (ui.handTool === "rod") ? 0.25 : 0;
-    var rare = Math.random() < (0.35 + bonus);
+    var stLink = getStudyLinkStatus();
+    var bonus = (ui.handTool === "rod" ? 0.25 : 0) + stLink.rareBonus;
+    var rare = Math.random() < Math.min(0.85, 0.32 + bonus);
     var pick = rare
       ? fishes[Math.min(fishes.length - 1, Math.floor(Math.random() * 4) + 3)]
       : fishes[Math.floor(Math.random() * 3)];
@@ -732,8 +845,8 @@
     isl.mats.star += rare ? 2 : 1;
     addPts(pick.pts);
     if (pick.gems) addGems(pick.gems);
-    ui.actionFx = { icon: pick.icon, text: pick.name + "を釣った！", x: ui.player.x, y: ui.player.y - 34, until: Date.now() + 1400 };
-    ui.msg = "🎣 " + pick.icon + "『" + pick.name + "』を直接釣り上げた！（✨+" + pick.pts + "pt・星粉+" + (rare ? 2 : 1) + (pick.gems ? "・💎+" + pick.gems : "") + "）";
+    ui.actionFx = { icon: pick.icon, text: pick.name + "を釣った！", x: ui.player.x, y: ui.player.y - 38, until: Date.now() + 1500 };
+    ui.msg = "🎣 " + pick.icon + "『" + pick.name + "』を釣り上げた！（✨+" + pick.pts + "pt・星粉+" + (rare ? 2 : 1) + (pick.gems ? "・💎+" + pick.gems : "") + (stLink.meteorActive ? "・🌠学びブースト中" : "") + "）";
     bumpRequest("fish");
     saveIsland(); se(rare ? "fanfare" : "spark");
     renderInto(container, isStandalone);
@@ -741,16 +854,79 @@
 
   function directCatchBug(bugObj, container, isStandalone) {
     var bugs = CRITTERS.filter(function (c) { return c.kind === "bug"; });
-    var pick = bugs[Math.floor(Math.random() * bugs.length)];
-    if (bugObj) bugObj.caughtUntil = Date.now() + 8500;
+    var stLink = getStudyLinkStatus();
+    var rarePick = (ui.handTool === "net" || stLink.meteorActive) && Math.random() < (0.4 + stLink.rareBonus);
+    var pick = rarePick ? bugs[Math.min(bugs.length - 1, Math.floor(bugs.length / 2) + Math.floor(Math.random() * Math.ceil(bugs.length / 2)))] : bugs[Math.floor(Math.random() * bugs.length)];
+    if (bugObj) bugObj.caughtUntil = Date.now() + 9000;
     isl.dexCritters[pick.id] = (isl.dexCritters[pick.id] || 0) + 1;
     isl.mats.wood += 1; isl.mats.petal += 2;
     addPts(pick.pts);
     if (pick.gems) addGems(pick.gems);
-    ui.actionFx = { icon: pick.icon, text: pick.name + "をキャッチ！", x: ui.player.x, y: ui.player.y - 34, until: Date.now() + 1400 };
+    ui.actionFx = { icon: pick.icon, text: pick.name + "をキャッチ！", x: ui.player.x, y: ui.player.y - 38, until: Date.now() + 1500 };
     ui.msg = "🦋 " + pick.icon + "『" + pick.name + "』を虫あみでキャッチ！（🌸花びら+2・🪵木+1・✨+" + pick.pts + "pt）";
     bumpRequest("gather");
     saveIsland(); se("spark");
+    renderInto(container, isStandalone);
+  }
+
+  function directDigFossil(spotObj, container, isStandalone) {
+    if (spotObj) spotObj.dugUntil = Date.now() + 14000;
+    var stLink = getStudyLinkStatus();
+    var highRoll = Math.random() < ((ui.handTool === "shovel" ? 0.35 : 0.15) + stLink.rareBonus);
+    var pool = highRoll ? FOSSILS.slice(2) : FOSSILS;
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    var isNew = !isl.dexFossils[pick.id];
+    isl.dexFossils[pick.id] = (isl.dexFossils[pick.id] || 0) + 1;
+    isl.mats.star += (pick.rarity >= 3 ? 3 : 1);
+    addPts(pick.pts);
+    if (pick.gems) addGems(pick.gems);
+    ui.actionFx = { icon: pick.icon, text: (isNew ? "NEW! " : "") + pick.name + "発掘！", x: ui.player.x, y: ui.player.y - 40, until: Date.now() + 1700 };
+    ui.msg = "⛏️ " + pick.icon + "『" + pick.name + "』を掘り当てた！" + (isNew ? "【初発見！】" : "") + "（✨+" + pick.pts + "pt" + (pick.gems ? "・💎+" + pick.gems : "") + "） — " + pick.trivia;
+    bumpRequest("gather");
+    saveIsland(); se(isNew || pick.rarity >= 3 ? "fanfare" : "spark");
+    renderInto(container, isStandalone);
+  }
+
+  function directHitRock(rockObj, container, isStandalone) {
+    if (rockObj) rockObj.hitUntil = Date.now() + 11000;
+    var bonus = ui.handTool === "shovel" ? 2 : 1;
+    isl.mats.star += bonus + 1;
+    isl.mats.wood += 1;
+    addPts(10 * bonus);
+    ui.actionFx = { icon: "🪨", text: "星鉱石+" + (bonus + 1) + "！", x: ui.player.x, y: ui.player.y - 36, until: Date.now() + 1300 };
+    ui.msg = "⛏️ 星の岩をたたいて鉱石ゲット！（✨星粉+" + (bonus + 1) + "・🪵木+1・✨+" + (10 * bonus) + "pt）";
+    bumpRequest("gather");
+    saveIsland(); se("confirm");
+    renderInto(container, isStandalone);
+  }
+
+  function directDonateMuseum(container, isStandalone) {
+    isl.museumDonated = isl.museumDonated || {};
+    var added = 0;
+    Object.keys(isl.dexCritters || {}).forEach(function (id) {
+      if (isl.dexCritters[id] > 0 && !isl.museumDonated["c_" + id]) { isl.museumDonated["c_" + id] = true; added++; }
+    });
+    Object.keys(isl.dexFossils || {}).forEach(function (id) {
+      if (isl.dexFossils[id] > 0 && !isl.museumDonated["f_" + id]) { isl.museumDonated["f_" + id] = true; added++; }
+    });
+    if (added > 0) {
+      var pts = added * 16;
+      var gems = Math.max(1, Math.floor(added / 2));
+      addPts(pts); addGems(gems);
+      ui.msg = "🏛️ 星空ミュージアムに新しく " + added + "点 寄贈した！（✨+" + pts + "pt・💎+" + gems + "・島ひょうばんUP！）";
+      se("fanfare"); saveIsland();
+    } else {
+      ui.tab = "dex";
+      ui.msg = "🏛️ 星空ミュージアム展示室を開いたよ！新しい魚・虫・化石を見つけたら寄贈しよう！";
+      se("cursor");
+    }
+    renderInto(container, isStandalone);
+  }
+
+  function openIslandStudyQuiz(container, isStandalone) {
+    var q = ISLAND_STUDY_QUIZZES[Math.floor(Math.random() * ISLAND_STUDY_QUIZZES.length)];
+    ui.studyQuizModal = { q: q, answered: false, resultMsg: "" };
+    se("spark");
     renderInto(container, isStandalone);
   }
 
@@ -758,15 +934,13 @@
     if (itemObj) itemObj.pickedUntil = Date.now() + 10000;
     var isStar = itemObj && itemObj.kind === "starfrag";
     if (isStar) {
-      isl.mats.star += 2;
-      addPts(12);
+      isl.mats.star += 2; addPts(12);
       ui.msg = "⭐ 砂浜で『星のかけら』を拾った！（✨星粉+2・+12pt）";
     } else {
-      isl.mats.wood += 1; isl.mats.petal += 1;
-      addPts(8);
+      isl.mats.wood += 1; isl.mats.petal += 1; addPts(8);
       ui.msg = "🐚 砂浜で『きれいな貝殻』を拾った！（🪵木+1・🌸花びら+1・+8pt）";
     }
-    ui.actionFx = { icon: isStar ? "⭐" : "🐚", text: "ひろった！", x: ui.player.x, y: ui.player.y - 32, until: Date.now() + 1200 };
+    ui.actionFx = { icon: isStar ? "⭐" : "🐚", text: "ひろった！", x: ui.player.x, y: ui.player.y - 34, until: Date.now() + 1200 };
     bumpRequest("gather");
     saveIsland(); se("spark");
     renderInto(container, isStandalone);
@@ -774,11 +948,27 @@
 
   function directWaterFlowers(container, isStandalone) {
     isl.mats.petal += 2;
+    if (Math.random() < 0.28) isl.rareSeeds += 1;
     addPts(8);
-    ui.actionFx = { icon: "💧", text: "キラキラ水やり！", x: ui.player.x, y: ui.player.y - 32, until: Date.now() + 1200 };
+    ui.actionFx = { icon: "💧", text: "キラキラ水やり！", x: ui.player.x, y: ui.player.y - 34, until: Date.now() + 1200 };
     ui.msg = "🚿 お花畑に水をあげてキラキラ咲いた！（🌸花びら+2・✨+8pt）";
     bumpRequest("water");
     saveIsland(); se("spark");
+    renderInto(container, isStandalone);
+  }
+
+  function directRpgBlessingFountain(container, isStandalone) {
+    var healed = false;
+    try {
+      if (SL.State && SL.State.healAll) { SL.State.healAll(); healed = true; }
+      if (SL.UI && SL.UI.updateHUD) SL.UI.updateHUD();
+    } catch (_) {}
+    addPts(6);
+    ui.actionFx = { icon: "⛲", text: "星見の祝福！", x: ui.player.x, y: ui.player.y - 38, until: Date.now() + 1400 };
+    ui.msg = healed
+      ? "⛲ 星見の泉の祝福！ RPG本編のパーティ全員（生存中）のHP・MPが全回復＆✨+6pt！"
+      : "⛲ 星見の泉に願いをかけた！ 心が安らいで ✨+6pt ゲット！";
+    se("heal");
     renderInto(container, isStandalone);
   }
 
@@ -788,8 +978,21 @@
     if (hs.kind === "tree") { shakeFruitTree(hs.treeIdx, container, isStandalone); return true; }
     if (hs.kind === "fish") { directCatchFish(container, isStandalone); return true; }
     if (hs.kind === "bug") { directCatchBug(hs.bug, container, isStandalone); return true; }
+    if (hs.kind === "dig") { directDigFossil(hs.spot, container, isStandalone); return true; }
+    if (hs.kind === "rock") { directHitRock(hs.rock, container, isStandalone); return true; }
     if (hs.kind === "beach") { directPickBeach(hs.item, container, isStandalone); return true; }
     if (hs.kind === "flowerbed") { directWaterFlowers(container, isStandalone); return true; }
+    if (hs.kind === "museum") { directDonateMuseum(container, isStandalone); return true; }
+    if (hs.kind === "study_quiz") { openIslandStudyQuiz(container, isStandalone); return true; }
+    if (hs.kind === "study_submit") {
+      if (SL.V14StudyPark && SL.V14StudyPark.open) { close(); SL.V14StudyPark.open("note"); return true; }
+      return false;
+    }
+    if (hs.kind === "minigame_gate") {
+      if (SL.V14StudyPark && SL.V14StudyPark.open) { close(); SL.V14StudyPark.open("park"); return true; }
+      return false;
+    }
+    if (hs.kind === "fountain") { directRpgBlessingFountain(container, isStandalone); return true; }
     if (hs.kind === "diy") { ui.tab = "diy"; se("cursor"); renderInto(container, isStandalone); return true; }
     if (hs.kind === "room") { ui.tab = "room"; se("cursor"); renderInto(container, isStandalone); return true; }
     if (hs.kind === "post") { if (SL.V16LoginGacha && SL.V16LoginGacha.openLoginModal) SL.V16LoginGacha.openLoginModal(); return true; }
@@ -800,13 +1003,13 @@
     var hs = ui.nearTarget;
     if (hs) return executeIslandHotspot(hs, container, isStandalone);
     if (ui.handTool === "water") { directWaterFlowers(container, isStandalone); return true; }
-    ui.msg = "💡 住民・果樹・魚影・チョウ・貝殻・花壇・切り株の近くへ歩いて [A] を押そう！";
+    ui.msg = "💡 住民・果樹・ひび割れ発掘・魚影・チョウ・ミュージアム・学び石碑の近くへ歩いて [A] を押そう！";
     se("cursor");
     renderInto(container, isStandalone);
     return false;
   }
 
-  // ライブ島キャンバスの描画とアニメーション開始
+  // 超広大2880×1920 ライブ島キャンバスの描画とカメラ追従アニメーション開始
   function startIslandCanvas(canvas, container, isStandalone) {
     stopIslandAnim();
     if (!canvas || !canvas.getContext) return;
@@ -816,227 +1019,100 @@
     activeIslandCtx = { container: container, isStandalone: isStandalone };
     bindIslandKeyboard();
 
-    var W = canvas.width || 900;
-    var H = canvas.height || 360;
-    var activeRes = RESIDENTS.filter(function (r) { return !!isl.unlockedRes[r.id]; }).slice(0, 6);
+    var VW = canvas.width || 900;
+    var VH = canvas.height || 440;
+    var activeRes = RESIDENTS.filter(function (r) { return !!isl.unlockedRes[r.id]; }).slice(0, 8);
     var rankInfo = calcIslandRank();
     var skyTh = SKY_THEMES.find(function (x) { return x.id === isl.skyTheme; }) || SKY_THEMES[0];
     var curOut = findOutfit(isl.currentOutfit);
+    var stLink = getStudyLinkStatus();
 
-    // 住民の歩行ステートを初期化／継続
-    if (!walkState || walkState.ids !== activeRes.map(function (r) { return r.id; }).join(",")) {
+    var resHomes = [
+      [1320, 960], [1560, 1000], [640, 1020], [2240, 1020],
+      [720, 560],  [2160, 560],  [1040, 1520], [1760, 1520]
+    ];
+    if (!walkState || walkState.ids !== activeRes.map(function (r) { return r.id; }).join(",") || !walkState.isWide) {
       walkState = {
+        isWide: true,
         ids: activeRes.map(function (r) { return r.id; }).join(","),
         actors: activeRes.map(function (r, idx) {
-          var baseX = 165 + idx * 108;
+          var home = resHomes[idx % resHomes.length];
           return {
             res: r,
-            x: baseX,
-            y: 235 + (idx % 2) * 38,
-            minX: Math.max(95, baseX - 55),
-            maxX: Math.min(W - 95, baseX + 55),
-            vx: (idx % 2 === 0 ? 1 : -1) * (0.28 + (idx % 3) * 0.08),
+            x: home[0], y: home[1],
+            minX: Math.max(200, home[0] - 130), maxX: Math.min(WORLD_W - 200, home[0] + 130),
+            minY: Math.max(240, home[1] - 75),  maxY: Math.min(WORLD_H - 220, home[1] + 75),
+            vx: (idx % 2 === 0 ? 1 : -1) * (0.42 + (idx % 3) * 0.12),
+            vy: (idx % 3 === 0 ? 0.22 : -0.18),
             phase: idx * 1.4
           };
         })
       };
     }
 
+    var FRUIT_TREES = [
+      { x: 340,  y: 960,  col: "#ef4444" },
+      { x: 470,  y: 1090, col: "#fb923c" },
+      { x: 640,  y: 920,  col: "#f472b6" },
+      { x: 420,  y: 1210, col: "#facc15" },
+      { x: 2040, y: 880,  col: "#ef4444" },
+      { x: 2460, y: 920,  col: "#fb923c" }
+    ];
+
+    var FISH_SPOTS = [
+      { id: "fs1", x: 1040, y: 830,  area: "川" },
+      { id: "fs2", x: 1090, y: 1280, area: "川" },
+      { id: "fs3", x: 960,  y: 1755, area: "海" },
+      { id: "fs4", x: 2040, y: 1745, area: "桟橋海" }
+    ];
+
+    var FLOWER_BEDS = [
+      { x: 2220, y: 1120, icons: "🌷🌼🌸" },
+      { x: 2390, y: 1160, icons: "🌻🌺💐" },
+      { x: 1280, y: 1140, icons: "🌸🌼🌷" }
+    ];
+
+    var MM_W = 168, MM_H = 112, MM_X = VW - MM_W - 12, MM_Y = 12;
+
+    function drawBuilding(x, y, w, h, roofCol, wallCol, icon, title) {
+      ctx.save();
+      ctx.fillStyle = "rgba(15,23,42,0.22)";
+      ctx.beginPath(); ctx.ellipse(x, y + h * 0.45, w * 0.56, 16, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = wallCol;
+      ctx.strokeStyle = "#475569"; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x - w / 2, y - h * 0.35, w, h * 0.8, 10);
+      else ctx.rect(x - w / 2, y - h * 0.35, w, h * 0.8);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = roofCol;
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.58, y - h * 0.3);
+      ctx.lineTo(x, y - h * 0.85);
+      ctx.lineTo(x + w * 0.58, y - h * 0.3);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(x - 14, y + h * 0.08, 28, h * 0.37);
+      ctx.font = "28px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(icon, x, y - h * 0.02);
+      ctx.font = "bold 12px sans-serif";
+      ctx.fillStyle = "rgba(15,23,42,0.82)";
+      var tw = Math.max(76, title.length * 11 + 14);
+      ctx.fillRect(x - tw / 2, y + h * 0.48, tw, 19);
+      ctx.fillStyle = "#fef08a";
+      ctx.fillText(title, x, y + h * 0.48 + 14);
+      ctx.restore();
+    }
+
     function drawFrame(nowMs) {
       if (animCanvas !== canvas) return;
       var t = (nowMs || Date.now()) / 1000;
+      var nowT = Date.now();
       animHotspots = [];
 
-      // 1. 明るい空のグラデーション
-      var sg = ctx.createLinearGradient(0, 0, 0, 128);
-      sg.addColorStop(0, skyTh.sky0);
-      sg.addColorStop(1, skyTh.sky1);
-      ctx.fillStyle = sg;
-      ctx.fillRect(0, 0, W, 128);
-
-      // 星またはふわふわ雲
-      if (skyTh.stars) {
-        ctx.fillStyle = "#fef9c3";
-        for (var si = 0; si < 28; si++) {
-          var sx = ((si * 97) % (W - 20)) + 10;
-          var sy = ((si * 43) % 90) + 10;
-          ctx.globalAlpha = 0.5 + 0.45 * Math.sin(t * 2 + si);
-          ctx.beginPath(); ctx.arc(sx, sy, (si % 3 === 0 ? 2.2 : 1.3), 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-      } else {
-        ctx.fillStyle = "rgba(255,255,255,0.88)";
-        for (var ci = 0; ci < 5; ci++) {
-          var cx = ((ci * 210 + t * 8) % (W + 140)) - 70;
-          var cy = 34 + (ci % 2) * 20;
-          ctx.beginPath();
-          ctx.arc(cx, cy, 18, 0, Math.PI * 2);
-          ctx.arc(cx + 18, cy - 5, 22, 0, Math.PI * 2);
-          ctx.arc(cx + 38, cy, 16, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // 2. 水平線＆青い海（きらめき波つき）
-      var seaG = ctx.createLinearGradient(0, 118, 0, 200);
-      seaG.addColorStop(0, skyTh.sea0);
-      seaG.addColorStop(1, skyTh.sea1);
-      ctx.fillStyle = seaG;
-      ctx.fillRect(0, 118, W, 86);
-
-      // 遠くの島シルエット
-      ctx.fillStyle = "rgba(56,142,168,0.45)";
-      ctx.beginPath(); ctx.ellipse(760, 122, 58, 15, 0, Math.PI, Math.PI * 2); ctx.fill();
-
-      // 波のきらめき＆魚影
-      ctx.strokeStyle = "rgba(255,255,255,0.45)";
-      ctx.lineWidth = 2;
-      for (var wi = 0; wi < 8; wi++) {
-        var wx = ((wi * 125 + Math.sin(t + wi) * 16) % (W - 40)) + 20;
-        var wy = 135 + (wi % 3) * 18;
-        ctx.beginPath(); ctx.moveTo(wx - 14, wy); ctx.lineTo(wx + 14, wy); ctx.stroke();
-      }
-      // 桟橋横の魚影（タップで釣りへ！）
-      var fishX = 765 + Math.sin(t * 1.4) * 14;
-      var fishY = 166 + Math.cos(t * 1.8) * 4;
-      ctx.fillStyle = "rgba(8,47,73,0.42)";
-      ctx.beginPath(); ctx.ellipse(fishX, fishY, 13, 5.5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.72)";
-      ctx.beginPath(); ctx.arc(fishX, fishY, 11 + (t * 12) % 10, 0, Math.PI * 2); ctx.stroke();
-      animHotspots.push({ kind: "fish", x: fishX, y: fishY, r: 34 });
-
-      // 3. 砂浜カーブ
-      ctx.fillStyle = skyTh.sand;
-      ctx.beginPath();
-      ctx.moveTo(0, 185);
-      ctx.quadraticCurveTo(W * 0.45, 168, W, 192);
-      ctx.lineTo(W, H);
-      ctx.lineTo(0, H);
-      ctx.closePath();
-      ctx.fill();
-
-      // 白波ライン
-      ctx.strokeStyle = "rgba(255,255,255,0.78)";
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(0, 185 + Math.sin(t * 2) * 2.5);
-      ctx.quadraticCurveTo(W * 0.45, 168 + Math.sin(t * 2 + 1) * 2.5, W, 192 + Math.sin(t * 2 + 2) * 2.5);
-      ctx.stroke();
-
-      // 4. 桟橋＆リゾートコテージ（タップでマイルームへ）
-      drawPierLodge(ctx, rankInfo.rank, 620, 134);
-      animHotspots.push({ kind: "room", x: 620, y: 136, r: 54 });
-
-      // 5. 鮮やかな芝生エリア＆三角模様（あつ森風テイスト）
-      var gg = ctx.createLinearGradient(0, 200, 0, H);
-      gg.addColorStop(0, skyTh.grass0);
-      gg.addColorStop(1, skyTh.grass1);
-      ctx.fillStyle = gg;
-      ctx.beginPath();
-      ctx.moveTo(0, 212);
-      ctx.quadraticCurveTo(W * 0.35, 195, W * 0.72, 214);
-      ctx.quadraticCurveTo(W * 0.88, 224, W, 208);
-      ctx.lineTo(W, H);
-      ctx.lineTo(0, H);
-      ctx.closePath();
-      ctx.fill();
-
-      // 芝生の三角アクセント模様
-      ctx.fillStyle = "rgba(255,255,255,0.13)";
-      for (var gx = 32; gx < W - 20; gx += 54) {
-        for (var gy = 226; gy < H - 14; gy += 36) {
-          var ox = gx + ((gy % 72 === 0) ? 22 : 0);
-          ctx.beginPath();
-          ctx.moveTo(ox, gy);
-          ctx.lineTo(ox + 9, gy);
-          ctx.lineTo(ox + 4.5, gy + 8);
-          ctx.closePath();
-          ctx.fill();
-        }
-      }
-
-      // やわらかな小道
-      ctx.strokeStyle = "#f2d6a2";
-      ctx.lineWidth = 22;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(120, 345);
-      ctx.quadraticCurveTo(360, 275, 580, 210);
-      ctx.stroke();
-
-      // 6. キャンプテント・果樹・切り株DIY・ポスト
-      drawCampTent(ctx, 118, 226, "#facc15", "#eab308");
-      animHotspots.push({ kind: "room", x: 118, y: 226, r: 34 });
-
-      // 赤いポスト（タップでログボ＆島マイル案内）
-      ctx.fillStyle = "#78350f"; ctx.fillRect(166, 232, 4, 16);
-      ctx.fillStyle = "#ef4444"; ctx.fillRect(158, 220, 19, 13);
-      ctx.fillStyle = "#fff"; ctx.fillRect(161, 224, 13, 3);
-      animHotspots.push({ kind: "post", x: 167, y: 228, r: 22 });
-
-      // 果樹2本（タップで木ゆすり収穫！）
-      var shakeElapsed = Date.now() - (ui.treeShakeAt || 0);
-      var shake0 = (shakeElapsed < 420 && ui.treeShakeIdx === 0) ? Math.sin(shakeElapsed * 0.08) * 6 : 0;
-      var shake1 = (shakeElapsed < 420 && ui.treeShakeIdx === 1) ? Math.sin(shakeElapsed * 0.08) * 6 : 0;
-      drawFruitTree(ctx, 74, 194, "#ef4444", shake0);
-      drawFruitTree(ctx, 825, 222, "#fb923c", shake1);
-      animHotspots.push({ kind: "tree", treeIdx: 0, x: 74, y: 194, r: 36 });
-      animHotspots.push({ kind: "tree", treeIdx: 1, x: 825, y: 222, r: 36 });
-
-      // 切り株のDIY作業台（タップでDIY工房へ）
-      drawDiyStump(ctx, 452, 314);
-      animHotspots.push({ kind: "diy", x: 452, y: 314, r: 32 });
-
-      // 配置済み屋外家具から最大8個を芝生上へ表示
-      var placedIcons = [];
-      for (var gi = 0; gi < isl.outGrid.length && placedIcons.length < 8; gi++) {
-        var fid = isl.outGrid[gi];
-        if (!fid || fid === "f_apple_tree" || fid === "f_yellow_tent") continue;
-        var fObj = findFurn(fid);
-        if (fObj) placedIcons.push(fObj);
-      }
-      ctx.font = "22px sans-serif";
-      ctx.textAlign = "center";
-      placedIcons.forEach(function (fObj, idx) {
-        var fx = 215 + idx * 78;
-        var fy = 218 + (idx % 2) * 105;
-        ctx.fillStyle = "rgba(255,255,255,0.42)";
-        ctx.beginPath(); ctx.ellipse(fx, fy + 6, 15, 6, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillText(fObj.icon, fx, fy + 4);
-      });
-
-      // 6.5. お花畑・砂浜の貝殻＆星のかけら・飛び回るチョウ/ホタル
-      var nowT = Date.now();
-      // 芝生のお花畑（水やりスポット）
-      ctx.font = "18px sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("🌷🌼🌸", 285, 326);
-      animHotspots.push({ kind: "flowerbed", label: "💧 水やり [A]", x: 285, y: 318, r: 34 });
-      // 砂浜の貝殻・星のかけら
-      for (var bi = 0; bi < ui.beachItems.length; bi++) {
-        var bit = ui.beachItems[bi];
-        if (nowT < (bit.pickedUntil || 0)) continue;
-        var bGlow = 0.65 + 0.35 * Math.sin(t * 3.5 + bi);
-        ctx.globalAlpha = bGlow;
-        ctx.font = "18px sans-serif";
-        ctx.fillText(bit.icon, bit.x, bit.y + Math.sin(t * 2 + bi) * 2);
-        ctx.globalAlpha = 1;
-        animHotspots.push({ kind: "beach", item: bit, label: (bit.kind === "starfrag" ? "⭐ ひろう [A]" : "🐚 ひろう [A]"), x: bit.x, y: bit.y, r: 28 });
-      }
-      // 島を飛び回るチョウ・ホタル
-      for (var bui = 0; bui < ui.islandBugs.length; bui++) {
-        var bg = ui.islandBugs[bui];
-        if (nowT < (bg.caughtUntil || 0)) continue;
-        bg.x += bg.vx; bg.y += bg.vy + Math.sin(t * 4 + bui) * 0.35;
-        if (bg.x < 120 || bg.x > W - 120) bg.vx *= -1;
-        if (bg.y < 215 || bg.y > H - 30) bg.vy *= -1;
-        ctx.font = "18px sans-serif";
-        ctx.fillText(bg.icon, bg.x, bg.y);
-        animHotspots.push({ kind: "bug", bug: bg, label: "🦋 とる [A]", x: bg.x, y: bg.y, r: 30 });
-      }
-
-      // 7. プレイヤーの自由歩行更新（キーボード／ボタン／タップ目標）
       var pl = ui.player;
-      var spd = 3.1, dx = 0, dy = 0;
+      var isDash = !!(ui.dashMode || islandKeys.shift);
+      var spd = isDash ? 6.4 : 4.2;
+      var dx = 0, dy = 0;
       if (islandKeys.left) dx -= 1;
       if (islandKeys.right) dx += 1;
       if (islandKeys.up) dy -= 1;
@@ -1045,10 +1121,10 @@
         var len = Math.hypot(dx, dy) || 1;
         pl.x += (dx / len) * spd; pl.y += (dy / len) * spd;
         if (dx !== 0) pl.dir = dx > 0 ? 1 : -1;
-        pl.moving = true; pl.walkPhase += 0.28;
+        pl.moving = true; pl.walkPhase += isDash ? 0.38 : 0.28;
       } else if (pl.tx !== null && pl.ty !== null) {
         var tdx = pl.tx - pl.x, tdy = pl.ty - pl.y, dist = Math.hypot(tdx, tdy);
-        if (dist <= 6) {
+        if (dist <= 8) {
           pl.x = pl.tx; pl.y = pl.ty; pl.tx = null; pl.ty = null; pl.moving = false;
           if (pl.pendingObj) {
             var pObj = pl.pendingObj; pl.pendingObj = null;
@@ -1058,61 +1134,351 @@
         } else {
           pl.x += (tdx / dist) * spd; pl.y += (tdy / dist) * spd;
           if (Math.abs(tdx) > 1) pl.dir = tdx > 0 ? 1 : -1;
-          pl.moving = true; pl.walkPhase += 0.28;
-          ctx.strokeStyle = "rgba(56,189,248,0.75)"; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(pl.tx, pl.ty, 7 + Math.sin(t * 8) * 2.5, 0, Math.PI * 2); ctx.stroke();
+          pl.moving = true; pl.walkPhase += isDash ? 0.38 : 0.28;
         }
       } else {
         pl.moving = false;
       }
-      pl.x = Math.max(46, Math.min(W - 46, pl.x));
-      pl.y = Math.max(182, Math.min(H - 22, pl.y));
-      var pBob = pl.moving ? Math.abs(Math.sin(pl.walkPhase)) * -5.2 : Math.sin(t * 4.2) * 1.8;
-      drawPlayerAvatar(ctx, curOut, pl.x, pl.y, pBob);
-      var toolIconMap = { rod: "🎣", net: "🦋", water: "🚿" };
-      if (toolIconMap[ui.handTool]) {
-        ctx.font = "16px sans-serif"; ctx.textAlign = "center";
-        ctx.fillText(toolIconMap[ui.handTool], pl.x + (pl.dir >= 0 ? 18 : -18), pl.y - 6 + pBob);
+      pl.x = Math.max(150, Math.min(WORLD_W - 150, pl.x));
+      pl.y = Math.max(185, Math.min(WORLD_H - 145, pl.y));
+      ui.currentZoneName = detectZoneName(pl.x, pl.y);
+
+      var targetCamX = Math.max(0, Math.min(WORLD_W - VW, pl.x - VW * 0.5));
+      var targetCamY = Math.max(0, Math.min(WORLD_H - VH, pl.y - VH * 0.52));
+      ui.camX += (targetCamX - ui.camX) * 0.16;
+      ui.camY += (targetCamY - ui.camY) * 0.16;
+      var camX = ui.camX, camY = ui.camY;
+
+      ctx.save();
+      ctx.translate(-camX, -camY);
+
+      ctx.fillStyle = skyTh.sea0;
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+      ctx.fillStyle = skyTh.sea1;
+      ctx.fillRect(70, 70, WORLD_W - 140, WORLD_H - 140);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.42)";
+      ctx.lineWidth = 2;
+      for (var wx = Math.floor(camX / 160) * 160; wx < camX + VW + 160; wx += 160) {
+        for (var wy = Math.floor(camY / 150) * 150; wy < camY + VH + 150; wy += 150) {
+          if (wx > 180 && wx < WORLD_W - 180 && wy > 180 && wy < WORLD_H - 280) continue;
+          var wox = wx + Math.sin(t * 1.4 + wy * 0.02) * 12;
+          ctx.beginPath(); ctx.moveTo(wox - 16, wy); ctx.lineTo(wox + 16, wy); ctx.stroke();
+        }
+      }
+
+      ctx.fillStyle = skyTh.sand;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(120, 120, WORLD_W - 240, WORLD_H - 220, 120);
+      else ctx.rect(120, 120, WORLD_W - 240, WORLD_H - 220);
+      ctx.fill();
+
+      var gg = ctx.createLinearGradient(0, 180, 0, WORLD_H - 310);
+      gg.addColorStop(0, skyTh.grass0);
+      gg.addColorStop(1, skyTh.grass1);
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(210, 180, WORLD_W - 420, WORLD_H - 520, 95);
+      else ctx.rect(210, 180, WORLD_W - 420, WORLD_H - 520);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      var gx0 = Math.max(240, Math.floor(camX / 76) * 76);
+      var gy0 = Math.max(210, Math.floor(camY / 62) * 62);
+      for (var gx = gx0; gx < Math.min(WORLD_W - 240, camX + VW + 80); gx += 76) {
+        for (var gy = gy0; gy < Math.min(WORLD_H - 360, camY + VH + 70); gy += 62) {
+          var ox = gx + (((gy / 62) % 2 === 0) ? 24 : 0);
+          ctx.beginPath(); ctx.arc(ox, gy, 4, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      ctx.fillStyle = "#84cc16";
+      ctx.strokeStyle = "#65a30d"; ctx.lineWidth = 8;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(1020, 195, 840, 260, 42);
+      else ctx.rect(1020, 195, 840, 260);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#b45309";
+      for (var stp = 0; stp < 6; stp++) ctx.fillRect(1400, 430 + stp * 11, 80, 8);
+
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 68; ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(1060, 175);
+      ctx.bezierCurveTo(960, 620, 1180, 1140, 1020, WORLD_H - 120);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(1055, 220);
+      ctx.bezierCurveTo(965, 620, 1175, 1140, 1018, WORLD_H - 160);
+      ctx.stroke();
+
+      [680, 1160].forEach(function (by) {
+        var bx = by < 900 ? 1020 : 1095;
+        ctx.fillStyle = "#d97706";
+        ctx.fillRect(bx - 56, by - 26, 112, 52);
+        ctx.strokeStyle = "#78350f"; ctx.lineWidth = 3;
+        ctx.strokeRect(bx - 56, by - 26, 112, 52);
+        for (var plk = -40; plk <= 40; plk += 16) {
+          ctx.beginPath(); ctx.moveTo(bx + plk, by - 24); ctx.lineTo(bx + plk, by + 24); ctx.stroke();
+        }
+      });
+
+      ctx.fillStyle = "#fde68a";
+      ctx.strokeStyle = "#d97706"; ctx.lineWidth = 4;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(1260, 840, 360, 250, 26);
+      else ctx.rect(1260, 840, 360, 250);
+      ctx.fill(); ctx.stroke();
+
+      ctx.strokeStyle = "rgba(245, 214, 162, 0.9)"; ctx.lineWidth = 28; ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(560, 1020); ctx.lineTo(1260, 980);
+      ctx.moveTo(1620, 980); ctx.lineTo(2320, 1040);
+      ctx.moveTo(1440, 480); ctx.lineTo(1440, 840);
+      ctx.moveTo(1440, 1090); ctx.lineTo(1440, 1560);
+      ctx.moveTo(620, 520); ctx.lineTo(1020, 680); ctx.lineTo(1440, 680);
+      ctx.moveTo(1440, 680); ctx.lineTo(2260, 520);
+      ctx.stroke();
+
+      drawBuilding(620, 410, 150, 110, "#0284c7", "#f8fafc", "🏛️", "星空ミュージアム");
+      animHotspots.push({ kind: "museum", label: "🏛️ ミュージアム寄贈 [A]", x: 620, y: 455, r: 62 });
+
+      ctx.save();
+      ctx.fillStyle = "#bae6fd"; ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(1440, 300, 56, 32, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.font = "34px sans-serif"; ctx.textAlign = "center"; ctx.fillText("⛲", 1440, 305);
+      ctx.font = "bold 12px sans-serif"; ctx.fillStyle = "#0f172a"; ctx.fillText("星見の泉(RPG回復)", 1440, 350);
+      ctx.restore();
+      animHotspots.push({ kind: "fountain", label: "⛲ 星見の泉(RPG回復) [A]", x: 1440, y: 305, r: 54 });
+
+      drawBuilding(2260, 410, 156, 110, "#7c3aed", "#faf5ff", "🎡", "ミニゲーム20種広場");
+      animHotspots.push({ kind: "minigame_gate", label: "🎡 ミニゲーム20種へ [A]", x: 2260, y: 455, r: 62 });
+
+      ctx.save();
+      ctx.fillStyle = "#1e3a8a"; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(2020, 445, 76, 62, 10) : ctx.rect(2020, 445, 76, 62); ctx.fill(); ctx.stroke();
+      ctx.font = "28px sans-serif"; ctx.textAlign = "center"; ctx.fillText("📘", 2058, 486);
+      ctx.font = "bold 11.5px sans-serif"; ctx.fillStyle = "#fef08a"; ctx.fillText("学びクイズ石碑", 2058, 524);
+      ctx.restore();
+      animHotspots.push({ kind: "study_quiz", label: "📘 学びクイズ挑戦 [A]", x: 2058, y: 478, r: 50 });
+
+      ctx.save();
+      ctx.fillStyle = "#0ea5e9"; ctx.strokeStyle = "#fef08a"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(2430, 450, 74, 58, 10) : ctx.rect(2430, 450, 74, 58); ctx.fill(); ctx.stroke();
+      ctx.font = "26px sans-serif"; ctx.textAlign = "center"; ctx.fillText("📓", 2467, 488);
+      ctx.font = "bold 11.5px sans-serif"; ctx.fillStyle = "#0f172a"; ctx.fillText("家庭学習ポスト", 2467, 524);
+      ctx.restore();
+      animHotspots.push({ kind: "study_submit", label: "📓 家庭学習を提出 [A]", x: 2467, y: 482, r: 48 });
+
+      drawBuilding(1440, 860, 146, 98, "#10b981", "#fefce8", "🏡", "ほしぞら案内所");
+      animHotspots.push({ kind: "room", label: "🏨 マイハウス＆客室 [A]", x: 1440, y: 895, r: 56 });
+      ctx.fillStyle = "#78350f"; ctx.fillRect(1544, 912, 6, 22);
+      ctx.fillStyle = "#ef4444"; ctx.fillRect(1534, 896, 26, 18);
+      ctx.fillStyle = "#fff"; ctx.fillRect(1538, 902, 18, 4);
+      animHotspots.push({ kind: "post", label: "📮 ログボ＆星ガチャ [A]", x: 1547, y: 906, r: 34 });
+
+      drawDiyStump(ctx, 640, 1090);
+      animHotspots.push({ kind: "diy", label: "🔨 切り株DIY工房 [A]", x: 640, y: 1090, r: 42 });
+
+      drawCampTent(ctx, 2340, 960, "#facc15", "#eab308");
+      animHotspots.push({ kind: "room", label: "⛺ キャンプ＆お部屋 [A]", x: 2340, y: 960, r: 46 });
+
+      drawPierLodge(ctx, rankInfo.rank, 1860, 1550);
+      animHotspots.push({ kind: "room", label: "🏨 リゾート客室 [A]", x: 1860, y: 1560, r: 62 });
+
+      ctx.save();
+      ctx.fillStyle = "#f8fafc"; ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 4;
+      ctx.fillRect(2525, 1495, 34, 95); ctx.strokeRect(2525, 1495, 34, 95);
+      ctx.fillStyle = "#ef4444"; ctx.fillRect(2525, 1525, 34, 18); ctx.fillRect(2525, 1560, 34, 16);
+      ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(2542, 1488, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      var shakeElapsed = nowT - (ui.treeShakeAt || 0);
+      FRUIT_TREES.forEach(function (tr, idx) {
+        var sh = (shakeElapsed < 420 && ui.treeShakeIdx === idx) ? Math.sin(shakeElapsed * 0.08) * 6 : 0;
+        drawFruitTree(ctx, tr.x, tr.y, tr.col, sh);
+        animHotspots.push({ kind: "tree", treeIdx: idx, label: "🍎 木をゆする [A]", x: tr.x, y: tr.y, r: 42 });
+      });
+
+      var placedIcons = [];
+      for (var gi = 0; gi < isl.outGrid.length && placedIcons.length < 16; gi++) {
+        var fid = isl.outGrid[gi];
+        if (!fid || fid === "f_apple_tree" || fid === "f_yellow_tent") continue;
+        var fObj = findFurn(fid);
+        if (fObj) placedIcons.push(fObj);
+      }
+      ctx.font = "26px sans-serif"; ctx.textAlign = "center";
+      placedIcons.forEach(function (fObj, idx) {
+        var fx = 1220 + (idx % 4) * 145;
+        var fy = 1220 + Math.floor(idx / 4) * 86;
+        ctx.fillStyle = "rgba(255,255,255,0.45)";
+        ctx.beginPath(); ctx.ellipse(fx, fy + 8, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText(fObj.icon, fx, fy + 5);
+      });
+
+      FLOWER_BEDS.forEach(function (fb) {
+        ctx.font = "22px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(fb.icons, fb.x, fb.y);
+        animHotspots.push({ kind: "flowerbed", label: "🚿 水やり [A]", x: fb.x, y: fb.y - 6, r: 42 });
+      });
+
+      FISH_SPOTS.forEach(function (fs, idx) {
+        var fx = fs.x + Math.sin(t * 1.4 + idx) * 14;
+        var fy = fs.y + Math.cos(t * 1.7 + idx) * 5;
+        ctx.fillStyle = "rgba(8,47,73,0.48)";
+        ctx.beginPath(); ctx.ellipse(fx, fy, 15, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.78)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(fx, fy, 12 + ((t * 12 + idx * 4) % 12), 0, Math.PI * 2); ctx.stroke();
+        animHotspots.push({ kind: "fish", label: "🎣 " + fs.area + "でつる [A]", x: fx, y: fy, r: 46 });
+      });
+
+      for (var di = 0; di < ui.digSpots.length; di++) {
+        var ds = ui.digSpots[di];
+        if (nowT < (ds.dugUntil || 0)) continue;
+        ctx.save();
+        ctx.strokeStyle = "#78350f"; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(ds.x - 10, ds.y - 8); ctx.lineTo(ds.x + 10, ds.y + 8);
+        ctx.moveTo(ds.x + 10, ds.y - 8); ctx.lineTo(ds.x - 10, ds.y + 8);
+        ctx.moveTo(ds.x, ds.y - 12); ctx.lineTo(ds.x, ds.y + 12);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(250,204,21," + (0.4 + 0.4 * Math.sin(t * 4 + di)) + ")";
+        ctx.beginPath(); ctx.arc(ds.x, ds.y, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        animHotspots.push({ kind: "dig", spot: ds, label: "⛏️ 化石をほる [A]", x: ds.x, y: ds.y, r: 36 });
+      }
+
+      for (var rki = 0; rki < ui.rockSpots.length; rki++) {
+        var rk = ui.rockSpots[rki];
+        var ready = nowT >= (rk.hitUntil || 0);
+        ctx.save();
+        ctx.fillStyle = ready ? "#64748b" : "#94a3b8";
+        ctx.beginPath(); ctx.ellipse(rk.x, rk.y, 22, 16, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#334155"; ctx.lineWidth = 2.5; ctx.stroke();
+        if (ready) {
+          ctx.fillStyle = "#fde047";
+          ctx.beginPath(); ctx.arc(rk.x - 6, rk.y - 4, 3.5, 0, Math.PI * 2); ctx.arc(rk.x + 7, rk.y + 2, 3, 0, Math.PI * 2); ctx.fill();
+          animHotspots.push({ kind: "rock", rock: rk, label: "⛏️ 岩をたたく [A]", x: rk.x, y: rk.y, r: 38 });
+        }
+        ctx.restore();
+      }
+
+      for (var bi = 0; bi < ui.beachItems.length; bi++) {
+        var bit = ui.beachItems[bi];
+        if (nowT < (bit.pickedUntil || 0)) continue;
+        ctx.save();
+        ctx.globalAlpha = 0.68 + 0.32 * Math.sin(t * 3.5 + bi);
+        ctx.font = "22px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(bit.icon, bit.x, bit.y + Math.sin(t * 2 + bi) * 2.5);
+        ctx.restore();
+        animHotspots.push({ kind: "beach", item: bit, label: (bit.kind === "starfrag" ? "⭐ ひろう [A]" : "🐚 ひろう [A]"), x: bit.x, y: bit.y, r: 34 });
+      }
+
+      for (var bui = 0; bui < ui.islandBugs.length; bui++) {
+        var bg = ui.islandBugs[bui];
+        if (nowT < (bg.caughtUntil || 0)) continue;
+        bg.x += bg.vx; bg.y += bg.vy + Math.sin(t * 4 + bui) * 0.4;
+        if (bg.x < 260 || bg.x > WORLD_W - 260) bg.vx *= -1;
+        if (bg.y < 240 || bg.y > WORLD_H - 360) bg.vy *= -1;
+        ctx.font = "22px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(bg.icon, bg.x, bg.y);
+        animHotspots.push({ kind: "bug", bug: bg, label: "🦋 むしあみ [A]", x: bg.x, y: bg.y, r: 36 });
+      }
+
+      if (pl.tx !== null && pl.ty !== null) {
+        ctx.strokeStyle = "rgba(56,189,248,0.85)"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(pl.tx, pl.ty, 9 + Math.sin(t * 8) * 3, 0, Math.PI * 2); ctx.stroke();
       }
 
       walkState.actors.forEach(function (a) {
-        a.x += a.vx;
+        a.x += a.vx; a.y += a.vy;
         if (a.x < a.minX) { a.x = a.minX; a.vx = Math.abs(a.vx); }
         if (a.x > a.maxX) { a.x = a.maxX; a.vx = -Math.abs(a.vx); }
+        if (a.y < a.minY) { a.y = a.minY; a.vy = Math.abs(a.vy); }
+        if (a.y > a.maxY) { a.y = a.maxY; a.vy = -Math.abs(a.vy); }
         var bob = Math.abs(Math.sin(t * 4.5 + a.phase)) * -4.2;
-        drawCuteResident(ctx, a.res, a.x, a.y, 1.0, bob, a.vx >= 0 ? 1 : -1);
-        animHotspots.push({ kind: "resident", res: a.res, x: a.x, y: a.y, r: 28 });
+        drawCuteResident(ctx, a.res, a.x, a.y, 1.05, bob, a.vx >= 0 ? 1 : -1);
+        animHotspots.push({ kind: "resident", res: a.res, label: "💬 " + a.res.name + "と話す [A]", x: a.x, y: a.y, r: 34 });
       });
 
-      // 最寄りインタラクト対象の自動検出＆頭上ガイド吹き出し
-      var bestHs = null, bestD = 76;
+      var pBob = pl.moving ? Math.abs(Math.sin(pl.walkPhase)) * -5.8 : Math.sin(t * 4.2) * 1.8;
+      drawPlayerAvatar(ctx, curOut, pl.x, pl.y, pBob);
+      var toolIconMap = { rod: "🎣", net: "🦋", shovel: "⛏️", water: "🚿" };
+      if (toolIconMap[ui.handTool]) {
+        ctx.font = "19px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(toolIconMap[ui.handTool], pl.x + (pl.dir >= 0 ? 20 : -20), pl.y - 6 + pBob);
+      }
+
+      var bestHs = null, bestD = 92;
       for (var hi = 0; hi < animHotspots.length; hi++) {
         var cand = animHotspots[hi];
-        var dd = Math.hypot(ui.player.x - cand.x, ui.player.y - cand.y);
-        var lim = (cand.kind === "fish" || cand.kind === "room") ? 96 : 74;
+        var dd = Math.hypot(pl.x - cand.x, pl.y - cand.y);
+        var lim = (cand.kind === "fish" || cand.kind === "room" || cand.kind === "museum" || cand.kind === "minigame_gate") ? 115 : 88;
         if (dd < lim && dd < bestD) { bestD = dd; bestHs = cand; }
       }
       ui.nearTarget = bestHs;
       if (bestHs) {
-        var lbl = bestHs.label || (bestHs.kind === "resident" ? ("💬 " + bestHs.res.name + " [A]") : (bestHs.kind === "tree" ? "🍎 ゆする [A]" : (bestHs.kind === "fish" ? "🎣 つる [A]" : (bestHs.kind === "diy" ? "🔨 DIY [A]" : (bestHs.kind === "room" ? "🏠 お部屋 [A]" : "📮 ポスト [A]")))));
+        var lbl = bestHs.label || "✨ しらべる [A]";
         ctx.save();
-        ctx.font = "bold 11.5px sans-serif"; ctx.textAlign = "center";
-        var tw = Math.max(76, lbl.length * 10 + 16);
-        var bx = Math.max(tw / 2 + 6, Math.min(W - tw / 2 - 6, bestHs.x));
-        var by = Math.max(24, bestHs.y - 36);
-        ctx.fillStyle = "rgba(15,23,42,0.88)";
-        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx - tw / 2, by - 14, tw, 22, 10) : ctx.fillRect(bx - tw / 2, by - 14, tw, 22); ctx.fill();
-        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+        var tw = Math.max(92, lbl.length * 10.5 + 16);
+        var bx = bestHs.x, by = bestHs.y - 42;
+        ctx.fillStyle = "rgba(15,23,42,0.9)";
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx - tw / 2, by - 15, tw, 24, 11) : ctx.fillRect(bx - tw / 2, by - 15, tw, 24); ctx.fill();
+        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 1.8; ctx.stroke();
         ctx.fillStyle = "#fef08a"; ctx.fillText(lbl, bx, by + 1);
         ctx.restore();
       }
-      if (ui.actionFx && Date.now() < ui.actionFx.until) {
+      if (ui.actionFx && nowT < ui.actionFx.until) {
         ctx.save();
-        ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
-        ctx.fillStyle = "#fef08a";
-        ctx.fillText(ui.actionFx.icon + " " + ui.actionFx.text, ui.actionFx.x, ui.actionFx.y);
+        ctx.font = "bold 14px sans-serif"; ctx.textAlign = "center";
+        ctx.fillStyle = "#0f172a"; ctx.fillText(ui.actionFx.icon + " " + ui.actionFx.text, ui.actionFx.x + 1, ui.actionFx.y + 1);
+        ctx.fillStyle = "#fef08a"; ctx.fillText(ui.actionFx.icon + " " + ui.actionFx.text, ui.actionFx.x, ui.actionFx.y);
         ctx.restore();
       }
+
+      ctx.restore();
+
+      if (stLink.meteorActive) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(254,240,138,0.85)"; ctx.lineWidth = 2;
+        var mx = ((t * 210) % (VW + 180)) - 90;
+        var my = 32 + ((Math.floor(t * 0.7) * 53) % 70);
+        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx - 36, my - 12); ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.fillStyle = "rgba(15,23,42,0.82)";
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(12, 12, 238, 30, 14) : ctx.fillRect(12, 12, 238, 30); ctx.fill();
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.font = "bold 12px sans-serif"; ctx.fillStyle = "#fef08a"; ctx.textAlign = "left";
+      ctx.fillText(ui.currentZoneName + (isDash ? " 🏃" : ""), 22, 31);
+      ctx.restore();
+
+      ctx.save();
+      ctx.fillStyle = "rgba(15,23,42,0.82)";
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(MM_X - 4, MM_Y - 4, MM_W + 8, MM_H + 22, 10) : ctx.fillRect(MM_X - 4, MM_Y - 4, MM_W + 8, MM_H + 22); ctx.fill();
+      ctx.strokeStyle = "#fde047"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = "#0ea5e9"; ctx.fillRect(MM_X, MM_Y, MM_W, MM_H);
+      ctx.fillStyle = "#4ade80"; ctx.fillRect(MM_X + 10, MM_Y + 8, MM_W - 20, MM_H - 22);
+      ctx.fillStyle = "#38bdf8"; ctx.fillRect(MM_X + Math.round((1050 / WORLD_W) * MM_W), MM_Y + 8, 5, MM_H - 12);
+      ctx.fillStyle = "#fde68a"; ctx.fillRect(MM_X + 10, MM_Y + MM_H - 15, MM_W - 20, 10);
+      ISLAND_ZONES.forEach(function (z) {
+        ctx.fillStyle = "#fef08a";
+        ctx.fillRect(MM_X + (z.x / WORLD_W) * MM_W - 2, MM_Y + (z.y / WORLD_H) * MM_H - 2, 4, 4);
+      });
+      walkState.actors.forEach(function (a) {
+        ctx.fillStyle = "#f472b6";
+        ctx.beginPath(); ctx.arc(MM_X + (a.x / WORLD_W) * MM_W, MM_Y + (a.y / WORLD_H) * MM_H, 2.5, 0, Math.PI * 2); ctx.fill();
+      });
+      var pxm = MM_X + (pl.x / WORLD_W) * MM_W, pym = MM_Y + (pl.y / WORLD_H) * MM_H;
+      ctx.fillStyle = "#ef4444"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(pxm, pym, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.font = "bold 10px sans-serif"; ctx.fillStyle = "#e2e8f0"; ctx.textAlign = "center";
+      ctx.fillText("🗺️ 島マップ(タップ移動)", MM_X + MM_W / 2, MM_Y + MM_H + 13);
+      ctx.restore();
+
       var actMainBtn = container.querySelector("#v16-act-nearest");
       if (actMainBtn) {
         var bTxt = bestHs ? ("✨ " + (bestHs.label || "しらべる").replace(" [A]", "")) : "✨ まわりをしらべる (A)";
@@ -1126,28 +1492,39 @@
 
     drawFrame(Date.now());
 
-    // キャンバス上のタップ判定（近ければ即実行／遠ければ歩いて実行／地面タップで自由歩行）
     canvas.onclick = function (ev) {
-      var rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: W, height: H };
-      var cx = ((ev.clientX || 0) - rect.left) * (W / Math.max(1, rect.width || W));
-      var cy = ((ev.clientY || 0) - rect.top) * (H / Math.max(1, rect.height || H));
+      var rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: VW, height: VH };
+      var sx = ((ev.clientX || 0) - rect.left) * (VW / Math.max(1, rect.width || VW));
+      var sy = ((ev.clientY || 0) - rect.top) * (VH / Math.max(1, rect.height || VH));
+
+      if (sx >= MM_X - 4 && sx <= MM_X + MM_W + 4 && sy >= MM_Y - 4 && sy <= MM_Y + MM_H + 18) {
+        var jx = Math.max(180, Math.min(WORLD_W - 180, ((sx - MM_X) / MM_W) * WORLD_W));
+        var jy = Math.max(210, Math.min(WORLD_H - 160, ((sy - MM_Y) / MM_H) * WORLD_H));
+        ui.player.x = jx; ui.player.y = jy; ui.player.tx = null; ui.player.ty = null; ui.player.pendingObj = null;
+        ui.currentZoneName = detectZoneName(jx, jy);
+        se("cursor");
+        return;
+      }
+
+      var wx = sx + ui.camX;
+      var wy = sy + ui.camY;
       for (var i = animHotspots.length - 1; i >= 0; i--) {
         var hs = animHotspots[i];
-        var dx = cx - hs.x, dy = cy - hs.y;
-        if (dx * dx + dy * dy <= hs.r * hs.r) {
+        var ddx = wx - hs.x, ddy = wy - hs.y;
+        if (ddx * ddx + ddy * ddy <= hs.r * hs.r) {
           var dist = Math.hypot(ui.player.x - hs.x, ui.player.y - hs.y);
-          if (dist <= 95) {
+          if (dist <= 120) {
             executeIslandHotspot(hs, container, isStandalone);
           } else {
-            ui.player.tx = Math.max(46, Math.min(W - 46, hs.x));
-            ui.player.ty = Math.max(182, Math.min(H - 22, hs.y + 16));
+            ui.player.tx = Math.max(150, Math.min(WORLD_W - 150, hs.x));
+            ui.player.ty = Math.max(185, Math.min(WORLD_H - 145, hs.y + 20));
             ui.player.pendingObj = hs;
           }
           return;
         }
       }
-      ui.player.tx = Math.max(46, Math.min(W - 46, cx));
-      ui.player.ty = Math.max(182, Math.min(H - 22, cy));
+      ui.player.tx = Math.max(150, Math.min(WORLD_W - 150, wx));
+      ui.player.ty = Math.max(185, Math.min(WORLD_H - 145, wy));
       ui.player.pendingObj = null;
     };
   }
@@ -1271,7 +1648,7 @@
 
     var mainHtml = "";
 
-    // --- 1 & 2. そとの島 / リゾート客室＆マイルーム ---
+    // --- 1 & 2. そとの島 / リゾート客室＆マイハウス ---
     if (ui.tab === "out" || ui.tab === "room") {
       var isOut = ui.tab === "out";
       var grid = isOut ? isl.outGrid : isl.roomGrid;
@@ -1281,7 +1658,7 @@
       var areaItems = CATALOG.filter(function (c) { return c.area === (isOut ? "out" : "room"); });
       if (!areaItems.some(function (c) { return c.id === ui.selectedFurn; })) ui.selectedFurn = areaItems[0].id;
 
-      // 島マイル（きょうの日替わり目標）
+      // 島スタンプ（きょうの日替わり目標）
       var mileHtml = "";
       if (isOut) {
         var mCards = DAILY_MILES.map(function (m) {
@@ -1299,7 +1676,7 @@
         }).join("");
         mileHtml =
           '<div class="v16-isl-card" style="padding:10px 12px;">' +
-          '  <div style="font-weight:900;color:#0f766e;font-size:13px;">🎫 きょうの島マイル（達成で✨pt＆💎星のかけら！）</div>' +
+          '  <div style="font-weight:900;color:#0f766e;font-size:13px;">🎫 きょうの島スタンプ（達成で✨pt＆💎星のかけら！）</div>' +
           '  <div class="v16-mile-grid">' + mCards + '</div>' +
           '</div>';
       }
@@ -1307,29 +1684,59 @@
       // ライブ島ビュー（そとの島タブ上部に表示）
       var liveSceneHtml = "";
       if (isOut) {
+        var stLinkNow = getStudyLinkStatus();
+        var zoneBtns = ISLAND_ZONES.map(function (z) {
+          return '<button type="button" class="v16-isl-btn sec" style="padding:3px 8px;font-size:11px;" data-izone="' + z.id + '">' + esc(z.name) + '</button>';
+        }).join("");
+        var quizBoxHtml = "";
+        if (ui.studyQuizModal && ui.studyQuizModal.q) {
+          var qm = ui.studyQuizModal.q;
+          quizBoxHtml =
+            '<div class="v16-isl-card" style="border:2px solid #38bdf8;background:linear-gradient(180deg,#eff6ff,#fff);">' +
+            '  <div style="font-weight:900;color:#0369a1;margin-bottom:6px;">📘 学びのクイズ石碑（正解で島素材＋スターPt＋流星ブースト＆RPG回復！）</div>' +
+            '  <div style="font-weight:800;font-size:13.5px;color:#0f172a;margin-bottom:8px;">' + esc(qm.q) + '</div>' +
+            '  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;">' +
+            qm.opts.map(function (op, oi) {
+              return '<button type="button" class="v16-isl-btn sec" data-iqans="' + oi + '"' + (ui.studyQuizModal.answered ? ' disabled' : '') + '>' + (oi + 1) + '. ' + esc(op) + '</button>';
+            }).join("") +
+            '  </div>' +
+            (ui.studyQuizModal.resultMsg ? '<div style="margin-top:8px;font-weight:800;color:#0f766e;font-size:12.5px;">' + esc(ui.studyQuizModal.resultMsg) + '</div>' : '') +
+            '  <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">' +
+            '    <button type="button" id="v16-iq-next" class="v16-isl-btn sun">🔄 つぎの問題</button>' +
+            '    <button type="button" id="v16-iq-close" class="v16-isl-btn sec">とじる</button>' +
+            '  </div>' +
+            '</div>';
+        }
         liveSceneHtml =
+          quizBoxHtml +
           '<div class="v16-isl-canvas-wrap">' +
-          '  <canvas id="v16-island-canvas" class="v16-isl-canvas" width="900" height="360"></canvas>' +
+          '  <canvas id="v16-island-canvas" class="v16-isl-canvas" width="900" height="440"></canvas>' +
           '  <div class="v16-isl-float-bar">' +
           '    <span class="v16-isl-rank-badge">🌟 島ひょうばん ' + "★".repeat(rankInfo.rank) + '（' + esc(rankInfo.label) + '）</span>' +
-          '    <span class="v16-isl-rank-badge" style="border-color:#38bdf8;color:#0369a1;">🚶 地面タップ / 矢印・WASDで自由に歩ける！ [A/Space]で直接アクション</span>' +
+          '    <span class="v16-isl-rank-badge" style="border-color:#a855f7;color:#6b21a8;">🌠 学びブーストLv.' + stLinkNow.level + '（レア率+' + Math.round(stLinkNow.rareBonus * 100) + '%）</span>' +
           '  </div>' +
           '</div>' +
           '<div class="v16-isl-quick-acts" style="align-items:center;">' +
           '  <div style="display:inline-flex;gap:3px;align-items:center;background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:10px;padding:3px 6px;">' +
-          '    <button type="button" class="v16-isl-btn sec" style="padding:3px 7px;" data-iwalk="left">◀</button>' +
-          '    <button type="button" class="v16-isl-btn sec" style="padding:3px 7px;" data-iwalk="up">▲</button>' +
-          '    <button type="button" class="v16-isl-btn sec" style="padding:3px 7px;" data-iwalk="down">▼</button>' +
-          '    <button type="button" class="v16-isl-btn sec" style="padding:3px 7px;" data-iwalk="right">▶</button>' +
+          '    <button type="button" class="v16-isl-btn sec" style="padding:3px 8px;" data-iwalk="left">◀</button>' +
+          '    <button type="button" class="v16-isl-btn sec" style="padding:3px 8px;" data-iwalk="up">▲</button>' +
+          '    <button type="button" class="v16-isl-btn sec" style="padding:3px 8px;" data-iwalk="down">▼</button>' +
+          '    <button type="button" class="v16-isl-btn sec" style="padding:3px 8px;" data-iwalk="right">▶</button>' +
+          '    <button type="button" id="v16-dash-toggle" class="v16-isl-btn ' + (ui.dashMode ? "sun" : "sec") + '" style="padding:3px 8px;font-size:11px;">🏃' + (ui.dashMode ? "ダッシュON" : "歩く") + '</button>' +
           '  </div>' +
           '  <button type="button" id="v16-act-nearest" class="v16-isl-btn sun">✨ まわりをしらべる (A)</button>' +
           '  <div style="display:inline-flex;gap:3px;flex-wrap:wrap;">' +
           '    <button type="button" class="v16-isl-btn ' + (ui.handTool === "auto" ? "mint" : "sec") + '" style="padding:4px 8px;font-size:11.5px;" data-htool="auto">✋てぶら</button>' +
           '    <button type="button" class="v16-isl-btn ' + (ui.handTool === "rod" ? "mint" : "sec") + '" style="padding:4px 8px;font-size:11.5px;" data-htool="rod">🎣つりざお</button>' +
           '    <button type="button" class="v16-isl-btn ' + (ui.handTool === "net" ? "mint" : "sec") + '" style="padding:4px 8px;font-size:11.5px;" data-htool="net">🦋むしあみ</button>' +
+          '    <button type="button" class="v16-isl-btn ' + (ui.handTool === "shovel" ? "mint" : "sec") + '" style="padding:4px 8px;font-size:11.5px;" data-htool="shovel">⛏️スコップ</button>' +
           '    <button type="button" class="v16-isl-btn ' + (ui.handTool === "water" ? "mint" : "sec") + '" style="padding:4px 8px;font-size:11.5px;" data-htool="water">🚿じょうろ</button>' +
           '  </div>' +
           '  <button type="button" id="v16-toggle-grid" class="v16-isl-btn sec">' + (ui.showEditGrid ? '▲ 模様替えマスをたたむ' : '▼ 島を模様替えする') + '</button>' +
+          '</div>' +
+          '<div class="v16-isl-card" style="padding:8px 10px;">' +
+          '  <div style="font-size:11.5px;font-weight:800;color:#0f766e;margin-bottom:5px;">🧭 広大な島エリア案内（9エリア・歩きでもタップでも移動OK！）</div>' +
+          '  <div style="display:flex;flex-wrap:wrap;gap:4px;">' + zoneBtns + '</div>' +
           '</div>';
       }
 
@@ -1470,8 +1877,24 @@
           '<div style="font-size:10px;color:#64748b;">' + (cnt ? (cnt + "匹発見") : (c.kind === "fish" ? "🎣 星つり" : "🦋 虫あみ")) + '</div>' +
         '</div>';
       }).join("");
+      var fosFound = Object.keys(isl.dexFossils || {}).length;
+      var musCnt = Object.keys(isl.museumDonated || {}).length;
+      var fCards = FOSSILS.map(function (fs) {
+        var cnt = (isl.dexFossils && isl.dexFossils[fs.id]) || 0;
+        var don = !!(isl.museumDonated && isl.museumDonated["f_" + fs.id]);
+        return '<div style="padding:8px;border-radius:12px;border:1.5px solid ' + (don ? "#facc15" : "#bae6fd") + ';background:#fff;text-align:center;opacity:' + (cnt ? "1" : ".48") + ';">' +
+          '<div style="font-size:24px;">' + (cnt ? fs.icon : "❓") + '</div>' +
+          '<div style="font-size:11.5px;font-weight:800;">' + esc(cnt ? fs.name : "未発掘") + '</div>' +
+          '<div style="font-size:10px;color:#64748b;">' + (cnt ? (cnt + "個" + (don ? "・🏛️寄贈済" : "・未寄贈")) : "⛏️ スコップで発掘") + '</div>' +
+        '</div>';
+      }).join("");
       mainHtml =
         '<div class="v16-isl-card">' +
+        '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
+        '    <div style="font-weight:900;color:#0f766e;">🏛️ 星空ミュージアム（寄贈 ' + musCnt + ' / ' + (CRITTERS.length + FOSSILS.length) + '）＆ 化石・星石図鑑（' + fosFound + ' / ' + FOSSILS.length + '）</div>' +
+        '    <button type="button" id="v16-donate-all" class="v16-isl-btn sun">🏛️ まとめて寄贈する</button>' +
+        '  </div>' +
+        '  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:8px;margin-bottom:12px;">' + fCards + '</div>' +
         '  <div style="font-weight:900;color:#0f766e;margin-bottom:8px;">📖 いきもの図鑑（' + cFound + ' / ' + CRITTERS.length + '） ／ 家具コレクション（' + fOwned + ' / ' + CATALOG.length + '）</div>' +
         '  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;">' + cCards + '</div>' +
         '</div>';
@@ -1520,7 +1943,7 @@
     var spClose = container.querySelector("#v16-speech-close");
     if (spClose) spClose.addEventListener("click", function () { ui.speech = null; se("cursor"); renderInto(container, isStandalone); });
 
-    // あつ森風・直接アクション＆移動パッド＆どうぐ持ち替え
+    // スローライフ島風・直接アクション＆移動パッド＆どうぐ持ち替え
     var actNear = container.querySelector("#v16-act-nearest");
     if (actNear) actNear.addEventListener("click", function () { triggerNearestAction(container, isStandalone); });
     container.querySelectorAll("[data-htool]").forEach(function (b) {
@@ -1538,11 +1961,11 @@
       b.addEventListener("pointerleave", onUp);
       b.addEventListener("pointercancel", onUp);
       b.addEventListener("click", function () {
-        var step = 28;
-        if (dir === "left") { ui.player.x = Math.max(46, ui.player.x - step); ui.player.dir = -1; }
-        else if (dir === "right") { ui.player.x = Math.min(854, ui.player.x + step); ui.player.dir = 1; }
-        else if (dir === "up") ui.player.y = Math.max(182, ui.player.y - step);
-        else if (dir === "down") ui.player.y = Math.min(338, ui.player.y + step);
+        var step = ui.dashMode ? 68 : 44;
+        if (dir === "left") { ui.player.x = Math.max(150, ui.player.x - step); ui.player.dir = -1; }
+        else if (dir === "right") { ui.player.x = Math.min(WORLD_W - 150, ui.player.x + step); ui.player.dir = 1; }
+        else if (dir === "up") ui.player.y = Math.max(185, ui.player.y - step);
+        else if (dir === "down") ui.player.y = Math.min(WORLD_H - 145, ui.player.y + step);
       });
     });
     var actShake = container.querySelector("#v16-act-shake");
@@ -1558,8 +1981,42 @@
     if (actFish) actFish.addEventListener("click", function () { ui.tab = "play"; se("cursor"); renderInto(container, isStandalone); });
     var togGrid = container.querySelector("#v16-toggle-grid");
     if (togGrid) togGrid.addEventListener("click", function () { ui.showEditGrid = !ui.showEditGrid; se("cursor"); renderInto(container, isStandalone); });
+    var dashBtn = container.querySelector("#v16-dash-toggle");
+    if (dashBtn) dashBtn.addEventListener("click", function () { ui.dashMode = !ui.dashMode; se("cursor"); renderInto(container, isStandalone); });
+    container.querySelectorAll("[data-izone]").forEach(function (zb) {
+      zb.addEventListener("click", function () { warpToIslandZone(zb.getAttribute("data-izone"), container, isStandalone); });
+    });
+    var donBtn = container.querySelector("#v16-donate-all");
+    if (donBtn) donBtn.addEventListener("click", function () { directDonateMuseum(container, isStandalone); });
+    container.querySelectorAll("[data-iqans]").forEach(function (ab) {
+      ab.addEventListener("click", function () {
+        if (!ui.studyQuizModal || ui.studyQuizModal.answered) return;
+        var pick = parseInt(ab.getAttribute("data-iqans"), 10);
+        var qm = ui.studyQuizModal.q;
+        ui.studyQuizModal.answered = true;
+        if (pick === qm.ans) {
+          isl.studyQuizSolvedToday = (isl.studyQuizSolvedToday || 0) + 1;
+          isl.studyQuizStreak = (isl.studyQuizStreak || 0) + 1;
+          isl.mats.wood += 2; isl.mats.petal += 2; isl.mats.star += 2;
+          addPts(15); addGems(1);
+          try { if (SL.State && SL.State.healAll) SL.State.healAll(); } catch (_) {}
+          ui.studyQuizModal.resultMsg = "🎉 大正解！ " + qm.exp + "（🪵木+2・🌸花+2・✨星粉+2・✨+15pt・💎+1・🌠流星ブーストUP！）";
+          ui.msg = "📘 学びのクイズ石碑に正解！ 島とRPGの両方がパワーアップしたよ！";
+          se("fanfare"); saveIsland();
+        } else {
+          isl.studyQuizStreak = 0;
+          ui.studyQuizModal.resultMsg = "おしい！ 正解は「" + qm.opts[qm.ans] + "」。 " + qm.exp;
+          se("wrong");
+        }
+        renderInto(container, isStandalone);
+      });
+    });
+    var iqNext = container.querySelector("#v16-iq-next");
+    if (iqNext) iqNext.addEventListener("click", function () { openIslandStudyQuiz(container, isStandalone); });
+    var iqClose = container.querySelector("#v16-iq-close");
+    if (iqClose) iqClose.addEventListener("click", function () { ui.studyQuizModal = null; se("cursor"); renderInto(container, isStandalone); });
 
-    // 島マイル報酬受取
+    // 島スタンプ報酬受取
     container.querySelectorAll("[data-mile]").forEach(function (b) {
       b.addEventListener("click", function () {
         var mid = b.getAttribute("data-mile");
@@ -1569,7 +2026,7 @@
         isl.mileClaimed[mid] = true;
         addPts(m.pts);
         addGems(m.gems);
-        ui.msg = "🎫 島マイル達成『" + m.title + "』！✨+" + m.pts + "pt ＆ 💎星のかけら+" + m.gems + " ゲット！";
+        ui.msg = "🎫 島スタンプ達成『" + m.title + "』！✨+" + m.pts + "pt ＆ 💎星のかけら+" + m.gems + " ゲット！";
         saveIsland(); se("fanfare"); renderInto(container, isStandalone);
       });
     });
@@ -1579,7 +2036,7 @@
       ui.hintStep++;
       var tips = [
         "💡 ヒント1/4：島の上を歩く住民をタップしておしゃべりしよう！1日1回「突然のプレゼント」がもらえるよ！",
-        "💡 ヒント2/4：リンゴの木をゆすったり、桟橋で星つりをするとDIY素材と『きょうの島マイル』がどんどん貯まるよ！",
+        "💡 ヒント2/4：リンゴの木をゆすったり、桟橋で星つりをするとDIY素材と『きょうの島スタンプ』がどんどん貯まるよ！",
         "💡 ヒント3/4：切り株DIY工房で家具を手作りして島やお部屋に飾ると『島ひょうばん（★1→★5）』がアップ！桟橋のコテージがリゾートホテルへ進化するよ！",
         "💡 ヒント4/4：💎星のかけらが5個貯まったら『星ガチャ』へ！特別な住民や豪華な家具を島に迎えよう！"
       ];
@@ -1622,7 +2079,7 @@
             ui.msg = "✨ 『" + item.icon + " " + item.name + "』を解放しました！マスをタップして飾ろう！";
             se("fanfare");
           } else {
-            ui.msg = "スターポイントが" + item.cost + "pt足りません！木ゆすり・星つり・島マイル・ガチャでも集まるよ！";
+            ui.msg = "スターポイントが" + item.cost + "pt足りません！木ゆすり・星つり・島スタンプ・ガチャでも集まるよ！";
             se("wrong"); renderInto(container, isStandalone); return;
           }
         }
@@ -1868,7 +2325,15 @@
   }
 
   SL.V16Island = {
-    _ver: 3,
+    _ver: 4,
+    WORLD_W: WORLD_W,
+    WORLD_H: WORLD_H,
+    ISLAND_ZONES: ISLAND_ZONES,
+    FOSSILS: FOSSILS,
+    getStudyLinkStatus: getStudyLinkStatus,
+    warpToIslandZone: warpToIslandZone,
+    directDigFossil: directDigFossil,
+    directDonateMuseum: directDonateMuseum,
     getUiState: function () { return ui; },
     triggerNearestAction: triggerNearestAction,
     RESIDENTS: RESIDENTS,

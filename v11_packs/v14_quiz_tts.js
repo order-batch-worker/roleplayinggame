@@ -1319,7 +1319,7 @@
   var SWAP_BTN_RE = /^(?:まだ習ってない|小1・4月の別の問題)/;
   var NORMAL_ATK_PASS_RE = /(?:通常攻撃で決める|通常攻撃にする|通常攻撃でいく|通常こうげきで決める|ふつうのこうげきで決める|見送って通常攻撃)/;
   var CLOSE_TXT = /^(?:とじる|閉じる|OK|次へ|つぎへ|つぎへすすむ|次へすすむ|次へ進む|つづきをよむ|つづける|今回は見送る|見送る|みおくる|スキップ|やめる|通常攻撃で決める|フィールドへ(?:戻る|もどる)?|[×xX✕✖])(?:[（(][^）)]{1,20}[）)])?$/i;
-  var AUX_TXT = /^(?:まだ習ってない|小1・4月の別の問題|50:50|ヒント|オーディエンス|観客|仲間|なかま|テレフォン|電話|ドロップアウト|ファイナルアンサー|もどる|戻る|キャンセル|たたかう|こうげき|攻撃|じゅもん|呪文|とくぎ|特技|まほう|魔法|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|ひらめき|挑戦|ちょうせん|はい|いいえ|セーブ|きろく|編成|ほしとび|そうび|装備|読み上げ|よみあげ|ゆっくり|もう一度|もういちど|メモ|声|[①②③④]\s*(?:個別|統合|総合|知識|知技|思考|判断|表現)|段階\s*[1-4])/;
+  var AUX_TXT = /^(?:まだ習ってない|小1・4月の別の問題|2択にしぼる|ヒント|みんなの予想|観客|仲間|なかま|仲間に相談|電話|ドロップアウト|これで決定|最終決定|もどる|戻る|キャンセル|たたかう|こうげき|攻撃|じゅもん|呪文|とくぎ|特技|まほう|魔法|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|ひらめき|挑戦|ちょうせん|はい|いいえ|セーブ|きろく|編成|ほしとび|そうび|装備|読み上げ|よみあげ|ゆっくり|もう一度|もういちど|メモ|声|[①②③④]\s*(?:個別|統合|総合|知識|知技|思考|判断|表現)|段階\s*[1-4])/;
   var INTRO_ONLY_RE = /^(?:もんだい|問題|とどめの一撃(?:クイズ)?|とどめのいちげき(?:クイズ)?|フィニッシュ|ひらめき(?:クイズ)?)$/;
 
   var rawOrigSpeak = null;
@@ -1379,7 +1379,7 @@
       .replace(/(?:残り時間|のこりじかん|制限時間|せいげんじかん|TIME(?:R)?|タイム)\s*[:：]\s*[0-9]+(?:\.[0-9]+)?/gi, " ")
       .replace(/[⏱⏲⏳⏰]\s*[0-9]+(?:\.[0-9]+)?\s*(?:秒|びょう|sec|s)?/gi, " ")
       .replace(/あと\s*[0-9]+(?:\.[0-9]+)?\s*(?:秒|びょう|こ|個|問|もん)/g, " ")
-      .replace(/(?:50:50|観客|オーディエンス|仲間|なかま|テレフォン|電話|ヒント)\s*[（(]\s*[0-9]+\s*[）)]/g, " ")
+      .replace(/(?:2択にしぼる|みんなの予想|観客|仲間|なかま|仲間に相談|電話|ヒント)\s*[（(]\s*[0-9]+\s*[）)]/g, " ")
       .replace(/\b\d{1,2}:\d{2}(?:\.\d+)?\b/g, " ")
       .replace(/[%％]/g, "パーセント")
       .replace(/℃/g, "ど")
@@ -1705,7 +1705,7 @@
       var bt = String(b.textContent || "").replace(/\s+/g, " ").trim();
       var btc = stripLeadIcons(bt).replace(/\s+/g, "");
       if (!bt || !btc || AUX_TXT.test(btc) || CLOSE_TXT.test(btc) || MANUAL_READ_RE.test(bt) || MANUAL_STOP_RE.test(bt)) continue;
-      if (/^(?:50:50|観客|仲間|ヒント)\s*[（(]/.test(btc)) continue;
+      if (/^(?:2択にしぼる|みんなの予想|観客|仲間|なかま|仲間に相談|ヒント)\s*[（(]/.test(btc)) continue;
       pickedEls.push(b);
       choices.push(bt);
       if (choices.length >= 4) break;
@@ -1728,7 +1728,7 @@
       if (txt && txt.length <= 1200 && !/HP\s*\d+\s*\/\s*\d+/.test(txt) && !/ひP/.test(txt)) {
         if (/(?:消費\s*MP|MP\s*消費)/.test(txt)) return true;
         if (/(?:じゅもん|呪文)/.test(txt) && /MP\s*\d+/.test(txt)) return true;
-        if (/(?:ホイミ|ベホイミ|ベホマ|メラ|ギラ|イオ|バギ|ヒャド|デイン|ザキ|スクルト|ルカニ|バイキルト|マヌーサ|ラリホー|フバーハ|キアリー)/.test(txt) && /MP\s*\d+/.test(txt)) return true;
+        if (/(?:いやし|ひばな|ほのお|こおりつぶ|氷柱|吹雪|そよかぜ|つむじ風|せんこう|ほしづち|らいめい|めざめの光|いのちの星光|まもりアップ|ちからアップ|よろい砕き|やいば封じ|まどろみ|幻影の霧)/.test(txt) && /MP\s*\d+/.test(txt)) return true;
       }
     }
     return false;
@@ -2729,7 +2729,7 @@
       }
       return;
     }
-    if (AUX_TXT.test(cleanCompact) || /^(?:50:50|観客|仲間|ヒント)\s*[（(]/.test(cleanCompact)) return;
+    if (AUX_TXT.test(cleanCompact) || /^(?:2択にしぼる|みんなの予想|観客|仲間|なかま|仲間に相談|ヒント)\s*[（(]/.test(cleanCompact)) return;
 
     var parent = btn.parentElement;
     if (!parent) return;
@@ -2738,7 +2738,7 @@
     for (var i = 0; i < sibs.length; i++) {
       if (sibs[i].parentElement !== parent) continue;
       var sc = stripLeadIcons(sibs[i].textContent).replace(/\s+/g, "");
-      if (!sc || AUX_TXT.test(sc) || CLOSE_TXT.test(sc) || /^(?:50:50|観客|仲間|ヒント)\s*[（(]/.test(sc)) continue;
+      if (!sc || AUX_TXT.test(sc) || CLOSE_TXT.test(sc) || /^(?:2択にしぼる|みんなの予想|観客|仲間|なかま|仲間に相談|ヒント)\s*[（(]/.test(sc)) continue;
       cnt++;
     }
     if (cnt >= 2 && cnt <= 4) {
