@@ -9,8 +9,12 @@
   var STYLE_ID = "v16-syn-style";
   var MODAL_ID = "v16-syn-modal";
 
-  // 4カテゴリの基準ゲーム一覧（20種目一元管理）
+  // 8カテゴリの基準ゲーム一覧（既存20種＋新規80種＝全100種を動的集約）
   var CATEGORY_META = [
+    { id: "tv",     icon: "📺", name: "TVクイズ風",   ids: [] },
+    { id: "tube",   icon: "🎬", name: "動画企画風",   ids: [] },
+    { id: "net",    icon: "🌐", name: "ネット思考",   ids: [] },
+    { id: "arcade", icon: "🕹️", name: "アーケード",   ids: [] },
     { id: "puzzle", icon: "🧩", name: "パズル",       ids: ["slide", "lights", "code", "sudoku4", "hanoi", "maze"] },
     { id: "math",   icon: "🔢", name: "算数・論理",   ids: ["math", "clock", "fraction", "pattern"] },
     { id: "lang",   icon: "🔤", name: "ことば・教科", ids: ["wordchain", "kanjibuild", "typing", "daily"] },
@@ -74,6 +78,27 @@
       check: function (m) { return m.reachedStage >= 10; },
       prog: function (m) { return "S" + m.reachedStage + " / S10"; },
       rewards: { items: [["星精の霊水", 4]], gold: 1500, parkPts: 120, gems: 5 }
+    },
+    {
+      id: "syn_games_20", icon: "📺", title: "クイズ＆広場エキスパート",
+      desc: "ミニゲームを20種目以上クリアする",
+      check: function (m) { return m.uniqueGames >= 20; },
+      prog: function (m) { return Math.min(20, m.uniqueGames) + " / 20種目"; },
+      rewards: { items: [["めぶきの葉", 2], ["星精の霊水", 3]], gold: 2000, parkPts: 180, gems: 5 }
+    },
+    {
+      id: "syn_games_50", icon: "🌟", title: "半百の知恵チャレンジャー",
+      desc: "ミニゲームを50種目以上クリアする",
+      check: function (m) { return m.uniqueGames >= 50; },
+      prog: function (m) { return Math.min(50, m.uniqueGames) + " / 50種目"; },
+      rewards: { items: [["めぶきの葉", 3], ["星精の霊水", 5]], gold: 4500, parkPts: 350, gems: 8 }
+    },
+    {
+      id: "syn_games_100", icon: "👑", title: "100種目グランドマスター",
+      desc: "ミニゲーム全100種目を完全制覇する",
+      check: function (m) { return m.uniqueGames >= 100; },
+      prog: function (m) { return Math.min(100, m.uniqueGames) + " / 100種目"; },
+      rewards: { items: [["めぶきの葉", 5], ["星精の霊水", 8]], gold: 10000, parkPts: 800, gems: 15 }
     }
   ];
 
@@ -174,11 +199,29 @@
     } catch (_) {}
 
     var uniqueGames = Object.keys(clearedMap).length;
+    var dynByCat = {};
+    var totalRegistered = 0;
+    try {
+      if (SL.V14StudyPark && typeof SL.V14StudyPark.getRegisteredGames === "function") {
+        var rKeys = SL.V14StudyPark.getRegisteredGames() || [];
+        totalRegistered = rKeys.length;
+        rKeys.forEach(function (gid) {
+          var cid = SL.V14StudyPark.getGameCategory ? SL.V14StudyPark.getGameCategory(gid, null) : "action";
+          if (SL.V17Park100 && SL.V17Park100.CATALOG) {
+            var found = SL.V17Park100.CATALOG.find(function (x) { return x.id === gid; });
+            if (found && found.cat) cid = found.cat;
+          }
+          (dynByCat[cid] = dynByCat[cid] || []).push(gid);
+        });
+      }
+    } catch (_) {}
     var catSummary = CATEGORY_META.map(function (c) {
-      var done = c.ids.filter(function (id) { return (clearedMap[id] || 0) > 0; }).length;
-      return { id: c.id, icon: c.icon, name: c.name, done: done, total: c.ids.length, cleared: done > 0 };
-    });
+      var ids = (dynByCat[c.id] && dynByCat[c.id].length) ? dynByCat[c.id] : c.ids;
+      var done = ids.filter(function (id) { return (clearedMap[id] || 0) > 0; }).length;
+      return { id: c.id, icon: c.icon, name: c.name, done: done, total: ids.length, cleared: done > 0 };
+    }).filter(function (c) { return c.total > 0; });
     var clearedCats = catSummary.filter(function (c) { return c.cleared; }).length;
+    var totalGames = Math.max(20, totalRegistered || catSummary.reduce(function (a, c) { return a + c.total; }, 0));
 
     var islandRank = 1, islandDexPct = 0, islandBadges = 0, islandRpgBonusPct = 0, islandStudyBonusPct = 0;
     try {
@@ -212,6 +255,7 @@
       noteCount: noteCount,
       bestNoteRank: bestNoteRank,
       uniqueGames: uniqueGames,
+      totalGames: totalGames,
       totalGameClears: totalGameClears,
       clearedCats: clearedCats,
       catSummary: catSummary,
@@ -369,14 +413,14 @@
     var o = opts || {};
     var snap = getSnapshot();
     var m = snap.metrics;
-    var msgText = o.msg || "RPG本編・家庭学習・ミニゲーム20種・ほしぞらアイランドの成果がすべて相互にパワーアップします！";
+    var msgText = o.msg || ("RPG本編・家庭学習・ミニゲーム" + (m.totalGames || 100) + "種・ほしぞらアイランドの成果がすべて相互にパワーアップします！");
 
     var buffHtml =
       '<div class="v16-syn-grid">' +
       '  <div class="v16-syn-stat"><div style="font-size:11px;color:#93c5fd;">⚔️ RPG本編 バトル応援</div>' +
       '    <div style="font-size:15px;font-weight:900;color:#fde047;margin-top:2px;">EXP ×' + snap.rpgExpMult.toFixed(2) + ' ／ G ×' + snap.rpgGoldMult.toFixed(2) + '</div>' +
       '    <div style="font-size:11px;color:#cbd5e1;">仲間加入 ×' + snap.rpgRecruitMult.toFixed(2) + ' ／ 会心 +' + (snap.rpgCritBonus * 100).toFixed(1) + '%</div></div>' +
-      '  <div class="v16-syn-stat"><div style="font-size:11px;color:#6ee7b7;">🎡 パーク＆ミニゲーム20種</div>' +
+      '  <div class="v16-syn-stat"><div style="font-size:11px;color:#6ee7b7;">🎡 パーク＆ミニゲーム' + (m.totalGames || 100) + '種</div>' +
       '    <div style="font-size:15px;font-weight:900;color:#4ade80;margin-top:2px;">スターPt ×' + snap.parkPtMult.toFixed(2) + '</div>' +
       '    <div style="font-size:11px;color:#cbd5e1;">RPG到達 S' + m.reachedStage + '/20 ＆ 学習家具 +' + m.islandStudyBonusPct + '%</div></div>' +
       '  <div class="v16-syn-stat"><div style="font-size:11px;color:#f9a8d4;">🏝️ ほしぞらアイランド</div>' +
@@ -384,7 +428,7 @@
       '    <div style="font-size:11px;color:#cbd5e1;">島★' + m.islandRank + ' ／ 総合図鑑 ' + m.islandDexPct + '% ／ 絆バッジ ' + m.islandBadges + '個</div></div>' +
       '  <div class="v16-syn-stat"><div style="font-size:11px;color:#fde68a;">📓 家庭学習＆4領域制覇</div>' +
       '    <div style="font-size:15px;font-weight:900;color:#fbbf24;margin-top:2px;">提出 ' + m.noteCount + '回（最高R' + m.bestNoteRank + '）</div>' +
-      '    <div style="font-size:11px;color:#cbd5e1;">クリア種目 ' + m.uniqueGames + '/20 ／ ' + m.clearedCats + '/4領域</div></div>' +
+      '    <div style="font-size:11px;color:#cbd5e1;">クリア種目 ' + m.uniqueGames + '/' + (m.totalGames || 100) + ' ／ ' + m.clearedCats + '/' + m.catSummary.length + '領域</div></div>' +
       '</div>';
 
     var catHtml = m.catSummary.map(function (c) {
@@ -417,7 +461,7 @@
       '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
       '    <strong style="font-size:14.5px;color:#fef08a;">🌟 学びの連動ボード（発動中の全クロスボーナス）</strong>' +
       '    <div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-      '      <button type="button" class="v16-syn-btn mint" data-syn-jump="park">🎡 ミニゲーム20種へ</button>' +
+      '      <button type="button" class="v16-syn-btn mint" data-syn-jump="park">🎡 ミニゲーム' + (m.totalGames || 100) + '種へ</button>' +
       '      <button type="button" class="v16-syn-btn mint" data-syn-jump="note">📓 家庭学習提出へ</button>' +
       '      <button type="button" class="v16-syn-btn mint" data-syn-jump="island">🏝️ アイランドへ</button>' +
       '    </div>' +
@@ -425,7 +469,7 @@
       '  <div id="v16-syn-msg" style="font-size:12px;color:#fde68a;margin-bottom:8px;font-weight:700;">' + esc(msgText) + '</div>' +
       buffHtml +
       '</div>' +
-      '<div class="v16-syn-card"><div style="font-weight:900;color:#93c5fd;margin-bottom:6px;">🧩 ミニゲーム20種・4カテゴリ制覇状況（全カテゴリ制覇で会心＆加入率UP！）</div>' +
+      '<div class="v16-syn-card"><div style="font-weight:900;color:#93c5fd;margin-bottom:6px;">🧩 ミニゲーム' + (m.totalGames || 100) + '種・カテゴリ制覇状況（4領域以上制覇で会心＆加入率UP！）</div>' +
       '  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;">' + catHtml + '</div></div>' +
       '<div class="v16-syn-card"><div style="font-weight:900;color:#fde047;margin-bottom:6px;">🎁 学び連動マイルストーン補給品（RPG本編＆島へ即時支給）</div>' + msHtml + '</div>' +
       '<div class="v16-syn-card"><div style="font-weight:900;color:#6ee7b7;margin-bottom:6px;">⚔️ RPG本編（S1〜S20）到達によるアイランド限定解放</div>' +
@@ -457,7 +501,7 @@
     ov.innerHTML =
       '<div class="v16-syn-shell">' +
       '  <div class="v16-syn-head">' +
-      '    <strong style="font-size:16px;color:#fef08a;">🌟 学びの連動ボード（RPG × 家庭学習 × ミニゲーム20種 × 島）</strong>' +
+      '    <strong style="font-size:16px;color:#fef08a;">🌟 学びの連動ボード（RPG × 家庭学習 × ミニゲーム100種 × 島）</strong>' +
       '    <button type="button" id="v16-syn-close" class="v16-syn-btn sec">✕ とじる</button>' +
       '  </div>' +
       '  <div class="v16-syn-body" id="v16-syn-modal-body"></div>' +

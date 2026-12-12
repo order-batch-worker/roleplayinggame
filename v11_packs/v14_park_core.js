@@ -327,7 +327,7 @@
   function registerGame(id, def) { registeredGames[id] = def; }
 
   var modalEl = null, currentTab = "note", currentGameId = "slide";
-  var lastMetrics = null, lastNoticeResult = null, noteSubmitMode = "text", parkCatFilter = "all";
+  var lastMetrics = null, lastNoticeResult = null, noteSubmitMode = "text", parkCatFilter = "all", parkSearchKw = "", parkOnlyUncleared = false;
   var profileCache = { school: "", cls: "", num: "", name: "" };
 
   function esc(s) {
@@ -607,32 +607,62 @@
   }
 
   function renderParkTab(container) {
+    try { if (SL.V17Park100 && SL.V17Park100.clearActiveTimers) SL.V17Park100.clearActiveTimers(); } catch (_) {}
     var bonus = getTodayBonus(), season = getSeasonEvent();
     var baseOrder = ["slide", "memory", "lights", "code", "simon", "math", "garden", "daily"];
     var allKeys = baseOrder.filter(function (id) { return !!registeredGames[id]; });
     Object.keys(registeredGames).forEach(function (id) { if (allKeys.indexOf(id) < 0) allKeys.push(id); });
+    var clearedMap = (parkData && parkData.stats && parkData.stats.clearedGames) || {};
+    var clearedCount = allKeys.filter(function (id) { return (clearedMap[id] || 0) > 0; }).length;
+    var kw = String(parkSearchKw || "").trim().toLowerCase();
 
     var filtered = allKeys.filter(function (id) {
-      return parkCatFilter === "all" || getGameCategory(id, registeredGames[id]) === parkCatFilter;
+      var g = registeredGames[id];
+      if (!g) return false;
+      if (parkCatFilter !== "all" && getGameCategory(id, g) !== parkCatFilter) return false;
+      if (parkOnlyUncleared && (clearedMap[id] || 0) > 0) return false;
+      if (kw) {
+        var hay = (String(g.name || "") + " " + String(g.desc || "") + " " + String(id)).toLowerCase();
+        if (hay.indexOf(kw) === -1) return false;
+      }
+      return true;
     });
     if (filtered.length && filtered.indexOf(currentGameId) < 0) currentGameId = filtered[0];
 
+    var countByCat = function (cid) {
+      return allKeys.filter(function (id) { return getGameCategory(id, registeredGames[id]) === cid; }).length;
+    };
     var cats = [
       { id: "all", label: "🎡 すべて(" + allKeys.length + ")" },
-      { id: "puzzle", label: "🧩 パズル" },
-      { id: "math", label: "🔢 算数・論理" },
-      { id: "lang", label: "🔤 ことば・教科" },
-      { id: "action", label: "✨ 感覚・星図" }
+      { id: "tv", label: "📺 TVクイズ風(" + countByCat("tv") + ")" },
+      { id: "tube", label: "🎬 動画企画風(" + countByCat("tube") + ")" },
+      { id: "net", label: "🌐 ネット思考(" + countByCat("net") + ")" },
+      { id: "arcade", label: "🕹️ アーケード(" + countByCat("arcade") + ")" },
+      { id: "puzzle", label: "🧩 パズル(" + countByCat("puzzle") + ")" },
+      { id: "math", label: "🔢 算数(" + countByCat("math") + ")" },
+      { id: "lang", label: "🔤 ことば(" + countByCat("lang") + ")" },
+      { id: "action", label: "✨ 感覚(" + countByCat("action") + ")" }
     ];
     var catHtml = '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;">' + cats.map(function (c) {
-      return '<button type="button" class="v14-pk-tab ' + (parkCatFilter === c.id ? "active" : "") + '" style="font-size:11.5px;padding:4px 9px;" data-pcat="' + c.id + '">' + esc(c.label) + '</button>';
+      return '<button type="button" class="v14-pk-tab ' + (parkCatFilter === c.id ? "active" : "") + '" style="font-size:11px;padding:4px 8px;" data-pcat="' + c.id + '">' + esc(c.label) + '</button>';
     }).join("") + '</div>';
 
-    var navHtml = filtered.map(function (id) {
-      var g = registeredGames[id];
-      if (!g) return "";
-      return '<button type="button" class="v14-pk-tab ' + (currentGameId === id ? "active" : "") + '" data-gid="' + id + '">' + esc(g.icon + " " + g.name) + '</button>';
-    }).join("");
+    var toolRow =
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:7px;">' +
+      '  <input type="text" id="v14-pk-search" class="v14-pk-input" style="flex:1 1 180px;max-width:280px;padding:5px 9px;font-size:12px;" placeholder="🔍 ゲーム名・キーワード検索…" value="' + esc(parkSearchKw) + '">' +
+      '  <button type="button" id="v14-pk-uncleared" class="v14-pk-tab ' + (parkOnlyUncleared ? "active" : "") + '" style="font-size:11.5px;padding:4px 9px;">' + (parkOnlyUncleared ? "⭐ 未クリアのみ:ON" : "⭐ 未クリアのみ") + '</button>' +
+      '  <button type="button" id="v14-pk-rand" class="v14-pk-btn" style="font-size:11.5px;padding:4px 10px;">🎲 おまかせ1種目</button>' +
+      '  <span class="v14-pk-pill">🏆 制覇 ' + clearedCount + ' / ' + allKeys.length + '種</span>' +
+      '</div>';
+
+    var navHtml = filtered.length
+      ? filtered.map(function (id) {
+          var g = registeredGames[id];
+          if (!g) return "";
+          var doneMark = (clearedMap[id] || 0) > 0 ? " ✅" : "";
+          return '<button type="button" class="v14-pk-tab ' + (currentGameId === id ? "active" : "") + '" style="font-size:11.5px;padding:4px 8px;" data-gid="' + id + '">' + esc(g.icon + " " + g.name + doneMark) + '</button>';
+        }).join("")
+      : '<div style="font-size:12px;color:#94a3b8;padding:6px;">条件に一致するミニゲームがありません。検索や絞込を解除してください。</div>';
 
     var gf = parkData.gifts;
     var bar =
@@ -642,12 +672,24 @@
       '<span class="v14-pk-pill">🎁 ヒント券:' + (gf.hintTicket || 0) + ' ／ 星のたね:' + (gf.starSeed || 0) + ' ／ 星王のあかし:' + (gf.goldenBadge || 0) + '</span>' +
       '</div>';
 
-    container.innerHTML = bar + catHtml + '<div class="v14-pk-game-nav">' + navHtml + '</div><div id="v14-pk-game-stage"></div>';
+    container.innerHTML = bar + catHtml + toolRow +
+      '<div class="v14-pk-game-nav" style="max-height:132px;overflow-y:auto;padding:6px;border-radius:10px;background:rgba(2,6,23,0.45);border:1px solid rgba(148,163,184,0.22);">' + navHtml + '</div>' +
+      '<div id="v14-pk-game-stage"></div>';
+
     container.querySelectorAll("[data-pcat]").forEach(function (b) {
       b.addEventListener("click", function () { parkCatFilter = b.getAttribute("data-pcat"); playSE("cursor"); renderParkTab(container); });
     });
     container.querySelectorAll("[data-gid]").forEach(function (b) {
       b.addEventListener("click", function () { currentGameId = b.getAttribute("data-gid"); playSE("cursor"); renderParkTab(container); });
+    });
+    var sInp = container.querySelector("#v14-pk-search");
+    if (sInp) sInp.addEventListener("input", function () { parkSearchKw = sInp.value || ""; renderParkTab(container); });
+    var uncBtn = container.querySelector("#v14-pk-uncleared");
+    if (uncBtn) uncBtn.addEventListener("click", function () { parkOnlyUncleared = !parkOnlyUncleared; playSE("cursor"); renderParkTab(container); });
+    var rndBtn = container.querySelector("#v14-pk-rand");
+    if (rndBtn) rndBtn.addEventListener("click", function () {
+      var pool = filtered.length ? filtered : allKeys;
+      if (pool.length) { currentGameId = pool[Math.floor(Math.random() * pool.length)]; playSE("spark"); renderParkTab(container); }
     });
     var stage = container.querySelector("#v14-pk-game-stage");
     var game = registeredGames[currentGameId];
@@ -763,7 +805,7 @@
         '  </div>' +
         '  <div class="v14-pk-tabs">' +
         '    <button type="button" class="v14-pk-tab" data-tab="note">📓 ノート提出(100段階)</button>' +
-        '    <button type="button" class="v14-pk-tab" data-tab="park">🎡 ミニゲーム広場(20種目)</button>' +
+        '    <button type="button" class="v14-pk-tab" data-tab="park">🎡 ミニゲーム広場(' + Math.max(100, Object.keys(registeredGames).length) + '種目)</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="prizes">🎁 ごほうび交換＆テーマ</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="ach">🏆 戦績＆100実績</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="synergy">🌟 学び連動</button>' +
@@ -811,7 +853,7 @@
     ensureStyles();
     var btn = document.createElement("button");
     btn.type = "button"; btn.id = BTN_ID; btn.innerHTML = "🎡 ミニゲーム広場";
-    btn.title = "ミニゲーム広場（20種目）＆家庭学習ノート提出を開く";
+    btn.title = "ミニゲーム広場（100種目）＆家庭学習ノート提出を開く";
     btn.addEventListener("click", function () { open("park"); });
     document.body.appendChild(btn);
     function syncParkBtnVis() {
