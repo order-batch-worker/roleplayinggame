@@ -1774,30 +1774,28 @@
 
   function drawWorld3D(ctx, w, h, env, pal, tNow) {
     if (window.SL && window.SL.V18Island3D && window.SL.V18Island3D.renderPro3D) {
-      var st3 = loadState();
-      var _p3dState = {
-        map: st3.tiles,
-        mapW: GRID_W,
-        mapH: GRID_H,
-        px: ui.px / TILE_SZ,
-        py: ui.py / TILE_SZ,
-        camYaw: ui.camYaw || 0,
-        dir: ui.dir || "down",
-        walkPhase: ui.walkPhase || (tNow * 6),
-        dash: !!ui.dash,
-        zones: ISLAND_ZONES,
-        residents: (ui.npcPos || []).map(function (n) { return { name: n.name, x: n.x / TILE_SZ, y: n.y / TILE_SZ, fur: n.fur, ear: n.ear, shirt: n.shirt }; }),
-        flowers: st3.flowerPlots || [],
-        heroName: (window.SL && window.SL.heroName) || "主人公",
-        tool: st3.tool || "hand"
-      };
-      if (window.SL.V18Island3D.renderPro3D(ctx, w, h, env, pal, tNow, _p3dState)) return;
-    }
-    if (window.SL && window.SL.V18Island3D && window.SL.V18Island3D.renderPro3D) {
       try {
-        var _p3dState = { map: typeof ISLAND_MAP !== 'undefined' ? ISLAND_MAP : null, mapW: typeof MAP_W !== 'undefined' ? MAP_W : 144, mapH: typeof MAP_H !== 'undefined' ? MAP_H : 96, px: ui.px / (typeof TILE_SZ !== 'undefined' ? TILE_SZ : 40), py: ui.py / (typeof TILE_SZ !== 'undefined' ? TILE_SZ : 40), camYaw: ui.camYaw || 0, dir: ui.dir || 'up', walkPhase: tNow * 6, dash: !!ui.dash, spots: typeof SPOTS !== 'undefined' ? SPOTS : [], residents: (st && st.residents) ? st.residents : [] };
+        var st3 = loadIsland();
+        var _p3dState = {
+          map: st3 && st3.tiles ? st3.tiles : null,
+          mapW: GRID_W,
+          mapH: GRID_H,
+          px: ui.px / TILE_SZ,
+          py: ui.py / TILE_SZ,
+          camYaw: ui.camYaw || 0,
+          dir: ui.dir || "down",
+          walkPhase: ui.walkPhase || (tNow * 6),
+          dash: !!ui.dash,
+          zones: ISLAND_ZONES,
+          residents: (ui.npcPos || []).map(function (n) { return { name: n.name, x: n.x / TILE_SZ, y: n.y / TILE_SZ, fur: n.fur, ear: n.ear, shirt: n.shirt }; }),
+          flowers: (st3 && st3.flowerPlots) ? st3.flowerPlots : [],
+          heroName: (window.SL && window.SL.heroName) || "主人公",
+          tool: ui.tool || "hand"
+        };
         if (window.SL.V18Island3D.renderPro3D(ctx, w, h, env, pal, tNow, _p3dState)) return;
-      } catch (_e3d) {}
+      } catch (_e3d) {
+        if (typeof console !== "undefined" && console.warn) console.warn("[Island3D fallback]", _e3d);
+      }
     }
     var horizon = Math.round(h * 0.34);
     var skyGrad = ctx.createLinearGradient(0, 0, 0, horizon);
@@ -1978,7 +1976,7 @@
       ".v16-isl-tabs{display:flex;flex-wrap:wrap;gap:5px;padding:7px 10px;background:rgba(15,23,42,.88);border-bottom:1px solid rgba(148,163,184,.25);}",
       ".v16-isl-tab{padding:5px 10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-size:12px;font-weight:800;cursor:pointer;}",
       ".v16-isl-tab.active{background:linear-gradient(135deg,#059669,#10b981);color:#022c22;border-color:#a7f3d0;}",
-      ".v16-isl-body{padding:10px 12px;overflow-y:auto;flex:1;}",
+      ".v16-isl-body{padding:10px 12px 76px;overflow-y:auto;overflow-x:hidden;flex:1;box-sizing:border-box;}",
       ".v16-isl-card{background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.3);border-radius:12px;padding:10px 12px;margin-bottom:9px;}",
       ".v16-isl-btn{padding:6px 11px;border-radius:8px;border:1px solid #34d399;background:linear-gradient(135deg,#047857,#059669);color:#fff;font-size:12px;font-weight:800;cursor:pointer;}",
       ".v16-isl-btn.sec{background:#1e293b;border-color:#64748b;color:#e2e8f0;}",
@@ -2086,8 +2084,8 @@
         '  </div>' +
         terraHtml +
         '  <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;">' +
-        '    <canvas id="v16-ex-canvas" width="660" height="330" style="width:100%;max-width:660px;height:auto;border-radius:10px;border:2px solid #38bdf8;background:#0284c7;cursor:pointer;touch-action:none;"></canvas>' +
-        '    <div style="flex:1 1 220px;display:flex;flex-direction:column;gap:6px;">' +
+        '    <canvas id="v16-ex-canvas" width="660" height="330" style="flex:1 1 520px;width:100%;max-width:660px;min-width:260px;height:auto;border-radius:10px;border:2px solid #38bdf8;background:#0284c7;cursor:pointer;touch-action:none;box-sizing:border-box;"></canvas>' +
+        '    <div style="flex:1 1 240px;min-width:0;max-width:100%;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;">' +
         '      <button type="button" class="v16-isl-btn" id="v16-ex-act" style="font-size:13.5px;padding:9px;">✨ 目の前にアクション（Space / タップ）</button>' +
         '      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:150px;margin:0 auto;">' +
         '        <div></div><button type="button" class="v16-isl-btn sec" data-mv="up">▲</button><div></div>' +

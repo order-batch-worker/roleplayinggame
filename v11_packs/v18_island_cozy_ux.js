@@ -75,13 +75,13 @@
   }
 
   function mountDock() {
-    var modal = document.getElementById("v16-island-modal");
+    var modal = document.getElementById("v16-island-modal") || document.querySelector(".v16-isl-ov");
     if (!modal || modal.style.display === "none") return;
     if (document.getElementById(DOCK_ID)) return;
 
     var dock = document.createElement("div");
     dock.id = DOCK_ID;
-    dock.style.cssText = "position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:99950;background:rgba(15,23,42,0.88);border:2px solid #4ade80;border-radius:14px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:5px;max-width:96vw;box-shadow:0 8px 24px rgba(0,0,0,0.45);font-family:sans-serif;";
+    dock.style.cssText = "position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:2147482500;background:rgba(15,23,42,0.88);border:2px solid #4ade80;border-radius:14px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:5px;max-width:96vw;box-shadow:0 8px 24px rgba(0,0,0,0.45);font-family:sans-serif;";
     dock.innerHTML =
       '<div id="v18-cozy-toast" style="font-size:11px;color:#fef08a;min-height:15px;text-align:center;">🌿 スローライフ生活バー：ワンクリックで採集・交流・DIY・釣り・水やり！</div>' +
       '<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;">' +
