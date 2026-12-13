@@ -819,7 +819,23 @@
         body.querySelectorAll("[data-avc]").forEach(function (b) { b.addEventListener("click", function () { updateAvatar({ col: b.getAttribute("data-avc") }); render(); }); });
         body.querySelectorAll("[data-cvm2]").forEach(function (b) { b.addEventListener("click", function () { mode = b.getAttribute("data-cvm2"); Hub.playSE("cursor"); render(); }); });
       } else if (mode === "obby") {
-        mountCourseRunner(body, PRESET_COURSES[0], false);
+        var obIdx = Math.max(0, Math.min(PRESET_COURSES.length - 1, Number(body._obbyIdx || 0)));
+        body.innerHTML =
+          '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.85);border:1px solid #38bdf8;">' +
+          '<strong style="font-size:11px;color:#fde047;width:100%;">🏔️ 公式アスレチック選択（全' + PRESET_COURSES.length + 'コース）：</strong>' +
+          PRESET_COURSES.map(function (pr, idx) {
+            return '<button type="button" class="v17-mh-btn ' + (idx === obIdx ? "active" : "sec") + '" style="font-size:10.5px;padding:3px 7px;" data-obc="' + idx + '">' + Hub.esc(pr.title) + '</button>';
+          }).join("") +
+          '</div><div id="v17-cv-obhost"></div>';
+        var obHost = body.querySelector("#v17-cv-obhost");
+        mountCourseRunner(obHost, PRESET_COURSES[obIdx], false);
+        body.querySelectorAll("[data-obc]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            body._obbyIdx = Number(b.getAttribute("data-obc"));
+            Hub.playSE("cursor");
+            render();
+          });
+        });
       } else if (mode === "race") {
         var rs = createRaceState();
         body.innerHTML =
@@ -1084,9 +1100,12 @@
   });
 
   SL.V17CraftVerse = {
-    _ver: 1,
+    _ver: 2,
     UGC_COLS: UGC_COLS,
     UGC_ROWS: UGC_ROWS,
+    AVATAR_HATS: AVATAR_HATS,
+    AVATAR_BODIES: AVATAR_BODIES,
+    AVATAR_COLORS: AVATAR_COLORS,
     PRESET_COURSES: PRESET_COURSES,
     TYCOON_FACILITIES: TYCOON_FACILITIES,
     getData: function () { return loadData(); },

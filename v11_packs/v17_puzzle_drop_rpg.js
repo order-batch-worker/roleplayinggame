@@ -211,6 +211,8 @@
       for (var j = 0; j < st.board.length; j++) st.board[j] = pat[(j + Math.floor(j / COLS)) % 3];
       st.buffAll = Math.max(st.buffAll, 1.4);
       st.msg = "🌈 五星の陣発動！火・光・回復だけの超高コンボ盤面へ変換！";
+    } else if (typeof sk.effect === "function") {
+      sk.effect(st);
     }
     return true;
   }

@@ -26,10 +26,12 @@
   ];
 
   // 4タイトルのステージマスター設計
-  function buildStage(mode) {
-    var worldW = mode === "jump_sky" ? 3600 : (mode === "jump_starworld" ? 3100 : 2800);
+  function buildStage(mode, stageLv) {
+    var lv = Math.max(1, Math.min(5, Math.floor(Number(stageLv) || 1)));
+    var worldW = (mode === "jump_sky" ? 3600 : (mode === "jump_starworld" ? 3100 : 2800)) + (lv - 1) * 320;
     var st = {
       mode: mode,
+      stageLv: lv,
       worldW: worldW,
       theme: mode === "jump_castle" ? "castle" : (mode === "jump_sky" ? "sky" : (mode === "jump_starworld" ? "star" : "meadow")),
       p: { x: 64, y: 210, w: 26, h: 32, vx: 0, vy: 0, onGround: false, facing: 1, hp: 3, maxHp: 3, power: 0, invuln: 0, starUntil: 0, coyote: 0 },
@@ -38,7 +40,7 @@
       coins: 0,
       quizOk: 0,
       combo: 0,
-      timeLeft: mode === "jump_sky" ? 55 : 120,
+      timeLeft: (mode === "jump_sky" ? 55 : 120) + (lv - 1) * 8,
       paused: false,
       ended: false,
       won: false,
@@ -592,7 +594,8 @@
 
   function createJumpRenderer(def) {
     return function renderJumpGame(stageEl) {
-      var st = buildStage(def.id);
+      var curLv = (SL.V17JumpSuite && SL.V17JumpSuite._selectedStage && SL.V17JumpSuite._selectedStage[def.id]) || 1;
+      var st = buildStage(def.id, curLv);
       var keys = { left: false, right: false, jump: false, down: false };
       var rafId = 0;
       var secTimer = 0;
@@ -759,9 +762,13 @@
     Hub.registerTitle(def.id, Object.assign({}, def, { render: createJumpRenderer(def) }));
   });
 
+  var _selectedStage = Object.create(null);
   SL.V17JumpSuite = {
-    _ver: 1,
+    _ver: 2,
     TITLES: JUMP_TITLES,
+    GATE_PROMPTS: GATE_PROMPTS,
+    _selectedStage: _selectedStage,
+    setStageLv: function (id, lv) { _selectedStage[id] = Math.max(1, Math.min(5, Math.floor(Number(lv) || 1))); return _selectedStage[id]; },
     buildStage: buildStage,
     stepPhysics: stepPhysics,
     applyQBlockReward: applyQBlockReward

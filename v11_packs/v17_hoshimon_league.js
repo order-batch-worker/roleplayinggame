@@ -309,7 +309,7 @@
   function startDojoBattle(dojoId) {
     loadData();
     var dj = dojoId === "champion" ? CHAMPION : (DOJOS.find(function (d) { return d.id === dojoId; }) || DOJOS[0]);
-    if (dojoId === "champion" && Object.keys(data.badges || {}).length < DOJOS.length) {
+    if (dojoId === "champion" && Object.keys(data.badges || {}).length < Math.min(8, DOJOS.length)) {
       return null;
     }
     var enemies = dj.team.map(function (pair) { return createUnit(pair[0], pair[1]); });
@@ -495,7 +495,7 @@
           '  <button type="button" class="v17-mh-btn sec" id="v17-hm-heal">🏥 ホシモン回復センター（HP/PP全回復）</button>' +
           '</div>';
       } else if (tab === "dojo") {
-        var canChamp = badgeCnt >= DOJOS.length;
+        var canChamp = badgeCnt >= Math.min(8, DOJOS.length);
         body =
           '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px;margin-bottom:8px;">' +
           DOJOS.map(function (dj) {
@@ -506,7 +506,7 @@
           }).join("") +
           '</div>' +
           '<div style="padding:10px;border-radius:10px;background:linear-gradient(135deg,rgba(88,28,135,0.6),rgba(180,83,9,0.5));border:2px solid #facc15;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
-          '  <div><strong style="color:#fef08a;">👑 ' + Hub.esc(CHAMPION.name) + '</strong><div style="font-size:11.5px;color:#e2e8f0;">全8バッジ制覇で挑戦解禁！（現在 ' + badgeCnt + '/8）</div></div>' +
+          '  <div><strong style="color:#fef08a;">👑 ' + Hub.esc(CHAMPION.name) + '</strong><div style="font-size:11.5px;color:#e2e8f0;">8バッジ以上で挑戦解禁！（現在 ' + badgeCnt + '/' + DOJOS.length + '）</div></div>' +
           '  <button type="button" class="v17-mh-btn" id="v17-hm-champ"' + (canChamp ? "" : " disabled") + '>' + (canChamp ? "⚔️ チャンピオンに挑戦！" : "🔒 8バッジ必要") + '</button>' +
           '</div>';
       } else if (tab === "party") {
@@ -543,14 +543,14 @@
       stageEl.innerHTML =
         '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
         '  <strong style="color:#fde047;">🐾 ホシモン・リーグ（育成＆8道場制覇RPG）</strong>' +
-        '  <span class="v17-mh-pill">🏅 バッジ ' + badgeCnt + '/8 ｜ 📖 図鑑 ' + dexCnt + '/24 ｜ 🔮 カプセル ' + data.capsules + '</span>' +
+        '  <span class="v17-mh-pill">🏅 バッジ ' + badgeCnt + '/' + DOJOS.length + ' ｜ 📖 図鑑 ' + dexCnt + '/' + SPECIES.length + ' ｜ 🔮 カプセル ' + data.capsules + '</span>' +
         '</div>' +
         (!btl ? (
           '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">' +
           '<button type="button" class="v17-mh-btn sec ' + (tab === "battle" ? "active" : "") + '" data-hmtab="battle">🌿 探索＆特訓</button>' +
-          '<button type="button" class="v17-mh-btn sec ' + (tab === "dojo" ? "active" : "") + '" data-hmtab="dojo">🏟️ 8知識道場＆王座</button>' +
+          '<button type="button" class="v17-mh-btn sec ' + (tab === "dojo" ? "active" : "") + '" data-hmtab="dojo">🏟️ ' + DOJOS.length + '知識道場＆王座</button>' +
           '<button type="button" class="v17-mh-btn sec ' + (tab === "party" ? "active" : "") + '" data-hmtab="party">👥 パーティ＆ボックス</button>' +
-          '<button type="button" class="v17-mh-btn sec ' + (tab === "dex" ? "active" : "") + '" data-hmtab="dex">📖 図鑑(' + dexCnt + '/24)</button>' +
+          '<button type="button" class="v17-mh-btn sec ' + (tab === "dex" ? "active" : "") + '" data-hmtab="dex">📖 図鑑(' + dexCnt + '/' + SPECIES.length + ')</button>' +
           '</div>'
         ) : '') +
         body +
@@ -639,8 +639,10 @@
   });
 
   SL.V17Hoshimon = {
-    _ver: 1,
+    _ver: 2,
     TYPES: TYPES,
+    MOVES: MOVES,
+    WILD_AREAS: WILD_AREAS,
     SPECIES: SPECIES,
     DOJOS: DOJOS,
     CHAMPION: CHAMPION,
