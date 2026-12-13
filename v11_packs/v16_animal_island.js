@@ -3,15 +3,15 @@
   "use strict";
   if (typeof window === "undefined") return;
   var SL = (window.SL = window.SL || {});
-  if (SL.V16Island && SL.V16Island._ver >= 7) return;
+  if (SL.V16Island && SL.V16Island._ver >= 8) return;
 
   var STORE_KEY = "sl_v16_animal_island_v1";
   var STYLE_ID = "v16-isl-style";
   var MODAL_ID = "v16-island-modal";
 
-  // タイル世界（144x96 = 従来36x24の面積16倍、1タイル44px = 6336x4224）
-  var GRID_W = 144;
-  var GRID_H = 96;
+  // タイル世界（36x24、1タイル44px = 1584x1056：元レイアウト復元＋3Dジオラマ対応）
+  var GRID_W = 36;
+  var GRID_H = 24;
   var TILE_SZ = 44;
   var WORLD_W = GRID_W * TILE_SZ;
   var WORLD_H = GRID_H * TILE_SZ;
@@ -20,15 +20,15 @@
   var WALKABLE_TILES = { S: 1, G: 1, C: 1, D: 1, P: 1, K: 1, B: 1, R: 1 };
 
   var ISLAND_ZONES = [
-    { id: "plaza",   icon: "🏢", name: "ほしぞら案内所前",   x: 72,  y: 48 },
-    { id: "home",    icon: "🏠", name: "マイホーム丘",       x: 46,  y: 40 },
-    { id: "museum",  icon: "🏛️", name: "星空ミュージアム",   x: 98,  y: 32 },
-    { id: "shop",    icon: "🌾", name: "旬のマルシェ＆農園", x: 94,  y: 54 },
-    { id: "camp",    icon: "⛺", name: "キャンプサイト",     x: 28,  y: 24 },
-    { id: "garden",  icon: "🌷", name: "交配フラワー農園",   x: 56,  y: 64 },
-    { id: "cliff",   icon: "⛰️", name: "星見の高台",         x: 118, y: 22 },
-    { id: "pier",    icon: "⚓", name: "美術商の桟橋",       x: 72,  y: 82 },
-    { id: "shrine",  icon: "🗿", name: "学びのクイズ石碑",   x: 72,  y: 24 }
+    { id: "plaza",   icon: "🏢", name: "ほしぞら案内所前",   x: 18, y: 12 },
+    { id: "home",    icon: "🏠", name: "マイホーム丘",       x: 11, y: 10 },
+    { id: "museum",  icon: "🏛️", name: "星空ミュージアム",   x: 26, y: 8  },
+    { id: "shop",    icon: "🌾", name: "旬のマルシェ＆農園", x: 24, y: 14 },
+    { id: "camp",    icon: "⛺", name: "キャンプサイト",     x: 7,  y: 6  },
+    { id: "garden",  icon: "🌷", name: "交配フラワー農園",   x: 14, y: 16 },
+    { id: "cliff",   icon: "⛰️", name: "星見の高台",         x: 29, y: 5  },
+    { id: "pier",    icon: "⚓", name: "美術商の桟橋",       x: 18, y: 20 },
+    { id: "shrine",  icon: "🗿", name: "学びのクイズ石碑",   x: 18, y: 6  }
   ];
 
   // どうぶつ住民12体（完全オリジナル・性格＆会話深化）
@@ -409,62 +409,41 @@
     for (var y = 0; y < GRID_H; y++) {
       var row = [];
       for (var x = 0; x < GRID_W; x++) {
-        if (x <= 3 || x >= GRID_W - 4 || y <= 3 || y >= GRID_H - 4) {
-          row.push("W"); // 外周の海
-        } else if (x <= 6 || x >= GRID_W - 7 || y <= 6 || y >= GRID_H - 7) {
-          row.push("S"); // 広大な砂浜
+        // 外周は海(W)
+        if (x <= 1 || x >= GRID_W - 2 || y <= 1 || y >= GRID_H - 2) {
+          row.push("W");
+        } else if (x === 2 || x === GRID_W - 3 || y === 2 || y === GRID_H - 3) {
+          row.push("S"); // 砂浜
         } else {
           row.push("G"); // 草原
         }
       }
       rows.push(row);
     }
-    // 北東の星見の高台（崖 C）と坂道（R）
-    for (var cy = 10; cy <= 32; cy++) {
-      for (var cx = 96; cx <= 132; cx++) rows[cy][cx] = "C";
+    // 北東の高台（崖 C）と坂道（R）
+    for (var cy = 3; cy <= 8; cy++) {
+      for (var cx = 25; cx <= 32; cx++) rows[cy][cx] = "C";
     }
-    for (var rx1 = 108; rx1 <= 112; rx1++) { rows[32][rx1] = "R"; rows[31][rx1] = "R"; }
-    // 北西のキャンプ高台
-    for (var cy2 = 12; cy2 <= 26; cy2++) {
-      for (var cx2 = 14; cx2 <= 36; cx2++) rows[cy2][cx2] = "C";
+    rows[8][27] = "R"; rows[8][28] = "R";
+    // 中央をゆるやかに流れる川（W）と橋（B）
+    for (var ry = 3; ry <= 20; ry++) {
+      var rx = ry < 10 ? 21 : (ry < 15 ? 20 : 19);
+      rows[ry][rx] = "W";
+      rows[ry][rx + 1] = "W";
     }
-    rows[26][27] = "R"; rows[26][28] = "R"; rows[26][29] = "R";
-    // 西の星空の湖
-    for (var ly = 48; ly <= 62; ly++) {
-      for (var lx = 22; lx <= 38; lx++) {
-        if (Math.hypot((lx - 30) / 8, (ly - 55) / 7) <= 1.0) rows[ly][lx] = "W";
-      }
+    // 2本の橋
+    rows[12][20] = "B"; rows[12][21] = "B";
+    rows[17][19] = "B"; rows[17][20] = "B";
+    // 案内所前の石畳広場とメイン通り
+    for (var px = 15; px <= 19; px++) {
+      for (var py = 11; py <= 13; py++) rows[py][px] = "P";
     }
-    // 中央をゆるやかに流れる大河（W）と3本の橋（B）
-    for (var ry = 7; ry <= GRID_H - 8; ry++) {
-      var rcx = Math.round(84 + Math.sin(ry * 0.08) * 4);
-      rows[ry][rcx] = "W";
-      rows[ry][rcx + 1] = "W";
-      rows[ry][rcx + 2] = "W";
+    for (var dx = 11; dx <= 25; dx++) {
+      if (rows[12][dx] === "G") rows[12][dx] = "D";
     }
-    [24, 48, 70].forEach(function (by) {
-      var bcx = Math.round(84 + Math.sin(by * 0.08) * 4);
-      for (var bx = bcx - 1; bx <= bcx + 3; bx++) {
-        rows[by][bx] = "B";
-        rows[by + 1][bx] = "B";
-      }
-    });
-    // 中央の案内所前石畳広場（72, 48 周辺）
-    for (var py = 44; py <= 52; py++) {
-      for (var px = 66; px <= 78; px++) rows[py][px] = "P";
-    }
-    // 東西・南北のメイン通り（D）
-    for (var dx = 28; dx <= 118; dx++) {
-      if (rows[48][dx] === "G") rows[48][dx] = "D";
-      if (rows[49][dx] === "G") rows[49][dx] = "D";
-    }
-    for (var dy = 22; dy <= 82; dy++) {
-      if (rows[dy][72] === "G") rows[dy][72] = "D";
-      if (rows[dy][73] === "G") rows[dy][73] = "D";
-    }
-    // 南の美術商桟橋（ウッドデッキ）
-    for (var py2 = 81; py2 <= 91; py2++) {
-      rows[py2][71] = "K"; rows[py2][72] = "K"; rows[py2][73] = "K";
+    // 南の桟橋（ウッドデッキ）
+    for (var py2 = 20; py2 <= 22; py2++) {
+      rows[py2][18] = "K"; rows[py2][17] = "K";
     }
     return rows.map(function (r) { return r.join(""); });
   }
@@ -541,7 +520,7 @@
     residents.forEach(function (id) { hearts[id] = 1; });
 
     return {
-      _ver: 7,
+      _ver: 8,
       islandName: "ほしぞら島",
       dayCount: 1,
       bells: 2500,
@@ -624,12 +603,12 @@
     selFlowerCol: "red",
     selRoomFurn: "r_bed",
     selCropId: "ichigo",
-    px: 72.5 * TILE_SZ,
-    py: 48.5 * TILE_SZ,
+    px: 17.5 * TILE_SZ,
+    py: 12.5 * TILE_SZ,
     facing: "down",
     camX: 0,
     camY: 0,
-    msg: "🏝️ ほしぞらアイランド EX（16倍広域・3D対応）へようこそ！旬のマルシェ＆SDGs循環農園・島クリエイト・花交配・真贋美術館を楽しもう！",
+    msg: "🏝️ ほしぞらアイランド EX（3Dスローライフ島）へようこそ！旬のマルシェ＆SDGs循環農園・島クリエイト・花交配・真贋美術館を楽しもう！",
     fishMini: null, // { active, biting, fish, timer }
     artQuiz: null,  // { art, flipped, resolved }
     studyQuiz: null,
@@ -707,8 +686,8 @@
     if (!Array.isArray(out.roomPlaced)) out.roomPlaced = def.roomPlaced;
     if (!Array.isArray(out.residents) || !out.residents.length) out.residents = def.residents;
     if (wasSmallMap) {
-      out.flowerPlots.forEach(function (fp) { fp.x = Math.min(GRID_W - 8, (fp.x || 14) + 54); fp.y = Math.min(GRID_H - 8, (fp.y || 16) + 36); });
-      out.outdoorPlaced.forEach(function (op) { op.x = Math.min(GRID_W - 8, (op.x || 18) + 54); op.y = Math.min(GRID_H - 8, (op.y || 12) + 36); });
+      out.flowerPlots.forEach(function (fp) { fp.x = Math.max(3, Math.min(GRID_W - 4, Math.round((fp.x || 14) > 35 ? (fp.x || 14) * 0.25 : (fp.x || 14)))); fp.y = Math.max(3, Math.min(GRID_H - 4, Math.round((fp.y || 16) > 23 ? (fp.y || 16) * 0.25 : (fp.y || 16)))); });
+      out.outdoorPlaced.forEach(function (op) { op.x = Math.max(3, Math.min(GRID_W - 4, Math.round((op.x || 18) > 35 ? (op.x || 18) * 0.25 : (op.x || 18)))); op.y = Math.max(3, Math.min(GRID_H - 4, Math.round((op.y || 12) > 23 ? (op.y || 12) * 0.25 : (op.y || 12)))); });
     }
     if (!out.marche || !Array.isArray(out.marche.forecast) || out.marche.forecast.length !== 7) {
       out.marche = generateMarcheWeek("spring", out.weather || "sunny");
