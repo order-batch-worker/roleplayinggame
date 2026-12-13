@@ -71,8 +71,8 @@
       "#v17-megahub-modal canvas {",
       "  image-rendering: pixelated !important;",
       "  image-rendering: crisp-edges !important;",
-      "  border: 4px solid #f8fafc !important;",
-      "  box-shadow: 0 0 0 3px #0f172a, 0 0 0 6px #38bdf8, 0 12px 28px rgba(0,0,0,0.75) !important;",
+      "  border: 3px solid #facc15 !important;",
+      "  box-shadow: 0 0 0 2px #0f172a, 0 10px 28px rgba(0,0,0,0.72) !important;",
       "  border-radius: 4px !important;",
       "  background-color: #0b1026 !important;",
       "}",
@@ -187,4 +187,23 @@
     enhance: scheduleEnhance,
     setScanlines: function (v) { _scanlines = !!v; scheduleEnhance(); }
   };
+
+  // Phase 26: 大型ゲーム館ボタンの重複を自動で1つへ統合
+  function dedupeMegaHubButtons() {
+    var scopes = [document.querySelector(".topbar-controls"), document.getElementById("title-screen")];
+    for (var s = 0; s < scopes.length; s++) {
+      var sc = scopes[s];
+      if (!sc) continue;
+      var btns = sc.querySelectorAll("button");
+      var found = 0;
+      for (var i = 0; i < btns.length; i++) {
+        var txt = (btns[i].textContent || "");
+        if (/大型ゲーム/.test(txt)) {
+          found++;
+          if (found > 1) btns[i].style.display = "none";
+        }
+      }
+    }
+  }
+  setTimeout(dedupeMegaHubButtons, 200); setTimeout(dedupeMegaHubButtons, 900); setTimeout(dedupeMegaHubButtons, 2000);
 })();

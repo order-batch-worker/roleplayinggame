@@ -1,21 +1,18 @@
-/* Star Lineage Edu - Phase 26: Hoshizora Island EX Pro 3D Engine (TPS Avatar + 60fps Culling) */
+/* Star Lineage Edu - Phase 26: Hoshizora Island EX HD-2D Diorama 3D Engine */
 (function () {
   "use strict";
   if (typeof window === "undefined" || typeof document === "undefined") return;
   var SL = (window.SL = window.SL || {});
-  if (SL.V18Island3D && SL.V18Island3D._v >= 1) return;
 
   var SKY_THEMES = {
-    morning: { top: "#1e3a8a", mid: "#fb923c", bot: "#fde68a", fog: "rgba(253,230,138,0.22)", sun: "#fef08a" },
-    day:     { top: "#0284c7", mid: "#38bdf8", bot: "#bae6fd", fog: "rgba(186,230,253,0.20)", sun: "#fef9c3" },
-    evening: { top: "#311042", mid: "#c2410c", bot: "#fdba74", fog: "rgba(251,146,60,0.25)", sun: "#fb923c" },
-    night:   { top: "#020617", mid: "#0f172a", bot: "#1e293b", fog: "rgba(15,23,42,0.35)",   sun: "#e2e8f0" }
+    morning: { top: "#38bdf8", bot: "#fde68a", tint: "rgba(253,230,138,0.08)" },
+    day:     { top: "#38bdf8", bot: "#bae6fd", tint: "rgba(255,255,255,0)" },
+    evening: { top: "#7c2d12", bot: "#fdba74", tint: "rgba(251,146,60,0.16)" },
+    night:   { top: "#020617", bot: "#1e293b", tint: "rgba(15,23,42,0.34)" }
   };
 
   function getTimePhase(env) {
-    if (env && env.timeBand) {
-      if (SKY_THEMES[env.timeBand]) return env.timeBand;
-    }
+    if (env && env.timeBand && SKY_THEMES[env.timeBand]) return env.timeBand;
     var h = new Date().getHours();
     if (h >= 5 && h < 9) return "morning";
     if (h >= 9 && h < 16) return "day";
@@ -23,89 +20,120 @@
     return "night";
   }
 
+  // 本編HD-2D準拠の丸みと影のある3D樹木（緑・桜）
+  function drawDioramaTree(ctx, sx, sy, s, isSakura) {
+    var r = Math.max(7, s * 0.48);
+    // 接地影
+    ctx.fillStyle = "rgba(15,23,42,0.28)";
+    ctx.beginPath();
+    ctx.ellipse(sx + r * 0.15, sy + r * 0.12, r * 0.95, r * 0.42, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // 幹
+    ctx.fillStyle = "#92400e";
+    ctx.fillRect(sx - r * 0.22, sy - r * 0.45, r * 0.44, r * 0.58);
+    // 葉の丸み（陰影2層＋ハイライト）
+    ctx.fillStyle = isSakura ? "#db2777" : "#15803d";
+    ctx.beginPath();
+    ctx.arc(sx, sy - r * 0.85, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = isSakura ? "#f472b6" : "#22c55e";
+    ctx.beginPath();
+    ctx.arc(sx - r * 0.12, sy - r * 0.98, r * 0.78, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = isSakura ? "#fbcfe8" : "#86efac";
+    ctx.beginPath();
+    ctx.arc(sx - r * 0.28, sy - r * 1.18, r * 0.36, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 本編HD-2D準拠の立体岩山（白雪頂点付き）
+  function drawDioramaCliff(ctx, sx, sy, s) {
+    var hw = s * 0.58;
+    var hh = s * 0.92;
+    ctx.fillStyle = "#64748b";
+    ctx.beginPath();
+    ctx.moveTo(sx - hw, sy + s * 0.22);
+    ctx.lineTo(sx, sy - hh);
+    ctx.lineTo(sx + hw, sy + s * 0.22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#94a3b8";
+    ctx.beginPath();
+    ctx.moveTo(sx - hw, sy + s * 0.22);
+    ctx.lineTo(sx, sy - hh);
+    ctx.lineTo(sx + hw * 0.15, sy + s * 0.22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath();
+    ctx.moveTo(sx - hw * 0.36, sy - hh * 0.42);
+    ctx.lineTo(sx, sy - hh);
+    ctx.lineTo(sx + hw * 0.36, sy - hh * 0.42);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // 本編HD-2D準拠のドット絵主人公（足元イエローリング＋くっきり黒枠）
   function drawHeroAvatar3D(ctx, cx, cy, dir, walkPhase, isDashing, heroName) {
-    var bob = Math.abs(Math.sin(walkPhase)) * (isDashing ? 5.5 : 3.2);
-    var legSwing = Math.sin(walkPhase) * 4.5;
+    var bob = Math.abs(Math.sin(walkPhase)) * (isDashing ? 3.5 : 2.0);
     ctx.save();
     ctx.translate(cx, cy);
 
-    // 接地影
-    ctx.fillStyle = "rgba(2,6,23,0.42)";
-    ctx.beginPath();
-    ctx.ellipse(0, 6, 16, 6.5, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // 足元の操作中イエローリング＆影
+    ctx.fillStyle = "rgba(15,23,42,0.34)";
+    ctx.beginPath(); ctx.ellipse(0, 4, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#facc15";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(0, 4, 15, 6.5, 0, 0, Math.PI * 2); ctx.stroke();
 
     ctx.translate(0, -bob);
 
-    // 脚（歩行アニメ）
-    ctx.fillStyle = "#1e3a8a";
-    ctx.fillRect(-7, -8 + legSwing * 0.5, 5, 11);
-    ctx.fillRect(2, -8 - legSwing * 0.5, 5, 11);
-    // ブーツ
-    ctx.fillStyle = "#78350f";
-    ctx.fillRect(-8, 1 + legSwing * 0.5, 6, 4);
-    ctx.fillRect(2, 1 - legSwing * 0.5, 6, 4);
+    // 黒枠ドットシルエット
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(-11, -30, 22, 32);
 
-    // マント（背後から見える冒険者マント）
-    ctx.fillStyle = "#dc2626";
-    ctx.beginPath();
-    ctx.moveTo(-10, -24);
-    ctx.lineTo(10, -24);
-    ctx.lineTo(13, -7 + Math.sin(walkPhase) * 1.5);
-    ctx.lineTo(-13, -7 - Math.sin(walkPhase) * 1.5);
-    ctx.closePath();
-    ctx.fill();
-
-    // 胴体（星渡りのチュニック）
-    ctx.fillStyle = "#2563eb";
-    ctx.fillRect(-9, -25, 18, 18);
-    // ベルト＆星の紋章
-    ctx.fillStyle = "#facc15";
-    ctx.fillRect(-9, -13, 18, 3);
-    ctx.fillRect(-2, -21, 4, 4);
-
-    // 腕
-    ctx.fillStyle = "#3b82f6";
-    ctx.fillRect(-13, -24 - legSwing * 0.4, 4, 12);
-    ctx.fillRect(9, -24 + legSwing * 0.4, 4, 12);
-
-    // 頭部
-    ctx.fillStyle = "#fde68a";
-    ctx.beginPath();
-    ctx.arc(0, -34, 10, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 髪＆帽子（冒険者の星帽子）
+    // 髪（こげ茶）
     ctx.fillStyle = "#451a03";
-    ctx.beginPath();
-    ctx.arc(0, -36, 10.5, Math.PI, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#1d4ed8";
-    ctx.beginPath();
-    ctx.moveTo(-12, -39);
-    ctx.lineTo(0, -52);
-    ctx.lineTo(12, -39);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "#facc15";
-    ctx.fillRect(-12, -41, 24, 3);
+    ctx.fillRect(-9, -28, 18, 10);
 
-    // 向きが正面（down）のときのみ目を描画
+    // 顔（下向き時は目あり）
     if (dir === "down") {
+      ctx.fillStyle = "#fde68a";
+      ctx.fillRect(-8, -20, 16, 6);
       ctx.fillStyle = "#0f172a";
-      ctx.fillRect(-4, -35, 2, 3);
-      ctx.fillRect(2, -35, 2, 3);
+      ctx.fillRect(-5, -18, 2, 3);
+      ctx.fillRect(3, -18, 2, 3);
+    } else {
+      ctx.fillStyle = "#78350f";
+      ctx.fillRect(-9, -20, 18, 6);
     }
 
-    // プレイヤー名プレート
+    // 青い勇者チュニック＆白帯
+    ctx.fillStyle = "#2563eb";
+    ctx.fillRect(-9, -14, 18, 11);
+    ctx.fillStyle = "#e0f2fe";
+    ctx.fillRect(-9, -10, 18, 3);
+
+    // ブーツ
+    ctx.fillStyle = "#1e3a8a";
+    ctx.fillRect(-8, -3, 6, 4);
+    ctx.fillRect(2, -3, 6, 4);
+
+    // 白いピル型ネームプレート（本編統一デザイン）
     if (heroName) {
       ctx.font = "bold 11px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillStyle = "rgba(15,23,42,0.72)";
-      var tw = Math.max(48, ctx.measureText(heroName).width + 14);
-      ctx.fillRect(-tw / 2, -68, tw, 15);
-      ctx.fillStyle = "#fef08a";
-      ctx.fillText(heroName, 0, -57);
+      var tw = Math.max(54, ctx.measureText(heroName).width + 18);
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-tw / 2, -52, tw, 17, 8);
+      else ctx.fillRect(-tw / 2, -52, tw, 17);
+      ctx.fill();
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = "#0f172a";
+      ctx.fillText(heroName, 0, -40);
     }
     ctx.restore();
   }
@@ -113,257 +141,213 @@
   function renderPro3D(ctx, w, h, env, pal, tNow, state) {
     var phase = getTimePhase(env);
     var sky = SKY_THEMES[phase] || SKY_THEMES.day;
-    var horizonY = Math.round(h * 0.34);
 
-    // 1. 空グラデーション
-    var gSky = ctx.createLinearGradient(0, 0, 0, horizonY);
+    // 1. 明るい青空グラデーション背景（本編HD-2Dジオラマ風）
+    var gSky = ctx.createLinearGradient(0, 0, 0, h);
     gSky.addColorStop(0, sky.top);
-    gSky.addColorStop(0.65, sky.mid);
-    gSky.addColorStop(1, sky.bot);
+    gSky.addColorStop(0.55, sky.bot);
+    gSky.addColorStop(1, "#dcfce7");
     ctx.fillStyle = gSky;
-    ctx.fillRect(0, 0, w, horizonY);
+    ctx.fillRect(0, 0, w, h);
 
-    // 太陽・月・星
-    var yaw = (state && typeof state.camYaw === "number") ? state.camYaw : 0;
-    var sunX = ((w * 0.72 - yaw * 140) % (w + 160) + (w + 160)) % (w + 160) - 80;
-    ctx.fillStyle = sky.sun;
-    ctx.beginPath();
-    ctx.arc(sunX, horizonY * 0.38, phase === "night" ? 16 : 22, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (phase === "night") {
-      ctx.fillStyle = "rgba(255,255,255,0.75)";
-      for (var s = 0; s < 28; s++) {
-        var sx = ((s * 97 + Math.round(yaw * 90)) % w + w) % w;
-        var sy = (s * 41) % (horizonY - 12);
-        ctx.fillRect(sx, sy, (s % 3 === 0) ? 2 : 1, (s % 3 === 0) ? 2 : 1);
-      }
-    }
-
-    // 遠景の山並み（パララックス）
-    ctx.fillStyle = phase === "night" ? "#0f172a" : (phase === "evening" ? "#7c2d12" : "#0369a1");
-    ctx.beginPath();
-    ctx.moveTo(0, horizonY);
-    for (var mx = 0; mx <= w + 60; mx += 60) {
-      var mh = 18 + Math.sin(mx * 0.015 + yaw * 2.2) * 14 + Math.cos(mx * 0.032 - yaw) * 8;
-      ctx.lineTo(mx, horizonY - mh);
-    }
-    ctx.lineTo(w, horizonY);
-    ctx.closePath();
-    ctx.fill();
-
-    // 2. 地面ベース（海＆大地グラデーション）
-    var gGround = ctx.createLinearGradient(0, horizonY, 0, h);
-    gGround.addColorStop(0, pal && pal.W ? pal.W : "#0284c7");
-    gGround.addColorStop(0.18, pal && pal.G ? pal.G : "#22c55e");
-    gGround.addColorStop(1, "#14532d");
-    ctx.fillStyle = gGround;
-    ctx.fillRect(0, horizonY, w, h - horizonY);
-
-    // 3. 視錐台カリング3Dタイル投影（60fps最適化：カメラ周辺のみ描画）
+    // 2. 台形パース投影（本編HD-2Dと同等の見下ろし角度・視認性）
     var map = state && state.map;
     var mapW = (state && state.mapW) || 144;
     var mapH = (state && state.mapH) || 96;
     var px = (state && typeof state.px === "number") ? state.px : 72;
     var py = (state && typeof state.py === "number") ? state.py : 48;
+    var yaw = (state && typeof state.camYaw === "number") ? state.camYaw : 0;
     var cosY = Math.cos(-yaw), sinY = Math.sin(-yaw);
-    var fov = w * 0.68;
-    var camH = 3.2;
-    var camBack = 3.4;
 
-    function project(wx, wy, wz) {
+    var HALF_X = 9;
+    var HALF_Y = 6;
+    var topY = h * 0.11;
+    var botY = h * 0.94;
+
+    function project(wx, wy) {
       var dx = wx - px;
       var dy = wy - py;
       var rx = dx * cosY - dy * sinY;
-      var rz = dx * sinY + dy * cosY + camBack;
-      if (rz <= 0.45) return null;
-      var scale = fov / (rz * 2.2);
-      return {
-        sx: w * 0.5 + rx * scale,
-        sy: horizonY + (camH - (wz || 0)) * scale * 0.88,
-        scale: scale,
-        z: rz
-      };
+      var ry = dx * sinY + dy * cosY;
+      // ry: -HALF_Y(奥) 〜 +HALF_Y(手前) -> t: 0 〜 1
+      var t = (ry + HALF_Y) / (HALF_Y * 2);
+      if (t < -0.15 || t > 1.25) return null;
+      var persp = 0.72 + t * 0.42; // 台形広がり係数
+      var tileW = (w * 0.88 / (HALF_X * 2 + 1)) * persp;
+      var tileH = ((botY - topY) / (HALF_Y * 2 + 1)) * (0.82 + t * 0.36);
+      var sy = topY + Math.pow(Math.max(0, t), 1.08) * (botY - topY);
+      var sx = w * 0.5 + rx * tileW;
+      return { sx: sx, sy: sy, tw: tileW, th: tileH, s: (tileW + tileH) * 0.5, z: ry };
     }
 
-    var RAD = 14;
-    var minTx = Math.max(0, Math.floor(px - RAD));
-    var maxTx = Math.min(mapW - 1, Math.ceil(px + RAD));
-    var minTy = Math.max(0, Math.floor(py - RAD));
-    var maxTy = Math.min(mapH - 1, Math.ceil(py + RAD));
+    var minTx = Math.max(0, Math.floor(px - 11));
+    var maxTx = Math.min(mapW - 1, Math.ceil(px + 11));
+    var minTy = Math.max(0, Math.floor(py - 8));
+    var maxTy = Math.min(mapH - 1, Math.ceil(py + 8));
 
-    var billList = [];
+    var objs = [];
+    // 奥から手前へタイルを描画（台形チェッカー芝生・白波の水・砂道・橋）
     for (var ty = minTy; ty <= maxTy; ty++) {
       var row = map && map[ty];
       for (var tx = minTx; tx <= maxTx; tx++) {
         var ch = row ? row[tx] : "G";
-        var p = project(tx + 0.5, ty + 0.5, 0);
-        if (!p || p.z > 19 || p.sx < -60 || p.sx > w + 60) continue;
-        var sz = Math.max(4, p.scale * 1.06);
-        var sy = p.sy;
-        if (sy < horizonY - 4 || sy > h + 40) continue;
+        var p = project(tx + 0.5, ty + 0.5);
+        if (!p || p.sx < -80 || p.sx > w + 80) continue;
+        var tw = p.tw * 1.04, th = p.th * 1.08;
 
         if (ch === "W") {
-          ctx.fillStyle = (pal && pal.W) || "#0284c7";
-          ctx.fillRect(p.sx - sz * 0.52, sy - sz * 0.28, sz * 1.04, sz * 0.56);
-          if (((tx + ty + Math.floor(tNow * 2)) & 3) === 0) {
-            ctx.fillStyle = "rgba(255,255,255,0.28)";
-            ctx.fillRect(p.sx - sz * 0.25, sy - 1, sz * 0.5, 2);
-          }
-        } else if (ch === "S") {
-          ctx.fillStyle = (pal && pal.S) || "#fcd34d";
-          ctx.fillRect(p.sx - sz * 0.52, sy - sz * 0.28, sz * 1.04, sz * 0.56);
-        } else if (ch === "P" || ch === "D") {
-          ctx.fillStyle = "#cbd5e1";
-          ctx.fillRect(p.sx - sz * 0.5, sy - sz * 0.26, sz, sz * 0.52);
+          ctx.fillStyle = ((tx + ty) & 1) ? "#38bdf8" : "#0ea5e9";
+          ctx.fillRect(p.sx - tw / 2, p.sy - th / 2, tw, th);
+          // 水面の白波ライン
+          ctx.fillStyle = "rgba(255,255,255,0.65)";
+          var waveOff = Math.sin(tNow * 2.5 + tx + ty) * 2.5;
+          ctx.fillRect(p.sx - tw * 0.22 + waveOff, p.sy - 1, tw * 0.44, 2);
+        } else if (ch === "S" || ch === "P" || ch === "D") {
+          ctx.fillStyle = ((tx + ty) & 1) ? "#fde68a" : "#fcd34d";
+          ctx.fillRect(p.sx - tw / 2, p.sy - th / 2, tw, th);
         } else if (ch === "B") {
-          ctx.fillStyle = "#92400e";
-          ctx.fillRect(p.sx - sz * 0.52, sy - sz * 0.28, sz * 1.04, sz * 0.56);
-        } else if (ch === "C") {
-          ctx.fillStyle = "#15803d";
-          ctx.fillRect(p.sx - sz * 0.52, sy - sz * 0.55, sz * 1.04, sz * 0.82);
-          ctx.fillStyle = "#78350f";
-          ctx.fillRect(p.sx - sz * 0.52, sy - sz * 0.15, sz * 1.04, sz * 0.42);
+          ctx.fillStyle = "#b45309";
+          ctx.fillRect(p.sx - tw / 2, p.sy - th / 2, tw, th);
+          ctx.fillStyle = "#d97706";
+          ctx.fillRect(p.sx - tw / 2 + 2, p.sy - th / 2 + 2, tw - 4, th - 4);
         } else {
-          ctx.fillStyle = ((tx + ty) & 1) ? ((pal && pal.G) || "#22c55e") : "#16a34a";
-          ctx.fillRect(p.sx - sz * 0.52, sy - sz * 0.28, sz * 1.04, sz * 0.56);
-          // 簡易樹木オブジェクトを自然な間隔で配置
-          if (((tx * 17 + ty * 31) % 23) === 0 && (Math.abs(tx - px) > 1.5 || Math.abs(ty - py) > 1.5)) {
-            billList.push({ type: "tree", sx: p.sx, sy: sy, scale: p.scale, z: p.z });
+          // 鮮やかなチェッカー芝生（本編HD-2D準拠）
+          ctx.fillStyle = ((tx + ty) & 1) ? "#4ade80" : "#22c55e";
+          ctx.fillRect(p.sx - tw / 2, p.sy - th / 2, tw, th);
+          if (ch === "C") {
+            objs.push({ type: "cliff", sx: p.sx, sy: p.sy, s: p.s, z: p.z });
+          } else if (((tx * 17 + ty * 31) % 19) === 0 && (Math.abs(tx - px) > 1.4 || Math.abs(ty - py) > 1.4)) {
+            objs.push({ type: "tree", sx: p.sx, sy: p.sy, s: p.s, z: p.z, sakura: ((tx + ty) % 3 === 0) });
+          } else if (((tx * 13 + ty * 29) % 23) === 0) {
+            // 地面の小さな花ドット
+            ctx.fillStyle = (tx & 1) ? "#f472b6" : "#facc15";
+            ctx.beginPath(); ctx.arc(p.sx - 3, p.sy, 2.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath(); ctx.arc(p.sx + 4, p.sy + 2, 2.2, 0, Math.PI * 2); ctx.fill();
           }
         }
       }
     }
 
-    // 施設・住民・主人公をZソートに追加
+    // 施設・住民・主人公をZソートへ追加
     var spots = (state && state.spots) || [];
     for (var i = 0; i < spots.length; i++) {
       var sp = spots[i];
-      var ps = project(sp.x, sp.y, 0);
-      if (ps && ps.z < 24 && ps.sx > -80 && ps.sx < w + 80) {
-        billList.push({ type: "spot", sx: ps.sx, sy: ps.sy, scale: ps.scale, z: ps.z, sp: sp });
+      var ps = project(sp.x, sp.y);
+      if (ps && ps.sx > -90 && ps.sx < w + 90) {
+        objs.push({ type: "spot", sx: ps.sx, sy: ps.sy, s: ps.s, z: ps.z, sp: sp });
       }
     }
     var residents = (state && state.residents) || [];
     for (var r = 0; r < residents.length; r++) {
       var res = residents[r];
-      var pr = project(res.x, res.y, 0);
-      if (pr && pr.z < 20 && pr.sx > -60 && pr.sx < w + 60) {
-        billList.push({ type: "resident", sx: pr.sx, sy: pr.sy, scale: pr.scale, z: pr.z, res: res });
+      var pr = project(res.x, res.y);
+      if (pr && pr.sx > -70 && pr.sx < w + 70) {
+        objs.push({ type: "resident", sx: pr.sx, sy: pr.sy, s: pr.s, z: pr.z, res: res });
       }
     }
-
-    var pHero = project(px, py, 0);
+    var pHero = project(px, py);
     if (pHero) {
-      billList.push({ type: "hero", sx: pHero.sx, sy: pHero.sy, scale: pHero.scale, z: pHero.z });
+      objs.push({ type: "hero", sx: pHero.sx, sy: pHero.sy, s: pHero.s, z: pHero.z + 0.05 });
     }
 
-    // 遠い順（Z降順）に描画
-    billList.sort(function (a, b) { return b.z - a.z; });
-    for (var b = 0; b < billList.length; b++) {
-      var it = billList[b];
-      if (it.type === "tree") {
-        var tw = Math.max(8, it.scale * 0.85);
-        var th = Math.max(14, it.scale * 1.45);
-        ctx.fillStyle = "rgba(2,6,23,0.28)";
-        ctx.beginPath(); ctx.ellipse(it.sx, it.sy, tw * 0.55, tw * 0.22, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#78350f";
-        ctx.fillRect(it.sx - tw * 0.14, it.sy - th * 0.48, tw * 0.28, th * 0.48);
-        ctx.fillStyle = (pal && pal.tree) || "#15803d";
-        ctx.beginPath(); ctx.arc(it.sx, it.sy - th * 0.68, tw * 0.52, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#4ade80";
-        ctx.beginPath(); ctx.arc(it.sx - tw * 0.14, it.sy - th * 0.78, tw * 0.28, 0, Math.PI * 2); ctx.fill();
-      } else if (it.type === "spot") {
-        var bw = Math.max(22, it.scale * 1.7);
-        var bh = Math.max(18, it.scale * 1.35);
-        ctx.fillStyle = "rgba(2,6,23,0.35)";
-        ctx.fillRect(it.sx - bw * 0.54, it.sy - 3, bw * 1.08, 8);
-        ctx.fillStyle = it.sp.col || "#0f766e";
-        ctx.fillRect(it.sx - bw * 0.5, it.sy - bh, bw, bh);
-        // 屋根
+    // 奥から手前（Z昇順）に描画
+    objs.sort(function (a, b) { return a.z - b.z; });
+    for (var k = 0; k < objs.length; k++) {
+      var o = objs[k];
+      if (o.type === "cliff") {
+        drawDioramaCliff(ctx, o.sx, o.sy, o.s);
+      } else if (o.type === "tree") {
+        drawDioramaTree(ctx, o.sx, o.sy, o.s, o.sakura);
+      } else if (o.type === "spot") {
+        var bw = Math.max(30, o.s * 1.45), bh = Math.max(22, o.s * 1.05);
+        ctx.fillStyle = "rgba(15,23,42,0.28)";
+        ctx.fillRect(o.sx - bw * 0.54, o.sy - 2, bw * 1.08, 8);
+        ctx.fillStyle = o.sp.col || "#0f766e";
+        ctx.fillRect(o.sx - bw / 2, o.sy - bh, bw, bh);
         ctx.fillStyle = "#b91c1c";
         ctx.beginPath();
-        ctx.moveTo(it.sx - bw * 0.6, it.sy - bh);
-        ctx.lineTo(it.sx, it.sy - bh * 1.45);
-        ctx.lineTo(it.sx + bw * 0.6, it.sy - bh);
+        ctx.moveTo(o.sx - bw * 0.58, o.sy - bh);
+        ctx.lineTo(o.sx, o.sy - bh * 1.48);
+        ctx.lineTo(o.sx + bw * 0.58, o.sy - bh);
         ctx.closePath();
         ctx.fill();
-        // 窓明かり
-        ctx.fillStyle = phase === "night" ? "#fef08a" : "#bae6fd";
-        ctx.fillRect(it.sx - bw * 0.26, it.sy - bh * 0.65, bw * 0.2, bh * 0.26);
-        ctx.fillRect(it.sx + bw * 0.06, it.sy - bh * 0.65, bw * 0.2, bh * 0.26);
-        ctx.font = "bold " + Math.max(10, Math.min(14, Math.round(it.scale * 0.34))) + "px sans-serif";
+        ctx.fillStyle = "rgba(255,255,255,0.92)";
+        ctx.font = "bold 11px sans-serif";
         ctx.textAlign = "center";
-        ctx.fillStyle = "#fef9c3";
-        ctx.fillText((it.sp.icon || "") + " " + (it.sp.label || ""), it.sx, it.sy - bh * 1.52);
-      } else if (it.type === "resident") {
-        var rr = Math.max(7, it.scale * 0.42);
-        ctx.fillStyle = "rgba(2,6,23,0.35)";
-        ctx.beginPath(); ctx.ellipse(it.sx, it.sy + 2, rr * 0.9, rr * 0.35, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = it.res.color || "#fde68a";
-        ctx.beginPath(); ctx.arc(it.sx, it.sy - rr * 1.1, rr, 0, Math.PI * 2); ctx.fill();
-        ctx.font = Math.max(11, Math.round(rr * 1.4)) + "px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(it.res.icon || "🐾", it.sx, it.sy - rr * 0.7);
-      } else if (it.type === "hero") {
+        var lbl = (o.sp.icon || "") + " " + (o.sp.label || "");
+        var lw = Math.max(54, ctx.measureText(lbl).width + 14);
+        ctx.fillRect(o.sx - lw / 2, o.sy - bh * 1.5 - 18, lw, 16);
+        ctx.fillStyle = "#0f172a";
+        ctx.fillText(lbl, o.sx, o.sy - bh * 1.5 - 6);
+      } else if (o.type === "resident") {
+        ctx.fillStyle = "rgba(15,23,42,0.3)";
+        ctx.beginPath(); ctx.ellipse(o.sx, o.sy + 3, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = o.res.color || "#fde68a";
+        ctx.beginPath(); ctx.arc(o.sx, o.sy - 10, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = "14px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(o.res.icon || "🐾", o.sx, o.sy - 5);
+        if (o.res.name) {
+          ctx.font = "bold 10px sans-serif";
+          var nw = Math.max(40, ctx.measureText(o.res.name).width + 12);
+          ctx.fillStyle = "rgba(255,255,255,0.9)";
+          ctx.fillRect(o.sx - nw / 2, o.sy - 36, nw, 14);
+          ctx.fillStyle = "#0f172a";
+          ctx.fillText(o.res.name, o.sx, o.sy - 26);
+        }
+      } else if (o.type === "hero") {
         var hName = (SL.State && SL.State.get && SL.State.get().heroName) || "主人公";
-        drawHeroAvatar3D(ctx, it.sx, it.sy, (state && state.dir) || "up", (state && state.walkPhase) || tNow * 6, !!(state && state.dash), hName);
+        drawHeroAvatar3D(ctx, o.sx, o.sy, (state && state.dir) || "up", (state && state.walkPhase) || tNow * 6, !!(state && state.dash), hName);
       }
     }
 
-    // 3.5 天候・季節パーティクル（桜吹雪・雨・雪・星屑 / GCゼロ60fps設計）
-    (function renderWeatherParticles3D() {
-      var season = (env && env.season) || "spring";
-      var weather = (env && env.weather) || "";
-      var mode = "sakura";
-      if (/rain|雨|嵐/.test(weather)) mode = "rain";
-      else if (/snow|雪/.test(weather) || season === "winter") mode = "snow";
-      else if (phase === "night") mode = "starlight";
-      else if (season === "spring") mode = "sakura";
-      else mode = "starlight";
-      var count = mode === "rain" ? 42 : 28;
-      for (var p = 0; p < count; p++) {
-        var seed = p * 73.13;
-        if (mode === "rain") {
-          var rx = ((seed * 19 + tNow * 95) % (w + 40)) - 20;
-          var ry = ((seed * 31 + tNow * 420) % (h + 30)) - 15;
-          ctx.strokeStyle = "rgba(186,230,253,0.55)";
-          ctx.lineWidth = 1.4;
-          ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 14); ctx.stroke();
-        } else if (mode === "snow") {
-          var sx = ((seed * 23 + Math.sin(tNow * 1.4 + p) * 28 + tNow * 18) % w + w) % w;
-          var sy = ((seed * 17 + tNow * 58) % h + h) % h;
-          ctx.fillStyle = "rgba(255,255,255,0.82)";
-          ctx.beginPath(); ctx.arc(sx, sy, (p % 3) + 1.5, 0, Math.PI * 2); ctx.fill();
-        } else if (mode === "sakura") {
-          var px2 = ((seed * 29 + tNow * 42 + Math.sin(tNow * 2 + p) * 24) % w + w) % w;
-          var py2 = ((seed * 19 + tNow * 46) % h + h) % h;
-          ctx.fillStyle = (p & 1) ? "rgba(251,207,232,0.88)" : "rgba(244,114,182,0.78)";
-          ctx.beginPath(); ctx.ellipse(px2, py2, 4.2, 2.2, tNow * 2 + p, 0, Math.PI * 2); ctx.fill();
-        } else {
-          var tx2 = ((seed * 37 + Math.sin(tNow + p) * 14) % w + w) % w;
-          var ty2 = ((seed * 23 + Math.cos(tNow * 0.8 + p) * 12) % (h * 0.85) + h * 0.85) % (h * 0.85);
-          var a2 = 0.35 + 0.55 * Math.abs(Math.sin(tNow * 2.5 + p));
-          ctx.fillStyle = "rgba(254,240,138," + a2.toFixed(2) + ")";
-          ctx.fillRect(tx2, ty2, 2.5, 2.5);
-        }
+    // 3. 天候パーティクル（桜・雨・雪・星屑）
+    var season = (env && env.season) || "spring";
+    var weather = (env && env.weather) || "";
+    var wMode = /rain|雨|嵐/.test(weather) ? "rain" : ((/snow|雪/.test(weather) || season === "winter") ? "snow" : (phase === "night" ? "starlight" : "sakura"));
+    var cnt = wMode === "rain" ? 38 : 24;
+    for (var pp = 0; pp < cnt; pp++) {
+      var sd = pp * 73.13;
+      if (wMode === "rain") {
+        var rx2 = ((sd * 19 + tNow * 95) % (w + 40)) - 20;
+        var ry2 = ((sd * 31 + tNow * 420) % (h + 30)) - 15;
+        ctx.strokeStyle = "rgba(186,230,253,0.55)"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(rx2, ry2); ctx.lineTo(rx2 - 4, ry2 + 14); ctx.stroke();
+      } else if (wMode === "snow") {
+        var sx2 = ((sd * 23 + Math.sin(tNow * 1.4 + pp) * 26 + tNow * 16) % w + w) % w;
+        var sy2 = ((sd * 17 + tNow * 54) % h + h) % h;
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.beginPath(); ctx.arc(sx2, sy2, (pp % 3) + 1.5, 0, Math.PI * 2); ctx.fill();
+      } else if (wMode === "sakura") {
+        var px2 = ((sd * 29 + tNow * 38 + Math.sin(tNow * 2 + pp) * 22) % w + w) % w;
+        var py2 = ((sd * 19 + tNow * 42) % h + h) % h;
+        ctx.fillStyle = (pp & 1) ? "rgba(251,207,232,0.9)" : "rgba(244,114,182,0.8)";
+        ctx.beginPath(); ctx.ellipse(px2, py2, 4, 2, tNow * 2 + pp, 0, Math.PI * 2); ctx.fill();
+      } else {
+        var tx2 = ((sd * 37 + Math.sin(tNow + pp) * 12) % w + w) % w;
+        var ty2 = ((sd * 23 + Math.cos(tNow * 0.8 + pp) * 10) % (h * 0.85) + h * 0.85) % (h * 0.85);
+        ctx.fillStyle = "rgba(254,240,138,0.8)";
+        ctx.fillRect(tx2, ty2, 2.5, 2.5);
       }
-    })();
+    }
 
-    // 4. 水平線フォグ＆HUDバッジ
-    ctx.fillStyle = sky.fog;
-    ctx.fillRect(0, horizonY - 12, w, 28);
+    if (sky.tint && sky.tint !== "rgba(255,255,255,0)") {
+      ctx.fillStyle = sky.tint;
+      ctx.fillRect(0, 0, w, h);
+    }
+
     ctx.fillStyle = "rgba(15,23,42,0.72)";
-    ctx.fillRect(10, 10, 265, 24);
-    ctx.fillStyle = "#a7f3d0";
+    ctx.fillRect(10, 10, 278, 24);
+    ctx.fillStyle = "#fef08a";
     ctx.font = "bold 12px sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText("🌐 PRO 3D視点（Q/E回転・主人公表示・60fps）", 16, 26);
+    ctx.fillText("🌐 HD-2D ジオラマ3D（Q/E回転・主人公表示）", 16, 26);
     return true;
   }
 
   SL.V18Island3D = {
-    _v: 1,
+    _v: 3,
     renderPro3D: renderPro3D,
     drawHeroAvatar3D: drawHeroAvatar3D
   };

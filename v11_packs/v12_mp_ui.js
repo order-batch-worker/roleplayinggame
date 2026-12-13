@@ -1725,3 +1725,19 @@
     getPendingInvite: function () { return U.pendingInvite; }
   };
 })(window);
+
+  // Phase 26: #sl-mp-fab を確実に .topbar-controls 内へインライン移動（HP/MPボタンとの重なり防止）
+  (function v18EnsureMpFabInline() {
+    function dock() {
+      var fab = document.getElementById('sl-mp-fab');
+      var bar = document.querySelector('.topbar-controls');
+      if (fab && bar && fab.parentElement !== bar) {
+        fab.classList.add('in-topbar');
+        fab.style.position = 'static';
+        fab.style.top = 'auto';
+        fab.style.right = 'auto';
+        bar.appendChild(fab);
+      }
+    }
+    setTimeout(dock, 120); setTimeout(dock, 600); setTimeout(dock, 1500);
+  })();
