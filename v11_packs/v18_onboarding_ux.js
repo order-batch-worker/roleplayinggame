@@ -581,11 +581,7 @@
     setTimeout(function () {
       enhanceTopbar();
       organizeTitleMenu();
-      var titleOv = typeof document !== "undefined" ? document.getElementById("title-overlay") : null;
-      var inTitle = titleOv && (!titleOv.classList || !titleOv.classList.contains("hidden"));
-      if (inTitle && shouldAutoShow()) {
-        openGuide("start");
-      }
+      /* 初回自動ポップアップは無効化（トップバー／タイトルのガイドボタンから手動で開けます） */
     }, 420);
   }
 
