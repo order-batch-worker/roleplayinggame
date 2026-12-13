@@ -654,8 +654,11 @@
           var x = c * TILE, y = r * TILE;
           var key = r + "," + c;
           if (ch === "#") {
-            ctx.fillStyle = "#334155"; ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = "#1e293b"; ctx.fillRect(x, y, TILE, TILE);
+            ctx.fillStyle = "#334155"; ctx.fillRect(x + 2, y + 6, TILE - 4, TILE - 8);
+            ctx.fillStyle = "#475569"; ctx.fillRect(x + 2, y + 6, TILE - 4, 3);
             ctx.fillStyle = "#38bdf8"; ctx.fillRect(x, y, TILE, 5);
+            ctx.fillStyle = "#bae6fd"; ctx.fillRect(x, y, TILE, 2);
           } else if (ch === "^") {
             ctx.fillStyle = "#ef4444"; ctx.font = "22px sans-serif"; ctx.fillText("▲", x + 6, y + 28);
           } else if (ch === "J") {

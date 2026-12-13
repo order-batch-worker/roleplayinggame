@@ -7308,7 +7308,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       });
       document.getElementById("menu-close-btn").addEventListener("click", closeMenu);
     },
-    isBusy: function() { return dlgActive || choiceActive || menuOpen || diffOpen || modalOpen || !!(document.getElementById("v17-megahub-modal") || document.getElementById("v16-island-modal") || document.getElementById("v14-park-overlay") || document.getElementById("v18-proxy-leader-modal")) || (window.SL.V12 && window.SL.V12.isOpen && window.SL.V12.isOpen()) || (window.SL.Battle && window.SL.Battle.isActive()) || (window.SL.Part3 && window.SL.Part3.isEndingOpen()); },
+    isBusy: function() { return dlgActive || choiceActive || menuOpen || diffOpen || modalOpen || !!(document.getElementById("v17-megahub-modal") || document.getElementById("v16-island-modal") || (document.getElementById("v14-study-park-modal") || document.getElementById("v14-park-overlay")) || document.getElementById("v18-proxy-leader-modal")) || (window.SL.V12 && window.SL.V12.isOpen && window.SL.V12.isOpen()) || (window.SL.Battle && window.SL.Battle.isActive()) || (window.SL.Part3 && window.SL.Part3.isEndingOpen()); },
     isDialogue: function() { return dlgActive; },
     isChoice: function() { return choiceActive; },
     isMenu: function() { return menuOpen; },
@@ -7873,6 +7873,12 @@ window.addEventListener("unhandledrejection", function(ev) {
     _lastLoopTs = nowTs;
     if (dtMs < 4 || dtMs > 120) dtMs = 16.667;
     var dtScale = Math.min(2.2, Math.max(0.25, dtMs / 16.667));
+    var _extOverlay = !!(document.getElementById("v17-megahub-modal") || document.getElementById("v16-island-modal") || document.getElementById("v14-study-park-modal") || document.getElementById("v14-park-overlay"));
+    if (_extOverlay) {
+      clearAllInputs();
+      raf(loop);
+      return;
+    }
     try {
       update(dtScale);
       draw();
@@ -8157,7 +8163,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     });
 
     window.addEventListener("keydown", function(e) {
-      if (document.getElementById("v17-megahub-modal") || document.getElementById("v16-island-modal") || document.getElementById("v14-park-overlay") || document.getElementById("v18-proxy-leader-modal")) {
+      if (document.getElementById("v17-megahub-modal") || document.getElementById("v16-island-modal") || (document.getElementById("v14-study-park-modal") || document.getElementById("v14-park-overlay")) || document.getElementById("v18-proxy-leader-modal")) {
         clearAllInputs();
         return;
       }
@@ -12019,14 +12025,14 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v16_park_games_c.js?v=2"></script>
 <script src="v11_packs/v17_park_100_engine.js?v=1"></script>
 <script src="v11_packs/v17_mega_hub.js?v=3"></script>
-<script src="v11_packs/v17_jump_action_suite.js?v=2"></script>
+<script src="v11_packs/v17_jump_action_suite.js?v=3"></script>
 <script src="v11_packs/v17_puzzle_drop_rpg.js?v=2"></script>
-<script src="v11_packs/v17_puzzle_jelly_vs.js?v=1"></script>
+<script src="v11_packs/v17_puzzle_jelly_vs.js?v=2"></script>
 <script src="v11_packs/v17_hoshimon_league.js?v=2"></script>
-<script src="v11_packs/v17_craft_verse.js?v=2"></script>
+<script src="v11_packs/v17_craft_verse.js?v=3"></script>
 <script src="v11_packs/v18_megahub_rich_ext.js?v=1"></script>
 <script src="v11_packs/v16_login_gacha.js?v=3"></script>
-<script src="v11_packs/v16_animal_island.js?v=9"></script>
+<script src="v11_packs/v16_animal_island.js?v=10"></script>
 <script src="v11_packs/v18_island_rich_ext.js?v=2"></script>
 <script src="v11_packs/v16_study_synergy.js?v=2"></script>
 <script src="v11_packs/v16_mobile_zoom.js?v=1"></script>
@@ -12034,6 +12040,8 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v16_group_gather_chat.js?v=2"></script>
 <script src="v11_packs/v18_quiz_diagrams.js?v=1"></script>
 <script src="v11_packs/v18_onboarding_ux.js?v=2"></script>
+  <script src="v11_packs/v18_megahub_retro_fx.js?v=1"></script>
+  <script src="v11_packs/v18_island_3d_pro.js?v=2"></script>
 <script src="v11_packs/v18_party_coffin_ux.js?v=1"></script>
 <!-- V14_STUDY_PARK_END -->
 <!-- V15_3D_VIEW_START -->

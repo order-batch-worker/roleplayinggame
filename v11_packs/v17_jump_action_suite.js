@@ -491,12 +491,19 @@
     ctx.save();
     ctx.translate(-Math.round(st.camX), 0);
 
-    // 足場
+    // 足場（8bitドットレンガ＆芝タイル）
     st.platforms.forEach(function (pl) {
-      ctx.fillStyle = st.theme === "castle" ? "#475569" : (st.theme === "sky" ? "#f8fafc" : "#15803d");
+      ctx.fillStyle = st.theme === "castle" ? "#334155" : (st.theme === "sky" ? "#e2e8f0" : "#92400e");
       ctx.fillRect(pl.x, pl.y, pl.w, pl.h);
-      ctx.fillStyle = st.theme === "castle" ? "#94a3b8" : (st.theme === "sky" ? "#38bdf8" : "#4ade80");
+      ctx.fillStyle = st.theme === "castle" ? "#1e293b" : (st.theme === "sky" ? "#cbd5e1" : "#78350f");
+      for (var bx = pl.x; bx < pl.x + pl.w - 4; bx += 16) {
+        ctx.fillRect(bx, pl.y + 8, 14, 2);
+        ctx.fillRect(bx + 7, pl.y + 10, 2, Math.max(4, pl.h - 10));
+      }
+      ctx.fillStyle = st.theme === "castle" ? "#94a3b8" : (st.theme === "sky" ? "#38bdf8" : "#22c55e");
       ctx.fillRect(pl.x, pl.y, pl.w, 6);
+      ctx.fillStyle = st.theme === "castle" ? "#cbd5e1" : (st.theme === "sky" ? "#bae6fd" : "#86efac");
+      ctx.fillRect(pl.x, pl.y, pl.w, 2);
     });
     // 移動床
     st.movers.forEach(function (mv) {
@@ -532,11 +539,14 @@
       ctx.font = "bold 18px sans-serif"; ctx.fillStyle = "#0f172a";
       ctx.fillText(qb.used && !qb.reusable ? "✓" : "？", qb.x + 7, qb.y + 23);
     });
-    // コイン
+    // コイン（8bit回転ドットコイン）
+    var _cSpin = Math.abs(Math.cos(Date.now() * 0.008));
     st.coinItems.forEach(function (cn) {
       if (cn.got) return;
-      ctx.fillStyle = "#facc15";
-      ctx.beginPath(); ctx.arc(cn.x, cn.y, 8, 0, Math.PI * 2); ctx.fill();
+      var cw = Math.max(4, Math.round(12 * _cSpin));
+      ctx.fillStyle = "#b45309"; ctx.fillRect(cn.x - cw / 2 - 1, cn.y - 8, cw + 2, 16);
+      ctx.fillStyle = "#facc15"; ctx.fillRect(cn.x - cw / 2, cn.y - 7, cw, 14);
+      ctx.fillStyle = "#fef9c3"; ctx.fillRect(cn.x - cw / 4, cn.y - 5, Math.max(2, cw / 3), 10);
     });
     // 知恵スター
     st.stars.forEach(function (sr) {

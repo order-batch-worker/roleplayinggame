@@ -295,14 +295,19 @@
       ctx.globalAlpha = alpha || 1;
       ctx.fillStyle = info.fill;
       ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = info.hi;
-      ctx.beginPath(); ctx.arc(x - rad * 0.28, y - rad * 0.28, rad * 0.28, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(Math.round(x - rad * 0.45), Math.round(y - rad * 0.55), 5, 4);
       if (val === 9) {
-        ctx.strokeStyle = "#475569"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2; ctx.strokeRect(x - 5, y - 5, 10, 10);
       } else {
-        // ぷるぷる目玉
+        // 8bitドット白目＋黒目
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(Math.round(x - 7), Math.round(y - 2), 5, 5);
+        ctx.fillRect(Math.round(x + 2), Math.round(y - 2), 5, 5);
         ctx.fillStyle = "#0f172a";
-        ctx.beginPath(); ctx.arc(x - 4, y + 1, 2.2, 0, Math.PI * 2); ctx.arc(x + 4, y + 1, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(Math.round(x - 5), Math.round(y), 3, 3);
+        ctx.fillRect(Math.round(x + 3), Math.round(y), 3, 3);
       }
       ctx.restore();
     }

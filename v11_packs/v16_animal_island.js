@@ -1794,6 +1794,12 @@
   }
 
   function drawWorld3D(ctx, w, h, env, pal, tNow) {
+    if (window.SL && window.SL.V18Island3D && window.SL.V18Island3D.renderPro3D) {
+      try {
+        var _p3dState = { map: typeof ISLAND_MAP !== 'undefined' ? ISLAND_MAP : null, mapW: typeof MAP_W !== 'undefined' ? MAP_W : 144, mapH: typeof MAP_H !== 'undefined' ? MAP_H : 96, px: ui.px / (typeof TILE_SZ !== 'undefined' ? TILE_SZ : 40), py: ui.py / (typeof TILE_SZ !== 'undefined' ? TILE_SZ : 40), camYaw: ui.camYaw || 0, dir: ui.dir || 'up', walkPhase: tNow * 6, dash: !!ui.dash, spots: typeof SPOTS !== 'undefined' ? SPOTS : [], residents: (st && st.residents) ? st.residents : [] };
+        if (window.SL.V18Island3D.renderPro3D(ctx, w, h, env, pal, tNow, _p3dState)) return;
+      } catch (_e3d) {}
+    }
     var horizon = Math.round(h * 0.34);
     var skyGrad = ctx.createLinearGradient(0, 0, 0, horizon);
     if (env.time === "night") { skyGrad.addColorStop(0, "#020617"); skyGrad.addColorStop(1, "#1e1b4b"); }
