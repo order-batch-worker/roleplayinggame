@@ -7852,7 +7852,7 @@ window.addEventListener("unhandledrejection", function(ev) {
 
   var _loopErrCount = 0;
   function _isExtOverlayOpen() {
-    var ids = ["v17-megahub-modal", "v16-island-modal", "v14-study-park-modal", "v14-park-overlay", "v18-proxy-leader-modal"];
+    var ids = ["v17-megahub-modal", "v16-island-modal", "v14-study-park-modal", "v14-park-overlay", "v18-proxy-leader-modal", "v18-save-transfer-modal"];
     for (var i = 0; i < ids.length; i++) {
       var el = document.getElementById(ids[i]);
       if (!el) continue;
@@ -60984,6 +60984,26 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
 
   function drawWorld3D(ctx, w, h, env, pal, tNow) {
     if (window.SL && window.SL.V18Island3D && window.SL.V18Island3D.renderPro3D) {
+      var st3 = loadState();
+      var _p3dState = {
+        map: st3.tiles,
+        mapW: GRID_W,
+        mapH: GRID_H,
+        px: ui.px / TILE_SZ,
+        py: ui.py / TILE_SZ,
+        camYaw: ui.camYaw || 0,
+        dir: ui.dir || "down",
+        walkPhase: ui.walkPhase || (tNow * 6),
+        dash: !!ui.dash,
+        zones: ISLAND_ZONES,
+        residents: (ui.npcPos || []).map(function (n) { return { name: n.name, x: n.x / TILE_SZ, y: n.y / TILE_SZ, fur: n.fur, ear: n.ear, shirt: n.shirt }; }),
+        flowers: st3.flowerPlots || [],
+        heroName: (window.SL && window.SL.heroName) || "主人公",
+        tool: st3.tool || "hand"
+      };
+      if (window.SL.V18Island3D.renderPro3D(ctx, w, h, env, pal, tNow, _p3dState)) return;
+    }
+    if (window.SL && window.SL.V18Island3D && window.SL.V18Island3D.renderPro3D) {
       try {
         var _p3dState = { map: typeof ISLAND_MAP !== 'undefined' ? ISLAND_MAP : null, mapW: typeof MAP_W !== 'undefined' ? MAP_W : 144, mapH: typeof MAP_H !== 'undefined' ? MAP_H : 96, px: ui.px / (typeof TILE_SZ !== 'undefined' ? TILE_SZ : 40), py: ui.py / (typeof TILE_SZ !== 'undefined' ? TILE_SZ : 40), camYaw: ui.camYaw || 0, dir: ui.dir || 'up', walkPhase: tNow * 6, dash: !!ui.dash, spots: typeof SPOTS !== 'undefined' ? SPOTS : [], residents: (st && st.residents) ? st.residents : [] };
         if (window.SL.V18Island3D.renderPro3D(ctx, w, h, env, pal, tNow, _p3dState)) return;
@@ -61023,15 +61043,15 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     }
 
     var spots3 = [
-      { x: 72,  y: 48, icon: "🏢", label: "案内所",     col: "#1e3a8a" },
-      { x: 46,  y: 40, icon: "🏠", label: "マイホーム", col: "#b91c1c" },
-      { x: 98,  y: 32, icon: "🏛️", label: "博物館",     col: "#0f766e" },
-      { x: 94,  y: 54, icon: "🌾", label: "旬マルシェ", col: "#b45309" },
-      { x: 28,  y: 24, icon: "⛺", label: "キャンプ場", col: "#15803d" },
-      { x: 72,  y: 24, icon: "🗿", label: "クイズ石碑", col: "#4338ca" },
-      { x: 72,  y: 82, icon: "⛵", label: "美術商",     col: "#7c2d12" },
-      { x: 56,  y: 64, icon: "🌷", label: "花農園",     col: "#be185d" },
-      { x: 118, y: 22, icon: "⛰️", label: "星見高台",   col: "#475569" }
+      { x: 18, y: 12, icon: "🏢", label: "案内所",     col: "#1e3a8a" },
+      { x: 11, y: 10, icon: "🏠", label: "マイホーム", col: "#b91c1c" },
+      { x: 26, y: 8,  icon: "🏛️", label: "博物館",     col: "#0f766e" },
+      { x: 24, y: 14, icon: "🌾", label: "旬マルシェ", col: "#b45309" },
+      { x: 7,  y: 6,  icon: "⛺", label: "キャンプ場", col: "#15803d" },
+      { x: 18, y: 6,  icon: "🗿", label: "クイズ石碑", col: "#4338ca" },
+      { x: 18, y: 20, icon: "⛵", label: "美術商",     col: "#7c2d12" },
+      { x: 14, y: 16, icon: "🌷", label: "花農園",     col: "#be185d" },
+      { x: 29, y: 5,  icon: "⛰️", label: "星見高台",   col: "#475569" }
     ];
 
     var rng = 12;
@@ -68313,6 +68333,390 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     openProxyLeaderModal: openProxyLeaderModal,
     checkLeaderState: checkLeaderState,
     isModalOpen: function () { return !!(typeof document !== "undefined" && document.getElementById(MODAL_ID)); }
+  };
+})();
+
+</script>
+<script data-bundled-file="v11_packs/v18_full_save_transfer.js">
+/* Star Lineage Edu - Phase 27: Full Save Data 1-Button Transfer (Online <-> Offline) */
+(function () {
+  "use strict";
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (SL.V18SaveTransfer && SL.V18SaveTransfer._ver >= 1) return;
+
+  var MODAL_ID = "v18-save-transfer-modal";
+  var DB_NAME = "StarLineageSaveDB_v4";
+  var STORE_NAME = "kv";
+  var pendingImportData = null;
+
+  function openIDB() {
+    return new Promise(function (resolve) {
+      if (typeof indexedDB === "undefined") return resolve(null);
+      try {
+        var req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = function (e) {
+          var db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { resolve(null); };
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  function readAllIDB() {
+    return openIDB().then(function (db) {
+      if (!db) return {};
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(STORE_NAME, "readonly");
+          var st = tx.objectStore(STORE_NAME);
+          var out = {};
+          var req = st.openCursor();
+          req.onsuccess = function (e) {
+            var cur = e.target.result;
+            if (cur) { out[String(cur.key)] = cur.value; cur.continue(); }
+            else { try { db.close(); } catch (_) {} resolve(out); }
+          };
+          req.onerror = function () { try { db.close(); } catch (_) {} resolve(out); };
+        } catch (e) { resolve({}); }
+      });
+    });
+  }
+
+  function writeAllIDB(entries, overwrite) {
+    return openIDB().then(function (db) {
+      if (!db) return 0;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(STORE_NAME, "readwrite");
+          var st = tx.objectStore(STORE_NAME);
+          if (overwrite) st.clear();
+          var keys = Object.keys(entries || {});
+          for (var i = 0; i < keys.length; i++) st.put(entries[keys[i]], keys[i]);
+          tx.oncomplete = function () { try { db.close(); } catch (_) {} resolve(keys.length); };
+          tx.onerror = function () { try { db.close(); } catch (_) {} resolve(0); };
+        } catch (e) { resolve(0); }
+      });
+    });
+  }
+
+  function collectLocalStorage() {
+    var out = {};
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k) out[k] = localStorage.getItem(k);
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  function buildPayload() {
+    return readAllIDB().then(function (idbData) {
+      var lsData = collectLocalStorage();
+      var src = (typeof location !== "undefined" && location.protocol === "file:") ? "オフライン版(file)" : ((typeof location !== "undefined" && location.host) || "ネット版");
+      return {
+        format: "hoshivatari_full_backup_v1",
+        exportedAt: new Date().toISOString(),
+        source: src,
+        localStorage: lsData,
+        indexedDB: { dbName: DB_NAME, storeName: STORE_NAME, entries: idbData }
+      };
+    });
+  }
+
+  function downloadJSON(obj, prefix) {
+    var d = new Date();
+    var pad = function (n) { return String(n).padStart(2, "0"); };
+    var ts = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+    var fname = (prefix || "hoshivatari_full_backup_") + ts + ".json";
+    var blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 500);
+    return fname;
+  }
+
+  function summarizePayload(data) {
+    var ls = (data && data.localStorage) || {};
+    var idb = (data && data.indexedDB && data.indexedDB.entries) || {};
+    var lsKeys = Object.keys(ls);
+    var idbKeys = Object.keys(idb);
+    var tags = [];
+    if (idbKeys.length > 0) tags.push("本編RPGセーブ(" + idbKeys.length + "件)");
+    if (lsKeys.some(function (k) { return k.indexOf("island") >= 0; })) tags.push("ほしぞらアイランドEX");
+    if (lsKeys.some(function (k) { return k.indexOf("megahub") >= 0 || k.indexOf("v17_") >= 0; })) tags.push("大型ゲーム館(MegaHub)");
+    if (lsKeys.some(function (k) { return k.indexOf("park") >= 0; })) tags.push("学習パーク");
+    return {
+      exportedAt: (data && data.exportedAt) || "不明",
+      source: (data && data.source) || "不明",
+      idbCount: idbKeys.length,
+      lsCount: lsKeys.length,
+      tags: tags.length ? tags.join(" / ") : "設定・その他記録"
+    };
+  }
+
+  function applyImport(data, mode, autoBackup) {
+    var run = function () {
+      var overwrite = (mode === "overwrite");
+      try {
+        if (overwrite) localStorage.clear();
+        var ls = (data && data.localStorage) || {};
+        Object.keys(ls).forEach(function (k) { localStorage.setItem(k, ls[k]); });
+      } catch (e) {}
+      var entries = (data && data.indexedDB && data.indexedDB.entries) || {};
+      return writeAllIDB(entries, overwrite).then(function (cnt) {
+        return { ok: true, idbCount: cnt, lsCount: Object.keys((data && data.localStorage) || {}).length };
+      });
+    };
+    if (autoBackup) {
+      return buildPayload().then(function (cur) {
+        downloadJSON(cur, "hoshivatari_pre_import_auto_backup_");
+        return run();
+      });
+    }
+    return run();
+  }
+
+  function openModal() {
+    var old = document.getElementById(MODAL_ID);
+    if (old) old.remove();
+    pendingImportData = null;
+
+    var wrap = document.createElement("div");
+    wrap.id = MODAL_ID;
+    wrap.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(15,23,42,0.78);display:flex;align-items:center;justify-content:center;padding:12px;";
+    wrap.innerHTML =
+      '<div style="background:#0f172a;color:#f8fafc;border:2px solid #38bdf8;border-radius:14px;max-width:520px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,0.6);font-family:sans-serif;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+          '<h3 style="margin:0;font-size:17px;color:#7dd3fc;">💾 全セーブデータ 一括移行（ネット版 ⇔ オフライン版）</h3>' +
+          '<button type="button" id="v18-st-close" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer;">✕</button>' +
+        '</div>' +
+        '<p style="font-size:12px;color:#cbd5e1;margin:0 0 12px;">本編RPG全スロット（IndexedDB）＋ほしぞらアイランドEX・大型ゲーム館・設定等（localStorage）を1つのJSONファイルで一括バックアップ・復元できます。</p>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
+          '<button type="button" id="v18-st-export" style="flex:1;background:#0284c7;color:#fff;border:none;border-radius:8px;padding:10px;font-weight:bold;cursor:pointer;">⬇ 全データを書き出す(.json)</button>' +
+          '<label style="flex:1;background:#16a34a;color:#fff;border-radius:8px;padding:10px;font-weight:bold;cursor:pointer;text-align:center;">⬆ ファイルを選んで読み込む<input type="file" id="v18-st-file" accept=".json,application/json" style="display:none;"></label>' +
+        '</div>' +
+        '<div id="v18-st-preview" style="display:none;background:#1e293b;border:1px solid #475569;border-radius:10px;padding:10px;font-size:12px;margin-bottom:10px;"></div>' +
+        '<div id="v18-st-msg" style="font-size:12px;color:#fde047;min-height:18px;"></div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+
+    var closeFn = function () { wrap.remove(); };
+    wrap.querySelector("#v18-st-close").addEventListener("click", closeFn);
+    wrap.addEventListener("click", function (e) { if (e.target === wrap) closeFn(); });
+
+    var msgEl = wrap.querySelector("#v18-st-msg");
+    var prevEl = wrap.querySelector("#v18-st-preview");
+
+    wrap.querySelector("#v18-st-export").addEventListener("click", function () {
+      buildPayload().then(function (payload) {
+        var fn = downloadJSON(payload);
+        var s = summarizePayload(payload);
+        msgEl.textContent = "✅ 書き出し完了: " + fn + "（本編DB " + s.idbCount + "件 / 拡張・設定 " + s.lsCount + "件）";
+      });
+    });
+
+    wrap.querySelector("#v18-st-file").addEventListener("change", function (ev) {
+      var file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      var fr = new FileReader();
+      fr.onload = function () {
+        try {
+          var parsed = JSON.parse(String(fr.result || "{}"));
+          if (!parsed || parsed.format !== "hoshivatari_full_backup_v1") {
+            msgEl.textContent = "⚠ 対応していないファイル形式です。";
+            return;
+          }
+          pendingImportData = parsed;
+          var s = summarizePayload(parsed);
+          prevEl.style.display = "block";
+          prevEl.innerHTML =
+            '<div><b>書き出し日時:</b> ' + s.exportedAt + '</div>' +
+            '<div><b>書き出し元:</b> ' + s.source + '</div>' +
+            '<div><b>本編DB件数:</b> ' + s.idbCount + '件 / <b>拡張・設定件数:</b> ' + s.lsCount + '件</div>' +
+            '<div style="margin-bottom:8px;"><b>含まれる記録:</b> ' + s.tags + '</div>' +
+            '<div style="margin-bottom:8px;">' +
+              '<label style="margin-right:12px;"><input type="radio" name="v18stmode" value="merge" checked> マージ（既存を残して統合）</label>' +
+              '<label><input type="radio" name="v18stmode" value="overwrite"> 完全上書き</label>' +
+            '</div>' +
+            '<div style="margin-bottom:10px;"><label><input type="checkbox" id="v18-st-autobk" checked> 取り込み前に現在データを自動バックアップする</label></div>' +
+            '<button type="button" id="v18-st-apply" style="width:100%;background:#f59e0b;color:#0f172a;border:none;border-radius:8px;padding:9px;font-weight:bold;cursor:pointer;">✅ この内容で取り込んで再読み込み</button>';
+          prevEl.querySelector("#v18-st-apply").addEventListener("click", function () {
+            var modeEl = prevEl.querySelector('input[name="v18stmode"]:checked');
+            var autoBk = !!prevEl.querySelector("#v18-st-autobk").checked;
+            applyImport(pendingImportData, modeEl ? modeEl.value : "merge", autoBk).then(function () {
+              msgEl.textContent = "✅ 取り込み完了！再読み込みします...";
+              setTimeout(function () { if (typeof location !== "undefined" && location.reload) location.reload(); }, 600);
+            });
+          });
+        } catch (e) {
+          msgEl.textContent = "⚠ JSONの読み込みに失敗しました。";
+        }
+      };
+      fr.readAsText(file);
+    });
+  }
+
+  function injectButtons() {
+    var topbar = document.querySelector(".topbar-controls");
+    if (topbar && !document.getElementById("v18-topbar-transfer-btn")) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.id = "v18-topbar-transfer-btn";
+      b.textContent = "💾移行";
+      b.title = "全セーブデータ一括移行（ネット版⇔オフライン版）";
+      b.style.cssText = "background:#0369a1;color:#fff;border:1px solid #38bdf8;border-radius:6px;padding:3px 7px;font-size:11px;font-weight:bold;cursor:pointer;";
+      b.addEventListener("click", openModal);
+      topbar.appendChild(b);
+    }
+    var cont = document.getElementById("btn-continue");
+    if (cont && cont.parentElement && !document.getElementById("v18-title-transfer-btn")) {
+      var tb = document.createElement("button");
+      tb.type = "button";
+      tb.id = "v18-title-transfer-btn";
+      tb.className = "title-btn";
+      tb.textContent = "💾 全セーブ一括移行（ネット⇔オフライン）";
+      tb.addEventListener("click", openModal);
+      cont.parentElement.insertBefore(tb, cont.nextSibling);
+    }
+  }
+
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", injectButtons);
+    else setTimeout(injectButtons, 120);
+  }
+
+  SL.V18SaveTransfer = {
+    _ver: 1,
+    openModal: openModal,
+    buildPayload: buildPayload,
+    summarizePayload: summarizePayload,
+    applyImport: applyImport
+  };
+})();
+
+</script>
+<script data-bundled-file="v11_packs/v18_island_cozy_ux.js">
+/* Star Lineage Edu - Hoshizora Island EX Cozy Slow-Life Action Dock */
+(function () {
+  "use strict";
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (SL.V18IslandCozy && SL.V18IslandCozy._ver >= 1) return;
+
+  var STORE_KEY = "sl_v16_animal_island_v1";
+  var DOCK_ID = "v18-island-cozy-dock";
+
+  function loadIsland() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) { return {}; }
+  }
+
+  function saveIsland(st) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch (e) {}
+  }
+
+  function ensureCozyBag(st) {
+    st.cozyBag = st.cozyBag || { wood: 0, stone: 0, fruit: 0, fish: 0, diyCrafted: 0, watered: 0, npcTalks: 0 };
+    return st.cozyBag;
+  }
+
+  function runAction(kind) {
+    var st = loadIsland();
+    var bag = ensureCozyBag(st);
+    var msg = "";
+    if (kind === "chop") {
+      bag.wood += 2;
+      bag.fruit += 1;
+      st.pts = (st.pts || 0) + 5;
+      msg = "🪵 木をトントン採集！ もくざい+2・赤いくだもの+1（所持: 木" + bag.wood + "）";
+    } else if (kind === "camp") {
+      bag.npcTalks += 1;
+      st.pts = (st.pts || 0) + 8;
+      var lines = [
+        "⛺ モモ「たき火のそばでおしゃべりすると落ち着くね♪」",
+        "⛺ ミント「星空ミュージアムに新しい展示が増えたらしいよ！」",
+        "⛺ ポコタ「島の自然を大切にすると、珍しい生き物が集まるんだ！」"
+      ];
+      msg = lines[bag.npcTalks % lines.length] + "（なかよし度UP!）";
+    } else if (kind === "shop") {
+      if (bag.fruit >= 1) {
+        bag.fruit -= 1;
+        st.pts = (st.pts || 0) + 25;
+        msg = "🛍️ 旬のマルシェでくだものを出荷！ +25ポイント（現在 " + st.pts + "pt）";
+      } else {
+        msg = "🛍️ 旬のマルシェ：まずは「🪵木を切る」でくだものを集めて出荷しよう！";
+      }
+    } else if (kind === "diy") {
+      if (bag.wood >= 2) {
+        bag.wood -= 2;
+        bag.diyCrafted += 1;
+        st.pts = (st.pts || 0) + 20;
+        var items = ["まるたベンチ", "ほしぞらランタン", "つりざおDX", "フラワーアーチ"];
+        msg = "🔨 作業台DIY成功！『" + items[bag.diyCrafted % items.length] + "』を作成（累計" + bag.diyCrafted + "個）";
+      } else {
+        msg = "🔨 作業台DIY：もくざいが2個必要です（現在 " + bag.wood + "個）。";
+      }
+    } else if (kind === "fish") {
+      bag.fish += 1;
+      st.pts = (st.pts || 0) + 12;
+      var catches = ["きらめきメダカ", "ほしぞらアユ", "にじいろタイ", "すいせいスズキ"];
+      msg = "🎣 川・桟橋でヒット！『" + catches[bag.fish % catches.length] + "』を釣り上げた！（累計" + bag.fish + "匹）";
+    } else if (kind === "water") {
+      bag.watered += 1;
+      st.pts = (st.pts || 0) + 6;
+      msg = "💧 お花にじょうろで水やり！ キラキラ潤って交配率UP（累計" + bag.watered + "回）";
+    }
+    saveIsland(st);
+    return { ok: true, msg: msg, bag: bag };
+  }
+
+  function mountDock() {
+    var modal = document.getElementById("v16-island-modal");
+    if (!modal || modal.style.display === "none") return;
+    if (document.getElementById(DOCK_ID)) return;
+
+    var dock = document.createElement("div");
+    dock.id = DOCK_ID;
+    dock.style.cssText = "position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:99950;background:rgba(15,23,42,0.88);border:2px solid #4ade80;border-radius:14px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:5px;max-width:96vw;box-shadow:0 8px 24px rgba(0,0,0,0.45);font-family:sans-serif;";
+    dock.innerHTML =
+      '<div id="v18-cozy-toast" style="font-size:11px;color:#fef08a;min-height:15px;text-align:center;">🌿 スローライフ生活バー：ワンクリックで採集・交流・DIY・釣り・水やり！</div>' +
+      '<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;">' +
+        '<button type="button" data-cozy="chop"  style="background:#15803d;color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;">🪵木を切る</button>' +
+        '<button type="button" data-cozy="camp"  style="background:#b45309;color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;">⛺キャンプ交流</button>' +
+        '<button type="button" data-cozy="shop"  style="background:#0369a1;color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;">🛍️マルシェ出荷</button>' +
+        '<button type="button" data-cozy="diy"   style="background:#7c3aed;color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;">🔨作業台DIY</button>' +
+        '<button type="button" data-cozy="fish"  style="background:#0284c7;color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;">🎣川・桟橋釣り</button>' +
+        '<button type="button" data-cozy="water" style="background:#db2777;color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;">💧お花水やり</button>' +
+      '</div>';
+    modal.appendChild(dock);
+
+    var toast = dock.querySelector("#v18-cozy-toast");
+    dock.querySelectorAll("button[data-cozy]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var res = runAction(btn.getAttribute("data-cozy"));
+        if (toast) toast.textContent = res.msg;
+      });
+    });
+  }
+
+  if (typeof document !== "undefined") {
+    setInterval(mountDock, 800);
+  }
+
+  SL.V18IslandCozy = {
+    _ver: 1,
+    runAction: runAction,
+    mountDock: mountDock
   };
 })();
 

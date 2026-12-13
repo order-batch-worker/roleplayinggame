@@ -1774,6 +1774,26 @@
 
   function drawWorld3D(ctx, w, h, env, pal, tNow) {
     if (window.SL && window.SL.V18Island3D && window.SL.V18Island3D.renderPro3D) {
+      var st3 = loadState();
+      var _p3dState = {
+        map: st3.tiles,
+        mapW: GRID_W,
+        mapH: GRID_H,
+        px: ui.px / TILE_SZ,
+        py: ui.py / TILE_SZ,
+        camYaw: ui.camYaw || 0,
+        dir: ui.dir || "down",
+        walkPhase: ui.walkPhase || (tNow * 6),
+        dash: !!ui.dash,
+        zones: ISLAND_ZONES,
+        residents: (ui.npcPos || []).map(function (n) { return { name: n.name, x: n.x / TILE_SZ, y: n.y / TILE_SZ, fur: n.fur, ear: n.ear, shirt: n.shirt }; }),
+        flowers: st3.flowerPlots || [],
+        heroName: (window.SL && window.SL.heroName) || "主人公",
+        tool: st3.tool || "hand"
+      };
+      if (window.SL.V18Island3D.renderPro3D(ctx, w, h, env, pal, tNow, _p3dState)) return;
+    }
+    if (window.SL && window.SL.V18Island3D && window.SL.V18Island3D.renderPro3D) {
       try {
         var _p3dState = { map: typeof ISLAND_MAP !== 'undefined' ? ISLAND_MAP : null, mapW: typeof MAP_W !== 'undefined' ? MAP_W : 144, mapH: typeof MAP_H !== 'undefined' ? MAP_H : 96, px: ui.px / (typeof TILE_SZ !== 'undefined' ? TILE_SZ : 40), py: ui.py / (typeof TILE_SZ !== 'undefined' ? TILE_SZ : 40), camYaw: ui.camYaw || 0, dir: ui.dir || 'up', walkPhase: tNow * 6, dash: !!ui.dash, spots: typeof SPOTS !== 'undefined' ? SPOTS : [], residents: (st && st.residents) ? st.residents : [] };
         if (window.SL.V18Island3D.renderPro3D(ctx, w, h, env, pal, tNow, _p3dState)) return;
@@ -1813,15 +1833,15 @@
     }
 
     var spots3 = [
-      { x: 72,  y: 48, icon: "🏢", label: "案内所",     col: "#1e3a8a" },
-      { x: 46,  y: 40, icon: "🏠", label: "マイホーム", col: "#b91c1c" },
-      { x: 98,  y: 32, icon: "🏛️", label: "博物館",     col: "#0f766e" },
-      { x: 94,  y: 54, icon: "🌾", label: "旬マルシェ", col: "#b45309" },
-      { x: 28,  y: 24, icon: "⛺", label: "キャンプ場", col: "#15803d" },
-      { x: 72,  y: 24, icon: "🗿", label: "クイズ石碑", col: "#4338ca" },
-      { x: 72,  y: 82, icon: "⛵", label: "美術商",     col: "#7c2d12" },
-      { x: 56,  y: 64, icon: "🌷", label: "花農園",     col: "#be185d" },
-      { x: 118, y: 22, icon: "⛰️", label: "星見高台",   col: "#475569" }
+      { x: 18, y: 12, icon: "🏢", label: "案内所",     col: "#1e3a8a" },
+      { x: 11, y: 10, icon: "🏠", label: "マイホーム", col: "#b91c1c" },
+      { x: 26, y: 8,  icon: "🏛️", label: "博物館",     col: "#0f766e" },
+      { x: 24, y: 14, icon: "🌾", label: "旬マルシェ", col: "#b45309" },
+      { x: 7,  y: 6,  icon: "⛺", label: "キャンプ場", col: "#15803d" },
+      { x: 18, y: 6,  icon: "🗿", label: "クイズ石碑", col: "#4338ca" },
+      { x: 18, y: 20, icon: "⛵", label: "美術商",     col: "#7c2d12" },
+      { x: 14, y: 16, icon: "🌷", label: "花農園",     col: "#be185d" },
+      { x: 29, y: 5,  icon: "⛰️", label: "星見高台",   col: "#475569" }
     ];
 
     var rng = 12;
