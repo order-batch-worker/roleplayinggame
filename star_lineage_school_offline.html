@@ -58454,32 +58454,32 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
   "use strict";
   if (typeof window === "undefined") return;
   var SL = (window.SL = window.SL || {});
-  if (SL.V16Island && SL.V16Island._ver >= 6) return;
+  if (SL.V16Island && SL.V16Island._ver >= 7) return;
 
   var STORE_KEY = "sl_v16_animal_island_v1";
   var STYLE_ID = "v16-isl-style";
   var MODAL_ID = "v16-island-modal";
 
-  // タイル世界（36x24、1タイル44px = 1584x1056）
-  var GRID_W = 36;
-  var GRID_H = 24;
+  // タイル世界（144x96 = 従来36x24の面積16倍、1タイル44px = 6336x4224）
+  var GRID_W = 144;
+  var GRID_H = 96;
   var TILE_SZ = 44;
   var WORLD_W = GRID_W * TILE_SZ;
   var WORLD_H = GRID_H * TILE_SZ;
 
-  // タイル種別コード: W=水(海/川), S=砂浜, G=草原, C=崖高台, D=土道, P=石畳, K=ウッドデッキ, B=橋, R=坂道
+  // タイル種別コード: W=水(海/川/湖), S=砂浜, G=草原, C=崖高台, D=土道, P=石畳, K=ウッドデッキ, B=橋, R=坂道
   var WALKABLE_TILES = { S: 1, G: 1, C: 1, D: 1, P: 1, K: 1, B: 1, R: 1 };
 
   var ISLAND_ZONES = [
-    { id: "plaza",   icon: "🏢", name: "ほしぞら案内所前", x: 18, y: 12 },
-    { id: "home",    icon: "🏠", name: "マイホーム丘",     x: 11, y: 10 },
-    { id: "museum",  icon: "🏛️", name: "星空ミュージアム", x: 26, y: 8  },
-    { id: "shop",    icon: "🏪", name: "ほしぞら商店",     x: 24, y: 14 },
-    { id: "camp",    icon: "⛺", name: "キャンプサイト",   x: 7,  y: 6  },
-    { id: "garden",  icon: "🌷", name: "交配フラワー農園", x: 14, y: 16 },
-    { id: "cliff",   icon: "⛰️", name: "星見の高台",       x: 29, y: 5  },
-    { id: "pier",    icon: "⚓", name: "美術商の桟橋",     x: 18, y: 20 },
-    { id: "shrine",  icon: "🗿", name: "学びのクイズ石碑", x: 18, y: 6  }
+    { id: "plaza",   icon: "🏢", name: "ほしぞら案内所前",   x: 72,  y: 48 },
+    { id: "home",    icon: "🏠", name: "マイホーム丘",       x: 46,  y: 40 },
+    { id: "museum",  icon: "🏛️", name: "星空ミュージアム",   x: 98,  y: 32 },
+    { id: "shop",    icon: "🌾", name: "旬のマルシェ＆農園", x: 94,  y: 54 },
+    { id: "camp",    icon: "⛺", name: "キャンプサイト",     x: 28,  y: 24 },
+    { id: "garden",  icon: "🌷", name: "交配フラワー農園",   x: 56,  y: 64 },
+    { id: "cliff",   icon: "⛰️", name: "星見の高台",         x: 118, y: 22 },
+    { id: "pier",    icon: "⚓", name: "美術商の桟橋",       x: 72,  y: 82 },
+    { id: "shrine",  icon: "🗿", name: "学びのクイズ石碑",   x: 72,  y: 24 }
   ];
 
   // どうぶつ住民12体（完全オリジナル・性格＆会話深化）
@@ -58487,7 +58487,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     { id: "momo", icon: "🐰", name: "モモ", type: "うさぎ", pers: "元気", color: "#fbcfe8", fur: "#fff1f5", ear: "#f472b6", shirt: "#fb7185", starter: true, fav: "スイーツ",
       lines: {
         morning: "おはよう！朝露にぬれたお花に水をあげると、レア色が咲きやすいんだって！",
-        day: "ねえねえ、きょうのほしカブ相場チェックした？グラフを読むのって面白いよね！",
+        day: "ねえねえ、きょうの旬のマルシェ需要グラフ見た？季節と天気を読むのって面白いよね！",
         evening: "夕焼けの砂浜ってロマンチック〜！今夜は流れ星が見られるかな？",
         night: "星あかりの下でティータイム、最高だよね！無理せずゆっくり過ごそうね♪",
         rain: "雨の日はお花が自動で潤うし、めずらしいお魚も釣れるらしいよ！"
@@ -58534,16 +58534,16 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       },
       giftLine: "素晴らしい探究心に敬意を表し、記念の品を贈呈いたします。",
       request: { text: "ミュージアムに1点以上寄贈しよう！", kind: "donate", goal: 1, rewardGems: 3, rewardPts: 40 } },
-    { id: "berry", icon: "🐿️", name: "ベリー", type: "りす", pers: "元気", color: "#fecdd3", fur: "#fef3c7", ear: "#d97706", shirt: "#ec4899", starter: false, costPts: 130, fav: "ほしカブ",
+    { id: "berry", icon: "🐿️", name: "ベリー", type: "りす", pers: "元気", color: "#fecdd3", fur: "#fef3c7", ear: "#d97706", shirt: "#ec4899", starter: false, costPts: 130, fav: "旬の野菜",
       lines: {
-        morning: "ほしカブ市場の午前相場が出たよ！三期フィーバー型なら大儲けの予感！",
+        morning: "旬のマルシェの需要予測グラフが出たよ！季節に合う作物を育てて届けよう！",
         day: "アナリストのグラフクイズに正解すると、次の値動きのヒントが読めるんだよ！",
-        evening: "午後の相場も忘れずチェック！欲張りすぎず利確するのもプロのワザだね！",
+        evening: "夕方のマルシェは旬の野菜が人気！計画的に収穫してフードロスゼロをめざそう！",
         night: "稼いだほしベルでマイホームのローンをどーんと返しちゃおう！",
         rain: "雨の日こそマーケット研究日和！折れ線グラフの傾きに注目だよ！"
       },
       giftLine: "やったね！キミの経済センスに乾杯してプレゼントだよ！",
-      request: { text: "ほしカブの取引か商店利用を1回しよう！", kind: "trade", goal: 1, rewardGems: 3, rewardPts: 40 } },
+      request: { text: "旬のマルシェで出荷かSDGs循環農園の作業を1回しよう！", kind: "trade", goal: 1, rewardGems: 3, rewardPts: 40 } },
     { id: "latte", icon: "🦙", name: "ラテ", type: "アルパカ", pers: "キザ", color: "#fde68a", fur: "#fffbeb", ear: "#f59e0b", shirt: "#a855f7", starter: false, costPts: 150, fav: "島クリエイト",
       lines: {
         morning: "ボンジュール！島クリエイトで川を引き、橋を架ける…キミはまさに空間の芸術家だね。",
@@ -58846,87 +58846,132 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
   var FALLBACK_QUIZZES = [
     { q: "【理科】植物が太陽の光を受けて養分と酸素をつくる働きは？", opts: ["蒸散", "光合成", "呼吸", "発芽"], ans: 1, exp: "葉緑体で水と二酸化炭素からデンプンと酸素をつくります。" },
     { q: "【社会】日本の面積のうち、森林が占める割合はおよそ？", opts: ["約1割", "約3割", "約7割", "約9割"], ans: 2, exp: "日本の国土の約3分の2（約67%）は森林です。" },
-    { q: "【算数】100ほしベルで買ったカブを145ほしベルで売ると利益は何％？", opts: ["15%", "30%", "45%", "55%"], ans: 2, exp: "(145-100)÷100 = 45% の利益です。" },
+    { q: "【算数】100ほしベルの旬野菜が人気で145ほしベルになったとき、値上がり率は何％？", opts: ["15%", "30%", "45%", "55%"], ans: 2, exp: "(145-100)÷100 = 45% の上昇です。" },
     { q: "【理科】赤花と白花をかけ合わせてピンクの花が咲く現象は？", opts: ["不完全優性（中間雑種）", "光合成", "変態", "蒸発"], ans: 0, exp: "両親の形質が混ざり合って現れる遺伝のしくみです。" },
     { q: "【国語】「温故知新」の意味として正しいのは？", opts: ["古いことを学び新しい知恵を得る", "毎日あたたかく過ごす", "新しい道具ばかり使う", "旅に出る"], ans: 0, exp: "昔の知恵をたずねて新しい発見につなげるという意味です。" },
     { q: "【英語】英語で『博物館』を意味する単語は？", opts: ["library", "museum", "station", "island"], ans: 1, exp: "museum が博物館、island が島です。" }
   ];
 
   // ==========================================================================
-  // 初期地形マップ生成（36x24、川・砂浜・高台・橋・坂つき）
+  // 初期地形マップ生成（144x96 = 面積16倍、大河・湖・高台・砂浜・メイン通り・橋・坂つき）
   // ==========================================================================
   function createDefaultTiles() {
     var rows = [];
     for (var y = 0; y < GRID_H; y++) {
       var row = [];
       for (var x = 0; x < GRID_W; x++) {
-        // 外周は海(W)
-        if (x <= 1 || x >= GRID_W - 2 || y <= 1 || y >= GRID_H - 2) {
-          row.push("W");
-        } else if (x === 2 || x === GRID_W - 3 || y === 2 || y === GRID_H - 3) {
-          row.push("S"); // 砂浜
+        if (x <= 3 || x >= GRID_W - 4 || y <= 3 || y >= GRID_H - 4) {
+          row.push("W"); // 外周の海
+        } else if (x <= 6 || x >= GRID_W - 7 || y <= 6 || y >= GRID_H - 7) {
+          row.push("S"); // 広大な砂浜
         } else {
           row.push("G"); // 草原
         }
       }
       rows.push(row);
     }
-    // 北東の高台（崖 C）と坂道（R）
-    for (var cy = 3; cy <= 8; cy++) {
-      for (var cx = 25; cx <= 32; cx++) rows[cy][cx] = "C";
+    // 北東の星見の高台（崖 C）と坂道（R）
+    for (var cy = 10; cy <= 32; cy++) {
+      for (var cx = 96; cx <= 132; cx++) rows[cy][cx] = "C";
     }
-    rows[8][27] = "R"; rows[8][28] = "R";
-    // 中央をゆるやかに流れる川（W）と橋（B）
-    for (var ry = 3; ry <= 20; ry++) {
-      var rx = ry < 10 ? 21 : (ry < 15 ? 20 : 19);
-      rows[ry][rx] = "W";
-      rows[ry][rx + 1] = "W";
+    for (var rx1 = 108; rx1 <= 112; rx1++) { rows[32][rx1] = "R"; rows[31][rx1] = "R"; }
+    // 北西のキャンプ高台
+    for (var cy2 = 12; cy2 <= 26; cy2++) {
+      for (var cx2 = 14; cx2 <= 36; cx2++) rows[cy2][cx2] = "C";
     }
-    // 2本の橋
-    rows[12][20] = "B"; rows[12][21] = "B";
-    rows[17][19] = "B"; rows[17][20] = "B";
-    // 案内所前の石畳広場とメイン通り
-    for (var px = 15; px <= 19; px++) {
-      for (var py = 11; py <= 13; py++) rows[py][px] = "P";
+    rows[26][27] = "R"; rows[26][28] = "R"; rows[26][29] = "R";
+    // 西の星空の湖
+    for (var ly = 48; ly <= 62; ly++) {
+      for (var lx = 22; lx <= 38; lx++) {
+        if (Math.hypot((lx - 30) / 8, (ly - 55) / 7) <= 1.0) rows[ly][lx] = "W";
+      }
     }
-    for (var dx = 11; dx <= 25; dx++) {
-      if (rows[12][dx] === "G") rows[12][dx] = "D";
+    // 中央をゆるやかに流れる大河（W）と3本の橋（B）
+    for (var ry = 7; ry <= GRID_H - 8; ry++) {
+      var rcx = Math.round(84 + Math.sin(ry * 0.08) * 4);
+      rows[ry][rcx] = "W";
+      rows[ry][rcx + 1] = "W";
+      rows[ry][rcx + 2] = "W";
     }
-    // 南の桟橋（ウッドデッキ）
-    for (var py2 = 20; py2 <= 22; py2++) {
-      rows[py2][18] = "K"; rows[py2][17] = "K";
+    [24, 48, 70].forEach(function (by) {
+      var bcx = Math.round(84 + Math.sin(by * 0.08) * 4);
+      for (var bx = bcx - 1; bx <= bcx + 3; bx++) {
+        rows[by][bx] = "B";
+        rows[by + 1][bx] = "B";
+      }
+    });
+    // 中央の案内所前石畳広場（72, 48 周辺）
+    for (var py = 44; py <= 52; py++) {
+      for (var px = 66; px <= 78; px++) rows[py][px] = "P";
+    }
+    // 東西・南北のメイン通り（D）
+    for (var dx = 28; dx <= 118; dx++) {
+      if (rows[48][dx] === "G") rows[48][dx] = "D";
+      if (rows[49][dx] === "G") rows[49][dx] = "D";
+    }
+    for (var dy = 22; dy <= 82; dy++) {
+      if (rows[dy][72] === "G") rows[dy][72] = "D";
+      if (rows[dy][73] === "G") rows[dy][73] = "D";
+    }
+    // 南の美術商桟橋（ウッドデッキ）
+    for (var py2 = 81; py2 <= 91; py2++) {
+      rows[py2][71] = "K"; rows[py2][72] = "K"; rows[py2][73] = "K";
     }
     return rows.map(function (r) { return r.join(""); });
   }
 
-  // ほしカブ相場生成（4パターン×12コマ：月AM〜土PM）
-  function generateTurnipWeek() {
-    var buyPrice = 90 + Math.floor(Math.random() * 21); // 90〜110
-    var patterns = ["wave", "decrease", "small_spike", "big_spike"];
-    var pat = patterns[Math.floor(Math.random() * patterns.length)];
-    var prices = [];
-    var peak = 3 + Math.floor(Math.random() * 6); // 3〜8コマ目に山
-    for (var i = 0; i < 12; i++) {
-      var p = buyPrice;
-      if (pat === "wave") {
-        p = Math.round(buyPrice * (0.78 + Math.sin(i * 1.15) * 0.34 + (Math.random() * 0.14 - 0.07)));
-      } else if (pat === "decrease") {
-        p = Math.round(buyPrice * Math.max(0.42, 0.90 - i * 0.045));
-      } else if (pat === "small_spike") {
-        if (i === peak) p = Math.round(buyPrice * (1.75 + Math.random() * 0.35));
-        else if (i === peak - 1 || i === peak + 1) p = Math.round(buyPrice * 1.32);
-        else p = Math.round(buyPrice * (0.72 + Math.random() * 0.18));
-      } else {
-        // big_spike（三期フィーバー型）
-        if (i === peak) p = Math.round(buyPrice * (3.2 + Math.random() * 2.1)); // 最大550〜600級！
-        else if (i === peak - 1) p = Math.round(buyPrice * 1.85);
-        else if (i === peak + 1) p = Math.round(buyPrice * 2.10);
-        else if (i === peak - 2) p = Math.round(buyPrice * 1.18);
-        else p = Math.round(buyPrice * Math.max(0.55, 0.88 - i * 0.03));
-      }
-      prices.push(Math.max(35, Math.min(640, p)));
+  // ==========================================================================
+  // ほしぞら旬のマルシェ＆SDGs循環農園（季節・天候グラフを読み解く教育的農園システム）
+  // ==========================================================================
+  var MARCHE_CROPS = [
+    { id: "ichigo",  icon: "🍓", name: "ほしぞら苺",     bestSeason: "spring", basePrice: 160, seedCost: 50,  waterNeed: 1, tip: "春の晴れ日に甘みUP＆需要急上昇！" },
+    { id: "tomato",  icon: "🍅", name: "たいようトマト", bestSeason: "summer", basePrice: 170, seedCost: 55,  waterNeed: 1, tip: "夏の太陽でリコピン豊富・人気No.1！" },
+    { id: "imo",     icon: "🍠", name: "あまみつ薩摩芋", bestSeason: "autumn", basePrice: 180, seedCost: 60,  waterNeed: 1, tip: "秋の収穫祭シーズンに需要ピーク！" },
+    { id: "daikon",  icon: "🥬", name: "ゆきどけ冬野菜", bestSeason: "winter", basePrice: 175, seedCost: 55,  waterNeed: 1, tip: "冬の鍋シーズンに安定した高需要！" },
+    { id: "herb",    icon: "🌿", name: "めぐみハーブ",   bestSeason: "all",    bestWeather: "rain", basePrice: 150, seedCost: 45, waterNeed: 1, tip: "雨の日・くもり日に香り高く人気上昇！" }
+  ];
+
+  function generateMarcheWeek(season, weather) {
+    var s = season || "spring";
+    var w = weather || "sunny";
+    var days = ["月", "火", "水", "木", "金", "土", "日"];
+    var forecast = [];
+    for (var i = 0; i < 7; i++) {
+      var wCode = i === 0 ? w : ["sunny", "sunny", "cloudy", "rain", "sunny", "meteor", "sunny"][(i + Math.floor(Math.random() * 4)) % 7];
+      var mult = 1.0 + Math.sin((i + 1) * 0.85) * 0.22;
+      if (wCode === "sunny") mult += 0.14;
+      else if (wCode === "rain") mult += 0.06;
+      else if (wCode === "meteor") mult += 0.28;
+      forecast.push({ day: days[i], weather: wCode, demandIndex: Math.round(mult * 100) });
     }
-    return { buyPrice: buyPrice, pattern: pat, prices: prices, slot: 0, owned: 0, avgCost: 0, analystHint: false };
+    return {
+      dayIdx: 0,
+      season: s,
+      forecast: forecast,
+      plots: [
+        { cropId: "ichigo", stage: 1, composted: false },
+        { cropId: "tomato", stage: 0, composted: false },
+        { cropId: null,     stage: 0, composted: false },
+        { cropId: null,     stage: 0, composted: false }
+      ],
+      harvest: { ichigo: 2, tomato: 1, imo: 0, daikon: 0, herb: 1 },
+      compost: 2,
+      sdgsScore: 20,
+      shippedTotal: 0,
+      analystHint: false
+    };
+  }
+
+  function getMarcheCropPrice(cropId, mc) {
+    var def = MARCHE_CROPS.find(function (c) { return c.id === cropId; }) || MARCHE_CROPS[0];
+    var m = mc || isl.marche || generateMarcheWeek("spring", "sunny");
+    var env = getEnvironment();
+    var slot = m.forecast[Math.min(6, m.dayIdx || 0)] || { demandIndex: 100, weather: env.weather };
+    var mult = (slot.demandIndex || 100) / 100;
+    if (def.bestSeason === env.season) mult *= 1.35;
+    if (def.bestWeather && (slot.weather === def.bestWeather || env.weather === def.bestWeather)) mult *= 1.25;
+    var sdgsBonus = 1 + Math.min(0.30, (m.sdgsScore || 0) * 0.003);
+    return Math.round(def.basePrice * mult * sdgsBonus);
   }
 
   function pickWeather(season) {
@@ -58947,7 +58992,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     residents.forEach(function (id) { hearts[id] = 1; });
 
     return {
-      _ver: 6,
+      _ver: 7,
       islandName: "ほしぞら島",
       dayCount: 1,
       bells: 2500,
@@ -58981,7 +59026,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
         { id: "r_potted_plant", slot: 2 }
       ],
       roomLastScore: 0,
-      turnips: generateTurnipWeek(),
+      marche: generateMarcheWeek("spring", "sunny"),
       // 5部門博物館図鑑 & 寄贈記録
       dex: { fish: {}, bug: {}, sea: {}, fossil: {}, art: {} },
       museum: { fish: {}, bug: {}, sea: {}, fossil: {}, art: {} },
@@ -59019,19 +59064,23 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
 
   // UI ランタイム状態
   var ui = {
-    tab: "out", // out | home | turnip | museum | craft | res | life
+    tab: "out", // out | home | marche | museum | craft | res | life
     tool: "hand", // hand | rod | net | shovel | water | dive | terra
     terraMode: "P", // P=石畳 D=土道 K=ウッド W=川掘 G=埋立 C=崖 B=橋 R=坂 F=家具置
+    viewMode: "3d", // 3d | 2d（2D/3D切替対応）
+    camYaw: 0,      // 3D視点回転角（ラジアン）
+    dash: false,    // ダッシュ移動切替
     selFurn: "f_white_bench",
     selFlowerSp: "tulip",
     selFlowerCol: "red",
     selRoomFurn: "r_bed",
-    px: 17.5 * TILE_SZ,
-    py: 12.5 * TILE_SZ,
+    selCropId: "ichigo",
+    px: 72.5 * TILE_SZ,
+    py: 48.5 * TILE_SZ,
     facing: "down",
     camX: 0,
     camY: 0,
-    msg: "🏝️ ほしぞらアイランド EX へようこそ！自由歩行・島クリエイト・カブ相場・花交配・真贋美術館を楽しもう！",
+    msg: "🏝️ ほしぞらアイランド EX（16倍広域・3D対応）へようこそ！旬のマルシェ＆SDGs循環農園・島クリエイト・花交配・真贋美術館を楽しもう！",
     fishMini: null, // { active, biting, fish, timer }
     artQuiz: null,  // { art, flipped, resolved }
     studyQuiz: null,
@@ -59082,7 +59131,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     var def = defaultIsland();
     if (!raw || typeof raw !== "object") return def;
     var out = Object.assign({}, def, raw);
-    out._ver = 6;
+    out._ver = 7;
     out.mats = Object.assign({}, def.mats, raw.mats || {});
     out.owned = Object.assign({}, def.owned, raw.owned || {});
     out.ownedOutfits = Object.assign({}, def.ownedOutfits, raw.ownedOutfits || {});
@@ -59100,12 +59149,22 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     out.talkedToday = Object.assign({}, raw.talkedToday || {});
     out.dishes = Object.assign({}, raw.dishes || {});
 
-    if (!Array.isArray(out.tiles) || out.tiles.length !== GRID_H) out.tiles = def.tiles;
+    var wasSmallMap = Array.isArray(out.tiles) && out.tiles.length === 24;
+    if (!Array.isArray(out.tiles) || out.tiles.length !== GRID_H || (out.tiles[0] && out.tiles[0].length !== GRID_W)) {
+      out.tiles = def.tiles;
+    }
     if (!Array.isArray(out.outdoorPlaced)) out.outdoorPlaced = def.outdoorPlaced;
     if (!Array.isArray(out.flowerPlots)) out.flowerPlots = def.flowerPlots;
     if (!Array.isArray(out.roomPlaced)) out.roomPlaced = def.roomPlaced;
     if (!Array.isArray(out.residents) || !out.residents.length) out.residents = def.residents;
-    if (!out.turnips || !Array.isArray(out.turnips.prices) || out.turnips.prices.length !== 12) out.turnips = generateTurnipWeek();
+    if (wasSmallMap) {
+      out.flowerPlots.forEach(function (fp) { fp.x = Math.min(GRID_W - 8, (fp.x || 14) + 54); fp.y = Math.min(GRID_H - 8, (fp.y || 16) + 36); });
+      out.outdoorPlaced.forEach(function (op) { op.x = Math.min(GRID_W - 8, (op.x || 18) + 54); op.y = Math.min(GRID_H - 8, (op.y || 12) + 36); });
+    }
+    if (!out.marche || !Array.isArray(out.marche.forecast) || out.marche.forecast.length !== 7) {
+      out.marche = generateMarcheWeek("spring", out.weather || "sunny");
+    }
+    if (out.turnips) delete out.turnips;
 
     // 図鑑5部門の移行（旧 dex/fossils/museum 互換）
     var oldDex = raw.dex || {};
@@ -59546,7 +59605,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     isl.artOffer = { id: pick.id, bought: false };
   }
 
-  // 1日（または半日）進める：カブ相場更新・花交配・作物収穫・天候更新・キャンプ更新
+  // 1日進める：旬のマルシェ需要更新・花交配・作物収穫・天候更新・キャンプ更新
   function advanceIslandDay() {
     var notes = [];
     isl.dayCount = (isl.dayCount || 1) + 1;
@@ -59567,21 +59626,32 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     isl.mats.tomato = (isl.mats.tomato || 0) + 2;
     notes.push("🌾 農園からリンゴ・モモ・小麦・トマトを収穫！");
 
-    // ほしカブ相場を2コマ（午前→午後）進行、週終わりなら新週へ
-    var tp = isl.turnips;
-    if (tp.slot + 2 < 12) {
-      tp.slot += 2;
-    } else {
-      if (tp.owned > 0) {
-        notes.push("⚠ 週をまたいだため残っていたほしカブが傷んでしまった…（土曜までに売り切ろう！）");
-      }
-      isl.turnips = generateTurnipWeek();
-      notes.push("📈 新しい週のほしカブ市場が開場！（仕入れ値 " + isl.turnips.buyPrice + "ほしベル）");
-    }
-
-    // 天候・キャンプ・美術商更新
+    // 旬のマルシェ＆SDGs循環農園：作物の成長＆需要予測を1日進行
     var env = getEnvironment();
     isl.weather = pickWeather(env.season);
+    var mc = isl.marche || generateMarcheWeek(env.season, isl.weather);
+    isl.marche = mc;
+    var grownCnt = 0;
+    (mc.plots || []).forEach(function (pl) {
+      if (pl && pl.cropId && pl.stage < 2) {
+        pl.stage = Math.min(2, pl.stage + (pl.composted ? 2 : 1));
+        grownCnt++;
+      }
+    });
+    if (grownCnt > 0) notes.push("🌱 循環農園の作物がぐんぐん育った！（" + grownCnt + "区画）");
+    if (mc.dayIdx + 1 < 7) {
+      mc.dayIdx++;
+    } else {
+      isl.marche = Object.assign(generateMarcheWeek(env.season, isl.weather), {
+        plots: mc.plots,
+        harvest: mc.harvest,
+        compost: (mc.compost || 0) + 1,
+        sdgsScore: mc.sdgsScore || 20,
+        shippedTotal: mc.shippedTotal || 0
+      });
+      notes.push("🧺 新しい週の『旬のマルシェ』需要予測グラフが更新されました！");
+    }
+
     if (isl.weather === "rain") {
       (isl.flowerPlots || []).forEach(function (fp) { fp.watered = true; });
       notes.push("☔ 今日は雨！お花が自動で潤い、レア魚出現チャンス！");
@@ -59596,49 +59666,91 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     return { ok: true, dayCount: isl.dayCount, hybrids: hybrids.length, msg: "🌅 " + isl.dayCount + "日目になりました！ " + notes.join(" ／ ") };
   }
 
-  // ほしカブ売買
-  function buyTurnips(qty) {
-    var n = Math.max(1, Math.floor(Number(qty) || 10));
-    var tp = isl.turnips;
-    var price = tp.buyPrice;
-    var cost = n * price;
-    if (isl.bells < cost) return { ok: false, msg: "ほしベルが足りません（必要：" + cost + "ほしベル）" };
-    var prevVal = (tp.owned || 0) * (tp.avgCost || price);
-    isl.bells -= cost;
-    tp.owned = (tp.owned || 0) + n;
-    tp.avgCost = Math.round((prevVal + cost) / tp.owned);
+  // 旬のマルシェ＆SDGs循環農園アクション
+  function plantMarcheCrop(plotIdx, cropId) {
+    var mc = isl.marche || generateMarcheWeek(getEnvironment().season, isl.weather);
+    isl.marche = mc;
+    var pl = mc.plots[plotIdx];
+    if (!pl) return { ok: false, msg: "農園の区画が見つかりません。" };
+    if (pl.cropId) return { ok: false, msg: "すでに作物が育っています（収穫してから植えよう）。" };
+    var def = MARCHE_CROPS.find(function (c) { return c.id === cropId; }) || MARCHE_CROPS[0];
+    if (isl.bells < def.seedCost) return { ok: false, msg: "ほしベルが足りません（種代：" + def.seedCost + "）" };
+    isl.bells -= def.seedCost;
+    pl.cropId = def.id;
+    pl.stage = 0;
+    pl.composted = false;
     bumpDaily("trade", 1);
     saveIsland();
     se("confirm");
-    return { ok: true, msg: "📈 ほしカブを " + n + "株 仕入れました！（@" + price + "ほしベル）" };
+    return { ok: true, msg: def.icon + " " + def.name + "の種をまきました！（-" + def.seedCost + "ほしベル）" };
   }
 
-  function sellTurnips(qty) {
-    var tp = isl.turnips;
-    var n = qty === "all" ? (tp.owned || 0) : Math.min(tp.owned || 0, Math.max(1, Math.floor(Number(qty) || 10)));
-    if (n <= 0) return { ok: false, msg: "売るほしカブを持っていません。" };
-    var curPrice = tp.prices[Math.min(11, tp.slot || 0)];
-    var gain = n * curPrice;
-    var profit = gain - n * (tp.avgCost || tp.buyPrice);
-    tp.owned -= n;
-    isl.bells += gain;
-    if (tp.owned === 0) tp.avgCost = 0;
-    bumpDaily("trade", 1);
-    if (profit > 0) addPts(Math.min(60, Math.max(10, Math.floor(profit / 150))));
+  function applyCompostToPlot(plotIdx) {
+    var mc = isl.marche;
+    var pl = mc && mc.plots[plotIdx];
+    if (!pl || !pl.cropId) return { ok: false, msg: "先に種をまいてから有機堆肥を使おう！" };
+    if ((mc.compost || 0) <= 0) return { ok: false, msg: "有機堆肥がありません（下の『堆肥リサイクル』で作れます）。" };
+    mc.compost--;
+    pl.composted = true;
+    pl.stage = Math.min(2, pl.stage + 1);
+    mc.sdgsScore = Math.min(100, (mc.sdgsScore || 0) + 5);
     saveIsland();
-    se(profit >= 0 ? "fanfare" : "cursor");
-    return { ok: true, profit: profit, gain: gain, msg: "💰 " + n + "株を @" + curPrice + "ほしベルで売却！（+" + gain + "ほしベル／損益 " + (profit >= 0 ? "+" : "") + profit + "）" };
+    se("spark");
+    return { ok: true, msg: "♻️ 有機堆肥で土がふかふかに！成長が早まり、SDGs循環度 +5！" };
   }
 
-  function stepTurnipSlot() {
-    var tp = isl.turnips;
-    if (tp.slot < 11) {
-      tp.slot++;
-      saveIsland();
-      return { ok: true, slot: tp.slot, price: tp.prices[tp.slot] };
-    }
-    return advanceIslandDay();
+  function harvestMarchePlot(plotIdx) {
+    var mc = isl.marche;
+    var pl = mc && mc.plots[plotIdx];
+    if (!pl || !pl.cropId) return { ok: false, msg: "収穫できる作物がありません。" };
+    if (pl.stage < 2) return { ok: false, msg: "まだ成長中です（『次の日へ』または有機堆肥で育てよう）。" };
+    var def = MARCHE_CROPS.find(function (c) { return c.id === pl.cropId; }) || MARCHE_CROPS[0];
+    var qty = pl.composted ? 3 : 2;
+    mc.harvest[def.id] = (mc.harvest[def.id] || 0) + qty;
+    mc.compost = (mc.compost || 0) + 1; // 葉や茎を堆肥化（フードロス0）
+    mc.sdgsScore = Math.min(100, (mc.sdgsScore || 0) + 4);
+    pl.cropId = null; pl.stage = 0; pl.composted = false;
+    saveIsland();
+    se("fanfare");
+    return { ok: true, qty: qty, msg: def.icon + " " + def.name + "を " + qty + "個 収穫！葉っぱから有機堆肥×1もリサイクル！" };
   }
+
+  function shipMarcheCrop(cropId, qty) {
+    var mc = isl.marche;
+    var have = (mc && mc.harvest && mc.harvest[cropId]) || 0;
+    var n = qty === "all" ? have : Math.min(have, Math.max(1, Math.floor(Number(qty) || 1)));
+    if (n <= 0) return { ok: false, msg: "出荷できる在庫がありません。" };
+    var def = MARCHE_CROPS.find(function (c) { return c.id === cropId; }) || MARCHE_CROPS[0];
+    var unitP = getMarcheCropPrice(cropId, mc);
+    var gain = unitP * n;
+    mc.harvest[cropId] -= n;
+    mc.shippedTotal = (mc.shippedTotal || 0) + n;
+    mc.sdgsScore = Math.min(100, (mc.sdgsScore || 0) + n * 2);
+    isl.bells += gain;
+    bumpDaily("trade", 1);
+    var ptGain = Math.min(45, Math.max(8, Math.floor(gain / 40)));
+    addPts(ptGain);
+    saveIsland();
+    se("fanfare");
+    return { ok: true, gain: gain, ptGain: ptGain, msg: "🧺 " + def.icon + def.name + "×" + n + " を旬のマルシェへ出荷！（+" + gain + "ほしベル / +" + ptGain + "スターPt）" };
+  }
+
+  function recycleCompostAction() {
+    var mc = isl.marche;
+    if ((isl.mats.wood || 0) < 1) return { ok: false, msg: "落ち葉・木材が1つ必要です（島を探索して集めよう）。" };
+    isl.mats.wood--;
+    mc.compost = (mc.compost || 0) + 2;
+    mc.sdgsScore = Math.min(100, (mc.sdgsScore || 0) + 6);
+    bumpDaily("trade", 1);
+    saveIsland();
+    se("spark");
+    return { ok: true, msg: "♻️ 落ち葉と木材から有機堆肥×2を作成！SDGs循環度 +6！" };
+  }
+
+  // 既存API互換ラッパー（内部は旬のマルシェへ安全接続）
+  function buyTurnips(qty) { return plantMarcheCrop(0, ui.selCropId || "ichigo"); }
+  function sellTurnips(qty) { return shipMarcheCrop(ui.selCropId || "ichigo", qty || 1); }
+  function stepTurnipSlot() { return advanceIslandDay(); }
 
   // マイホームローン返済＆増築
   function payHomeLoan(amount) {
@@ -59891,12 +60003,12 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     } else {
       // 素手：近くの施設・住民・自然に応じてスマート実行
       var gx = Math.floor(ui.px / TILE_SZ), gy = Math.floor(ui.py / TILE_SZ);
-      if (Math.hypot(gx - 11, gy - 10) <= 2.4) { ui.tab = "home"; ui.msg = "🏠 マイホームへ入りました！"; }
-      else if (Math.hypot(gx - 26, gy - 8) <= 2.5) { ui.tab = "museum"; ui.msg = "🏛️ 星空ミュージアムへ入りました！"; }
-      else if (Math.hypot(gx - 24, gy - 14) <= 2.5) { ui.tab = "turnip"; ui.msg = "🏪 ほしぞら商店・カブ市場へ入りました！"; }
-      else if (Math.hypot(gx - 7, gy - 6) <= 2.5) { ui.tab = "res"; ui.msg = "⛺ キャンプサイトを確認します！"; }
-      else if (Math.hypot(gx - 18, gy - 6) <= 2.5) { ui.studyQuiz = fetchIslandQuiz(); ui.msg = "🗿 学びのクイズ石碑が光り輝いた！"; }
-      else if (Math.hypot(gx - 18, gy - 20) <= 2.6) { ui.tab = "museum"; ui.msg = "⚓ 美術商ゴロウの船に到着！真贋を見抜こう！"; }
+      if (Math.hypot(gx - 46, gy - 40) <= 4.0) { ui.tab = "home"; ui.msg = "🏠 マイホームへ入りました！"; }
+      else if (Math.hypot(gx - 98, gy - 32) <= 4.0) { ui.tab = "museum"; ui.msg = "🏛️ 星空ミュージアムへ入りました！"; }
+      else if (Math.hypot(gx - 94, gy - 54) <= 4.0) { ui.tab = "marche"; ui.msg = "🌾 ほしぞら旬のマルシェ＆SDGs循環農園へ入りました！"; }
+      else if (Math.hypot(gx - 28, gy - 24) <= 4.0) { ui.tab = "res"; ui.msg = "⛺ キャンプサイトを確認します！"; }
+      else if (Math.hypot(gx - 72, gy - 24) <= 4.0) { ui.studyQuiz = fetchIslandQuiz(); ui.msg = "🗿 学びのクイズ石碑が光り輝いた！"; }
+      else if (Math.hypot(gx - 72, gy - 82) <= 4.2) { ui.tab = "museum"; ui.msg = "⚓ 美術商ゴロウの船に到着！真贋を見抜こう！"; }
       else if (tile === "W") { res = catchFishAction(); }
       else {
         // 木の実・木材採取
@@ -59922,6 +60034,13 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
   }
 
   function drawWorld(canvas) {
+    _drawWorldInner(canvas);
+    if (canvas && canvas.getContext) {
+      var _mmCtx = canvas.getContext("2d");
+      if (_mmCtx) drawMiniMap(_mmCtx, canvas.width, canvas.height);
+    }
+  }
+  function _drawWorldInner(canvas) {
     if (!canvas || !canvas.getContext) return;
     var ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -59944,6 +60063,10 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     }[env.season] || { G: "#4ade80", C: "#22c55e", S: "#fde68a", W: "#0ea5e9", tree: "#16a34a" };
 
     ctx.clearRect(0, 0, w, h);
+    if (ui.viewMode === "3d") {
+      drawWorld3D(ctx, w, h, env, pal, tNow);
+      return;
+    }
     ctx.save();
     ctx.translate(-Math.round(ui.camX), -Math.round(ui.camY));
 
@@ -59999,15 +60122,17 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       }
     }
 
-    // ランドマーク施設描画
+    // ランドマーク施設描画（144x96対応）
     var spots = [
-      { x: 18, y: 12, icon: "🏢", label: "案内所",     col: "#1e3a8a" },
-      { x: 11, y: 10, icon: "🏠", label: "マイホーム", col: "#b91c1c" },
-      { x: 26, y: 8,  icon: "🏛️", label: "博物館",     col: "#0f766e" },
-      { x: 24, y: 14, icon: "🏪", label: "商店・カブ", col: "#b45309" },
-      { x: 7,  y: 6,  icon: "⛺", label: "キャンプ場", col: "#15803d" },
-      { x: 18, y: 6,  icon: "🗿", label: "クイズ石碑", col: "#4338ca" },
-      { x: 18, y: 20, icon: "⛵", label: "美術商ゴロウ",col: "#7c2d12" }
+      { x: 72,  y: 48, icon: "🏢", label: "案内所",       col: "#1e3a8a" },
+      { x: 46,  y: 40, icon: "🏠", label: "マイホーム",   col: "#b91c1c" },
+      { x: 98,  y: 32, icon: "🏛️", label: "博物館",       col: "#0f766e" },
+      { x: 94,  y: 54, icon: "🌾", label: "旬マルシェ",   col: "#b45309" },
+      { x: 28,  y: 24, icon: "⛺", label: "キャンプ場",   col: "#15803d" },
+      { x: 72,  y: 24, icon: "🗿", label: "クイズ石碑",   col: "#4338ca" },
+      { x: 72,  y: 82, icon: "⛵", label: "美術商ゴロウ", col: "#7c2d12" },
+      { x: 56,  y: 64, icon: "🌷", label: "花交配農園",   col: "#be185d" },
+      { x: 118, y: 22, icon: "⛰️", label: "星見の高台",   col: "#475569" }
     ];
     ctx.textAlign = "center";
     spots.forEach(function (sp) {
@@ -60045,8 +60170,8 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     (isl.residents || []).forEach(function (rid, idx) {
       var r = RESIDENTS.find(function (x) { return x.id === rid; });
       if (!r) return;
-      var rx = (12 + (idx * 3) % 14) * TILE_SZ + Math.sin(tNow * 0.7 + idx * 1.7) * 26;
-      var ry = (9 + (idx * 2) % 9) * TILE_SZ + Math.cos(tNow * 0.6 + idx) * 18;
+      var rx = (56 + (idx * 7) % 36) * TILE_SZ + Math.sin(tNow * 0.7 + idx * 1.7) * 26;
+      var ry = (38 + (idx * 5) % 24) * TILE_SZ + Math.cos(tNow * 0.6 + idx) * 18;
       ctx.fillStyle = r.color || "#fde68a";
       ctx.beginPath(); ctx.arc(rx, ry, 14, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2; ctx.stroke();
@@ -60090,7 +60215,169 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     }
   }
 
+  function drawMiniMap(ctx, w, h) {
+    var mw = 112, mh = 76;
+    var mx = w - mw - 10, my = 10;
+    ctx.save();
+    ctx.fillStyle = "rgba(2,6,23,0.78)";
+    ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 18);
+    ctx.strokeStyle = "rgba(56,189,248,0.75)";
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(mx - 3, my - 3, mw + 6, mh + 18);
+    var stepX = 3, stepY = 3;
+    for (var ty = 0; ty < GRID_H; ty += stepY) {
+      for (var tx = 0; tx < GRID_W; tx += stepX) {
+        var ch = getTile(tx, ty);
+        ctx.fillStyle = ch === "W" ? "#0284c7" : (ch === "S" ? "#fde68a" : (ch === "C" ? "#15803d" : (ch === "P" || ch === "D" ? "#94a3b8" : "#22c55e")));
+        ctx.fillRect(mx + Math.floor((tx / GRID_W) * mw), my + Math.floor((ty / GRID_H) * mh), 3, 3);
+      }
+    }
+    var ptx = ui.px / TILE_SZ, pty = ui.py / TILE_SZ;
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    ctx.arc(mx + (ptx / GRID_W) * mw, my + (pty / GRID_H) * mh, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#bae6fd";
+    ctx.font = "bold 9px system-ui,sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("144x96 (" + Math.floor(ptx) + "," + Math.floor(pty) + ")", mx + mw / 2, my + mh + 11);
+    ctx.restore();
+  }
+
+  function drawWorld3D(ctx, w, h, env, pal, tNow) {
+    var horizon = Math.round(h * 0.34);
+    var skyGrad = ctx.createLinearGradient(0, 0, 0, horizon);
+    if (env.time === "night") { skyGrad.addColorStop(0, "#020617"); skyGrad.addColorStop(1, "#1e1b4b"); }
+    else if (env.time === "evening") { skyGrad.addColorStop(0, "#312e81"); skyGrad.addColorStop(1, "#f97316"); }
+    else if (env.time === "morning") { skyGrad.addColorStop(0, "#0284c7"); skyGrad.addColorStop(1, "#bae6fd"); }
+    else { skyGrad.addColorStop(0, "#0369a1"); skyGrad.addColorStop(1, "#7dd3fc"); }
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, horizon);
+
+    ctx.fillStyle = env.time === "night" ? "#fef08a" : "#fde047";
+    ctx.beginPath();
+    ctx.arc(w * 0.22, horizon * 0.42, 16, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = pal.W;
+    ctx.fillRect(0, horizon, w, h - horizon);
+
+    var ptx = ui.px / TILE_SZ, pty = ui.py / TILE_SZ;
+    var yaw = ui.camYaw || 0;
+    var cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+    var focal = w * 0.56;
+    var camH = 5.4;
+
+    function proj(wx, wy, wz) {
+      var rx = wx - ptx, ry = wy - pty;
+      var cx = rx * cosY - ry * sinY;
+      var cz = rx * sinY + ry * cosY + 7.2;
+      if (cz <= 0.6) return null;
+      var sx = w * 0.5 + (cx * focal) / cz;
+      var sy = horizon + ((camH - wz) * focal) / cz;
+      return { x: sx, y: sy, z: cz, sc: focal / cz };
+    }
+
+    var spots3 = [
+      { x: 72,  y: 48, icon: "🏢", label: "案内所",     col: "#1e3a8a" },
+      { x: 46,  y: 40, icon: "🏠", label: "マイホーム", col: "#b91c1c" },
+      { x: 98,  y: 32, icon: "🏛️", label: "博物館",     col: "#0f766e" },
+      { x: 94,  y: 54, icon: "🌾", label: "旬マルシェ", col: "#b45309" },
+      { x: 28,  y: 24, icon: "⛺", label: "キャンプ場", col: "#15803d" },
+      { x: 72,  y: 24, icon: "🗿", label: "クイズ石碑", col: "#4338ca" },
+      { x: 72,  y: 82, icon: "⛵", label: "美術商",     col: "#7c2d12" },
+      { x: 56,  y: 64, icon: "🌷", label: "花農園",     col: "#be185d" },
+      { x: 118, y: 22, icon: "⛰️", label: "星見高台",   col: "#475569" }
+    ];
+
+    var rng = 12;
+    var cells = [];
+    for (var dy = -rng; dy <= rng; dy++) {
+      for (var dx = -rng; dx <= rng; dx++) {
+        var tx = Math.floor(ptx) + dx, ty = Math.floor(pty) + dy;
+        if (tx < 0 || ty < 0 || tx >= GRID_W || ty >= GRID_H) continue;
+        var p = proj(tx + 0.5, ty + 0.5, 0);
+        if (!p || p.z > 22) continue;
+        cells.push({ tx: tx, ty: ty, z: p.z });
+      }
+    }
+    cells.sort(function (a, b) { return b.z - a.z; });
+
+    for (var i = 0; i < cells.length; i++) {
+      var c = cells[i];
+      var ch = getTile(c.tx, c.ty);
+      var elev = ch === "C" ? 0.65 : (ch === "R" ? 0.32 : (ch === "W" ? -0.15 : 0));
+      var p1 = proj(c.tx, c.ty, elev), p2 = proj(c.tx + 1, c.ty, elev);
+      var p3 = proj(c.tx + 1, c.ty + 1, elev), p4 = proj(c.tx, c.ty + 1, elev);
+      if (!p1 || !p2 || !p3 || !p4) continue;
+      ctx.fillStyle = ch === "W" ? pal.W : (ch === "S" ? pal.S : (ch === "C" ? pal.C : (ch === "P" ? "#94a3b8" : (ch === "D" ? "#b45309" : (ch === "B" || ch === "K" ? "#92400e" : (ch === "R" ? "#64748b" : pal.G))))));
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y);
+      ctx.closePath();
+      ctx.fill();
+      if (ch === "C") {
+        ctx.strokeStyle = "rgba(15,23,42,0.32)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      if (ch === "G" && ((c.tx * 17 + c.ty * 31) % 23 === 0)) {
+        var pt = proj(c.tx + 0.5, c.ty + 0.5, elev);
+        if (pt && pt.z < 18) {
+          var tr = Math.max(4, pt.sc * 0.28);
+          ctx.fillStyle = "#78350f";
+          ctx.fillRect(pt.x - tr * 0.22, pt.y - tr * 1.4, tr * 0.44, tr * 1.4);
+          ctx.fillStyle = pal.tree;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y - tr * 1.7, tr * 0.95, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    for (var si = 0; si < spots3.length; si++) {
+      var sp = spots3[si];
+      var pb = proj(sp.x + 0.5, sp.y + 0.5, 0);
+      if (!pb || pb.z > 24) continue;
+      var bw = Math.max(18, pb.sc * 1.15), bh = Math.max(16, pb.sc * 0.95);
+      ctx.fillStyle = sp.col;
+      ctx.fillRect(pb.x - bw / 2, pb.y - bh, bw, bh);
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.moveTo(pb.x - bw * 0.62, pb.y - bh);
+      ctx.lineTo(pb.x, pb.y - bh * 1.45);
+      ctx.lineTo(pb.x + bw * 0.62, pb.y - bh);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold " + Math.max(10, Math.min(18, Math.round(pb.sc * 0.36))) + "px system-ui,sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(sp.icon + " " + sp.label, pb.x, pb.y - bh * 1.52);
+    }
+
+    var pp = proj(ptx, pty, 0);
+    if (pp) {
+      var pr = Math.max(10, pp.sc * 0.28);
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.beginPath(); ctx.ellipse(pp.x, pp.y, pr * 0.9, pr * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath(); ctx.arc(pp.x, pp.y - pr * 1.1, pr * 0.72, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fef3c7";
+      ctx.beginPath(); ctx.arc(pp.x, pp.y - pr * 2.1, pr * 0.56, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.fillStyle = "rgba(2,6,23,0.68)";
+    ctx.fillRect(10, 10, 188, 24);
+    ctx.fillStyle = "#fde047";
+    ctx.font = "bold 11px system-ui,sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("🌐 3D視点（Q/E回転・16倍マップ）", 16, 26);
+  }
+
   function stepMovement() {
+    if (ui.viewMode === "3d") {
+      if (islandKeys.KeyQ) ui.camYaw -= 0.045;
+      if (islandKeys.KeyE) ui.camYaw += 0.045;
+    }
     var dx = 0, dy = 0;
     if (islandKeys.ArrowLeft || islandKeys.KeyA) dx -= 1;
     if (islandKeys.ArrowRight || islandKeys.KeyD) dx += 1;
@@ -60100,8 +60387,8 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     if (Math.abs(dx) >= Math.abs(dy)) ui.facing = dx < 0 ? "left" : "right";
     else ui.facing = dy < 0 ? "up" : "down";
     var spd = 4.2;
-    var nx = Math.max(TILE_SZ * 2, Math.min(WORLD_W - TILE_SZ * 2, ui.px + dx * spd));
-    var ny = Math.max(TILE_SZ * 2, Math.min(WORLD_H - TILE_SZ * 2, ui.py + dy * spd));
+    var nx = Math.max(TILE_SZ * 2, Math.min(WORLD_W - TILE_SZ * 2, ui.px + dx * (ui.dash ? spd * 1.9 : spd)));
+    var ny = Math.max(TILE_SZ * 2, Math.min(WORLD_H - TILE_SZ * 2, ui.py + dy * (ui.dash ? spd * 1.9 : spd)));
     var nt = getTile(Math.floor(nx / TILE_SZ), Math.floor(ny / TILE_SZ));
     if (WALKABLE_TILES[nt] || ui.tool === "dive") {
       ui.px = nx; ui.py = ny;
@@ -60150,32 +60437,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     document.head.appendChild(st);
   }
 
-  function renderTurnipSvg(tp) {
-    var w = 420, h = 135, padL = 36, padR = 14, padT = 16, padB = 22;
-    var maxV = Math.max(220, Math.max.apply(null, tp.prices.slice(0, tp.slot + 1)) + 30);
-    var labels = ["月AM","月PM","火AM","火PM","水AM","水PM","木AM","木PM","金AM","金PM","土AM","土PM"];
-    var pts = [];
-    for (var i = 0; i <= tp.slot; i++) {
-      var x = padL + (i / 11) * (w - padL - padR);
-      var y = h - padB - (tp.prices[i] / maxV) * (h - padT - padB);
-      pts.push({ x: Math.round(x), y: Math.round(y), v: tp.prices[i], l: labels[i] });
-    }
-    var buyY = Math.round(h - padB - ((tp.avgCost || tp.buyPrice) / maxV) * (h - padT - padB));
-    var poly = pts.map(function (p) { return p.x + "," + p.y; }).join(" ");
-    var dots = pts.map(function (p, idx) {
-      return '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + (idx === pts.length - 1 ? 5 : 3.5) + '" fill="' + (p.v >= (tp.avgCost || tp.buyPrice) ? "#4ade80" : "#f87171") + '"/>' +
-        '<text x="' + p.x + '" y="' + (p.y - 7) + '" fill="#fef08a" font-size="9" text-anchor="middle">' + p.v + '</text>';
-    }).join("");
-    return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;max-width:480px;background:#020617;border-radius:10px;border:1px solid #334155;">' +
-      '<line x1="' + padL + '" y1="' + buyY + '" x2="' + (w - padR) + '" y2="' + buyY + '" stroke="#facc15" stroke-dasharray="4 3" stroke-width="1.2"/>' +
-      '<text x="' + (padL + 4) + '" y="' + (buyY - 3) + '" fill="#fde047" font-size="9">仕入基準 ' + (tp.avgCost || tp.buyPrice) + '</text>' +
-      '<polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="' + poly + '"/>' +
-      dots +
-      '<text x="' + padL + '" y="' + (h - 5) + '" fill="#94a3b8" font-size="9">月AM</text>' +
-      '<text x="' + (w / 2) + '" y="' + (h - 5) + '" fill="#94a3b8" font-size="9" text-anchor="middle">水PM〜木AM</text>' +
-      '<text x="' + (w - padR) + '" y="' + (h - 5) + '" fill="#94a3b8" font-size="9" text-anchor="end">土PM</text>' +
-      '</svg>';
-  }
+  function renderTurnipSvg() { return ""; }
 
   function renderInto(container, isStandalone) {
     if (!container) return;
@@ -60192,7 +60454,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     var tabs = [
       { id: "out",    label: "🗺️ 島・島クリエイト" },
       { id: "home",   label: "🏠 マイホーム(Lv" + isl.homeLv + ")" },
-      { id: "turnip", label: "📈 ほしカブ相場" },
+      { id: "marche", label: "🌾 旬のマルシェ＆農園" },
       { id: "museum", label: "🏛️ 博物館＆真贋(" + dex.totalPct + "%)" },
       { id: "craft",  label: "🌱 花交配・料理・DIY" },
       { id: "res",    label: "🐾 住民＆キャンプ(" + isl.residents.length + "/12)" },
@@ -60258,7 +60520,12 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
         '        <option value="auto"' + (isl.envOverride.season === "auto" ? " selected" : "") + '>季節:実季節</option><option value="spring"' + (isl.envOverride.season === "spring" ? " selected" : "") + '>🌸春</option><option value="summer"' + (isl.envOverride.season === "summer" ? " selected" : "") + '>🌻夏</option><option value="autumn"' + (isl.envOverride.season === "autumn" ? " selected" : "") + '>🍁秋</option><option value="winter"' + (isl.envOverride.season === "winter" ? " selected" : "") + '>❄️冬</option>' +
         '      </select>' +
         '    </div>' +
-        '    <button type="button" class="v16-isl-btn gold" id="v16-ex-nextday">🌅 次の日へ進める（交配・相場・収穫）</button>' +
+        '    <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">' +
+        '      <button type="button" class="v16-isl-btn sec" id="v16-ex-view3d">' + (ui.viewMode === "3d" ? "🌐 3D視点中（2Dへ切替）" : "🗺️ 2D視点中（3Dへ切替）") + '</button>' +
+        (ui.viewMode === "3d" ? '<button type="button" class="v16-isl-btn sec" id="v16-ex-rotl">⟲ 左回転(Q)</button><button type="button" class="v16-isl-btn sec" id="v16-ex-rotr">⟳ 右回転(E)</button>' : '') +
+        '      <button type="button" class="v16-isl-btn sec" id="v16-ex-dash">' + (ui.dash ? "🏃 ダッシュON" : "🚶 通常歩行") + '</button>' +
+        '      <button type="button" class="v16-isl-btn gold" id="v16-ex-nextday">🌅 次の日へ進める（交配・農園・収穫）</button>' +
+        '    </div>' +
         '  </div>' +
         '  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;">' +
         tools.map(function (t) { return '<button type="button" class="v16-isl-tab ' + (ui.tool === t.id ? "active" : "") + '" style="font-size:11.5px;padding:4px 8px;" data-tool="' + t.id + '">' + t.lbl + '</button>'; }).join("") +
@@ -60344,30 +60611,70 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
         '</div>';
     }
 
-    // --- TAB 3: ほしカブ相場市場 ---
-    else if (ui.tab === "turnip") {
-      var tp = isl.turnips;
-      var curP = tp.prices[Math.min(11, tp.slot || 0)];
-      var labels = ["月AM","月PM","火AM","火PM","水AM","水PM","木AM","木PM","金AM","金PM","土AM","土PM"];
-      var patDesc = { wave: "波型（上がったり下がったり小刻みに変動）", decrease: "減少型（じりじり下落傾向・早めの損切り判断！）", small_spike: "跳ね小型（中盤〜後半に2倍前後の山あり）", big_spike: "三期フィーバー型（最大5〜6倍の大高騰チャンス！）" };
-      var estProfit = tp.owned > 0 ? (curP - (tp.avgCost || tp.buyPrice)) * tp.owned : 0;
+    // --- TAB 3: ほしぞら旬のマルシェ＆SDGs循環農園 ---
+    else if (ui.tab === "marche" || ui.tab === "turnip") {
+      var mc = isl.marche || generateMarcheWeek(env.season, isl.weather);
+      isl.marche = mc;
+      var curSlot = mc.forecast[Math.min(6, mc.dayIdx || 0)] || { day: "月", weather: env.weather, demandIndex: 100 };
+      var svgPts = mc.forecast.map(function (f, i) {
+        var x = 44 + i * 58;
+        var y = 112 - Math.round(((f.demandIndex - 70) / 80) * 78);
+        return { x: x, y: Math.max(24, Math.min(112, y)), f: f, i: i };
+      });
+      var poly = svgPts.map(function (p) { return p.x + "," + p.y; }).join(" ");
+      var marcheSvg =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 138" style="width:100%;max-width:460px;height:auto;background:#0b1325;border-radius:10px;border:1px solid #334155;">' +
+        '<text x="215" y="17" fill="#fde047" font-size="11.5" font-weight="800" text-anchor="middle">📊 7日間の需要予測グラフ（季節×天候で旬の人気が変動）</text>' +
+        '<line x1="34" y1="112" x2="404" y2="112" stroke="#475569" stroke-width="1.2"/>' +
+        '<polyline points="' + poly + '" fill="none" stroke="#34d399" stroke-width="2.6"/>' +
+        svgPts.map(function (p) {
+          var isCur = p.i === (mc.dayIdx || 0);
+          var wIcon = p.f.weather === "sunny" ? "☀️" : (p.f.weather === "rain" ? "☔" : (p.f.weather === "meteor" ? "🌠" : "☁️"));
+          return '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + (isCur ? 5.5 : 3.8) + '" fill="' + (isCur ? "#facc15" : "#38bdf8") + '"/>' +
+            '<text x="' + p.x + '" y="' + (p.y - 8) + '" fill="' + (isCur ? "#fde047" : "#cbd5e1") + '" font-size="9.5" font-weight="700" text-anchor="middle">' + p.f.demandIndex + '%</text>' +
+            '<text x="' + p.x + '" y="128" fill="' + (isCur ? "#fde047" : "#94a3b8") + '" font-size="10" font-weight="700" text-anchor="middle">' + p.f.day + wIcon + '</text>';
+        }).join("") +
+        '</svg>';
 
       bodyHtml =
         '<div class="v16-isl-card">' +
         '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
-        '    <div><strong style="font-size:15px;color:#fde047;">📈 ほしカブ相場市場（現在：' + labels[tp.slot] + '）</strong>' +
-        '      <div style="font-size:12px;color:#93c5fd;">現在価格：<strong style="font-size:15px;color:#4ade80;">' + curP + ' ほしベル</strong> ／ 今週仕入値：' + tp.buyPrice + ' ／ 保有：' + tp.owned + '株（含み損益 ' + (estProfit >= 0 ? "+" : "") + estProfit + '）</div></div>' +
-        '    <button type="button" class="v16-isl-btn sec" id="v16-ex-tp-step">⏩ 半日（AM/PM）進める</button>' +
+        '    <div><strong style="font-size:15px;color:#fde047;">🌾 ほしぞら旬のマルシェ＆SDGs循環農園（' + curSlot.day + '曜・需要指数 ' + curSlot.demandIndex + '%）</strong>' +
+        '      <div style="font-size:12px;color:#86efac;">♻️ SDGs循環度：<strong>' + (mc.sdgsScore || 0) + '/100</strong>（出荷ボーナス+' + Math.min(30, Math.round((mc.sdgsScore || 0) * 0.3)) + '%） ／ 有機堆肥：<strong>' + (mc.compost || 0) + '</strong> ／ 累計出荷：' + (mc.shippedTotal || 0) + '個</div></div>' +
+        '    <button type="button" class="v16-isl-btn sec" id="v16-ex-mc-compost">♻️ 落ち葉・木材から有機堆肥を作る</button>' +
         '  </div>' +
-        '  <div style="text-align:center;margin:8px 0;">' + renderTurnipSvg(tp) + '</div>' +
-        '  <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px;">' +
-        '    <button type="button" class="v16-isl-btn" data-tpb="10">🛒 10株仕入れる(' + (tp.buyPrice * 10) + ')</button>' +
-        '    <button type="button" class="v16-isl-btn" data-tpb="50">🛒 50株仕入れる(' + (tp.buyPrice * 50) + ')</button>' +
-        '    <button type="button" class="v16-isl-btn gold" data-tps="10"' + (tp.owned < 10 ? " disabled" : "") + '>💰 10株売る</button>' +
-        '    <button type="button" class="v16-isl-btn gold" data-tps="all"' + (tp.owned <= 0 ? " disabled" : "") + '>💰 全部売却(' + (curP * tp.owned) + ')</button>' +
-        '    <button type="button" class="v16-isl-btn sec" id="v16-ex-tp-hint">📊 グラフ読解アナリスト予測</button>' +
+        '  <div style="text-align:center;margin:6px 0;">' + marcheSvg + '</div>' +
+        '  <div style="margin-top:8px;font-size:12px;color:#bae6fd;font-weight:800;">🌱 SDGs循環農園（4区画：植える→堆肥で育てる→収穫＆葉っぱを堆肥化）</div>' +
+        '  <div style="display:flex;flex-wrap:wrap;gap:5px;margin:5px 0 8px;">' +
+        MARCHE_CROPS.map(function (c) {
+          return '<button type="button" class="v16-isl-tab ' + (ui.selCropId === c.id ? "active" : "") + '" style="font-size:11px;padding:3px 7px;" data-mcsel="' + c.id + '">' + c.icon + ' ' + esc(c.name) + '(種' + c.seedCost + ')</button>';
+        }).join("") +
         '  </div>' +
-        (tp.analystHint ? '<div style="margin-top:8px;padding:7px 10px;border-radius:8px;background:rgba(56,189,248,0.16);border:1px solid #38bdf8;font-size:12px;color:#bae6fd;">🔎 アナリスト分析：今週のトレンドは<strong>『' + esc(patDesc[tp.pattern]) + '』</strong>と予測されます！</div>' : '') +
+        '  <div class="v16-isl-grid2">' +
+        mc.plots.map(function (pl, idx) {
+          var def = pl.cropId ? (MARCHE_CROPS.find(function (c) { return c.id === pl.cropId; }) || MARCHE_CROPS[0]) : null;
+          var stTxt = !def ? "空き区画" : (pl.stage >= 2 ? "✨ 収穫OK！" : (pl.stage === 1 ? "🌿 成長中(あと1日)" : "🌱 芽が出た(あと2日)"));
+          return '<div style="padding:8px;border-radius:8px;background:rgba(15,23,42,0.75);border:1px solid #334155;">' +
+            '<div style="font-weight:800;font-size:12.5px;">区画' + (idx + 1) + '：' + (def ? (def.icon + ' ' + esc(def.name)) : '空き') + (pl.composted ? ' ♻️有機' : '') + '</div>' +
+            '<div style="font-size:11.5px;color:#93c5fd;margin:3px 0 6px;">' + stTxt + '</div>' +
+            (!def
+              ? '<button type="button" class="v16-isl-btn" style="font-size:11px;padding:4px 8px;" data-mcplant="' + idx + '">🌱 選択中の種をまく</button>'
+              : (pl.stage >= 2
+                ? '<button type="button" class="v16-isl-btn gold" style="font-size:11px;padding:4px 8px;" data-mcharv="' + idx + '">🧺 収穫＆堆肥化</button>'
+                : '<button type="button" class="v16-isl-btn sec" style="font-size:11px;padding:4px 8px;" data-mccomp="' + idx + '">♻️ 堆肥で促進</button>')) +
+            '</div>';
+        }).join("") +
+        '  </div>' +
+        '  <div style="margin-top:10px;font-size:12px;color:#fde047;font-weight:800;">🧺 旬のマルシェ出荷カウンター（本日の買取り価格）</div>' +
+        '  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;">' +
+        MARCHE_CROPS.map(function (c) {
+          var inv = (mc.harvest && mc.harvest[c.id]) || 0;
+          var pr = getMarcheCropPrice(c.id, mc);
+          var isSeason = c.bestSeason === env.season;
+          return '<button type="button" class="v16-isl-btn ' + (inv > 0 ? "gold" : "sec") + '" style="font-size:11.5px;padding:5px 9px;" data-mcship="' + c.id + '"' + (inv <= 0 ? " disabled" : "") + '>' +
+            c.icon + ' ' + esc(c.name) + (isSeason ? '【旬】' : '') + ' ×' + inv + ' → @' + pr + '出荷</button>';
+        }).join("") +
+        '  </div>' +
         '</div>';
     }
 
@@ -60581,6 +60888,27 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
         startCanvasLoop(cv);
         cv.addEventListener("click", function (ev) {
           var rect = cv.getBoundingClientRect();
+          if (ui.viewMode === "3d") {
+            var rx = (ev.clientX - rect.left) / Math.max(1, rect.width);
+            if (ui.tool === "terra") {
+              var ft3 = getFacingTile();
+              var tr3 = terraformTile(ft3.tx, ft3.ty, ui.terraMode);
+              ui.msg = tr3.msg; se(tr3.ok ? "confirm" : "wrong");
+              renderInto(container, isStandalone);
+              return;
+            }
+            if (rx < 0.30) { ui.camYaw -= 0.35; }
+            else if (rx > 0.70) { ui.camYaw += 0.35; }
+            else {
+              var step = TILE_SZ * (ui.dash ? 2 : 1);
+              var nx3 = ui.px + Math.sin(ui.camYaw) * step;
+              var ny3 = ui.py - Math.cos(ui.camYaw) * step;
+              if (WALKABLE_TILES[getTile(Math.floor(nx3 / TILE_SZ), Math.floor(ny3 / TILE_SZ))] || ui.tool === "dive") {
+                ui.px = nx3; ui.py = ny3;
+              }
+            }
+            return;
+          }
           var wx = (ev.clientX - rect.left) * (cv.width / Math.max(1, rect.width)) + ui.camX;
           var wy = (ev.clientY - rect.top) * (cv.height / Math.max(1, rect.height)) + ui.camY;
           var tx = Math.floor(wx / TILE_SZ), ty = Math.floor(wy / TILE_SZ);
@@ -60596,6 +60924,14 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
           }
         });
       }
+      var v3d = container.querySelector("#v16-ex-view3d");
+      if (v3d) v3d.addEventListener("click", function () { ui.viewMode = ui.viewMode === "3d" ? "2d" : "3d"; se("cursor"); renderInto(container, isStandalone); });
+      var rotL = container.querySelector("#v16-ex-rotl");
+      if (rotL) rotL.addEventListener("click", function () { ui.camYaw -= 0.45; });
+      var rotR = container.querySelector("#v16-ex-rotr");
+      if (rotR) rotR.addEventListener("click", function () { ui.camYaw += 0.45; });
+      var dsh = container.querySelector("#v16-ex-dash");
+      if (dsh) dsh.addEventListener("click", function () { ui.dash = !ui.dash; se("cursor"); renderInto(container, isStandalone); });
       var nd = container.querySelector("#v16-ex-nextday");
       if (nd) nd.addEventListener("click", function () { var r = advanceIslandDay(); ui.msg = r.msg; renderInto(container, isStandalone); });
       var act = container.querySelector("#v16-ex-act");
@@ -60701,23 +61037,24 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
           renderInto(container, isStandalone);
         });
       });
-    } else if (ui.tab === "turnip") {
-      container.querySelectorAll("[data-tpb]").forEach(function (b) {
-        b.addEventListener("click", function () { ui.msg = buyTurnips(Number(b.getAttribute("data-tpb"))).msg; renderInto(container, isStandalone); });
+    } else if (ui.tab === "marche" || ui.tab === "turnip") {
+      container.querySelectorAll("[data-mcsel]").forEach(function (b) {
+        b.addEventListener("click", function () { ui.selCropId = b.getAttribute("data-mcsel"); se("cursor"); renderInto(container, isStandalone); });
       });
-      container.querySelectorAll("[data-tps]").forEach(function (b) {
-        b.addEventListener("click", function () { var v = b.getAttribute("data-tps"); ui.msg = sellTurnips(v === "all" ? "all" : Number(v)).msg; renderInto(container, isStandalone); });
+      container.querySelectorAll("[data-mcplant]").forEach(function (b) {
+        b.addEventListener("click", function () { ui.msg = plantMarcheCrop(Number(b.getAttribute("data-mcplant")), ui.selCropId).msg; renderInto(container, isStandalone); });
       });
-      var stp = container.querySelector("#v16-ex-tp-step");
-      if (stp) stp.addEventListener("click", function () { var r = stepTurnipSlot(); ui.msg = r.msg || ("📈 相場が更新されました（現在 " + r.price + "ほしベル）"); renderInto(container, isStandalone); });
-      var hnt = container.querySelector("#v16-ex-tp-hint");
-      if (hnt) hnt.addEventListener("click", function () {
-        isl.turnips.analystHint = true;
-        bumpDaily("quiz", 1);
-        saveIsland(); se("spark");
-        ui.msg = "📊 折れ線グラフから今週の相場トレンドを解析しました！";
-        renderInto(container, isStandalone);
+      container.querySelectorAll("[data-mccomp]").forEach(function (b) {
+        b.addEventListener("click", function () { ui.msg = applyCompostToPlot(Number(b.getAttribute("data-mccomp"))).msg; renderInto(container, isStandalone); });
       });
+      container.querySelectorAll("[data-mcharv]").forEach(function (b) {
+        b.addEventListener("click", function () { ui.msg = harvestMarchePlot(Number(b.getAttribute("data-mcharv"))).msg; renderInto(container, isStandalone); });
+      });
+      container.querySelectorAll("[data-mcship]").forEach(function (b) {
+        b.addEventListener("click", function () { ui.msg = shipMarcheCrop(b.getAttribute("data-mcship"), "all").msg; renderInto(container, isStandalone); });
+      });
+      var cmpBtn = container.querySelector("#v16-ex-mc-compost");
+      if (cmpBtn) cmpBtn.addEventListener("click", function () { ui.msg = recycleCompostAction().msg; renderInto(container, isStandalone); });
     } else if (ui.tab === "museum") {
       var dn = container.querySelector("#v16-ex-donate");
       if (dn) dn.addEventListener("click", function () { ui.msg = directDonateMuseum().msg; renderInto(container, isStandalone); });
@@ -60890,7 +61227,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       var b = document.createElement("button");
       b.type = "button"; b.id = "btn-title-island"; b.className = "title-btn";
       b.style.cssText = "border-color:#86efac;color:#dcfce7;background:linear-gradient(135deg,rgba(14,165,233,.32),rgba(16,185,129,.32));";
-      b.textContent = "🏝️ ほしぞらアイランド EX（島クリエイト・カブ・博物館）";
+      b.textContent = "🏝️ ほしぞらアイランド EX（16倍広域・3D・旬マルシェ・博物館）";
       b.addEventListener("click", function () { open("out"); });
       titleMini.parentElement.insertBefore(b, titleMini);
     }
@@ -60958,6 +61295,15 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     plantFlower: plantFlower,
     waterFlowerPlot: waterFlowerPlot,
     advanceIslandDay: advanceIslandDay,
+    MARCHE_CROPS: MARCHE_CROPS,
+    plantMarcheCrop: plantMarcheCrop,
+    applyCompostToPlot: applyCompostToPlot,
+    harvestMarchePlot: harvestMarchePlot,
+    shipMarcheCrop: shipMarcheCrop,
+    recycleCompostAction: recycleCompostAction,
+    getMarcheCropPrice: getMarcheCropPrice,
+    setViewMode: function (m) { ui.viewMode = m === "2d" ? "2d" : "3d"; return ui.viewMode; },
+    drawWorld: drawWorld,
     buyTurnips: buyTurnips,
     sellTurnips: sellTurnips,
     stepTurnipSlot: stepTurnipSlot,
