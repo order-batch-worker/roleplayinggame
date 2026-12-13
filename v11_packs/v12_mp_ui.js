@@ -114,7 +114,7 @@
       ta.value = s;
       ta.style.position = "fixed";
       ta.style.left = "-9999px";
-      doc.body.appendChild(ta);
+      var _mpTopCtrl = doc.querySelector(".topbar-controls"); if (_mpTopCtrl && ta && ta.id === "sl-mp-fab") { ta.classList.add("in-topbar"); _mpTopCtrl.appendChild(ta); } else { doc.body.appendChild(ta); }
       if (ta.select) ta.select();
       var ok = doc.execCommand ? doc.execCommand("copy") : false;
       ta.parentNode.removeChild(ta);
@@ -131,7 +131,7 @@
       "body.mp-party-5 .battle-party-row,body.mp-party-6 .battle-party-row{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;}",
       "@media (max-width:640px){body.mp-party-5 .battle-party-row,body.mp-party-6 .battle-party-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;}}",
       "body.device-phone.mp-party-5 .battle-party-row,body.device-phone.mp-party-6 .battle-party-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;}",
-      "#sl-mp-fab{position:fixed;top:8px;right:8px;z-index:9420;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:2px solid rgba(148,163,184,.6);background:rgba(15,23,42,.92);color:#f8fafc;font:700 12px/1.1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4);backdrop-filter:blur(6px);touch-action:manipulation;}",
+      "#sl-mp-fab{position:fixed;top:52px;right:8px;z-index:9420;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1.5px solid rgba(148,163,184,.55);background:rgba(15,23,42,.92);color:#f8fafc;font:700 11.5px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.4);transition:.15s;}#sl-mp-fab.in-topbar{position:static!important;top:auto!important;right:auto!important;box-shadow:none!important;padding:4px 8px!important;font-size:11px!important;border-radius:7px!important;}",
       "#sl-mp-fab.is-online{border-color:#22c55e;background:rgba(6,78,59,.94);color:#ecfdf5;}",
       "#sl-mp-fab.is-warn{border-color:#f59e0b;background:rgba(120,53,15,.94);color:#fef3c7;}",
       "#sl-mp-fab.has-invite{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.35),0 4px 14px rgba(0,0,0,.45);}",

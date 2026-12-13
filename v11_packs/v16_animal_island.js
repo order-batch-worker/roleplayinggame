@@ -2746,6 +2746,7 @@
 
   function open(initialTab) {
     if (typeof document === "undefined" || !document.body) return false;
+    try { if (SL.Engine && SL.Engine.clearAllInputs) SL.Engine.clearAllInputs(); } catch (_) {}
     close();
     loadIsland();
     if (initialTab) ui.tab = initialTab;

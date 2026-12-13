@@ -333,7 +333,7 @@
     lastHeroX = st.x;
     lastHeroY = st.y;
 
-    var party = st.party;
+    var party = (window.SL && window.SL.V18PartyCoffin && window.SL.V18PartyCoffin.getOrderedFieldParty) ? window.SL.V18PartyCoffin.getOrderedFieldParty(st.party) : st.party;
     var wagon = Array.isArray(st.wagon) ? st.wagon : [];
     var hasWagon = wagon.length > 0;
     var neededSlots = Math.max(0, party.length - 1) + (hasWagon ? 1 : 0);
@@ -389,12 +389,26 @@
       var sx = Math.round(ent.px - camX);
       var sy = Math.round(ent.py - camY);
 
-      if (ent.kind === "hero") {
-        ctx.drawImage(sprites.getChar("hero", ent.dir, ent.step), sx, sy);
+      var _coffinCv = (ent.unit && (ent.unit.hp || 0) <= 0 && window.SL && window.SL.V18PartyCoffin && window.SL.V18PartyCoffin.getCoffinCanvas) ? window.SL.V18PartyCoffin.getCoffinCanvas() : null;
+      if (_coffinCv && (ent.kind === "hero" || ent.kind === "ally")) {
+        ctx.drawImage(_coffinCv, sx, sy);
+      } else if (ent.kind === "hero") {
+        var hu = ent.unit;
+        var hMonCv = (hu && hu.monsterId) ? getMonsterFollowerCanvas(hu.monsterId) : null;
+        if (hMonCv) {
+          var hBounce = ent.step ? -1 : 0;
+          if (ent.dir === "right") {
+            ctx.save(); ctx.translate(sx + TILE, sy + hBounce); ctx.scale(-1, 1);
+            ctx.drawImage(hMonCv, 0, 0, 32, 32, -1, -1, TILE + 2, TILE + 2); ctx.restore();
+          } else {
+            ctx.drawImage(hMonCv, 0, 0, 32, 32, sx - 1, sy - 1 + hBounce, TILE + 2, TILE + 2);
+          }
+        } else {
+          ctx.drawImage(sprites.getChar((hu && !hu.isHero) ? resolveHumanRole(hu) : "hero", ent.dir, ent.step), sx, sy);
+        }
       } else if (ent.kind === "ally") {
         var u = ent.unit;
         ctx.save();
-        if (u && u.hp <= 0) ctx.globalAlpha = 0.48;
         var monCv = (u && u.monsterId) ? getMonsterFollowerCanvas(u.monsterId) : null;
         if (monCv) {
           var bounce = ent.step ? -1 : 0;

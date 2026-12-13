@@ -26,10 +26,10 @@ function slEnsureChoicesShuffled(arr) {
 
   // ①→②→③→④ の順に攻撃力・消費ひらめきP・解放レベルが上昇
   var HIRAMEKI_TIERS = [
-    { tier: 1, field: "k1", name: "① 個別の知識や技能", shortName: "①個別知技", unlockLv: 1, ipCost: 2, powerMult: 1.00 },
-    { tier: 2, field: "k2", name: "② 知識及び技能に関する統合的な理解", shortName: "②統合理解", unlockLv: 3, ipCost: 4, powerMult: 1.45 },
-    { tier: 3, field: "t1", name: "③ 個別の思考力、判断力、表現力等", shortName: "③個別思判表", unlockLv: 6, ipCost: 6, powerMult: 2.00 },
-    { tier: 4, field: "t2", name: "④ 思考力、判断力、表現力等の総合的な発揮", shortName: "④総合発揮", unlockLv: 10, ipCost: 9, powerMult: 2.70 }
+    { tier: 1, field: "k1", name: "① 個別の知識や技能", shortName: "①個別知技", unlockLv: 1, ipCost: 0, powerMult: 1.00 },
+    { tier: 2, field: "k2", name: "② 知識及び技能に関する統合的な理解", shortName: "②統合理解", unlockLv: 3, ipCost: 0, powerMult: 1.45 },
+    { tier: 3, field: "t1", name: "③ 個別の思考力、判断力、表現力等", shortName: "③個別思判表", unlockLv: 6, ipCost: 0, powerMult: 2.00 },
+    { tier: 4, field: "t2", name: "④ 思考力、判断力、表現力等の総合的な発揮", shortName: "④総合発揮", unlockLv: 10, ipCost: 0, powerMult: 2.70 }
   ];
 
   var DIFF_LABELS = { 1: "かんたん", 2: "ふつう", 3: "むずかしい", 4: "ちょうむず" };
@@ -713,7 +713,7 @@ function rebuildQuizIndex(force) {
           var gain = Math.max(2, newMax - u.maxIp);
           u.maxIp = Math.max(newMax, u.maxIp + gain);
           u.ip = u.maxIp;
-          logs.push(u.name + " の ひらめきP上限が +" + gain + " あがり全回復！（ひP " + u.maxIp + "）");
+          /* ひらめきP撤廃：上限ログ非表示 */
           for (var t = 0; t < HIRAMEKI_TIERS.length; t++) {
             var tier = HIRAMEKI_TIERS[t];
             if (oldLv < tier.unlockLv && u.lv >= tier.unlockLv) {
@@ -945,7 +945,7 @@ function rebuildQuizIndex(force) {
         html += '<div class="' + cls + '">' +
           '<div class="bp-name">' + esc(u.name) + ' <span style="font-size:10px;color:#93c5fd;">Lv' + u.lv + '</span></div>' +
           '<div class="bp-nums"><span>HP ' + u.hp + '/' + u.maxHp + '</span><span>MP ' + u.mp + '/' + u.maxMp + '</span></div>' +
-          '<div class="bp-ip-row"><span>ひP</span><span>' + u.ip + '/' + u.maxIp + '</span></div>' +
+          '' +
         '</div>';
       }
       partyRow.innerHTML = html;
@@ -1084,13 +1084,12 @@ function rebuildQuizIndex(force) {
       renderParty();
       setLog("▶ " + u.name + " は どうする？");
 
-      var canSpark = u.ip >= HIRAMEKI_TIERS[0].ipCost;
       cmdBox.innerHTML =
         '<button type="button" class="bcmd-btn" data-act="attack">⚔ たたかう</button>' +
-        '<button type="button" class="bcmd-btn spark" data-act="spark"' + (canSpark ? '' : ' style="opacity:0.55;"') + '>★ ひらめき<br><small style="font-size:9.5px;">ひP ' + u.ip + '/' + u.maxIp + '</small></button>' +
+        '<button type="button" class="bcmd-btn spark" data-act="spark">★ ひらめき<br><small style="font-size:9.5px;color:#fde68a;">何回でもOK</small></button>' +
         '<button type="button" class="bcmd-btn" data-act="magic">✨ じゅもん</button>' +
         '<button type="button" class="bcmd-btn" data-act="item">🎒 どうぐ</button>' +
-        '<button type="button" class="bcmd-btn" data-act="defend">🛡 ぼうぎょ<br><small style="font-size:9.5px;color:#38bdf8;">ひP+2</small></button>' +
+        '<button type="button" class="bcmd-btn" data-act="defend">🛡 ぼうぎょ</button>' +
         ((enemy && (enemy.isBoss || enemy.isSuperBoss || enemy.isLastBoss)) ? '<button type="button" class="bcmd-btn" data-act="giveup" style="border-color:#f87171;color:#fecaca;">🏳 あきらめる</button>' : '<button type="button" class="bcmd-btn" data-act="run">💨 にげる</button>');
 
       var btns = cmdBox.querySelectorAll(".bcmd-btn");
@@ -1224,11 +1223,6 @@ function rebuildQuizIndex(force) {
           applyNormalAtk(false);
         }
       } else if (act === "spark") {
-        if (u.ip < HIRAMEKI_TIERS[0].ipCost) {
-          window.SL.Audio.playSE("wrong");
-          setLog("ひらめきPが 足りない！（最低 " + HIRAMEKI_TIERS[0].ipCost + " ひP 必要／現在 " + u.ip + " ひP）\n「たたかう(+1)」「ぼうぎょ(+2)」や「ちえのしずく」で回復しよう！");
-          return;
-        }
         openHiramekiSubjectSelect(u);
       } else if (act === "magic") {
         openSkillMenu(u);
@@ -1240,7 +1234,7 @@ function rebuildQuizIndex(force) {
         var defGain = Math.min(2, u.maxIp - u.ip);
         u.ip = Math.min(u.maxIp, u.ip + 2);
         renderParty();
-        setLog(u.name + " は みをまもり 集中した！" + (defGain > 0 ? "（ひP +" + defGain + " 回復！）" : ""));
+        setLog(u.name + " は みをまもり 集中した！");
         wait(650, checkAfterPlayerAction);
       } else if (act === "giveup" || (act === "run" && enemy && (enemy.isBoss || enemy.isSuperBoss || enemy.isLastBoss))) {
         if (turnLocked) return;
@@ -1321,7 +1315,7 @@ function rebuildQuizIndex(force) {
       var enemyAttr = enemy.attrSubject || enemy.subject;
 
       var html =
-        '<div class="bquiz-prompt">★ひらめき【1/3 教科選択】 対象：' + esc(formatGradesSummary(grades)) + ' ｜ ひP:' + u.ip + '/' + u.maxIp + '\n' +
+        '<div class="bquiz-prompt">★ひらめき【1/3 教科選択】 対象：' + esc(formatGradesSummary(grades)) + '（何回でも使えます）\n' +
         '敵の属性：【' + esc(enemyAttr) + '】→ 一致する教科で攻撃力２倍！</div>' +
         '<div class="hirameki-subj-grid">';
 
@@ -1377,14 +1371,13 @@ function rebuildQuizIndex(force) {
       var html =
         '<div class="bquiz-prompt">★ひらめき【2/3 技の選択】 ' + esc(chosenSubject) +
         (isWeak ? ' ⚡属性一致(攻撃力2倍！)' : '') +
-        '\n現在Lv.' + lv + ' ／ ひP: ' + u.ip + '/' + u.maxIp + '</div>';
+        '\n現在Lv.' + lv + '（ポイント消費なし・何回でもOK）</div>';
 
       for (var k = 0; k < unlocked.length; k++) {
         var t = unlocked[k];
-        var canPay = u.ip >= t.ipCost;
-        html += '<button type="button" class="htier-btn tier-' + t.tier + '" data-htier="' + t.tier + '"' + (canPay ? '' : ' disabled') + '>' +
+        html += '<button type="button" class="htier-btn tier-' + t.tier + '" data-htier="' + t.tier + '">' +
           '<span>' + esc(t.name) + ' <span style="color:#fde68a;font-size:10px;">（威力×' + t.powerMult.toFixed(2) + '）</span></span>' +
-          '<span class="htier-cost">' + (canPay ? ('消費 ' + t.ipCost + ' ひP') : ('ひP不足(' + t.ipCost + ')')) + '</span>' +
+          '<span class="htier-cost">消費なし</span>' +
         '</button>';
       }
       if (nextLockedLv !== null) {
@@ -1406,12 +1399,9 @@ function rebuildQuizIndex(force) {
           btn.addEventListener("click", function() {
             if (tierChosen) return;
             var tNum = parseInt(btn.getAttribute("data-htier"), 10);
-            var tierCheck = HIRAMEKI_TIERS[tNum - 1];
-            if (!tierCheck || u.ip < tierCheck.ipCost) return;
-            tierChosen = true;
             var tierObj = HIRAMEKI_TIERS[tNum - 1];
-            if (!tierObj || u.ip < tierObj.ipCost) return;
-            u.ip = Math.max(0, u.ip - tierObj.ipCost);
+            if (!tierObj) return;
+            tierChosen = true;
             window.SL.State.markDirty();
             renderParty();
             window.SL.Audio.playSE("confirm");

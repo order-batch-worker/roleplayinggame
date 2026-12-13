@@ -2001,7 +2001,7 @@ html, body {
 
   .sl-wagon-hud {
     position: absolute;
-    top: 8px;
+    top: 44px;
     left: 8px;
     z-index: 22;
     display: inline-flex;
@@ -2033,7 +2033,7 @@ html, body {
   .sl-wh-names { color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sl-wh-hint { color: #7dd3fc; font-size: 10px; white-space: nowrap; flex-shrink: 0; }
   @media (min-width: 820px) {
-    .sl-wagon-hud { top: 12px; left: 14px; padding: 6px 14px; font-size: 13px; gap: 8px; }
+    .sl-wagon-hud { top: 48px; left: 14px; padding: 6px 14px; font-size: 13px; gap: 8px; }
     .sl-wh-hint { font-size: 11.5px; }
   }
 
@@ -5266,21 +5266,10 @@ window.addEventListener("unhandledrejection", function(ev) {
       /*V14_EXPCURVE*/ u.prevExp = u.nextExp;
       u.nextExp += (window.SL&&window.SL.V14Exp?window.SL.V14Exp.stepNeed(u.lv):Math.round(20+(u.lv-1)*18+Math.pow(u.lv-1,2)*5.5));
 
-      if (u.isHero) {
-        if (u.lv === 3 && u.skills.indexOf("せんこう") === -1) { u.skills.push("せんこう"); msgs.push(u.name + "は じゅもん「せんこう」を おぼえた！"); }
-        if (u.lv === 5 && u.skills.indexOf("大いやし") === -1) { u.skills.push("大いやし"); msgs.push(u.name + "は じゅもん「大いやし」を おぼえた！"); }
-        if (u.lv === 7 && u.skills.indexOf("ちからアップ") === -1) { u.skills.push("ちからアップ"); msgs.push(u.name + "は じゅもん「ちからアップ」を おぼえた！"); }
-        if (u.lv === 9 && u.skills.indexOf("ほしづち") === -1) { u.skills.push("ほしづち"); msgs.push(u.name + "は じゅもん「ほしづち」を おぼえた！"); }
-        if (u.lv === 11 && u.skills.indexOf("全体いやし") === -1) { u.skills.push("全体いやし"); msgs.push(u.name + "は じゅもん「全体いやし」を おぼえた！"); }
-        if (u.lv === 12 && u.skills.indexOf("めざめの光") === -1) { u.skills.push("めざめの光"); msgs.push(u.name + "は 蘇生じゅもん「めざめの光」（約50%蘇生）を おぼえた！"); }
-        if (u.lv === 13 && u.skills.indexOf("星雷の極み") === -1) { u.skills.push("星雷の極み"); msgs.push(u.name + "は 究極じゅもん「星雷の極み」を おぼえた！"); }
-        if (u.lv === 26 && u.skills.indexOf("いのちの星光") === -1) { u.skills.push("いのちの星光"); msgs.push(u.name + "は 高位蘇生じゅもん「いのちの星光」（確実全快蘇生）を おぼえた！"); }
-        if (u.lv === 42 && u.skills.indexOf("星海の祈り") === -1) { u.skills.push("星海の祈り"); msgs.push(u.name + "は 究極蘇生じゅもん「星海の祈り」を おぼえた！"); }
-        if (window.SL && window.SL.DQCatalog && window.SL.DQCatalog.syncHeroSpells) {
-          var _unl = window.SL.DQCatalog.syncHeroSpells(u) || [];
-          for (var _ui = 0; _ui < _unl.length; _ui++) {
-            msgs.push("🔓 " + u.name + " は じゅもん「" + _unl[_ui] + "」のカギを解放しておぼえた！");
-          }
+      if (u.isHero && window.SL && window.SL.DQCatalog && window.SL.DQCatalog.syncHeroSpells) {
+        var _unl = window.SL.DQCatalog.syncHeroSpells(u) || [];
+        for (var _ui = 0; _ui < _unl.length; _ui++) {
+          msgs.push("✨ " + u.name + " は じゅもん「" + _unl[_ui] + "」を おぼえた！");
         }
       }
       msgs.unshift(u.name + "は Lv." + u.lv + " にあがった！（HP+" + gHp + " MP+" + gMp + " 攻+" + gAtk + "）");
@@ -7325,7 +7314,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       });
       document.getElementById("menu-close-btn").addEventListener("click", closeMenu);
     },
-    isBusy: function() { return dlgActive || choiceActive || menuOpen || diffOpen || modalOpen || (window.SL.V12 && window.SL.V12.isOpen && window.SL.V12.isOpen()) || (window.SL.Battle && window.SL.Battle.isActive()) || (window.SL.Part3 && window.SL.Part3.isEndingOpen()); },
+    isBusy: function() { return dlgActive || choiceActive || menuOpen || diffOpen || modalOpen || !!(document.getElementById("v17-megahub-modal") || document.getElementById("v16-island-modal") || document.getElementById("v14-park-overlay") || document.getElementById("v18-proxy-leader-modal")) || (window.SL.V12 && window.SL.V12.isOpen && window.SL.V12.isOpen()) || (window.SL.Battle && window.SL.Battle.isActive()) || (window.SL.Part3 && window.SL.Part3.isEndingOpen()); },
     isDialogue: function() { return dlgActive; },
     isChoice: function() { return choiceActive; },
     isMenu: function() { return menuOpen; },
@@ -8174,6 +8163,10 @@ window.addEventListener("unhandledrejection", function(ev) {
     });
 
     window.addEventListener("keydown", function(e) {
+      if (document.getElementById("v17-megahub-modal") || document.getElementById("v16-island-modal") || document.getElementById("v14-park-overlay") || document.getElementById("v18-proxy-leader-modal")) {
+        clearAllInputs();
+        return;
+      }
       if (document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "SELECT" || document.activeElement.tagName === "TEXTAREA")) {
         if (e.key === "Escape") {
           if (window.SL.UI.isModalOpen()) window.SL.UI.closeModal();
@@ -12137,10 +12130,10 @@ function slEnsureChoicesShuffled(arr) {
 
   // ①→②→③→④ の順に攻撃力・消費ひらめきP・解放レベルが上昇
   var HIRAMEKI_TIERS = [
-    { tier: 1, field: "k1", name: "① 個別の知識や技能", shortName: "①個別知技", unlockLv: 1, ipCost: 2, powerMult: 1.00 },
-    { tier: 2, field: "k2", name: "② 知識及び技能に関する統合的な理解", shortName: "②統合理解", unlockLv: 3, ipCost: 4, powerMult: 1.45 },
-    { tier: 3, field: "t1", name: "③ 個別の思考力、判断力、表現力等", shortName: "③個別思判表", unlockLv: 6, ipCost: 6, powerMult: 2.00 },
-    { tier: 4, field: "t2", name: "④ 思考力、判断力、表現力等の総合的な発揮", shortName: "④総合発揮", unlockLv: 10, ipCost: 9, powerMult: 2.70 }
+    { tier: 1, field: "k1", name: "① 個別の知識や技能", shortName: "①個別知技", unlockLv: 1, ipCost: 0, powerMult: 1.00 },
+    { tier: 2, field: "k2", name: "② 知識及び技能に関する統合的な理解", shortName: "②統合理解", unlockLv: 3, ipCost: 0, powerMult: 1.45 },
+    { tier: 3, field: "t1", name: "③ 個別の思考力、判断力、表現力等", shortName: "③個別思判表", unlockLv: 6, ipCost: 0, powerMult: 2.00 },
+    { tier: 4, field: "t2", name: "④ 思考力、判断力、表現力等の総合的な発揮", shortName: "④総合発揮", unlockLv: 10, ipCost: 0, powerMult: 2.70 }
   ];
 
   var DIFF_LABELS = { 1: "かんたん", 2: "ふつう", 3: "むずかしい", 4: "ちょうむず" };
@@ -12824,7 +12817,7 @@ function rebuildQuizIndex(force) {
           var gain = Math.max(2, newMax - u.maxIp);
           u.maxIp = Math.max(newMax, u.maxIp + gain);
           u.ip = u.maxIp;
-          logs.push(u.name + " の ひらめきP上限が +" + gain + " あがり全回復！（ひP " + u.maxIp + "）");
+          /* ひらめきP撤廃：上限ログ非表示 */
           for (var t = 0; t < HIRAMEKI_TIERS.length; t++) {
             var tier = HIRAMEKI_TIERS[t];
             if (oldLv < tier.unlockLv && u.lv >= tier.unlockLv) {
@@ -13056,7 +13049,7 @@ function rebuildQuizIndex(force) {
         html += '<div class="' + cls + '">' +
           '<div class="bp-name">' + esc(u.name) + ' <span style="font-size:10px;color:#93c5fd;">Lv' + u.lv + '</span></div>' +
           '<div class="bp-nums"><span>HP ' + u.hp + '/' + u.maxHp + '</span><span>MP ' + u.mp + '/' + u.maxMp + '</span></div>' +
-          '<div class="bp-ip-row"><span>ひP</span><span>' + u.ip + '/' + u.maxIp + '</span></div>' +
+          '' +
         '</div>';
       }
       partyRow.innerHTML = html;
@@ -13195,13 +13188,12 @@ function rebuildQuizIndex(force) {
       renderParty();
       setLog("▶ " + u.name + " は どうする？");
 
-      var canSpark = u.ip >= HIRAMEKI_TIERS[0].ipCost;
       cmdBox.innerHTML =
         '<button type="button" class="bcmd-btn" data-act="attack">⚔ たたかう</button>' +
-        '<button type="button" class="bcmd-btn spark" data-act="spark"' + (canSpark ? '' : ' style="opacity:0.55;"') + '>★ ひらめき<br><small style="font-size:9.5px;">ひP ' + u.ip + '/' + u.maxIp + '</small></button>' +
+        '<button type="button" class="bcmd-btn spark" data-act="spark">★ ひらめき<br><small style="font-size:9.5px;color:#fde68a;">何回でもOK</small></button>' +
         '<button type="button" class="bcmd-btn" data-act="magic">✨ じゅもん</button>' +
         '<button type="button" class="bcmd-btn" data-act="item">🎒 どうぐ</button>' +
-        '<button type="button" class="bcmd-btn" data-act="defend">🛡 ぼうぎょ<br><small style="font-size:9.5px;color:#38bdf8;">ひP+2</small></button>' +
+        '<button type="button" class="bcmd-btn" data-act="defend">🛡 ぼうぎょ</button>' +
         ((enemy && (enemy.isBoss || enemy.isSuperBoss || enemy.isLastBoss)) ? '<button type="button" class="bcmd-btn" data-act="giveup" style="border-color:#f87171;color:#fecaca;">🏳 あきらめる</button>' : '<button type="button" class="bcmd-btn" data-act="run">💨 にげる</button>');
 
       var btns = cmdBox.querySelectorAll(".bcmd-btn");
@@ -13335,11 +13327,6 @@ function rebuildQuizIndex(force) {
           applyNormalAtk(false);
         }
       } else if (act === "spark") {
-        if (u.ip < HIRAMEKI_TIERS[0].ipCost) {
-          window.SL.Audio.playSE("wrong");
-          setLog("ひらめきPが 足りない！（最低 " + HIRAMEKI_TIERS[0].ipCost + " ひP 必要／現在 " + u.ip + " ひP）\n「たたかう(+1)」「ぼうぎょ(+2)」や「ちえのしずく」で回復しよう！");
-          return;
-        }
         openHiramekiSubjectSelect(u);
       } else if (act === "magic") {
         openSkillMenu(u);
@@ -13351,7 +13338,7 @@ function rebuildQuizIndex(force) {
         var defGain = Math.min(2, u.maxIp - u.ip);
         u.ip = Math.min(u.maxIp, u.ip + 2);
         renderParty();
-        setLog(u.name + " は みをまもり 集中した！" + (defGain > 0 ? "（ひP +" + defGain + " 回復！）" : ""));
+        setLog(u.name + " は みをまもり 集中した！");
         wait(650, checkAfterPlayerAction);
       } else if (act === "giveup" || (act === "run" && enemy && (enemy.isBoss || enemy.isSuperBoss || enemy.isLastBoss))) {
         if (turnLocked) return;
@@ -13432,7 +13419,7 @@ function rebuildQuizIndex(force) {
       var enemyAttr = enemy.attrSubject || enemy.subject;
 
       var html =
-        '<div class="bquiz-prompt">★ひらめき【1/3 教科選択】 対象：' + esc(formatGradesSummary(grades)) + ' ｜ ひP:' + u.ip + '/' + u.maxIp + '\n' +
+        '<div class="bquiz-prompt">★ひらめき【1/3 教科選択】 対象：' + esc(formatGradesSummary(grades)) + '（何回でも使えます）\n' +
         '敵の属性：【' + esc(enemyAttr) + '】→ 一致する教科で攻撃力２倍！</div>' +
         '<div class="hirameki-subj-grid">';
 
@@ -13488,14 +13475,13 @@ function rebuildQuizIndex(force) {
       var html =
         '<div class="bquiz-prompt">★ひらめき【2/3 技の選択】 ' + esc(chosenSubject) +
         (isWeak ? ' ⚡属性一致(攻撃力2倍！)' : '') +
-        '\n現在Lv.' + lv + ' ／ ひP: ' + u.ip + '/' + u.maxIp + '</div>';
+        '\n現在Lv.' + lv + '（ポイント消費なし・何回でもOK）</div>';
 
       for (var k = 0; k < unlocked.length; k++) {
         var t = unlocked[k];
-        var canPay = u.ip >= t.ipCost;
-        html += '<button type="button" class="htier-btn tier-' + t.tier + '" data-htier="' + t.tier + '"' + (canPay ? '' : ' disabled') + '>' +
+        html += '<button type="button" class="htier-btn tier-' + t.tier + '" data-htier="' + t.tier + '">' +
           '<span>' + esc(t.name) + ' <span style="color:#fde68a;font-size:10px;">（威力×' + t.powerMult.toFixed(2) + '）</span></span>' +
-          '<span class="htier-cost">' + (canPay ? ('消費 ' + t.ipCost + ' ひP') : ('ひP不足(' + t.ipCost + ')')) + '</span>' +
+          '<span class="htier-cost">消費なし</span>' +
         '</button>';
       }
       if (nextLockedLv !== null) {
@@ -13517,12 +13503,9 @@ function rebuildQuizIndex(force) {
           btn.addEventListener("click", function() {
             if (tierChosen) return;
             var tNum = parseInt(btn.getAttribute("data-htier"), 10);
-            var tierCheck = HIRAMEKI_TIERS[tNum - 1];
-            if (!tierCheck || u.ip < tierCheck.ipCost) return;
-            tierChosen = true;
             var tierObj = HIRAMEKI_TIERS[tNum - 1];
-            if (!tierObj || u.ip < tierObj.ipCost) return;
-            u.ip = Math.max(0, u.ip - tierObj.ipCost);
+            if (!tierObj) return;
+            tierChosen = true;
             window.SL.State.markDirty();
             renderParty();
             window.SL.Audio.playSE("confirm");
@@ -18132,7 +18115,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     lastHeroX = st.x;
     lastHeroY = st.y;
 
-    var party = st.party;
+    var party = (window.SL && window.SL.V18PartyCoffin && window.SL.V18PartyCoffin.getOrderedFieldParty) ? window.SL.V18PartyCoffin.getOrderedFieldParty(st.party) : st.party;
     var wagon = Array.isArray(st.wagon) ? st.wagon : [];
     var hasWagon = wagon.length > 0;
     var neededSlots = Math.max(0, party.length - 1) + (hasWagon ? 1 : 0);
@@ -18188,12 +18171,26 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       var sx = Math.round(ent.px - camX);
       var sy = Math.round(ent.py - camY);
 
-      if (ent.kind === "hero") {
-        ctx.drawImage(sprites.getChar("hero", ent.dir, ent.step), sx, sy);
+      var _coffinCv = (ent.unit && (ent.unit.hp || 0) <= 0 && window.SL && window.SL.V18PartyCoffin && window.SL.V18PartyCoffin.getCoffinCanvas) ? window.SL.V18PartyCoffin.getCoffinCanvas() : null;
+      if (_coffinCv && (ent.kind === "hero" || ent.kind === "ally")) {
+        ctx.drawImage(_coffinCv, sx, sy);
+      } else if (ent.kind === "hero") {
+        var hu = ent.unit;
+        var hMonCv = (hu && hu.monsterId) ? getMonsterFollowerCanvas(hu.monsterId) : null;
+        if (hMonCv) {
+          var hBounce = ent.step ? -1 : 0;
+          if (ent.dir === "right") {
+            ctx.save(); ctx.translate(sx + TILE, sy + hBounce); ctx.scale(-1, 1);
+            ctx.drawImage(hMonCv, 0, 0, 32, 32, -1, -1, TILE + 2, TILE + 2); ctx.restore();
+          } else {
+            ctx.drawImage(hMonCv, 0, 0, 32, 32, sx - 1, sy - 1 + hBounce, TILE + 2, TILE + 2);
+          }
+        } else {
+          ctx.drawImage(sprites.getChar((hu && !hu.isHero) ? resolveHumanRole(hu) : "hero", ent.dir, ent.step), sx, sy);
+        }
       } else if (ent.kind === "ally") {
         var u = ent.unit;
         ctx.save();
-        if (u && u.hp <= 0) ctx.globalAlpha = 0.48;
         var monCv = (u && u.monsterId) ? getMonsterFollowerCanvas(u.monsterId) : null;
         if (monCv) {
           var bounce = ent.step ? -1 : 0;
@@ -29779,7 +29776,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       ta.value = s;
       ta.style.position = "fixed";
       ta.style.left = "-9999px";
-      doc.body.appendChild(ta);
+      var _mpTopCtrl = doc.querySelector(".topbar-controls"); if (_mpTopCtrl && ta && ta.id === "sl-mp-fab") { ta.classList.add("in-topbar"); _mpTopCtrl.appendChild(ta); } else { doc.body.appendChild(ta); }
       if (ta.select) ta.select();
       var ok = doc.execCommand ? doc.execCommand("copy") : false;
       ta.parentNode.removeChild(ta);
@@ -29796,7 +29793,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       "body.mp-party-5 .battle-party-row,body.mp-party-6 .battle-party-row{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;}",
       "@media (max-width:640px){body.mp-party-5 .battle-party-row,body.mp-party-6 .battle-party-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;}}",
       "body.device-phone.mp-party-5 .battle-party-row,body.device-phone.mp-party-6 .battle-party-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;}",
-      "#sl-mp-fab{position:fixed;top:8px;right:8px;z-index:9420;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:2px solid rgba(148,163,184,.6);background:rgba(15,23,42,.92);color:#f8fafc;font:700 12px/1.1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4);backdrop-filter:blur(6px);touch-action:manipulation;}",
+      "#sl-mp-fab{position:fixed;top:52px;right:8px;z-index:9420;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1.5px solid rgba(148,163,184,.55);background:rgba(15,23,42,.92);color:#f8fafc;font:700 11.5px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.4);transition:.15s;}#sl-mp-fab.in-topbar{position:static!important;top:auto!important;right:auto!important;box-shadow:none!important;padding:4px 8px!important;font-size:11px!important;border-radius:7px!important;}",
       "#sl-mp-fab.is-online{border-color:#22c55e;background:rgba(6,78,59,.94);color:#ecfdf5;}",
       "#sl-mp-fab.is-warn{border-color:#f59e0b;background:rgba(120,53,15,.94);color:#fef3c7;}",
       "#sl-mp-fab.has-invite{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.35),0 4px 14px rgba(0,0,0,.45);}",
@@ -34271,78 +34268,78 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
   var EXTRA_SKILLS = {
     // 王道RPG準拠バランス（初級MP2〜4 / 中級MP5〜8 / 上級MP10〜14 / 極大MP16〜22 / 最終MP24〜30）
     "ひばな":           { mp: 2,  type: "magic", elem: "fire",    power: 18,  learnLv: 1,  stageReq: 1,  cat: "攻撃", desc: "小さな火の玉を放つ初級炎呪文（MP2）" },
-    "ほのお":           { mp: 4,  type: "magic", elem: "fire",    power: 45,  learnLv: 7,  stageReq: 3,  cat: "攻撃", desc: "激しい炎で敵を焼き払う中級炎呪文（MP4）" },
-    "紅蓮炎":           { mp: 8,  type: "magic", elem: "fire",    power: 88,  learnLv: 17, stageReq: 7,  cat: "攻撃", desc: "紅蓮の火柱で敵を貫く上級炎呪文（MP8）" },
-    "灼熱閃":           { mp: 12, type: "magic", elem: "fire",    power: 135, learnLv: 27, stageReq: 11, cat: "攻撃", desc: "超高熱の炎球を叩き込む極大炎呪文（MP12）" },
-    "れんごく火球":     { mp: 18, type: "magic", elem: "fire",    power: 195, learnLv: 38, stageReq: 15, cat: "攻撃", desc: "極限の炎球で敵を圧倒する神域炎呪文（MP18）" },
-    "しゃくねつ太陽":   { mp: 26, type: "magic", elem: "fire",    power: 260, learnLv: 49, stageReq: 18, cat: "攻撃", desc: "小さな太陽を落とす究極の灼熱呪文（MP26）" },
+    "ほのお":           { mp: 4,  type: "magic", elem: "fire",    power: 45,  learnLv: 12,  stageReq: 3,  cat: "攻撃", desc: "激しい炎で敵を焼き払う中級炎呪文（MP4）" },
+    "紅蓮炎":           { mp: 8,  type: "magic", elem: "fire",    power: 88,  learnLv: 22, stageReq: 7,  cat: "攻撃", desc: "紅蓮の火柱で敵を貫く上級炎呪文（MP8）" },
+    "灼熱閃":           { mp: 12, type: "magic", elem: "fire",    power: 135, learnLv: 35, stageReq: 11, cat: "攻撃", desc: "超高熱の炎球を叩き込む極大炎呪文（MP12）" },
+    "れんごく火球":     { mp: 18, type: "magic", elem: "fire",    power: 195, learnLv: 41, stageReq: 15, cat: "攻撃", desc: "極限の炎球で敵を圧倒する神域炎呪文（MP18）" },
+    "しゃくねつ太陽":   { mp: 26, type: "magic", elem: "fire",    power: 260, learnLv: 48, stageReq: 18, cat: "攻撃", desc: "小さな太陽を落とす究極の灼熱呪文（MP26）" },
 
-    "こおりつぶ":       { mp: 3,  type: "magic", elem: "ice",     power: 24,  learnLv: 4,  stageReq: 2,  cat: "攻撃", desc: "鋭い氷の礫で敵を貫く初級氷呪文（MP3）" },
-    "氷柱の槍":         { mp: 6,  type: "magic", elem: "ice",     power: 56,  learnLv: 10, stageReq: 4,  cat: "攻撃", desc: "巨大な氷柱を落とす中級氷呪文（MP6）" },
-    "吹雪の舞":         { mp: 11, type: "magic", elem: "ice",     power: 108, learnLv: 22, stageReq: 9,  cat: "攻撃", desc: "極寒の猛吹雪で敵を凍らせる上級氷呪文（MP11）" },
-    "絶対零度":         { mp: 20, type: "magic", elem: "ice",     power: 205, learnLv: 40, stageReq: 16, cat: "攻撃", desc: "あらゆる動きを凍てつかせる神域氷呪文（MP20）" },
+    "こおりつぶ":       { mp: 3,  type: "magic", elem: "ice",     power: 24,  learnLv: 5,  stageReq: 2,  cat: "攻撃", desc: "鋭い氷の礫で敵を貫く初級氷呪文（MP3）" },
+    "氷柱の槍":         { mp: 6,  type: "magic", elem: "ice",     power: 56,  learnLv: 15, stageReq: 4,  cat: "攻撃", desc: "巨大な氷柱を落とす中級氷呪文（MP6）" },
+    "吹雪の舞":         { mp: 11, type: "magic", elem: "ice",     power: 108, learnLv: 27, stageReq: 9,  cat: "攻撃", desc: "極寒の猛吹雪で敵を凍らせる上級氷呪文（MP11）" },
+    "絶対零度":         { mp: 20, type: "magic", elem: "ice",     power: 205, learnLv: 42, stageReq: 16, cat: "攻撃", desc: "あらゆる動きを凍てつかせる神域氷呪文（MP20）" },
 
-    "そよかぜ刃":       { mp: 3,  type: "magic", elem: "wind",    power: 26,  learnLv: 5,  stageReq: 2,  cat: "攻撃", desc: "鋭い風の刃で切り裂く初級風呪文（MP3）" },
-    "つむじ風":         { mp: 6,  type: "magic", elem: "wind",    power: 60,  learnLv: 12, stageReq: 5,  cat: "攻撃", desc: "激しい竜巻で敵を巻き上げる中級風呪文（MP6）" },
-    "暴風嵐":           { mp: 12, type: "magic", elem: "wind",    power: 116, learnLv: 24, stageReq: 10, cat: "攻撃", desc: "荒れ狂う嵐で敵を切り刻む上級風呪文（MP12）" },
-    "真空竜巻":         { mp: 22, type: "magic", elem: "wind",    power: 215, learnLv: 41, stageReq: 16, cat: "攻撃", desc: "空間ごと切り裂く神域風呪文（MP22）" },
+    "そよかぜ刃":       { mp: 3,  type: "magic", elem: "wind",    power: 26,  learnLv: 7,  stageReq: 2,  cat: "攻撃", desc: "鋭い風の刃で切り裂く初級風呪文（MP3）" },
+    "つむじ風":         { mp: 6,  type: "magic", elem: "wind",    power: 60,  learnLv: 17, stageReq: 5,  cat: "攻撃", desc: "激しい竜巻で敵を巻き上げる中級風呪文（MP6）" },
+    "暴風嵐":           { mp: 12, type: "magic", elem: "wind",    power: 116, learnLv: 30, stageReq: 10, cat: "攻撃", desc: "荒れ狂う嵐で敵を切り刻む上級風呪文（MP12）" },
+    "真空竜巻":         { mp: 22, type: "magic", elem: "wind",    power: 215, learnLv: 43, stageReq: 16, cat: "攻撃", desc: "空間ごと切り裂く神域風呪文（MP22）" },
 
-    "せんこう":         { mp: 3,  type: "magic", elem: "flash",   power: 30,  learnLv: 3,  stageReq: 1,  cat: "攻撃", desc: "まばゆい閃光を放つ初級光呪文（MP3）" },
-    "いろどり閃光":     { mp: 5,  type: "magic", elem: "prism",   power: 48,  learnLv: 8,  stageReq: 3,  cat: "攻撃", desc: "七色の光波で貫く中級光呪文（MP5）" },
-    "閃光波":           { mp: 8,  type: "magic", elem: "flash",   power: 78,  learnLv: 15, stageReq: 6,  cat: "攻撃", desc: "強力な光の衝撃波を浴びせる中級光呪文（MP8）" },
-    "光輪ノヴァ":       { mp: 14, type: "magic", elem: "nova",    power: 145, learnLv: 30, stageReq: 12, cat: "攻撃", desc: "まばゆい光の輪が弾ける上級光呪文（MP14）" },
-    "ビッグバン光":     { mp: 24, type: "magic", elem: "nova",    power: 235, learnLv: 46, stageReq: 18, cat: "攻撃", desc: "星誕生の閃光を呼ぶ神域光呪文（MP24）" },
+    "せんこう":         { mp: 3,  type: "magic", elem: "flash",   power: 30,  learnLv: 4,  stageReq: 1,  cat: "攻撃", desc: "まばゆい閃光を放つ初級光呪文（MP3）" },
+    "いろどり閃光":     { mp: 5,  type: "magic", elem: "prism",   power: 48,  learnLv: 13,  stageReq: 3,  cat: "攻撃", desc: "七色の光波で貫く中級光呪文（MP5）" },
+    "閃光波":           { mp: 8,  type: "magic", elem: "flash",   power: 78,  learnLv: 24, stageReq: 6,  cat: "攻撃", desc: "強力な光の衝撃波を浴びせる中級光呪文（MP8）" },
+    "光輪ノヴァ":       { mp: 14, type: "magic", elem: "nova",    power: 145, learnLv: 36, stageReq: 12, cat: "攻撃", desc: "まばゆい光の輪が弾ける上級光呪文（MP14）" },
+    "ビッグバン光":     { mp: 24, type: "magic", elem: "nova",    power: 235, learnLv: 47, stageReq: 18, cat: "攻撃", desc: "星誕生の閃光を呼ぶ神域光呪文（MP24）" },
 
-    "でんりゅう":       { mp: 4,  type: "magic", elem: "thunder", power: 38,  learnLv: 6,  stageReq: 3,  cat: "攻撃", desc: "鋭い電撃を放つ初級雷呪文（MP4）" },
-    "ほしづち":         { mp: 7,  type: "magic", elem: "thunder", power: 68,  learnLv: 11, stageReq: 5,  cat: "攻撃", desc: "星渡りの雷撃を落とす中級雷呪文（MP7）" },
-    "らいめい閃":       { mp: 12, type: "magic", elem: "thunder", power: 112, learnLv: 20, stageReq: 8,  cat: "攻撃", desc: "天を裂く大雷鳴を落とす上級雷呪文（MP12）" },
-    "星雷の極み":       { mp: 16, type: "magic", elem: "thunder", power: 160, learnLv: 32, stageReq: 13, cat: "攻撃", desc: "三代の絆が呼ぶ究極雷撃（MP16）" },
-    "ギガ星雷":         { mp: 28, type: "magic", elem: "thunder", power: 275, learnLv: 52, stageReq: 19, cat: "攻撃", desc: "銀河の雷を束ねる最終雷呪文（MP28）" },
+    "でんりゅう":       { mp: 4,  type: "magic", elem: "thunder", power: 38,  learnLv: 9,  stageReq: 3,  cat: "攻撃", desc: "鋭い電撃を放つ初級雷呪文（MP4）" },
+    "ほしづち":         { mp: 7,  type: "magic", elem: "thunder", power: 68,  learnLv: 18, stageReq: 5,  cat: "攻撃", desc: "星渡りの雷撃を落とす中級雷呪文（MP7）" },
+    "らいめい閃":       { mp: 12, type: "magic", elem: "thunder", power: 112, learnLv: 26, stageReq: 8,  cat: "攻撃", desc: "天を裂く大雷鳴を落とす上級雷呪文（MP12）" },
+    "星雷の極み":       { mp: 16, type: "magic", elem: "thunder", power: 160, learnLv: 38, stageReq: 13, cat: "攻撃", desc: "三代の絆が呼ぶ究極雷撃（MP16）" },
+    "ギガ星雷":         { mp: 28, type: "magic", elem: "thunder", power: 275, learnLv: 50, stageReq: 19, cat: "攻撃", desc: "銀河の雷を束ねる最終雷呪文（MP28）" },
 
-    "ことだま":         { mp: 3,  type: "magic", elem: "sonic",   power: 28,  learnLv: 4,  stageReq: 2,  cat: "攻撃", desc: "言葉の波動で貫く呪文（MP3）" },
-    "スピーチ波":       { mp: 5,  type: "magic", elem: "sonic",   power: 48,  learnLv: 9,  stageReq: 4,  cat: "攻撃", desc: "響き渡る音声衝撃波（MP5）" },
-    "統合の光":         { mp: 10, type: "magic", elem: "nova",    power: 92,  learnLv: 18, stageReq: 7,  cat: "攻撃", desc: "全12教科領域の知恵を束ねた光線（MP10）" },
-    "重力波":           { mp: 14, type: "magic", elem: "nova",    power: 135, learnLv: 28, stageReq: 11, cat: "攻撃", desc: "強大な重力で敵を押し潰す呪文（MP14）" },
-    "星渡りの極光":     { mp: 18, type: "magic", elem: "prism",   power: 180, learnLv: 35, stageReq: 14, cat: "攻撃", desc: "極光の奔流を放つ星域奥義（MP18）" },
-    "アストラルノヴァ": { mp: 24, type: "magic", elem: "nova",    power: 230, learnLv: 44, stageReq: 17, cat: "攻撃", desc: "星海の極限エネルギーで敵を貫く神域魔法（MP24）" },
-    "ブラックホール":   { mp: 30, type: "magic", elem: "nova",    power: 295, learnLv: 55, stageReq: 20, cat: "攻撃", desc: "全てを呑み込む終極の重力魔法（MP30）" },
+    "ことだま":         { mp: 3,  type: "magic", elem: "sonic",   power: 28,  learnLv: 6,  stageReq: 2,  cat: "攻撃", desc: "言葉の波動で貫く呪文（MP3）" },
+    "スピーチ波":       { mp: 5,  type: "magic", elem: "sonic",   power: 48,  learnLv: 20,  stageReq: 4,  cat: "攻撃", desc: "響き渡る音声衝撃波（MP5）" },
+    "統合の光":         { mp: 10, type: "magic", elem: "nova",    power: 92,  learnLv: 29, stageReq: 7,  cat: "攻撃", desc: "全12教科領域の知恵を束ねた光線（MP10）" },
+    "重力波":           { mp: 14, type: "magic", elem: "nova",    power: 135, learnLv: 36, stageReq: 11, cat: "攻撃", desc: "強大な重力で敵を押し潰す呪文（MP14）" },
+    "星渡りの極光":     { mp: 18, type: "magic", elem: "prism",   power: 180, learnLv: 40, stageReq: 14, cat: "攻撃", desc: "極光の奔流を放つ星域奥義（MP18）" },
+    "アストラルノヴァ": { mp: 24, type: "magic", elem: "nova",    power: 230, learnLv: 45, stageReq: 17, cat: "攻撃", desc: "星海の極限エネルギーで敵を貫く神域魔法（MP24）" },
+    "ブラックホール":   { mp: 30, type: "magic", elem: "nova",    power: 295, learnLv: 52, stageReq: 20, cat: "攻撃", desc: "全てを呑み込む終極の重力魔法（MP30）" },
 
     "いやし":           { mp: 3,  type: "heal_one",      elem: "heal", power: 35,  learnLv: 1,  stageReq: 1,  cat: "回復", desc: "味方1人のHPを約35以上回復（MP3）" },
-    "中いやし":         { mp: 5,  type: "heal_one",      elem: "heal", power: 85,  learnLv: 8,  stageReq: 3,  cat: "回復", desc: "味方1人のHPを約85以上回復（MP5）" },
-    "大いやし":         { mp: 7,  type: "heal_one",      elem: "heal", power: 170, learnLv: 16, stageReq: 6,  cat: "回復", desc: "味方1人のHPを約170以上回復（MP7）" },
-    "完全回復":         { mp: 10, type: "heal_full_one", elem: "heal", power: 9999,learnLv: 25, stageReq: 10, cat: "回復", desc: "味方1人のHPを完全回復（MP10）" },
-    "いやしの調べ":     { mp: 8,  type: "heal_all",      elem: "heal", power: 55,  learnLv: 10, stageReq: 4,  cat: "回復", desc: "生きている味方全員のHPを約55以上回復（MP8）" },
-    "えいよう満点":     { mp: 12, type: "heal_all",      elem: "heal", power: 105, learnLv: 18, stageReq: 7,  cat: "回復", desc: "生きている味方全員のHPを約105以上回復（MP12）" },
-    "全体いやし":       { mp: 16, type: "heal_all",      elem: "heal", power: 180, learnLv: 28, stageReq: 11, cat: "回復", desc: "生きている味方全員のHPを約180以上回復（MP16）" },
+    "中いやし":         { mp: 5,  type: "heal_one",      elem: "heal", power: 85,  learnLv: 14,  stageReq: 3,  cat: "回復", desc: "味方1人のHPを約85以上回復（MP5）" },
+    "大いやし":         { mp: 7,  type: "heal_one",      elem: "heal", power: 170, learnLv: 24, stageReq: 6,  cat: "回復", desc: "味方1人のHPを約170以上回復（MP7）" },
+    "完全回復":         { mp: 10, type: "heal_full_one", elem: "heal", power: 9999,learnLv: 33, stageReq: 10, cat: "回復", desc: "味方1人のHPを完全回復（MP10）" },
+    "いやしの調べ":     { mp: 8,  type: "heal_all",      elem: "heal", power: 55,  learnLv: 19, stageReq: 4,  cat: "回復", desc: "生きている味方全員のHPを約55以上回復（MP8）" },
+    "えいよう満点":     { mp: 12, type: "heal_all",      elem: "heal", power: 105, learnLv: 26, stageReq: 7,  cat: "回復", desc: "生きている味方全員のHPを約105以上回復（MP12）" },
+    "全体いやし":       { mp: 16, type: "heal_all",      elem: "heal", power: 180, learnLv: 30, stageReq: 11, cat: "回復", desc: "生きている味方全員のHPを約180以上回復（MP16）" },
     "完全いやし":       { mp: 24, type: "heal_full_all", elem: "heal", power: 9999,learnLv: 38, stageReq: 15, cat: "回復", desc: "生きている味方全員のHPを完全回復（MP24）" },
 
-    "めざめの光":       { mp: 10, type: "revive",          elem: "revive", power: 0.5, chance: 0.50, learnLv: 12, stageReq: 5,  cat: "蘇生", desc: "倒れた味方1人を約50%の確率でHP半分蘇生（MP10）" },
-    "いのちの星光":     { mp: 18, type: "revive",          elem: "revive", power: 1.0, chance: 1.00, learnLv: 26, stageReq: 10, cat: "蘇生", desc: "倒れた味方1人を確実にHP全快蘇生（MP18）" },
-    "星海の祈り":       { mp: 30, type: "heal_revive_all", elem: "revive", power: 9999,chance: 1.00, learnLv: 42, stageReq: 16, cat: "蘇生", desc: "倒れた仲間も確実に蘇生し全員のHPを全回復（MP30）" },
+    "めざめの光":       { mp: 10, type: "revive",          elem: "revive", power: 0.5, chance: 0.50, learnLv: 18, stageReq: 5,  cat: "蘇生", desc: "倒れた味方1人を約50%の確率でHP半分蘇生（MP10）" },
+    "いのちの星光":     { mp: 18, type: "revive",          elem: "revive", power: 1.0, chance: 1.00, learnLv: 34, stageReq: 10, cat: "蘇生", desc: "倒れた味方1人を確実にHP全快蘇生（MP18）" },
+    "星海の祈り":       { mp: 30, type: "heal_revive_all", elem: "revive", power: 9999,chance: 1.00, learnLv: 44, stageReq: 16, cat: "蘇生", desc: "倒れた仲間も確実に蘇生し全員のHPを全回復（MP30）" },
 
-    "まもりアップ":     { mp: 3,  type: "buff_def",  elem: "buff_def", power: 1.35, learnLv: 5,  stageReq: 2,  cat: "補助", desc: "味方全員の守備力を上げる（MP3）" },
-    "ちからアップ":     { mp: 4,  type: "buff_atk",  elem: "buff_atk", power: 1.40, learnLv: 7,  stageReq: 3,  cat: "補助", desc: "味方全員の攻撃力を上げる（MP4）" },
-    "はやての風":       { mp: 4,  type: "buff_spd",  elem: "buff_def", power: 1.30, learnLv: 9,  stageReq: 4,  cat: "補助", desc: "味方全員の回避＆会心率を高める（MP4）" },
-    "魔力の防壁":       { mp: 5,  type: "buff_mdef", elem: "buff_def", power: 0.72, learnLv: 14, stageReq: 6,  cat: "補助", desc: "敵の特技・魔法ダメージを軽減する（MP5）" },
-    "魔力集中":         { mp: 6,  type: "buff_wis",  elem: "buff_atk", power: 1.50, learnLv: 19, stageReq: 8,  cat: "補助", desc: "味方全員の呪文威力を大きく高める（MP6）" },
-    "剛力覚醒":         { mp: 8,  type: "buff_atk",  elem: "buff_atk", power: 1.75, learnLv: 23, stageReq: 9,  cat: "補助", desc: "味方全員の攻撃力を大幅強化（MP8）" },
-    "鉄壁の守り":       { mp: 8,  type: "buff_def",  elem: "buff_def", power: 1.70, learnLv: 29, stageReq: 12, cat: "補助", desc: "味方全員の守備力を鉄壁にする上級補助（MP8）" },
-    "いのりの泉":       { mp: 0,  type: "regen_mp",  elem: "heal",     power: 25,   learnLv: 16, stageReq: 6,  cat: "補助", desc: "精神を統一し自分のMPとひPを回復する（MP0）" },
+    "まもりアップ":     { mp: 3,  type: "buff_def",  elem: "buff_def", power: 1.35, learnLv: 7,  stageReq: 2,  cat: "補助", desc: "味方全員の守備力を上げる（MP3）" },
+    "ちからアップ":     { mp: 4,  type: "buff_atk",  elem: "buff_atk", power: 1.40, learnLv: 12,  stageReq: 3,  cat: "補助", desc: "味方全員の攻撃力を上げる（MP4）" },
+    "はやての風":       { mp: 4,  type: "buff_spd",  elem: "buff_def", power: 1.30, learnLv: 16,  stageReq: 4,  cat: "補助", desc: "味方全員の回避＆会心率を高める（MP4）" },
+    "魔力の防壁":       { mp: 5,  type: "buff_mdef", elem: "buff_def", power: 0.72, learnLv: 22, stageReq: 6,  cat: "補助", desc: "敵の特技・魔法ダメージを軽減する（MP5）" },
+    "魔力集中":         { mp: 6,  type: "buff_wis",  elem: "buff_atk", power: 1.50, learnLv: 28, stageReq: 8,  cat: "補助", desc: "味方全員の呪文威力を大きく高める（MP6）" },
+    "剛力覚醒":         { mp: 8,  type: "buff_atk",  elem: "buff_atk", power: 1.75, learnLv: 31, stageReq: 9,  cat: "補助", desc: "味方全員の攻撃力を大幅強化（MP8）" },
+    "鉄壁の守り":       { mp: 8,  type: "buff_def",  elem: "buff_def", power: 1.70, learnLv: 35, stageReq: 12, cat: "補助", desc: "味方全員の守備力を鉄壁にする上級補助（MP8）" },
+    "いのりの泉":       { mp: 0,  type: "regen_mp",  elem: "heal",     power: 25,   learnLv: 25, stageReq: 6,  cat: "補助", desc: "精神を統一し自分のMPとひPを回復する（MP0）" },
 
-    "よろい砕き":       { mp: 3,  type: "debuff_def", elem: "earth",  power: 0.72, learnLv: 6,  stageReq: 3,  cat: "弱体", desc: "敵の守備力を下げる（MP3）" },
-    "やいば封じ":       { mp: 4,  type: "debuff_atk", elem: "sonic",  power: 0.75, learnLv: 11, stageReq: 5,  cat: "弱体", desc: "敵の攻撃力を下げる（MP4）" },
-    "まどろみの歌":     { mp: 4,  type: "status_sleep",elem: "sonic", chance: 0.62, learnLv: 13, stageReq: 6,  cat: "弱体", desc: "敵を眠らせ1〜2ターン行動不能にする（MP4）" },
-    "幻影の霧":         { mp: 4,  type: "status_blind",elem: "prism", chance: 0.68, learnLv: 15, stageReq: 6,  cat: "弱体", desc: "敵の目をくらませ攻撃ミスを誘う（MP4）" },
-    "呪文封じ":         { mp: 5,  type: "status_seal", elem: "flash", chance: 0.65, learnLv: 21, stageReq: 8,  cat: "弱体", desc: "敵の強力な特技・魔法を封じる（MP5）" },
-    "装甲崩壊":         { mp: 8,  type: "debuff_def", elem: "earth",  power: 0.50, learnLv: 31, stageReq: 12, cat: "弱体", desc: "敵の守備力を半減させる上級弱体（MP8）" },
+    "よろい砕き":       { mp: 3,  type: "debuff_def", elem: "earth",  power: 0.72, learnLv: 10,  stageReq: 3,  cat: "弱体", desc: "敵の守備力を下げる（MP3）" },
+    "やいば封じ":       { mp: 4,  type: "debuff_atk", elem: "sonic",  power: 0.75, learnLv: 19, stageReq: 5,  cat: "弱体", desc: "敵の攻撃力を下げる（MP4）" },
+    "まどろみの歌":     { mp: 4,  type: "status_sleep",elem: "sonic", chance: 0.62, learnLv: 14, stageReq: 6,  cat: "弱体", desc: "敵を眠らせ1〜2ターン行動不能にする（MP4）" },
+    "幻影の霧":         { mp: 4,  type: "status_blind",elem: "prism", chance: 0.68, learnLv: 20, stageReq: 6,  cat: "弱体", desc: "敵の目をくらませ攻撃ミスを誘う（MP4）" },
+    "呪文封じ":         { mp: 5,  type: "status_seal", elem: "flash", chance: 0.65, learnLv: 25, stageReq: 8,  cat: "弱体", desc: "敵の強力な特技・魔法を封じる（MP5）" },
+    "装甲崩壊":         { mp: 8,  type: "debuff_def", elem: "earth",  power: 0.50, learnLv: 34, stageReq: 12, cat: "弱体", desc: "敵の守備力を半減させる上級弱体（MP8）" },
 
-    "わりあい斬り":     { mp: 3,  type: "phys", elem: "slash", mult: 1.65, learnLv: 4,  stageReq: 2,  cat: "特技", desc: "弱点の割合を突く強打（MP3）" },
-    "ちけい砕き":       { mp: 4,  type: "phys", elem: "earth", mult: 1.80, learnLv: 9,  stageReq: 4,  cat: "特技", desc: "大地を揺らす渾身の一撃（MP4）" },
-    "れんぞくキック":   { mp: 4,  type: "phys", elem: "combo", mult: 1.90, learnLv: 12, stageReq: 5,  cat: "特技", desc: "素早い連続蹴り（MP4）" },
-    "疾風二連斬り":     { mp: 6,  type: "phys", elem: "slash", mult: 2.15, hits: 2, learnLv: 17, stageReq: 7, cat: "特技", desc: "電光石火の2連撃。メタル系にも有効（MP6）" },
-    "アルゴリズム斬り": { mp: 7,  type: "phys", elem: "slash", mult: 2.25, learnLv: 22, stageReq: 9,  cat: "特技", desc: "最適解を導く精密斬撃（MP7）" },
-    "渾身の一撃":       { mp: 10, type: "phys", elem: "slash", mult: 2.80, metalCrit: 0.45, learnLv: 30, stageReq: 12, cat: "特技", desc: "外れることもあるが当たれば会心級の剛撃。メタル系に高確率貫通（MP10）" },
-    "星剣一閃":         { mp: 16, type: "phys", elem: "slash", mult: 3.15, learnLv: 45, stageReq: 17, cat: "特技", desc: "星光を刃に宿す究極剣技（MP16）" },
+    "わりあい斬り":     { mp: 3,  type: "phys", elem: "slash", mult: 1.65, learnLv: 8,  stageReq: 2,  cat: "特技", desc: "弱点の割合を突く強打（MP3）" },
+    "ちけい砕き":       { mp: 4,  type: "phys", elem: "earth", mult: 1.80, learnLv: 15,  stageReq: 4,  cat: "特技", desc: "大地を揺らす渾身の一撃（MP4）" },
+    "れんぞくキック":   { mp: 4,  type: "phys", elem: "combo", mult: 1.90, learnLv: 21, stageReq: 5,  cat: "特技", desc: "素早い連続蹴り（MP4）" },
+    "疾風二連斬り":     { mp: 6,  type: "phys", elem: "slash", mult: 2.15, hits: 2, learnLv: 27, stageReq: 7, cat: "特技", desc: "電光石火の2連撃。メタル系にも有効（MP6）" },
+    "アルゴリズム斬り": { mp: 7,  type: "phys", elem: "slash", mult: 2.25, learnLv: 32, stageReq: 9,  cat: "特技", desc: "最適解を導く精密斬撃（MP7）" },
+    "渾身の一撃":       { mp: 10, type: "phys", elem: "slash", mult: 2.80, metalCrit: 0.45, learnLv: 37, stageReq: 12, cat: "特技", desc: "外れることもあるが当たれば会心級の剛撃。メタル系に高確率貫通（MP10）" },
+    "星剣一閃":         { mp: 16, type: "phys", elem: "slash", mult: 3.15, learnLv: 46, stageReq: 17, cat: "特技", desc: "星光を刃に宿す究極剣技（MP16）" },
 
     "ほしとび":         { mp: 0,  type: "zoom", elem: "flash", fieldOnly: true, learnLv: 1, stageReq: 1, cat: "移動", desc: "一度訪れた村・都・ダンジョンへ瞬時に移動（MP0）" }
   };
@@ -40370,7 +40367,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     return true;
   }
 
-  var EXCL="#menu-overlay,#sl-wagon-modal,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#v14-tts-pill,#v14-tts-hud,#v14-tts-spd-hud,#v14-tts-spd-pop,#v15-first-speed-modal,#v16-party-quick-pop,#v16-giveup-confirm-overlay,#v16-island-overlay,#v14-park-overlay,#v16-synergy-overlay,#v16-gacha-overlay,.topbar,.hud-bar,#gamepad";
+  var EXCL="#menu-overlay,#sl-wagon-modal,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#v14-tts-pill,#v14-tts-hud,#v14-tts-spd-hud,#v14-tts-rep-hud,#v14-tts-spd-pop,#v15-first-speed-modal,#v16-party-quick-pop,#v16-giveup-confirm-overlay,#v16-island-overlay,#v14-park-overlay,#v16-synergy-overlay,#v16-gacha-overlay,.topbar,.hud-bar,#gamepad";
   var SKIP_B=/^(?:はい|いいえ|やめる|とじる|閉じる|もどる|戻る|キャンセル|OK|次へ|つぎへ|つぎへすすむ|つづきをよむ|たたかう|こうげき|攻撃|じゅもん|呪文|とくぎ|特技|まほう|魔法|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|さくせん|作戦|いれかえ|入れ替え|編成|既習|切替|問題切替|ヒント|最強そうび|セーブ|ほしとび|メニュー|MENU|A|B|装備|ステータス|図鑑|なかま|スキル|アイテム|回復|やすむ|買う|売る|かう|うる|はなす|しらべる)$/i;
   var UTIL_B=/既習|問題をかえる|問題を切替|もんだいをかえる|つづきをよむ|つぎへすすむ|読上|ヒントを見|外す\(逃がす\)|くわしく入替|直接入替|馬車へ|先発へ|パーティへ|最後尾|もういちど/;
   var BAD_IC=/swap|hint|tts|skip|close|back|cancel|menu|save|zoom|learned|vol|mute|audio|bgm|ren/i;
@@ -40602,8 +40599,10 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       "#v14-tts-pill.show{display:flex}#v14-tts-pill.off{border-color:#64748b;opacity:.85}#v14-tts-pill.speaking{border-color:#facc15}"+
       "#v14-tts-pill button{background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:99px;padding:2px 7px;font-size:10.5px;font-weight:700;cursor:pointer;line-height:1.25;white-space:nowrap}"+
       "#v14-tts-pill button:hover{border-color:#facc15;color:#fde047}"+
-      "#v14-tts-hud{padding:3px 7px;border-radius:7px;border:1.5px solid #38bdf8;background:rgba(15,23,42,.9);color:#e2e8f0;font-size:11px;font-weight:700;cursor:pointer;margin-left:4px;white-space:nowrap;z-index:9990}"+
-      "#v14-tts-hud.floating{position:fixed;top:6px;right:8px;margin-left:0}";
+      "#v14-tts-hud,#v14-tts-spd-hud,#v14-tts-rep-hud{padding:3px 7px;border-radius:7px;border:1.5px solid #38bdf8;background:rgba(15,23,42,.92);color:#e2e8f0;font-size:11px;font-weight:700;cursor:pointer;margin-left:2px;white-space:nowrap;z-index:9990;position:static}"+
+      "#v14-tts-spd-hud{border-color:#facc15;color:#fef08a;font-weight:800}"+
+      "#v14-tts-rep-hud{border-color:#4ade80;color:#bbf7d0;font-weight:800}"+
+      "#v14-tts-hud.floating{position:fixed;bottom:10px;right:8px;margin-left:0}";
     document.head.appendChild(s);
   }
   function ensurePill(){
@@ -40629,37 +40628,45 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
   }
   function showPillForActiveSpeech(){
     var p=ensurePill();if(!p)return;
-    p.style.top="6px";p.style.right="8px";p.style.left="auto";p.style.maxWidth="calc(100vw - 16px)";p.style.flexWrap="wrap";p.style.justifyContent="flex-end";
+    var tb=document.querySelector(".topbar");
+    var topPx=tb?(Math.max(44,Math.round(tb.getBoundingClientRect().bottom)+4)):48;
+    p.style.top=topPx+"px";p.style.right="8px";p.style.left="auto";p.style.maxWidth="calc(100vw - 16px)";p.style.flexWrap="wrap";p.style.justifyContent="flex-end";
     if(!p.classList.contains("show"))p.classList.add("show");
     updatePill();
   }
   function ensureHud(){
     if(typeof document==="undefined"||!document.body)return;
     injectCss();
-    var anc=document.getElementById("v13-pswap-btn")||document.getElementById("v13-hint-btn");
+    var topCtrl=document.querySelector(".topbar-controls");
     var b=document.getElementById("v14-tts-hud");
-    if(!b){b=document.createElement("button");b.type="button";b.id="v14-tts-hud";b.onclick=function(e){e.preventDefault();e.stopPropagation();toggleEnabled();};}
-    if(anc&&anc.parentElement&&isVis(anc)){
+    if(!b){b=document.createElement("button");b.type="button";b.id="v14-tts-hud";b.className="top-btn";b.onclick=function(e){e.preventDefault();e.stopPropagation();toggleEnabled();};}
+    if(topCtrl){
       if(b.classList.contains("floating"))b.classList.remove("floating");
-      if(b.parentElement!==anc.parentElement||b.previousSibling!==anc){
-        if(anc.nextSibling)anc.parentElement.insertBefore(b,anc.nextSibling);else anc.parentElement.appendChild(b);
-      }
+      if(b.parentElement!==topCtrl)topCtrl.appendChild(b);
     }else if(!b.parentElement){b.classList.add("floating");document.body.appendChild(b);}
     var lbl=cfg.enabled?"🔊読上":"🔇読上",bc=cfg.enabled?"#38bdf8":"#64748b";
     if(b.textContent!==lbl)b.textContent=lbl;
     if(b.style.borderColor!==bc)b.style.borderColor=bc;
-    b.title="クイズ読上: "+(cfg.enabled?"ON（"+presetFor(cfg.rate).label+" "+presetFor(cfg.rate).short+" / "+introInfo().label+"）":"OFF");
+    b.title="音声読上: "+(cfg.enabled?"ON（"+presetFor(cfg.rate).label+" "+presetFor(cfg.rate).short+"）":"OFF");
     var sb=document.getElementById("v14-tts-spd-hud");
-    if(!sb){sb=document.createElement("button");sb.type="button";sb.id="v14-tts-spd-hud";sb.style.cssText="padding:3px 7px;border-radius:7px;border:1.5px solid #facc15;background:rgba(15,23,42,.92);color:#fef08a;font-size:11px;font-weight:800;cursor:pointer;margin-left:4px;white-space:nowrap;z-index:9990;";sb.onclick=function(e){e.preventDefault();e.stopPropagation();unlockAudio();if(typeof SL._v15OpenSpeedSettings==="function")SL._v15OpenSpeedSettings();else toggleSpeedPop();};}
-    if(b.parentElement){if(sb.parentElement!==b.parentElement||sb.previousSibling!==b){if(b.nextSibling)b.parentElement.insertBefore(sb,b.nextSibling);else b.parentElement.appendChild(sb);}}
+    if(!sb){sb=document.createElement("button");sb.type="button";sb.id="v14-tts-spd-hud";sb.className="top-btn";sb.onclick=function(e){e.preventDefault();e.stopPropagation();unlockAudio();toggleSpeedPop();};}
+    if(b.parentElement&&(sb.parentElement!==b.parentElement||sb.previousSibling!==b)){
+      if(b.nextSibling)b.parentElement.insertBefore(sb,b.nextSibling);else b.parentElement.appendChild(sb);
+    }
     var sLbl="⚡"+presetFor(cfg.rate).short;
     if(sb.textContent!==sLbl)sb.textContent=sLbl;
-    sb.title="読み上げスピード変更（現在: "+presetFor(cfg.rate).label+" "+presetFor(cfg.rate).short+"）";
+    sb.title="いつでも読み上げスピード変更（現在: "+presetFor(cfg.rate).label+" "+presetFor(cfg.rate).short+"）";
+    var rb=document.getElementById("v14-tts-rep-hud");
+    if(!rb){rb=document.createElement("button");rb.type="button";rb.id="v14-tts-rep-hud";rb.className="top-btn";rb.textContent="🔁再読";rb.onclick=function(e){e.preventDefault();e.stopPropagation();replay();};}
+    if(sb.parentElement&&(rb.parentElement!==sb.parentElement||rb.previousSibling!==sb)){
+      if(sb.nextSibling)sb.parentElement.insertBefore(rb,sb.nextSibling);else sb.parentElement.appendChild(rb);
+    }
+    rb.title="いつでももう一度音声読み上げ（Rキーでも可）";
   }
     function posPill(anc){
     var p=ensurePill();if(!p)return;
     if(!anc){p.classList.remove("show");closeSpeedPop();return;}
-    p.style.top="6px";p.style.right="8px";p.style.left="auto";
+    var _tb2=document.querySelector(".topbar");p.style.top=(_tb2?Math.max(44,Math.round(_tb2.getBoundingClientRect().bottom)+4):48)+"px";p.style.right="8px";p.style.left="auto";
     p.style.maxWidth="calc(100vw - 16px)";p.style.flexWrap="wrap";p.style.justifyContent="flex-end";
     if(!p.classList.contains("show"))p.classList.add("show");
   }
@@ -40768,7 +40775,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
         if(!ev||ev.ctrlKey||ev.altKey||ev.metaKey)return;
         var tg=ev.target&&ev.target.tagName;if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT")return;
         if(ev.key==="Escape"&&speaking){stop();return;}
-        if(String(ev.key||"").toLowerCase()==="r"&&lastQuiz){ev.preventDefault();replay();}
+        if(String(ev.key||"").toLowerCase()==="r"&&(lastQuiz||SL._v16LastSpokenText)){ev.preventDefault();replay();}
       });
       var unl=function(){unlockAudio();window.removeEventListener("pointerdown",unl,true);window.removeEventListener("touchstart",unl,true);window.removeEventListener("keydown",unl,true);};
       window.addEventListener("pointerdown",unl,true);window.addEventListener("touchstart",unl,true);window.addEventListener("keydown",unl,true);
@@ -42063,7 +42070,12 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     if (typeof window === "undefined" || !window.speechSynthesis || typeof SpeechSynthesisUtterance !== "function") return;
     var u = new SpeechSynthesisUtterance(String(text || ""));
     u.lang = "ja-JP";
+    var _r0 = (meta && typeof meta.baseRate === "number" && isFinite(meta.baseRate) && meta.baseRate > 0)
+      ? meta.baseRate
+      : ((Q && Q.cfg && typeof Q.cfg.rate === "number" && isFinite(Q.cfg.rate)) ? Q.cfg.rate : 1.00);
+    u.rate = Math.max(0.60, Math.min(2.00, _r0));
     u._v14Meta = meta || {};
+    if (typeof u._v14Meta.baseRate !== "number") u._v14Meta.baseRate = u.rate;
     window.speechSynthesis.speak(u);
   }
 
@@ -53906,6 +53918,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
 
   function open(initialId) {
     if (typeof document === "undefined" || !document.body) return false;
+    try { if (SL.Engine && SL.Engine.clearAllInputs) SL.Engine.clearAllInputs(); } catch (_) {}
     close();
     loadData();
     if (initialId && titleMap[initialId]) activeId = initialId;
@@ -61888,6 +61901,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
 
   function open(initialTab) {
     if (typeof document === "undefined" || !document.body) return false;
+    try { if (SL.Engine && SL.Engine.clearAllInputs) SL.Engine.clearAllInputs(); } catch (_) {}
     close();
     loadIsland();
     if (initialTab) ui.tab = initialTab;
@@ -62820,39 +62834,57 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     });
   }
 
+  var _enhancingModal = false;
   function enhanceModal(modal) {
-    if (!modal) return;
-    applyExpansion();
-    var tabsEl = modal.querySelector ? modal.querySelector(".v16-isl-tabs") : null;
-    if (!tabsEl) return;
-    var resTab = tabsEl.querySelector('[data-itab="res"]');
-    if (resTab && SL.V16Island && SL.V16Island.RESIDENTS) {
-      resTab.textContent = String(resTab.textContent || "").replace(/\/12\)/, "/" + SL.V16Island.RESIDENTS.length + ")");
-    }
-    if (!tabsEl.querySelector("#v18-isl-ex-tabbtn")) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "v18-isl-ex-tabbtn";
-      btn.className = "v16-isl-tab" + (exPanelOpen ? " active" : "");
-      btn.textContent = "🧭 探索・大会EX";
-      btn.addEventListener("click", function () {
-        exPanelOpen = !exPanelOpen;
+    if (!modal || _enhancingModal) return;
+    _enhancingModal = true;
+    try {
+      applyExpansion();
+      var tabsEl = modal.querySelector ? modal.querySelector(".v16-isl-tabs") : null;
+      if (!tabsEl) return;
+      var resTab = tabsEl.querySelector('[data-itab="res"]');
+      if (resTab && SL.V16Island && SL.V16Island.RESIDENTS) {
+        var curTxt = String(resTab.textContent || "");
+        if (/\/12\)/.test(curTxt)) {
+          var nextTxt = curTxt.replace(/\/12\)/, "/" + SL.V16Island.RESIDENTS.length + ")");
+          if (nextTxt !== curTxt) resTab.textContent = nextTxt;
+        }
+      }
+      if (!tabsEl.querySelector("#v18-isl-ex-tabbtn")) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = "v18-isl-ex-tabbtn";
         btn.className = "v16-isl-tab" + (exPanelOpen ? " active" : "");
+        btn.textContent = "🧭 探索・大会EX";
+        btn.addEventListener("click", function () {
+          exPanelOpen = !exPanelOpen;
+          btn.className = "v16-isl-tab" + (exPanelOpen ? " active" : "");
+          renderExPanel(modal);
+        });
+        tabsEl.appendChild(btn);
+      }
+      if (exPanelOpen && !modal.querySelector("#v18-isl-ex-panel")) {
         renderExPanel(modal);
-      });
-      tabsEl.appendChild(btn);
+      }
+    } finally {
+      _enhancingModal = false;
     }
-    if (exPanelOpen) renderExPanel(modal);
   }
 
   function installObserver() {
     if (typeof document === "undefined" || !document.body || typeof MutationObserver !== "function") return;
     if (document._v18IslandExtBound) return;
     document._v18IslandExtBound = true;
+    var scheduled = false;
     var mo = new MutationObserver(function () {
-      var modal = document.getElementById("v16-island-modal");
-      if (modal) enhanceModal(modal);
-      else stopGauge();
+      if (_enhancingModal || scheduled) return;
+      scheduled = true;
+      setTimeout(function () {
+        scheduled = false;
+        var modal = document.getElementById("v16-island-modal");
+        if (modal) enhanceModal(modal);
+        else stopGauge();
+      }, 30);
     });
     mo.observe(document.body, { childList: true, subtree: true });
   }
@@ -67185,6 +67217,201 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     enhanceTopbar: enhanceTopbar,
     toggleCompactTopbar: toggleCompactTopbar,
     isCompactTopbar: function () { return !!loadPref().compactTopbar; }
+  };
+})();
+
+</script>
+<script data-bundled-file="v11_packs/v18_party_coffin_ux.js">
+/* v18_party_coffin_ux.js - Coffin Avatar, Rear-Queue Dead Ordering & Proxy Leader Selector (Phase 25) */
+(function () {
+  "use strict";
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (SL.V18PartyCoffin && SL.V18PartyCoffin._ver >= 1) return;
+
+  var MODAL_ID = "v18-proxy-leader-modal";
+  var coffinCache = null;
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function unitKey(u) {
+    if (!u) return "";
+    return String(u.uid || u.id || u.monsterId || u.name || "");
+  }
+
+  function getCoffinCanvas() {
+    if (coffinCache) return coffinCache;
+    if (typeof document === "undefined") return null;
+    var cv = document.createElement("canvas");
+    cv.width = 16;
+    cv.height = 16;
+    var c = cv.getContext("2d");
+    if (!c) return null;
+    c.fillStyle = "rgba(0,0,0,0.38)";
+    c.fillRect(2, 13, 12, 2);
+    c.fillStyle = "#1e1b4b";
+    c.fillRect(4, 2, 8, 12);
+    c.fillRect(3, 4, 10, 8);
+    c.fillStyle = "#5b3a29";
+    c.fillRect(5, 3, 6, 10);
+    c.fillRect(4, 5, 8, 6);
+    c.fillStyle = "#eab308";
+    c.fillRect(4, 2, 8, 1);
+    c.fillRect(4, 13, 8, 1);
+    c.fillRect(3, 4, 1, 8);
+    c.fillRect(12, 4, 1, 8);
+    c.fillStyle = "#fef08a";
+    c.fillRect(7, 4, 2, 7);
+    c.fillRect(5, 6, 6, 2);
+    coffinCache = cv;
+    return cv;
+  }
+
+  function getOrderedFieldParty(party) {
+    if (!Array.isArray(party) || !party.length) return [];
+    var alive = [];
+    var dead = [];
+    for (var i = 0; i < party.length; i++) {
+      var u = party[i];
+      if (!u) continue;
+      if ((u.hp || 0) <= 0) dead.push(u);
+      else alive.push(u);
+    }
+    return alive.concat(dead);
+  }
+
+  function restoreOriginalLeaderIfRevived(st) {
+    if (!st || !Array.isArray(st.party) || st.party.length < 2) return false;
+    var origKey = st._v18OrigLeaderKey;
+    if (!origKey) return false;
+    var idx = -1;
+    for (var i = 0; i < st.party.length; i++) {
+      if (unitKey(st.party[i]) === origKey) { idx = i; break; }
+    }
+    if (idx === -1) {
+      delete st._v18OrigLeaderKey;
+      return false;
+    }
+    var orig = st.party[idx];
+    if (orig && (orig.hp || 0) > 0) {
+      if (idx > 0) {
+        st.party.splice(idx, 1);
+        st.party.unshift(orig);
+        if (SL.State && SL.State.markDirty) SL.State.markDirty();
+        if (SL.UI && SL.UI.updateHUD) SL.UI.updateHUD();
+        if (SL.UI && SL.UI.showToast) SL.UI.showToast("✨ " + orig.name + " が復活し、リーダーに復帰しました！");
+      }
+      delete st._v18OrigLeaderKey;
+      return true;
+    }
+    return false;
+  }
+
+  function setProxyLeader(st, targetIdx) {
+    if (!st || !Array.isArray(st.party)) return false;
+    if (targetIdx <= 0 || targetIdx >= st.party.length) return false;
+    var chosen = st.party[targetIdx];
+    if (!chosen || (chosen.hp || 0) <= 0) return false;
+    if (!st._v18OrigLeaderKey && st.party[0]) {
+      st._v18OrigLeaderKey = unitKey(st.party[0]);
+    }
+    st.party.splice(targetIdx, 1);
+    st.party.unshift(chosen);
+    if (SL.State && SL.State.markDirty) SL.State.markDirty();
+    if (SL.UI && SL.UI.updateHUD) SL.UI.updateHUD();
+    if (SL.UI && SL.UI.showToast) SL.UI.showToast("👑 " + chosen.name + " が代理リーダーになりました！");
+    return true;
+  }
+
+  function closeModal() {
+    if (typeof document === "undefined") return;
+    var ov = document.getElementById(MODAL_ID);
+    if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+  }
+
+  function openProxyLeaderModal(st) {
+    if (typeof document === "undefined" || !document.body) return false;
+    if (document.getElementById(MODAL_ID)) return true;
+    if (!st || !Array.isArray(st.party) || st.party.length < 2) return false;
+    var aliveChoices = [];
+    for (var i = 1; i < st.party.length; i++) {
+      if (st.party[i] && (st.party[i].hp || 0) > 0) aliveChoices.push({ idx: i, unit: st.party[i] });
+    }
+    if (!aliveChoices.length) return false;
+
+    if (!st._v18OrigLeaderKey && st.party[0]) {
+      st._v18OrigLeaderKey = unitKey(st.party[0]);
+    }
+    if (SL.Engine && SL.Engine.clearAllInputs) {
+      try { SL.Engine.clearAllInputs(); } catch (_) {}
+    }
+
+    var ov = document.createElement("div");
+    ov.id = MODAL_ID;
+    ov.style.cssText = "position:fixed;inset:0;z-index:2147483200;background:rgba(2,6,23,0.84);display:flex;align-items:center;justify-content:center;padding:14px;";
+    var fallenName = st.party[0] ? st.party[0].name : "リーダー";
+    var btns = aliveChoices.map(function (c) {
+      return '<button type="button" data-v18-pl="' + c.idx + '" style="width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid #38bdf8;background:#1e293b;color:#f8fafc;font-size:13.5px;font-weight:800;cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">' +
+        '<span>👑 ' + esc(c.unit.name) + '（Lv.' + (c.unit.lv || 1) + '）</span>' +
+        '<span style="font-size:12px;color:#86efac;">HP ' + c.unit.hp + '/' + c.unit.maxHp + '</span>' +
+      '</button>';
+    }).join("");
+    ov.innerHTML =
+      '<div style="width:min(440px,94vw);background:linear-gradient(180deg,#0f172a,#1e293b);border:2px solid #facc15;border-radius:16px;padding:16px;color:#f8fafc;box-shadow:0 18px 46px rgba(0,0,0,0.75);">' +
+      '  <div style="font-size:16px;font-weight:900;color:#fef08a;margin-bottom:6px;">⚰️ リーダーが倒れました</div>' +
+      '  <div style="font-size:13px;line-height:1.6;color:#e2e8f0;margin-bottom:12px;">' +
+           esc(fallenName) + ' が復活するまでのあいだ、先頭を歩く<strong>代理リーダー</strong>を選んでください。<br>' +
+      '    <span style="font-size:11.5px;color:#94a3b8;">（※復活すると自動で元のリーダーに戻ります）</span></div>' +
+      '  <div>' + btns + '</div>' +
+      '</div>';
+    document.body.appendChild(ov);
+
+    ov.querySelectorAll("[data-v18-pl]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var idx = parseInt(b.getAttribute("data-v18-pl"), 10);
+        setProxyLeader(st, idx);
+        closeModal();
+      });
+    });
+    return true;
+  }
+
+  function checkLeaderState() {
+    try {
+      if (!SL.State || !SL.State.get) return;
+      var st = SL.State.get();
+      if (!st || !Array.isArray(st.party) || st.party.length === 0) return;
+      restoreOriginalLeaderIfRevived(st);
+      if (SL.Battle && SL.Battle.isActive && SL.Battle.isActive()) return;
+      var titleOv = typeof document !== "undefined" ? document.getElementById("title-overlay") : null;
+      if (titleOv && !titleOv.classList.contains("hidden")) return;
+      if (st.party[0] && (st.party[0].hp || 0) <= 0) {
+        var hasAlive = st.party.some(function (u) { return u && (u.hp || 0) > 0; });
+        if (hasAlive) openProxyLeaderModal(st);
+      }
+    } catch (_) {}
+  }
+
+  if (typeof setInterval === "function") {
+    var iv = setInterval(checkLeaderState, 450);
+    if (iv && iv.unref) iv.unref();
+  }
+
+  SL.V18PartyCoffin = {
+    _ver: 1,
+    getCoffinCanvas: getCoffinCanvas,
+    getOrderedFieldParty: getOrderedFieldParty,
+    restoreOriginalLeaderIfRevived: restoreOriginalLeaderIfRevived,
+    setProxyLeader: setProxyLeader,
+    openProxyLeaderModal: openProxyLeaderModal,
+    checkLeaderState: checkLeaderState,
+    isModalOpen: function () { return !!(typeof document !== "undefined" && document.getElementById(MODAL_ID)); }
   };
 })();
 

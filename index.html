@@ -2001,7 +2001,7 @@ html, body {
 
   .sl-wagon-hud {
     position: absolute;
-    top: 8px;
+    top: 44px;
     left: 8px;
     z-index: 22;
     display: inline-flex;
@@ -2033,7 +2033,7 @@ html, body {
   .sl-wh-names { color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sl-wh-hint { color: #7dd3fc; font-size: 10px; white-space: nowrap; flex-shrink: 0; }
   @media (min-width: 820px) {
-    .sl-wagon-hud { top: 12px; left: 14px; padding: 6px 14px; font-size: 13px; gap: 8px; }
+    .sl-wagon-hud { top: 48px; left: 14px; padding: 6px 14px; font-size: 13px; gap: 8px; }
     .sl-wh-hint { font-size: 11.5px; }
   }
 
@@ -5260,21 +5260,10 @@ window.addEventListener("unhandledrejection", function(ev) {
       /*V14_EXPCURVE*/ u.prevExp = u.nextExp;
       u.nextExp += (window.SL&&window.SL.V14Exp?window.SL.V14Exp.stepNeed(u.lv):Math.round(20+(u.lv-1)*18+Math.pow(u.lv-1,2)*5.5));
 
-      if (u.isHero) {
-        if (u.lv === 3 && u.skills.indexOf("せんこう") === -1) { u.skills.push("せんこう"); msgs.push(u.name + "は じゅもん「せんこう」を おぼえた！"); }
-        if (u.lv === 5 && u.skills.indexOf("大いやし") === -1) { u.skills.push("大いやし"); msgs.push(u.name + "は じゅもん「大いやし」を おぼえた！"); }
-        if (u.lv === 7 && u.skills.indexOf("ちからアップ") === -1) { u.skills.push("ちからアップ"); msgs.push(u.name + "は じゅもん「ちからアップ」を おぼえた！"); }
-        if (u.lv === 9 && u.skills.indexOf("ほしづち") === -1) { u.skills.push("ほしづち"); msgs.push(u.name + "は じゅもん「ほしづち」を おぼえた！"); }
-        if (u.lv === 11 && u.skills.indexOf("全体いやし") === -1) { u.skills.push("全体いやし"); msgs.push(u.name + "は じゅもん「全体いやし」を おぼえた！"); }
-        if (u.lv === 12 && u.skills.indexOf("めざめの光") === -1) { u.skills.push("めざめの光"); msgs.push(u.name + "は 蘇生じゅもん「めざめの光」（約50%蘇生）を おぼえた！"); }
-        if (u.lv === 13 && u.skills.indexOf("星雷の極み") === -1) { u.skills.push("星雷の極み"); msgs.push(u.name + "は 究極じゅもん「星雷の極み」を おぼえた！"); }
-        if (u.lv === 26 && u.skills.indexOf("いのちの星光") === -1) { u.skills.push("いのちの星光"); msgs.push(u.name + "は 高位蘇生じゅもん「いのちの星光」（確実全快蘇生）を おぼえた！"); }
-        if (u.lv === 42 && u.skills.indexOf("星海の祈り") === -1) { u.skills.push("星海の祈り"); msgs.push(u.name + "は 究極蘇生じゅもん「星海の祈り」を おぼえた！"); }
-        if (window.SL && window.SL.DQCatalog && window.SL.DQCatalog.syncHeroSpells) {
-          var _unl = window.SL.DQCatalog.syncHeroSpells(u) || [];
-          for (var _ui = 0; _ui < _unl.length; _ui++) {
-            msgs.push("🔓 " + u.name + " は じゅもん「" + _unl[_ui] + "」のカギを解放しておぼえた！");
-          }
+      if (u.isHero && window.SL && window.SL.DQCatalog && window.SL.DQCatalog.syncHeroSpells) {
+        var _unl = window.SL.DQCatalog.syncHeroSpells(u) || [];
+        for (var _ui = 0; _ui < _unl.length; _ui++) {
+          msgs.push("✨ " + u.name + " は じゅもん「" + _unl[_ui] + "」を おぼえた！");
         }
       }
       msgs.unshift(u.name + "は Lv." + u.lv + " にあがった！（HP+" + gHp + " MP+" + gMp + " 攻+" + gAtk + "）");
@@ -7319,7 +7308,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       });
       document.getElementById("menu-close-btn").addEventListener("click", closeMenu);
     },
-    isBusy: function() { return dlgActive || choiceActive || menuOpen || diffOpen || modalOpen || (window.SL.V12 && window.SL.V12.isOpen && window.SL.V12.isOpen()) || (window.SL.Battle && window.SL.Battle.isActive()) || (window.SL.Part3 && window.SL.Part3.isEndingOpen()); },
+    isBusy: function() { return dlgActive || choiceActive || menuOpen || diffOpen || modalOpen || !!(document.getElementById("v17-megahub-modal") || document.getElementById("v16-island-modal") || document.getElementById("v14-park-overlay") || document.getElementById("v18-proxy-leader-modal")) || (window.SL.V12 && window.SL.V12.isOpen && window.SL.V12.isOpen()) || (window.SL.Battle && window.SL.Battle.isActive()) || (window.SL.Part3 && window.SL.Part3.isEndingOpen()); },
     isDialogue: function() { return dlgActive; },
     isChoice: function() { return choiceActive; },
     isMenu: function() { return menuOpen; },
@@ -8168,6 +8157,10 @@ window.addEventListener("unhandledrejection", function(ev) {
     });
 
     window.addEventListener("keydown", function(e) {
+      if (document.getElementById("v17-megahub-modal") || document.getElementById("v16-island-modal") || document.getElementById("v14-park-overlay") || document.getElementById("v18-proxy-leader-modal")) {
+        clearAllInputs();
+        return;
+      }
       if (document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "SELECT" || document.activeElement.tagName === "TEXTAREA")) {
         if (e.key === "Escape") {
           if (window.SL.UI.isModalOpen()) window.SL.UI.closeModal();
@@ -11870,11 +11863,11 @@ window.addEventListener("unhandledrejection", function(ev) {
 </script>
   <script src="v11_packs/v14_student_quiz.js?v=45"></script>
   <script src="v11_packs/v14_exp_ui.js?v=50"></script>
-  <script src="v11_packs/v11_core_engine.js?v=56"></script>
+  <script src="v11_packs/v11_core_engine.js?v=57"></script>
 
 <script src="v11_packs/v12_adaptive_director.js?v=52"></script>
 <script src="v11_packs/v12_battle_se_ux.js?v=45"></script>
-<script src="v11_packs/v12_party_save_zoom.js?v=51"></script>
+<script src="v11_packs/v12_party_save_zoom.js?v=52"></script>
 <script src="v11_packs/v12_bgm_tracks.js?v=44"></script>
 <script src="v11_packs/v12_bgm_engine.js?v=45"></script>
 <script src="v11_packs/v12_spell_crit_fx.js?v=51"></script>
@@ -11889,7 +11882,7 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v12_mp_exp.js?v=44"></script>
 <script src="v11_packs/v12_mp_battle.js?v=44"></script>
 <script src="v11_packs/v12_mp_field.js?v=44"></script>
-<script src="v11_packs/v12_mp_ui.js?v=44"></script>
+<script src="v11_packs/v12_mp_ui.js?v=45"></script>
 <script src="v11_packs/v12_mp_bridge.js?v=44"></script>
 <script src="v11_packs/v12_subpanel_popup.js?v=45"></script>
 <script src="v11_packs/v12_dialog_expand.js?v=44"></script>
@@ -11897,7 +11890,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v14_stages20_builder.js?v=51"></script>
   <script src="v11_packs/v14_balance_equip.js?v=52"></script>
   <script src="v11_packs/v16_event_fx.js?v=1"></script>
-<script src="v11_packs/v16_dq_catalog.js?v=52"></script>
+<script src="v11_packs/v16_dq_catalog.js?v=53"></script>
   <script src="v11_packs/v14_inventory.js?v=52"></script>
   <script src="v11_packs/v14_party_release.js?v=44"></script>
   <script src="v11_packs/v12_stage_hint.js?v=44"></script>
@@ -11907,7 +11900,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v14_monster_avatars.js?v=50"></script>
   <script src="v11_packs/v14_choice_pos_fix.js?v=44"></script>
   <script src="v11_packs/v14_boss_defeat_hint.js?v=44"></script>
-  <script src="v11_packs/v14_quiz_tts.js?v=52"></script>
+  <script src="v11_packs/v14_quiz_tts.js?v=53"></script>
   <script src="v11_packs/v14_quiz_bgm.js?v=49"></script>
   <script src="v11_packs/v14_tabdori_quiz.js?v=45"></script>
 <script src="v11_packs/v14_victory_fit.js?v=46"></script>
@@ -12025,7 +12018,7 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v14_park_games_b.js?v=46"></script>
 <script src="v11_packs/v16_park_games_c.js?v=2"></script>
 <script src="v11_packs/v17_park_100_engine.js?v=1"></script>
-<script src="v11_packs/v17_mega_hub.js?v=2"></script>
+<script src="v11_packs/v17_mega_hub.js?v=3"></script>
 <script src="v11_packs/v17_jump_action_suite.js?v=2"></script>
 <script src="v11_packs/v17_puzzle_drop_rpg.js?v=2"></script>
 <script src="v11_packs/v17_puzzle_jelly_vs.js?v=1"></script>
@@ -12033,14 +12026,15 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v17_craft_verse.js?v=2"></script>
 <script src="v11_packs/v18_megahub_rich_ext.js?v=1"></script>
 <script src="v11_packs/v16_login_gacha.js?v=3"></script>
-<script src="v11_packs/v16_animal_island.js?v=8"></script>
-<script src="v11_packs/v18_island_rich_ext.js?v=1"></script>
+<script src="v11_packs/v16_animal_island.js?v=9"></script>
+<script src="v11_packs/v18_island_rich_ext.js?v=2"></script>
 <script src="v11_packs/v16_study_synergy.js?v=2"></script>
 <script src="v11_packs/v16_mobile_zoom.js?v=1"></script>
 <script src="v11_packs/v16_epilogue.js?v=2"></script>
 <script src="v11_packs/v16_group_gather_chat.js?v=2"></script>
 <script src="v11_packs/v18_quiz_diagrams.js?v=1"></script>
 <script src="v11_packs/v18_onboarding_ux.js?v=1"></script>
+<script src="v11_packs/v18_party_coffin_ux.js?v=1"></script>
 <!-- V14_STUDY_PARK_END -->
 <!-- V15_3D_VIEW_START -->
 <script src="v11_packs/v15_3d_view.js?v=45"></script>

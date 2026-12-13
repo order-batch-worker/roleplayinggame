@@ -800,39 +800,57 @@
     });
   }
 
+  var _enhancingModal = false;
   function enhanceModal(modal) {
-    if (!modal) return;
-    applyExpansion();
-    var tabsEl = modal.querySelector ? modal.querySelector(".v16-isl-tabs") : null;
-    if (!tabsEl) return;
-    var resTab = tabsEl.querySelector('[data-itab="res"]');
-    if (resTab && SL.V16Island && SL.V16Island.RESIDENTS) {
-      resTab.textContent = String(resTab.textContent || "").replace(/\/12\)/, "/" + SL.V16Island.RESIDENTS.length + ")");
-    }
-    if (!tabsEl.querySelector("#v18-isl-ex-tabbtn")) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "v18-isl-ex-tabbtn";
-      btn.className = "v16-isl-tab" + (exPanelOpen ? " active" : "");
-      btn.textContent = "🧭 探索・大会EX";
-      btn.addEventListener("click", function () {
-        exPanelOpen = !exPanelOpen;
+    if (!modal || _enhancingModal) return;
+    _enhancingModal = true;
+    try {
+      applyExpansion();
+      var tabsEl = modal.querySelector ? modal.querySelector(".v16-isl-tabs") : null;
+      if (!tabsEl) return;
+      var resTab = tabsEl.querySelector('[data-itab="res"]');
+      if (resTab && SL.V16Island && SL.V16Island.RESIDENTS) {
+        var curTxt = String(resTab.textContent || "");
+        if (/\/12\)/.test(curTxt)) {
+          var nextTxt = curTxt.replace(/\/12\)/, "/" + SL.V16Island.RESIDENTS.length + ")");
+          if (nextTxt !== curTxt) resTab.textContent = nextTxt;
+        }
+      }
+      if (!tabsEl.querySelector("#v18-isl-ex-tabbtn")) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = "v18-isl-ex-tabbtn";
         btn.className = "v16-isl-tab" + (exPanelOpen ? " active" : "");
+        btn.textContent = "🧭 探索・大会EX";
+        btn.addEventListener("click", function () {
+          exPanelOpen = !exPanelOpen;
+          btn.className = "v16-isl-tab" + (exPanelOpen ? " active" : "");
+          renderExPanel(modal);
+        });
+        tabsEl.appendChild(btn);
+      }
+      if (exPanelOpen && !modal.querySelector("#v18-isl-ex-panel")) {
         renderExPanel(modal);
-      });
-      tabsEl.appendChild(btn);
+      }
+    } finally {
+      _enhancingModal = false;
     }
-    if (exPanelOpen) renderExPanel(modal);
   }
 
   function installObserver() {
     if (typeof document === "undefined" || !document.body || typeof MutationObserver !== "function") return;
     if (document._v18IslandExtBound) return;
     document._v18IslandExtBound = true;
+    var scheduled = false;
     var mo = new MutationObserver(function () {
-      var modal = document.getElementById("v16-island-modal");
-      if (modal) enhanceModal(modal);
-      else stopGauge();
+      if (_enhancingModal || scheduled) return;
+      scheduled = true;
+      setTimeout(function () {
+        scheduled = false;
+        var modal = document.getElementById("v16-island-modal");
+        if (modal) enhanceModal(modal);
+        else stopGauge();
+      }, 30);
     });
     mo.observe(document.body, { childList: true, subtree: true });
   }

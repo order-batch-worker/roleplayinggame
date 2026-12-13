@@ -567,7 +567,7 @@
     return true;
   }
 
-  var EXCL="#menu-overlay,#sl-wagon-modal,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#v14-tts-pill,#v14-tts-hud,#v14-tts-spd-hud,#v14-tts-spd-pop,#v15-first-speed-modal,#v16-party-quick-pop,#v16-giveup-confirm-overlay,#v16-island-overlay,#v14-park-overlay,#v16-synergy-overlay,#v16-gacha-overlay,.topbar,.hud-bar,#gamepad";
+  var EXCL="#menu-overlay,#sl-wagon-modal,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#v14-tts-pill,#v14-tts-hud,#v14-tts-spd-hud,#v14-tts-rep-hud,#v14-tts-spd-pop,#v15-first-speed-modal,#v16-party-quick-pop,#v16-giveup-confirm-overlay,#v16-island-overlay,#v14-park-overlay,#v16-synergy-overlay,#v16-gacha-overlay,.topbar,.hud-bar,#gamepad";
   var SKIP_B=/^(?:はい|いいえ|やめる|とじる|閉じる|もどる|戻る|キャンセル|OK|次へ|つぎへ|つぎへすすむ|つづきをよむ|たたかう|こうげき|攻撃|じゅもん|呪文|とくぎ|特技|まほう|魔法|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|さくせん|作戦|いれかえ|入れ替え|編成|既習|切替|問題切替|ヒント|最強そうび|セーブ|ほしとび|メニュー|MENU|A|B|装備|ステータス|図鑑|なかま|スキル|アイテム|回復|やすむ|買う|売る|かう|うる|はなす|しらべる)$/i;
   var UTIL_B=/既習|問題をかえる|問題を切替|もんだいをかえる|つづきをよむ|つぎへすすむ|読上|ヒントを見|外す\(逃がす\)|くわしく入替|直接入替|馬車へ|先発へ|パーティへ|最後尾|もういちど/;
   var BAD_IC=/swap|hint|tts|skip|close|back|cancel|menu|save|zoom|learned|vol|mute|audio|bgm|ren/i;
@@ -799,8 +799,10 @@
       "#v14-tts-pill.show{display:flex}#v14-tts-pill.off{border-color:#64748b;opacity:.85}#v14-tts-pill.speaking{border-color:#facc15}"+
       "#v14-tts-pill button{background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:99px;padding:2px 7px;font-size:10.5px;font-weight:700;cursor:pointer;line-height:1.25;white-space:nowrap}"+
       "#v14-tts-pill button:hover{border-color:#facc15;color:#fde047}"+
-      "#v14-tts-hud{padding:3px 7px;border-radius:7px;border:1.5px solid #38bdf8;background:rgba(15,23,42,.9);color:#e2e8f0;font-size:11px;font-weight:700;cursor:pointer;margin-left:4px;white-space:nowrap;z-index:9990}"+
-      "#v14-tts-hud.floating{position:fixed;top:6px;right:8px;margin-left:0}";
+      "#v14-tts-hud,#v14-tts-spd-hud,#v14-tts-rep-hud{padding:3px 7px;border-radius:7px;border:1.5px solid #38bdf8;background:rgba(15,23,42,.92);color:#e2e8f0;font-size:11px;font-weight:700;cursor:pointer;margin-left:2px;white-space:nowrap;z-index:9990;position:static}"+
+      "#v14-tts-spd-hud{border-color:#facc15;color:#fef08a;font-weight:800}"+
+      "#v14-tts-rep-hud{border-color:#4ade80;color:#bbf7d0;font-weight:800}"+
+      "#v14-tts-hud.floating{position:fixed;bottom:10px;right:8px;margin-left:0}";
     document.head.appendChild(s);
   }
   function ensurePill(){
@@ -826,37 +828,45 @@
   }
   function showPillForActiveSpeech(){
     var p=ensurePill();if(!p)return;
-    p.style.top="6px";p.style.right="8px";p.style.left="auto";p.style.maxWidth="calc(100vw - 16px)";p.style.flexWrap="wrap";p.style.justifyContent="flex-end";
+    var tb=document.querySelector(".topbar");
+    var topPx=tb?(Math.max(44,Math.round(tb.getBoundingClientRect().bottom)+4)):48;
+    p.style.top=topPx+"px";p.style.right="8px";p.style.left="auto";p.style.maxWidth="calc(100vw - 16px)";p.style.flexWrap="wrap";p.style.justifyContent="flex-end";
     if(!p.classList.contains("show"))p.classList.add("show");
     updatePill();
   }
   function ensureHud(){
     if(typeof document==="undefined"||!document.body)return;
     injectCss();
-    var anc=document.getElementById("v13-pswap-btn")||document.getElementById("v13-hint-btn");
+    var topCtrl=document.querySelector(".topbar-controls");
     var b=document.getElementById("v14-tts-hud");
-    if(!b){b=document.createElement("button");b.type="button";b.id="v14-tts-hud";b.onclick=function(e){e.preventDefault();e.stopPropagation();toggleEnabled();};}
-    if(anc&&anc.parentElement&&isVis(anc)){
+    if(!b){b=document.createElement("button");b.type="button";b.id="v14-tts-hud";b.className="top-btn";b.onclick=function(e){e.preventDefault();e.stopPropagation();toggleEnabled();};}
+    if(topCtrl){
       if(b.classList.contains("floating"))b.classList.remove("floating");
-      if(b.parentElement!==anc.parentElement||b.previousSibling!==anc){
-        if(anc.nextSibling)anc.parentElement.insertBefore(b,anc.nextSibling);else anc.parentElement.appendChild(b);
-      }
+      if(b.parentElement!==topCtrl)topCtrl.appendChild(b);
     }else if(!b.parentElement){b.classList.add("floating");document.body.appendChild(b);}
     var lbl=cfg.enabled?"🔊読上":"🔇読上",bc=cfg.enabled?"#38bdf8":"#64748b";
     if(b.textContent!==lbl)b.textContent=lbl;
     if(b.style.borderColor!==bc)b.style.borderColor=bc;
-    b.title="クイズ読上: "+(cfg.enabled?"ON（"+presetFor(cfg.rate).label+" "+presetFor(cfg.rate).short+" / "+introInfo().label+"）":"OFF");
+    b.title="音声読上: "+(cfg.enabled?"ON（"+presetFor(cfg.rate).label+" "+presetFor(cfg.rate).short+"）":"OFF");
     var sb=document.getElementById("v14-tts-spd-hud");
-    if(!sb){sb=document.createElement("button");sb.type="button";sb.id="v14-tts-spd-hud";sb.style.cssText="padding:3px 7px;border-radius:7px;border:1.5px solid #facc15;background:rgba(15,23,42,.92);color:#fef08a;font-size:11px;font-weight:800;cursor:pointer;margin-left:4px;white-space:nowrap;z-index:9990;";sb.onclick=function(e){e.preventDefault();e.stopPropagation();unlockAudio();if(typeof SL._v15OpenSpeedSettings==="function")SL._v15OpenSpeedSettings();else toggleSpeedPop();};}
-    if(b.parentElement){if(sb.parentElement!==b.parentElement||sb.previousSibling!==b){if(b.nextSibling)b.parentElement.insertBefore(sb,b.nextSibling);else b.parentElement.appendChild(sb);}}
+    if(!sb){sb=document.createElement("button");sb.type="button";sb.id="v14-tts-spd-hud";sb.className="top-btn";sb.onclick=function(e){e.preventDefault();e.stopPropagation();unlockAudio();toggleSpeedPop();};}
+    if(b.parentElement&&(sb.parentElement!==b.parentElement||sb.previousSibling!==b)){
+      if(b.nextSibling)b.parentElement.insertBefore(sb,b.nextSibling);else b.parentElement.appendChild(sb);
+    }
     var sLbl="⚡"+presetFor(cfg.rate).short;
     if(sb.textContent!==sLbl)sb.textContent=sLbl;
-    sb.title="読み上げスピード変更（現在: "+presetFor(cfg.rate).label+" "+presetFor(cfg.rate).short+"）";
+    sb.title="いつでも読み上げスピード変更（現在: "+presetFor(cfg.rate).label+" "+presetFor(cfg.rate).short+"）";
+    var rb=document.getElementById("v14-tts-rep-hud");
+    if(!rb){rb=document.createElement("button");rb.type="button";rb.id="v14-tts-rep-hud";rb.className="top-btn";rb.textContent="🔁再読";rb.onclick=function(e){e.preventDefault();e.stopPropagation();replay();};}
+    if(sb.parentElement&&(rb.parentElement!==sb.parentElement||rb.previousSibling!==sb)){
+      if(sb.nextSibling)sb.parentElement.insertBefore(rb,sb.nextSibling);else sb.parentElement.appendChild(rb);
+    }
+    rb.title="いつでももう一度音声読み上げ（Rキーでも可）";
   }
     function posPill(anc){
     var p=ensurePill();if(!p)return;
     if(!anc){p.classList.remove("show");closeSpeedPop();return;}
-    p.style.top="6px";p.style.right="8px";p.style.left="auto";
+    var _tb2=document.querySelector(".topbar");p.style.top=(_tb2?Math.max(44,Math.round(_tb2.getBoundingClientRect().bottom)+4):48)+"px";p.style.right="8px";p.style.left="auto";
     p.style.maxWidth="calc(100vw - 16px)";p.style.flexWrap="wrap";p.style.justifyContent="flex-end";
     if(!p.classList.contains("show"))p.classList.add("show");
   }
@@ -965,7 +975,7 @@
         if(!ev||ev.ctrlKey||ev.altKey||ev.metaKey)return;
         var tg=ev.target&&ev.target.tagName;if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT")return;
         if(ev.key==="Escape"&&speaking){stop();return;}
-        if(String(ev.key||"").toLowerCase()==="r"&&lastQuiz){ev.preventDefault();replay();}
+        if(String(ev.key||"").toLowerCase()==="r"&&(lastQuiz||SL._v16LastSpokenText)){ev.preventDefault();replay();}
       });
       var unl=function(){unlockAudio();window.removeEventListener("pointerdown",unl,true);window.removeEventListener("touchstart",unl,true);window.removeEventListener("keydown",unl,true);};
       window.addEventListener("pointerdown",unl,true);window.addEventListener("touchstart",unl,true);window.addEventListener("keydown",unl,true);
@@ -2260,7 +2270,12 @@
     if (typeof window === "undefined" || !window.speechSynthesis || typeof SpeechSynthesisUtterance !== "function") return;
     var u = new SpeechSynthesisUtterance(String(text || ""));
     u.lang = "ja-JP";
+    var _r0 = (meta && typeof meta.baseRate === "number" && isFinite(meta.baseRate) && meta.baseRate > 0)
+      ? meta.baseRate
+      : ((Q && Q.cfg && typeof Q.cfg.rate === "number" && isFinite(Q.cfg.rate)) ? Q.cfg.rate : 1.00);
+    u.rate = Math.max(0.60, Math.min(2.00, _r0));
     u._v14Meta = meta || {};
+    if (typeof u._v14Meta.baseRate !== "number") u._v14Meta.baseRate = u.rate;
     window.speechSynthesis.speak(u);
   }
 
