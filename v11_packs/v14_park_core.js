@@ -788,10 +788,6 @@
       if (SL.V17MegaHub && SL.V17MegaHub.renderInto) SL.V17MegaHub.renderInto(body, false);
       else body.innerHTML = '<div class="v14-pk-card">大型学習ゲーム館を読み込み中です…</div>';
     }
-    else if (currentTab === "megahub") {
-      if (SL.V17MegaHub && SL.V17MegaHub.renderInto) SL.V17MegaHub.renderInto(body, false);
-      else body.innerHTML = '<div class="v14-pk-card">大型学習ゲーム館を読み込み中です…</div>';
-    }
     else if (currentTab === "synergy") {
       if (SL.StudySynergy && SL.StudySynergy.renderInto) SL.StudySynergy.renderInto(body);
       else body.innerHTML = '<div class="v14-pk-card">学び連動モジュールを読み込み中です…</div>';
@@ -815,7 +811,6 @@
         '    <button type="button" class="v14-pk-tab" data-tab="note">📓 ノート提出(100段階)</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="park">🎡 ミニゲーム広場(' + Math.max(100, Object.keys(registeredGames).length) + '種目)</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="megahub">🎮 大型ゲーム館</button>' +
-        '    <button type="button" class="v14-pk-tab" data-tab="megahub">🎮 大型ゲーム館</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="prizes">🎁 ごほうび交換＆テーマ</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="ach">🏆 戦績＆100実績</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="synergy">🌟 学び連動</button>' +
@@ -834,6 +829,7 @@
 
   function isBlockedByGame() {
     try {
+      if (SL.V18FullscreenPro || SL.V18HomeStudyRestore) return false;
       var bo = document.getElementById("battle-overlay");
       if (bo && bo.classList && bo.classList.contains("open")) return true;
     } catch (_) {}
