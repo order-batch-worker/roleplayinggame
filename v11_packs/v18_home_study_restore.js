@@ -1,9 +1,9 @@
-/* v18_home_study_restore.js - Phase 30 (v6): Home Study Restore + Topbar Minigame Move + TTS Overlap Fix + Login Adventure Close + Password-Protected Sheet Setup (Title & Park Sheet Tab) */
+/* v18_home_study_restore.js - Phase 31 (v7): Fix Home Study Freeze (MutationObserver Loop Guard + Diff-Only Style/Class Updates) + Phase 30 Features */
 (function () {
   "use strict";
   if (typeof window === "undefined") return;
   var SL = (window.SL = window.SL || {});
-  if (SL.V18HomeStudyRestore && SL.V18HomeStudyRestore._ver >= 6) return;
+  if (SL.V18HomeStudyRestore && SL.V18HomeStudyRestore._ver >= 7) return;
 
   var STYLE_ID = "v18-home-study-restore-style";
   var TITLE_BTN_ID = "btn-title-study";
@@ -103,6 +103,15 @@
     return Math.max(48, Math.round(Math.max(tbB, hbB)) + 6);
   }
 
+  function setStyleIfDiff(el, prop, val) {
+    if (!el || !el.style) return false;
+    if (el.style[prop] !== val) {
+      el.style[prop] = val;
+      return true;
+    }
+    return false;
+  }
+
   function syncTtsPillPosition() {
     if (typeof document === "undefined") return false;
     var safeTop = getHeaderSafeBottom();
@@ -110,10 +119,10 @@
     if (pill && pill.style) {
       var cur = parseFloat(pill.style.top || "0");
       if (!cur || cur < safeTop) {
-        pill.style.top = safeTop + "px";
+        setStyleIfDiff(pill, "top", safeTop + "px");
       }
-      pill.style.right = "8px";
-      pill.style.left = "auto";
+      setStyleIfDiff(pill, "right", "8px");
+      setStyleIfDiff(pill, "left", "auto");
     }
     var pop = document.getElementById("v14-tts-spd-pop");
     if (pop && pop.style) {
@@ -124,7 +133,7 @@
       }
       var curPop = parseFloat(pop.style.top || "0");
       if (!curPop || curPop < popBase) {
-        pop.style.top = popBase + "px";
+        setStyleIfDiff(pop, "top", popBase + "px");
       }
     }
     return true;
@@ -213,7 +222,7 @@
     var isOpen = modal.classList.contains("open");
     if (!isOpen) {
       sheetTabUnlocked = false;
-      modal.classList.remove("v18-sheet-locked");
+      if (modal.classList.contains("v18-sheet-locked")) modal.classList.remove("v18-sheet-locked");
       return false;
     }
 
@@ -223,7 +232,7 @@
 
     if (!isSheetTab) {
       if (sheetTabUnlocked) sheetTabUnlocked = false;
-      modal.classList.remove("v18-sheet-locked");
+      if (modal.classList.contains("v18-sheet-locked")) modal.classList.remove("v18-sheet-locked");
       if (body) {
         var oldLock = body.querySelector("#" + SHEET_TAB_LOCK_ID);
         if (oldLock && oldLock.parentNode) oldLock.parentNode.removeChild(oldLock);
@@ -236,7 +245,7 @@
     if (!body) return false;
 
     if (!sheetTabUnlocked) {
-      modal.classList.add("v18-sheet-locked");
+      if (!modal.classList.contains("v18-sheet-locked")) modal.classList.add("v18-sheet-locked");
       var oldBar2 = body.querySelector("#" + SHEET_TAB_UNLOCKED_BAR_ID);
       if (oldBar2 && oldBar2.parentNode) oldBar2.parentNode.removeChild(oldBar2);
 
@@ -289,7 +298,7 @@
     }
 
     // 認証済み状態
-    modal.classList.remove("v18-sheet-locked");
+    if (modal.classList.contains("v18-sheet-locked")) modal.classList.remove("v18-sheet-locked");
     var existingLock = body.querySelector("#" + SHEET_TAB_LOCK_ID);
     if (existingLock && existingLock.parentNode) existingLock.parentNode.removeChild(existingLock);
     if (!body.querySelector("#" + SHEET_TAB_UNLOCKED_BAR_ID)) {
@@ -520,7 +529,7 @@
   function elevateStudyModalZIndex() {
     if (typeof document === "undefined") return;
     var m = document.getElementById("v14-study-park-modal");
-    if (m && m.style) {
+    if (m && m.style && m.style.zIndex !== "2147482800") {
       m.style.zIndex = "2147482800";
     }
   }
@@ -571,7 +580,7 @@
     if (typeof document === "undefined") return false;
     var btn = document.getElementById("btn-top-study");
     if (!btn) return false;
-    btn.classList.add("v18-study-always");
+    if (!btn.classList.contains("v18-study-always")) btn.classList.add("v18-study-always");
     if (btn.classList.contains("hidden")) btn.classList.remove("hidden");
     if (!btn._v18HomeStudyBound) {
       btn._v18HomeStudyBound = true;
@@ -590,12 +599,12 @@
   function keepTopMinigamesButtonVisible() {
     if (typeof document === "undefined") return false;
     var fab = document.getElementById("v14-study-park-btn");
-    if (fab && fab.style) {
+    if (fab && fab.style && fab.style.display !== "none") {
       fab.style.display = "none";
     }
     var btn = document.getElementById("btn-top-minigames");
     if (!btn) return false;
-    btn.classList.add("v18-mini-always");
+    if (!btn.classList.contains("v18-mini-always")) btn.classList.add("v18-mini-always");
     if (btn.classList.contains("hidden")) btn.classList.remove("hidden");
     if (!btn._v18TopMiniBound) {
       btn._v18TopMiniBound = true;
@@ -959,32 +968,51 @@
 
     if (document.body && !document.body._v18StudyBodyObs) {
       document.body._v18StudyBodyObs = true;
-      var bodyObs = new MutationObserver(function () {
-        var m = document.getElementById("v14-study-park-modal");
-        if (m && m.classList.contains("open")) {
-          elevateStudyModalZIndex();
-          dedupeParkTabs(m);
-          ensureParkStudyButtons();
-          enforceSheetTabLock();
-          var active = m.querySelector(".v14-pk-tabs .v14-pk-tab.active");
-          if (active && active.getAttribute("data-tab") === "note" && !m.querySelector("#" + SUMMARY_ID)) {
-            injectNoteSummaryBar();
+      var bodySyncTimer = null;
+      var bodySyncBusy = false;
+      var bodyObs = null;
+
+      function runBodySync() {
+        bodySyncTimer = null;
+        if (bodySyncBusy) return;
+        bodySyncBusy = true;
+        try {
+          var m = document.getElementById("v14-study-park-modal");
+          if (m && m.classList && m.classList.contains("open")) {
+            elevateStudyModalZIndex();
+            dedupeParkTabs(m);
+            ensureParkStudyButtons();
+            enforceSheetTabLock();
+            var active = m.querySelector(".v14-pk-tabs .v14-pk-tab.active");
+            if (active && active.getAttribute("data-tab") === "note" && !m.querySelector("#" + SUMMARY_ID)) {
+              injectNoteSummaryBar();
+            }
           }
+          if (document.getElementById("v16-island-modal") || document.querySelector(".v16-isl-ov")) {
+            ensureIslandStudyButtons();
+          }
+          if (document.getElementById("v17-megahub-modal")) {
+            ensureMegaHubStudyButton();
+          }
+          if (document.getElementById("v16-login-modal")) {
+            ensureLoginAdventureButton();
+          }
+          if (document.getElementById("v14-tts-pill") || document.getElementById("v14-tts-spd-pop")) {
+            syncTtsPillPosition();
+          }
+        } finally {
+          if (bodyObs && typeof bodyObs.takeRecords === "function") {
+            try { bodyObs.takeRecords(); } catch (_) {}
+          }
+          bodySyncBusy = false;
         }
-        if (document.getElementById("v16-island-modal") || document.querySelector(".v16-isl-ov")) {
-          ensureIslandStudyButtons();
-        }
-        if (document.getElementById("v17-megahub-modal")) {
-          ensureMegaHubStudyButton();
-        }
-        if (document.getElementById("v16-login-modal")) {
-          ensureLoginAdventureButton();
-        }
-        if (document.getElementById("v14-tts-pill") || document.getElementById("v14-tts-spd-pop")) {
-          syncTtsPillPosition();
-        }
+      }
+
+      bodyObs = new MutationObserver(function () {
+        if (bodySyncBusy || bodySyncTimer) return;
+        bodySyncTimer = setTimeout(runBodySync, 30);
       });
-      bodyObs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+      bodyObs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
     }
   }
 
@@ -1011,7 +1039,7 @@
   }
 
   SL.V18HomeStudyRestore = {
-    _ver: 6,
+    _ver: 7,
     openHomeStudy: openHomeStudy,
     openSheetAdminModal: openSheetAdminModal,
     closeSheetAdminModal: closeSheetAdminModal,

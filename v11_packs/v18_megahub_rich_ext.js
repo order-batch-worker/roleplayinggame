@@ -624,9 +624,27 @@
     if (typeof document === "undefined" || !document.body || typeof MutationObserver !== "function") return;
     if (document._v18MegaHubExtBound) return;
     document._v18MegaHubExtBound = true;
-    var mo = new MutationObserver(function () {
-      var modal = document.getElementById("v17-megahub-modal");
-      if (modal) enhanceMegaHubModal(modal);
+    var mhTimer = null;
+    var mhBusy = false;
+    var mo = null;
+    function runMegaHubEnhance() {
+      mhTimer = null;
+      if (mhBusy) return;
+      mhBusy = true;
+      try {
+        var modal = document.getElementById("v17-megahub-modal");
+        if (modal) enhanceMegaHubModal(modal);
+      } finally {
+        if (mo && typeof mo.takeRecords === "function") {
+          try { mo.takeRecords(); } catch (_) {}
+        }
+        mhBusy = false;
+      }
+    }
+    mo = new MutationObserver(function () {
+      if (mhBusy || mhTimer) return;
+      if (!document.getElementById("v17-megahub-modal")) return;
+      mhTimer = setTimeout(runMegaHubEnhance, 30);
     });
     mo.observe(document.body, { childList: true, subtree: true });
   }

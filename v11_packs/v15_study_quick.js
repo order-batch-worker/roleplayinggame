@@ -345,16 +345,23 @@
   function syncTopMinigamesBtn() {
     var topStudy = document.getElementById("btn-top-study");
     var topMini = document.getElementById("btn-top-minigames");
-    if (!topMini) return;
-    if (topStudy) {
-      topMini.classList.toggle("hidden", topStudy.classList.contains("hidden"));
+    if (!topMini || !topMini.classList) return;
+    if (topMini.classList.contains("v18-mini-always")) {
+      if (topMini.classList.contains("hidden")) topMini.classList.remove("hidden");
       return;
     }
-    var ov = document.getElementById("title-overlay");
-    var bo = document.getElementById("battle-overlay");
-    var inTitle = !!(ov && !ov.classList.contains("hidden"));
-    var inBattle = !!(bo && !bo.classList.contains("hidden"));
-    topMini.classList.toggle("hidden", inTitle || inBattle);
+    var shouldHide = false;
+    if (topStudy && topStudy.classList) {
+      shouldHide = topStudy.classList.contains("hidden");
+    } else {
+      var ov = document.getElementById("title-overlay");
+      var bo = document.getElementById("battle-overlay");
+      var inTitle = !!(ov && ov.classList && !ov.classList.contains("hidden"));
+      var inBattle = !!(bo && bo.classList && bo.classList.contains("open"));
+      shouldHide = inTitle || inBattle;
+    }
+    if (shouldHide && !topMini.classList.contains("hidden")) topMini.classList.add("hidden");
+    else if (!shouldHide && topMini.classList.contains("hidden")) topMini.classList.remove("hidden");
   }
 
   function installHoverAndFocusFix() {
@@ -392,9 +399,15 @@
     document.addEventListener("click", clearHover, true);
 
     if (typeof MutationObserver === "function" && document.body) {
-      var obs = new MutationObserver(function () {
-        syncTopMinigamesBtn();
+      var obsTimer = null;
+      var obsBusy = false;
+      var obs = null;
+      function runHoverFocusSync() {
+        obsTimer = null;
+        if (obsBusy) return;
+        obsBusy = true;
         try {
+          syncTopMinigamesBtn();
           var qm = document.getElementById("sl-battle-quiz-modal");
           var cb = document.getElementById("choice-box");
           var qOpen = !!(qm && !qm.classList.contains("hidden") && qm.style.display !== "none");
@@ -405,9 +418,19 @@
               ae.blur();
             }
           }
-        } catch (_) {}
+        } catch (_) {
+        } finally {
+          if (obs && typeof obs.takeRecords === "function") {
+            try { obs.takeRecords(); } catch (_) {}
+          }
+          obsBusy = false;
+        }
+      }
+      obs = new MutationObserver(function () {
+        if (obsBusy || obsTimer) return;
+        obsTimer = setTimeout(runHoverFocusSync, 30);
       });
-      obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+      obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
     }
   }
 

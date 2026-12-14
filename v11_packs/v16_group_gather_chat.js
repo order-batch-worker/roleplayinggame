@@ -1067,8 +1067,10 @@
 
   function syncDockVisibility() {
     var dock = document.getElementById(DOCK_ID);
-    if (!dock) return;
-    dock.classList.toggle("hidden", !shouldShowFieldDock());
+    if (!dock || !dock.classList) return;
+    var shouldHide = !shouldShowFieldDock();
+    if (shouldHide && !dock.classList.contains("hidden")) dock.classList.add("hidden");
+    else if (!shouldHide && dock.classList.contains("hidden")) dock.classList.remove("hidden");
   }
 
   function mountFieldDock() {
@@ -1110,11 +1112,27 @@
     mountFieldDock();
     installHiddenShortcut();
     if (typeof MutationObserver === "function" && typeof document !== "undefined" && document.body) {
-      var mo = new MutationObserver(function () {
-        mountFieldDock();
-        syncDockVisibility();
+      var dockSyncTimer = null;
+      var dockSyncBusy = false;
+      var mo = null;
+      function runDockSync() {
+        dockSyncTimer = null;
+        if (dockSyncBusy) return;
+        dockSyncBusy = true;
+        try {
+          mountFieldDock();
+        } finally {
+          if (mo && typeof mo.takeRecords === "function") {
+            try { mo.takeRecords(); } catch (_) {}
+          }
+          dockSyncBusy = false;
+        }
+      }
+      mo = new MutationObserver(function () {
+        if (dockSyncBusy || dockSyncTimer) return;
+        dockSyncTimer = setTimeout(runDockSync, 30);
       });
-      mo.observe(document.body, { attributes: true, subtree: true, attributeFilter: ["class", "style"] });
+      mo.observe(document.body, { attributes: true, subtree: true, attributeFilter: ["class"] });
     }
   }
 
