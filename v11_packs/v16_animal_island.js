@@ -1562,10 +1562,20 @@
   }
 
   function drawWorld(canvas) {
+    if (window.SL && window.SL.V18IslandSlowlife && window.SL.V18IslandSlowlife.syncCanvasSize) {
+      window.SL.V18IslandSlowlife.syncCanvasSize(canvas);
+    }
     _drawWorldInner(canvas);
     if (canvas && canvas.getContext) {
       var _mmCtx = canvas.getContext("2d");
-      if (_mmCtx) drawMiniMap(_mmCtx, canvas.width, canvas.height);
+      if (_mmCtx) {
+        if (window.SL && window.SL.V18IslandSlowlife && window.SL.V18IslandSlowlife.drawOverlayFx) {
+          window.SL.V18IslandSlowlife.drawOverlayFx(_mmCtx, canvas.width, canvas.height, getEnvironment(), Date.now() * 0.003, {
+            px: ui.px / TILE_SZ, py: ui.py / TILE_SZ, viewMode: ui.viewMode, tool: ui.tool, dir: ui.dir, zones: ISLAND_ZONES, mapW: GRID_W, mapH: GRID_H
+          });
+        }
+        drawMiniMap(_mmCtx, canvas.width, canvas.height);
+      }
     }
   }
   function _drawWorldInner(canvas) {
@@ -1768,7 +1778,7 @@
     ctx.fillStyle = "#bae6fd";
     ctx.font = "bold 9px system-ui,sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("144x96 (" + Math.floor(ptx) + "," + Math.floor(pty) + ")", mx + mw / 2, my + mh + 11);
+    ctx.fillText(GRID_W + "x" + GRID_H + " (" + Math.floor(ptx) + "," + Math.floor(pty) + ")", mx + mw / 2, my + mh + 11);
     ctx.restore();
   }
 
@@ -2872,6 +2882,10 @@
     directDonateMuseum: directDonateMuseum,
     warpToIslandZone: warpToIslandZone,
     triggerNearestAction: triggerNearestAction,
+    getZones: function () { return ISLAND_ZONES; },
+    setTab: function (t) { ui.tab = t; var m = document.getElementById("v16-island-modal"); if (m) renderInto(m, true); },
+    setTool: function (t) { ui.tool = t; var m = document.getElementById("v16-island-modal"); if (m) renderInto(m, true); },
+    rerender: function () { var m = document.getElementById("v16-island-modal"); if (m) renderInto(m, true); },
     open: open,
     close: close
   };

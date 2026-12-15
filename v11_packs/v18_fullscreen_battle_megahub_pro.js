@@ -34,7 +34,7 @@
       /* ほしぞらアイランド EX 全画面 */
       ".v16-isl-ov,#v16-island-modal{padding:0!important;inset:0!important;width:100vw!important;height:100dvh!important;}",
       ".v16-isl-shell{width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;border:none!important;}",
-      "#v16-ex-canvas{max-width:960px!important;flex:1 1 620px!important;}",
+      "#v16-ex-canvas{max-width:none!important;flex:1 1 100%!important;}",
 
       /* ミニゲームパーク 全画面 */
       "#v14-study-park-modal,#v14-park-overlay{padding:0!important;inset:0!important;width:100vw!important;height:100dvh!important;}",
