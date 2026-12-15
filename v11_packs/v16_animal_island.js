@@ -2812,6 +2812,10 @@
     if (typeof window === "undefined" || window._v16IslKeyBound) return;
     window._v16IslKeyBound = true;
     window.addEventListener("keydown", function (ev) {
+    var _t = ev && ev.target;
+    if (_t && (_t.tagName === "INPUT" || _t.tagName === "TEXTAREA" || _t.tagName === "SELECT" || _t.isContentEditable)) return;
+    var _pm = typeof document !== "undefined" ? document.getElementById("v14-study-park-modal") : null;
+    if (_pm && _pm.classList && _pm.classList.contains("open")) return;
       var ov = document.getElementById(MODAL_ID);
       if (!ov) return;
       if (ev.key === "Escape") { close(); return; }
@@ -2822,6 +2826,10 @@
       }
     });
     window.addEventListener("keyup", function (ev) {
+    var _t = ev && ev.target;
+    if (_t && (_t.tagName === "INPUT" || _t.tagName === "TEXTAREA" || _t.tagName === "SELECT" || _t.isContentEditable)) return;
+    var _pm = typeof document !== "undefined" ? document.getElementById("v14-study-park-modal") : null;
+    if (_pm && _pm.classList && _pm.classList.contains("open")) return;
       delete islandKeys[ev.code];
     });
   }

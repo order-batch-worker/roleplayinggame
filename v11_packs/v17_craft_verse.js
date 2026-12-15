@@ -895,14 +895,14 @@
           var pEl = body.querySelector("#v17-rc-pos"); if (pEl) pEl.textContent = "現在 " + rs.rankPos + "位";
           var mEl = body.querySelector("#v17-rc-msg"); if (mEl) mEl.textContent = rs.msg;
         };
-        body.querySelector("#v17-rc-dash").addEventListener("click", function () {
+        var _cvEl = body.querySelector("#v17-rc-dash"); if (_cvEl) _cvEl.addEventListener("click", function () {
           if (rs.paused || rs.ended) return;
           rs.dist = Math.min(rs.target, rs.dist + 22);
           Hub.playSE("cursor");
           stepRace(rs, 0.05);
           paintRace();
         });
-        body.querySelector("#v17-rc-quiz").addEventListener("click", function () {
+        var _cvEl = body.querySelector("#v17-rc-quiz"); if (_cvEl) _cvEl.addEventListener("click", function () {
           if (rs.paused || rs.ended) return;
           rs.paused = true;
           Hub.openQuizOverlay(stageEl, { title: "⚡ クイズ加速ゲート！正解で+135m＆ターボ発動！" }, function (res) {
@@ -911,7 +911,7 @@
             paintRace();
           });
         });
-        body.querySelector("#v17-rc-retry").addEventListener("click", function () { rs = createRaceState(); paintRace(); });
+        var _cvEl = body.querySelector("#v17-rc-retry"); if (_cvEl) _cvEl.addEventListener("click", function () { rs = createRaceState(); paintRace(); });
         var rIv = setInterval(function () { stepRace(rs, 0.2); paintRace(); }, 200);
         if (rIv && rIv.unref) rIv.unref();
         activeTimers.push(rIv);
@@ -942,8 +942,8 @@
             '  </div>' +
             '  <div style="margin-top:8px;font-size:12px;color:#fef08a;text-align:center;">' + Hub.esc(ts.msg) + '</div>' +
             '</div>';
-          body.querySelector("#v17-ty-serve").addEventListener("click", function () { ts.coins += 15; ts.totalEarned += 15; checkTycoonGoal(ts); Hub.playSE("cursor"); paintTycoon(); });
-          body.querySelector("#v17-ty-quiz").addEventListener("click", function () {
+          var _cvEl = body.querySelector("#v17-ty-serve"); if (_cvEl) _cvEl.addEventListener("click", function () { ts.coins += 15; ts.totalEarned += 15; checkTycoonGoal(ts); Hub.playSE("cursor"); paintTycoon(); });
+          var _cvEl = body.querySelector("#v17-ty-quiz"); if (_cvEl) _cvEl.addEventListener("click", function () {
             Hub.openQuizOverlay(stageEl, { title: "💡 経営戦略クイズ！正解で助成金＆20秒間収益2倍！" }, function (res) {
               applyTycoonQuizBoost(ts, !!(res && res.ok));
               paintTycoon();
@@ -990,7 +990,7 @@
           var off = function () { tKeys[k] = false; };
           b.addEventListener("pointerup", off); b.addEventListener("pointerleave", off); b.addEventListener("pointercancel", off);
         });
-        body.querySelector("#v17-tg-bar").addEventListener("click", function () {
+        var _cvEl = body.querySelector("#v17-tg-bar"); if (_cvEl) _cvEl.addEventListener("click", function () {
           if (tg.paused || tg.ended) return;
           tg.paused = true;
           Hub.openQuizOverlay(stageEl, { title: "🛡️ クイズバリア起動！正解で7秒間チェイサー凍結＆無敵！" }, function (res) {
@@ -998,7 +998,7 @@
             activateTagBarrier(tg, !!(res && res.ok));
           });
         });
-        body.querySelector("#v17-tg-re").addEventListener("click", function () { tg = createTagState(); });
+        var _cvEl = body.querySelector("#v17-tg-re"); if (_cvEl) _cvEl.addEventListener("click", function () { tg = createTagState(); });
         var tagLoop = function () {
           stepTag(tg, tKeys);
           if (cv2 && cv2.getContext) {
@@ -1083,24 +1083,24 @@
             render();
           });
         });
-        body.querySelector("#v17-ed-play").addEventListener("click", function () {
+        var _cvEl = body.querySelector("#v17-ed-play"); if (_cvEl) _cvEl.addEventListener("click", function () {
           var v = validateCourse(editorCourse);
           if (!v.ok) { shareNote = "⚠ " + v.error; Hub.playSE("wrong"); render(); return; }
           editorTesting = true; Hub.playSE("spark"); render();
         });
-        body.querySelector("#v17-ed-save").addEventListener("click", function () {
+        var _cvEl = body.querySelector("#v17-ed-save"); if (_cvEl) _cvEl.addEventListener("click", function () {
           var r = saveLocalCourse(editorCourse);
           shareNote = r.ok ? ("💾 『" + r.item.title + "』を保存しました！") : ("⚠ " + r.error);
           Hub.playSE(r.ok ? "confirm" : "wrong");
           render();
         });
-        body.querySelector("#v17-ed-exp").addEventListener("click", function () {
+        var _cvEl = body.querySelector("#v17-ed-exp"); if (_cvEl) _cvEl.addEventListener("click", function () {
           var r = encodeCourseCode(editorCourse);
           var cInp = body.querySelector("#v17-ed-code");
           if (r.ok && cInp) { cInp.value = r.code; shareNote = "📤 共有コードを生成しました！コピーして友だちと交換しよう！"; Hub.playSE("spark"); }
           else { shareNote = "⚠ " + r.error; Hub.playSE("wrong"); }
         });
-        body.querySelector("#v17-ed-imp").addEventListener("click", function () {
+        var _cvEl = body.querySelector("#v17-ed-imp"); if (_cvEl) _cvEl.addEventListener("click", function () {
           var cInp = body.querySelector("#v17-ed-code");
           var r = decodeCourseCode(cInp ? cInp.value : "");
           if (r.ok) { editorCourse = r.course; shareNote = "📥 コース『" + r.course.title + "』を読み込みました！"; Hub.playSE("fanfare"); }

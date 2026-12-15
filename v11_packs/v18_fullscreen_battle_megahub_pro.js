@@ -248,25 +248,25 @@
         "</div>";
       stage.parentNode.insertBefore(bar, stage);
 
-      bar.querySelector("#v18-mh-btn-focus").addEventListener("click", function () {
+      var _bF = bar.querySelector("#v18-mh-btn-focus"); if (_bF) _bF.addEventListener("click", function () {
         _focusMode = !_focusMode;
         modal.classList.toggle("v18-mh-focus", _focusMode);
         this.classList.toggle("on", _focusMode);
         this.textContent = _focusMode ? "📋 一覧を表示" : "📺 画面最大化";
       });
-      bar.querySelector("#v18-mh-btn-diff").addEventListener("click", function () {
+      var _bD = bar.querySelector("#v18-mh-btn-diff"); if (_bD) _bD.addEventListener("click", function () {
         _difficulty = _difficulty === "normal" ? "hard" : (_difficulty === "hard" ? "easy" : "normal");
         window.SL.megaHubDifficulty = _difficulty;
         updateProBarStatus();
         triggerStageJuice("難易度変更");
       });
-      bar.querySelector("#v18-mh-btn-pad").addEventListener("click", function () {
+      var _bP = bar.querySelector("#v18-mh-btn-pad"); if (_bP) _bP.addEventListener("click", function () {
         _padVisible = !_padVisible;
         this.classList.toggle("on", _padVisible);
         var pad = modal.querySelector("#v18-mh-touchpad");
         if (pad) pad.style.display = _padVisible ? "flex" : "none";
       });
-      bar.querySelector("#v18-mh-btn-boost").addEventListener("click", function () {
+      var _bB = bar.querySelector("#v18-mh-btn-boost"); if (_bB) _bB.addEventListener("click", function () {
         triggerStageJuice("✨パワーアップ!");
       });
       updateProBarStatus();
@@ -319,7 +319,7 @@
   function init() {
     tick();
     if (typeof setInterval === "function") {
-      setInterval(tick, 220);
+      var _v18FbIv = setInterval(tick, 220); if (_v18FbIv && _v18FbIv.unref) _v18FbIv.unref();
     }
   }
 

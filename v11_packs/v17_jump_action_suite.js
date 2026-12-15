@@ -93,7 +93,7 @@
       }
       st.msg = "「？」ブロックを下から叩いて学習クイズ正解でパワーアップ！敵を踏みつけてゴール旗を目指せ！";
     } else if (mode === "jump_castle") {
-      // 2) 溶岩城の知恵ランナー：動く床・火球・トゲ＋溶岩ガーディアン戦（知恵スイッチ3回正解で撃破）
+      // 2) 溶岩城の知恵ランナー：動く床・火球・トゲ＋溶岩ガーディアン戦（知恵しかけボタン3回正解で撃破）
       st.platforms = [
         { x: 0, y: 292, w: 420, h: 48 },
         { x: 580, y: 270, w: 260, h: 70 },
@@ -127,7 +127,7 @@
       ];
       st.boss = { x: 2540, y: 210, w: 62, h: 74, hp: 3, maxHp: 3, vy: 0, t: 0, alive: true, name: "溶岩ガーディアン" };
       st.goalX = 2690;
-      st.msg = "溶岩と火球を越えて最奥へ！ボス部屋の『知恵スイッチ（？）』でクイズ3回正解して溶岩橋を崩落させろ！";
+      st.msg = "溶岩と火球を越えて最奥へ！ボス部屋の『知恵しかけボタン（？）』でクイズ3回正解して溶岩橋を崩落させろ！";
     } else if (mode === "jump_sky") {
       // 3) 天空スピードラン：高速アスレチック＋上下2択の計算/英語ダッシュゲート
       st.platforms = [
@@ -410,7 +410,7 @@
     // ゴール到達判定
     if (p.x + p.w >= st.goalX) {
       if (st.mode === "jump_castle" && st.boss && st.boss.alive) {
-        st.msg = "🔥 溶岩ガーディアンが道をふさいでいる！手前の『知恵スイッチ（？）』で撃破せよ！";
+        st.msg = "🔥 溶岩ガーディアンが道をふさいでいる！手前の『知恵しかけボタン（？）』で撃破せよ！";
         p.x = st.goalX - p.w - 4;
       } else if (st.mode === "jump_starworld") {
         var gotStars = st.stars.filter(function (s) { return s.got; }).length;
@@ -450,7 +450,7 @@
         st.boss.alive = false;
         st.msg = "🌋 クイズ3連撃成功！溶岩橋が崩落し『溶岩ガーディアン』を撃破！奥のゴールへ進め！";
       } else {
-        st.msg = "⚡ 知恵スイッチ命中！溶岩ガーディアンに大ダメージ！（残HP " + st.boss.hp + "/" + st.boss.maxHp + "）";
+        st.msg = "⚡ 知恵しかけボタン命中！溶岩ガーディアンに大ダメージ！（残HP " + st.boss.hp + "/" + st.boss.maxHp + "）";
       }
     } else if (qb.reward === "fire") {
       st.p.power = 2;
@@ -823,7 +823,7 @@
         onQBlock: function (qb) {
           st.paused = true;
           keys.left = keys.right = keys.jump = keys.down = false;
-          Hub.openQuizOverlay(stageEl, { title: qb.reward === "boss_switch" ? "🔥 知恵スイッチ発動！クイズ正解でボスへ大ダメージ！" : "❓ ？学習ブロック！正解でパワーアップ！" }, function (res) {
+          Hub.openQuizOverlay(stageEl, { title: qb.reward === "boss_switch" ? "🔥 知恵しかけボタン発動！クイズ正解でボスへ大ダメージ！" : "❓ ？学習ブロック！正解でパワーアップ！" }, function (res) {
             applyQBlockReward(st, qb, !!(res && res.ok));
             st.paused = false;
             updateHud();
@@ -947,7 +947,7 @@
 
   var JUMP_TITLES = [
     { id: "jump_adv",       cat: "action", icon: "🍄", name: "星跳びアドベンチャー",   badge: "王道アクション", desc: "？学習ブロックでパワーアップ！敵を踏みつけてゴール旗を目指す王道横スクロール" },
-    { id: "jump_castle",    cat: "action", icon: "🌋", name: "溶岩城の知恵ランナー",   badge: "ボス戦",         desc: "動くリフトと火球を越え、知恵スイッチ3問正解で溶岩ガーディアンを撃破せよ！" },
+    { id: "jump_castle",    cat: "action", icon: "🌋", name: "溶岩城の知恵ランナー",   badge: "ボス戦",         desc: "動くリフトと火球を越え、知恵しかけボタン3問正解で溶岩ガーディアンを撃破せよ！" },
     { id: "jump_sky",       cat: "action", icon: "☁️", name: "天空スピードラン",       badge: "タイムアタック", desc: "計算・英語ダッシュゲートの正解側をくぐってターボ加速＆時間延長！" },
     { id: "jump_starworld", cat: "action", icon: "⭐", name: "スター収集ワールド",     badge: "探索＆ワープ",   desc: "土管ワープと上下ルートを駆使し、全5教科の知恵スターを集めてゴール！" }
   ];

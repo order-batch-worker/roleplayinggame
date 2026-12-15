@@ -12960,7 +12960,35 @@ function rebuildQuizIndex(force) {
     var overlay, partyRow, enemyPill, enemyHpFill, enemyCanvas, logBox, cmdBox, subPanel;
     var active = false;
     var enemy = null;
+    var enemies = [];
+    var targetIdx = 0;
     var onBattleEnd = null;
+    function getAliveEnemies() {
+      var arr = [];
+      for (var i = 0; i < enemies.length; i++) if (enemies[i] && enemies[i].hp > 0) arr.push(enemies[i]);
+      return arr;
+    }
+    function syncTargetEnemy() {
+      if (!enemies.length) return;
+      if (!enemies[targetIdx] || enemies[targetIdx].hp <= 0) {
+        for (var i = 0; i < enemies.length; i++) {
+          if (enemies[i] && enemies[i].hp > 0) { targetIdx = i; break; }
+        }
+      }
+      enemy = enemies[targetIdx] || enemies[0];
+      try {
+        if (enemy && enemy.species && enemyCanvas && window.SL.Monsters && window.SL.Monsters.drawMonster) {
+          window.SL.Monsters.drawMonster(enemyCanvas, enemy.species);
+        }
+      } catch (_) {}
+    }
+    function selectEnemyTarget(idx) {
+      if (!active || !enemies[idx] || enemies[idx].hp <= 0) return;
+      targetIdx = idx;
+      syncTargetEnemy();
+      try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("cursor"); } catch (_) {}
+      renderEnemy();
+    }
     var actingIdx = 0;
     var turnLocked = false;
     var atkBuff = 1.0;
@@ -13081,26 +13109,40 @@ function rebuildQuizIndex(force) {
     }
 
     function renderEnemy() {
+      if (!enemy) return;
       var attrSubj = enemy.attrSubject || enemy.subject || "国語";
       var col = (window.SL.DB && window.SL.DB.SUBJECT_COLORS && window.SL.DB.SUBJECT_COLORS[attrSubj]) || "#3b82f6";
       var dObj = window.SL.State.getDifficulty();
       var diffBadge = dObj.id !== "normal"
         ? '<span class="badge" style="background:' + dObj.color + ';font-size:9px;">' + esc(dObj.shortName) + '</span>'
         : '';
+      var aliveCnt = getAliveEnemies().length;
+      var groupTag = enemies.length > 1
+        ? '<span class="badge" style="background:#7c3aed;font-size:9.5px;">残' + aliveCnt + '/' + enemies.length + '体</span>'
+        : '';
       enemyPill.innerHTML =
         '<span class="badge" style="background:' + col + '">属性:' + esc(attrSubj) + '</span>' +
-        '<span>' + esc(enemy.name) + '</span>' +
+        '<span>' + (enemies.length > 1 ? '🎯 ' : '') + esc(enemy.name) + '</span>' +
+        groupTag +
         '<span style="color:#fde047;font-size:9.5px;">⚡2倍</span>' +
         diffBadge +
         (sparkBonus > 0 ? '<span style="color:#4ade80;font-size:9.5px;">★勧誘UP</span>' : '');
-      var pct = Math.max(0, Math.min(100, Math.round((enemy.hp / enemy.maxHp) * 100)));
+      var pct = Math.max(0, Math.min(100, Math.round((enemy.hp / Math.max(1, enemy.maxHp)) * 100)));
       enemyHpFill.style.width = pct + "%";
       if (window.SL.EnemyUI && window.SL.EnemyUI.update) window.SL.EnemyUI.update(enemy, enemyHpFill);
+      if (window.SL.V18MultiBattle && window.SL.V18MultiBattle.renderArena) {
+        window.SL.V18MultiBattle.renderArena(overlay, enemies, targetIdx, selectEnemyTarget);
+      }
     }
 
-    function flashEnemy() {
-      enemyCanvas.classList.add("hit");
-      setTimeout(function() { enemyCanvas.classList.remove("hit"); }, 140);
+    function flashEnemy(allHit) {
+      if (enemyCanvas) {
+        enemyCanvas.classList.add("hit");
+        setTimeout(function() { if (enemyCanvas) enemyCanvas.classList.remove("hit"); }, 140);
+      }
+      if (window.SL.V18MultiBattle && window.SL.V18MultiBattle.flashTarget) {
+        window.SL.V18MultiBattle.flashTarget(overlay, targetIdx, !!allHit);
+      }
     }
 
     function findNextAlive(startIdx) {
@@ -14159,28 +14201,42 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         }
         wait(800, checkAfterPlayerAction);
       } else if (sk.type === "magic") {
-        var dmgM = Math.max(5, Math.floor((sk.power + eff.wis * 0.95) * wisBuff - (enemy.def * enemyDefMult) * 0.2));
-        /*V14_BAL_SM*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgM,u,enemy);dmgM=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
-        if (enemy && enemy.species && enemy.species.isMetal) { dmgM = enemy._metalSealed ? 2 : 0; }
-if (window.SL && window.SL.getMissingStudyItemForBoss && enemy && enemy.id && window.SL.getMissingStudyItemForBoss(enemy.id)) { dmgM = 0; }
-enemy.hp = Math.max(0, enemy.hp - dmgM);
-        if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(enemy);
-        if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "magic", skill: sName, power: sk.power, dmg: dmgM, unit: u, enemy: enemy }); } else { window.SL.Audio.playSE("magic"); } flashEnemy(); renderEnemy();
-        setLog(u.name + " の " + sName + "！\n" + enemy.name + " に " + dmgM + " のダメージ！");
+        var isAoeM = enemies.length > 1 && window.SL.V18MultiBattle && window.SL.V18MultiBattle.isAoeSkill(sName, sk);
+        var targetsM = isAoeM ? getAliveEnemies() : [enemy];
+        var mHits = [];
+        for (var mi = 0; mi < targetsM.length; mi++) {
+          var teM = targetsM[mi];
+          var dmgM = Math.max(5, Math.floor(((sk.power + eff.wis * 0.95) * wisBuff - (teM.def * enemyDefMult) * 0.2) * (isAoeM ? 0.85 : 1)));
+          /*V14_BAL_SM*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgM,u,teM);dmgM=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
+          if (teM && teM.species && teM.species.isMetal) { dmgM = teM._metalSealed ? 2 : 0; }
+          if (window.SL && window.SL.getMissingStudyItemForBoss && teM && teM.id && window.SL.getMissingStudyItemForBoss(teM.id)) { dmgM = 0; }
+          teM.hp = Math.max(0, teM.hp - dmgM);
+          if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(teM);
+          mHits.push(teM.name + "に" + dmgM);
+        }
+        if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "magic", skill: sName, power: sk.power, dmg: mHits.length, unit: u, enemy: enemy }); } else { window.SL.Audio.playSE("magic"); } flashEnemy(isAoeM); renderEnemy();
+        setLog(u.name + " の " + sName + "！" + (isAoeM ? "\n敵全体にヒット！（" + mHits.join(" / ") + " ダメージ！）" : "\n" + enemy.name + " に " + mHits[0].split("に")[1] + " のダメージ！"));
         wait(800, checkAfterPlayerAction);
       } else if (sk.type === "phys") {
-        var dmgP = Math.max(4, Math.floor((eff.atk * atkBuff * sk.mult) - (enemy.def * enemyDefMult) * 0.35));
-        /*V14_BAL_SP*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgP,u,enemy);dmgP=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
-        if (enemy && enemy.species && enemy.species.isMetal) {
-          if (sk.metalCrit && Math.random() < sk.metalCrit) { dmgP = Math.max(enemy.hp, 24); }
-          else if (sk.hits && sk.hits >= 2) { dmgP = (u.weapon === "メタルキラーの剣" || u.weapon === "星銀の穿槍") ? 6 : 2; }
-          else { dmgP = (u.weapon === "メタルキラーの剣" || u.weapon === "星銀の穿槍") ? 4 : (enemy._metalSealed ? 2 : 1); }
+        var isAoeP = enemies.length > 1 && window.SL.V18MultiBattle && window.SL.V18MultiBattle.isAoeSkill(sName, sk);
+        var targetsP = isAoeP ? getAliveEnemies() : [enemy];
+        var pHits = [];
+        for (var pi = 0; pi < targetsP.length; pi++) {
+          var teP = targetsP[pi];
+          var dmgP = Math.max(4, Math.floor(((eff.atk * atkBuff * sk.mult) - (teP.def * enemyDefMult) * 0.35) * (isAoeP ? 0.85 : 1)));
+          /*V14_BAL_SP*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgP,u,teP);dmgP=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
+          if (teP && teP.species && teP.species.isMetal) {
+            if (sk.metalCrit && Math.random() < sk.metalCrit) { dmgP = Math.max(teP.hp, 24); }
+            else if (sk.hits && sk.hits >= 2) { dmgP = (u.weapon === "メタルキラーの剣" || u.weapon === "星銀の穿槍") ? 6 : 2; }
+            else { dmgP = (u.weapon === "メタルキラーの剣" || u.weapon === "星銀の穿槍") ? 4 : (teP._metalSealed ? 2 : 1); }
+          }
+          if (window.SL && window.SL.getMissingStudyItemForBoss && teP && teP.id && window.SL.getMissingStudyItemForBoss(teP.id)) { dmgP = 0; }
+          teP.hp = Math.max(0, teP.hp - dmgP);
+          if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(teP);
+          pHits.push(teP.name + "に" + dmgP);
         }
-if (window.SL && window.SL.getMissingStudyItemForBoss && enemy && enemy.id && window.SL.getMissingStudyItemForBoss(enemy.id)) { dmgP = 0; }
-enemy.hp = Math.max(0, enemy.hp - dmgP);
-        if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(enemy);
-        if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "phys", skill: sName, mult: sk.mult, dmg: dmgP, unit: u, enemy: enemy }); } else { window.SL.Audio.playSE("crit"); } flashEnemy(); renderEnemy();
-        setLog(u.name + " の とくぎ「" + sName + "」！\n" + enemy.name + " に " + dmgP + " のダメージ！");
+        if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "phys", skill: sName, mult: sk.mult, dmg: pHits.length, unit: u, enemy: enemy }); } else { window.SL.Audio.playSE("crit"); } flashEnemy(isAoeP); renderEnemy();
+        setLog(u.name + " の とくぎ「" + sName + "」！" + (isAoeP ? "\n敵全体にヒット！（" + pHits.join(" / ") + " ダメージ！）" : "\n" + enemy.name + " に " + pHits[0].split("に")[1] + " のダメージ！"));
         wait(800, checkAfterPlayerAction);
       } else if (sk.type === "buff_atk") {
         atkBuff = Math.min(1.8, atkBuff * sk.power);
@@ -14327,11 +14383,18 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
                 setLog(u.name + " は " + name + " を 使ったが、" + enemy.name + " は 踏みとどまった！");
               }
             } else if (def.type === "item_dmg") {
-              var idmg = Math.max(10, Math.round((def.power || 65) * (enemy && enemy.species && enemy.species.isMetal ? 0.05 : 1.0)));
-              if (window.SL && window.SL.getMissingStudyItemForBoss && enemy && enemy.id && window.SL.getMissingStudyItemForBoss(enemy.id)) idmg = 0;
-              enemy.hp = Math.max(0, enemy.hp - idmg);
-              window.SL.Audio.playSE("magic"); flashEnemy(); renderEnemy();
-              setLog(u.name + " は " + name + " を 投げつけた！\n" + enemy.name + " に " + idmg + " のダメージ！");
+              var isAoeI = enemies.length > 1 && window.SL.V18MultiBattle && window.SL.V18MultiBattle.isAoeItem(name, def);
+              var targetsI = isAoeI ? getAliveEnemies() : [enemy];
+              var iHits = [];
+              for (var ii = 0; ii < targetsI.length; ii++) {
+                var teI = targetsI[ii];
+                var idmg = Math.max(10, Math.round((def.power || 65) * (teI && teI.species && teI.species.isMetal ? 0.05 : 1.0) * (isAoeI ? 0.85 : 1)));
+                if (window.SL && window.SL.getMissingStudyItemForBoss && teI && teI.id && window.SL.getMissingStudyItemForBoss(teI.id)) idmg = 0;
+                teI.hp = Math.max(0, teI.hp - idmg);
+                iHits.push(teI.name + "に" + idmg);
+              }
+              window.SL.Audio.playSE("magic"); flashEnemy(isAoeI); renderEnemy();
+              setLog(u.name + " は " + name + " を 投げつけた！" + (isAoeI ? "\n敵全体にヒット！（" + iHits.join(" / ") + " ダメージ！）" : "\n" + enemy.name + " に " + iHits[0].split("に")[1] + " のダメージ！"));
             }
             if (u && u.hp > 0 && u.maxIp) u.ip = Math.min(u.maxIp, (u.ip || 0) + 1);
             renderParty();
@@ -14342,135 +14405,186 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
     }
 
     function checkAfterPlayerAction() {
-      if (!active || !enemy) { hideCommands(); return; }
-      if (enemy.hp <= 0) { hideCommands(); handleVictory(); return; }
+      if (!active || !enemies.length) { hideCommands(); return; }
+      var newlyDead = [];
+      for (var i = 0; i < enemies.length; i++) {
+        if (enemies[i] && enemies[i].hp <= 0 && !enemies[i]._countedDead) {
+          enemies[i]._countedDead = true;
+          newlyDead.push(enemies[i].name);
+        }
+      }
+      var alive = getAliveEnemies();
+      if (alive.length === 0) { hideCommands(); handleVictory(); return; }
+      if (newlyDead.length > 0) {
+        syncTargetEnemy();
+        renderEnemy();
+        setLog(newlyDead.join("・") + " を たおした！\n（のこり " + alive.length + "体！ 次のターゲット：" + enemy.name + "）");
+        wait(620, advanceTurn);
+        return;
+      }
+      syncTargetEnemy();
       advanceTurn();
     }
     function advanceTurn() {
-      if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
+      if (!active || getAliveEnemies().length === 0) { hideCommands(); return; }
+      syncTargetEnemy();
       var next = findNextAlive(actingIdx + 1);
       if (next !== -1) { actingIdx = next; showCommands(); }
       else {
         hideCommands();
-        setLog(enemy.name + " の ようすを うかがっている…");
-        wait(600, enemyTurn);
+        var aliveNow = getAliveEnemies();
+        setLog((aliveNow.length > 1 ? "敵たち（" + aliveNow.length + "体）" : enemy.name) + " の ようすを うかがっている…");
+        wait(560, enemyTurn);
+      }
+    }
+
+    function triggerScreenShake() {
+      var shell = document.getElementById("app") || document.querySelector(".game-shell") || document.body;
+      var ov = document.getElementById("battle-overlay");
+      [shell, ov].forEach(function(el) {
+        if (!el) return;
+        el.classList.remove("screen-shake");
+        el.classList.remove("shake-hit");
+      });
+      try { void (shell ? shell.offsetWidth : 0); } catch (_) {}
+      if (shell) {
+        shell.classList.add("screen-shake");
+        setTimeout(function() { if (shell) shell.classList.remove("screen-shake"); }, 400);
+      }
+      if (ov) {
+        ov.classList.add("shake-hit");
+        setTimeout(function() { if (ov) ov.classList.remove("shake-hit"); }, 400);
       }
     }
 
     function enemyTurn() {
-      if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
+      var aliveEnemies = getAliveEnemies();
+      if (!active || aliveEnemies.length === 0) { hideCommands(); return; }
+      syncTargetEnemy();
       if (window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.onBattleStateTick) { window.SL.MP.Bridge.onBattleStateTick(enemy, window.SL.State.get(), null, 'enemy'); }
       hideCommands();
       roundCount++;
-      if (enemy && enemy.species && enemy.species.isMetal && !enemy._metalSealed) {
-        var _fleeRate = enemy.species.fleeRate || 0.50;
-        if (Math.random() < _fleeRate) {
-          try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("escape"); } catch (_) {}
-          setLog(enemy.name + " は 素早く身をひるがえして 逃げ出してしまった！\n（ヒント：『メタル封じのすず』を使うと逃走を止められるぞ！）");
-          wait(1050, function(){ endBattle(false); });
+      var party = window.SL.State.get().party;
+      var dObj = window.SL.State.getDifficulty();
+      var sleepThisRound = enemySleepTurns > 0; if (sleepThisRound) enemySleepTurns--;
+      var blindThisRound = enemyBlindTurns > 0; if (blindThisRound) enemyBlindTurns--;
+      var sealThisRound = enemySealTurns > 0; if (sealThisRound) enemySealTurns--;
+      var defQuizUsedThisRound = false;
+
+      function finishEnemyRound() {
+        for (var k = 0; k < party.length; k++) party[k]._defending = false;
+        if (allPartyDead()) handleDefeat();
+        else if (getAliveEnemies().length === 0) handleVictory();
+        else { syncTargetEnemy(); renderEnemy(); actingIdx = findNextAlive(0); showCommands(); }
+      }
+
+      function stepActor(actorIdx) {
+        if (!active) return;
+        if (allPartyDead()) { handleDefeat(); return; }
+        if (actorIdx >= aliveEnemies.length) { finishEnemyRound(); return; }
+        var curE = aliveEnemies[actorIdx];
+        if (!curE || curE.hp <= 0) { stepActor(actorIdx + 1); return; }
+
+        if (curE.species && curE.species.isMetal && !curE._metalSealed) {
+          var _fleeRate = curE.species.fleeRate || 0.50;
+          if (Math.random() < _fleeRate) {
+            try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("escape"); } catch (_) {}
+            curE.hp = 0; curE._countedDead = true; curE._fled = true;
+            renderEnemy();
+            setLog(curE.name + " は 素早く身をひるがえして 逃げ出してしまった！\n（ヒント：『メタル封じのすず』を使うと逃走を止められるぞ！）");
+            if (getAliveEnemies().length === 0) { wait(1000, function(){ endBattle(false); }); return; }
+            wait(850, function(){ stepActor(actorIdx + 1); });
+            return;
+          }
+        }
+
+        var aliveParty = [];
+        for (var i = 0; i < party.length; i++) if (party[i].hp > 0) aliveParty.push(party[i]);
+        if (aliveParty.length === 0) { handleDefeat(); return; }
+
+        if (sleepThisRound) {
+          setLog(curE.name + " は ぐっすり 眠っている…！");
+          wait(680, function(){ stepActor(actorIdx + 1); });
           return;
         }
-      }
-      var party = window.SL.State.get().party;
-      var alive = [];
-      for (var i = 0; i < party.length; i++) if (party[i].hp > 0) alive.push(party[i]);
-      if (alive.length === 0) { handleDefeat(); return; }
-      var tgt = alive[Math.floor(Math.random() * alive.length)];
-      var effTgt = window.SL.State.getEffectiveStats(tgt);
-      var dObj = window.SL.State.getDifficulty();
-      if (enemySleepTurns > 0) {
-        enemySleepTurns--;
-        setLog(enemy.name + " は ぐっすり 眠っている…！");
-        wait(750, function(){ actingIdx = findNextAlive(0); if (actingIdx === -1) handleDefeat(); else showCommands(); });
-        return;
-      }
-      var _blinded = enemyBlindTurns > 0; if (_blinded) enemyBlindTurns--;
-      var _sealedSp = enemySealTurns > 0; if (_sealedSp) enemySealTurns--;
-      if (_blinded && Math.random() < 0.48) {
-        window.SL.Audio.playSE("cancel");
-        setLog(enemy.name + " の こうげき！\n……しかし 幻影に惑わされ 空を切った！（ミス！）");
-        wait(750, function(){ actingIdx = findNextAlive(0); if (actingIdx === -1) handleDefeat(); else showCommands(); });
-        return;
-      }
-      var useSkill = !_sealedSp && enemy.skills.length > 0 && Math.random() < (enemy.isBoss ? dObj.skillRateBoss : dObj.skillRateNormal);
-      var dmg = 0, msg = "", usedSkillName = "", wasDefending = !!tgt._defending;
-      if (useSkill) {
-        var sName = enemy.skills[Math.floor(Math.random() * enemy.skills.length)]; usedSkillName = sName;
-        dmg = Math.max(2, Math.floor(((enemy.atk * enemyAtkMult * 1.25) - (effTgt.def * defBuff * 0.48)) * mdefMult));
-        if (tgt._defending) dmg = Math.max(1, Math.floor(dmg * 0.5));
-        msg = enemy.name + " の 「" + sName + "」！\n" + tgt.name + " は " + dmg + " のダメージをうけた！";
-      } else {
-        dmg = Math.max(1, Math.floor((enemy.atk * enemyAtkMult * 1.05) - (effTgt.def * defBuff * 0.52)) + Math.floor(Math.random() * 3) - 1);
-        if (tgt._defending) dmg = Math.max(1, Math.floor(dmg * 0.5));
-        msg = enemy.name + " の こうげき！\n" + tgt.name + " は " + dmg + " のダメージをうけた！";
-      }
-
-      /*V14_BAL_E*/ if(window.SL&&window.SL.V14Balance){var _rE=dmg,_vE=window.SL.V14Balance.adjustEnemyDmg(dmg,tgt,enemy);dmg=_vE.dmg;msg=msg.replace(' \u306f '+_rE+' \u306e\u30c0\u30e1\u30fc\u30b8',' \u306f '+dmg+' \u306e\u30c0\u30e1\u30fc\u30b8');if(_vE.note)msg+='\n'+_vE.note;}
-
-  function triggerScreenShake() {
-    var shell = document.getElementById("app") || document.querySelector(".game-shell") || document.body;
-    var ov = document.getElementById("battle-overlay");
-    [shell, ov].forEach(function(el) {
-      if (!el) return;
-      el.classList.remove("screen-shake");
-      el.classList.remove("shake-hit");
-    });
-    void (shell ? shell.offsetWidth : 0);
-    if (shell) {
-      shell.classList.add("screen-shake");
-      setTimeout(function() { if (shell) shell.classList.remove("screen-shake"); }, 400);
-    }
-    if (ov) {
-      ov.classList.add("shake-hit");
-      setTimeout(function() { if (ov) ov.classList.remove("shake-hit"); }, 400);
-    }
-  }
-
-      var resolveEnemyHit = function (actualDmg, blocked) {
-        if (blocked) {
-          msg = enemy.name + " の こうげき！\n🛡️ クイズ正解！ひらめき障壁でダメージを完全無効化した！";
+        if (blindThisRound && Math.random() < 0.48) {
+          window.SL.Audio.playSE("cancel");
+          setLog(curE.name + " の こうげき！\n……しかし 幻影に惑わされ 空を切った！（ミス！）");
+          wait(680, function(){ stepActor(actorIdx + 1); });
+          return;
         }
-        tgt.hp = Math.max(0, tgt.hp - actualDmg);
-        if (window.SL.Audio.playDamageSE) { window.SL.Audio.playDamageSE(Object.assign({ enemy: enemy, target: tgt, dmg: actualDmg, blocked: !!blocked, defending: wasDefending, skill: usedSkillName, ko: (!blocked && tgt.hp <= 0) }, { _v12EnemyDmg:1, targetIdx:party.indexOf(tgt), skill:usedSkillName, isMagic:(!!usedSkillName && !blocked && !/たいあたり|かみつき|ひっかく|体当たり|噛みつき|突進|なぐる|たたく/.test(usedSkillName)) })); } else { window.SL.Audio.playSE(blocked ? "spark" : "damage"); }
-        if (!blocked && actualDmg > 0) {
-          triggerScreenShake();
-        }
-        if (!blocked && tgt.hp <= 0) msg += "\n" + tgt.name + " は ちからつきた…！";
 
-        if (enemy.allSubjects && roundCount % 2 === 0) {
-          var nextAttr = pickValidEnemyAttr(null);
-          enemy.attrSubject = nextAttr;
-          renderEnemy();
-          msg += "\n⚡ " + enemy.name + " の教科属性が【" + nextAttr + "】に変化した！";
+        var tgt = aliveParty[Math.floor(Math.random() * aliveParty.length)];
+        var effTgt = window.SL.State.getEffectiveStats(tgt);
+        var useSkill = !sealThisRound && curE.skills && curE.skills.length > 0 && Math.random() < (curE.isBoss ? dObj.skillRateBoss : dObj.skillRateNormal);
+        var dmg = 0, msg = "", usedSkillName = "", wasDefending = !!tgt._defending;
+        if (useSkill) {
+          var sName = curE.skills[Math.floor(Math.random() * curE.skills.length)]; usedSkillName = sName;
+          dmg = Math.max(2, Math.floor(((curE.atk * enemyAtkMult * 1.25) - (effTgt.def * defBuff * 0.48)) * mdefMult));
+          if (tgt._defending) dmg = Math.max(1, Math.floor(dmg * 0.5));
+          msg = curE.name + " の 「" + sName + "」！\n" + tgt.name + " は " + dmg + " のダメージをうけた！";
+        } else {
+          dmg = Math.max(1, Math.floor((curE.atk * enemyAtkMult * 1.05) - (effTgt.def * defBuff * 0.52)) + Math.floor(Math.random() * 3) - 1);
+          if (tgt._defending) dmg = Math.max(1, Math.floor(dmg * 0.5));
+          msg = curE.name + " の こうげき！\n" + tgt.name + " は " + dmg + " のダメージをうけた！";
         }
-        renderParty(); setLog(msg);
-        for (var k = 0; k < party.length; k++) party[k]._defending = false;
-        wait(1050, function() {
-          if (allPartyDead()) handleDefeat();
-          else { actingIdx = findNextAlive(0); showCommands(); }
-        });
-      };
-      if (window.SL.V12 && window.SL.V12.maybeEnemyDefenseQuiz) {
-        window.SL.V12.maybeEnemyDefenseQuiz(enemy, tgt, dmg, roundCount, resolveEnemyHit);
-      } else {
-        resolveEnemyHit(dmg, false);
+        /*V14_BAL_E*/ if(window.SL&&window.SL.V14Balance){var _rE=dmg,_vE=window.SL.V14Balance.adjustEnemyDmg(dmg,tgt,curE);dmg=_vE.dmg;msg=msg.replace(' \u306f '+_rE+' \u306e\u30c0\u30e1\u30fc\u30b8',' \u306f '+dmg+' \u306e\u30c0\u30e1\u30fc\u30b8');if(_vE.note)msg+='\n'+_vE.note;}
+
+        var resolveEnemyHit = function (actualDmg, blocked) {
+          if (blocked) {
+            msg = curE.name + " の こうげき！\n🛡️ クイズ正解！ひらめき障壁でダメージを完全無効化した！";
+          }
+          tgt.hp = Math.max(0, tgt.hp - actualDmg);
+          if (window.SL.Audio.playDamageSE) { window.SL.Audio.playDamageSE(Object.assign({ enemy: curE, target: tgt, dmg: actualDmg, blocked: !!blocked, defending: wasDefending, skill: usedSkillName, ko: (!blocked && tgt.hp <= 0) }, { _v12EnemyDmg:1, targetIdx:party.indexOf(tgt), skill:usedSkillName, isMagic:(!!usedSkillName && !blocked && !/たいあたり|かみつき|ひっかく|体当たり|噛みつき|突進|なぐる|たたく/.test(usedSkillName)) })); } else { window.SL.Audio.playSE(blocked ? "spark" : "damage"); }
+          if (!blocked && actualDmg > 0) triggerScreenShake();
+          if (!blocked && tgt.hp <= 0) msg += "\n" + tgt.name + " は ちからつきた…！";
+          if (curE.allSubjects && roundCount % 2 === 0) {
+            var nextAttr = pickValidEnemyAttr(null);
+            curE.attrSubject = nextAttr;
+            renderEnemy();
+            msg += "\n⚡ " + curE.name + " の教科属性が【" + nextAttr + "】に変化した！";
+          }
+          renderParty(); setLog(msg);
+          wait(aliveEnemies.length > 1 ? 820 : 1020, function() { stepActor(actorIdx + 1); });
+        };
+
+        if (!defQuizUsedThisRound && window.SL.V12 && window.SL.V12.maybeEnemyDefenseQuiz) {
+          defQuizUsedThisRound = true;
+          window.SL.V12.maybeEnemyDefenseQuiz(curE, tgt, dmg, roundCount, resolveEnemyHit);
+        } else {
+          resolveEnemyHit(dmg, false);
+        }
       }
+
+      stepActor(0);
     }
 
     function handleVictory() {
       if (!active || !enemy || enemy._v16Settled) return;
+      for (var si = 0; si < enemies.length; si++) if (enemies[si]) enemies[si]._v16Settled = true;
       enemy._v16Settled = true;
       hideCommands();
-      enemyCanvas.classList.add("defeated");
+      if (enemyCanvas) enemyCanvas.classList.add("defeated");
       if (window.SL.Audio.playVictorySequence) { window.SL.Audio.playVictorySequence(enemy); } else { window.SL.Audio.playSE("fanfare"); }
       var st = window.SL.State.get();
       st.battlesWon = (st.battlesWon || 0) + 1;
       if (enemy.isBoss && window.SL.State.getDifficultyId() === "master") st.masterBossWins = (st.masterBossWins || 0) + 1;
-      window.SL.State.addGold(enemy.gold);
-      var lvLogs = window.SL.State.grantExpAll(enemy.exp);
+      var totalExp = 0, totalGold = 0, killedCount = 0;
+      for (var vi = 0; vi < enemies.length; vi++) {
+        var ve = enemies[vi];
+        if (ve && !ve._fled) {
+          totalExp += Number(ve.exp || 0);
+          totalGold += Number(ve.gold || 0);
+          killedCount++;
+        }
+      }
+      if (killedCount === 0) { totalExp = Number(enemy.exp || 0); totalGold = Number(enemy.gold || 0); killedCount = 1; }
+      window.SL.State.addGold(totalGold);
+      var lvLogs = window.SL.State.grantExpAll(totalExp);
       var _synSn = (window.SL && window.SL.StudySynergy && window.SL.StudySynergy.getSnapshot) ? window.SL.StudySynergy.getSnapshot() : null;
       var _synTag = (_synSn && (_synSn.rpgExpMult > 1.005 || _synSn.rpgGoldMult > 1.005)) ? ("🌟 学び連動ボーナス発動中！（EXP×" + _synSn.rpgExpMult.toFixed(2) + "・G×" + _synSn.rpgGoldMult.toFixed(2) + "）") : "";
-      var lines = [enemy.name + " を やっつけた！", enemy.exp + " の けいけんち と " + enemy.gold + "G を てにいれた！"];
+      var winTitle = killedCount > 1 ? (enemies[0]._baseName + "たち（全" + killedCount + "体）を やっつけた！") : (enemy.name + " を やっつけた！");
+      var lines = [winTitle, totalExp + " の けいけんち と " + totalGold + "G を てにいれた！"];
       if (_synTag) lines.push(_synTag);
       for (var i = 0; i < lvLogs.length; i++) lines.push(lvLogs[i]);
       if (Math.random() < 0.25) {
@@ -14584,6 +14698,8 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
       turnLocked = true;
       if (cmdBox) { cmdBox.style.display = "none"; cmdBox.innerHTML = ""; }
       overlay.classList.remove("open", "v14-btl-ended", "v14-btl-victory");
+      if (window.SL.V18MultiBattle && window.SL.V18MultiBattle.clearArena) window.SL.V18MultiBattle.clearArena(overlay);
+      enemies = []; targetIdx = 0;
       subPanel.classList.remove("open", "hirameki-mode");
       subPanel.innerHTML = "";
       try {
@@ -14617,12 +14733,19 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
       if (subPanel) { subPanel.classList.remove("open", "hirameki-mode"); subPanel.innerHTML = ""; }
       try { if (window.SL.V16LoginGacha) { window.SL.V16LoginGacha.closeAll(); if (window.SL.V16LoginGacha.syncBattleGuard) window.SL.V16LoginGacha.syncBattleGuard(); } } catch (_) {}
       try { if (window.SL.V14BattleEndLock && window.SL.V14BattleEndLock.unlockAll) window.SL.V14BattleEndLock.unlockAll(); } catch (_) {}
-      enemy = window.SL.Monsters.createEnemy(species);
-      // 敵の属性は選択学年に存在する教科へ自動適合（弱点2倍が必ず狙える！）
-      enemy.attrSubject = pickValidEnemyAttr(enemy.subject);
+      zoneType = (typeof bgType === "string" && bgType) ? bgType : "field";
+      if (window.SL.V18MultiBattle && typeof window.SL.V18MultiBattle.buildGroup === "function") {
+        enemies = window.SL.V18MultiBattle.buildGroup(species, zoneType, pickValidEnemyAttr);
+      } else {
+        var single = window.SL.Monsters.createEnemy(species);
+        single.attrSubject = pickValidEnemyAttr(single.subject);
+        single._baseName = single.name;
+        enemies = [single];
+      }
+      targetIdx = 0;
+      enemy = enemies[0];
       onBattleEnd = callback || null;
       atkBuff = 1.0; defBuff = 1.0; wisBuff = 1.0; mdefMult = 1.0; spdCritBonus = 0.0; enemyAtkMult = 1.0; enemyDefMult = 1.0; enemySleepTurns = 0; enemyBlindTurns = 0; enemySealTurns = 0; sparkBonus = 0; roundCount = 0; escapeAttempts = 0;
-      zoneType = (typeof bgType === "string" && bgType) ? bgType : "field";
 
       overlay.className = "open";
       if (enemy.isSuperBoss) overlay.classList.add("bg-superboss");
@@ -14643,7 +14766,7 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
       if (window.SL.Audio.playBattleBGM) { window.SL.Audio.playBattleBGM(enemy); } else { window.SL.Audio.playBGM(enemy.isSuperBoss ? "superboss" : (enemy.isLastBoss ? "lastboss" : (enemy.isBoss ? "boss" : "battle"))); }
       hideCommands();
       /*V14_BAL_ST*/ window.__slV14LogNote="";var _v14bn=(window.SL&&window.SL.V14Balance?window.SL.V14Balance.battleBanner(enemy):"");
-      setLog((enemy.isBoss ? "【ボス出現！】" : "") + enemy.name + "（属性：" + enemy.attrSubject + "）が あらわれた！" + (_v14bn ? "\n" + _v14bn : ""));
+      setLog((window.SL.V18MultiBattle && window.SL.V18MultiBattle.formatAppearanceLog) ? window.SL.V18MultiBattle.formatAppearanceLog(enemies, _v14bn) : ((enemy.isBoss ? "【ボス出現！】" : "") + enemy.name + "（属性：" + enemy.attrSubject + "）が あらわれた！" + (_v14bn ? "\n" + _v14bn : "")));
       wait(850, showCommands);
     }
 
@@ -14683,6 +14806,10 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
         return !!(active && enemy && enemy.hp > 0 && !enemy._v16Settled && !turnLocked && cmdBox && cmdBox.style.display !== "none" && cmdBox.querySelector && cmdBox.querySelector(".bcmd-btn"));
       },
       getEnemyHp: function() { return enemy ? Number(enemy.hp || 0) : 0; },
+      getEnemies: function() { return enemies.slice(); },
+      getAliveEnemies: getAliveEnemies,
+      getTargetIndex: function() { return targetIdx; },
+      selectTarget: selectEnemyTarget,
       isSettled: function() { return !!(enemy && enemy._v16Settled); },
       init: function() {
         overlay = document.getElementById("battle-overlay");
@@ -49421,7 +49548,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
   "use strict";
   if (typeof window === "undefined") return;
   var SL = (window.SL = window.SL || {});
-  if (SL.V14StudyInquiry100 && SL.V14StudyInquiry100._ver === 2) return;
+  if (SL.V14StudyInquiry100 && SL.V14StudyInquiry100._ver >= 3) return;
 
   // 文部科学省 学年別漢字配当表（小1〜小6）
   var KANJI_BY_GRADE = {
@@ -49741,12 +49868,285 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     });
   }
 
+
+  // ===== Phase 35: 添付資料解析＆プロフィール自動抽出（学年・クラス・番号・氏名・出身小学校・出身中学校） =====
+  function toHalfWidthNum(str) {
+    return String(str || "").replace(/[０-９]/g, function (ch) {
+      return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
+    });
+  }
+
+  function cleanExtractedField(val) {
+    var v = String(val || "").replace(/[\u3000\t]+/g, " ").trim();
+    // 同じ行の別ラベルが混入していたらそこで切る
+    v = v.replace(/\s*(?:学年|クラス|学級|組|出席番号|番号|氏名|名前|なまえ|出身小学校|出身小|出身中学校|出身中|学校名|教科|日付|年月日)\s*[:：].*$/, "");
+    v = v.replace(/^[:：\s・／\/\-ー=＝]+/, "").replace(/[\s,、。;；|｜\]\}）】」』]+$/, "").trim();
+    if (v.length > 36) v = v.slice(0, 36).trim();
+    return v;
+  }
+
+  function normalizeGradeValue(raw) {
+    var t = toHalfWidthNum(String(raw || "")).replace(/\s+/g, "");
+    var m = t.match(/小(?:学校?)?([1-6])年?生?/);
+    if (m) return "小" + m[1];
+    m = t.match(/中(?:学校?)?([1-3])年?生?/);
+    if (m) return "中" + m[1];
+    m = t.match(/^([1-6])年?生?$/);
+    if (m) return "小" + m[1];
+    return "";
+  }
+
+  function normalizeClassValue(raw) {
+    var t = toHalfWidthNum(String(raw || "")).replace(/\s+/g, "");
+    var m = t.match(/(1[0-2]|[1-9])\s*組?/);
+    if (m) {
+      var n = parseInt(m[1], 10);
+      if (n >= 1 && n <= 12) return n + "組";
+    }
+    return "";
+  }
+
+  function normalizeNumberValue(raw) {
+    var t = toHalfWidthNum(String(raw || "")).replace(/\s+/g, "");
+    var m = t.match(/(?:No\.?|番号)?\s*(4[0-5]|[1-3][0-9]|[1-9])\s*番?/i);
+    if (m) {
+      var n = parseInt(m[1], 10);
+      if (n >= 1 && n <= 45) return String(n);
+    }
+    return "";
+  }
+
+  function extractProfileFromText(rawText, fileName) {
+    var src = toHalfWidthNum(String(rawText || "")) + "\n" + toHalfWidthNum(String(fileName || "").replace(/\.[^.]+$/, ""));
+    var out = { grade: "", cls: "", num: "", name: "", elemSchool: "", jrHighSchool: "" };
+    if (!src.trim()) return out;
+
+    // 1) 学年
+    var gm = src.match(/学年\s*[:：=＝\t ]\s*([^\r\n,、。|｜\/]{1,14})/) ||
+             src.match(/(小(?:学校?)?[1-6]年?生?|中(?:学校?)?[1-3]年?生?)/);
+    if (gm) out.grade = normalizeGradeValue(gm[1]);
+
+    // 2) クラス（1組〜12組）
+    var cm = src.match(/(?:(?:クラス|学級)\s*[:：=＝\t ]+|組\s*[:：=＝])\s*(1[0-2]|[1-9])(?!\s*番)\s*組?/) ||
+             src.match(/(?:^|[\s_\-年,、\/])(1[0-2]|[1-9])組/);
+    if (cm) out.cls = normalizeClassValue(cm[1]);
+
+    // 3) 番号（1〜45）
+    var nm = src.match(/(?:出席番号|番号|No\.?)\s*[:：=＝\t ]+\s*(4[0-5]|[1-3][0-9]|[1-9])(?!\s*組)\s*番?/i) ||
+             src.match(/(?:^|[\s_\-組,、\/])(4[0-5]|[1-3][0-9]|[1-9])番/);
+    if (nm) out.num = normalizeNumberValue(nm[1]);
+
+    // 4) 氏名
+    var sm = src.match(/(?:氏名|お名前|名前|なまえ)\s*[:：=＝\t ]\s*([^\r\n,、。|｜\/]{1,28})/);
+    if (sm) out.name = cleanExtractedField(sm[1]);
+
+    // 5) 出身小学校
+    var em = src.match(/(?:出身小学校|出身小)\s*[:：=＝\t ]\s*([^\r\n,、。|｜\/]{1,34})/);
+    if (em) out.elemSchool = cleanExtractedField(em[1]);
+
+    // 6) 出身中学校
+    var jm = src.match(/(?:出身中学校|出身中)\s*[:：=＝\t ]\s*([^\r\n,、。|｜\/]{1,34})/);
+    if (jm) out.jrHighSchool = cleanExtractedField(jm[1]);
+
+    return out;
+  }
+
+  function decodeBytesSmart(uint8) {
+    if (typeof TextDecoder !== "function") {
+      var s = "";
+      for (var i = 0; i < Math.min(uint8.length, 65536); i++) s += String.fromCharCode(uint8[i]);
+      return s;
+    }
+    try {
+      var utf8 = new TextDecoder("utf-8", { fatal: false }).decode(uint8);
+      var badCnt = (utf8.match(/\uFFFD/g) || []).length;
+      if (badCnt > 2 && badCnt > utf8.length * 0.02) {
+        try { return new TextDecoder("shift_jis").decode(uint8); } catch (_) {}
+      }
+      return utf8;
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function inflateRawBytes(compBytes) {
+    if (typeof DecompressionStream !== "function") return Promise.resolve(new Uint8Array(0));
+    try {
+      var ds = new DecompressionStream("deflate-raw");
+      var writer = ds.writable.getWriter();
+      writer.write(compBytes);
+      writer.close();
+      return new Response(ds.readable).arrayBuffer().then(function (ab) {
+        return new Uint8Array(ab);
+      }).catch(function () { return new Uint8Array(0); });
+    } catch (_) {
+      return Promise.resolve(new Uint8Array(0));
+    }
+  }
+
+  function extractTextFromOfficeZip(arrayBuffer) {
+    var u8 = new Uint8Array(arrayBuffer);
+    var dv = new DataView(arrayBuffer);
+    // Find End of Central Directory (EOCD: 0x06054b50)
+    var eocdPos = -1;
+    var minSearch = Math.max(0, u8.length - 65557);
+    for (var p = u8.length - 22; p >= minSearch; p--) {
+      if (dv.getUint32(p, true) === 0x06054b50) { eocdPos = p; break; }
+    }
+    var entries = [];
+    if (eocdPos >= 0) {
+      var cdSize = dv.getUint32(eocdPos + 12, true);
+      var cdOff = dv.getUint32(eocdPos + 16, true);
+      var cur = cdOff;
+      var end = Math.min(u8.length, cdOff + cdSize);
+      while (cur + 46 <= end && dv.getUint32(cur, true) === 0x02014b50) {
+        var method = dv.getUint16(cur + 10, true);
+        var compSz = dv.getUint32(cur + 20, true);
+        var nameLen = dv.getUint16(cur + 28, true);
+        var extraLen = dv.getUint16(cur + 30, true);
+        var commLen = dv.getUint16(cur + 32, true);
+        var lfhOff = dv.getUint32(cur + 42, true);
+        var entryName = decodeBytesSmart(u8.subarray(cur + 46, cur + 46 + nameLen));
+        if (/^(word\/(document|header\d*|footer\d*)\.xml|xl\/sharedStrings\.xml|xl\/worksheets\/sheet\d+\.xml|ppt\/slides\/slide\d+\.xml)$/i.test(entryName)) {
+          entries.push({ name: entryName, method: method, compSz: compSz, lfhOff: lfhOff });
+        }
+        cur += 46 + nameLen + extraLen + commLen;
+      }
+    } else {
+      // Fallback: scan local file headers
+      var pos = 0;
+      while (pos + 30 < u8.length && dv.getUint32(pos, true) === 0x04034b50) {
+        var m2 = dv.getUint16(pos + 8, true);
+        var cs2 = dv.getUint32(pos + 18, true);
+        var nl2 = dv.getUint16(pos + 26, true);
+        var el2 = dv.getUint16(pos + 28, true);
+        var en2 = decodeBytesSmart(u8.subarray(pos + 30, pos + 30 + nl2));
+        if (cs2 > 0 && /\.xml$/i.test(en2)) {
+          entries.push({ name: en2, method: m2, compSz: cs2, lfhOff: pos });
+        }
+        if (cs2 <= 0) break;
+        pos += 30 + nl2 + el2 + cs2;
+      }
+    }
+
+    var jobs = entries.slice(0, 12).map(function (ent) {
+      var o = ent.lfhOff;
+      if (o + 30 > u8.length || dv.getUint32(o, true) !== 0x04034b50) return Promise.resolve("");
+      var nl = dv.getUint16(o + 26, true);
+      var el = dv.getUint16(o + 28, true);
+      var dataStart = o + 30 + nl + el;
+      var slice = u8.subarray(dataStart, Math.min(u8.length, dataStart + ent.compSz));
+      var prom = ent.method === 0 ? Promise.resolve(slice) : (ent.method === 8 ? inflateRawBytes(slice) : Promise.resolve(new Uint8Array(0)));
+      return prom.then(function (raw) {
+        var xml = decodeBytesSmart(raw);
+        return xml
+          .replace(/<\/(w:p|w:tr|row|a:p|p|tr|div)>/gi, "\n")
+          .replace(/<\/(w:tc|c|t|td|th)>/gi, " ")
+          .replace(/<[^>]+>/g, "")
+          .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
+      });
+    });
+
+    return Promise.all(jobs).then(function (parts) {
+      return parts.filter(Boolean).join("\n").trim();
+    });
+  }
+
+  function analyzeAttachedFile(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file) { reject(new Error("添付資料を選択してください。")); return; }
+      var fileName = String(file.name || "attachment");
+      var mime = String(file.type || "").toLowerCase();
+      var lower = fileName.toLowerCase();
+      var isImg = mime.indexOf("image/") === 0 || /\.(png|jpe?g|gif|webp|bmp)$/i.test(lower);
+      var isOfficeZip = /\.(docx|xlsx|pptx)$/i.test(lower);
+      var isTextLike = mime.indexOf("text/") === 0 || /\.(txt|csv|tsv|md|json|html?|xml)$/i.test(lower);
+
+      if (isImg) {
+        analyzeImageFile(file).then(function (m) {
+          var prof = extractProfileFromText("", fileName);
+          resolve({
+            kind: "image",
+            fileName: fileName,
+            extractedText: "",
+            profile: prof,
+            imageMetrics: m,
+            hash: m.hash,
+            metaText: "画像添付(" + fileName + " / " + m.metaText + ")"
+          });
+        }).catch(reject);
+        return;
+      }
+
+      var readBuf = typeof file.arrayBuffer === "function"
+        ? file.arrayBuffer()
+        : new Promise(function (res, rej) {
+            if (typeof FileReader !== "function") { res(new ArrayBuffer(0)); return; }
+            var fr = new FileReader();
+            fr.onload = function (ev) { res(ev.target.result || new ArrayBuffer(0)); };
+            fr.onerror = function () { rej(new Error("添付ファイルの読み込みに失敗しました。")); };
+            fr.readAsArrayBuffer(file);
+          });
+
+      readBuf.then(function (ab) {
+        var textPromise;
+        if (isOfficeZip) {
+          textPromise = extractTextFromOfficeZip(ab);
+        } else if (isTextLike) {
+          var rawTxt = decodeBytesSmart(new Uint8Array(ab));
+          if (/\.html?$/i.test(lower)) {
+            rawTxt = rawTxt.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ");
+          }
+          textPromise = Promise.resolve(rawTxt);
+        } else {
+          // PDFやその他バイナリからのテキスト抽出ベストエフォート
+          var fallbackTxt = decodeBytesSmart(new Uint8Array(ab)).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, " ");
+          textPromise = Promise.resolve(fallbackTxt.slice(0, 12000));
+        }
+
+        return textPromise.then(function (extracted) {
+          var cleanTxt = String(extracted || "").replace(/\r\n/g, "\n").trim();
+          var prof = extractProfileFromText(cleanTxt, fileName);
+          var lines = cleanTxt ? cleanTxt.split(/\n/).filter(function (l) { return l.trim().length > 0; }).length : 0;
+          var density = Math.min(100, Math.round(cleanTxt.length * 0.65 + (file.size ? Math.min(25, file.size / 600) : 12)));
+          var struct = Math.min(100, Math.round(Math.min(48, lines * 9) + (/[0-9０-９＝=＋+×÷・①②③④]/.test(cleanTxt) ? 20 : 8) + 18));
+          var h = "doc_" + simpleHashString(fileName + "|" + (file.size || 0) + "|" + cleanTxt.slice(0, 240));
+          resolve({
+            kind: "document",
+            fileName: fileName,
+            extractedText: cleanTxt.slice(0, 4000),
+            profile: prof,
+            imageMetrics: {
+              isTextMode: false,
+              isDocumentAttachment: true,
+              inkRatio: Math.min(92, Math.max(18, Math.round(cleanTxt.length / 4) + 18)),
+              colorTypes: 2,
+              activeBlocks: Math.min(16, Math.max(4, lines * 2)),
+              densityScore: Math.max(32, density),
+              structScore: Math.max(36, struct),
+              isBlank: cleanTxt.length < 4 && (!file.size || file.size < 120),
+              isNonNotePhoto: false,
+              hash: h,
+              metaText: "資料添付(" + fileName + (cleanTxt.length ? " / 読取" + cleanTxt.length + "字" : "") + ")"
+            },
+            hash: h,
+            metaText: "資料添付(" + fileName + (cleanTxt.length ? " / 読取" + cleanTxt.length + "字" : "") + ")"
+          });
+        });
+      }).catch(reject);
+    });
+  }
+
   function evaluateStudyNote(input) {
     var inp = input || {};
     var gradeNum = parseGradeNum(inp.grade);
     var gradeLabel = gradeNumToLabel(gradeNum);
     var subject = SUBJECT_LEXICON[inp.subject] ? inp.subject : "情報・総合・その他";
-    var submitMode = inp.submitMode === "text" || (!inp.imageMetrics && String(inp.studyBody || "").trim().length > 0) ? "text" : "photo";
+    var rawMode = String(inp.submitMode || "");
+    var submitMode = (rawMode === "attach" || rawMode === "both" || rawMode === "text" || rawMode === "photo")
+      ? rawMode
+      : ((!inp.imageMetrics && String(inp.studyBody || "").trim().length > 0) ? "text" : "attach");
+    var attachText = String(inp.attachedText || "").trim();
     var bodyText = String(inp.studyBody || "").trim();
     var qText = String(inp.question || "").trim();
     var dText = String(inp.discovery || "").trim();
@@ -49754,7 +50154,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     var studyMinutes = Math.max(0, parseInt(inp.studyMinutes, 10) || 0);
     var effortTags = Array.isArray(inp.effortTags) ? inp.effortTags : [];
 
-    var combinedText = [bodyText, qText, dText, rText].filter(Boolean).join(" ");
+    var combinedText = [attachText, bodyText, qText, dText, rText].filter(Boolean).join(" ");
     var spamFlag = isSpamText(bodyText) || isSpamText(qText) || isSpamText(dText) || isSpamText(rText);
 
     var img = inp.imageMetrics;
@@ -49889,6 +50289,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       hash: img.hash || ("txt_" + simpleHashString(combinedText + Date.now())),
       submitMode: submitMode,
       contentCombined: [
+        attachText ? ("【添付資料抜粋】" + attachText.slice(0, 260)) : "",
         bodyText ? ("【学習内容】" + bodyText) : "",
         qText ? ("【問い】" + qText) : "",
         dText ? ("【発見・根拠】" + dText) : "",
@@ -49942,7 +50343,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
   }
 
   SL.V14StudyInquiry100 = {
-    _ver: 2,
+    _ver: 3,
     STAGES: STAGES,
     SUBJECTS: Object.keys(SUBJECT_LEXICON),
     KANJI_BY_GRADE: KANJI_BY_GRADE,
@@ -49953,6 +50354,8 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     calcGiftsForRank: calcGiftsForRank,
     getStageInfo: getStageInfo,
     analyzeImageFile: analyzeImageFile,
+    analyzeAttachedFile: analyzeAttachedFile,
+    extractProfileFromText: extractProfileFromText,
     evaluateStudyNote: evaluateStudyNote,
     setSheetEndpoint: setSheetEndpoint,
     getSheetEndpoint: function () { return sheetConfig.url; },
@@ -50295,8 +50698,9 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
   function registerGame(id, def) { registeredGames[id] = def; }
 
   var modalEl = null, currentTab = "note", currentGameId = "slide";
-  var lastMetrics = null, lastNoticeResult = null, noteSubmitMode = "text", parkCatFilter = "all", parkSearchKw = "", parkOnlyUncleared = false;
-  var profileCache = { school: "", cls: "", num: "", name: "" };
+  var lastMetrics = null, lastAttachment = null, lastNoticeResult = null, noteSubmitMode = "attach", parkCatFilter = "all", parkSearchKw = "", parkOnlyUncleared = false;
+  var profileCache = { grade: "", school: "", cls: "", num: "", name: "", elemSchool: "", jrHighSchool: "" };
+  var noteDraft = { subject: "", body: "", reflection: "", mins: "30", tags: [] };
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -50336,7 +50740,26 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       ".v14-pk-adv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin-top:10px;}" +
       ".v14-pk-adv1{padding:9px 11px;border-radius:9px;background:rgba(250,204,21,.15);border:1px solid rgba(250,204,21,.5);font-size:12.5px;color:#fef9c3;line-height:1.5;}" +
       ".v14-pk-adv2{padding:9px 11px;border-radius:9px;background:rgba(74,222,128,.15);border:1px solid rgba(74,222,128,.5);font-size:12.5px;color:#dcfce7;line-height:1.5;}" +
-      ".v14-pk-game-nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}";
+      ".v14-pk-game-nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}" +
+      ".v18-hs-wrap{background:linear-gradient(180deg,#162544,#0f1b33);border:2px solid #60a5fa;border-radius:14px;padding:16px;margin-bottom:12px;color:#f8fafc;}" +
+      ".v18-hs-step{background:rgba(30,41,59,.88);border:1.5px solid rgba(125,211,252,.45);border-radius:12px;padding:14px;margin-bottom:12px;}" +
+      ".v18-hs-step-title{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:800;color:#fef08a;margin-bottom:10px;}" +
+      ".v18-hs-step-badge{display:inline-flex;align-items:center;justify-content:center;padding:2px 9px;border-radius:999px;background:#0284c7;color:#fff;font-size:11.5px;font-weight:900;}" +
+      ".v18-hs-modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;}" +
+      ".v18-hs-mode-btn{padding:11px 12px;border-radius:10px;border:2px solid #475569;background:#1e293b;color:#e2e8f0;font-size:13.5px;font-weight:800;cursor:pointer;text-align:left;line-height:1.35;transition:all .15s;}" +
+      ".v18-hs-mode-btn small{display:block;font-size:11.5px;font-weight:600;color:#cbd5e1;margin-top:2px;}" +
+      ".v18-hs-mode-btn.active{background:linear-gradient(135deg,#0284c7,#2563eb);border-color:#fde047;color:#fff;box-shadow:0 0 0 2px rgba(250,204,21,.32);}" +
+      ".v18-hs-mode-btn.active small{color:#e0f2fe;}" +
+      ".v18-hs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;}" +
+      ".v18-hs-lbl{display:block;font-size:12.5px;font-weight:800;color:#bae6fd;margin-bottom:4px;}" +
+      ".v18-hs-field{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:8px;border:2px solid #64748b;background:#f8fafc;color:#0f172a;font-size:14.5px;font-weight:600;min-height:42px;}" +
+      ".v18-hs-field:focus{border-color:#0284c7;outline:none;box-shadow:0 0 0 3px rgba(56,189,248,.35);}" +
+      ".v18-hs-textarea{width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:2px solid #64748b;background:#f8fafc;color:#0f172a;font-size:15px;line-height:1.6;resize:vertical;}" +
+      ".v18-hs-textarea:focus{border-color:#0284c7;outline:none;box-shadow:0 0 0 3px rgba(56,189,248,.35);}" +
+      ".v18-hs-drop{padding:12px;border-radius:10px;border:2px dashed #38bdf8;background:rgba(14,165,233,.14);}" +
+      ".v18-hs-auto-box{margin-top:8px;padding:9px 11px;border-radius:9px;background:rgba(20,83,45,.62);border:1.5px solid #4ade80;color:#dcfce7;font-size:12.5px;line-height:1.55;}" +
+      ".v18-hs-submit-btn{padding:12px 22px;border-radius:10px;border:2px solid #fde047;background:linear-gradient(135deg,#0284c7,#16a34a);color:#fff;font-size:15.5px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);}" +
+      ".v18-hs-submit-btn:hover{filter:brightness(1.08);}";
     (document.head || document.documentElement || document.body).appendChild(st);
   }
 
@@ -50358,67 +50781,123 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
 
   function renderNoteTab(container) {
     var iq = SL.V14StudyInquiry100;
-    var gLabel = iq ? iq.gradeNumToLabel(iq.parseGradeNum("")) : "小5";
+    var defaultGrade = profileCache.grade || (iq ? iq.gradeNumToLabel(iq.parseGradeNum("")) : "小5");
     var connected = iq && iq.isSheetConnected();
     var giftNames = { hintTicket: "ひらめきヒント券", starSeed: "星のお庭のたね", goldenBadge: "星王のあかし" };
+    var subjects = (iq && iq.SUBJECTS) ? iq.SUBJECTS : ["国語", "算数・数学", "理科", "社会", "英語・外国語", "情報・総合・その他"];
+    var curSubj = noteDraft.subject || subjects[0];
+
+    var classOpts = ['<option value="">クラスを選択（任意）</option>'];
+    for (var ci = 1; ci <= 12; ci++) {
+      var cl = ci + "組";
+      classOpts.push('<option value="' + cl + '"' + (profileCache.cls === cl ? " selected" : "") + '>' + cl + '</option>');
+    }
+    var numOpts = ['<option value="">番号を選択（任意）</option>'];
+    for (var ni = 1; ni <= 45; ni++) {
+      var ns = String(ni);
+      numOpts.push('<option value="' + ns + '"' + (String(profileCache.num) === ns ? " selected" : "") + '>' + ns + '番</option>');
+    }
+
+    var showAttach = (noteSubmitMode === "attach" || noteSubmitMode === "both");
+    var showText = (noteSubmitMode === "text" || noteSubmitMode === "both");
+
+    function buildLoadedProfileSummary(att) {
+      if (!att || !att.profile) return "";
+      var p = att.profile;
+      var items = [];
+      if (p.grade) items.push("学年：" + p.grade);
+      if (p.cls) items.push("クラス：" + p.cls);
+      if (p.num) items.push("番号：" + p.num + "番");
+      if (p.name) items.push("氏名：" + p.name);
+      if (p.elemSchool) items.push("出身小学校：" + p.elemSchool);
+      if (p.jrHighSchool) items.push("出身中学校：" + p.jrHighSchool);
+      if (!items.length) return "";
+      return '<div class="v18-hs-auto-box">📄 <strong>添付資料から自動読み込みして反映しました：</strong><br>' + esc(items.join(" ／ ")) + '</div>';
+    }
 
     var html =
-      '<div class="v14-pk-card">' +
-      '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
-      '    <strong style="font-size:15px;color:#fde047;">📓 家庭学習ノート提出（100段階探究ランク評価）</strong>' +
-      '    <span class="v14-pk-pill">' + (connected ? "📊 スプレッドシート保存: ON" : "🔒 スプレッドシート未接続（記録は保存しません）") + '</span>' +
+      '<div class="v18-hs-wrap">' +
+      '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">' +
+      '    <strong style="font-size:17px;color:#fef08a;">📓 家庭学習提出（100段階探究ランク評価）</strong>' +
+      '    <span class="v14-pk-pill" style="font-size:12px;">' + (connected ? "📊 スプレッドシート保存: ON" : "🔒 スプレッドシート未接続（記録は保存しません）") + '</span>' +
       '  </div>' +
-      '  <div style="font-size:12px;color:#cbd5e1;margin-bottom:8px;">カメラがないパソコンでも<strong>「入力して提出」</strong>から家庭学習を送れます！ ノート写真で提出することもでき、問い・根拠・振り返りが探究的なほどランク(1〜100)とスターポイントが増えます。</div>' +
-      '  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' +
-      '    <button type="button" id="v14-n-mode-text" class="v14-pk-tab ' + (noteSubmitMode === "text" ? "active" : "") + '">⌨️ 入力して提出（カメラ不要・PC対応）</button>' +
-      '    <button type="button" id="v14-n-mode-photo" class="v14-pk-tab ' + (noteSubmitMode === "photo" ? "active" : "") + '">📷 ノート写真＋入力で提出</button>' +
+
+      '  <div class="v18-hs-step">' +
+      '    <div class="v18-hs-step-title"><span class="v18-hs-step-badge">STEP 1</span> 提出方法を選ぶ</div>' +
+      '    <div class="v18-hs-modes">' +
+      '      <button type="button" id="v14-n-mode-attach" class="v18-hs-mode-btn ' + (noteSubmitMode === "attach" ? "active" : "") + '">📎 「添付資料」のみ提出（基本）<small>ノート写真・Word・PDF・テキストを添付して提出</small></button>' +
+      '      <button type="button" id="v14-n-mode-text" class="v18-hs-mode-btn ' + (noteSubmitMode === "text" ? "active" : "") + '">⌨️ 「入力」のみ提出<small>カメラや資料がなくてもPC・タブレット入力で提出</small></button>' +
+      '      <button type="button" id="v14-n-mode-both" class="v18-hs-mode-btn ' + (noteSubmitMode === "both" ? "active" : "") + '">📎＋⌨️ 「添付資料＋入力」を提出<small>資料添付と学習内容入力の両方をまとめて提出</small></button>' +
+      '    </div>' +
       '  </div>' +
-      '  <div class="v14-pk-grid4" style="margin-bottom:8px;">' +
-      '    <div><label style="font-size:11px;color:#93c5fd;">教科</label><select id="v14-n-subj" class="v14-pk-select">' +
-      (iq ? iq.SUBJECTS : ["国語", "算数・数学", "理科", "社会", "英語・外国語", "情報・総合・その他"]).map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join("") +
-      '    </select></div>' +
-      '    <div><label style="font-size:11px;color:#93c5fd;">学年（既習漢字に連動）</label><select id="v14-n-grade" class="v14-pk-select">' +
-      ["小1", "小2", "小3", "小4", "小5", "小6", "中1", "中2", "中3"].map(function (g) { return '<option value="' + g + '"' + (g === gLabel ? " selected" : "") + '>' + g + '</option>'; }).join("") +
-      '    </select></div>' +
-      '    <div><label style="font-size:11px;color:#93c5fd;">学校名（シート連携用・任意）</label><input id="v14-n-school" class="v14-pk-input" value="' + esc(profileCache.school) + '" placeholder="例：〇〇小学校"></div>' +
-      '    <div><label style="font-size:11px;color:#93c5fd;">クラス／番号／氏名（任意）</label><div style="display:flex;gap:4px;"><input id="v14-n-cls" class="v14-pk-input" style="width:32%;" value="' + esc(profileCache.cls) + '" placeholder="1組"><input id="v14-n-num" class="v14-pk-input" style="width:24%;" value="' + esc(profileCache.num) + '" placeholder="番"><input id="v14-n-name" class="v14-pk-input" style="width:44%;" value="' + esc(profileCache.name) + '" placeholder="氏名"></div></div>' +
+
+      '  <div class="v18-hs-step">' +
+      '    <div class="v18-hs-step-title"><span class="v18-hs-step-badge">STEP 2</span> 基本情報（添付資料に書かれていれば自動反映されます）</div>' +
+      '    <div class="v18-hs-grid" style="margin-bottom:10px;">' +
+      '      <div><label class="v18-hs-lbl" for="v14-n-subj">教科</label><select id="v14-n-subj" class="v18-hs-field">' +
+      subjects.map(function (sb) { return '<option value="' + esc(sb) + '"' + (sb === curSubj ? " selected" : "") + '>' + esc(sb) + '</option>'; }).join("") +
+      '      </select></div>' +
+      '      <div><label class="v18-hs-lbl" for="v14-n-grade">学年（既習漢字に連動）</label><select id="v14-n-grade" class="v18-hs-field">' +
+      ["小1", "小2", "小3", "小4", "小5", "小6", "中1", "中2", "中3"].map(function (g) { return '<option value="' + g + '"' + (g === defaultGrade ? " selected" : "") + '>' + g + '</option>'; }).join("") +
+      '      </select></div>' +
+      '      <div><label class="v18-hs-lbl" for="v14-n-cls">クラス（1組〜12組）</label><select id="v14-n-cls" class="v18-hs-field">' + classOpts.join("") + '</select></div>' +
+      '      <div><label class="v18-hs-lbl" for="v14-n-num">番号（1〜45）</label><select id="v14-n-num" class="v18-hs-field">' + numOpts.join("") + '</select></div>' +
+      '    </div>' +
+      '    <div class="v18-hs-grid">' +
+      '      <div><label class="v18-hs-lbl" for="v14-n-name">氏名</label><input id="v14-n-name" class="v18-hs-field" value="' + esc(profileCache.name) + '" placeholder="例：星渡 太郎"></div>' +
+      '      <div><label class="v18-hs-lbl" for="v14-n-elem-school">出身小学校</label><input id="v14-n-elem-school" class="v18-hs-field" value="' + esc(profileCache.elemSchool) + '" placeholder="例：〇〇小学校"></div>' +
+      '      <div><label class="v18-hs-lbl" for="v14-n-jr-school">出身中学校</label><input id="v14-n-jr-school" class="v18-hs-field" value="' + esc(profileCache.jrHighSchool) + '" placeholder="例：△△中学校"></div>' +
+      '      <div><label class="v18-hs-lbl" for="v14-n-school">現在の学校名（任意）</label><input id="v14-n-school" class="v18-hs-field" value="' + esc(profileCache.school) + '" placeholder="例：〇〇中学校"></div>' +
+      '    </div>' +
       '  </div>' +
-      (noteSubmitMode === "text"
+
+      '  <div class="v18-hs-step">' +
+      '    <div class="v18-hs-step-title"><span class="v18-hs-step-badge">STEP 3</span> ' +
+      (noteSubmitMode === "attach" ? "添付資料を選ぶ" : (noteSubmitMode === "text" ? "取り組んだ家庭学習の内容を入力する" : "添付資料を選び、家庭学習の内容を入力する")) +
+      '</div>' +
+      (showAttach
         ? (
-          '  <div style="margin-bottom:8px;padding:10px;border-radius:10px;background:rgba(14,165,233,0.12);border:1px solid rgba(56,189,248,0.45);">' +
-          '    <label style="font-size:12px;color:#fde047;font-weight:700;">① 今日取り組んだ家庭学習の内容（必須・カメラ不要）</label>' +
-          '    <textarea id="v14-n-body" rows="4" class="v14-pk-textarea" style="margin-top:4px;" placeholder="例：算数の分数のわり算を10問解いた。3/4 ÷ 2/5 は、割る数を逆数にして 3/4 × 5/2 = 15/8 と計算した。図をかいて面積で確かめると、なぜ逆数をかけるのかが分かった！"></textarea>' +
-          '    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px;font-size:11.5px;color:#e2e8f0;">' +
-          '      <span>⏱ 学習時間：</span>' +
-          '      <select id="v14-n-mins" class="v14-pk-select" style="width:auto;padding:3px 8px;">' +
-          '        <option value="15">約15分</option><option value="30" selected>約30分</option><option value="45">約45分</option><option value="60">60分以上</option>' +
-          '      </select>' +
-          '      <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" class="v14-n-tag" value="自分の言葉で要約"> 自分の言葉で要約</label>' +
-          '      <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" class="v14-n-tag" value="例・式・図で整理"> 例・式・図で整理</label>' +
-          '      <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" class="v14-n-tag" value="まちがい直し"> まちがい直し</label>' +
-          '    </div>' +
-          '    <div id="v14-n-charstat" style="font-size:11.5px;color:#93c5fd;margin-top:4px;">入力文字数：0文字（15文字以上から提出できます。具体的に書くほど高ランク！）</div>' +
-          '  </div>'
-        )
-        : (
-          '  <div style="margin-bottom:8px;">' +
-          '    <label style="font-size:12px;color:#fde047;font-weight:700;">① 家庭学習ノートの写真（保存されません）</label>' +
-          '    <input type="file" id="v14-n-file" accept="image/*" class="v14-pk-input" style="margin-top:4px;">' +
-          '    <div id="v14-n-imgstat" style="font-size:11.5px;color:#94a3b8;margin-top:4px;">ノート写真を選ぶと書き込み量・色分け・図表構造を自動解析します。（カメラがない場合は上の「⌨️ 入力して提出」を選んでください）</div>' +
-          '  </div>'
-        )
-      ) +
-      '  <div class="v14-pk-grid2" style="margin-bottom:8px;">' +
-      '    <div><label style="font-size:11.5px;color:#93c5fd;">② 今日の「問い・なぜ？」（疑問・予想）</label><textarea id="v14-n-q" rows="2" class="v14-pk-textarea" placeholder="例：なぜ分数のわり算は逆数をかけるのかな？"></textarea></div>' +
-      '    <div><label style="font-size:11.5px;color:#93c5fd;">③ 根拠・比べたこと・自分の発見</label><textarea id="v14-n-d" rows="2" class="v14-pk-textarea" placeholder="例：図で面積を分けると〜だから納得できた！"></textarea></div>' +
+          '    <div class="v18-hs-drop" style="' + (showText ? 'margin-bottom:12px;' : '') + '">' +
+          '      <label class="v18-hs-lbl" for="v14-n-file" style="color:#fef08a;">📎 添付資料（写真・Word .docx・Excel .xlsx・PowerPoint .pptx・テキスト・CSV・HTML・PDF）</label>' +
+          '      <input type="file" id="v14-n-file" accept="image/*,.txt,.csv,.tsv,.md,.json,.html,.htm,.xml,.docx,.xlsx,.pptx,.pdf" class="v18-hs-field" style="padding:7px;">' +
+          '      <div id="v14-n-imgstat" style="font-size:12.5px;color:#e0f2fe;margin-top:6px;line-height:1.5;">' +
+          (lastAttachment ? ("✅ 読み込み済み：" + esc(lastAttachment.metaText)) : "資料に「学年・クラス・番号・氏名・出身小学校・出身中学校」が書かれていると、自動で読み込んで上の欄に反映します（写真データは解析後すぐ破棄されます）。") +
+          '      </div>' +
+          '      <div id="v14-n-autoprof">' + buildLoadedProfileSummary(lastAttachment) + '</div>' +
+          '    </div>'
+        ) : "") +
+      (showText
+        ? (
+          '    <div>' +
+          '      <label class="v18-hs-lbl" for="v14-n-body" style="color:#fef08a;">⌨️ 今日取り組んだ家庭学習の内容（15文字以上）</label>' +
+          '      <textarea id="v14-n-body" rows="4" class="v18-hs-textarea" placeholder="例：数学の連立方程式を8問解いた。加減法と代入法を比べると、係数が1のときは代入法の方が速く解けると分かった。">' + esc(noteDraft.body) + '</textarea>' +
+          '      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px;font-size:13px;color:#e2e8f0;">' +
+          '        <span>⏱ 学習時間：</span>' +
+          '        <select id="v14-n-mins" class="v18-hs-field" style="width:auto;min-height:34px;padding:4px 10px;font-size:13px;">' +
+          '          <option value="15"' + (noteDraft.mins === "15" ? " selected" : "") + '>約15分</option>' +
+          '          <option value="30"' + (noteDraft.mins === "30" ? " selected" : "") + '>約30分</option>' +
+          '          <option value="45"' + (noteDraft.mins === "45" ? " selected" : "") + '>約45分</option>' +
+          '          <option value="60"' + (noteDraft.mins === "60" ? " selected" : "") + '>60分以上</option>' +
+          '        </select>' +
+          '        <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" class="v14-n-tag" value="自分の言葉で要約"' + (noteDraft.tags.indexOf("自分の言葉で要約") >= 0 ? " checked" : "") + '> 自分の言葉で要約</label>' +
+          '        <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" class="v14-n-tag" value="例・式・図で整理"' + (noteDraft.tags.indexOf("例・式・図で整理") >= 0 ? " checked" : "") + '> 例・式・図で整理</label>' +
+          '        <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" class="v14-n-tag" value="まちがい直し"' + (noteDraft.tags.indexOf("まちがい直し") >= 0 ? " checked" : "") + '> まちがい直し</label>' +
+          '      </div>' +
+          '      <div id="v14-n-charstat" style="font-size:12.5px;color:#bae6fd;margin-top:5px;">入力文字数：' + noteDraft.body.trim().length + '文字（15文字以上から提出できます）</div>' +
+          '    </div>'
+        ) : "") +
       '  </div>' +
-      '  <div style="margin-bottom:10px;">' +
-      '    <label style="font-size:11.5px;color:#93c5fd;">④ ふり返り・次の疑問・生活とのつながり</label>' +
-      '    <textarea id="v14-n-r" rows="2" class="v14-pk-textarea" placeholder="例：最初は難しいと思ったけど〜と分かった。次は小数でも試したい！"></textarea>' +
+
+      '  <div class="v18-hs-step">' +
+      '    <div class="v18-hs-step-title"><span class="v18-hs-step-badge">STEP 4</span> 振り返り</div>' +
+      '    <label class="v18-hs-lbl" for="v14-n-r">今日の学習で分かったこと・気づいたこと・次にやってみたいことを自由に書こう</label>' +
+      '    <textarea id="v14-n-r" rows="6" class="v18-hs-textarea" style="min-height:155px;" placeholder="例：最初は難しいと思ったけれど、図をかいて比べたら理由まで納得できた。次は別の解き方や似た問題にもチャレンジしてみたい！">' + esc(noteDraft.reflection) + '</textarea>' +
+      '    <div id="v14-n-rstat" style="font-size:12.5px;color:#bae6fd;margin-top:5px;">振り返り文字数：' + noteDraft.reflection.trim().length + '文字（具体的に書くほど探究ランクが上がります！）</div>' +
       '  </div>' +
-      '  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
-      '    <button type="button" id="v14-n-submit" class="v14-pk-btn">✨ 家庭学習を提出して判定＆スターポイントをうけとる！</button>' +
-      '    <span id="v14-n-msg" style="font-size:12px;color:#fca5a5;"></span>' +
+
+      '  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
+      '    <button type="button" id="v14-n-submit" class="v18-hs-submit-btn">✨ 家庭学習を提出して判定＆スターポイントをうけとる！</button>' +
+      '    <span id="v14-n-msg" style="font-size:13px;font-weight:700;color:#fca5a5;"></span>' +
       '  </div>' +
       '</div>';
 
@@ -50435,109 +50914,185 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       html +=
         '<div class="v14-pk-ev-box">' +
         '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">' +
-        '    <div style="font-size:17px;font-weight:800;color:#fef08a;">🌟 ランク ' + r.rank + ' ／ 100（ステージ ' + r.stageNo + '：' + esc(r.stageTitleDisplay) + ' Lv.' + r.stageLv + '）</div>' +
-        '    <div style="font-size:16px;font-weight:800;color:#4ade80;">⭐ ' + esc(tPoints) + '：＋' + r.points + ' pt ' + gBadges + '</div>' +
+        '    <div style="font-size:18px;font-weight:900;color:#fef08a;">🌟 ランク ' + r.rank + ' ／ 100（ステージ ' + r.stageNo + '：' + esc(r.stageTitleDisplay) + ' Lv.' + r.stageLv + '）</div>' +
+        '    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+        '      <span style="font-size:16px;font-weight:800;color:#4ade80;">⭐ ' + esc(tPoints) + '：＋' + r.points + ' pt ' + gBadges + '</span>' +
+        '      <button type="button" id="v14-n-speak-res" class="v14-pk-btn" style="padding:5px 11px;font-size:12.5px;">🔊 評価を読み上げる</button>' +
+        '    </div>' +
         '  </div>' +
-        '  <div style="font-size:12.5px;font-weight:700;color:#93c5fd;margin:10px 0 6px;">【' + esc(tEv) + '】</div>' +
+        '  <div style="font-size:13px;font-weight:800;color:#bae6fd;margin:10px 0 6px;">【' + esc(tEv) + '】</div>' +
         '  <div class="v14-pk-grid2">' +
         r.evidenceItems.map(function (ev) {
           var pct = Math.round((ev.score / 25) * 100);
-          return '<div style="background:rgba(15,23,42,.65);border-radius:8px;padding:8px;">' +
-            '<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;"><span>' + esc(ev.area) + '</span><span>' + ev.score + ' / 25</span></div>' +
+          return '<div style="background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.35);border-radius:9px;padding:10px;">' +
+            '<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;"><span>' + esc(ev.area) + '</span><span>' + ev.score + ' / 25</span></div>' +
             '<div class="v14-pk-bar-bg"><div class="v14-pk-bar-fg" style="width:' + pct + '%;"></div></div>' +
-            '<div style="font-size:12px;color:#e2e8f0;margin-top:5px;line-height:1.45;">' + esc(ev.text) + '</div></div>';
+            '<div style="font-size:13px;color:#f1f5f9;margin-top:6px;line-height:1.5;">' + esc(ev.text) + '</div></div>';
         }).join("") +
         '  </div>' +
         '  <div class="v14-pk-adv-grid">' +
-        '    <div class="v14-pk-adv1">🔧 <strong>' + esc(tAdv1) + '：</strong><br>' + esc(r.improveAdvice) + '</div>' +
-        '    <div class="v14-pk-adv2">🚀 <strong>' + esc(tAdv2) + '：</strong><br>' + esc(r.challengeAdvice) + '</div>' +
+        '    <div class="v14-pk-adv1" style="font-size:13px;">🔧 <strong>' + esc(tAdv1) + '：</strong><br>' + esc(r.improveAdvice) + '</div>' +
+        '    <div class="v14-pk-adv2" style="font-size:13px;">🚀 <strong>' + esc(tAdv2) + '：</strong><br>' + esc(r.challengeAdvice) + '</div>' +
         '  </div>' +
-        '  <div style="margin-top:7px;font-size:11.5px;color:#94a3b8;">' +
+        '  <div style="margin-top:8px;font-size:12px;color:#cbd5e1;">' +
         (r._sheetSaved ? "📊 Googleスプレッドシートへテキスト評価記録を保存しました（写真データは破棄済み）。" : "🔒 Googleスプレッドシート未接続のため、学習記録は保存されていません（スターポイントはパークで使えます）。") +
         '  </div>' +
         '</div>';
     }
 
     container.innerHTML = html;
+
+    var subjEl = container.querySelector("#v14-n-subj");
+    var gradeEl = container.querySelector("#v14-n-grade");
+    var clsEl = container.querySelector("#v14-n-cls");
+    var numEl = container.querySelector("#v14-n-num");
+    var nameEl = container.querySelector("#v14-n-name");
+    var elemEl = container.querySelector("#v14-n-elem-school");
+    var jrEl = container.querySelector("#v14-n-jr-school");
+    var schoolEl = container.querySelector("#v14-n-school");
+    var bodyEl = container.querySelector("#v14-n-body");
+    var minsEl = container.querySelector("#v14-n-mins");
+    var reflEl = container.querySelector("#v14-n-r");
     var fileInp = container.querySelector("#v14-n-file");
     var statEl = container.querySelector("#v14-n-imgstat");
+    var autoProfEl = container.querySelector("#v14-n-autoprof");
     var msgEl = container.querySelector("#v14-n-msg");
 
-    var btnModeText = container.querySelector("#v14-n-mode-text");
-    var btnModePhoto = container.querySelector("#v14-n-mode-photo");
-    if (btnModeText) btnModeText.addEventListener("click", function () { noteSubmitMode = "text"; playSE("cursor"); renderNoteTab(container); });
-    if (btnModePhoto) btnModePhoto.addEventListener("click", function () { noteSubmitMode = "photo"; playSE("cursor"); renderNoteTab(container); });
+    function snapshotFormToDraft() {
+      if (subjEl) noteDraft.subject = subjEl.value;
+      if (gradeEl) profileCache.grade = gradeEl.value;
+      if (clsEl) profileCache.cls = clsEl.value;
+      if (numEl) profileCache.num = numEl.value;
+      if (nameEl) profileCache.name = (nameEl.value || "").trim();
+      if (elemEl) profileCache.elemSchool = (elemEl.value || "").trim();
+      if (jrEl) profileCache.jrHighSchool = (jrEl.value || "").trim();
+      if (schoolEl) profileCache.school = (schoolEl.value || "").trim();
+      if (bodyEl) noteDraft.body = bodyEl.value || "";
+      if (minsEl) noteDraft.mins = minsEl.value || "30";
+      if (reflEl) noteDraft.reflection = reflEl.value || "";
+      if (showText) {
+        var ts = [];
+        container.querySelectorAll(".v14-n-tag:checked").forEach(function (ck) { ts.push(ck.value); });
+        noteDraft.tags = ts;
+      }
+    }
 
-    var bodyEl = container.querySelector("#v14-n-body");
+    function applyExtractedProfile(prof) {
+      if (!prof) return;
+      if (prof.grade && gradeEl) { gradeEl.value = prof.grade; profileCache.grade = prof.grade; }
+      if (prof.cls && clsEl) { clsEl.value = prof.cls; profileCache.cls = prof.cls; }
+      if (prof.num && numEl) { numEl.value = prof.num; profileCache.num = prof.num; }
+      if (prof.name && nameEl) { nameEl.value = prof.name; profileCache.name = prof.name; }
+      if (prof.elemSchool && elemEl) { elemEl.value = prof.elemSchool; profileCache.elemSchool = prof.elemSchool; }
+      if (prof.jrHighSchool && jrEl) { jrEl.value = prof.jrHighSchool; profileCache.jrHighSchool = prof.jrHighSchool; }
+    }
+
+    var btnAttach = container.querySelector("#v14-n-mode-attach");
+    var btnText = container.querySelector("#v14-n-mode-text");
+    var btnBoth = container.querySelector("#v14-n-mode-both");
+    if (btnAttach) btnAttach.addEventListener("click", function () { snapshotFormToDraft(); noteSubmitMode = "attach"; playSE("cursor"); renderNoteTab(container); });
+    if (btnText) btnText.addEventListener("click", function () { snapshotFormToDraft(); noteSubmitMode = "text"; playSE("cursor"); renderNoteTab(container); });
+    if (btnBoth) btnBoth.addEventListener("click", function () { snapshotFormToDraft(); noteSubmitMode = "both"; playSE("cursor"); renderNoteTab(container); });
+
     var charStatEl = container.querySelector("#v14-n-charstat");
     if (bodyEl && charStatEl) {
-      var updChars = function () {
-        var len = (bodyEl.value || "").trim().length;
-        charStatEl.textContent = "入力文字数：" + len + "文字" + (len >= 15 ? " ✅ 提出できます！" : "（15文字以上から提出できます。具体的に書くほど高ランク！）");
-      };
-      bodyEl.addEventListener("input", updChars);
+      bodyEl.addEventListener("input", function () {
+        noteDraft.body = bodyEl.value || "";
+        var len = noteDraft.body.trim().length;
+        charStatEl.textContent = "入力文字数：" + len + "文字" + (len >= 15 ? " ✅ 提出できます！" : "（15文字以上から提出できます）");
+      });
+    }
+    var rStatEl = container.querySelector("#v14-n-rstat");
+    if (reflEl && rStatEl) {
+      reflEl.addEventListener("input", function () {
+        noteDraft.reflection = reflEl.value || "";
+        rStatEl.textContent = "振り返り文字数：" + noteDraft.reflection.trim().length + "文字（具体的に書くほど探究ランクが上がります！）";
+      });
     }
 
     if (fileInp) {
       fileInp.addEventListener("change", function () {
         var f = fileInp.files && fileInp.files[0];
-        if (!f) { lastMetrics = null; return; }
-        statEl.textContent = "解析中…（写真は解析直後にメモリから破棄されます）";
-        iq.analyzeImageFile(f).then(function (m) {
-          lastMetrics = m;
-          statEl.textContent = "✅ 解析完了（写真データ破棄済み）： " + m.metaText + (m.isBlank ? " ⚠書き込みが少なめです" : "");
-          msgEl.textContent = "";
+        if (!f) { lastMetrics = null; lastAttachment = null; if (autoProfEl) autoProfEl.innerHTML = ""; return; }
+        if (statEl) statEl.textContent = "添付資料を解析中…（個人情報の自動読み込み・内容確認を行っています）";
+        var analyzer = (iq && typeof iq.analyzeAttachedFile === "function") ? iq.analyzeAttachedFile : iq.analyzeImageFile;
+        analyzer(f).then(function (att) {
+          if (att && att.imageMetrics) {
+            lastAttachment = att;
+            lastMetrics = att.imageMetrics;
+          } else {
+            lastAttachment = { kind: "image", fileName: f.name || "", extractedText: "", profile: {}, imageMetrics: att, hash: att.hash, metaText: att.metaText };
+            lastMetrics = att;
+          }
+          applyExtractedProfile(lastAttachment.profile);
+          if (statEl) statEl.textContent = "✅ 解析完了：" + lastAttachment.metaText + (lastMetrics && lastMetrics.isBlank ? " ⚠内容が少なめです" : "");
+          if (autoProfEl) autoProfEl.innerHTML = buildLoadedProfileSummary(lastAttachment);
+          if (msgEl) msgEl.textContent = "";
+          if (SL.V18UniversalTTS && SL.V18UniversalTTS.speak) {
+            var p = lastAttachment.profile || {};
+            var loadedCnt = [p.grade, p.cls, p.num, p.name, p.elemSchool, p.jrHighSchool].filter(Boolean).length;
+            SL.V18UniversalTTS.speak("添付資料を読み込みました。" + (loadedCnt ? "資料内の基本情報を自動で反映しました。" : ""), { kind: "study_attach" });
+          }
         }).catch(function (err) {
           lastMetrics = null;
-          statEl.textContent = "⚠ " + (err && err.message ? err.message : "画像解析に失敗しました");
+          lastAttachment = null;
+          if (statEl) statEl.textContent = "⚠ " + (err && err.message ? err.message : "添付資料の解析に失敗しました");
+          if (autoProfEl) autoProfEl.innerHTML = "";
         });
+      });
+    }
+
+    var speakResBtn = container.querySelector("#v14-n-speak-res");
+    if (speakResBtn && lastNoticeResult) {
+      speakResBtn.addEventListener("click", function () {
+        if (SL.V18UniversalTTS && SL.V18UniversalTTS.speakStudyEvaluation) {
+          SL.V18UniversalTTS.speakStudyEvaluation(lastNoticeResult);
+        }
       });
     }
 
     var subBtn = container.querySelector("#v14-n-submit");
     if (subBtn) {
       subBtn.addEventListener("click", function () {
-        var qVal = (container.querySelector("#v14-n-q").value || "").trim();
-        var dVal = (container.querySelector("#v14-n-d").value || "").trim();
-        var rVal = (container.querySelector("#v14-n-r").value || "").trim();
-        var bodyVal = bodyEl ? (bodyEl.value || "").trim() : "";
+        snapshotFormToDraft();
+        var rVal = (noteDraft.reflection || "").trim();
+        var bodyVal = showText ? (noteDraft.body || "").trim() : "";
 
-        if (noteSubmitMode === "photo") {
-          if (!lastMetrics) { msgEl.textContent = "先に①家庭学習ノートの写真を選んでください。（カメラがない場合は上の「⌨️ 入力して提出」を使えます）"; playSE("wrong"); return; }
-          if (iq.isDuplicateInSession(lastMetrics.hash)) { msgEl.textContent = "同じノート写真はすでに提出済みです。別のノートで挑戦しよう！"; playSE("wrong"); return; }
-        } else {
-          var totalChars = (bodyVal + qVal + dVal + rVal).length;
+        if ((noteSubmitMode === "attach" || noteSubmitMode === "both") && !lastMetrics) {
+          if (msgEl) msgEl.textContent = "先に STEP 3 で添付資料を選んでください。（資料がない場合は上の「⌨️ 入力のみ提出」を選べます）";
+          playSE("wrong");
+          return;
+        }
+        if ((noteSubmitMode === "attach" || noteSubmitMode === "both") && lastMetrics && iq.isDuplicateInSession(lastMetrics.hash)) {
+          if (msgEl) msgEl.textContent = "同じ添付資料はすでに提出済みです。別の資料で挑戦しよう！";
+          playSE("wrong");
+          return;
+        }
+        if (noteSubmitMode === "text" || noteSubmitMode === "both") {
+          var totalChars = (bodyVal + rVal).length;
           if (bodyVal.length < 15 && totalChars < 20) {
-            msgEl.textContent = "①家庭学習の内容を15文字以上入力してから提出ボタンを押してください。";
+            if (msgEl) msgEl.textContent = "STEP 3 の家庭学習の内容を15文字以上入力してから提出ボタンを押してください。";
             playSE("wrong");
             return;
           }
         }
 
-        profileCache.school = (container.querySelector("#v14-n-school").value || "").trim();
-        profileCache.cls = (container.querySelector("#v14-n-cls").value || "").trim();
-        profileCache.num = (container.querySelector("#v14-n-num").value || "").trim();
-        profileCache.name = (container.querySelector("#v14-n-name").value || "").trim();
-
-        var minsEl = container.querySelector("#v14-n-mins");
-        var tags = [];
-        container.querySelectorAll(".v14-n-tag:checked").forEach(function (ck) { tags.push(ck.value); });
-
         var res = iq.evaluateStudyNote({
           submitMode: noteSubmitMode,
-          subject: container.querySelector("#v14-n-subj").value,
-          grade: container.querySelector("#v14-n-grade").value,
+          subject: subjEl ? subjEl.value : curSubj,
+          grade: gradeEl ? gradeEl.value : defaultGrade,
           studyBody: bodyVal,
-          studyMinutes: minsEl ? parseInt(minsEl.value, 10) : 0,
-          effortTags: tags,
-          question: qVal,
-          discovery: dVal,
+          attachedText: (showAttach && lastAttachment && lastAttachment.extractedText) ? lastAttachment.extractedText : "",
+          studyMinutes: showText ? parseInt(noteDraft.mins || "30", 10) : 0,
+          effortTags: showText ? noteDraft.tags : [],
+          question: "",
+          discovery: "",
           reflection: rVal,
-          imageMetrics: noteSubmitMode === "photo" ? lastMetrics : null
+          imageMetrics: showAttach ? lastMetrics : null
         });
 
         if (noteSubmitMode === "text" && iq.isDuplicateInSession(res.hash)) {
-          msgEl.textContent = "同じ学習内容はすでに提出済みです。別の学習内容を入力して挑戦しよう！";
+          if (msgEl) msgEl.textContent = "同じ学習内容はすでに提出済みです。別の学習内容を入力して挑戦しよう！";
           playSE("wrong");
           return;
         }
@@ -50551,16 +51106,39 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
         var today = new Date();
         var ymd = today.getFullYear() + "-" + ("0" + (today.getMonth() + 1)).slice(-2) + "-" + ("0" + today.getDate()).slice(-2);
         iq.sendRecordToSheetIfConnected({
-          date: ymd, school: profileCache.school || "未設定", grade: res.gradeLabel,
-          cls: profileCache.cls, num: profileCache.num, name: profileCache.name || "匿名",
-          subject: res.subject, content: res.contentCombined, rank: res.rank, stage: res.stageLabel,
-          points: res.points, s1: res.scores.s1, s2: res.scores.s2, s3: res.scores.s3, s4: res.scores.s4,
-          evidence: res.evidenceSummary, imgMeta: res.imgMeta, hash: res.hash
+          date: ymd,
+          school: profileCache.school || "未設定",
+          elemSchool: profileCache.elemSchool || "",
+          jrHighSchool: profileCache.jrHighSchool || "",
+          grade: res.gradeLabel,
+          cls: profileCache.cls,
+          num: profileCache.num,
+          name: profileCache.name || "匿名",
+          submitMode: noteSubmitMode,
+          attachedFileName: (showAttach && lastAttachment) ? lastAttachment.fileName : "",
+          subject: res.subject,
+          content: res.contentCombined,
+          rank: res.rank,
+          stage: res.stageLabel,
+          points: res.points,
+          s1: res.scores.s1,
+          s2: res.scores.s2,
+          s3: res.scores.s3,
+          s4: res.scores.s4,
+          evidence: res.evidenceSummary,
+          imgMeta: res.imgMeta,
+          hash: res.hash
         }).then(function (sRes) {
           res._sheetSaved = !!(sRes && sRes.saved);
           lastNoticeResult = res;
           lastMetrics = null;
+          lastAttachment = null;
+          noteDraft.body = "";
+          noteDraft.reflection = "";
           renderCurrentTab();
+          if (SL.V18UniversalTTS && SL.V18UniversalTTS.speakStudyEvaluation) {
+            SL.V18UniversalTTS.speakStudyEvaluation(res);
+          }
         });
       });
     }
@@ -50747,7 +51325,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       '<div id="v14-sh-msg" style="font-size:12px;margin-top:8px;color:#93c5fd;"></div></div>';
     var msg = container.querySelector("#v14-sh-msg");
     container.querySelector("#v14-sh-save").addEventListener("click", function () {
-      var r = iq.setSheetEndpoint(container.querySelector("#v14-sh-url").value);
+      var r = iq.setSheetEndpoint((container.querySelector("#v14-sh-url") ? container.querySelector("#v14-sh-url").value : ""));
       msg.style.color = r.ok ? "#4ade80" : "#fca5a5"; msg.textContent = r.message;
       if (r.ok) renderSheetTab(container);
     });
@@ -54184,7 +54762,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       }
       st.msg = "「？」ブロックを下から叩いて学習クイズ正解でパワーアップ！敵を踏みつけてゴール旗を目指せ！";
     } else if (mode === "jump_castle") {
-      // 2) 溶岩城の知恵ランナー：動く床・火球・トゲ＋溶岩ガーディアン戦（知恵スイッチ3回正解で撃破）
+      // 2) 溶岩城の知恵ランナー：動く床・火球・トゲ＋溶岩ガーディアン戦（知恵しかけボタン3回正解で撃破）
       st.platforms = [
         { x: 0, y: 292, w: 420, h: 48 },
         { x: 580, y: 270, w: 260, h: 70 },
@@ -54218,7 +54796,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       ];
       st.boss = { x: 2540, y: 210, w: 62, h: 74, hp: 3, maxHp: 3, vy: 0, t: 0, alive: true, name: "溶岩ガーディアン" };
       st.goalX = 2690;
-      st.msg = "溶岩と火球を越えて最奥へ！ボス部屋の『知恵スイッチ（？）』でクイズ3回正解して溶岩橋を崩落させろ！";
+      st.msg = "溶岩と火球を越えて最奥へ！ボス部屋の『知恵しかけボタン（？）』でクイズ3回正解して溶岩橋を崩落させろ！";
     } else if (mode === "jump_sky") {
       // 3) 天空スピードラン：高速アスレチック＋上下2択の計算/英語ダッシュゲート
       st.platforms = [
@@ -54501,7 +55079,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     // ゴール到達判定
     if (p.x + p.w >= st.goalX) {
       if (st.mode === "jump_castle" && st.boss && st.boss.alive) {
-        st.msg = "🔥 溶岩ガーディアンが道をふさいでいる！手前の『知恵スイッチ（？）』で撃破せよ！";
+        st.msg = "🔥 溶岩ガーディアンが道をふさいでいる！手前の『知恵しかけボタン（？）』で撃破せよ！";
         p.x = st.goalX - p.w - 4;
       } else if (st.mode === "jump_starworld") {
         var gotStars = st.stars.filter(function (s) { return s.got; }).length;
@@ -54541,7 +55119,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
         st.boss.alive = false;
         st.msg = "🌋 クイズ3連撃成功！溶岩橋が崩落し『溶岩ガーディアン』を撃破！奥のゴールへ進め！";
       } else {
-        st.msg = "⚡ 知恵スイッチ命中！溶岩ガーディアンに大ダメージ！（残HP " + st.boss.hp + "/" + st.boss.maxHp + "）";
+        st.msg = "⚡ 知恵しかけボタン命中！溶岩ガーディアンに大ダメージ！（残HP " + st.boss.hp + "/" + st.boss.maxHp + "）";
       }
     } else if (qb.reward === "fire") {
       st.p.power = 2;
@@ -54914,7 +55492,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
         onQBlock: function (qb) {
           st.paused = true;
           keys.left = keys.right = keys.jump = keys.down = false;
-          Hub.openQuizOverlay(stageEl, { title: qb.reward === "boss_switch" ? "🔥 知恵スイッチ発動！クイズ正解でボスへ大ダメージ！" : "❓ ？学習ブロック！正解でパワーアップ！" }, function (res) {
+          Hub.openQuizOverlay(stageEl, { title: qb.reward === "boss_switch" ? "🔥 知恵しかけボタン発動！クイズ正解でボスへ大ダメージ！" : "❓ ？学習ブロック！正解でパワーアップ！" }, function (res) {
             applyQBlockReward(st, qb, !!(res && res.ok));
             st.paused = false;
             updateHud();
@@ -55038,7 +55616,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
 
   var JUMP_TITLES = [
     { id: "jump_adv",       cat: "action", icon: "🍄", name: "星跳びアドベンチャー",   badge: "王道アクション", desc: "？学習ブロックでパワーアップ！敵を踏みつけてゴール旗を目指す王道横スクロール" },
-    { id: "jump_castle",    cat: "action", icon: "🌋", name: "溶岩城の知恵ランナー",   badge: "ボス戦",         desc: "動くリフトと火球を越え、知恵スイッチ3問正解で溶岩ガーディアンを撃破せよ！" },
+    { id: "jump_castle",    cat: "action", icon: "🌋", name: "溶岩城の知恵ランナー",   badge: "ボス戦",         desc: "動くリフトと火球を越え、知恵しかけボタン3問正解で溶岩ガーディアンを撃破せよ！" },
     { id: "jump_sky",       cat: "action", icon: "☁️", name: "天空スピードラン",       badge: "タイムアタック", desc: "計算・英語ダッシュゲートの正解側をくぐってターボ加速＆時間延長！" },
     { id: "jump_starworld", cat: "action", icon: "⭐", name: "スター収集ワールド",     badge: "探索＆ワープ",   desc: "土管ワープと上下ルートを駆使し、全5教科の知恵スターを集めてゴール！" }
   ];
@@ -57605,14 +58183,14 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
           var pEl = body.querySelector("#v17-rc-pos"); if (pEl) pEl.textContent = "現在 " + rs.rankPos + "位";
           var mEl = body.querySelector("#v17-rc-msg"); if (mEl) mEl.textContent = rs.msg;
         };
-        body.querySelector("#v17-rc-dash").addEventListener("click", function () {
+        var _cvEl = body.querySelector("#v17-rc-dash"); if (_cvEl) _cvEl.addEventListener("click", function () {
           if (rs.paused || rs.ended) return;
           rs.dist = Math.min(rs.target, rs.dist + 22);
           Hub.playSE("cursor");
           stepRace(rs, 0.05);
           paintRace();
         });
-        body.querySelector("#v17-rc-quiz").addEventListener("click", function () {
+        var _cvEl = body.querySelector("#v17-rc-quiz"); if (_cvEl) _cvEl.addEventListener("click", function () {
           if (rs.paused || rs.ended) return;
           rs.paused = true;
           Hub.openQuizOverlay(stageEl, { title: "⚡ クイズ加速ゲート！正解で+135m＆ターボ発動！" }, function (res) {
@@ -57621,7 +58199,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
             paintRace();
           });
         });
-        body.querySelector("#v17-rc-retry").addEventListener("click", function () { rs = createRaceState(); paintRace(); });
+        var _cvEl = body.querySelector("#v17-rc-retry"); if (_cvEl) _cvEl.addEventListener("click", function () { rs = createRaceState(); paintRace(); });
         var rIv = setInterval(function () { stepRace(rs, 0.2); paintRace(); }, 200);
         if (rIv && rIv.unref) rIv.unref();
         activeTimers.push(rIv);
@@ -57652,8 +58230,8 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
             '  </div>' +
             '  <div style="margin-top:8px;font-size:12px;color:#fef08a;text-align:center;">' + Hub.esc(ts.msg) + '</div>' +
             '</div>';
-          body.querySelector("#v17-ty-serve").addEventListener("click", function () { ts.coins += 15; ts.totalEarned += 15; checkTycoonGoal(ts); Hub.playSE("cursor"); paintTycoon(); });
-          body.querySelector("#v17-ty-quiz").addEventListener("click", function () {
+          var _cvEl = body.querySelector("#v17-ty-serve"); if (_cvEl) _cvEl.addEventListener("click", function () { ts.coins += 15; ts.totalEarned += 15; checkTycoonGoal(ts); Hub.playSE("cursor"); paintTycoon(); });
+          var _cvEl = body.querySelector("#v17-ty-quiz"); if (_cvEl) _cvEl.addEventListener("click", function () {
             Hub.openQuizOverlay(stageEl, { title: "💡 経営戦略クイズ！正解で助成金＆20秒間収益2倍！" }, function (res) {
               applyTycoonQuizBoost(ts, !!(res && res.ok));
               paintTycoon();
@@ -57700,7 +58278,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
           var off = function () { tKeys[k] = false; };
           b.addEventListener("pointerup", off); b.addEventListener("pointerleave", off); b.addEventListener("pointercancel", off);
         });
-        body.querySelector("#v17-tg-bar").addEventListener("click", function () {
+        var _cvEl = body.querySelector("#v17-tg-bar"); if (_cvEl) _cvEl.addEventListener("click", function () {
           if (tg.paused || tg.ended) return;
           tg.paused = true;
           Hub.openQuizOverlay(stageEl, { title: "🛡️ クイズバリア起動！正解で7秒間チェイサー凍結＆無敵！" }, function (res) {
@@ -57708,7 +58286,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
             activateTagBarrier(tg, !!(res && res.ok));
           });
         });
-        body.querySelector("#v17-tg-re").addEventListener("click", function () { tg = createTagState(); });
+        var _cvEl = body.querySelector("#v17-tg-re"); if (_cvEl) _cvEl.addEventListener("click", function () { tg = createTagState(); });
         var tagLoop = function () {
           stepTag(tg, tKeys);
           if (cv2 && cv2.getContext) {
@@ -57793,24 +58371,24 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
             render();
           });
         });
-        body.querySelector("#v17-ed-play").addEventListener("click", function () {
+        var _cvEl = body.querySelector("#v17-ed-play"); if (_cvEl) _cvEl.addEventListener("click", function () {
           var v = validateCourse(editorCourse);
           if (!v.ok) { shareNote = "⚠ " + v.error; Hub.playSE("wrong"); render(); return; }
           editorTesting = true; Hub.playSE("spark"); render();
         });
-        body.querySelector("#v17-ed-save").addEventListener("click", function () {
+        var _cvEl = body.querySelector("#v17-ed-save"); if (_cvEl) _cvEl.addEventListener("click", function () {
           var r = saveLocalCourse(editorCourse);
           shareNote = r.ok ? ("💾 『" + r.item.title + "』を保存しました！") : ("⚠ " + r.error);
           Hub.playSE(r.ok ? "confirm" : "wrong");
           render();
         });
-        body.querySelector("#v17-ed-exp").addEventListener("click", function () {
+        var _cvEl = body.querySelector("#v17-ed-exp"); if (_cvEl) _cvEl.addEventListener("click", function () {
           var r = encodeCourseCode(editorCourse);
           var cInp = body.querySelector("#v17-ed-code");
           if (r.ok && cInp) { cInp.value = r.code; shareNote = "📤 共有コードを生成しました！コピーして友だちと交換しよう！"; Hub.playSE("spark"); }
           else { shareNote = "⚠ " + r.error; Hub.playSE("wrong"); }
         });
-        body.querySelector("#v17-ed-imp").addEventListener("click", function () {
+        var _cvEl = body.querySelector("#v17-ed-imp"); if (_cvEl) _cvEl.addEventListener("click", function () {
           var cInp = body.querySelector("#v17-ed-code");
           var r = decodeCourseCode(cInp ? cInp.value : "");
           if (r.ok) { editorCourse = r.course; shareNote = "📥 コース『" + r.course.title + "』を読み込みました！"; Hub.playSE("fanfare"); }
@@ -62317,6 +62895,10 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     if (typeof window === "undefined" || window._v16IslKeyBound) return;
     window._v16IslKeyBound = true;
     window.addEventListener("keydown", function (ev) {
+    var _t = ev && ev.target;
+    if (_t && (_t.tagName === "INPUT" || _t.tagName === "TEXTAREA" || _t.tagName === "SELECT" || _t.isContentEditable)) return;
+    var _pm = typeof document !== "undefined" ? document.getElementById("v14-study-park-modal") : null;
+    if (_pm && _pm.classList && _pm.classList.contains("open")) return;
       var ov = document.getElementById(MODAL_ID);
       if (!ov) return;
       if (ev.key === "Escape") { close(); return; }
@@ -62327,6 +62909,10 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       }
     });
     window.addEventListener("keyup", function (ev) {
+    var _t = ev && ev.target;
+    if (_t && (_t.tagName === "INPUT" || _t.tagName === "TEXTAREA" || _t.tagName === "SELECT" || _t.isContentEditable)) return;
+    var _pm = typeof document !== "undefined" ? document.getElementById("v14-study-park-modal") : null;
+    if (_pm && _pm.classList && _pm.classList.contains("open")) return;
       delete islandKeys[ev.code];
     });
   }
@@ -69551,25 +70137,25 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
         "</div>";
       stage.parentNode.insertBefore(bar, stage);
 
-      bar.querySelector("#v18-mh-btn-focus").addEventListener("click", function () {
+      var _bF = bar.querySelector("#v18-mh-btn-focus"); if (_bF) _bF.addEventListener("click", function () {
         _focusMode = !_focusMode;
         modal.classList.toggle("v18-mh-focus", _focusMode);
         this.classList.toggle("on", _focusMode);
         this.textContent = _focusMode ? "📋 一覧を表示" : "📺 画面最大化";
       });
-      bar.querySelector("#v18-mh-btn-diff").addEventListener("click", function () {
+      var _bD = bar.querySelector("#v18-mh-btn-diff"); if (_bD) _bD.addEventListener("click", function () {
         _difficulty = _difficulty === "normal" ? "hard" : (_difficulty === "hard" ? "easy" : "normal");
         window.SL.megaHubDifficulty = _difficulty;
         updateProBarStatus();
         triggerStageJuice("難易度変更");
       });
-      bar.querySelector("#v18-mh-btn-pad").addEventListener("click", function () {
+      var _bP = bar.querySelector("#v18-mh-btn-pad"); if (_bP) _bP.addEventListener("click", function () {
         _padVisible = !_padVisible;
         this.classList.toggle("on", _padVisible);
         var pad = modal.querySelector("#v18-mh-touchpad");
         if (pad) pad.style.display = _padVisible ? "flex" : "none";
       });
-      bar.querySelector("#v18-mh-btn-boost").addEventListener("click", function () {
+      var _bB = bar.querySelector("#v18-mh-btn-boost"); if (_bB) _bB.addEventListener("click", function () {
         triggerStageJuice("✨パワーアップ!");
       });
       updateProBarStatus();
@@ -69622,7 +70208,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
   function init() {
     tick();
     if (typeof setInterval === "function") {
-      setInterval(tick, 220);
+      var _v18FbIv = setInterval(tick, 220); if (_v18FbIv && _v18FbIv.unref) _v18FbIv.unref();
     }
   }
 
@@ -70233,9 +70819,9 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       '    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;"><button type="button" id="v18-sl-bc-phone" class="v16-isl-btn">📱 島スマホを開く</button><button type="button" id="v18-sl-bc-ok" class="v16-isl-btn gold">🏝️ 島くらしを始める！</button></div>' +
       '  </div></div>';
     document.body.appendChild(ov);
-    ov.querySelector("#v18-sl-bc-close").onclick = closeOverlays;
-    ov.querySelector("#v18-sl-bc-ok").onclick = closeOverlays;
-    ov.querySelector("#v18-sl-bc-phone").onclick = function () { openPhoneModal("events"); };
+    var _bc1 = ov.querySelector("#v18-sl-bc-close"); if (_bc1) _bc1.onclick = closeOverlays;
+    var _bc2 = ov.querySelector("#v18-sl-bc-ok"); if (_bc2) _bc2.onclick = closeOverlays;
+    var _bc3 = ov.querySelector("#v18-sl-bc-phone"); if (_bc3) _bc3.onclick = function () { openPhoneModal("events"); };
   }
 
   function openPhoneModal(tab) {
@@ -70291,7 +70877,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       tabs.map(function (t) { return '<button type="button" class="v16-isl-tab ' + (_phoneTab === t.id ? "active" : "") + '" data-sl-pt="' + t.id + '">' + t.lbl + '</button>'; }).join("") +
       '</div><div class="v18-sl-phone-body">' + body + '</div></div>';
     document.body.appendChild(ov);
-    ov.querySelector("#v18-sl-ph-close").onclick = closeOverlays;
+    var _ph1 = ov.querySelector("#v18-sl-ph-close"); if (_ph1) _ph1.onclick = closeOverlays;
     ov.querySelectorAll("[data-sl-pt]").forEach(function (b) { b.onclick = function () { openPhoneModal(b.getAttribute("data-sl-pt")); }; });
     ov.querySelectorAll("[data-sl-mile]").forEach(function (b) {
       b.onclick = function () {
@@ -70674,7 +71260,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
   "use strict";
   if (typeof window === "undefined" || typeof document === "undefined") return;
   var SL = (window.SL = window.SL || {});
-  if (SL.V18StoryPro && SL.V18StoryPro._ver >= 1) return;
+  if (SL.V18StoryPro && SL.V18StoryPro._ver >= 2) return;
 
   var STYLE_ID = "v18-p34-story-pro-style";
   var _lastMapId = "";
@@ -70893,14 +71479,9 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     _fxRaf = rafFn(runBattleFxLoop);
   }
 
-  var ROLE_BUBBLES = {
-    merchant: "🛍", inn: "🌙", church: "✨", scholar: "📖",
-    elder: "🌟", spirit: "💫", child: "🎵", villager: "💬",
-    boss: "⚡", super_boss: "🔥"
-  };
-
+  // Phase 35: NPC頭上の丸型アイコン描画を削除し、エリア進入バナーと進捗更新のみ実行
   function drawFieldOverlay2D(ctx, w, h, st, mapObj, camX, camY, tileSz, tNow, info) {
-    if (!mapObj || !mapObj.npcs || !mapObj.npcs.length) return;
+    if (!mapObj) return;
     if (mapObj.id && mapObj.id !== _lastMapId) {
       _lastMapId = mapObj.id;
       var sInfo = SL.V14Stages && SL.V14Stages.getByMap ? SL.V14Stages.getByMap(mapObj.id) : null;
@@ -70909,35 +71490,6 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
         : (info && info.isTown ? "TOWN EXPLORATION" : "FIELD EXPLORATION");
       showAreaBanner(mapObj.name || mapObj.id, subTxt);
       updateStage20Pill();
-    }
-
-    var cycle = Math.floor(tNow / 3.2);
-    var drawn = 0;
-    for (var i = 0; i < mapObj.npcs.length && drawn < 2; i++) {
-      var idx = (cycle + i * 2) % mapObj.npcs.length;
-      var npc = mapObj.npcs[idx];
-      if (!npc || typeof npc.x !== "number" || typeof npc.y !== "number") continue;
-      var sx = npc.x * tileSz - camX + tileSz * 0.5;
-      var sy = npc.y * tileSz - camY - 6;
-      if (sx < 10 || sx > w - 10 || sy < 12 || sy > h - 10) continue;
-      var bob = Math.sin(tNow * 3.0 + idx) * 1.4;
-      var icon = ROLE_BUBBLES[npc.role] || (info && info.isTown ? "💬" : "");
-      if (!icon) continue;
-      ctx.save();
-      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
-      ctx.strokeStyle = "rgba(250, 204, 21, 0.72)";
-      ctx.lineWidth = 0.9;
-      ctx.beginPath();
-      ctx.arc(sx, sy + bob, 6.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.font = "8px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = "#fef9c3";
-      ctx.fillText(icon, sx, sy + bob + 0.5);
-      ctx.restore();
-      drawn++;
     }
   }
 
@@ -71045,7 +71597,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
   }
 
   SL.V18StoryPro = {
-    _ver: 1,
+    _ver: 2,
     getStageProgress: getStageProgress,
     updateStage20Pill: updateStage20Pill,
     showAreaBanner: showAreaBanner,
@@ -75018,6 +75570,726 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     ensureParkStudyButtons: ensureParkStudyButtons,
     ensureLoginAdventureButton: ensureLoginAdventureButton,
     injectNoteSummaryBar: injectNoteSummaryBar
+  };
+})();
+
+</script>
+<script data-bundled-file="v11_packs/v18_multi_enemy_battle.js">
+/* Star Lineage Edu - Phase 35: Multi-Enemy Battle System (1-4 Enemies, Target Select, AOE & Group Turn) */
+(function () {
+  "use strict";
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (SL.V18MultiBattle && SL.V18MultiBattle._ver >= 1) return;
+
+  var STYLE_ID = "v18-p35-multi-enemy-style";
+  var AOE_NAME_RE = /全体|オール|嵐|吹雪|メテオ|ノヴァ|閃光|星雨|流星|大爆発|イオ|ギガ|ベギラ|バギ|ヒャダ|デイン|クロス|バースト|サンダー|ブリザード|トルネード|スターライト|フレア|クエイク|ウェーブ|シャワー/;
+
+  function ensureStyles() {
+    if (typeof document === "undefined" || document.getElementById(STYLE_ID)) return;
+    var st = document.createElement("style");
+    st.id = STYLE_ID;
+    st.textContent = [
+      "#v18-multi-enemy-row { display: none; flex-wrap: nowrap; align-items: flex-end; justify-content: center; gap: 8px; width: 100%; max-width: 100%; padding: 4px 6px 2px; box-sizing: border-box; overflow-x: auto; }",
+      "#v18-multi-enemy-row.active { display: flex; }",
+      ".battle-arena.v18-multi-mode #enemy-canvas { display: none !important; }",
+      ".v18-me-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 82px; max-width: 132px; flex: 1 1 0; padding: 6px 6px 5px; border-radius: 10px; border: 2px solid rgba(148,163,184,0.45); background: rgba(15,23,42,0.72); color: #f8fafc; cursor: pointer; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease, opacity .25s ease; user-select: none; }",
+      ".v18-me-card:hover:not(.dead) { border-color: #7dd3fc; transform: translateY(-2px); }",
+      ".v18-me-card.selected:not(.dead) { border-color: #facc15; background: rgba(30,41,59,0.92); box-shadow: 0 0 14px rgba(250,204,21,0.45); transform: translateY(-3px); }",
+      ".v18-me-card.dead { opacity: 0.24; filter: grayscale(1); pointer-events: none; transform: scale(0.92); }",
+      ".v18-me-card.hit { animation: v18MeHit .18s ease; }",
+      "@keyframes v18MeHit { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px);filter:brightness(1.8)} 75%{transform:translateX(6px)} }",
+      ".v18-me-tgt { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: #facc15; color: #0f172a; font-size: 9.5px; font-weight: 900; padding: 1px 6px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.45); display: none; }",
+      ".v18-me-card.selected:not(.dead) .v18-me-tgt { display: inline-block; }",
+      ".v18-me-cv { width: 64px; height: 64px; image-rendering: pixelated; }",
+      ".v18-me-name { font-size: 11px; font-weight: 800; color: #fef9c3; text-align: center; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
+      ".v18-me-attr { font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 999px; color: #fff; }",
+      ".v18-me-hpbar { width: 100%; height: 7px; border-radius: 999px; background: rgba(15,23,42,0.95); border: 1px solid rgba(148,163,184,0.4); overflow: hidden; }",
+      ".v18-me-hpfill { height: 100%; background: linear-gradient(90deg, #ef4444, #facc15, #22c55e); transition: width .22s ease; }",
+      ".v18-me-hptxt { font-size: 9.5px; color: #cbd5e1; font-weight: 700; }",
+      ".v18-me-hint { font-size: 10.5px; color: #fde047; font-weight: 700; text-align: center; margin-top: 2px; }",
+      "@media (max-width: 640px) { .v18-me-card { min-width: 70px; padding: 4px; } .v18-me-cv { width: 48px; height: 48px; } .v18-me-name { font-size: 10px; } }"
+    ].join("\n");
+    (document.head || document.documentElement || document.body).appendChild(st);
+  }
+
+  function isBossLike(sp) {
+    return !!(sp && (sp.isBoss || sp.isSuperBoss || sp.isLastBoss));
+  }
+
+  function isAoeSkill(skillName, sk) {
+    if (sk && (sk.aoe || sk.all || sk.allEnemies || sk.target === "all")) return true;
+    return AOE_NAME_RE.test(String(skillName || ""));
+  }
+
+  function isAoeItem(itemName, def) {
+    if (def && (def.aoe || def.all || def.allEnemies)) return true;
+    return /全体|ばくだん|爆弾|星石|星雨|流星|嵐|吹雪|光玉/.test(String(itemName || ""));
+  }
+
+  function decideGroupSize(primarySpecies, zoneType, opts) {
+    if (opts && typeof opts.forceCount === "number") {
+      return Math.max(1, Math.min(4, Math.floor(opts.forceCount)));
+    }
+    if (!primarySpecies || isBossLike(primarySpecies)) return 1;
+    if (primarySpecies.isMetal) {
+      return Math.random() < 0.7 ? 1 : 2;
+    }
+    var st = SL.State && SL.State.get ? SL.State.get() : null;
+    var party = (st && Array.isArray(st.party)) ? st.party : [];
+    var avgLv = 1;
+    if (party.length > 0) {
+      var sumLv = 0;
+      for (var i = 0; i < party.length; i++) sumLv += Number(party[i].lv || 1);
+      avgLv = sumLv / party.length;
+    }
+    var r = Math.random();
+    var isLateZone = /demon_|hidden_|tower_|star_|stage_|s(9|1[0-9]|20)/i.test(String(zoneType || ""));
+    if (party.length <= 1 && avgLv < 3 && !isLateZone) {
+      return r < 0.52 ? 1 : 2;
+    }
+    if (isLateZone || avgLv >= 14) {
+      if (r < 0.16) return 1;
+      if (r < 0.52) return 2;
+      if (r < 0.86) return 3;
+      return 4;
+    }
+    if (r < 0.25) return 1;
+    if (r < 0.70) return 2;
+    return 3;
+  }
+
+  function createSingleEnemy(sp, pickAttrFn) {
+    var en = SL.Monsters && typeof SL.Monsters.createEnemy === "function"
+      ? SL.Monsters.createEnemy(sp)
+      : Object.assign({ name: (sp && sp.name) || "モンスター", hp: 20, maxHp: 20, atk: 6, def: 3, exp: 10, gold: 10, skills: [] }, sp || {});
+    en.species = en.species || sp;
+    if (typeof pickAttrFn === "function") en.attrSubject = pickAttrFn(en.subject);
+    else en.attrSubject = en.attrSubject || en.subject || "国語";
+    en._baseName = en.name;
+    en._sleepTurns = 0;
+    en._blindTurns = 0;
+    en._sealTurns = 0;
+    en._countedDead = false;
+    return en;
+  }
+
+  function buildGroup(primarySpecies, zoneType, pickAttrFn, opts) {
+    ensureStyles();
+    var count = decideGroupSize(primarySpecies, zoneType, opts);
+    var list = [createSingleEnemy(primarySpecies, pickAttrFn)];
+
+    if (count > 1) {
+      for (var i = 1; i < count; i++) {
+        var sp = primarySpecies;
+        if (Math.random() < 0.45 && SL.Monsters && typeof SL.Monsters.pickForZone === "function" && zoneType) {
+          try {
+            var cand = SL.Monsters.pickForZone(zoneType);
+            if (cand && !isBossLike(cand) && !cand.isMetal) sp = cand;
+          } catch (_) {}
+        }
+        list.push(createSingleEnemy(sp, pickAttrFn));
+      }
+      // 複数体時のバランス調整（HP/ATKを気持ちよく戦える水準へスケーリング）
+      var hpScale = count === 2 ? 0.85 : (count === 3 ? 0.74 : 0.66);
+      var atkScale = count === 2 ? 0.86 : (count === 3 ? 0.76 : 0.68);
+      for (var j = 0; j < list.length; j++) {
+        var e = list[j];
+        if (!e.species || !e.species.isMetal) {
+          e.maxHp = Math.max(8, Math.round((e.maxHp || e.hp || 10) * hpScale));
+          e.hp = e.maxHp;
+        }
+        e.atk = Math.max(2, Math.round((e.atk || 5) * atkScale));
+        e._groupAtkScale = atkScale;
+      }
+      // 同名モンスターに A / B / C / D ラベル付与
+      var nameCounts = {};
+      for (var k = 0; k < list.length; k++) {
+        var bn = list[k]._baseName || list[k].name;
+        nameCounts[bn] = (nameCounts[bn] || 0) + 1;
+      }
+      var seen = {};
+      var letters = ["A", "B", "C", "D"];
+      for (var m = 0; m < list.length; m++) {
+        var bn2 = list[m]._baseName || list[m].name;
+        if (nameCounts[bn2] > 1) {
+          var idx = seen[bn2] || 0;
+          seen[bn2] = idx + 1;
+          list[m].name = bn2 + letters[idx % letters.length];
+        }
+        list[m]._groupIdx = m;
+      }
+    } else {
+      list[0]._groupIdx = 0;
+    }
+    return list;
+  }
+
+  function formatAppearanceLog(enemies, bannerNote) {
+    if (!enemies || !enemies.length) return "";
+    if (enemies.length === 1) {
+      var e = enemies[0];
+      return (e.isBoss ? "【ボス出現！】" : "") + e.name + "（属性：" + e.attrSubject + "）が あらわれた！" + (bannerNote ? "\n" + bannerNote : "");
+    }
+    var names = enemies.map(function (x) { return x.name; }).join("・");
+    return "敵が " + enemies.length + "体 あらわれた！\n【" + names + "】" + (bannerNote ? "\n" + bannerNote : "\n（敵をタップすると狙う相手を切り替えられます）");
+  }
+
+  function renderArena(overlay, enemies, targetIdx, onSelect) {
+    ensureStyles();
+    if (typeof document === "undefined" || !overlay) return;
+    var arena = overlay.querySelector ? overlay.querySelector(".battle-arena") : null;
+    if (!arena) return;
+    var row = arena.querySelector("#v18-multi-enemy-row");
+    if (!row) {
+      row = document.createElement("div");
+      row.id = "v18-multi-enemy-row";
+      arena.appendChild(row);
+    }
+
+    if (!enemies || enemies.length <= 1) {
+      arena.classList.remove("v18-multi-mode");
+      row.classList.remove("active");
+      row.innerHTML = "";
+      return;
+    }
+
+    arena.classList.add("v18-multi-mode");
+    row.classList.add("active");
+    row.innerHTML = "";
+
+    var subjCols = (SL.DB && SL.DB.SUBJECT_COLORS) || {};
+    for (var i = 0; i < enemies.length; i++) {
+      (function (idx, en) {
+        var dead = en.hp <= 0;
+        var card = document.createElement("div");
+        card.className = "v18-me-card" + (idx === targetIdx && !dead ? " selected" : "") + (dead ? " dead" : "");
+        card.setAttribute("data-me-idx", String(idx));
+
+        var tgt = document.createElement("div");
+        tgt.className = "v18-me-tgt";
+        tgt.textContent = "🎯 ターゲット";
+        card.appendChild(tgt);
+
+        var cv = document.createElement("canvas");
+        cv.className = "v18-me-cv";
+        cv.width = 32;
+        cv.height = 32;
+        try {
+          if (SL.Monsters && typeof SL.Monsters.drawMonster === "function" && en.species) {
+            SL.Monsters.drawMonster(cv, en.species);
+          }
+        } catch (_) {}
+        card.appendChild(cv);
+
+        var nm = document.createElement("div");
+        nm.className = "v18-me-name";
+        nm.textContent = en.name;
+        card.appendChild(nm);
+
+        var attr = document.createElement("div");
+        attr.className = "v18-me-attr";
+        attr.style.background = subjCols[en.attrSubject] || "#2563eb";
+        attr.textContent = en.attrSubject || "国語";
+        card.appendChild(attr);
+
+        var bar = document.createElement("div");
+        bar.className = "v18-me-hpbar";
+        var fill = document.createElement("div");
+        fill.className = "v18-me-hpfill";
+        var pct = Math.max(0, Math.min(100, Math.round((Math.max(0, en.hp) / Math.max(1, en.maxHp)) * 100)));
+        fill.style.width = pct + "%";
+        bar.appendChild(fill);
+        card.appendChild(bar);
+
+        var hpt = document.createElement("div");
+        hpt.className = "v18-me-hptxt";
+        hpt.textContent = dead ? "撃破！" : ("HP " + Math.max(0, en.hp) + "/" + en.maxHp);
+        card.appendChild(hpt);
+
+        if (!dead && typeof onSelect === "function") {
+          card.addEventListener("click", function () { onSelect(idx); });
+        }
+        row.appendChild(card);
+      })(i, enemies[i]);
+    }
+  }
+
+  function flashTarget(overlay, targetIdx, allHit) {
+    if (!overlay || !overlay.querySelectorAll) return;
+    var cards = overlay.querySelectorAll(".v18-me-card");
+    if (!cards || !cards.length) return;
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i];
+      var idx = parseInt(c.getAttribute("data-me-idx"), 10);
+      if (allHit || idx === targetIdx) {
+        if (!c.classList.contains("dead")) {
+          c.classList.remove("hit");
+          try { void c.offsetWidth; } catch (_) {}
+          c.classList.add("hit");
+          (function (el) { setTimeout(function () { el.classList.remove("hit"); }, 180); })(c);
+        }
+      }
+    }
+  }
+
+  function clearArena(overlay) {
+    if (!overlay || !overlay.querySelector) return;
+    var arena = overlay.querySelector(".battle-arena");
+    if (arena) arena.classList.remove("v18-multi-mode");
+    var row = overlay.querySelector("#v18-multi-enemy-row");
+    if (row) {
+      row.classList.remove("active");
+      row.innerHTML = "";
+    }
+  }
+
+  SL.V18MultiBattle = {
+    _ver: 1,
+    isBossLike: isBossLike,
+    isAoeSkill: isAoeSkill,
+    isAoeItem: isAoeItem,
+    decideGroupSize: decideGroupSize,
+    buildGroup: buildGroup,
+    formatAppearanceLog: formatAppearanceLog,
+    renderArena: renderArena,
+    flashTarget: flashTarget,
+    clearArena: clearArena
+  };
+})();
+
+</script>
+<script data-bundled-file="v11_packs/v18_universal_tts_guide.js">
+/* Star Lineage Edu - Phase 35: Universal TTS Voice Guide Across All Game Modes */
+(function () {
+  "use strict";
+  if (typeof window === "undefined") return;
+  var SL = (window.SL = window.SL || {});
+  if (SL.V18UniversalTTS && SL.V18UniversalTTS._ver >= 1) return;
+
+  var lastSpokenKey = "";
+  var lastSpokenAt = 0;
+  var lastBattleLogTxt = "";
+  var lastDlgTxt = "";
+  var lastChoiceTxt = "";
+  var lastEndingTxt = "";
+  var lastIslandMsg = "";
+  var lastMhMsg = "";
+  var lastParkMsg = "";
+  var speakDebounceTimer = null;
+
+  function getCore() {
+    return SL.V14QuizTTS || null;
+  }
+
+  function isEnabled() {
+    var Q = getCore();
+    if (Q && Q.cfg && typeof Q.cfg.enabled === "boolean") return Q.cfg.enabled;
+    return true;
+  }
+
+  function getRate() {
+    var Q = getCore();
+    if (Q && Q.cfg && Number(Q.cfg.rate) > 0) return Math.max(0.75, Math.min(1.6, Number(Q.cfg.rate)));
+    return 1.15;
+  }
+
+  function isQuizSpeechActive() {
+    var Q = getCore();
+    if (!Q) return false;
+    try {
+      if (typeof Q.isSpeaking === "function" && Q.isSpeaking()) {
+        var kind = typeof Q.getSpeechKind === "function" ? Q.getSpeechKind() : "";
+        if (kind === "quiz") return true;
+      }
+    } catch (_) {}
+    if (typeof document !== "undefined") {
+      var qm = document.getElementById("sl-battle-quiz-modal");
+      if (qm && qm.classList && qm.classList.contains("open")) return true;
+      var sp = document.getElementById("battle-subpanel");
+      if (sp && sp.classList && sp.classList.contains("hirameki-mode") && sp.classList.contains("open")) return true;
+    }
+    return false;
+  }
+
+  function cleanForSpeech(raw) {
+    var s = String(raw == null ? "" : raw);
+    // 絵文字・記号装飾・余分なカッコを音声向けに整理
+    s = s
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, " ")
+      .replace(/[★☆◆◇■□▲△▼▽●○◎※━─═|｜]/g, " ")
+      .replace(/（ひP\+\d+）/g, "")
+      .replace(/\(ひP[^)]*\)/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (s.length > 260) s = s.slice(0, 260) + "。";
+    return s;
+  }
+
+  function stopGuide(reason) {
+    if (speakDebounceTimer) {
+      clearTimeout(speakDebounceTimer);
+      speakDebounceTimer = null;
+    }
+    var Q = getCore();
+    try {
+      if (Q && typeof Q.stopForSceneChange === "function" && !isQuizSpeechActive()) {
+        Q.stopForSceneChange(reason || "guide_stop");
+        return;
+      }
+    } catch (_) {}
+    try {
+      if (typeof window !== "undefined" && window.speechSynthesis && !isQuizSpeechActive()) {
+        window.speechSynthesis.cancel();
+      }
+    } catch (_) {}
+  }
+
+  function speak(text, opts) {
+    opts = opts || {};
+    if (!opts.force && !isEnabled()) return false;
+    if (!opts.allowDuringQuiz && isQuizSpeechActive()) return false;
+    var cleaned = cleanForSpeech(text);
+    if (!cleaned || cleaned.length < 2) return false;
+
+    var now = Date.now();
+    var dedupeMs = typeof opts.dedupeMs === "number" ? opts.dedupeMs : 1800;
+    if (!opts.force && cleaned === lastSpokenKey && (now - lastSpokenAt) < dedupeMs) {
+      return false;
+    }
+    lastSpokenKey = cleaned;
+    lastSpokenAt = now;
+
+    var Q = getCore();
+    // 1) 既存の V14QuizTTS.speakDialogue を最優先で利用（速度・声質・ダッキング・ピル表示を統一）
+    if (Q && typeof Q.speakDialogue === "function") {
+      try {
+        if (opts.force && typeof Q.allowManualRead === "function") Q.allowManualRead(6000);
+        Q.speakDialogue(cleaned, opts.speaker || "", { force: !!opts.force, rate: opts.rate || getRate(), kind: opts.kind || "guide" });
+        return true;
+      } catch (_) {}
+    }
+
+    // 2) フォールバック：Web Speech API 直接発話
+    if (typeof window !== "undefined" && window.speechSynthesis && typeof window.SpeechSynthesisUtterance === "function") {
+      try {
+        if (!opts.queue) window.speechSynthesis.cancel();
+        var u = new window.SpeechSynthesisUtterance(cleaned);
+        u.lang = "ja-JP";
+        u.rate = opts.rate || getRate();
+        if (Q && typeof Q._setTtsBgmDuck === "function") {
+          try { Q._setTtsBgmDuck(true, 0.14); } catch (_) {}
+          u.onend = function () { try { Q._setTtsBgmDuck(false); } catch (_) {} };
+          u.onerror = function () { try { Q._setTtsBgmDuck(false); } catch (_) {} };
+        }
+        window.speechSynthesis.speak(u);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  function speakDebounced(text, opts, delay) {
+    if (speakDebounceTimer) clearTimeout(speakDebounceTimer);
+    speakDebounceTimer = setTimeout(function () {
+      speakDebounceTimer = null;
+      speak(text, opts);
+    }, typeof delay === "number" ? delay : 140);
+  }
+
+  function syncModeTtsButton(btn) {
+    if (!btn) return;
+    var on = isEnabled();
+    btn.textContent = on ? "🔊 読上ON" : "🔇 読上OFF";
+    btn.style.background = on ? "linear-gradient(135deg,#0284c7,#0ea5e9)" : "#334155";
+    btn.style.borderColor = on ? "#7dd3fc" : "#64748b";
+    btn.style.color = "#fff";
+  }
+
+  function ensureModeTtsButtons() {
+    if (typeof document === "undefined") return;
+    var targets = [
+      { modalId: "v16-island-modal", closeSel: "#v16-isl-close", btnId: "v18-tts-btn-island" },
+      { modalId: "v17-megahub-modal", closeSel: "#v17-mh-close", btnId: "v18-tts-btn-megahub" },
+      { modalId: "v14-study-park-modal", closeSel: "#v14-pk-close", btnId: "v18-tts-btn-park" }
+    ];
+    for (var i = 0; i < targets.length; i++) {
+      var t = targets[i];
+      var m = document.getElementById(t.modalId);
+      if (!m) continue;
+      var btn = document.getElementById(t.btnId);
+      if (!btn) {
+        var closeEl = m.querySelector ? m.querySelector(t.closeSel) : null;
+        if (closeEl && closeEl.parentNode) {
+          btn = document.createElement("button");
+          btn.type = "button";
+          btn.id = t.btnId;
+          btn.title = "音声案内・読み上げのON/OFFを切り替えます";
+          btn.style.cssText = "padding:5px 10px;border-radius:999px;border:1px solid #7dd3fc;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;";
+          btn.addEventListener("click", function () {
+            var Q = getCore();
+            if (Q && typeof Q.toggleEnabled === "function") Q.toggleEnabled();
+            else if (Q && Q.cfg) Q.cfg.enabled = !Q.cfg.enabled;
+            refreshAllTtsButtons();
+            if (isEnabled()) speak("音声案内をオンにしました。", { force: true });
+          });
+          closeEl.parentNode.insertBefore(btn, closeEl);
+        }
+      }
+      if (btn) syncModeTtsButton(btn);
+    }
+  }
+
+  function refreshAllTtsButtons() {
+    ["v18-tts-btn-island", "v18-tts-btn-megahub", "v18-tts-btn-park"].forEach(function (id) {
+      if (typeof document !== "undefined") syncModeTtsButton(document.getElementById(id));
+    });
+  }
+
+  function hookGameApis() {
+    // 1) 本編RPG 会話・選択肢・ストーリー演出
+    if (SL.UI && typeof SL.UI.showChoices === "function" && !SL.UI._v18TtsChoiceHooked) {
+      SL.UI._v18TtsChoiceHooked = true;
+      var origChoices = SL.UI.showChoices;
+      SL.UI.showChoices = function (title, promptText, choices, cb) {
+        try {
+          var speakTxt = [title || "", promptText || ""].filter(Boolean).join("。");
+          if (speakTxt) speakDebounced(speakTxt, { kind: "choice" }, 120);
+        } catch (_) {}
+        return origChoices.apply(this, arguments);
+      };
+    }
+
+    if (SL.V18StoryPro && !SL.V18StoryPro._v18TtsHooked) {
+      SL.V18StoryPro._v18TtsHooked = true;
+      if (typeof SL.V18StoryPro.showAreaBanner === "function") {
+        var origBanner = SL.V18StoryPro.showAreaBanner;
+        SL.V18StoryPro.showAreaBanner = function (title, sub) {
+          var r = origBanner.apply(this, arguments);
+          if (title) speakDebounced(title + " に到着しました。", { kind: "area", dedupeMs: 3500 }, 200);
+          return r;
+        };
+      }
+      if (typeof SL.V18StoryPro.showBossIntro === "function") {
+        var origBoss = SL.V18StoryPro.showBossIntro;
+        SL.V18StoryPro.showBossIntro = function (name, stageNo) {
+          var r = origBoss.apply(this, arguments);
+          if (name) speak("ボス戦！" + name + "があらわれた！", { kind: "boss", dedupeMs: 2500 });
+          return r;
+        };
+      }
+    }
+
+    // 2) ほしぞらアイランド EX
+    if (SL.V16Island && !SL.V16Island._v18TtsHooked) {
+      SL.V16Island._v18TtsHooked = true;
+      if (typeof SL.V16Island.open === "function") {
+        var origIslOpen = SL.V16Island.open;
+        SL.V16Island.open = function () {
+          var r = origIslOpen.apply(this, arguments);
+          setTimeout(ensureModeTtsButtons, 60);
+          speakDebounced("ほしぞらアイランドへようこそ！住民と話したり、釣りやクラフトを楽しめます。", { kind: "island", dedupeMs: 4000 }, 220);
+          return r;
+        };
+      }
+      if (typeof SL.V16Island.close === "function") {
+        var origIslClose = SL.V16Island.close;
+        SL.V16Island.close = function () {
+          stopGuide("island_close");
+          return origIslClose.apply(this, arguments);
+        };
+      }
+    }
+
+    // 3) 大型学習ゲーム館（MegaHub）全8タイトル
+    if (SL.V17MegaHub && !SL.V17MegaHub._v18TtsHooked) {
+      SL.V17MegaHub._v18TtsHooked = true;
+      if (typeof SL.V17MegaHub.open === "function") {
+        var origMhOpen = SL.V17MegaHub.open;
+        SL.V17MegaHub.open = function (initialId) {
+          var r = origMhOpen.apply(this, arguments);
+          setTimeout(ensureModeTtsButtons, 60);
+          speakDebounced("大型学習ゲーム館へようこそ！好きなゲームを選んで挑戦しよう。", { kind: "megahub", dedupeMs: 4000 }, 220);
+          return r;
+        };
+      }
+      if (typeof SL.V17MegaHub.selectGame === "function") {
+        var origSel = SL.V17MegaHub.selectGame;
+        SL.V17MegaHub.selectGame = function (id) {
+          var r = origSel.apply(this, arguments);
+          try {
+            var list = SL.V17MegaHub.GAMES || [];
+            var g = list.find(function (x) { return x.id === id; });
+            if (g) speakDebounced((g.title || g.name || "") + "。" + (g.desc || ""), { kind: "megahub_game", dedupeMs: 2500 }, 180);
+          } catch (_) {}
+          return r;
+        };
+      }
+      if (typeof SL.V17MegaHub.close === "function") {
+        var origMhClose = SL.V17MegaHub.close;
+        SL.V17MegaHub.close = function () {
+          stopGuide("megahub_close");
+          return origMhClose.apply(this, arguments);
+        };
+      }
+    }
+
+    // 4) ミニゲーム広場 & 家庭学習ノート提出
+    var pk = SL.V14StudyPark || SL.V14Park;
+    if (pk && !pk._v18TtsHooked) {
+      pk._v18TtsHooked = true;
+      if (typeof pk.open === "function") {
+        var origPkOpen = pk.open;
+        pk.open = function (tab) {
+          var r = origPkOpen.apply(this, arguments);
+          setTimeout(ensureModeTtsButtons, 60);
+          var msg = tab === "park"
+            ? "ミニゲーム広場へようこそ！遊んでスターポイントを集めよう。"
+            : (tab === "note" ? "家庭学習ノート提出画面です。提出方法を選んで、学習の振り返りを提出しよう。" : "");
+          if (msg) speakDebounced(msg, { kind: "park", dedupeMs: 3500 }, 220);
+          return r;
+        };
+      }
+      if (typeof pk.close === "function") {
+        var origPkClose = pk.close;
+        pk.close = function () {
+          stopGuide("park_close");
+          return origPkClose.apply(this, arguments);
+        };
+      }
+    }
+  }
+
+  function scanUiTextChanges() {
+    if (typeof document === "undefined" || !isEnabled() || isQuizSpeechActive()) return;
+    ensureModeTtsButtons();
+
+    // A) 本編RPG 会話ボックス
+    var dlgBox = document.getElementById("dialogue-box");
+    if (dlgBox && dlgBox.classList && dlgBox.classList.contains("open")) {
+      var dlgEl = document.getElementById("dlg-text");
+      var spEl = document.getElementById("dlg-speaker");
+      var dt = dlgEl ? (dlgEl.textContent || "").trim() : "";
+      if (dt && dt !== lastDlgTxt) {
+        lastDlgTxt = dt;
+        speakDebounced(dt, { speaker: spEl ? (spEl.textContent || "").trim() : "", kind: "dialogue" }, 100);
+        return;
+      }
+    } else {
+      lastDlgTxt = "";
+    }
+
+    // B) 本編RPG 戦闘ログ
+    var bo = document.getElementById("battle-overlay");
+    if (bo && bo.classList && bo.classList.contains("open")) {
+      var lb = document.getElementById("battle-log");
+      var bt = lb ? (lb.textContent || "").trim() : "";
+      if (bt && bt !== lastBattleLogTxt && !/どうする？$/.test(bt) && !/ようすを うかがっている/.test(bt)) {
+        lastBattleLogTxt = bt;
+        speakDebounced(bt, { kind: "battle_log", dedupeMs: 1200 }, 110);
+        return;
+      }
+    } else {
+      lastBattleLogTxt = "";
+    }
+
+    // C) 本編RPG エンディング
+    var endOv = document.getElementById("ending-overlay");
+    if (endOv && endOv.classList && endOv.classList.contains("open")) {
+      var et = (endOv.textContent || "").trim().slice(0, 220);
+      if (et && et !== lastEndingTxt) {
+        lastEndingTxt = et;
+        speakDebounced(et, { kind: "ending", dedupeMs: 5000 }, 250);
+        return;
+      }
+    } else {
+      lastEndingTxt = "";
+    }
+
+    // D) ほしぞらアイランド EX 島内メッセージ・放送・会話
+    var isl = document.getElementById("v16-island-modal");
+    if (isl && (!isl.style || isl.style.display !== "none")) {
+      var islNodes = isl.querySelectorAll("#v18-sl-broadcast .v18-sl-bc-body, .v16-isl-msg, .v16-isl-toast, .v16-isl-dlg");
+      for (var i = 0; i < islNodes.length; i++) {
+        var txt = (islNodes[i].textContent || "").trim();
+        if (txt && txt.length >= 4 && txt !== lastIslandMsg) {
+          lastIslandMsg = txt;
+          speakDebounced(txt, { kind: "island_msg", dedupeMs: 2500 }, 160);
+          return;
+        }
+      }
+    } else {
+      lastIslandMsg = "";
+    }
+
+    // E) 大型学習ゲーム館（MegaHub）ゲーム内メッセージ・結果
+    var mh = document.getElementById("v17-megahub-modal");
+    if (mh && (!mh.style || mh.style.display !== "none")) {
+      var mhNodes = mh.querySelectorAll(".v17-hl-log, .v17-pdr-msg, .v17-pj-msg, .v17-cv-msg, .v17-ja-msg, [data-tts-msg]");
+      for (var j = 0; j < mhNodes.length; j++) {
+        var mt = (mhNodes[j].textContent || "").trim();
+        if (mt && mt.length >= 4 && mt !== lastMhMsg) {
+          lastMhMsg = mt;
+          speakDebounced(mt, { kind: "megahub_msg", dedupeMs: 2000 }, 150);
+          return;
+        }
+      }
+    } else {
+      lastMhMsg = "";
+    }
+
+    // F) ミニゲーム広場 結果・ガイド
+    var pkModal = document.getElementById("v14-study-park-modal");
+    if (pkModal && pkModal.classList && pkModal.classList.contains("open")) {
+      var pkNodes = pkModal.querySelectorAll(".v17-p100-msg, .v14-pk-result, [data-tts-guide]");
+      for (var k = 0; k < pkNodes.length; k++) {
+        var pt = (pkNodes[k].textContent || "").trim();
+        if (pt && pt.length >= 4 && pt !== lastParkMsg) {
+          lastParkMsg = pt;
+          speakDebounced(pt, { kind: "park_msg", dedupeMs: 2200 }, 150);
+          return;
+        }
+      }
+    } else {
+      lastParkMsg = "";
+    }
+  }
+
+  function speakStudyEvaluation(res) {
+    if (!res) return false;
+    var text = "家庭学習の評価結果です。ランクは100点満点中、" + res.rank + "点。" +
+      (res.stageTitleDisplay || "") + "。スターポイントを" + res.points + "ポイント獲得しました。" +
+      (res.improveAdvice ? "アドバイス。" + res.improveAdvice + "。" : "") +
+      (res.challengeAdvice ? "次のチャレンジ。" + res.challengeAdvice : "");
+    return speak(text, { kind: "study_result", force: isEnabled(), dedupeMs: 1200 });
+  }
+
+  function boot() {
+    hookGameApis();
+    ensureModeTtsButtons();
+    setTimeout(function () {
+      hookGameApis();
+      ensureModeTtsButtons();
+    }, 500);
+    var iv = setInterval(scanUiTextChanges, 360);
+    if (iv && iv.unref) iv.unref();
+  }
+
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+    else setTimeout(boot, 60);
+  }
+
+  SL.V18UniversalTTS = {
+    _ver: 1,
+    speak: speak,
+    speakDebounced: speakDebounced,
+    stopGuide: stopGuide,
+    cleanForSpeech: cleanForSpeech,
+    isEnabled: isEnabled,
+    speakStudyEvaluation: speakStudyEvaluation,
+    ensureModeTtsButtons: ensureModeTtsButtons,
+    scanUiTextChanges: scanUiTextChanges
   };
 })();
 

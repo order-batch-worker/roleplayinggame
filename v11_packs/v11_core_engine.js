@@ -831,7 +831,35 @@ function rebuildQuizIndex(force) {
     var overlay, partyRow, enemyPill, enemyHpFill, enemyCanvas, logBox, cmdBox, subPanel;
     var active = false;
     var enemy = null;
+    var enemies = [];
+    var targetIdx = 0;
     var onBattleEnd = null;
+    function getAliveEnemies() {
+      var arr = [];
+      for (var i = 0; i < enemies.length; i++) if (enemies[i] && enemies[i].hp > 0) arr.push(enemies[i]);
+      return arr;
+    }
+    function syncTargetEnemy() {
+      if (!enemies.length) return;
+      if (!enemies[targetIdx] || enemies[targetIdx].hp <= 0) {
+        for (var i = 0; i < enemies.length; i++) {
+          if (enemies[i] && enemies[i].hp > 0) { targetIdx = i; break; }
+        }
+      }
+      enemy = enemies[targetIdx] || enemies[0];
+      try {
+        if (enemy && enemy.species && enemyCanvas && window.SL.Monsters && window.SL.Monsters.drawMonster) {
+          window.SL.Monsters.drawMonster(enemyCanvas, enemy.species);
+        }
+      } catch (_) {}
+    }
+    function selectEnemyTarget(idx) {
+      if (!active || !enemies[idx] || enemies[idx].hp <= 0) return;
+      targetIdx = idx;
+      syncTargetEnemy();
+      try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("cursor"); } catch (_) {}
+      renderEnemy();
+    }
     var actingIdx = 0;
     var turnLocked = false;
     var atkBuff = 1.0;
@@ -952,26 +980,40 @@ function rebuildQuizIndex(force) {
     }
 
     function renderEnemy() {
+      if (!enemy) return;
       var attrSubj = enemy.attrSubject || enemy.subject || "国語";
       var col = (window.SL.DB && window.SL.DB.SUBJECT_COLORS && window.SL.DB.SUBJECT_COLORS[attrSubj]) || "#3b82f6";
       var dObj = window.SL.State.getDifficulty();
       var diffBadge = dObj.id !== "normal"
         ? '<span class="badge" style="background:' + dObj.color + ';font-size:9px;">' + esc(dObj.shortName) + '</span>'
         : '';
+      var aliveCnt = getAliveEnemies().length;
+      var groupTag = enemies.length > 1
+        ? '<span class="badge" style="background:#7c3aed;font-size:9.5px;">残' + aliveCnt + '/' + enemies.length + '体</span>'
+        : '';
       enemyPill.innerHTML =
         '<span class="badge" style="background:' + col + '">属性:' + esc(attrSubj) + '</span>' +
-        '<span>' + esc(enemy.name) + '</span>' +
+        '<span>' + (enemies.length > 1 ? '🎯 ' : '') + esc(enemy.name) + '</span>' +
+        groupTag +
         '<span style="color:#fde047;font-size:9.5px;">⚡2倍</span>' +
         diffBadge +
         (sparkBonus > 0 ? '<span style="color:#4ade80;font-size:9.5px;">★勧誘UP</span>' : '');
-      var pct = Math.max(0, Math.min(100, Math.round((enemy.hp / enemy.maxHp) * 100)));
+      var pct = Math.max(0, Math.min(100, Math.round((enemy.hp / Math.max(1, enemy.maxHp)) * 100)));
       enemyHpFill.style.width = pct + "%";
       if (window.SL.EnemyUI && window.SL.EnemyUI.update) window.SL.EnemyUI.update(enemy, enemyHpFill);
+      if (window.SL.V18MultiBattle && window.SL.V18MultiBattle.renderArena) {
+        window.SL.V18MultiBattle.renderArena(overlay, enemies, targetIdx, selectEnemyTarget);
+      }
     }
 
-    function flashEnemy() {
-      enemyCanvas.classList.add("hit");
-      setTimeout(function() { enemyCanvas.classList.remove("hit"); }, 140);
+    function flashEnemy(allHit) {
+      if (enemyCanvas) {
+        enemyCanvas.classList.add("hit");
+        setTimeout(function() { if (enemyCanvas) enemyCanvas.classList.remove("hit"); }, 140);
+      }
+      if (window.SL.V18MultiBattle && window.SL.V18MultiBattle.flashTarget) {
+        window.SL.V18MultiBattle.flashTarget(overlay, targetIdx, !!allHit);
+      }
     }
 
     function findNextAlive(startIdx) {
@@ -2030,28 +2072,42 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         }
         wait(800, checkAfterPlayerAction);
       } else if (sk.type === "magic") {
-        var dmgM = Math.max(5, Math.floor((sk.power + eff.wis * 0.95) * wisBuff - (enemy.def * enemyDefMult) * 0.2));
-        /*V14_BAL_SM*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgM,u,enemy);dmgM=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
-        if (enemy && enemy.species && enemy.species.isMetal) { dmgM = enemy._metalSealed ? 2 : 0; }
-if (window.SL && window.SL.getMissingStudyItemForBoss && enemy && enemy.id && window.SL.getMissingStudyItemForBoss(enemy.id)) { dmgM = 0; }
-enemy.hp = Math.max(0, enemy.hp - dmgM);
-        if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(enemy);
-        if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "magic", skill: sName, power: sk.power, dmg: dmgM, unit: u, enemy: enemy }); } else { window.SL.Audio.playSE("magic"); } flashEnemy(); renderEnemy();
-        setLog(u.name + " の " + sName + "！\n" + enemy.name + " に " + dmgM + " のダメージ！");
+        var isAoeM = enemies.length > 1 && window.SL.V18MultiBattle && window.SL.V18MultiBattle.isAoeSkill(sName, sk);
+        var targetsM = isAoeM ? getAliveEnemies() : [enemy];
+        var mHits = [];
+        for (var mi = 0; mi < targetsM.length; mi++) {
+          var teM = targetsM[mi];
+          var dmgM = Math.max(5, Math.floor(((sk.power + eff.wis * 0.95) * wisBuff - (teM.def * enemyDefMult) * 0.2) * (isAoeM ? 0.85 : 1)));
+          /*V14_BAL_SM*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgM,u,teM);dmgM=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
+          if (teM && teM.species && teM.species.isMetal) { dmgM = teM._metalSealed ? 2 : 0; }
+          if (window.SL && window.SL.getMissingStudyItemForBoss && teM && teM.id && window.SL.getMissingStudyItemForBoss(teM.id)) { dmgM = 0; }
+          teM.hp = Math.max(0, teM.hp - dmgM);
+          if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(teM);
+          mHits.push(teM.name + "に" + dmgM);
+        }
+        if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "magic", skill: sName, power: sk.power, dmg: mHits.length, unit: u, enemy: enemy }); } else { window.SL.Audio.playSE("magic"); } flashEnemy(isAoeM); renderEnemy();
+        setLog(u.name + " の " + sName + "！" + (isAoeM ? "\n敵全体にヒット！（" + mHits.join(" / ") + " ダメージ！）" : "\n" + enemy.name + " に " + mHits[0].split("に")[1] + " のダメージ！"));
         wait(800, checkAfterPlayerAction);
       } else if (sk.type === "phys") {
-        var dmgP = Math.max(4, Math.floor((eff.atk * atkBuff * sk.mult) - (enemy.def * enemyDefMult) * 0.35));
-        /*V14_BAL_SP*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgP,u,enemy);dmgP=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
-        if (enemy && enemy.species && enemy.species.isMetal) {
-          if (sk.metalCrit && Math.random() < sk.metalCrit) { dmgP = Math.max(enemy.hp, 24); }
-          else if (sk.hits && sk.hits >= 2) { dmgP = (u.weapon === "メタルキラーの剣" || u.weapon === "星銀の穿槍") ? 6 : 2; }
-          else { dmgP = (u.weapon === "メタルキラーの剣" || u.weapon === "星銀の穿槍") ? 4 : (enemy._metalSealed ? 2 : 1); }
+        var isAoeP = enemies.length > 1 && window.SL.V18MultiBattle && window.SL.V18MultiBattle.isAoeSkill(sName, sk);
+        var targetsP = isAoeP ? getAliveEnemies() : [enemy];
+        var pHits = [];
+        for (var pi = 0; pi < targetsP.length; pi++) {
+          var teP = targetsP[pi];
+          var dmgP = Math.max(4, Math.floor(((eff.atk * atkBuff * sk.mult) - (teP.def * enemyDefMult) * 0.35) * (isAoeP ? 0.85 : 1)));
+          /*V14_BAL_SP*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgP,u,teP);dmgP=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
+          if (teP && teP.species && teP.species.isMetal) {
+            if (sk.metalCrit && Math.random() < sk.metalCrit) { dmgP = Math.max(teP.hp, 24); }
+            else if (sk.hits && sk.hits >= 2) { dmgP = (u.weapon === "メタルキラーの剣" || u.weapon === "星銀の穿槍") ? 6 : 2; }
+            else { dmgP = (u.weapon === "メタルキラーの剣" || u.weapon === "星銀の穿槍") ? 4 : (teP._metalSealed ? 2 : 1); }
+          }
+          if (window.SL && window.SL.getMissingStudyItemForBoss && teP && teP.id && window.SL.getMissingStudyItemForBoss(teP.id)) { dmgP = 0; }
+          teP.hp = Math.max(0, teP.hp - dmgP);
+          if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(teP);
+          pHits.push(teP.name + "に" + dmgP);
         }
-if (window.SL && window.SL.getMissingStudyItemForBoss && enemy && enemy.id && window.SL.getMissingStudyItemForBoss(enemy.id)) { dmgP = 0; }
-enemy.hp = Math.max(0, enemy.hp - dmgP);
-        if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(enemy);
-        if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "phys", skill: sName, mult: sk.mult, dmg: dmgP, unit: u, enemy: enemy }); } else { window.SL.Audio.playSE("crit"); } flashEnemy(); renderEnemy();
-        setLog(u.name + " の とくぎ「" + sName + "」！\n" + enemy.name + " に " + dmgP + " のダメージ！");
+        if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "phys", skill: sName, mult: sk.mult, dmg: pHits.length, unit: u, enemy: enemy }); } else { window.SL.Audio.playSE("crit"); } flashEnemy(isAoeP); renderEnemy();
+        setLog(u.name + " の とくぎ「" + sName + "」！" + (isAoeP ? "\n敵全体にヒット！（" + pHits.join(" / ") + " ダメージ！）" : "\n" + enemy.name + " に " + pHits[0].split("に")[1] + " のダメージ！"));
         wait(800, checkAfterPlayerAction);
       } else if (sk.type === "buff_atk") {
         atkBuff = Math.min(1.8, atkBuff * sk.power);
@@ -2198,11 +2254,18 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
                 setLog(u.name + " は " + name + " を 使ったが、" + enemy.name + " は 踏みとどまった！");
               }
             } else if (def.type === "item_dmg") {
-              var idmg = Math.max(10, Math.round((def.power || 65) * (enemy && enemy.species && enemy.species.isMetal ? 0.05 : 1.0)));
-              if (window.SL && window.SL.getMissingStudyItemForBoss && enemy && enemy.id && window.SL.getMissingStudyItemForBoss(enemy.id)) idmg = 0;
-              enemy.hp = Math.max(0, enemy.hp - idmg);
-              window.SL.Audio.playSE("magic"); flashEnemy(); renderEnemy();
-              setLog(u.name + " は " + name + " を 投げつけた！\n" + enemy.name + " に " + idmg + " のダメージ！");
+              var isAoeI = enemies.length > 1 && window.SL.V18MultiBattle && window.SL.V18MultiBattle.isAoeItem(name, def);
+              var targetsI = isAoeI ? getAliveEnemies() : [enemy];
+              var iHits = [];
+              for (var ii = 0; ii < targetsI.length; ii++) {
+                var teI = targetsI[ii];
+                var idmg = Math.max(10, Math.round((def.power || 65) * (teI && teI.species && teI.species.isMetal ? 0.05 : 1.0) * (isAoeI ? 0.85 : 1)));
+                if (window.SL && window.SL.getMissingStudyItemForBoss && teI && teI.id && window.SL.getMissingStudyItemForBoss(teI.id)) idmg = 0;
+                teI.hp = Math.max(0, teI.hp - idmg);
+                iHits.push(teI.name + "に" + idmg);
+              }
+              window.SL.Audio.playSE("magic"); flashEnemy(isAoeI); renderEnemy();
+              setLog(u.name + " は " + name + " を 投げつけた！" + (isAoeI ? "\n敵全体にヒット！（" + iHits.join(" / ") + " ダメージ！）" : "\n" + enemy.name + " に " + iHits[0].split("に")[1] + " のダメージ！"));
             }
             if (u && u.hp > 0 && u.maxIp) u.ip = Math.min(u.maxIp, (u.ip || 0) + 1);
             renderParty();
@@ -2213,135 +2276,186 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
     }
 
     function checkAfterPlayerAction() {
-      if (!active || !enemy) { hideCommands(); return; }
-      if (enemy.hp <= 0) { hideCommands(); handleVictory(); return; }
+      if (!active || !enemies.length) { hideCommands(); return; }
+      var newlyDead = [];
+      for (var i = 0; i < enemies.length; i++) {
+        if (enemies[i] && enemies[i].hp <= 0 && !enemies[i]._countedDead) {
+          enemies[i]._countedDead = true;
+          newlyDead.push(enemies[i].name);
+        }
+      }
+      var alive = getAliveEnemies();
+      if (alive.length === 0) { hideCommands(); handleVictory(); return; }
+      if (newlyDead.length > 0) {
+        syncTargetEnemy();
+        renderEnemy();
+        setLog(newlyDead.join("・") + " を たおした！\n（のこり " + alive.length + "体！ 次のターゲット：" + enemy.name + "）");
+        wait(620, advanceTurn);
+        return;
+      }
+      syncTargetEnemy();
       advanceTurn();
     }
     function advanceTurn() {
-      if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
+      if (!active || getAliveEnemies().length === 0) { hideCommands(); return; }
+      syncTargetEnemy();
       var next = findNextAlive(actingIdx + 1);
       if (next !== -1) { actingIdx = next; showCommands(); }
       else {
         hideCommands();
-        setLog(enemy.name + " の ようすを うかがっている…");
-        wait(600, enemyTurn);
+        var aliveNow = getAliveEnemies();
+        setLog((aliveNow.length > 1 ? "敵たち（" + aliveNow.length + "体）" : enemy.name) + " の ようすを うかがっている…");
+        wait(560, enemyTurn);
+      }
+    }
+
+    function triggerScreenShake() {
+      var shell = document.getElementById("app") || document.querySelector(".game-shell") || document.body;
+      var ov = document.getElementById("battle-overlay");
+      [shell, ov].forEach(function(el) {
+        if (!el) return;
+        el.classList.remove("screen-shake");
+        el.classList.remove("shake-hit");
+      });
+      try { void (shell ? shell.offsetWidth : 0); } catch (_) {}
+      if (shell) {
+        shell.classList.add("screen-shake");
+        setTimeout(function() { if (shell) shell.classList.remove("screen-shake"); }, 400);
+      }
+      if (ov) {
+        ov.classList.add("shake-hit");
+        setTimeout(function() { if (ov) ov.classList.remove("shake-hit"); }, 400);
       }
     }
 
     function enemyTurn() {
-      if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
+      var aliveEnemies = getAliveEnemies();
+      if (!active || aliveEnemies.length === 0) { hideCommands(); return; }
+      syncTargetEnemy();
       if (window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.onBattleStateTick) { window.SL.MP.Bridge.onBattleStateTick(enemy, window.SL.State.get(), null, 'enemy'); }
       hideCommands();
       roundCount++;
-      if (enemy && enemy.species && enemy.species.isMetal && !enemy._metalSealed) {
-        var _fleeRate = enemy.species.fleeRate || 0.50;
-        if (Math.random() < _fleeRate) {
-          try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("escape"); } catch (_) {}
-          setLog(enemy.name + " は 素早く身をひるがえして 逃げ出してしまった！\n（ヒント：『メタル封じのすず』を使うと逃走を止められるぞ！）");
-          wait(1050, function(){ endBattle(false); });
+      var party = window.SL.State.get().party;
+      var dObj = window.SL.State.getDifficulty();
+      var sleepThisRound = enemySleepTurns > 0; if (sleepThisRound) enemySleepTurns--;
+      var blindThisRound = enemyBlindTurns > 0; if (blindThisRound) enemyBlindTurns--;
+      var sealThisRound = enemySealTurns > 0; if (sealThisRound) enemySealTurns--;
+      var defQuizUsedThisRound = false;
+
+      function finishEnemyRound() {
+        for (var k = 0; k < party.length; k++) party[k]._defending = false;
+        if (allPartyDead()) handleDefeat();
+        else if (getAliveEnemies().length === 0) handleVictory();
+        else { syncTargetEnemy(); renderEnemy(); actingIdx = findNextAlive(0); showCommands(); }
+      }
+
+      function stepActor(actorIdx) {
+        if (!active) return;
+        if (allPartyDead()) { handleDefeat(); return; }
+        if (actorIdx >= aliveEnemies.length) { finishEnemyRound(); return; }
+        var curE = aliveEnemies[actorIdx];
+        if (!curE || curE.hp <= 0) { stepActor(actorIdx + 1); return; }
+
+        if (curE.species && curE.species.isMetal && !curE._metalSealed) {
+          var _fleeRate = curE.species.fleeRate || 0.50;
+          if (Math.random() < _fleeRate) {
+            try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("escape"); } catch (_) {}
+            curE.hp = 0; curE._countedDead = true; curE._fled = true;
+            renderEnemy();
+            setLog(curE.name + " は 素早く身をひるがえして 逃げ出してしまった！\n（ヒント：『メタル封じのすず』を使うと逃走を止められるぞ！）");
+            if (getAliveEnemies().length === 0) { wait(1000, function(){ endBattle(false); }); return; }
+            wait(850, function(){ stepActor(actorIdx + 1); });
+            return;
+          }
+        }
+
+        var aliveParty = [];
+        for (var i = 0; i < party.length; i++) if (party[i].hp > 0) aliveParty.push(party[i]);
+        if (aliveParty.length === 0) { handleDefeat(); return; }
+
+        if (sleepThisRound) {
+          setLog(curE.name + " は ぐっすり 眠っている…！");
+          wait(680, function(){ stepActor(actorIdx + 1); });
           return;
         }
-      }
-      var party = window.SL.State.get().party;
-      var alive = [];
-      for (var i = 0; i < party.length; i++) if (party[i].hp > 0) alive.push(party[i]);
-      if (alive.length === 0) { handleDefeat(); return; }
-      var tgt = alive[Math.floor(Math.random() * alive.length)];
-      var effTgt = window.SL.State.getEffectiveStats(tgt);
-      var dObj = window.SL.State.getDifficulty();
-      if (enemySleepTurns > 0) {
-        enemySleepTurns--;
-        setLog(enemy.name + " は ぐっすり 眠っている…！");
-        wait(750, function(){ actingIdx = findNextAlive(0); if (actingIdx === -1) handleDefeat(); else showCommands(); });
-        return;
-      }
-      var _blinded = enemyBlindTurns > 0; if (_blinded) enemyBlindTurns--;
-      var _sealedSp = enemySealTurns > 0; if (_sealedSp) enemySealTurns--;
-      if (_blinded && Math.random() < 0.48) {
-        window.SL.Audio.playSE("cancel");
-        setLog(enemy.name + " の こうげき！\n……しかし 幻影に惑わされ 空を切った！（ミス！）");
-        wait(750, function(){ actingIdx = findNextAlive(0); if (actingIdx === -1) handleDefeat(); else showCommands(); });
-        return;
-      }
-      var useSkill = !_sealedSp && enemy.skills.length > 0 && Math.random() < (enemy.isBoss ? dObj.skillRateBoss : dObj.skillRateNormal);
-      var dmg = 0, msg = "", usedSkillName = "", wasDefending = !!tgt._defending;
-      if (useSkill) {
-        var sName = enemy.skills[Math.floor(Math.random() * enemy.skills.length)]; usedSkillName = sName;
-        dmg = Math.max(2, Math.floor(((enemy.atk * enemyAtkMult * 1.25) - (effTgt.def * defBuff * 0.48)) * mdefMult));
-        if (tgt._defending) dmg = Math.max(1, Math.floor(dmg * 0.5));
-        msg = enemy.name + " の 「" + sName + "」！\n" + tgt.name + " は " + dmg + " のダメージをうけた！";
-      } else {
-        dmg = Math.max(1, Math.floor((enemy.atk * enemyAtkMult * 1.05) - (effTgt.def * defBuff * 0.52)) + Math.floor(Math.random() * 3) - 1);
-        if (tgt._defending) dmg = Math.max(1, Math.floor(dmg * 0.5));
-        msg = enemy.name + " の こうげき！\n" + tgt.name + " は " + dmg + " のダメージをうけた！";
-      }
-
-      /*V14_BAL_E*/ if(window.SL&&window.SL.V14Balance){var _rE=dmg,_vE=window.SL.V14Balance.adjustEnemyDmg(dmg,tgt,enemy);dmg=_vE.dmg;msg=msg.replace(' \u306f '+_rE+' \u306e\u30c0\u30e1\u30fc\u30b8',' \u306f '+dmg+' \u306e\u30c0\u30e1\u30fc\u30b8');if(_vE.note)msg+='\n'+_vE.note;}
-
-  function triggerScreenShake() {
-    var shell = document.getElementById("app") || document.querySelector(".game-shell") || document.body;
-    var ov = document.getElementById("battle-overlay");
-    [shell, ov].forEach(function(el) {
-      if (!el) return;
-      el.classList.remove("screen-shake");
-      el.classList.remove("shake-hit");
-    });
-    void (shell ? shell.offsetWidth : 0);
-    if (shell) {
-      shell.classList.add("screen-shake");
-      setTimeout(function() { if (shell) shell.classList.remove("screen-shake"); }, 400);
-    }
-    if (ov) {
-      ov.classList.add("shake-hit");
-      setTimeout(function() { if (ov) ov.classList.remove("shake-hit"); }, 400);
-    }
-  }
-
-      var resolveEnemyHit = function (actualDmg, blocked) {
-        if (blocked) {
-          msg = enemy.name + " の こうげき！\n🛡️ クイズ正解！ひらめき障壁でダメージを完全無効化した！";
+        if (blindThisRound && Math.random() < 0.48) {
+          window.SL.Audio.playSE("cancel");
+          setLog(curE.name + " の こうげき！\n……しかし 幻影に惑わされ 空を切った！（ミス！）");
+          wait(680, function(){ stepActor(actorIdx + 1); });
+          return;
         }
-        tgt.hp = Math.max(0, tgt.hp - actualDmg);
-        if (window.SL.Audio.playDamageSE) { window.SL.Audio.playDamageSE(Object.assign({ enemy: enemy, target: tgt, dmg: actualDmg, blocked: !!blocked, defending: wasDefending, skill: usedSkillName, ko: (!blocked && tgt.hp <= 0) }, { _v12EnemyDmg:1, targetIdx:party.indexOf(tgt), skill:usedSkillName, isMagic:(!!usedSkillName && !blocked && !/たいあたり|かみつき|ひっかく|体当たり|噛みつき|突進|なぐる|たたく/.test(usedSkillName)) })); } else { window.SL.Audio.playSE(blocked ? "spark" : "damage"); }
-        if (!blocked && actualDmg > 0) {
-          triggerScreenShake();
-        }
-        if (!blocked && tgt.hp <= 0) msg += "\n" + tgt.name + " は ちからつきた…！";
 
-        if (enemy.allSubjects && roundCount % 2 === 0) {
-          var nextAttr = pickValidEnemyAttr(null);
-          enemy.attrSubject = nextAttr;
-          renderEnemy();
-          msg += "\n⚡ " + enemy.name + " の教科属性が【" + nextAttr + "】に変化した！";
+        var tgt = aliveParty[Math.floor(Math.random() * aliveParty.length)];
+        var effTgt = window.SL.State.getEffectiveStats(tgt);
+        var useSkill = !sealThisRound && curE.skills && curE.skills.length > 0 && Math.random() < (curE.isBoss ? dObj.skillRateBoss : dObj.skillRateNormal);
+        var dmg = 0, msg = "", usedSkillName = "", wasDefending = !!tgt._defending;
+        if (useSkill) {
+          var sName = curE.skills[Math.floor(Math.random() * curE.skills.length)]; usedSkillName = sName;
+          dmg = Math.max(2, Math.floor(((curE.atk * enemyAtkMult * 1.25) - (effTgt.def * defBuff * 0.48)) * mdefMult));
+          if (tgt._defending) dmg = Math.max(1, Math.floor(dmg * 0.5));
+          msg = curE.name + " の 「" + sName + "」！\n" + tgt.name + " は " + dmg + " のダメージをうけた！";
+        } else {
+          dmg = Math.max(1, Math.floor((curE.atk * enemyAtkMult * 1.05) - (effTgt.def * defBuff * 0.52)) + Math.floor(Math.random() * 3) - 1);
+          if (tgt._defending) dmg = Math.max(1, Math.floor(dmg * 0.5));
+          msg = curE.name + " の こうげき！\n" + tgt.name + " は " + dmg + " のダメージをうけた！";
         }
-        renderParty(); setLog(msg);
-        for (var k = 0; k < party.length; k++) party[k]._defending = false;
-        wait(1050, function() {
-          if (allPartyDead()) handleDefeat();
-          else { actingIdx = findNextAlive(0); showCommands(); }
-        });
-      };
-      if (window.SL.V12 && window.SL.V12.maybeEnemyDefenseQuiz) {
-        window.SL.V12.maybeEnemyDefenseQuiz(enemy, tgt, dmg, roundCount, resolveEnemyHit);
-      } else {
-        resolveEnemyHit(dmg, false);
+        /*V14_BAL_E*/ if(window.SL&&window.SL.V14Balance){var _rE=dmg,_vE=window.SL.V14Balance.adjustEnemyDmg(dmg,tgt,curE);dmg=_vE.dmg;msg=msg.replace(' \u306f '+_rE+' \u306e\u30c0\u30e1\u30fc\u30b8',' \u306f '+dmg+' \u306e\u30c0\u30e1\u30fc\u30b8');if(_vE.note)msg+='\n'+_vE.note;}
+
+        var resolveEnemyHit = function (actualDmg, blocked) {
+          if (blocked) {
+            msg = curE.name + " の こうげき！\n🛡️ クイズ正解！ひらめき障壁でダメージを完全無効化した！";
+          }
+          tgt.hp = Math.max(0, tgt.hp - actualDmg);
+          if (window.SL.Audio.playDamageSE) { window.SL.Audio.playDamageSE(Object.assign({ enemy: curE, target: tgt, dmg: actualDmg, blocked: !!blocked, defending: wasDefending, skill: usedSkillName, ko: (!blocked && tgt.hp <= 0) }, { _v12EnemyDmg:1, targetIdx:party.indexOf(tgt), skill:usedSkillName, isMagic:(!!usedSkillName && !blocked && !/たいあたり|かみつき|ひっかく|体当たり|噛みつき|突進|なぐる|たたく/.test(usedSkillName)) })); } else { window.SL.Audio.playSE(blocked ? "spark" : "damage"); }
+          if (!blocked && actualDmg > 0) triggerScreenShake();
+          if (!blocked && tgt.hp <= 0) msg += "\n" + tgt.name + " は ちからつきた…！";
+          if (curE.allSubjects && roundCount % 2 === 0) {
+            var nextAttr = pickValidEnemyAttr(null);
+            curE.attrSubject = nextAttr;
+            renderEnemy();
+            msg += "\n⚡ " + curE.name + " の教科属性が【" + nextAttr + "】に変化した！";
+          }
+          renderParty(); setLog(msg);
+          wait(aliveEnemies.length > 1 ? 820 : 1020, function() { stepActor(actorIdx + 1); });
+        };
+
+        if (!defQuizUsedThisRound && window.SL.V12 && window.SL.V12.maybeEnemyDefenseQuiz) {
+          defQuizUsedThisRound = true;
+          window.SL.V12.maybeEnemyDefenseQuiz(curE, tgt, dmg, roundCount, resolveEnemyHit);
+        } else {
+          resolveEnemyHit(dmg, false);
+        }
       }
+
+      stepActor(0);
     }
 
     function handleVictory() {
       if (!active || !enemy || enemy._v16Settled) return;
+      for (var si = 0; si < enemies.length; si++) if (enemies[si]) enemies[si]._v16Settled = true;
       enemy._v16Settled = true;
       hideCommands();
-      enemyCanvas.classList.add("defeated");
+      if (enemyCanvas) enemyCanvas.classList.add("defeated");
       if (window.SL.Audio.playVictorySequence) { window.SL.Audio.playVictorySequence(enemy); } else { window.SL.Audio.playSE("fanfare"); }
       var st = window.SL.State.get();
       st.battlesWon = (st.battlesWon || 0) + 1;
       if (enemy.isBoss && window.SL.State.getDifficultyId() === "master") st.masterBossWins = (st.masterBossWins || 0) + 1;
-      window.SL.State.addGold(enemy.gold);
-      var lvLogs = window.SL.State.grantExpAll(enemy.exp);
+      var totalExp = 0, totalGold = 0, killedCount = 0;
+      for (var vi = 0; vi < enemies.length; vi++) {
+        var ve = enemies[vi];
+        if (ve && !ve._fled) {
+          totalExp += Number(ve.exp || 0);
+          totalGold += Number(ve.gold || 0);
+          killedCount++;
+        }
+      }
+      if (killedCount === 0) { totalExp = Number(enemy.exp || 0); totalGold = Number(enemy.gold || 0); killedCount = 1; }
+      window.SL.State.addGold(totalGold);
+      var lvLogs = window.SL.State.grantExpAll(totalExp);
       var _synSn = (window.SL && window.SL.StudySynergy && window.SL.StudySynergy.getSnapshot) ? window.SL.StudySynergy.getSnapshot() : null;
       var _synTag = (_synSn && (_synSn.rpgExpMult > 1.005 || _synSn.rpgGoldMult > 1.005)) ? ("🌟 学び連動ボーナス発動中！（EXP×" + _synSn.rpgExpMult.toFixed(2) + "・G×" + _synSn.rpgGoldMult.toFixed(2) + "）") : "";
-      var lines = [enemy.name + " を やっつけた！", enemy.exp + " の けいけんち と " + enemy.gold + "G を てにいれた！"];
+      var winTitle = killedCount > 1 ? (enemies[0]._baseName + "たち（全" + killedCount + "体）を やっつけた！") : (enemy.name + " を やっつけた！");
+      var lines = [winTitle, totalExp + " の けいけんち と " + totalGold + "G を てにいれた！"];
       if (_synTag) lines.push(_synTag);
       for (var i = 0; i < lvLogs.length; i++) lines.push(lvLogs[i]);
       if (Math.random() < 0.25) {
@@ -2455,6 +2569,8 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
       turnLocked = true;
       if (cmdBox) { cmdBox.style.display = "none"; cmdBox.innerHTML = ""; }
       overlay.classList.remove("open", "v14-btl-ended", "v14-btl-victory");
+      if (window.SL.V18MultiBattle && window.SL.V18MultiBattle.clearArena) window.SL.V18MultiBattle.clearArena(overlay);
+      enemies = []; targetIdx = 0;
       subPanel.classList.remove("open", "hirameki-mode");
       subPanel.innerHTML = "";
       try {
@@ -2488,12 +2604,19 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
       if (subPanel) { subPanel.classList.remove("open", "hirameki-mode"); subPanel.innerHTML = ""; }
       try { if (window.SL.V16LoginGacha) { window.SL.V16LoginGacha.closeAll(); if (window.SL.V16LoginGacha.syncBattleGuard) window.SL.V16LoginGacha.syncBattleGuard(); } } catch (_) {}
       try { if (window.SL.V14BattleEndLock && window.SL.V14BattleEndLock.unlockAll) window.SL.V14BattleEndLock.unlockAll(); } catch (_) {}
-      enemy = window.SL.Monsters.createEnemy(species);
-      // 敵の属性は選択学年に存在する教科へ自動適合（弱点2倍が必ず狙える！）
-      enemy.attrSubject = pickValidEnemyAttr(enemy.subject);
+      zoneType = (typeof bgType === "string" && bgType) ? bgType : "field";
+      if (window.SL.V18MultiBattle && typeof window.SL.V18MultiBattle.buildGroup === "function") {
+        enemies = window.SL.V18MultiBattle.buildGroup(species, zoneType, pickValidEnemyAttr);
+      } else {
+        var single = window.SL.Monsters.createEnemy(species);
+        single.attrSubject = pickValidEnemyAttr(single.subject);
+        single._baseName = single.name;
+        enemies = [single];
+      }
+      targetIdx = 0;
+      enemy = enemies[0];
       onBattleEnd = callback || null;
       atkBuff = 1.0; defBuff = 1.0; wisBuff = 1.0; mdefMult = 1.0; spdCritBonus = 0.0; enemyAtkMult = 1.0; enemyDefMult = 1.0; enemySleepTurns = 0; enemyBlindTurns = 0; enemySealTurns = 0; sparkBonus = 0; roundCount = 0; escapeAttempts = 0;
-      zoneType = (typeof bgType === "string" && bgType) ? bgType : "field";
 
       overlay.className = "open";
       if (enemy.isSuperBoss) overlay.classList.add("bg-superboss");
@@ -2514,7 +2637,7 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
       if (window.SL.Audio.playBattleBGM) { window.SL.Audio.playBattleBGM(enemy); } else { window.SL.Audio.playBGM(enemy.isSuperBoss ? "superboss" : (enemy.isLastBoss ? "lastboss" : (enemy.isBoss ? "boss" : "battle"))); }
       hideCommands();
       /*V14_BAL_ST*/ window.__slV14LogNote="";var _v14bn=(window.SL&&window.SL.V14Balance?window.SL.V14Balance.battleBanner(enemy):"");
-      setLog((enemy.isBoss ? "【ボス出現！】" : "") + enemy.name + "（属性：" + enemy.attrSubject + "）が あらわれた！" + (_v14bn ? "\n" + _v14bn : ""));
+      setLog((window.SL.V18MultiBattle && window.SL.V18MultiBattle.formatAppearanceLog) ? window.SL.V18MultiBattle.formatAppearanceLog(enemies, _v14bn) : ((enemy.isBoss ? "【ボス出現！】" : "") + enemy.name + "（属性：" + enemy.attrSubject + "）が あらわれた！" + (_v14bn ? "\n" + _v14bn : "")));
       wait(850, showCommands);
     }
 
@@ -2554,6 +2677,10 @@ enemy.hp = Math.max(0, enemy.hp - dmgP);
         return !!(active && enemy && enemy.hp > 0 && !enemy._v16Settled && !turnLocked && cmdBox && cmdBox.style.display !== "none" && cmdBox.querySelector && cmdBox.querySelector(".bcmd-btn"));
       },
       getEnemyHp: function() { return enemy ? Number(enemy.hp || 0) : 0; },
+      getEnemies: function() { return enemies.slice(); },
+      getAliveEnemies: getAliveEnemies,
+      getTargetIndex: function() { return targetIdx; },
+      selectTarget: selectEnemyTarget,
       isSettled: function() { return !!(enemy && enemy._v16Settled); },
       init: function() {
         overlay = document.getElementById("battle-overlay");

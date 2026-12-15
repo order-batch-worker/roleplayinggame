@@ -3,7 +3,7 @@
   "use strict";
   if (typeof window === "undefined" || typeof document === "undefined") return;
   var SL = (window.SL = window.SL || {});
-  if (SL.V18StoryPro && SL.V18StoryPro._ver >= 1) return;
+  if (SL.V18StoryPro && SL.V18StoryPro._ver >= 2) return;
 
   var STYLE_ID = "v18-p34-story-pro-style";
   var _lastMapId = "";
@@ -222,14 +222,9 @@
     _fxRaf = rafFn(runBattleFxLoop);
   }
 
-  var ROLE_BUBBLES = {
-    merchant: "🛍", inn: "🌙", church: "✨", scholar: "📖",
-    elder: "🌟", spirit: "💫", child: "🎵", villager: "💬",
-    boss: "⚡", super_boss: "🔥"
-  };
-
+  // Phase 35: NPC頭上の丸型アイコン描画を削除し、エリア進入バナーと進捗更新のみ実行
   function drawFieldOverlay2D(ctx, w, h, st, mapObj, camX, camY, tileSz, tNow, info) {
-    if (!mapObj || !mapObj.npcs || !mapObj.npcs.length) return;
+    if (!mapObj) return;
     if (mapObj.id && mapObj.id !== _lastMapId) {
       _lastMapId = mapObj.id;
       var sInfo = SL.V14Stages && SL.V14Stages.getByMap ? SL.V14Stages.getByMap(mapObj.id) : null;
@@ -238,35 +233,6 @@
         : (info && info.isTown ? "TOWN EXPLORATION" : "FIELD EXPLORATION");
       showAreaBanner(mapObj.name || mapObj.id, subTxt);
       updateStage20Pill();
-    }
-
-    var cycle = Math.floor(tNow / 3.2);
-    var drawn = 0;
-    for (var i = 0; i < mapObj.npcs.length && drawn < 2; i++) {
-      var idx = (cycle + i * 2) % mapObj.npcs.length;
-      var npc = mapObj.npcs[idx];
-      if (!npc || typeof npc.x !== "number" || typeof npc.y !== "number") continue;
-      var sx = npc.x * tileSz - camX + tileSz * 0.5;
-      var sy = npc.y * tileSz - camY - 6;
-      if (sx < 10 || sx > w - 10 || sy < 12 || sy > h - 10) continue;
-      var bob = Math.sin(tNow * 3.0 + idx) * 1.4;
-      var icon = ROLE_BUBBLES[npc.role] || (info && info.isTown ? "💬" : "");
-      if (!icon) continue;
-      ctx.save();
-      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
-      ctx.strokeStyle = "rgba(250, 204, 21, 0.72)";
-      ctx.lineWidth = 0.9;
-      ctx.beginPath();
-      ctx.arc(sx, sy + bob, 6.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.font = "8px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = "#fef9c3";
-      ctx.fillText(icon, sx, sy + bob + 0.5);
-      ctx.restore();
-      drawn++;
     }
   }
 
@@ -374,7 +340,7 @@
   }
 
   SL.V18StoryPro = {
-    _ver: 1,
+    _ver: 2,
     getStageProgress: getStageProgress,
     updateStage20Pill: updateStage20Pill,
     showAreaBanner: showAreaBanner,

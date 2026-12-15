@@ -3,7 +3,7 @@
   "use strict";
   if (typeof window === "undefined") return;
   var SL = (window.SL = window.SL || {});
-  if (SL.V14StudyInquiry100 && SL.V14StudyInquiry100._ver === 2) return;
+  if (SL.V14StudyInquiry100 && SL.V14StudyInquiry100._ver >= 3) return;
 
   // 文部科学省 学年別漢字配当表（小1〜小6）
   var KANJI_BY_GRADE = {
@@ -323,12 +323,285 @@
     });
   }
 
+
+  // ===== Phase 35: 添付資料解析＆プロフィール自動抽出（学年・クラス・番号・氏名・出身小学校・出身中学校） =====
+  function toHalfWidthNum(str) {
+    return String(str || "").replace(/[０-９]/g, function (ch) {
+      return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
+    });
+  }
+
+  function cleanExtractedField(val) {
+    var v = String(val || "").replace(/[\u3000\t]+/g, " ").trim();
+    // 同じ行の別ラベルが混入していたらそこで切る
+    v = v.replace(/\s*(?:学年|クラス|学級|組|出席番号|番号|氏名|名前|なまえ|出身小学校|出身小|出身中学校|出身中|学校名|教科|日付|年月日)\s*[:：].*$/, "");
+    v = v.replace(/^[:：\s・／\/\-ー=＝]+/, "").replace(/[\s,、。;；|｜\]\}）】」』]+$/, "").trim();
+    if (v.length > 36) v = v.slice(0, 36).trim();
+    return v;
+  }
+
+  function normalizeGradeValue(raw) {
+    var t = toHalfWidthNum(String(raw || "")).replace(/\s+/g, "");
+    var m = t.match(/小(?:学校?)?([1-6])年?生?/);
+    if (m) return "小" + m[1];
+    m = t.match(/中(?:学校?)?([1-3])年?生?/);
+    if (m) return "中" + m[1];
+    m = t.match(/^([1-6])年?生?$/);
+    if (m) return "小" + m[1];
+    return "";
+  }
+
+  function normalizeClassValue(raw) {
+    var t = toHalfWidthNum(String(raw || "")).replace(/\s+/g, "");
+    var m = t.match(/(1[0-2]|[1-9])\s*組?/);
+    if (m) {
+      var n = parseInt(m[1], 10);
+      if (n >= 1 && n <= 12) return n + "組";
+    }
+    return "";
+  }
+
+  function normalizeNumberValue(raw) {
+    var t = toHalfWidthNum(String(raw || "")).replace(/\s+/g, "");
+    var m = t.match(/(?:No\.?|番号)?\s*(4[0-5]|[1-3][0-9]|[1-9])\s*番?/i);
+    if (m) {
+      var n = parseInt(m[1], 10);
+      if (n >= 1 && n <= 45) return String(n);
+    }
+    return "";
+  }
+
+  function extractProfileFromText(rawText, fileName) {
+    var src = toHalfWidthNum(String(rawText || "")) + "\n" + toHalfWidthNum(String(fileName || "").replace(/\.[^.]+$/, ""));
+    var out = { grade: "", cls: "", num: "", name: "", elemSchool: "", jrHighSchool: "" };
+    if (!src.trim()) return out;
+
+    // 1) 学年
+    var gm = src.match(/学年\s*[:：=＝\t ]\s*([^\r\n,、。|｜\/]{1,14})/) ||
+             src.match(/(小(?:学校?)?[1-6]年?生?|中(?:学校?)?[1-3]年?生?)/);
+    if (gm) out.grade = normalizeGradeValue(gm[1]);
+
+    // 2) クラス（1組〜12組）
+    var cm = src.match(/(?:(?:クラス|学級)\s*[:：=＝\t ]+|組\s*[:：=＝])\s*(1[0-2]|[1-9])(?!\s*番)\s*組?/) ||
+             src.match(/(?:^|[\s_\-年,、\/])(1[0-2]|[1-9])組/);
+    if (cm) out.cls = normalizeClassValue(cm[1]);
+
+    // 3) 番号（1〜45）
+    var nm = src.match(/(?:出席番号|番号|No\.?)\s*[:：=＝\t ]+\s*(4[0-5]|[1-3][0-9]|[1-9])(?!\s*組)\s*番?/i) ||
+             src.match(/(?:^|[\s_\-組,、\/])(4[0-5]|[1-3][0-9]|[1-9])番/);
+    if (nm) out.num = normalizeNumberValue(nm[1]);
+
+    // 4) 氏名
+    var sm = src.match(/(?:氏名|お名前|名前|なまえ)\s*[:：=＝\t ]\s*([^\r\n,、。|｜\/]{1,28})/);
+    if (sm) out.name = cleanExtractedField(sm[1]);
+
+    // 5) 出身小学校
+    var em = src.match(/(?:出身小学校|出身小)\s*[:：=＝\t ]\s*([^\r\n,、。|｜\/]{1,34})/);
+    if (em) out.elemSchool = cleanExtractedField(em[1]);
+
+    // 6) 出身中学校
+    var jm = src.match(/(?:出身中学校|出身中)\s*[:：=＝\t ]\s*([^\r\n,、。|｜\/]{1,34})/);
+    if (jm) out.jrHighSchool = cleanExtractedField(jm[1]);
+
+    return out;
+  }
+
+  function decodeBytesSmart(uint8) {
+    if (typeof TextDecoder !== "function") {
+      var s = "";
+      for (var i = 0; i < Math.min(uint8.length, 65536); i++) s += String.fromCharCode(uint8[i]);
+      return s;
+    }
+    try {
+      var utf8 = new TextDecoder("utf-8", { fatal: false }).decode(uint8);
+      var badCnt = (utf8.match(/\uFFFD/g) || []).length;
+      if (badCnt > 2 && badCnt > utf8.length * 0.02) {
+        try { return new TextDecoder("shift_jis").decode(uint8); } catch (_) {}
+      }
+      return utf8;
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function inflateRawBytes(compBytes) {
+    if (typeof DecompressionStream !== "function") return Promise.resolve(new Uint8Array(0));
+    try {
+      var ds = new DecompressionStream("deflate-raw");
+      var writer = ds.writable.getWriter();
+      writer.write(compBytes);
+      writer.close();
+      return new Response(ds.readable).arrayBuffer().then(function (ab) {
+        return new Uint8Array(ab);
+      }).catch(function () { return new Uint8Array(0); });
+    } catch (_) {
+      return Promise.resolve(new Uint8Array(0));
+    }
+  }
+
+  function extractTextFromOfficeZip(arrayBuffer) {
+    var u8 = new Uint8Array(arrayBuffer);
+    var dv = new DataView(arrayBuffer);
+    // Find End of Central Directory (EOCD: 0x06054b50)
+    var eocdPos = -1;
+    var minSearch = Math.max(0, u8.length - 65557);
+    for (var p = u8.length - 22; p >= minSearch; p--) {
+      if (dv.getUint32(p, true) === 0x06054b50) { eocdPos = p; break; }
+    }
+    var entries = [];
+    if (eocdPos >= 0) {
+      var cdSize = dv.getUint32(eocdPos + 12, true);
+      var cdOff = dv.getUint32(eocdPos + 16, true);
+      var cur = cdOff;
+      var end = Math.min(u8.length, cdOff + cdSize);
+      while (cur + 46 <= end && dv.getUint32(cur, true) === 0x02014b50) {
+        var method = dv.getUint16(cur + 10, true);
+        var compSz = dv.getUint32(cur + 20, true);
+        var nameLen = dv.getUint16(cur + 28, true);
+        var extraLen = dv.getUint16(cur + 30, true);
+        var commLen = dv.getUint16(cur + 32, true);
+        var lfhOff = dv.getUint32(cur + 42, true);
+        var entryName = decodeBytesSmart(u8.subarray(cur + 46, cur + 46 + nameLen));
+        if (/^(word\/(document|header\d*|footer\d*)\.xml|xl\/sharedStrings\.xml|xl\/worksheets\/sheet\d+\.xml|ppt\/slides\/slide\d+\.xml)$/i.test(entryName)) {
+          entries.push({ name: entryName, method: method, compSz: compSz, lfhOff: lfhOff });
+        }
+        cur += 46 + nameLen + extraLen + commLen;
+      }
+    } else {
+      // Fallback: scan local file headers
+      var pos = 0;
+      while (pos + 30 < u8.length && dv.getUint32(pos, true) === 0x04034b50) {
+        var m2 = dv.getUint16(pos + 8, true);
+        var cs2 = dv.getUint32(pos + 18, true);
+        var nl2 = dv.getUint16(pos + 26, true);
+        var el2 = dv.getUint16(pos + 28, true);
+        var en2 = decodeBytesSmart(u8.subarray(pos + 30, pos + 30 + nl2));
+        if (cs2 > 0 && /\.xml$/i.test(en2)) {
+          entries.push({ name: en2, method: m2, compSz: cs2, lfhOff: pos });
+        }
+        if (cs2 <= 0) break;
+        pos += 30 + nl2 + el2 + cs2;
+      }
+    }
+
+    var jobs = entries.slice(0, 12).map(function (ent) {
+      var o = ent.lfhOff;
+      if (o + 30 > u8.length || dv.getUint32(o, true) !== 0x04034b50) return Promise.resolve("");
+      var nl = dv.getUint16(o + 26, true);
+      var el = dv.getUint16(o + 28, true);
+      var dataStart = o + 30 + nl + el;
+      var slice = u8.subarray(dataStart, Math.min(u8.length, dataStart + ent.compSz));
+      var prom = ent.method === 0 ? Promise.resolve(slice) : (ent.method === 8 ? inflateRawBytes(slice) : Promise.resolve(new Uint8Array(0)));
+      return prom.then(function (raw) {
+        var xml = decodeBytesSmart(raw);
+        return xml
+          .replace(/<\/(w:p|w:tr|row|a:p|p|tr|div)>/gi, "\n")
+          .replace(/<\/(w:tc|c|t|td|th)>/gi, " ")
+          .replace(/<[^>]+>/g, "")
+          .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
+      });
+    });
+
+    return Promise.all(jobs).then(function (parts) {
+      return parts.filter(Boolean).join("\n").trim();
+    });
+  }
+
+  function analyzeAttachedFile(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file) { reject(new Error("添付資料を選択してください。")); return; }
+      var fileName = String(file.name || "attachment");
+      var mime = String(file.type || "").toLowerCase();
+      var lower = fileName.toLowerCase();
+      var isImg = mime.indexOf("image/") === 0 || /\.(png|jpe?g|gif|webp|bmp)$/i.test(lower);
+      var isOfficeZip = /\.(docx|xlsx|pptx)$/i.test(lower);
+      var isTextLike = mime.indexOf("text/") === 0 || /\.(txt|csv|tsv|md|json|html?|xml)$/i.test(lower);
+
+      if (isImg) {
+        analyzeImageFile(file).then(function (m) {
+          var prof = extractProfileFromText("", fileName);
+          resolve({
+            kind: "image",
+            fileName: fileName,
+            extractedText: "",
+            profile: prof,
+            imageMetrics: m,
+            hash: m.hash,
+            metaText: "画像添付(" + fileName + " / " + m.metaText + ")"
+          });
+        }).catch(reject);
+        return;
+      }
+
+      var readBuf = typeof file.arrayBuffer === "function"
+        ? file.arrayBuffer()
+        : new Promise(function (res, rej) {
+            if (typeof FileReader !== "function") { res(new ArrayBuffer(0)); return; }
+            var fr = new FileReader();
+            fr.onload = function (ev) { res(ev.target.result || new ArrayBuffer(0)); };
+            fr.onerror = function () { rej(new Error("添付ファイルの読み込みに失敗しました。")); };
+            fr.readAsArrayBuffer(file);
+          });
+
+      readBuf.then(function (ab) {
+        var textPromise;
+        if (isOfficeZip) {
+          textPromise = extractTextFromOfficeZip(ab);
+        } else if (isTextLike) {
+          var rawTxt = decodeBytesSmart(new Uint8Array(ab));
+          if (/\.html?$/i.test(lower)) {
+            rawTxt = rawTxt.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ");
+          }
+          textPromise = Promise.resolve(rawTxt);
+        } else {
+          // PDFやその他バイナリからのテキスト抽出ベストエフォート
+          var fallbackTxt = decodeBytesSmart(new Uint8Array(ab)).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, " ");
+          textPromise = Promise.resolve(fallbackTxt.slice(0, 12000));
+        }
+
+        return textPromise.then(function (extracted) {
+          var cleanTxt = String(extracted || "").replace(/\r\n/g, "\n").trim();
+          var prof = extractProfileFromText(cleanTxt, fileName);
+          var lines = cleanTxt ? cleanTxt.split(/\n/).filter(function (l) { return l.trim().length > 0; }).length : 0;
+          var density = Math.min(100, Math.round(cleanTxt.length * 0.65 + (file.size ? Math.min(25, file.size / 600) : 12)));
+          var struct = Math.min(100, Math.round(Math.min(48, lines * 9) + (/[0-9０-９＝=＋+×÷・①②③④]/.test(cleanTxt) ? 20 : 8) + 18));
+          var h = "doc_" + simpleHashString(fileName + "|" + (file.size || 0) + "|" + cleanTxt.slice(0, 240));
+          resolve({
+            kind: "document",
+            fileName: fileName,
+            extractedText: cleanTxt.slice(0, 4000),
+            profile: prof,
+            imageMetrics: {
+              isTextMode: false,
+              isDocumentAttachment: true,
+              inkRatio: Math.min(92, Math.max(18, Math.round(cleanTxt.length / 4) + 18)),
+              colorTypes: 2,
+              activeBlocks: Math.min(16, Math.max(4, lines * 2)),
+              densityScore: Math.max(32, density),
+              structScore: Math.max(36, struct),
+              isBlank: cleanTxt.length < 4 && (!file.size || file.size < 120),
+              isNonNotePhoto: false,
+              hash: h,
+              metaText: "資料添付(" + fileName + (cleanTxt.length ? " / 読取" + cleanTxt.length + "字" : "") + ")"
+            },
+            hash: h,
+            metaText: "資料添付(" + fileName + (cleanTxt.length ? " / 読取" + cleanTxt.length + "字" : "") + ")"
+          });
+        });
+      }).catch(reject);
+    });
+  }
+
   function evaluateStudyNote(input) {
     var inp = input || {};
     var gradeNum = parseGradeNum(inp.grade);
     var gradeLabel = gradeNumToLabel(gradeNum);
     var subject = SUBJECT_LEXICON[inp.subject] ? inp.subject : "情報・総合・その他";
-    var submitMode = inp.submitMode === "text" || (!inp.imageMetrics && String(inp.studyBody || "").trim().length > 0) ? "text" : "photo";
+    var rawMode = String(inp.submitMode || "");
+    var submitMode = (rawMode === "attach" || rawMode === "both" || rawMode === "text" || rawMode === "photo")
+      ? rawMode
+      : ((!inp.imageMetrics && String(inp.studyBody || "").trim().length > 0) ? "text" : "attach");
+    var attachText = String(inp.attachedText || "").trim();
     var bodyText = String(inp.studyBody || "").trim();
     var qText = String(inp.question || "").trim();
     var dText = String(inp.discovery || "").trim();
@@ -336,7 +609,7 @@
     var studyMinutes = Math.max(0, parseInt(inp.studyMinutes, 10) || 0);
     var effortTags = Array.isArray(inp.effortTags) ? inp.effortTags : [];
 
-    var combinedText = [bodyText, qText, dText, rText].filter(Boolean).join(" ");
+    var combinedText = [attachText, bodyText, qText, dText, rText].filter(Boolean).join(" ");
     var spamFlag = isSpamText(bodyText) || isSpamText(qText) || isSpamText(dText) || isSpamText(rText);
 
     var img = inp.imageMetrics;
@@ -471,6 +744,7 @@
       hash: img.hash || ("txt_" + simpleHashString(combinedText + Date.now())),
       submitMode: submitMode,
       contentCombined: [
+        attachText ? ("【添付資料抜粋】" + attachText.slice(0, 260)) : "",
         bodyText ? ("【学習内容】" + bodyText) : "",
         qText ? ("【問い】" + qText) : "",
         dText ? ("【発見・根拠】" + dText) : "",
@@ -524,7 +798,7 @@
   }
 
   SL.V14StudyInquiry100 = {
-    _ver: 2,
+    _ver: 3,
     STAGES: STAGES,
     SUBJECTS: Object.keys(SUBJECT_LEXICON),
     KANJI_BY_GRADE: KANJI_BY_GRADE,
@@ -535,6 +809,8 @@
     calcGiftsForRank: calcGiftsForRank,
     getStageInfo: getStageInfo,
     analyzeImageFile: analyzeImageFile,
+    analyzeAttachedFile: analyzeAttachedFile,
+    extractProfileFromText: extractProfileFromText,
     evaluateStudyNote: evaluateStudyNote,
     setSheetEndpoint: setSheetEndpoint,
     getSheetEndpoint: function () { return sheetConfig.url; },

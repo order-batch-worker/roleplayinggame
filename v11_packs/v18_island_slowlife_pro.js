@@ -586,9 +586,9 @@
       '    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;"><button type="button" id="v18-sl-bc-phone" class="v16-isl-btn">📱 島スマホを開く</button><button type="button" id="v18-sl-bc-ok" class="v16-isl-btn gold">🏝️ 島くらしを始める！</button></div>' +
       '  </div></div>';
     document.body.appendChild(ov);
-    ov.querySelector("#v18-sl-bc-close").onclick = closeOverlays;
-    ov.querySelector("#v18-sl-bc-ok").onclick = closeOverlays;
-    ov.querySelector("#v18-sl-bc-phone").onclick = function () { openPhoneModal("events"); };
+    var _bc1 = ov.querySelector("#v18-sl-bc-close"); if (_bc1) _bc1.onclick = closeOverlays;
+    var _bc2 = ov.querySelector("#v18-sl-bc-ok"); if (_bc2) _bc2.onclick = closeOverlays;
+    var _bc3 = ov.querySelector("#v18-sl-bc-phone"); if (_bc3) _bc3.onclick = function () { openPhoneModal("events"); };
   }
 
   function openPhoneModal(tab) {
@@ -644,7 +644,7 @@
       tabs.map(function (t) { return '<button type="button" class="v16-isl-tab ' + (_phoneTab === t.id ? "active" : "") + '" data-sl-pt="' + t.id + '">' + t.lbl + '</button>'; }).join("") +
       '</div><div class="v18-sl-phone-body">' + body + '</div></div>';
     document.body.appendChild(ov);
-    ov.querySelector("#v18-sl-ph-close").onclick = closeOverlays;
+    var _ph1 = ov.querySelector("#v18-sl-ph-close"); if (_ph1) _ph1.onclick = closeOverlays;
     ov.querySelectorAll("[data-sl-pt]").forEach(function (b) { b.onclick = function () { openPhoneModal(b.getAttribute("data-sl-pt")); }; });
     ov.querySelectorAll("[data-sl-mile]").forEach(function (b) {
       b.onclick = function () {
