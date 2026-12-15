@@ -625,6 +625,44 @@
     return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
   }
 
+  function getIslandHeroName() {
+    try {
+      var stN = (typeof loadIsland === "function") ? loadIsland() : isl;
+      if (stN && stN.heroName && String(stN.heroName).trim()) return String(stN.heroName).trim().slice(0, 8);
+    } catch (_) {}
+    try {
+      if (SL && SL.State && typeof SL.State.getHeroName === "function") {
+        var rn = SL.State.getHeroName();
+        if (rn && String(rn).trim()) return String(rn).trim().slice(0, 8);
+      }
+    } catch (_) {}
+    if (window.SL && window.SL.heroName && String(window.SL.heroName).trim()) return String(window.SL.heroName).trim().slice(0, 8);
+    return "アルト";
+  }
+  function setIslandHeroName(rawName) {
+    var clean = String(rawName == null ? "" : rawName).replace(/[<>"'&\r\n]/g, "").trim().slice(0, 8);
+    if (!clean) return getIslandHeroName();
+    try {
+      var stN = (typeof loadIsland === "function") ? loadIsland() : isl;
+      if (stN) { stN.heroName = clean; if (typeof saveIsland === "function") saveIsland(stN); }
+    } catch (_) {}
+    try {
+      if (SL && SL.State && typeof SL.State.setHeroName === "function") SL.State.setHeroName(clean);
+      if (window.SL) window.SL.heroName = clean;
+    } catch (_) {}
+    return clean;
+  }
+  function promptIslandHeroName() {
+    var cur = getIslandHeroName();
+    var next = (typeof window !== "undefined" && typeof window.prompt === "function")
+      ? window.prompt("主人公の名前を入力してください（1〜8文字・本編とも連動します）", cur)
+      : cur;
+    if (next == null) return;
+    var saved = setIslandHeroName(next);
+    ui.msg = "✨ 主人公の名前を『" + saved + "』に変更しました！";
+    se("correct");
+    if (typeof renderAll === "function") renderAll();
+  }
   function esc(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
@@ -1571,7 +1609,7 @@
       if (_mmCtx) {
         if (window.SL && window.SL.V18IslandSlowlife && window.SL.V18IslandSlowlife.drawOverlayFx) {
           window.SL.V18IslandSlowlife.drawOverlayFx(_mmCtx, canvas.width, canvas.height, getEnvironment(), Date.now() * 0.003, {
-            px: ui.px / TILE_SZ, py: ui.py / TILE_SZ, viewMode: ui.viewMode, tool: ui.tool, dir: ui.dir, zones: ISLAND_ZONES, mapW: GRID_W, mapH: GRID_H
+            px: ui.px / TILE_SZ, py: ui.py / TILE_SZ, viewMode: ui.viewMode, tool: ui.tool, dir: ui.facing || ui.dir || "down", zones: ISLAND_ZONES, mapW: GRID_W, mapH: GRID_H
           });
         }
         drawMiniMap(_mmCtx, canvas.width, canvas.height);
@@ -1585,6 +1623,17 @@
     var w = canvas.width, h = canvas.height;
     var env = getEnvironment();
     var tNow = Date.now() * 0.003;
+    if (typeof ui._prevPx !== "number") { ui._prevPx = ui.px; ui._prevPy = ui.py; ui.walkPhase = 0; }
+    var _mdx = ui.px - ui._prevPx, _mdy = ui.py - ui._prevPy;
+    if (Math.abs(_mdx) > 0.15 || Math.abs(_mdy) > 0.15) {
+      if (Math.abs(_mdx) >= Math.abs(_mdy)) ui.facing = _mdx < 0 ? "left" : "right";
+      else ui.facing = _mdy < 0 ? "up" : "down";
+      ui.walkPhase = (ui.walkPhase || 0) + (ui.dash ? 0.30 : 0.20);
+    } else {
+      ui.walkPhase = 0;
+    }
+    ui.dir = ui.facing || "down";
+    ui._prevPx = ui.px; ui._prevPy = ui.py;
 
     // カメラ追従
     var targetX = Math.max(0, Math.min(WORLD_W - w, ui.px - w / 2));
@@ -1616,8 +1665,8 @@
         var _op2 = (_st2.outdoorPlaced || []).map(function (op) { var f = findFurn(op.id); return f ? { x: op.x, y: op.y, icon: f.icon } : null; }).filter(Boolean);
         if (window.SL.V18Island3D.renderCurved2D(ctx, w, h, env, pal, tNow, {
           map: _st2 && _st2.tiles ? _st2.tiles : null, mapW: GRID_W, mapH: GRID_H, tileSz: TILE_SZ,
-          camX: ui.camX, camY: ui.camY, px: ui.px, py: ui.py, dir: ui.dir || "down", walkPhase: ui.walkPhase || (tNow * 6), dash: !!ui.dash,
-          heroName: (window.SL && window.SL.heroName) || "主人公", tool: ui.tool || "hand", facing: getFacingTile(),
+          camX: ui.camX, camY: ui.camY, px: ui.px, py: ui.py, dir: ui.facing || ui.dir || "down", walkPhase: ui.walkPhase || 0, dash: !!ui.dash,
+          heroName: getIslandHeroName(), tool: ui.tool || "hand", facing: getFacingTile(),
           zones: ISLAND_ZONES, flowers: _fl2, outdoorPlaced: _op2, residents: _res2
         })) return;
       } catch (_e2d) { if (typeof console !== "undefined" && console.warn) console.warn("[Island2D fallback]", _e2d); }
@@ -1810,13 +1859,13 @@
           px: ui.px / TILE_SZ,
           py: ui.py / TILE_SZ,
           camYaw: ui.camYaw || 0,
-          dir: ui.dir || "down",
-          walkPhase: ui.walkPhase || (tNow * 6),
+          dir: ui.facing || ui.dir || "down",
+          walkPhase: ui.walkPhase || 0,
           dash: !!ui.dash,
           zones: ISLAND_ZONES,
           residents: (ui.npcPos || []).map(function (n) { return { name: n.name, x: n.x / TILE_SZ, y: n.y / TILE_SZ, fur: n.fur, ear: n.ear, shirt: n.shirt }; }),
           flowers: (st3 && st3.flowerPlots) ? st3.flowerPlots : [],
-          heroName: (window.SL && window.SL.heroName) || "主人公",
+          heroName: getIslandHeroName(),
           tool: ui.tool || "hand"
         };
         if (window.SL.V18Island3D.renderPro3D(ctx, w, h, env, pal, tNow, _p3dState)) return;
@@ -2100,7 +2149,8 @@
         '      </select>' +
         '    </div>' +
         '    <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">' +
-        '      <button type="button" class="v16-isl-btn sec" id="v16-ex-view3d">' + (ui.viewMode === "3d" ? "🌐 3D視点中（2Dへ切替）" : "🗺️ 2D視点中（3Dへ切替）") + '</button>' +
+        '      <button type="button" class="v16-isl-btn sec" id="v16-ex-rename" title="主人公の名前を変更します">✏️ " + esc(getIslandHeroName()) + "（名前変更）</button>' +
+      '      <button type="button" class="v16-isl-btn sec" id="v16-ex-view3d">' + (ui.viewMode === "3d" ? "🌐 3D視点中（2Dへ切替）" : "🗺️ 2D視点中（3Dへ切替）") + '</button>' +
         (ui.viewMode === "3d" ? '<button type="button" class="v16-isl-btn sec" id="v16-ex-rotl">⟲ 左回転(Q)</button><button type="button" class="v16-isl-btn sec" id="v16-ex-rotr">⟳ 右回転(E)</button>' : '') +
         '      <button type="button" class="v16-isl-btn sec" id="v16-ex-dash">' + (ui.dash ? "🏃 ダッシュON" : "🚶 通常歩行") + '</button>' +
         '      <button type="button" class="v16-isl-btn gold" id="v16-ex-nextday">🌅 次の日へ進める（交配・農園・収穫）</button>' +
@@ -2504,7 +2554,9 @@
         });
       }
       var v3d = container.querySelector("#v16-ex-view3d");
-      if (v3d) v3d.addEventListener("click", function () { ui.viewMode = ui.viewMode === "3d" ? "2d" : "3d"; se("cursor"); renderInto(container, isStandalone); });
+      var vRen = modal.querySelector("#v16-ex-rename");
+    if (vRen) vRen.addEventListener("click", function () { promptIslandHeroName(); });
+    if (v3d) v3d.addEventListener("click", function () { ui.viewMode = ui.viewMode === "3d" ? "2d" : "3d"; se("cursor"); renderInto(container, isStandalone); });
       var rotL = container.querySelector("#v16-ex-rotl");
       if (rotL) rotL.addEventListener("click", function () { ui.camYaw -= 0.45; });
       var rotR = container.querySelector("#v16-ex-rotr");
@@ -2883,6 +2935,8 @@
     recycleCompostAction: recycleCompostAction,
     getMarcheCropPrice: getMarcheCropPrice,
     setViewMode: function (m) { ui.viewMode = m === "2d" ? "2d" : "3d"; return ui.viewMode; },
+    getHeroName: getIslandHeroName,
+    setHeroName: setIslandHeroName,
     drawWorld: drawWorld,
     buyTurnips: buyTurnips,
     sellTurnips: sellTurnips,

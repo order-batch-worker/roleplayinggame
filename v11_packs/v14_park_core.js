@@ -672,15 +672,30 @@
       '<span class="v14-pk-pill">🎁 ヒント券:' + (gf.hintTicket || 0) + ' ／ 星のたね:' + (gf.starSeed || 0) + ' ／ 星王のあかし:' + (gf.goldenBadge || 0) + '</span>' +
       '</div>';
 
-    container.innerHTML = bar + catHtml + toolRow +
-      '<div class="v14-pk-game-nav" style="max-height:132px;overflow-y:auto;padding:6px;border-radius:10px;background:rgba(2,6,23,0.45);border:1px solid rgba(148,163,184,0.22);">' + navHtml + '</div>' +
-      '<div id="v14-pk-game-stage"></div>';
+    var _curGameObj = registeredGames[currentGameId];
+    var _pkPickerOpen = (typeof SL.V14StudyPark._pkPickerOpen === "boolean") ? SL.V14StudyPark._pkPickerOpen : false;
+    var _pkTopBar =
+      '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;padding:5px 10px;border-radius:9px;background:rgba(15,23,42,.9);border:1px solid rgba(56,189,248,.45);">' +
+      '  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+      '    <strong style="color:#fef08a;font-size:13.5px;">' + (_curGameObj ? esc(_curGameObj.icon + " " + _curGameObj.name) : "ミニゲーム広場") + '</strong>' +
+      '    <span class="v14-pk-pill">🏆 制覇 ' + clearedCount + ' / ' + allKeys.length + '種</span>' +
+      '  </div>' +
+      '  <button type="button" id="v14-pk-toggle-list" class="v14-pk-btn ' + (_pkPickerOpen ? 'sec' : '') + '" style="font-size:11.5px;padding:4px 10px;">' + (_pkPickerOpen ? '▲ 100種一覧をたたむ（画面最大化）' : '📋 他のミニゲーム(' + allKeys.length + '種)を選ぶ') + '</button>' +
+      '</div>';
+    var _pkPickerHtml =
+      '<div id="v14-pk-picker-wrap" style="display:' + (_pkPickerOpen ? 'block' : 'none') + ';margin-bottom:6px;">' +
+      bar + catHtml + toolRow +
+      '<div class="v14-pk-game-nav" style="max-height:160px;overflow-y:auto;padding:6px;border-radius:10px;background:rgba(2,6,23,0.45);border:1px solid rgba(148,163,184,0.22);">' + navHtml + '</div>' +
+      '</div>';
+    container.innerHTML = _pkTopBar + _pkPickerHtml + '<div id="v14-pk-game-stage"></div>';
 
     container.querySelectorAll("[data-pcat]").forEach(function (b) {
       b.addEventListener("click", function () { parkCatFilter = b.getAttribute("data-pcat"); playSE("cursor"); renderParkTab(container); });
     });
+    var tglListBtn = container.querySelector("#v14-pk-toggle-list");
+    if (tglListBtn) tglListBtn.addEventListener("click", function () { SL.V14StudyPark._pkPickerOpen = !SL.V14StudyPark._pkPickerOpen; playSE("cursor"); renderParkTab(container); });
     container.querySelectorAll("[data-gid]").forEach(function (b) {
-      b.addEventListener("click", function () { currentGameId = b.getAttribute("data-gid"); playSE("cursor"); renderParkTab(container); });
+      b.addEventListener("click", function () { currentGameId = b.getAttribute("data-gid"); SL.V14StudyPark._pkPickerOpen = false; playSE("cursor"); renderParkTab(container); });
     });
     var sInp = container.querySelector("#v14-pk-search");
     if (sInp) sInp.addEventListener("input", function () { parkSearchKw = sInp.value || ""; renderParkTab(container); });

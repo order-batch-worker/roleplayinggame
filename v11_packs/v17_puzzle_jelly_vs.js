@@ -275,56 +275,60 @@
     if (!cv || !cv.getContext) return;
     var ctx = cv.getContext("2d");
     if (!ctx) return;
+    var nowSec = Date.now() * 0.001;
     var cw = cv.width / COLS, ch = cv.height / ROWS;
-    ctx.fillStyle = "#020617";
-    ctx.fillRect(0, 0, cv.width, cv.height);
-
-    // グリッド線＆窒息×マーク
-    ctx.strokeStyle = "rgba(148,163,184,0.16)";
-    ctx.lineWidth = 1;
+    var bg = ctx.createLinearGradient(0, 0, 0, cv.height);
+    bg.addColorStop(0, "#0f172a"); bg.addColorStop(1, "#1e1b4b");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.strokeStyle = "rgba(148,163,184,0.14)"; ctx.lineWidth = 1;
     for (var c = 0; c <= COLS; c++) { ctx.beginPath(); ctx.moveTo(c * cw, 0); ctx.lineTo(c * cw, cv.height); ctx.stroke(); }
     for (var r = 0; r <= ROWS; r++) { ctx.beginPath(); ctx.moveTo(0, r * ch); ctx.lineTo(cv.width, r * ch); ctx.stroke(); }
-    ctx.font = "bold 16px sans-serif"; ctx.fillStyle = "rgba(248,113,113,0.75)";
+    ctx.font = "bold 16px sans-serif"; ctx.fillStyle = "rgba(248,113,113,0.82)";
     ctx.fillText("✕", 2 * cw + cw * 0.34, ch * 0.72);
 
-    function drawCell(rr, cc, val, alpha) {
+    function drawCell(rr, cc, val, alpha, checkLinks) {
       var info = COLORS[val];
       if (!info) return;
-      var x = cc * cw + cw / 2, y = rr * ch + ch / 2, rad = Math.min(cw, ch) * 0.42;
+      var x = cc * cw + cw / 2, y = rr * ch + ch / 2, rad = Math.min(cw, ch) * 0.44;
+      var wob = Math.sin(nowSec * 4.2 + rr + cc) * 0.04;
       ctx.save();
       ctx.globalAlpha = alpha || 1;
-      ctx.fillStyle = info.fill;
-      ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = info.hi;
-      ctx.fillRect(Math.round(x - rad * 0.45), Math.round(y - rad * 0.55), 5, 4);
+      // 隣接同色ゼリーを柔らかく連結
+      if (checkLinks && val !== 9) {
+        ctx.fillStyle = info.fill;
+        if (cc + 1 < COLS && st.grid[rr][cc + 1] === val) ctx.fillRect(x, y - rad * 0.58, cw, rad * 1.16);
+        if (rr + 1 < ROWS && st.grid[rr + 1][cc] === val) ctx.fillRect(x - rad * 0.58, y, rad * 1.16, ch);
+      }
+      var g = ctx.createRadialGradient(x - rad * 0.32, y - rad * 0.35, rad * 0.12, x, y, rad);
+      g.addColorStop(0, info.hi || "#ffffff"); g.addColorStop(0.55, info.fill); g.addColorStop(1, "#0f172a");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(x, y, rad * (1 + wob), rad * (1 - wob), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(15,23,42,0.72)"; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.68)";
+      ctx.beginPath(); ctx.ellipse(x - rad * 0.32, y - rad * 0.36, rad * 0.24, rad * 0.13, -0.5, 0, Math.PI * 2); ctx.fill();
       if (val === 9) {
-        ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2; ctx.strokeRect(x - 5, y - 5, 10, 10);
+        ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 2; ctx.strokeRect(x - 5, y - 5, 10, 10);
       } else {
-        // 8bitドット白目＋黒目
         ctx.fillStyle = "#ffffff";
-        ctx.fillRect(Math.round(x - 7), Math.round(y - 2), 5, 5);
-        ctx.fillRect(Math.round(x + 2), Math.round(y - 2), 5, 5);
+        ctx.beginPath(); ctx.arc(x - rad * 0.28, y - rad * 0.04, rad * 0.20, 0, Math.PI * 2); ctx.arc(x + rad * 0.28, y - rad * 0.04, rad * 0.20, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#0f172a";
-        ctx.fillRect(Math.round(x - 5), Math.round(y), 3, 3);
-        ctx.fillRect(Math.round(x + 3), Math.round(y), 3, 3);
+        ctx.beginPath(); ctx.arc(x - rad * 0.24, y, rad * 0.11, 0, Math.PI * 2); ctx.arc(x + rad * 0.24, y, rad * 0.11, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
     }
 
     for (var r2 = 0; r2 < ROWS; r2++) {
       for (var c2 = 0; c2 < COLS; c2++) {
-        if (st.grid[r2][c2] !== 0) drawCell(r2, c2, st.grid[r2][c2], 1);
+        if (st.grid[r2][c2] !== 0) drawCell(r2, c2, st.grid[r2][c2], 1, true);
       }
     }
     if (!st.ended && st.piece) {
       var cells = getPieceCells(st.piece);
       for (var i = 0; i < cells.length; i++) {
-        if (cells[i].r >= 0) drawCell(cells[i].r, cells[i].c, cells[i].col, 0.96);
+        if (cells[i].r >= 0) drawCell(cells[i].r, cells[i].c, cells[i].col, 0.96, false);
       }
     }
   }
-
   function renderJellyGame(stageEl) {
     var st = createState("normal");
     var dropIv = 0;

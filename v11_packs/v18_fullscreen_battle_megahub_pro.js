@@ -28,7 +28,17 @@
       "#v17-megahub-modal .v17-mh-shell{width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;border:none!important;display:flex!important;flex-direction:column!important;}",
       "#v17-megahub-modal .v17-mh-body{flex:1!important;display:flex!important;flex-direction:column!important;overflow-y:auto!important;padding:8px 12px 18px!important;}",
       "#v17-megahub-modal .v17-mh-stage{flex:1!important;display:flex!important;flex-direction:column!important;min-height:62vh!important;}",
-      "#v17-megahub-modal .v17-mh-stage canvas{max-width:100%!important;width:auto!important;max-height:74vh!important;margin:0 auto!important;display:block!important;image-rendering:pixelated;}",
+      "#v17-megahub-modal .v17-mh-hd{padding:5px 12px!important;}",
+      "#v17-megahub-modal .v17-mh-stage{flex:1!important;display:flex!important;flex-direction:column!important;min-height:74vh!important;padding:8px 10px!important;}",
+      "#v17-megahub-modal .v17-mh-stage canvas{width:100%!important;max-width:min(1380px,96vw)!important;height:auto!important;max-height:72vh!important;object-fit:contain!important;margin:0 auto!important;display:block!important;image-rendering:auto!important;border-radius:10px!important;}",
+      "#v17-megahub-modal #v17-dr-grid{max-width:min(540px,94vw)!important;gap:7px!important;}",
+      "#v17-megahub-modal #v17-dr-grid button{min-height:60px!important;font-size:26px!important;border-radius:14px!important;box-shadow:inset 0 3px 6px rgba(255,255,255,.35),0 4px 10px rgba(0,0,0,.45)!important;}",
+      "#v14-study-park-modal .v14-pk-body,#v14-park-overlay .v14-pk-body{flex:1!important;display:flex!important;flex-direction:column!important;padding:8px 12px!important;}",
+      "#v14-pk-game-stage{flex:1!important;display:flex!important;flex-direction:column!important;justify-content:center!important;min-height:72vh!important;}",
+      "#v14-pk-game-stage .v14-pk-card{flex:1!important;display:flex!important;flex-direction:column!important;justify-content:center!important;padding:14px 18px!important;}",
+      "#v14-pk-game-stage canvas{width:100%!important;max-width:min(1200px,94vw)!important;height:auto!important;max-height:68vh!important;object-fit:contain!important;margin:0 auto!important;display:block!important;}",
+      "#v14-pk-game-stage [style*='grid-template-columns:repeat(3'],#v14-pk-game-stage [style*='grid-template-columns:repeat(4']{max-width:min(540px,90vw)!important;width:100%!important;margin:10px auto!important;gap:10px!important;}",
+      "#v14-pk-game-stage [style*='grid-template-columns:repeat(3'] button,#v14-pk-game-stage [style*='grid-template-columns:repeat(4'] button{min-height:84px!important;font-size:26px!important;font-weight:900!important;border-radius:12px!important;}",
       "#v17-megahub-modal.v18-mh-focus .v17-mh-cards{display:none!important;}",
 
       /* ほしぞらアイランド EX 全画面 */

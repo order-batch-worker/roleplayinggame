@@ -276,9 +276,19 @@
           '</div>';
       }).join("") + '</div>';
 
+    var showPicker = !!SL.V17MegaHub._pickerOpen;
+    var pickerBar =
+      '<div class="v17-mh-pickbar" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;padding:5px 9px;border-radius:9px;background:rgba(15,23,42,.88);border:1px solid rgba(250,204,21,.45);">' +
+      '  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+      '    <strong style="color:#fef08a;font-size:13px;">' + (cur ? (cur.icon + ' ' + esc(cur.name)) : 'タイトル未選択') + '</strong>' +
+      '    <span style="font-size:11px;color:#93c5fd;">全' + titles.length + 'タイトル収録・大画面プレイ中</span>' +
+      '  </div>' +
+      '  <button type="button" id="v17-mh-toggle-picker" class="v17-mh-btn ' + (showPicker ? 'sec' : 'pri') + '" style="font-size:11.5px;padding:4px 10px;">' + (showPicker ? '▲ タイトル一覧をたたむ（画面最大化）' : '📋 他の大型ゲーム(' + titles.length + '種)を選ぶ') + '</button>' +
+      '</div>';
+    var pickerWrap = '<div class="v17-mh-picker-wrap" style="display:' + (showPicker ? 'block' : 'none') + ';">' + catHtml + cardsHtml + '</div>';
     var inner =
-      catHtml +
-      cardsHtml +
+      pickerBar +
+      pickerWrap +
       '<div class="v17-mh-stage" id="v17-mh-stage"></div>';
 
     if (isStandalone) {
@@ -305,8 +315,10 @@
     container.querySelectorAll("[data-mhcat]").forEach(function (b) {
       b.addEventListener("click", function () { activeCat = b.getAttribute("data-mhcat"); se("cursor"); renderInto(container, isStandalone); });
     });
+    var tglPick = container.querySelector("#v17-mh-toggle-picker");
+    if (tglPick) tglPick.addEventListener("click", function () { SL.V17MegaHub._pickerOpen = !SL.V17MegaHub._pickerOpen; se("cursor"); renderInto(container, isStandalone); });
     container.querySelectorAll("[data-mhid]").forEach(function (c) {
-      c.addEventListener("click", function () { activeId = c.getAttribute("data-mhid"); se("cursor"); renderInto(container, isStandalone); });
+      c.addEventListener("click", function () { activeId = c.getAttribute("data-mhid"); SL.V17MegaHub._pickerOpen = false; se("cursor"); renderInto(container, isStandalone); });
     });
 
     var stage = container.querySelector("#v17-mh-stage");

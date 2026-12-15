@@ -63,10 +63,26 @@
             if(r!=="victory")return;
             var fst=!SL.State.hasFlag("v14_stage_"+no+"_clear");
             SL.State.setFlag("v14_stage_"+no+"_clear",true);
-            var ms=["S"+no+" ボス『"+m.bossName+"』を撃破した！"];
+            var ms=["Stage "+no+"/20 ボス『"+m.bossName+"』を撃破した！"];
             if(fst&&m.reward){SL.State.addItem(m.reward,1);ms.push("報酬『"+m.reward+"』を入手！");}
-            ms.push(no===20?"★全20ステージ完全制覇おめでとう！！":"北のポータルから S"+(no+1)+" へ進める！");
-            SL.State.markDirty();SL.UI.updateHUD();SL.UI.say("勝利！",ms);
+            if(no===20){
+              var st20=SL.State.get();
+              st20.gameCleared=true;
+              SL.State.setFlag("stage_20_true_clear",true);
+              if(SL.State.recordClearDifficulty)SL.State.recordClearDifficulty();
+              st20.chapter="★全20ステージ完全制覇：星渡りの真伝説";
+              if(SL.Ach&&SL.Ach.checkAll)SL.Ach.checkAll();
+              SL.State.healAll();
+              ms.push("ついに全20ステージの頂点・真のラスボスを打ち倒した！！");
+              ms.push("三代にわたる知恵の光が、星域とマナビアに永遠の平和をもたらした――！");
+              SL.State.markDirty();SL.UI.updateHUD();
+              SL.UI.say("★ 全20ステージ完全制覇！！",ms,function(){
+                if(SL.Part3&&typeof SL.Part3.showEnding==="function")SL.Part3.showEnding();
+              });
+            }else{
+              ms.push("ラスボス（Stage 20 創星の終極殿）まで残り "+(20-no)+" ステージ！ 北のポータルから Stage "+(no+1)+" へ進める！");
+              SL.State.markDirty();SL.UI.updateHUD();SL.UI.say("Stage "+no+"/20 制覇！",ms);
+            }
           });
         });
     });
@@ -81,7 +97,7 @@
     if(s.no===5)return !!ob.serial;
     if(s.no===6)return !!ob.unique;
     if(s.no===7)return !!(fl.seal_parallel&&fl.seal_serial&&fl.seal_unique);
-    if(s.no===8)return !!st.gameCleared;
+    if(s.no===8)return !!(fl.demon_throne_clear||st.gameCleared);
     if(s.no<=11)return !!hc["d"+(s.no-8)];
     return SL.State.hasFlag("v14_stage_"+s.no+"_clear");
   }
@@ -94,7 +110,7 @@
     }
     if(!showAll)opts.push({label:"🗺 全20ステージ一覧（S1〜S20）を見る",all:true});
     opts.push({label:"やめる",id:null});
-    SL.UI.showChoices(showAll?"全20ステージ転移（S1〜S20）":"次元の門（全20ステージ／S9〜S20）","転移先を選択（低Lvでも突入可）",opts,function(p){
+    SL.UI.showChoices(showAll?"全20ステージ転移（S1〜S20 ラスボスまで）":"星域の門（Stage 9〜20 ラスボスへの道）","Stage 20『創星の終極殿』の真ラスボスを目指して進もう！",opts,function(p){
       if(!p)return;
       if(p.all){openGateMenu(true);return;}
       if(p.id){
@@ -212,6 +228,24 @@
     for(var s=0;s<SL.V14_STAGE_LIST.length;s++){
       var e=SL.V14_STAGE_LIST[s];byMap[e.id]=e;byNo[e.no]=e;
     }
+    (function linkDemonThroneToS9(){
+      var dm=SL.Maps.get("demon_throne");
+      if(!dm||!dm.grid||!dm.grid[0])return;
+      var px=Math.floor(dm.grid[0].length/2);
+      dm.grid[0]=dm.grid[0].slice(0,px)+"J"+dm.grid[0].slice(px+1);
+      dm.triggers=dm.triggers||[];
+      if(!dm.triggers.some(function(t){return t.x===px&&t.y===0;})){
+        dm.triggers.push({x:px,y:0,onInspect:function(){
+          var st8=SL.State.get();
+          var s8ok=!!((st8.flags&&st8.flags.demon_throne_clear)||st8.gameCleared);
+          if(!s8ok){
+            SL.UI.say("星域の封印門",["この先は Stage 9『蒼穹の迷宮』へと続く星域の門だ。","まずは玉座の『分断の魔王 ゼノ・ブンダン』を打ち破ろう！（現在 Stage 8/20）"]);
+            return;
+          }
+          goStage("hidden_dungeon_1",7,11,"up");
+        }});
+      }
+    })();
     linkP("hidden_dungeon_1","hidden_dungeon_2");
     linkP("hidden_dungeon_2","hidden_dungeon_3");
     linkP("hidden_dungeon_3","stage_12");

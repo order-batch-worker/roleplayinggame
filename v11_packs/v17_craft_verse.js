@@ -646,45 +646,72 @@
       if (!cv || !cv.getContext) return;
       var ctx = cv.getContext("2d");
       if (!ctx) return;
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(0, 0, cv.width, cv.height);
+      var nowSec = Date.now() * 0.001;
+      var bg = ctx.createLinearGradient(0, 0, 0, cv.height);
+      bg.addColorStop(0, "#020617"); bg.addColorStop(0.55, "#1e1b4b"); bg.addColorStop(1, "#0f172a");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, cv.width, cv.height);
+      for (var sr = 0; sr < 18; sr++) {
+        var sx = (sr * 67 + 19) % cv.width, sy = (sr * 29 + 11) % (cv.height * 0.7);
+        ctx.fillStyle = "rgba(224,242,254," + (0.35 + 0.5 * Math.abs(Math.sin(nowSec * 2 + sr))).toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(sx, sy, 1.3, 0, Math.PI * 2); ctx.fill();
+      }
       for (var r = 0; r < UGC_ROWS; r++) {
         for (var c = 0; c < UGC_COLS; c++) {
           var ch = st.grid[r][c];
           var x = c * TILE, y = r * TILE;
           var key = r + "," + c;
           if (ch === "#") {
-            ctx.fillStyle = "#1e293b"; ctx.fillRect(x, y, TILE, TILE);
-            ctx.fillStyle = "#334155"; ctx.fillRect(x + 2, y + 6, TILE - 4, TILE - 8);
-            ctx.fillStyle = "#475569"; ctx.fillRect(x + 2, y + 6, TILE - 4, 3);
+            var tg = ctx.createLinearGradient(x, y, x, y + TILE);
+            tg.addColorStop(0, "#334155"); tg.addColorStop(1, "#1e293b");
+            ctx.fillStyle = tg; ctx.fillRect(x, y, TILE, TILE);
             ctx.fillStyle = "#38bdf8"; ctx.fillRect(x, y, TILE, 5);
             ctx.fillStyle = "#bae6fd"; ctx.fillRect(x, y, TILE, 2);
+            ctx.strokeStyle = "rgba(15,23,42,0.55)"; ctx.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
           } else if (ch === "^") {
-            ctx.fillStyle = "#ef4444"; ctx.font = "22px sans-serif"; ctx.fillText("▲", x + 6, y + 28);
+            ctx.fillStyle = "#ef4444";
+            ctx.beginPath(); ctx.moveTo(x + 4, y + TILE); ctx.lineTo(x + TILE * 0.5, y + 6); ctx.lineTo(x + TILE - 4, y + TILE); ctx.closePath(); ctx.fill();
           } else if (ch === "J") {
-            ctx.fillStyle = "#22c55e"; ctx.fillRect(x + 4, y + 22, TILE - 8, 12);
-            ctx.font = "16px sans-serif"; ctx.fillText("🌀", x + 8, y + 20);
+            ctx.fillStyle = "#16a34a"; ctx.fillRect(x + 3, y + 20, TILE - 6, 12);
+            ctx.fillStyle = "#4ade80"; ctx.fillRect(x + 3, y + 18, TILE - 6, 4);
+            ctx.font = "15px sans-serif"; ctx.fillText("🌀", x + 8, y + 17);
           } else if (ch === "Q" && !st.unlockedGates[key]) {
-            ctx.fillStyle = "#ca8a04"; ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
-            ctx.font = "18px sans-serif"; ctx.fillText("🔑", x + 8, y + 25);
+            ctx.fillStyle = "#eab308"; ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+            ctx.strokeStyle = "#fef9c3"; ctx.strokeRect(x + 2, y + 2, TILE - 4, TILE - 4);
+            ctx.font = "17px sans-serif"; ctx.fillText("🔑", x + 7, y + 23);
           } else if (ch === "C" && !st.collectedCoins[key]) {
-            ctx.font = "18px sans-serif"; ctx.fillText("🪙", x + 8, y + 25);
+            var cw = Math.max(3, 7 * Math.abs(Math.cos(nowSec * 5 + c)));
+            ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.ellipse(x + TILE * 0.5, y + TILE * 0.5, cw, 8, 0, 0, Math.PI * 2); ctx.fill();
           } else if (ch === "G") {
-            ctx.font = "24px sans-serif"; ctx.fillText("🚩", x + 6, y + 28);
+            ctx.fillStyle = "#e2e8f0"; ctx.fillRect(x + 12, y + 4, 3, TILE - 4);
+            ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.moveTo(x + 15, y + 5); ctx.lineTo(x + 30, y + 11); ctx.lineTo(x + 15, y + 18); ctx.closePath(); ctx.fill();
           } else if (ch === "S") {
             ctx.fillStyle = "rgba(56,189,248,0.22)"; ctx.fillRect(x + 4, y + 4, TILE - 8, TILE - 8);
           }
         }
       }
-      // プレイヤー（カスタムアバター描画）
+      // 進行方向に応じて左右反転＆歩行アニメする立体カスタムアバター
+      if (typeof st.p.vx === "number") {
+        if (st.p.vx < -0.15) st.p.facing = -1;
+        else if (st.p.vx > 0.15) st.p.facing = 1;
+      }
+      var dir = st.p.facing === -1 ? -1 : 1;
       var av = data.avatar;
+      var pcx = st.p.x + st.p.w * 0.5, pcy = st.p.y + st.p.h;
+      var spd = Math.abs(st.p.vx || 0);
+      var leg = spd > 0.2 ? Math.sin(nowSec * 14) * 4 : 0;
+      ctx.save();
+      ctx.translate(pcx, pcy);
+      ctx.scale(dir, 1);
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(-5 - leg * 0.6, -7, 4.5, 7); ctx.fillRect(1 + leg * 0.6, -7, 4.5, 7);
       ctx.fillStyle = av.col || "#38bdf8";
-      ctx.fillRect(st.p.x, st.p.y, st.p.w, st.p.h);
-      ctx.strokeStyle = "#fef08a"; ctx.lineWidth = 2; ctx.strokeRect(st.p.x, st.p.y, st.p.w, st.p.h);
-      ctx.font = "18px sans-serif"; ctx.fillText(av.body, st.p.x + 1, st.p.y + 21);
-      ctx.font = "13px sans-serif"; ctx.fillText(av.hat, st.p.x + 3, st.p.y - 1);
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-8, -19, 16, 13, 4) : ctx.rect(-8, -19, 16, 13); ctx.fill();
+      ctx.fillStyle = "#fed7aa"; ctx.beginPath(); ctx.arc(1, -24, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(4.5, -24.5, 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#2563eb"; ctx.beginPath(); ctx.arc(0.5, -26.5, 7.2, Math.PI, 0); ctx.fill();
+      ctx.fillRect(2, -27, 8, 2.2);
+      ctx.font = "12px sans-serif"; ctx.textAlign = "center"; ctx.fillText(av.hat || "", 0, -33);
+      ctx.restore();
     }
-
     function mountCourseRunner(host, courseObj, isUgc) {
       var st = createCourseRunState(courseObj, isUgc);
       var keys = { left: false, right: false, jump: false };
@@ -697,7 +724,7 @@
         (isUgc ? '<button type="button" id="v17-cv-backedit" class="v17-mh-btn" style="font-size:11px;">✏️ エディタへ戻る</button>' : '') +
         '  </div>' +
         '</div>' +
-        '<canvas id="v17-cv-canvas" width="' + (UGC_COLS * TILE) + '" height="' + (UGC_ROWS * TILE) + '" style="width:100%;max-width:576px;height:auto;display:block;margin:0 auto;border-radius:10px;border:2px solid #38bdf8;"></canvas>' +
+        '<canvas id="v17-cv-canvas" width="' + (UGC_COLS * TILE) + '" height="' + (UGC_ROWS * TILE) + '" style="width:100%;max-width:100%;height:auto;display:block;margin:0 auto;border-radius:10px;border:2px solid #38bdf8;"></canvas>' +
         '<div id="v17-cv-msg" style="margin-top:6px;padding:6px 10px;border-radius:8px;background:rgba(15,23,42,0.88);border:1px solid #facc15;font-size:12px;color:#fef08a;text-align:center;">' + Hub.esc(st.msg) + '</div>' +
         '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:7px;">' +
         '  <div style="display:flex;gap:6px;">' +
