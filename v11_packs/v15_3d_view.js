@@ -1397,6 +1397,7 @@
     }
 
     drawWeatherAndLighting(ctx3d, cam, W, H, pal, weather, glowList, heroScreen);
+    if (SL.V18StoryLiving && SL.V18StoryLiving.draw3D) SL.V18StoryLiving.draw3D(ctx3d, W, H, mapObj, getEffectiveTimePhase(), weather, Date.now() * 0.001);
     return true;
   }
 

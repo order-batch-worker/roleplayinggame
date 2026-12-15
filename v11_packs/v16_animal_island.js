@@ -1605,6 +1605,23 @@
       drawWorld3D(ctx, w, h, env, pal, tNow);
       return;
     }
+    if (window.SL && window.SL.V18Island3D && window.SL.V18Island3D.renderCurved2D) {
+      try {
+        var _st2 = loadIsland();
+        var _res2 = (ui.npcPos && ui.npcPos.length) ? ui.npcPos : (_st2.residents || []).map(function (rid, idx) {
+          var r = RESIDENTS.find(function (x) { return x.id === rid; });
+          return r ? { name: r.name, x: (11 + (idx * 5) % 14) * TILE_SZ + Math.sin(tNow * 0.7 + idx) * 20, y: (8 + (idx * 3) % 8) * TILE_SZ + Math.cos(tNow * 0.6 + idx) * 14, fur: r.color || "#fde68a", ear: "#a855f7", shirt: "#f472b6" } : null;
+        }).filter(Boolean);
+        var _fl2 = (_st2.flowerPlots || []).map(function (fp) { var fc = FLOWER_COLORS[fp.col] || FLOWER_COLORS.red; return { x: fp.x, y: fp.y, colHex: fc.hex, watered: !!fp.watered }; });
+        var _op2 = (_st2.outdoorPlaced || []).map(function (op) { var f = findFurn(op.id); return f ? { x: op.x, y: op.y, icon: f.icon } : null; }).filter(Boolean);
+        if (window.SL.V18Island3D.renderCurved2D(ctx, w, h, env, pal, tNow, {
+          map: _st2 && _st2.tiles ? _st2.tiles : null, mapW: GRID_W, mapH: GRID_H, tileSz: TILE_SZ,
+          camX: ui.camX, camY: ui.camY, px: ui.px, py: ui.py, dir: ui.dir || "down", walkPhase: ui.walkPhase || (tNow * 6), dash: !!ui.dash,
+          heroName: (window.SL && window.SL.heroName) || "主人公", tool: ui.tool || "hand", facing: getFacingTile(),
+          zones: ISLAND_ZONES, flowers: _fl2, outdoorPlaced: _op2, residents: _res2
+        })) return;
+      } catch (_e2d) { if (typeof console !== "undefined" && console.warn) console.warn("[Island2D fallback]", _e2d); }
+    }
     ctx.save();
     ctx.translate(-Math.round(ui.camX), -Math.round(ui.camY));
 

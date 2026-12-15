@@ -7809,6 +7809,10 @@ window.addEventListener("unhandledrejection", function(ev) {
       ctx.drawImage(sprites.getChar("hero", st.dir, heroStep), Math.round(px - camX), Math.round(py - camY) - _heroBob);
     }
 
+    if (window.SL && window.SL.V18StoryLiving && window.SL.V18StoryLiving.draw2D) {
+      window.SL.V18StoryLiving.draw2D(ctx, VIEW_W, VIEW_H, st, m, camX, camY, TILE, animTick);
+    }
+
     if (fadeAlpha > 0) {
       ctx.fillStyle = "rgba(0,0,0," + fadeAlpha.toFixed(2) + ")";
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -12047,7 +12051,7 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v17_craft_verse.js?v=3"></script>
 <script src="v11_packs/v18_megahub_rich_ext.js?v=2"></script>
 <script src="v11_packs/v16_login_gacha.js?v=3"></script>
-<script src="v11_packs/v16_animal_island.js?v=14"></script>
+<script src="v11_packs/v16_animal_island.js?v=15"></script>
 <script src="v11_packs/v18_island_rich_ext.js?v=2"></script>
 <script src="v11_packs/v16_study_synergy.js?v=2"></script>
 <script src="v11_packs/v16_mobile_zoom.js?v=1"></script>
@@ -12056,15 +12060,16 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v18_quiz_diagrams.js?v=1"></script>
 <script src="v11_packs/v18_onboarding_ux.js?v=2"></script>
   <script src="v11_packs/v18_megahub_retro_fx.js?v=2"></script>
-  <script src="v11_packs/v18_island_3d_pro.js?v=5"></script>
+  <script src="v11_packs/v18_island_3d_pro.js?v=6"></script>
 <script src="v11_packs/v18_party_coffin_ux.js?v=1"></script>
 <script src="v11_packs/v18_full_save_transfer.js?v=1"></script>
 <script src="v11_packs/v18_island_cozy_ux.js?v=2"></script>
 <script src="v11_packs/v18_fullscreen_battle_megahub_pro.js?v=2"></script>
 <script src="v11_packs/v18_island_slowlife_pro.js?v=1"></script>
+<script src="v11_packs/v18_story_living_world.js?v=1"></script>
 <!-- V14_STUDY_PARK_END -->
 <!-- V15_3D_VIEW_START -->
-<script src="v11_packs/v15_3d_view.js?v=45"></script>
+<script src="v11_packs/v15_3d_view.js?v=46"></script>
   <script src="v11_packs/v15_study_quick.js?v=45"></script>
   <script src="v11_packs/v18_home_study_restore.js?v=7"></script>
 <!-- V15_3D_VIEW_END -->
