@@ -1264,7 +1264,7 @@
       rootObserver = new MutationObserver(function () {
         if (!isMutating) scheduleSync();
       });
-      rootObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+      rootObserver.observe(document.body, { childList: true, subtree: false });
     }
     syncNow(false);
   }

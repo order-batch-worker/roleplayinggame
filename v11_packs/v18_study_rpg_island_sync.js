@@ -574,7 +574,13 @@
     var modal = document.getElementById("v14-study-park-modal");
     if (!modal) return;
     var body = modal.querySelector(".v14-pk-body");
-    if (body) syncPortfolioSyncCard(body);
+    if (body) {
+      if (!body._p41Observed && typeof MutationObserver !== "undefined") {
+        body._p41Observed = true;
+        new MutationObserver(function () { if (!isMutating) scheduleSync(); }).observe(body, { childList: true, subtree: true });
+      }
+      syncPortfolioSyncCard(body);
+    }
   }
 
   function scheduleSync() {
@@ -602,7 +608,7 @@
       rootObserver = new MutationObserver(function () {
         if (!isMutating) scheduleSync();
       });
-      rootObserver.observe(document.body, { childList: true, subtree: true });
+      rootObserver.observe(document.body, { childList: true, subtree: false });
     }
     syncNow();
   }
