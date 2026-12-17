@@ -373,7 +373,7 @@ function createMockEnv() {
 }
 
 async function main() {
-  console.log("=== Phase 43 Cross-Mode Regression & Bundle Verification ===");
+  console.log("=== Phase 44 Cross-Mode Regression & Bundle Verification ===");
 
   /* 1. 2HTML Sync & Offline Bundle Integrity */
   try {
@@ -388,6 +388,7 @@ async function main() {
     assert(remainSrcs.length === 0, `Offline HTML has ${remainSrcs.length} external script srcs`);
     assert(offHtml.includes("_isSchoolOfflineBundle = true"), "Offline flag missing");
     assert(offHtml.includes("v18_phase43_sync_analytics_perf_pro.js"), "Phase 43 module missing from offline bundle");
+  assert(offHtml.includes("v18_phase44_portfolio_class_perf_pro.js"), "Phase 44 module missing from offline bundle");
 
     recordResult("1. 2HTML同期 & オフライン版整合性", true, `SHA=${idxHash.slice(0, 12)} / offline=${(offHtml.length / 1024 / 1024).toFixed(2)} MB`);
   } catch (e) {
@@ -408,7 +409,7 @@ async function main() {
       const code = fs.readFileSync(full, "utf8");
       new vm.Script(code, { filename: `v11_packs/${f}` });
       assert(!closeBodyRe.test(code), `Literal close-body tag found in v11_packs/${f}`);
-      if (/^v18_phase43_/.test(f) || f === "v18_full_save_transfer.js") {
+      if (/^v18_phase4[34]_/.test(f) || f === "v18_full_save_transfer.js") {
         assert(!safetyRe.test(code), `Safety/IP keyword found in v11_packs/${f}`);
       }
       checked++;
@@ -656,6 +657,278 @@ async function main() {
   }
 
   const failed = RESULTS.filter(r => !r.ok);
+
+/* === Phase 44 Suites F / G / H === */
+function createPhase44VmEnv() {
+  const store = new Map();
+  const localStorage = {
+    get length() { return store.size; },
+    key(i) { return Array.from(store.keys())[i] ?? null; },
+    getItem(k) { return store.has(k) ? store.get(k) : null; },
+    setItem(k, v) { store.set(String(k), String(v)); },
+    removeItem(k) { store.delete(String(k)); },
+    clear() { store.clear(); }
+  };
+
+  const listeners = new Map();
+  function makeClassList(el) {
+    const set = new Set();
+    return {
+      add(...cs) { cs.forEach(c => set.add(c)); el._classes = set; },
+      remove(...cs) { cs.forEach(c => set.delete(c)); el._classes = set; },
+      contains(c) { return set.has(c); }
+    };
+  }
+  function makeEl(tag, id) {
+    const el = {
+      tagName: String(tag || "div").toUpperCase(),
+      id: id || "",
+      style: {},
+      children: [],
+      parentNode: null,
+      _html: "",
+      _text: "",
+      attrs: {},
+      className: "",
+      value: "",
+      checked: false,
+      hidden: false,
+      get innerHTML() { return this._html; },
+      set innerHTML(v) { this._html = String(v || ""); },
+      get textContent() { return this._text; },
+      set textContent(v) { this._text = String(v || ""); },
+      appendChild(child) {
+        child.parentNode = this;
+        this.children.push(child);
+        if (child.id) byId.set(child.id, child);
+        return child;
+      },
+      remove() {
+        if (this.id) byId.delete(this.id);
+        if (this.parentNode) {
+          this.parentNode.children = this.parentNode.children.filter(c => c !== this);
+        }
+      },
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      getAttribute(k) { return this.attrs[k] ?? null; },
+      addEventListener() {},
+      querySelector(sel) {
+        if (sel && sel.startsWith("#")) return byId.get(sel.slice(1)) || null;
+        return null;
+      },
+      querySelectorAll() { return []; }
+    };
+    el.classList = makeClassList(el);
+    if (el.id) byId.set(el.id, el);
+    return el;
+  }
+
+  const byId = new Map();
+  const head = makeEl("head");
+  const body = makeEl("body");
+  const pfRoot = makeEl("div", "v18-p39-portfolio-root");
+  const tcDash = makeEl("div", "v18-p39-teacher-dashboard");
+  body.appendChild(pfRoot);
+  body.appendChild(tcDash);
+
+  const document = {
+    readyState: "complete",
+    hidden: false,
+    head,
+    body,
+    createElement: (tag) => makeEl(tag),
+    getElementById: (id) => byId.get(id) || null,
+    querySelector: (sel) => (sel && sel.startsWith("#") ? byId.get(sel.slice(1)) || null : null),
+    querySelectorAll: (sel) => {
+      if (sel === "canvas") return [makeEl("canvas"), makeEl("canvas")];
+      return [body, pfRoot, tcDash];
+    },
+    addEventListener: (ev, fn) => {
+      if (!listeners.has(ev)) listeners.set(ev, []);
+      listeners.get(ev).push(fn);
+    },
+    dispatch: (ev, payload) => {
+      (listeners.get(ev) || []).forEach(fn => fn(payload || {}));
+    }
+  };
+
+  let fakeNow = 1000;
+  const sandbox = {
+    console,
+    Date,
+    Math,
+    JSON,
+    Promise,
+    Set,
+    Map,
+    Array,
+    Object,
+    Number,
+    String,
+    Boolean,
+    RegExp,
+    Error,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    performance: { now: () => fakeNow },
+    navigator: { deviceMemory: 4, hardwareConcurrency: 4 },
+    matchMedia: () => ({ matches: false }),
+    requestAnimationFrame: () => 0,
+    cancelAnimationFrame: () => {},
+    localStorage,
+    document,
+    SL: {
+      _v18TeacherUnlocked: false,
+      V18PerfDiagnostics: {
+        collect: () => ({ bootMs: 38, domNodes: 3, packs: { loaded: 35, total: 35 } })
+      }
+    }
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  sandbox.addEventListener = () => {};
+  sandbox.print = () => { sandbox._printed = (sandbox._printed || 0) + 1; };
+
+  const ctx = vm.createContext(sandbox);
+  const modPath = path.join(process.cwd(), "v11_packs/v18_phase44_portfolio_class_perf_pro.js");
+  vm.runInContext(fs.readFileSync(modPath, "utf8"), ctx, { filename: modPath });
+
+  return {
+    sandbox,
+    localStorage,
+    document,
+    setNow: (ms) => { fakeNow = ms; },
+    p44: sandbox.SL.V18Phase44Pro
+  };
+}
+
+/* 8. Suite F: Phase 44 児童生徒向け探究ポートフォリオ＆成長可視化・A4出力 */
+try {
+  const e = createPhase44VmEnv();
+  e.localStorage.setItem("sl_v18_study_portfolio_v1", JSON.stringify([
+    { ts: Date.parse("2026-11-01"), subject: "算数", unit: "比例と反比例", level: "L1", score: 42, reflection: "表を書いた <script>alert(1)</script>", inquirySeed: "グラフが直線になる理由は？" },
+    { ts: Date.parse("2026-11-15"), subject: "算数", unit: "比例と反比例", level: "L4", score: 92, reflection: "変化の割合を式とグラフでつなげて説明できた。", inquirySeed: "身の回りの反比例を探したい" },
+    { ts: Date.parse("2026-11-20"), subject: "理科", unit: "てこのはたらき", level: "L3", score: 78, reflection: "支点からの距離と重さの関係を実験で確かめた。" }
+  ]));
+  e.localStorage.setItem("sl_v18_inquiry_sync_v1", JSON.stringify({
+    claimed: { m1: true, m2: true },
+    titles: ["問いの開拓者"],
+    decos: ["ほしぞら望遠鏡"]
+  }));
+  e.p44.savePrefs({ nextGoal: "根拠を2つ以上ならべて説明する！<img src=x onerror=alert(1)>", furigana: true });
+
+  const model = e.p44.buildStudentJourneyModel();
+  assert(model.totalRecords === 3, "Journey totalRecords mismatch");
+  assert(model.bestLevel === "L4", "Journey bestLevel mismatch");
+  assert(model.overallGrowthDelta === 36, "Journey overallGrowthDelta mismatch: " + model.overallGrowthDelta);
+  assert(model.subjects.length === 2, "Journey subjects length mismatch");
+  assert(model.sync.claimedCount === 2 && model.sync.titles.length === 1, "Journey sync mismatch");
+
+  const printHtml = e.p44.buildStudentJourneyPrintHtml(model, { furigana: true });
+  assert(printHtml.includes("<svg") && printHtml.includes("<ruby>"), "Print HTML missing SVG or ruby furigana");
+  assert(!printHtml.includes("<script>") && !printHtml.includes("<img src=x"), "Print HTML XSS escape failed");
+
+  assert(e.p44.renderStudentJourneyPanel() === true, "Student panel mount failed");
+  const panelEl = e.document.getElementById("v18-p44-student-journey-panel");
+  assert(panelEl && panelEl.innerHTML.includes("わたしの探究の歩み"), "Student panel content missing");
+
+  recordResult("8. Suite F: Phase 44 児童生徒探究ポートフォリオ＆A4可視化", true, "L1->L4 growth + SVG/ruby A4 + XSS escape + DOM mount OK");
+} catch (err) {
+  recordResult("8. Suite F: Phase 44 児童生徒探究ポートフォリオ＆A4可視化", false, err.message);
+}
+
+/* 9. Suite G: Phase 44 認証済み教員・複数人一括集約＆匿名分析＆ガード */
+try {
+  const e = createPhase44VmEnv();
+  const blocked = e.p44.ingestClassFileEntries([{ name: "s1.json", text: "[]" }]);
+  assert(blocked.ok === false && blocked.error === "teacher_locked", "Locked teacher should block ingest");
+  assert(e.p44.renderClassAggregatorPanel() === false, "Locked teacher should not mount panel");
+
+  e.sandbox.SL._v18TeacherUnlocked = true;
+  const file1SaveTransfer = JSON.stringify({
+    meta: { studentName: "山田花子" },
+    localStorage: {
+      sl_v18_study_portfolio_v1: JSON.stringify([
+        { ts: Date.parse("2026-12-01"), student: "山田花子", subject: "算数", unit: "割合", level: "L4", score: 94, reflection: "図と式で説明" },
+        { ts: Date.parse("2026-12-05"), student: "山田花子", subject: "国語", unit: "説明文", level: "L2", score: 56, reflection: "要旨をまとめた" }
+      ])
+    }
+  });
+  const file2RawJson = JSON.stringify([
+    { ts: Date.parse("2026-12-02"), student: "佐藤太郎", subject: "算数", unit: "割合", level: "L1", score: 38, reflection: "=SUM(A1) 式がむずかしい" },
+    { ts: Date.parse("2026-12-06"), student: "佐藤太郎", subject: "理科", unit: "電流", level: "L3", score: 78, reflection: "実験結果から考察した" }
+  ]);
+  const file3BomCsv = "\uFEFF児童生徒,教科,単元,到達度,点数,日時,振り返り\r\n鈴木一郎,算数,割合,L2,52,2026/12/03,\"割合の比べ方を、図で確認した\"\r\n鈴木一郎,社会,工業生産,L4,90,2026/12/07,資料を関連づけた";
+
+  const ing = e.p44.ingestClassFileEntries([
+    { name: "hanako_save.json", text: file1SaveTransfer },
+    { name: "taro_pf.json", text: file2RawJson },
+    { name: "ichiro.csv", text: file3BomCsv }
+  ]);
+  assert(ing.ok && ing.addedFiles === 3 && ing.addedRecords === 6, "Multi-file ingest count mismatch");
+
+  e.p44.ingestClassFileEntries([{ name: "taro_pf.json", text: file2RawJson }]);
+  const combined = e.p44.getCombinedClassRecords();
+  assert(combined.length === 6, "Dedup failed: got " + combined.length);
+
+  const anReal = e.p44.analyzeClassDataset(combined, { anonymize: false });
+  assert(anReal.totalStudents === 3 && anReal.totalRecords === 6, "Class totals mismatch");
+  assert(anReal.weakUnits.length >= 3, "Weak units not computed");
+
+  const anAnon = e.p44.analyzeClassDataset(combined, { anonymize: true });
+  const anonCsv = e.p44.buildClassSummaryCsv(anAnon);
+  const anonPrint = e.p44.buildClassSummaryPrintHtml(anAnon);
+  assert(anonCsv.startsWith("\uFEFF"), "Class CSV missing UTF-8 BOM");
+  assert(anonCsv.includes("児童生徒-01") && !anonCsv.includes("山田花子") && !anonPrint.includes("佐藤太郎"), "Anonymize leak detected");
+
+  const unitCsv = e.p44.buildClassUnitCsv(anReal);
+  assert(unitCsv.startsWith("\uFEFF") && unitCsv.includes("割合"), "Unit CSV mismatch");
+
+  assert(e.p44.renderClassAggregatorPanel() === true, "Unlocked teacher panel mount failed");
+
+  e.sandbox.SL._v18TeacherUnlocked = false;
+  assert(e.p44.renderClassAggregatorPanel() === false, "Relock should unmount panel");
+  assert(e.document.getElementById("v18-p44-class-aggregator-panel") === null, "Relock panel still in DOM");
+  assert(e.p44.getCombinedClassRecords().length === 0, "Relock did not clear in-memory class records");
+
+  recordResult("9. Suite G: Phase 44 教員複数人一括集約＆匿名分析＆ガード", true, "3 formats + dedup + weak units + anonymize + BOM CSV + relock wipe OK");
+} catch (err) {
+  recordResult("9. Suite G: Phase 44 教員複数人一括集約＆匿名分析＆ガード", false, err.message);
+}
+
+/* 10. Suite H: Phase 44 パフォーマンス診断・省電力モード・タッチ操作ガード */
+try {
+  const e = createPhase44VmEnv();
+  const d1 = e.sandbox.SL.V18PerfDiagnostics.collect();
+  assert(d1.bootMs === 38 && d1.packs && d1.packs.total === 35, "Phase 43 diagnostics fields broken");
+  assert(typeof d1.storageUsageBytes === "number" && typeof d1.fpsEstimate === "number" && d1.canvasCount === 2, "Phase 44 diagnostics missing");
+
+  const ecoRes = e.p44.setPerfMode("eco");
+  assert(ecoRes.ecoMode === true && e.document.body.classList.contains("sl-v18-eco-mode"), "Eco mode class not applied");
+  const profEco = e.p44.getPerfProfile();
+  assert(profEco.ecoMode === true && profEco.maxDpr === 1 && profEco.particleScale <= 0.4, "Eco profile mismatch");
+
+  const stdRes = e.p44.setPerfMode("standard");
+  assert(stdRes.ecoMode === false && !e.document.body.classList.contains("sl-v18-eco-mode"), "Standard mode did not remove eco class");
+
+  let taps = 0;
+  const guarded = e.p44.createTapGuard(() => { taps++; }, 300);
+  e.setNow(1000); guarded();
+  e.setNow(1100); guarded();
+  e.setNow(1400); guarded();
+  assert(taps === 2, "Tap guard expected 2 executions, got " + taps);
+
+  e.document.hidden = true;
+  e.document.dispatch("visibilitychange");
+  const d2 = e.sandbox.SL.V18PerfDiagnostics.collect();
+  assert(d2.phase44 && d2.phase44.hiddenPauseCount >= 1, "Visibility hidden pause count not recorded");
+
+  recordResult("10. Suite H: Phase 44 パフォーマンス診断・省電力・タッチガード", true, "Diag extend + eco toggle + tap guard + visibility pause OK");
+} catch (err) {
+  recordResult("10. Suite H: Phase 44 パフォーマンス診断・省電力・タッチガード", false, err.message);
+}
+
+
   console.log(`\n=== Regression Summary: ${RESULTS.length - failed.length}/${RESULTS.length} PASSED ===`);
   if (failed.length > 0) {
     process.exitCode = 1;
