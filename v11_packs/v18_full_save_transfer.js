@@ -176,9 +176,9 @@
     var prevEl = wrap.querySelector("#v18-st-preview");
 
     wrap.querySelector("#v18-st-export").addEventListener("click", function () {
-      buildPayload().then(function (payload) {
+      (SL.V18SaveTransfer && SL.V18SaveTransfer.buildPayload ? SL.V18SaveTransfer.buildPayload() : buildPayload()).then(function (payload) {
         var fn = downloadJSON(payload);
-        var s = summarizePayload(payload);
+        var s = (SL.V18SaveTransfer && SL.V18SaveTransfer.summarizePayload ? SL.V18SaveTransfer.summarizePayload(payload) : summarizePayload(payload));
         msgEl.textContent = "✅ 書き出し完了: " + fn + "（本編DB " + s.idbCount + "件 / 拡張・設定 " + s.lsCount + "件）";
       });
     });
@@ -195,7 +195,7 @@
             return;
           }
           pendingImportData = parsed;
-          var s = summarizePayload(parsed);
+          var s = (SL.V18SaveTransfer && SL.V18SaveTransfer.summarizePayload ? SL.V18SaveTransfer.summarizePayload(parsed) : summarizePayload(parsed));
           prevEl.style.display = "block";
           prevEl.innerHTML =
             '<div><b>書き出し日時:</b> ' + s.exportedAt + '</div>' +
@@ -211,7 +211,7 @@
           prevEl.querySelector("#v18-st-apply").addEventListener("click", function () {
             var modeEl = prevEl.querySelector('input[name="v18stmode"]:checked');
             var autoBk = !!prevEl.querySelector("#v18-st-autobk").checked;
-            applyImport(pendingImportData, modeEl ? modeEl.value : "merge", autoBk).then(function () {
+            (SL.V18SaveTransfer && SL.V18SaveTransfer.applyImport ? SL.V18SaveTransfer.applyImport : applyImport)(pendingImportData, modeEl ? modeEl.value : "merge", autoBk).then(function () {
               msgEl.textContent = "✅ 取り込み完了！再読み込みします...";
               setTimeout(function () { if (typeof location !== "undefined" && location.reload) location.reload(); }, 600);
             });

@@ -18,6 +18,7 @@ const offlineHeadPatch = `<script>
 (function(){
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
+  window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
 })();
 </script>
 `;
@@ -27,6 +28,8 @@ if (html.includes("</head>")) {
 }
 
 let inlinedCount = 0;
+let inlineTotalBytes = 0;
+let lazyTotalBytes = 0;
 let lazyPackCount = 0;
 const missingFiles = [];
 
@@ -47,6 +50,7 @@ html = html.replace(
     const safeJs = jsCode
       .replace(/<\/(script)/gi, "<\\/$1")
       .replace(/<!--/g, "<\\!--");
+    inlineTotalBytes += Buffer.byteLength(safeJs, "utf8");
     inlinedCount++;
     return `<script data-bundled-file="${relPath}">\n${safeJs}\n</script>`;
   }
@@ -74,6 +78,7 @@ if (packListM) {
       .replace(/<\/(script)/gi, "<\\/$1")
       .replace(/<!--/g, "<\\!--");
     packTags.push(`<script type="application/x-sl-pack" data-pack-src="${relPath}">\n${safeJs}\n</script>`);
+    lazyTotalBytes += Buffer.byteLength(safeJs, "utf8");
     lazyPackCount++;
   }
   if (packTags.length > 0 && html.includes("</body>")) {
@@ -113,6 +118,7 @@ console.log(`出力ファイル         : ${OUT_HTML}`);
 console.log(`ファイルサイズ       : ${(outBytes / 1024 / 1024).toFixed(2)} MB`);
 console.log(`即時インラインJS数   : ${inlinedCount} ファイル`);
 console.log(`遅延展開パック数     : ${lazyPackCount} ファイル`);
+console.log(`内訳(即時JS/遅延Pack): ${(inlineTotalBytes / 1024 / 1024).toFixed(2)} MB / ${(lazyTotalBytes / 1024 / 1024).toFixed(2)} MB`);
 console.log(`残存外部script src   : ${remainSrcs.length} 件`);
 console.log(`構文検証ブロック数   : ${scriptBlocks.length} ブロック / エラー: ${syntaxErrors} 件`);
 console.log("=====================================================================================");
