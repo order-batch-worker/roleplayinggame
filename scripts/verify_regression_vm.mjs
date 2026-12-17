@@ -373,7 +373,7 @@ function createMockEnv() {
 }
 
 async function main() {
-  console.log("=== Phase 44 Cross-Mode Regression & Bundle Verification ===");
+  console.log("=== Phase 45 Cross-Mode Regression & Bundle Verification ===");
 
   /* 1. 2HTML Sync & Offline Bundle Integrity */
   try {
@@ -409,7 +409,7 @@ async function main() {
       const code = fs.readFileSync(full, "utf8");
       new vm.Script(code, { filename: `v11_packs/${f}` });
       assert(!closeBodyRe.test(code), `Literal close-body tag found in v11_packs/${f}`);
-      if (/^v18_phase4[34]_/.test(f) || f === "v18_full_save_transfer.js") {
+      if (/^v18_phase4[345]_/.test(f) || f === "v18_full_save_transfer.js") {
         assert(!safetyRe.test(code), `Safety/IP keyword found in v11_packs/${f}`);
       }
       checked++;
@@ -928,6 +928,320 @@ try {
   recordResult("10. Suite H: Phase 44 パフォーマンス診断・省電力・タッチガード", false, err.message);
 }
 
+
+  
+/* === Phase 45 Suites I / J / K === */
+function createPhase45VmEnv() {
+  const storage = new Map();
+  const localStorage = {
+    get length() { return storage.size; },
+    key(i) { return Array.from(storage.keys())[i] || null; },
+    getItem(k) { return storage.has(k) ? storage.get(k) : null; },
+    setItem(k, v) { storage.set(String(k), String(v)); },
+    removeItem(k) { storage.delete(String(k)); },
+    clear() { storage.clear(); }
+  };
+
+  function makeClassList() {
+    const set = new Set();
+    return {
+      add(...cs) { cs.forEach(c => set.add(c)); },
+      remove(...cs) { cs.forEach(c => set.delete(c)); },
+      contains(c) { return set.has(c); },
+      toggle(c, f) { if (f === undefined) { if (set.has(c)) { set.delete(c); return false; } set.add(c); return true; } if (f) set.add(c); else set.delete(c); return !!f; }
+    };
+  }
+
+  const byId = new Map();
+  function makeEl(tag, id) {
+    const attrs = {};
+    const listeners = {};
+    const children = [];
+    const el = {
+      tagName: String(tag || "DIV").toUpperCase(),
+      _id: id || "",
+      get id() { return this._id; },
+      set id(v) {
+        if (this._id && byId.get(this._id) === this) byId.delete(this._id);
+        this._id = String(v || "");
+        if (this._id) byId.set(this._id, this);
+      },
+      className: "",
+      classList: makeClassList(),
+      style: {
+        _props: {},
+        setProperty(k, v) { this._props[k] = String(v); },
+        getPropertyValue(k) { return this._props[k] || ""; }
+      },
+      children,
+      parentNode: null,
+      _innerHTML: "",
+      textContent: "",
+      value: "",
+      checked: false,
+      get innerHTML() { return this._innerHTML; },
+      set innerHTML(v) { this._innerHTML = String(v || ""); },
+      setAttribute(k, v) { attrs[k] = String(v); if (k === "id") this.id = v; },
+      getAttribute(k) { return attrs[k] != null ? attrs[k] : null; },
+      appendChild(c) {
+        c.parentNode = this;
+        children.push(c);
+        if (c.id) byId.set(c.id, c);
+        return c;
+      },
+      removeChild(c) {
+        const idx = children.indexOf(c);
+        if (idx >= 0) children.splice(idx, 1);
+        c.parentNode = null;
+        if (c.id && byId.get(c.id) === c) byId.delete(c.id);
+        return c;
+      },
+      addEventListener(t, fn) { (listeners[t] = listeners[t] || []).push(fn); },
+      dispatchEvent(ev) { (listeners[ev.type] || []).forEach(fn => fn(ev)); },
+      querySelectorAll() { return []; }
+    };
+    if (id) byId.set(id, el);
+    return el;
+  }
+
+  const docListeners = {};
+  const head = makeEl("HEAD");
+  const body = makeEl("BODY");
+  const docEl = makeEl("HTML");
+  const pfRoot = makeEl("DIV", "v18-p39-portfolio-root");
+  const tcRoot = makeEl("DIV", "v18-p39-teacher-dashboard");
+  body.appendChild(pfRoot);
+  body.appendChild(tcRoot);
+
+  const document = {
+    readyState: "complete",
+    hidden: false,
+    head,
+    body,
+    documentElement: docEl,
+    activeElement: body,
+    createElement(tag) { return makeEl(tag); },
+    getElementById(id) { return byId.get(id) || null; },
+    addEventListener(t, fn) { (docListeners[t] = docListeners[t] || []).push(fn); },
+    dispatch(t, ev) { (docListeners[t] || []).forEach(fn => fn(ev || { type: t })); }
+  };
+
+  let ttsSpeakCalls = [];
+  let ttsCancelCount = 0;
+  let ecoCalls = [];
+  let saveImportCalls = [];
+
+  const sandbox = {
+    console,
+    Math,
+    Date,
+    JSON,
+    Object,
+    Array,
+    Number,
+    String,
+    Boolean,
+    RegExp,
+    Error,
+    setTimeout: (fn) => { return 1; },
+    clearTimeout: () => {},
+    localStorage,
+    document,
+    speechSynthesis: {
+      speak(u) { ttsSpeakCalls.push(u); },
+      cancel() { ttsCancelCount++; }
+    },
+    SpeechSynthesisUtterance: function (text) { this.text = text; this.lang = "ja-JP"; this.rate = 1; },
+    SL: {
+      _v18TeacherUnlocked: false,
+      V18QualityPolishPro: { _ver: 1 },
+      V18Phase43Pro: { _ver: 1 },
+      V18PerfDiagnostics: { collect: () => ({ bootMs: 25, packs: { total: 35, loaded: 35 } }) },
+      V18SaveTransfer: {
+        importAllData(data, opts) {
+          saveImportCalls.push({ data, opts });
+          const ls = (data && data.localStorage) || {};
+          Object.keys(ls).forEach(k => localStorage.setItem(k, ls[k]));
+          return { ok: true };
+        }
+      },
+      V18Phase44Pro: {
+        isTeacherUnlocked() { return !!sandbox.SL._v18TeacherUnlocked; },
+        setPerfMode(mode) { ecoCalls.push(mode); return { ecoMode: mode === "eco" }; },
+        getCombinedClassRecords() { return []; },
+        analyzeClassDataset() { return { weakUnits: [], students: [] }; }
+      }
+    }
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  sandbox.addEventListener = () => {};
+
+  const code45 = fs.readFileSync(path.join(process.cwd(), "v11_packs/v18_phase45_mission_srl_ud_pro.js"), "utf8");
+  vm.runInNewContext(code45, sandbox, { filename: "v11_packs/v18_phase45_mission_srl_ud_pro.js" });
+
+  return {
+    sandbox,
+    document,
+    localStorage,
+    p45: sandbox.SL.V18Phase45Pro,
+    getTtsSpeaks: () => ttsSpeakCalls,
+    getTtsCancels: () => ttsCancelCount,
+    getEcoCalls: () => ecoCalls,
+    getSaveImportCalls: () => saveImportCalls
+  };
+}
+
+/* 11. Suite I: Phase 45 教員補充ミッション3WAY配布・改ざん拒否・所見匿名化・認証ガード */
+try {
+  const e = createPhase45VmEnv();
+  const pack = e.p45.buildMissionPackFromWeakUnits([
+    { subject: "数学", unit: "一次関数の変化の割合", avgScore: 52, count: 14 },
+    { subject: "理科", unit: "電流と磁界", avgScore: 58, count: 12 }
+  ], { packTitle: "2学期まとめ補充", targetScore: 80 });
+  assert(pack.missions.length === 2 && pack.missions[0].targetScore === 80, "Mission pack build failed");
+
+  const enc = e.p45.encodeMissionCode(pack);
+  assert(enc.ok && enc.code.startsWith("SLM45-"), "Mission code encode failed");
+
+  const dec = e.p45.decodeMissionCode(enc.code);
+  assert(dec.ok && dec.pack.missions.length === 2 && dec.pack.missions[0].unit === "一次関数の変化の割合", "Mission code roundtrip failed");
+
+  // 1文字改ざん拒否
+  const tampered = enc.code.slice(0, -1) + (enc.code.slice(-1) === "A" ? "B" : "A");
+  const decBad = e.p45.decodeMissionCode(tampered);
+  assert(!decBad.ok, "Tampered mission code must be rejected");
+
+  // A4カード XSS エスケープ & 閉じbody禁止チェック
+  const cardHtml = e.p45.buildMissionCardPrintHtml({
+    packTitle: "<script>alert(1)</script>配布",
+    createdAt: Date.now(),
+    missions: [{ title: "<img onerror=x>", subject: "数学", unit: "図形", targetScore: 75, note: "根拠確認" }]
+  }, enc.code, { furigana: true });
+  assert(!cardHtml.includes("<script>alert(1)") && cardHtml.includes("&lt;script&gt;"), "Mission card XSS escape failed");
+
+  // 所見下書き匿名化＆BOM CSV
+  const draftsAnon = e.p45.buildTeacherGuidanceDrafts({
+    weakUnits: [{ subject: "数学", unit: "一次関数", avgScore: 54, count: 10 }],
+    students: [{ displayName: "青木はるか", avgScore: 62, delta: 14, latestLevel: "L2", weakUnit: "一次関数" }]
+  }, { anonymize: true });
+  const csvAnon = e.p45.buildGuidanceShokenCsv(draftsAnon);
+  assert(csvAnon.startsWith("\uFEFF") && csvAnon.includes("児童生徒-01") && !csvAnon.includes("青木はるか"), "Shoken CSV anonymize leak");
+
+  // 認証ガード：未認証マウント拒否 -> 認証マウント -> 再ロックでDOM撤去＆メモリ消去
+  assert(e.p45.renderTeacherMissionPanel() === false, "Locked teacher panel must not mount");
+  e.sandbox.SL._v18TeacherUnlocked = true;
+  assert(e.p45.renderTeacherMissionPanel() === true, "Unlocked teacher panel mount failed");
+  assert(e.document.getElementById("v18-p45-teacher-mission-panel") !== null, "Teacher panel missing after unlock");
+
+  e.sandbox.SL._v18TeacherUnlocked = false;
+  assert(e.p45.renderTeacherMissionPanel() === false, "Relock should unmount teacher panel");
+  assert(e.document.getElementById("v18-p45-teacher-mission-panel") === null, "Teacher panel persisted after relock");
+  const mem = e.p45.getTeacherMemoryState();
+  assert(!mem.hasMission && !mem.hasCode && !mem.hasDrafts, "Teacher memory not wiped on relock");
+
+  recordResult("11. Suite I: Phase 45 補充ミッション配布・所見匿名化・認証ガード", true, "Code roundtrip + tamper reject + XSS + BOM anon CSV + relock wipe OK");
+} catch (err) {
+  recordResult("11. Suite I: Phase 45 補充ミッション配布・所見匿名化・認証ガード", false, err.message);
+}
+
+/* 12. Suite J: Phase 45 児童生徒SRLサイクル・補充ミッション進捗連動・ディープマージ */
+try {
+  const e = createPhase45VmEnv();
+  // 既存学習履歴を投入
+  e.localStorage.setItem("sl_v18_study_portfolio_v1", JSON.stringify([
+    { subject: "数学", unit: "一次関数の変化の割合", totalScore: 86, level: "L4", createdAt: Date.now() }
+  ]));
+
+  const pack = e.p45.buildMissionPackFromWeakUnits([
+    { subject: "数学", unit: "一次関数の変化の割合", avgScore: 55 },
+    { subject: "理科", unit: "電流と磁界", avgScore: 60 }
+  ], { targetScore: 80 });
+  const ing = e.p45.ingestMissionPackToStudent(pack, "code");
+  assert(ing.ok && ing.added === 2, "Student mission ingest failed");
+
+  const gRes = e.p45.addSrlGoal({
+    subject: "数学",
+    unit: "一次関数の変化の割合",
+    targetLevel: "L3",
+    aspects: ["compare", "reason"],
+    planText: "表とグラフをくらべてわけを説明する<script>bad()</script>"
+  });
+  assert(gRes.ok, "SRL goal save failed");
+
+  const rRes = e.p45.addSrlReflection({
+    goalId: gRes.goal.id,
+    stars: 4,
+    strategy: "表の増え方をくらべて根拠を見つけた",
+    nextStep: "次は条件を変えて試してみたい",
+    aspects: ["compare", "reason", "condition"]
+  });
+  assert(rRes.ok, "SRL reflection save failed");
+
+  const sum = e.p45.computeSrlSummary();
+  assert(sum.missionsTotal === 2 && sum.missionsCleared === 1, "Mission auto-clear sync mismatch");
+  assert(sum.activeGoalStats && sum.activeGoalStats.achieved === true, "Active goal auto-achieve mismatch");
+  const compareBdg = sum.badges.find(b => b.id === "compare");
+  assert(compareBdg && compareBdg.tier === "silver" && compareBdg.points === 3, "Badge tier calculation mismatch");
+
+  const printHtml = e.p45.buildSrlCyclePrintHtml(sum, { furigana: true });
+  assert(!printHtml.includes("<script>bad()") && printHtml.includes("&lt;script&gt;bad()"), "SRL print XSS escape failed");
+
+  // セーブ移行ディープマージ検証（既存1目標＋外部1目標が統合される）
+  const incState = {
+    version: 1,
+    goals: [{ id: "g_remote_1", subject: "国語", unit: "説明文の要旨", targetLevel: "L3", aspects: ["structure"], planText: "段落のつながりを整理する", createdAt: Date.now() }],
+    reflections: [],
+    missions: []
+  };
+  e.sandbox.SL.V18SaveTransfer.importAllData({
+    localStorage: { [e.p45.SRL_KEY]: JSON.stringify(incState) }
+  }, { overwrite: false });
+  const merged = e.p45.loadSrlState();
+  assert(merged.goals.length === 2, "SRL deep merge expected 2 goals, got " + merged.goals.length);
+
+  assert(e.p45.renderStudentSrlPanel() === true, "Student SRL panel mount failed");
+  assert(e.document.getElementById("v18-p45-srl-panel") !== null, "Student SRL panel missing");
+
+  recordResult("12. Suite J: Phase 45 児童生徒SRLサイクル＆ミッション進捗連動・マージ", true, "Auto-clear 1/2 + L4 achieve + badge tier + XSS + deep-merge OK");
+} catch (err) {
+  recordResult("12. Suite J: Phase 45 児童生徒SRLサイクル＆ミッション進捗連動・マージ", false, err.message);
+}
+
+/* 13. Suite K: Phase 45 学校端末UD・アクセシビリティ・TTS速度/安全停止・自己監査 */
+try {
+  const e = createPhase45VmEnv();
+  const p1 = e.p45.setUdPrefs({ fontScale: "xl", contrast: "cvd", reducedMotion: true, ttsRate: 0.75, furigana: true, syncEco: true });
+  assert(p1.fontScale === "xl" && p1.contrast === "cvd" && p1.ttsRate === 0.75, "UD prefs save failed");
+  assert(e.document.body.classList.contains("sl-v18-ud-font-xl"), "UD font-xl class missing");
+  assert(e.document.body.classList.contains("sl-v18-ud-contrast-cvd"), "UD cvd class missing");
+  assert(e.document.body.classList.contains("sl-v18-ud-reduced-motion"), "UD reduced-motion class missing");
+  assert(e.getEcoCalls().includes("eco"), "Reduced motion did not sync eco mode");
+
+  const sp = e.p45.speakUdSummary("テスト読み上げ");
+  assert(sp.ok && sp.rate === 0.75 && e.getTtsSpeaks().length === 1, "UD TTS speak rate mismatch");
+
+  // タブ非表示で自動停止
+  const beforeCancel = e.getTtsCancels();
+  e.document.hidden = true;
+  e.document.dispatch("visibilitychange");
+  assert(e.getTtsCancels() > beforeCancel, "UD TTS did not stop on visibility hidden");
+
+  // Escape 安全閉じ（入力欄フォーカス時は閉じず、通常フォーカス時は閉じる）
+  assert(e.p45.openUdModal() === true && e.document.getElementById("v18-p45-ud-modal") !== null, "UD modal open failed");
+  e.document.dispatch("keydown", { key: "Escape", target: { tagName: "INPUT" } });
+  assert(e.document.getElementById("v18-p45-ud-modal") !== null, "Escape inside INPUT should not close UD modal");
+  e.document.dispatch("keydown", { key: "Escape", target: e.document.body });
+  assert(e.document.getElementById("v18-p45-ud-modal") === null, "Escape on body should close UD modal");
+
+  // 診断拡張＆自己監査
+  const diag = e.sandbox.SL.V18PerfDiagnostics.collect();
+  assert(diag.bootMs === 25 && diag.phase45 && diag.phase45.ok === true, "Phase 45 diagnostics self-audit failed");
+
+  recordResult("13. Suite K: Phase 45 学校端末UD・TTS速度＆安全停止・Escape・自己監査", true, "Font/CVD/EcoSync + TTS 0.75x/hidden-stop + safe Escape + self-audit OK");
+} catch (err) {
+  recordResult("13. Suite K: Phase 45 学校端末UD・TTS速度＆安全停止・Escape・自己監査", false, err.message);
+}
 
   console.log(`\n=== Regression Summary: ${RESULTS.length - failed.length}/${RESULTS.length} PASSED ===`);
   if (failed.length > 0) {
