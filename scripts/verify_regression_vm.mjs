@@ -1440,6 +1440,111 @@ try {
   recordResult("22. Suite T: Phase 47 案D セーブ診断修復・スナップショット復元・Alt+7排他・自己診断", true, "Diagnose + Repair + Rollback + Alt+7 + Escape + P47 diag OK");
 } catch (err) { recordResult("22. Suite T: Phase 47 案D セーブ診断修復・スナップショット復元・Alt+7排他・自己診断", false, err.message); }
 
+
+function createPhase48Env() {
+  const e = createPhase47Env();
+  const ctx = vm.isContext(e.sb) ? e.sb : (e.ctx && vm.isContext(e.ctx) ? e.ctx : vm.createContext(e.sb));
+  const codeA = fs.readFileSync(path.join(PACK_DIR, "v18_phase48_lesson_reflection_pro.js"), "utf8");
+  const codeB = fs.readFileSync(path.join(PACK_DIR, "v18_phase48_class_ops_perf_pro.js"), "utf8");
+  vm.runInContext(codeA, ctx, { filename: "v18_phase48_lesson_reflection_pro.js" });
+  vm.runInContext(codeB, ctx, { filename: "v18_phase48_class_ops_perf_pro.js" });
+  e.p48a = ctx.SL.V18Phase48LessonReflectPro;
+  e.p48b = ctx.SL.V18Phase48ClassOpsPro;
+  return e;
+}
+try {
+  const e = createPhase48Env();
+  const baseTs = Date.now() - 4 * 86400000;
+  e.p47a.recordSrsAttempt({ unitId: "m2_angle", unitName: "多角形の内角の和", subject: "数学", score: 82, level: 3, aspect: "model", timestamp: baseTs });
+  e.p47a.recordSrsAttempt({ unitId: "s3_elec", unitName: "電流と磁界", subject: "理科", score: 42, level: 1, aspect: "cause", timestamp: baseTs });
+  const route = e.p48a.buildFocusedSrsRoute({ limit: 3 });
+  assert(route.ok && route.items.length >= 2 && route.items[0].unitId === "s3_elec" && route.weakAspect === "cause", "Focused SRS route failed");
+  e.p45.setUdPrefs({ ttsRate: 0.75 });
+  const sp = e.p48a.speakRoutePrompt(route.items[0]);
+  e.p48a.stopTtsSafely();
+  assert(sp.rate === 0.75, "Phase48 UD TTS rate failed");
+  const rec = e.p48a.recordLessonReflection({
+    unitId: "m2_angle", unitName: "多角形の内角の和", subject: "数学",
+    aspects: ["model", "cause"],
+    learned: "<script>alert(1)</script>三角形に分けて考えた",
+    nextStep: "2年1組太郎 080-1111-2222 次は外角を調べる",
+    confidence: 4
+  });
+  assert(rec.ok && rec.totalCount === 1 && !rec.entry.nextStep.includes("080-1111-2222") && !rec.entry.nextStep.includes("2年1組太郎"), "Reflection PII/save failed");
+  const a4 = e.p48a.buildUnitReflectionA4Html({ furigana: true, studentName: "<img src=x>ゆうた" });
+  assert(a4.includes("<ruby>") && a4.includes("<svg ") && !a4.includes("<script>") && !a4.includes("<img src=x>"), "Reflection A4 XSS/SVG/ruby failed");
+  e.sb.SL.V18SaveTransfer.importAllData({
+    localStorage: { [e.p48a.REFLECT_KEY]: JSON.stringify({ version: 1, entries: [{ id: "rf_ext_1", unitId: "j1_eng", unitName: "過去形", subject: "英語", aspects: ["compare"], learned: "語尾の変化を比べた", nextStep: "不規則変化を覚える", confidence: 4, createdAt: "2026-12-18T01:00:00Z" }] }) }
+  }, { overwrite: false });
+  assert(e.p48a.loadReflectState().entries.length === 2, "Reflection deep-merge failed");
+  recordResult("23. Suite U: Phase 48 案A 観点連動SRS重点ルート・3分振り返り・A4ポートフォリオ・TTS・マージ", true, "Route + UD TTS + PII/XSS A4 + deep-merge OK");
+} catch (err) { recordResult("23. Suite U: Phase 48 案A 観点連動SRS重点ルート・3分振り返り・A4ポートフォリオ・TTS・マージ", false, err.message); }
+try {
+  const e = createPhase48Env();
+  e.p48a.recordLessonReflection({ unitId: "m2_angle", unitName: "多角形の内角の和", aspects: ["model", "cause"], learned: "規則を見つけた", nextStep: "応用問題へ" });
+  e.p48a.recordLessonReflection({ unitId: "s3_elec", unitName: "電流と磁界", aspects: ["compare"], learned: "向きを比べた", nextStep: "実験で確認" });
+  const res = e.p48a.evaluateInheritanceResonance({ aspectsUsed: ["model", "cause", "compare"], srsStreak: 3, bossBreakCount: 2 });
+  assert(res.ok && res.activeCount >= 3 && res.bonusPoints >= 70 && res.tier === "共鳴III", "Inheritance resonance failed");
+  const memos = e.p48a.evaluateWisdomMemos();
+  assert(memos.ok && memos.unlockedCount >= 2 && memos.unlockedTitles.length >= 2, "Wisdom memos failed");
+  e.sb.SL.V18SaveTransfer.importAllData({
+    localStorage: { [e.p48a.RESONANCE_KEY]: JSON.stringify({ version: 1, unlockedMemos: ["wm_ext_custom"], unlockedTitles: ["星図の探求者"], totalResonancePts: 150, lastTier: "三代極共鳴" }) }
+  }, { overwrite: false });
+  assert(e.p48a.loadResonanceState().unlockedMemos.includes("wm_ext_custom") && e.p48a.loadResonanceState().totalResonancePts === 150, "Resonance deep-merge failed");
+  recordResult("24. Suite V: Phase 48 案C 三代継承実戦共鳴・振り返り連動知恵メモ＆称号・ディープマージ", true, "Resonance III + 2+ memos + deep-merge OK");
+} catch (err) { recordResult("24. Suite V: Phase 48 案C 三代継承実戦共鳴・振り返り連動知恵メモ＆称号・ディープマージ", false, err.message); }
+try {
+  const e = createPhase48Env();
+  e.sb.SL._v18TeacherUnlocked = false;
+  assert(!e.p48b.encodeLessonPresetCode({ presetId: "drill10" }).ok, "Preset teacher lock guard failed");
+  assert(!e.p48b.diagnoseClassLessons([]).ok && e.p48b.exportClassDiagCsv() === "", "Class diag lock guard failed");
+  e.sb.SL._v18TeacherUnlocked = true;
+  const enc = e.p48b.encodeLessonPresetCode({ presetId: "drill10", label: "2年1組花子 090-9999-8888 10分確認", durationSec: 600, focusAspect: "cause", ttsRate: 0.75, reducedMotion: true });
+  assert(enc.ok && enc.code.startsWith("SLCFG48-") && !enc.payload.label.includes("090-9999-8888") && !enc.payload.label.includes("2年1組花子"), "SLCFG48 encode/PII failed");
+  const bad = enc.code.slice(0, -1) + (enc.code.endsWith("a") ? "b" : "a");
+  assert(!e.p48b.decodeLessonPresetCode(bad).ok, "SLCFG48 tamper reject failed");
+  const app48 = e.p48b.applySchoolOrLessonCode(enc.code);
+  assert(app48.ok && app48.compat === "SLCFG48" && e.p45.loadUdPrefs().ttsRate === 0.75 && e.p45.loadUdPrefs().reducedMotion === true, "SLCFG48 apply failed");
+  const enc47 = e.p47b.encodeSchoolConfigCode({ presetLabel: "標準", ttsRate: 1.0, reducedMotion: false });
+  const app47 = e.p48b.applySchoolOrLessonCode(enc47.code);
+  assert(app47.ok && app47.compat === "SLCFG47", "SLCFG47 compat failed");
+  e.p48b.startLessonTimer(300);
+  e.document.hidden = true;
+  e.document.dispatch("visibilitychange", {});
+  assert(e.p48b.getTimerState().running === false && e.p48b.getTimerState().pausedByHidden === true, "Timer hidden auto-pause failed");
+  e.document.hidden = false;
+  const c46 = e.p46s.encodeCollabCode({ unit: "一次関数", insight: "=CMD|test 080-0000-1111 傾きに注目", strategy: "表で比較", aspect: "change" });
+  const diag = e.p48b.diagnoseClassLessons([
+    { unitName: "多角形の内角の和", aspects: ["model"], score: 58, learned: "=SUM(A1) 補助線を引いた" },
+    c46
+  ]);
+  const csv = e.p48b.exportClassDiagCsv();
+  assert(diag.ok && diag.parsedCount === 2 && diag.weakUnits.length >= 2 && csv.startsWith("\uFEFF") && csv.includes("'=SUM(A1)") && !csv.includes("080-0000-1111"), "Class diag/CSV injection/PII failed");
+  e.p46s.clearTeacherMemory();
+  assert(!e.p48b.getTeacherMemoryState().hasPreset && !e.p48b.getTeacherMemoryState().hasClassDiag, "Phase48 teacher relock wipe failed");
+  recordResult("25. Suite W: Phase 48 案B 帯学習SLCFG48・SLCFG47互換・タイマー安全停止・学級6観点診断・認証ガード", true, "SLCFG48/47 + tamper + hidden pause + BOM CSV + relock wipe OK");
+} catch (err) { recordResult("25. Suite W: Phase 48 案B 帯学習SLCFG48・SLCFG47互換・タイマー安全停止・学級6観点診断・認証ガード", false, err.message); }
+try {
+  const e = createPhase48Env();
+  e.document.dispatch("keydown", { altKey: true, key: "8" });
+  assert(e.document.getElementById("v18-p48-class-ops-modal") !== null, "Alt+8 open failed");
+  e.p48a.openLessonReflectModal("reflect");
+  assert(e.document.getElementById("v18-p48-class-ops-modal") === null && e.document.getElementById("v18-p48-lesson-reflect-modal") !== null, "P48 modal exclusion failed");
+  e.p47b.openHubModal("overview");
+  assert(e.document.getElementById("v18-p48-lesson-reflect-modal") === null, "P47->P48 modal exclusion failed");
+  e.p48b.openClassOpsModal("preset");
+  assert(e.document.getElementById("v18-p47-cfg-repair-modal") === null && e.document.getElementById("v18-p48-class-ops-modal") !== null, "P48->P47 modal exclusion failed");
+  e.document.dispatch("keydown", { key: "Escape", target: { tagName: "INPUT" } });
+  assert(e.document.getElementById("v18-p48-class-ops-modal") !== null, "P48 Escape in INPUT failed");
+  e.document.dispatch("keydown", { key: "Escape", target: e.document.body });
+  assert(e.document.getElementById("v18-p48-class-ops-modal") === null, "P48 Escape close failed");
+  e.p46r.openLauncherModal();
+  assert(e.document.getElementById("v18-p48-go-hub") !== null, "Alt+L P48 tile inject failed");
+  const perf = e.sb.SL.V18PerfDiagnostics.collect();
+  assert(perf.phase48 && perf.phase48.ok === true && perf.phase48.teacherMemoryClean === true, "P48 perf diag failed");
+  recordResult("26. Suite X: Phase 48 案D Alt+8ハブ・モーダル排他・安全Escape・Alt+L統合・PerfDiag拡張", true, "Alt+8 + exclusion + safe Escape + Alt+L tile + PerfDiag OK");
+} catch (err) { recordResult("26. Suite X: Phase 48 案D Alt+8ハブ・モーダル排他・安全Escape・Alt+L統合・PerfDiag拡張", false, err.message); }
+
 const allFailed = RESULTS.filter(r => !r.ok);
 console.log(`\n=== Regression Summary: ${RESULTS.length - allFailed.length}/${RESULTS.length} PASSED ===`);
 if (allFailed.length > 0) { process.exitCode = 1; }
