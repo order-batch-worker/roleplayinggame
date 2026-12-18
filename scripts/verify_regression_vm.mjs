@@ -1545,6 +1545,129 @@ try {
   recordResult("26. Suite X: Phase 48 案D Alt+8ハブ・モーダル排他・安全Escape・Alt+L統合・PerfDiag拡張", true, "Alt+8 + exclusion + safe Escape + Alt+L tile + PerfDiag OK");
 } catch (err) { recordResult("26. Suite X: Phase 48 案D Alt+8ハブ・モーダル排他・安全Escape・Alt+L統合・PerfDiag拡張", false, err.message); }
 
+
+function createPhase49Env() {
+  const e = createPhase48Env();
+  const ctx = vm.isContext(e.sb) ? e.sb : (e.ctx && vm.isContext(e.ctx) ? e.ctx : vm.createContext(e.sb));
+  const codeA = fs.readFileSync(path.join(PACK_DIR, "v18_phase49_inquiry_relay_pro.js"), "utf8");
+  const codeB = fs.readFileSync(path.join(PACK_DIR, "v18_phase49_lesson_ops_lite_pro.js"), "utf8");
+  vm.runInContext(codeA, ctx, { filename: "v18_phase49_inquiry_relay_pro.js" });
+  vm.runInContext(codeB, ctx, { filename: "v18_phase49_lesson_ops_lite_pro.js" });
+  e.p49a = ctx.SL.V18Phase49InquiryRelayPro;
+  e.p49b = ctx.SL.V18Phase49LessonOpsLitePro;
+  return e;
+}
+try {
+  const e = createPhase49Env();
+  const rec = e.p49a.recordMiniInquiry({
+    unitId: "m2_angle", unitName: "多角形の内角の和", subject: "数学",
+    question: "n角形の内角の和はどう説明できるか",
+    explanation: "<script>alert(1)</script>三角形に分けてモデル化すると説明できる",
+    aspects: ["model", "cause"],
+    rubric: { compare: "A", cause: "A", structure: "B", change: "B", model: "A", purpose: "A" },
+    nextUnitMemo: "2年1組太郎 080-1111-2222 次は外角の和を比べる"
+  });
+  assert(rec.ok && rec.totalCount === 1 && rec.entry.rubricStats.level === "A" && !rec.entry.nextUnitMemo.includes("080-1111-2222") && !rec.entry.nextUnitMemo.includes("2年1組太郎"), "Mini inquiry rubric/PII failed");
+  e.p45.setUdPrefs({ ttsRate: 0.75 });
+  const sp = e.p49a.speakInquiryPrompt(rec.entry);
+  e.p49a.stopTtsSafely();
+  assert(sp.ok && sp.rate === 0.75, "Phase49 UD TTS rate failed");
+  const a4 = e.p49a.buildMiniInquiryA4Html({ furigana: true, studentName: "<img src=x>はると" });
+  assert(a4.includes("<ruby>") && a4.includes("<svg ") && a4.includes("<polygon") && !a4.includes("<script>") && !a4.includes("<img src=x>"), "Mini inquiry A4 radar/ruby/XSS failed");
+  e.sb.SL.V18SaveTransfer.importAllData({
+    localStorage: { [e.p49a.INQUIRY_KEY]: JSON.stringify({ version: 1, entries: [{ id: "inq_ext_1", unitId: "s3_elec", unitName: "電流と磁界", subject: "理科", question: "向きはどう決まるか", explanation: "実験で因果を確かめた", aspects: ["cause"], rubric: { compare: "B", cause: "A", structure: "B", change: "B", model: "B", purpose: "B" }, rubricStats: { level: "B", pct: 72 }, nextUnitMemo: "次単元へ", createdAt: "2026-12-18T02:00:00Z" }] }) }
+  }, { overwrite: false });
+  assert(e.p49a.loadInquiryState().entries.length === 2, "Mini inquiry deep-merge failed");
+  recordResult("27. Suite Y: Phase 49 案A 単元末ミニ探究・6観点A/B/Cルーブリック・レーダーSVG A4・TTS・マージ", true, "Rubric A + radar SVG + ruby/XSS/PII + UD TTS + deep-merge OK");
+} catch (err) { recordResult("27. Suite Y: Phase 49 案A 単元末ミニ探究・6観点A/B/Cルーブリック・レーダーSVG A4・TTS・マージ", false, err.message); }
+try {
+  const e = createPhase49Env();
+  e.p48a.recordLessonReflection({ unitId: "m2_angle", unitName: "多角形の内角の和", aspects: ["model", "cause"], learned: "規則を見つけた", nextStep: "応用へ" });
+  e.p48a.recordLessonReflection({ unitId: "s3_elec", unitName: "電流と磁界", aspects: ["compare"], learned: "向きを比較した", nextStep: "検証へ" });
+  e.p48a.evaluateWisdomMemos();
+  const rel = e.p49a.runRelayTrial({
+    unitName: "三代総まとめ",
+    stages: [
+      { gen: 1, aspect: "compare", correct: true, score: 80 },
+      { gen: 2, aspect: "cause", correct: true, score: 85 },
+      { gen: 3, aspect: "purpose", correct: true, score: 90 }
+    ]
+  });
+  assert(rel.ok && rel.cleared && rel.chainCount === 3 && rel.genMatchCount === 3 && rel.memoBonus >= 30 && rel.unlockedTitles.includes("三代リレー継承者"), "3-gen relay trial failed");
+  const c1 = e.p49a.encodeRaidContributionCode({ cid: "rd_1", alias: "2年1組花子 090-1234-5678", aspect: "compare", damage: 220, memo: "比較で解いた" });
+  const c2 = e.p49a.encodeRaidContributionCode({ cid: "rd_2", alias: "星見B", aspect: "cause", damage: 200 });
+  const c3 = e.p49a.encodeRaidContributionCode({ cid: "rd_3", alias: "星見C", aspect: "model", damage: 150 });
+  assert(c1.ok && c1.code.startsWith("SLRD49-") && !c1.payload.alias.includes("090-1234-5678") && !c1.payload.alias.includes("2年1組花子"), "SLRD49 encode/PII failed");
+  const bad = c1.code.slice(0, -1) + (c1.code.endsWith("a") ? "b" : "a");
+  assert(!e.p49a.decodeRaidContributionCode(bad).ok, "SLRD49 tamper reject failed");
+  const raid = e.p49a.aggregateClassRaid([c1.code, c1.code, c2.code, c3.code, bad], { bossId: "boss_void_mist" });
+  assert(raid.ok && raid.participantCount === 3 && raid.invalidCount === 1 && raid.synergyBonus > 0 && raid.defeated === true, "Class raid aggregate/dedup/synergy failed");
+  const stele = e.p49a.evaluateWisdomStele();
+  assert(stele.ok && stele.count >= 2, "Wisdom stele failed");
+  e.sb.SL.V18SaveTransfer.importAllData({
+    localStorage: { [e.p49a.RELAY_KEY]: JSON.stringify({ version: 1, relayClears: 5, bestChainScore: 500, steleInscriptions: [{ id: "stele_ext_1", title: "外部の星碑", body: "記録" }], raidContributions: [{ cid: "rd_ext_9", alias: "仲間", aspect: "change", damage: 100 }], unlockedTitles: ["星碑の守り手"] }) }
+  }, { overwrite: false });
+  assert(e.p49a.loadRelayState().relayClears === 5 && e.p49a.loadRelayState().unlockedTitles.includes("星碑の守り手") && e.p49a.loadRelayState().raidContributions.length === 4, "Relay/Raid deep-merge failed");
+  recordResult("28. Suite Z: Phase 49 案C 三代リレー試練・知恵の石碑・オフライン学級協力レイドSLRD49・マージ", true, "3-gen relay + stele + SLRD49 tamper/dedup/synergy defeat + deep-merge OK");
+} catch (err) { recordResult("28. Suite Z: Phase 49 案C 三代リレー試練・知恵の石碑・オフライン学級協力レイドSLRD49・マージ", false, err.message); }
+try {
+  const e = createPhase49Env();
+  e.sb.SL._v18TeacherUnlocked = false;
+  assert(!e.p49b.encodeLessonFlowCode({ templateId: "lesson50" }).ok, "SLCFG49 teacher lock guard failed");
+  assert(!e.p49b.analyzePrePostGrowth([], []).ok && e.p49b.exportPrePostCsv() === "" && e.p49b.buildPrePostA4Html() === "", "Pre/Post teacher lock guard failed");
+  e.sb.SL._v18TeacherUnlocked = true;
+  const enc49 = e.p49b.encodeLessonFlowCode({ templateId: "inquiry50", label: "2年1組太郎 090-8888-7777 探究展開", focusAspect: "model", ttsRate: 0.75, liteRender: true });
+  assert(enc49.ok && enc49.code.startsWith("SLCFG49-") && !enc49.payload.label.includes("090-8888-7777") && !enc49.payload.label.includes("2年1組太郎"), "SLCFG49 encode/PII failed");
+  const bad49 = enc49.code.slice(0, -1) + (enc49.code.endsWith("a") ? "b" : "a");
+  assert(!e.p49b.decodeLessonFlowCode(bad49).ok, "SLCFG49 tamper reject failed");
+  const app49 = e.p49b.applyLessonFlowOrLegacyCode(enc49.code);
+  assert(app49.ok && app49.compat === "SLCFG49" && e.p45.loadUdPrefs().ttsRate === 0.75 && e.p49b.loadLitePrefs().liteRender === true, "SLCFG49 apply/UD/lite failed");
+  const enc48 = e.p48b.encodeLessonPresetCode({ presetId: "drill10", ttsRate: 1.0 });
+  const app48 = e.p49b.applyLessonFlowOrLegacyCode(enc48.code);
+  assert(app48.ok && app48.compat === "SLCFG48", "SLCFG48 compat failed");
+  const enc47 = e.p47b.encodeSchoolConfigCode({ presetLabel: "標準", ttsRate: 1.0 });
+  const app47 = e.p49b.applyLessonFlowOrLegacyCode(enc47.code);
+  assert(app47.ok && app47.compat === "SLCFG47", "SLCFG47 compat failed");
+  const c46Post = e.p46s.encodeCollabCode({ unit: "多角形の内角の和", insight: "補助線で整理できた", strategy: "図示", aspect: "model" });
+  const pp = e.p49b.analyzePrePostGrowth(
+    [{ unitName: "多角形の内角の和", score: 52, aspects: ["model", "cause"] }],
+    [{ unitName: "多角形の内角の和", score: 86, aspects: ["model", "cause"] }, c46Post],
+    { unitName: "多角形の内角の和", teacherMemo: "=SUM(A1) 080-1111-2222 補助線発問が有効" }
+  );
+  const ppA4 = e.p49b.buildPrePostA4Html();
+  const ppCsv = e.p49b.exportPrePostCsv();
+  assert(pp.ok && pp.analysis.deltaAvg > 20 && ppA4.includes("<svg ") && !ppA4.includes("080-1111-2222") && ppCsv.startsWith("\uFEFF") && ppCsv.includes("'=SUM(A1)") && !ppCsv.includes("080-1111-2222"), "Pre/Post analysis/A4/CSV failed");
+  e.p46s.clearTeacherMemory();
+  assert(!e.p49b.getTeacherMemoryState().hasFlowCode && !e.p49b.getTeacherMemoryState().hasPrePost, "Phase49 teacher relock wipe failed");
+  recordResult("29. Suite AA: Phase 49 案B SLCFG49(48/47互換)・Pre/Post変容分析・SVG A4・BOM CSV・再ロック消去", true, "SLCFG49/48/47 + Pre/Post SVG/BOM CSV injection/PII + relock wipe OK");
+} catch (err) { recordResult("29. Suite AA: Phase 49 案B SLCFG49(48/47互換)・Pre/Post変容分析・SVG A4・BOM CSV・再ロック消去", false, err.message); }
+try {
+  const e = createPhase49Env();
+  e.p49b.setLitePrefs({ liteRender: true, syncUd: true });
+  assert(e.p49b.loadLitePrefs().liteRender === true && e.p45.loadUdPrefs().reducedMotion === true && e.document.body._v18LiteRender === "1", "Lite render mode toggle failed");
+  e.p46r.openLauncherModal();
+  assert(e.document.getElementById("v18-p49-go-hub") !== null && e.document.getElementById("v18-p49-launcher-search") !== null, "Alt+L P49 search/tile inject failed");
+  e.p49b.toggleLauncherPin("v18-p49-go-inquiry");
+  const fltAll = e.p49b.filterLauncherTiles("");
+  const fltQ = e.p49b.filterLauncherTiles("SLCFG49");
+  assert(fltAll.matchedIds[0] === "v18-p49-go-inquiry" && fltQ.matchedIds.includes("v18-p49-go-hub") && !fltQ.matchedIds.includes("v18-p46-go-fam"), "Alt+L pin priority/search filter failed");
+  e.document.dispatch("keydown", { altKey: true, key: "9" });
+  assert(e.document.getElementById("v18-p49-ops-lite-modal") !== null, "Alt+9 open failed");
+  e.p49a.openInquiryRelayModal("inquiry");
+  assert(e.document.getElementById("v18-p49-ops-lite-modal") === null && e.document.getElementById("v18-p49-inquiry-relay-modal") !== null, "P49A->P49B modal exclusion failed");
+  e.p48b.openClassOpsModal("preset");
+  assert(e.document.getElementById("v18-p49-inquiry-relay-modal") === null && e.document.getElementById("v18-p48-class-ops-modal") !== null, "P48->P49 modal exclusion failed");
+  e.p49b.openOpsLiteModal("lite");
+  assert(e.document.getElementById("v18-p48-class-ops-modal") === null && e.document.getElementById("v18-p49-ops-lite-modal") !== null, "P49->P48 modal exclusion failed");
+  e.document.dispatch("keydown", { key: "Escape", target: { tagName: "INPUT" } });
+  assert(e.document.getElementById("v18-p49-ops-lite-modal") !== null, "P49 Escape in INPUT failed");
+  e.document.dispatch("keydown", { key: "Escape", target: e.document.body });
+  assert(e.document.getElementById("v18-p49-ops-lite-modal") === null, "P49 Escape close failed");
+  const perf = e.sb.SL.V18PerfDiagnostics.collect();
+  assert(perf.phase49 && perf.phase49.ok === true && perf.phase49.liteRender === true && perf.phase49.pinnedCount === 1 && perf.phase49.teacherMemoryClean === true, "P49 perf diag failed");
+  recordResult("30. Suite AB: Phase 49 案D 省電力軽量描画・Alt+L検索/ピン・Alt+9排他・安全Escape・PerfDiag拡張", true, "Lite render + Alt+L search/pin + Alt+9 exclusion + safe Escape + PerfDiag OK");
+} catch (err) { recordResult("30. Suite AB: Phase 49 案D 省電力軽量描画・Alt+L検索/ピン・Alt+9排他・安全Escape・PerfDiag拡張", false, err.message); }
+
 const allFailed = RESULTS.filter(r => !r.ok);
 console.log(`\n=== Regression Summary: ${RESULTS.length - allFailed.length}/${RESULTS.length} PASSED ===`);
 if (allFailed.length > 0) { process.exitCode = 1; }
