@@ -3103,6 +3103,215 @@ try {
   recordResult("52. Suite AX: Phase 57a 自己調整サイクル・週次A4・SLCFG57 & 家庭学習版完全遮断・hs-go-p57・安全Escape", false, err.message);
 }
 
+
+/* ============================================================================
+ * 53. Suite AY: Phase 58c SL.V18SharedCore v2.1 整理 & 58b 単元横断統合・複数SLLSN57比較・3局面偏り・A4/CSV・SLLSN58・再ロック消去
+ * ============================================================================ */
+try {
+  const store58a = new Map();
+  const ctxObj58a = {
+    console, Date, Math, JSON, Object, Array, String, Number, Boolean, RegExp, Error,
+    Buffer,
+    localStorage: {
+      getItem: (k) => (store58a.has(k) ? store58a.get(k) : null),
+      setItem: (k, v) => store58a.set(k, String(v)),
+      removeItem: (k) => store58a.delete(k)
+    },
+    location: { pathname: "/index.html" },
+    SL: {}
+  };
+  ctxObj58a.window = ctxObj58a;
+  const ctx58a = vm.createContext(ctxObj58a);
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase56_lesson_srl_shared_core.js"), "utf8"), ctx58a, { filename: "p56.js" });
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase57_srl_cycle_lesson_core_v2.js"), "utf8"), ctx58a, { filename: "p57.js" });
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase58_srl_zukan_unit_synthesis.js"), "utf8"), ctx58a, { filename: "p58.js" });
+
+  const core58 = ctxObj58a.SL.V18SharedCore;
+  const p57t = ctxObj58a.SL.V18Phase57SrlCycleLessonCoreV2;
+  const p58t = ctxObj58a.SL.V18Phase58SrlZukanUnitSynthesis;
+
+  /* 58c SharedCore v2.1 整理＆整合確認 */
+  const adopt58 = core58.auditSharedCoreAdoption();
+  assert(adopt58.ok && adopt58.coreVersion === 2 && adopt58.coreRevision >= 2, "SharedCore v2.1 audit failed");
+  assert(adopt58.registeredPhases.includes("phase58") && adopt58.detectedPhases.includes("p58"), "Phase 58 not registered in SharedCore");
+  const stripped = core58.stripPiiFields({ subject: "数学", studentName: "秘匿太郎", teacherName: "秘匿先生", note: "OK" });
+  assert(!stripped.studentName && !stripped.teacherName && stripped.note === "OK", "stripPiiFields failed");
+  const balThin = core58.computePhaseBalance({ intro: 2, develop: 3, summary: 0 });
+  assert(balThin.status === "summary_thin" && balThin.total === 5, "computePhaseBalance summary_thin failed");
+
+  /* Phase 57b で教員A・教員Bの匿名 SLLSN57 コードを2件生成 */
+  assert(p57t.unlockTeacherMode("1234").ok, "P57 unlock A failed");
+  assert(p57t.recordLessonPhaseLog({ subject: "数学", unitName: "一次関数", phase: "intro", viewpoint: "変化と対応", studentReaction: "表の増え方の規則に気づいた" }).ok, "P57 log A1");
+  assert(p57t.recordLessonPhaseLog({ subject: "数学", unitName: "一次関数", phase: "develop", viewpoint: "グラフ表現", studentReaction: "傾きと切片を図で結びつけた" }).ok, "P57 log A2");
+  assert(p57t.addUnitImprovementAction({ subject: "数学", unitName: "一次関数", scope: "next_hour", action: "終末に一般化の振り返り5分を確保" }).ok, "P57 act A");
+  const codeA = p57t.encodeAnonymousLessonCode57({ subject: "数学", unitName: "一次関数" });
+  assert(codeA.ok && codeA.code.startsWith("SLLSN57:"), "SLLSN57 A encode failed");
+  p57t.lockTeacherMode();
+
+  assert(p57t.unlockTeacherMode("1234").ok, "P57 unlock B failed");
+  assert(p57t.recordLessonPhaseLog({ subject: "数学", unitName: "一次関数", phase: "intro", viewpoint: "変化と対応", studentReaction: "変化の割合を比較した" }).ok, "P57 log B1");
+  assert(p57t.recordLessonPhaseLog({ subject: "数学", unitName: "一次関数", phase: "develop", viewpoint: "式の一般化", studentReaction: "y=ax+bへ統合した" }).ok, "P57 log B2");
+  assert(p57t.recordLessonPhaseLog({ subject: "数学", unitName: "一次関数", phase: "summary", viewpoint: "日常事象のモデル化", studentReaction: "水道料金を一次関数で説明" }).ok, "P57 log B3");
+  const codeB = p57t.encodeAnonymousLessonCode57({ subject: "数学", unitName: "一次関数" });
+  assert(codeB.ok && codeB.code.startsWith("SLLSN57:"), "SLLSN57 B encode failed");
+  p57t.lockTeacherMode();
+
+  /* 58b ロックガード・複数SLLSN57統合・重複防止・比較・合意メモ・A4・CSV・SLLSN58・再ロック消去 */
+  assert(p58t.ingestAnonymousLessonCode57(codeA.code).error === "teacher_locked", "P58b allowed ingest while locked");
+  assert(p58t.unlockTeacherMode("12").error === "pin_too_short", "P58b allowed short PIN");
+  assert(p58t.unlockTeacherMode("2468").ok && p58t.isTeacherUnlocked(), "P58b unlock failed");
+
+  const ingA = p58t.ingestAnonymousLessonCode57(codeA.code, { teacherLabel: "教員A" });
+  const ingADup = p58t.ingestAnonymousLessonCode57(codeA.code, { teacherLabel: "教員A" });
+  const ingB = p58t.ingestAnonymousLessonCode57(codeB.code, { teacherLabel: "教員B" });
+  assert(ingA.ok && !ingA.duplicate && ingADup.ok && ingADup.duplicate && ingB.ok && ingB.totalSources === 2, "P58b multi-SLLSN57 ingest/dedup failed");
+
+  const cm = p58t.addConsensusMemo({
+    subject: "数学",
+    unitName: "一次関数",
+    agreedStrength: "=SUM(A1:A2)表とグラフの往還で変化と対応が機能した",
+    sharedChallenge: "まとめ局面の時間確保に差がある",
+    nextUnitDesign: "次単元では終末5分の一般化タイムを共通設計",
+    ownerRole: "数学部会"
+  });
+  assert(cm.ok && cm.total === 1, "P58b consensus memo failed");
+
+  const rep58 = p58t.buildUnitSynthesisReport({ subject: "数学", unitName: "一次関数" });
+  assert(rep58.ok && rep58.report.sourceCount === 2 && rep58.report.totalLogs === 5, "P58b synthesis report counts failed");
+  assert(rep58.report.commonViewpoints.includes("変化と対応") && rep58.report.divergentViewpoints.length >= 2, "P58b viewpoint comparison failed");
+
+  const a4Land = p58t.renderUnitSynthesisA4Html({ subject: "数学", unitName: "一次関数", orientation: "landscape" });
+  const a4Port = p58t.renderUnitSynthesisA4Html({ subject: "数学", unitName: "一次関数", orientation: "portrait" });
+  assert(a4Land.ok && a4Land.orientation === "landscape" && a4Land.html.includes("教員A") && a4Land.html.includes("数学部会"), "P58b A4 landscape failed");
+  assert(a4Port.ok && a4Port.orientation === "portrait", "P58b A4 portrait failed");
+
+  const csv58 = p58t.buildUnitSynthesisCsv({ subject: "数学", unitName: "一次関数" });
+  assert(csv58.ok && csv58.csv.startsWith("\uFEFF") && csv58.csv.includes("'=SUM(A1:A2)"), "P58b BOM/formula-guard CSV failed");
+
+  const encU58 = p58t.encodeUnitConsensusCode58({ subject: "数学", unitName: "一次関数" });
+  assert(encU58.ok && encU58.code.startsWith("SLLSN58:"), "SLLSN58 encode failed");
+  const badU58 = encU58.code.slice(0, -1) + (encU58.code.endsWith("0") ? "1" : "0");
+  assert(p58t.decodeUnitConsensusCode58(badU58).ok === false, "SLLSN58 tamper not caught");
+  const decU58 = p58t.decodeUnitConsensusCode58(encU58.code);
+  assert(decU58.ok && decU58.payload.sourceCount === 2 && decU58.payload.commonViewpoints.includes("変化と対応"), "SLLSN58 decode failed");
+
+  /* 再ロック時メモリ完全消去検証 */
+  const locked58 = p58t.lockTeacherMode();
+  assert(locked58.ok && locked58.clearedUnitData === true && !p58t.isTeacherUnlocked(), "P58b lock failed");
+  assert(p58t.unlockTeacherMode("2468").ok, "P58b re-unlock failed");
+  assert(p58t.getIngestedLessonSources().items.length === 0 && p58t.getConsensusMemos().items.length === 0, "P58b memory not wiped on re-lock");
+
+  recordResult("53. Suite AY: Phase 58c SharedCore v2.1 & 58b 単元横断統合・複数SLLSN57比較・A4/CSV・SLLSN58・再ロック消去", true, "SharedCore v2.1 + multi-SLLSN57 + balance + consensus A4/BOM-CSV + SLLSN58 + lock wipe OK");
+} catch (err) {
+  recordResult("53. Suite AY: Phase 58c SharedCore v2.1 & 58b 単元横断統合・複数SLLSN57比較・A4/CSV・SLLSN58・再ロック消去", false, err.message);
+}
+
+/* ============================================================================
+ * 54. Suite AZ: Phase 58a 次の一手自動継承・効いた作戦マイ図鑑・SLCFG58 & 家庭学習版完全遮断・hs-go-p58・安全Escape
+ * ============================================================================ */
+try {
+  const store58b = new Map();
+  const els58 = new Map();
+  const listeners58b = {};
+  const makeEl58 = (tag) => ({
+    tagName: String(tag || "div").toUpperCase(),
+    _id: "",
+    get id() { return this._id; },
+    set id(v) { this._id = String(v); els58.set(this._id, this); },
+    innerHTML: "",
+    textContent: "",
+    parentNode: null,
+    appendChild(c) { c.parentNode = this; if (c.id) els58.set(c.id, c); return c; },
+    removeChild(c) { if (c.id) els58.delete(c.id); c.parentNode = null; return c; }
+  });
+  const doc58 = {
+    head: makeEl58("head"),
+    body: makeEl58("body"),
+    createElement: makeEl58,
+    getElementById: (id) => els58.get(id) || null
+  };
+  const ctxObj58b = {
+    console, Date, Math, JSON, Object, Array, String, Number, Boolean, RegExp, Error,
+    Buffer,
+    document: doc58,
+    localStorage: {
+      getItem: (k) => (store58b.has(k) ? store58b.get(k) : null),
+      setItem: (k, v) => store58b.set(k, String(v)),
+      removeItem: (k) => store58b.delete(k)
+    },
+    addEventListener: (ev, fn) => { listeners58b[ev] = fn; },
+    removeEventListener: (ev) => { delete listeners58b[ev]; },
+    location: { pathname: "/home_study/index.html" },
+    SL: { V18HomeStudyStandaloneShell: { _ver: 2 } }
+  };
+  ctxObj58b.window = ctxObj58b;
+  const ctx58b = vm.createContext(ctxObj58b);
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase56_lesson_srl_shared_core.js"), "utf8"), ctx58b, { filename: "p56.js" });
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase57_srl_cycle_lesson_core_v2.js"), "utf8"), ctx58b, { filename: "p57.js" });
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase58_srl_zukan_unit_synthesis.js"), "utf8"), ctx58b, { filename: "p58.js" });
+
+  const p57h = ctxObj58b.SL.V18Phase57SrlCycleLessonCoreV2;
+  const p58h = ctxObj58b.SL.V18Phase58SrlZukanUnitSynthesis;
+
+  /* 家庭学習版での教員機能完全遮断 */
+  assert(p58h.isHomeStudyEdition() === true, "Home edition not detected in P58");
+  assert(p58h.unlockTeacherMode("1234").error === "disabled_in_home_study_edition", "Home edition allowed P58 teacher unlock");
+  assert(p58h.ingestAnonymousLessonCode57("SLLSN57:dummy").error === "disabled_in_home_study_edition", "Home edition allowed SLLSN57 ingest");
+  assert(p58h.buildUnitSynthesisReport().error === "disabled_in_home_study_edition", "Home edition allowed unit report");
+  assert(p58h.encodeUnitConsensusCode58().error === "disabled_in_home_study_edition", "Home edition allowed SLLSN58 encode");
+
+  /* Phase 57a サイクル完結 → 58a 効いた作戦マイ図鑑へ自動収穫 → 次の一手自動継承 */
+  const c1 = p57h.startSrlCycle({ subject: "算数・数学", unitName: "図形の証明", gradeBand: "jhs", moveTitle: "仮定と結論を2色で図に書き込む作戦" });
+  assert(c1.ok, "P57 start cycle failed");
+  assert(p57h.recordCyclePractice(c1.cycle.id, { minutes: 20, effortLevel: 5, doneSteps: 3 }).ok, "P57 practice failed");
+  assert(p57h.linkPaperNoteEvidence(c1.cycle.id, { viewpointTag: "論理的な筋道", evidenceText: "合同条件の根拠を矢印でつないだ図をノートに記録", alsoSaveQuickNote: false }).ok, "P57 evidence failed");
+  assert(p57h.completeCycleReflection(c1.cycle.id, {
+    whatWorked: "仮定と結論の色分けで合同条件がすぐ見つかった",
+    stillMoyamoya: "直角三角形の合同条件の使い分け",
+    confidenceLevel: "high",
+    nextMoveSuggestion: "仮定と結論を2色で図に書き込む作戦"
+  }).ok, "P57 reflection failed");
+
+  const harv = p58h.harvestZukanFromCycles();
+  assert(harv.ok && harv.addedCount === 1 && harv.totalEntries === 1 && harv.seedCount >= 1, "P58a harvest failed");
+  const seeds = p58h.getInheritedNextMoveSeeds({ subject: "算数・数学" });
+  assert(seeds.length === 1 && seeds[0].moveTitle.includes("2色で図に書き込む"), "P58a inherited seed missing");
+
+  const inh = p58h.startInheritedCycle({ subject: "算数・数学", nextUnitName: "直角三角形の合同" });
+  assert(inh.ok && inh.cycle && inh.cycle.unitName === "直角三角形の合同" && inh.reusedZukanId.length > 0, "P58a inherited cycle start failed");
+  const zList = p58h.getZukanEntries({ subject: "算数・数学", viewpointTag: "論理的な筋道" });
+  assert(zList.length === 1 && zList[0].reuseCount === 1, "P58a zukan reuseCount not incremented");
+
+  /* 学年帯別A4図鑑＆SLCFG58ラウンドトリップ・改ざん検知 */
+  const a4Low = p58h.renderZukanA4Html({ gradeBand: "low" });
+  const a4Jhs = p58h.renderZukanA4Html({ gradeBand: "jhs" });
+  assert(a4Low.ok && a4Low.html.includes("きいた さくせん まいずかん"), "P58a A4 low gradeBand failed");
+  assert(a4Jhs.ok && a4Jhs.html.includes("仮定と結論を2色で図に書き込む作戦") && a4Jhs.summary.evidenceBackedRate === 100, "P58a A4 jhs failed");
+
+  const enc58 = p58h.encodeShareCode58({ gradeBand: "jhs" });
+  assert(enc58.ok && enc58.code.startsWith("SLCFG58:") && enc58.entryCount === 1, "SLCFG58 encode failed");
+  const bad58 = enc58.code.slice(0, -1) + (enc58.code.endsWith("0") ? "1" : "0");
+  assert(p58h.decodeShareCode58(bad58).ok === false, "SLCFG58 tamper not caught");
+  store58b.clear();
+  const imp58 = p58h.importShareCode58(enc58.code);
+  assert(imp58.ok && imp58.importedEntries === 1 && p58h.getZukanEntries().length === 1, "SLCFG58 import failed");
+
+  /* モーダル（家庭学習版で教員タブ非描画・安全Escape）＆シェルhs-go-p58 */
+  const modal58 = p58h.openModal("unit");
+  assert(modal58 && doc58.getElementById("v18-p58-modal"), "Phase 58 modal failed to mount");
+  assert(!modal58.innerHTML.includes("p58-tab-unit"), "Home edition rendered teacher unit tab");
+  let esc58 = false;
+  listeners58b.keydown({ key: "Escape", stopPropagation: () => { esc58 = true; } });
+  assert(esc58 && !doc58.getElementById("v18-p58-modal"), "Phase 58 safe Escape failed");
+
+  const shellSrc58 = fs.readFileSync(path.join(PACK_DIR, "v18_home_study_standalone_shell.js"), "utf8");
+  assert(shellSrc58.includes("hs-go-p58") && shellSrc58.includes("V18Phase58SrlZukanUnitSynthesis") && shellSrc58.includes("_denyP58"), "Home study shell missing hs-go-p58/guard");
+
+  recordResult("54. Suite AZ: Phase 58a 次の一手継承・作戦マイ図鑑・SLCFG58 & 家庭学習版完全遮断・hs-go-p58・安全Escape", true, "Next-move inherit + Zukan + Grade A4 + SLCFG58 + home guard + hs-go-p58 + Escape OK");
+} catch (err) {
+  recordResult("54. Suite AZ: Phase 58a 次の一手継承・作戦マイ図鑑・SLCFG58 & 家庭学習版完全遮断・hs-go-p58・安全Escape", false, err.message);
+}
+
 const allFailed = RESULTS.filter(r => !r.ok);
 console.log(`\n=== Regression Summary: ${RESULTS.length - allFailed.length}/${RESULTS.length} PASSED ===`);
 if (allFailed.length > 0) { process.exitCode = 1; }
