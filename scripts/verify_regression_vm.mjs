@@ -3569,6 +3569,65 @@ function runPhase59Suites() {
         throw new Error("Suite BB: Phase 62 close did not remove modal");
       }
       console.log("[PASS] Suite BB: Phase 62 DOM/relock strict checks OK");
+
+    // Phase 63: diagnoseConfigCode reason classification & tab state checks
+    if (typeof mod.diagnoseConfigCode !== "function") {
+      throw new Error("Suite BB: Phase 63 diagnoseConfigCode missing");
+    }
+    const diagEmpty = mod.diagnoseConfigCode("");
+    const diagPrefix = mod.diagnoseConfigCode("INVALID:x");
+    const diagLong = mod.diagnoseConfigCode("SLCFG59:" + "A".repeat(4097));
+    const diagOk = mod.diagnoseConfigCode(cfgToken);
+    if (diagEmpty.reason !== "empty" || diagPrefix.reason !== "prefix_mismatch" || diagLong.reason !== "too_long" || !diagOk.ok) {
+      throw new Error("Suite BB: Phase 63 diagnoseConfigCode reason mismatch");
+    }
+    const tabCalls = [];
+    const tabDoc = {
+      body: {
+        innerHTML: "",
+        appendChild() {},
+        removeChild() {}
+      },
+      head: { appendChild() {} },
+      createElement(tag) {
+        return {
+          tagName: String(tag).toUpperCase(),
+          style: {},
+          dataset: {},
+          setAttribute(k, v) { this[k] = v; },
+          getAttribute(k) { return this[k] ?? null; },
+          addEventListener() {},
+          appendChild() {},
+          remove() {}
+        };
+      },
+      getElementById() {
+        return {
+          id: "sl-p59-modal",
+          innerHTML: "",
+          remove() {},
+          querySelector(sel) {
+            if (sel === "[data-p59-mode]") {
+              return { setAttribute(k, v) { tabCalls.push(v); } };
+            }
+            return null;
+          },
+          querySelectorAll() { return []; }
+        };
+      },
+      querySelector() { return null; },
+      querySelectorAll() { return []; }
+    };
+    sandbox.document = tabDoc;
+    const mountedP63 = mod.mountUiModal("scheduler", { title: "P63", completedCount: 1, queueCount: 1 });
+    if (typeof mountedP63.setTab === "function") {
+      mountedP63.setTab("decode");
+    }
+    if (!tabCalls.includes("decode")) {
+      throw new Error("Suite BB: Phase 63 tab state did not update");
+    }
+    console.log("[PASS] Suite BB: Phase 63 tab state & error diagnostics OK");
+
     }
 
 }

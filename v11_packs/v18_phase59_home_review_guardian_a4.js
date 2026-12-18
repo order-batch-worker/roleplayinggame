@@ -65,21 +65,38 @@
   });
 
 
-  function decodeConfig(code) {
-    if (typeof code !== 'string' || !code.startsWith('SLCFG59:')) return null;
-    const raw = code.slice('SLCFG59:'.length).trim();
-    if (!raw) return null;
-    try {
-      const json = typeof Buffer !== 'undefined'
-        ? Buffer.from(raw, 'base64').toString('utf8')
-        : decodeURIComponent(escape(global.atob(raw)));
-      const parsed = JSON.parse(json);
-      return parsed && typeof parsed === 'object' ? parsed : null;
-    } catch (_) {
-      return null;
+    function diagnoseConfigCode(code) {
+      if (typeof code !== 'string' || !code.trim()) {
+        return { ok: false, reason: 'empty', message: 'SLCFG59コードが空です' };
+      }
+      if (code.length > 4096) {
+        return { ok: false, reason: 'too_long', message: 'SLCFG59コードが上限長を超えています' };
+      }
+      if (!code.startsWith('SLCFG59:')) {
+        return { ok: false, reason: 'prefix_mismatch', message: 'SLCFG59: プレフィックスが必要です' };
+      }
+      const raw = code.slice('SLCFG59:'.length).trim();
+      if (!raw) {
+        return { ok: false, reason: 'empty_payload', message: 'SLCFG59ペイロードが空です' };
+      }
+      try {
+        const json = typeof Buffer !== 'undefined'
+          ? Buffer.from(raw, 'base64').toString('utf8')
+          : decodeURIComponent(escape(global.atob(raw)));
+        const parsed = JSON.parse(json);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          return { ok: false, reason: 'invalid_json', message: '復号JSONがオブジェクトではありません' };
+        }
+        return { ok: true, reason: 'ok', value: parsed };
+      } catch (_) {
+        return { ok: false, reason: 'invalid_base64', message: 'Base64またはJSONが破損しています' };
+      }
     }
-  }
 
+    function decodeConfig(code) {
+      const diag = diagnoseConfigCode(code);
+      return diag.ok ? diag.value : null;
+    }
   function ensurePrintStyle(doc) {
     if (!doc || !doc.head || doc.getElementById('sl-p59-print-style')) return;
     const style = doc.createElement('style');
@@ -125,19 +142,58 @@
         '<div class="sl-p59-no-print"><input type="text" data-p59-cfg-input placeholder="SLCFG59:..." /><output data-p59-cfg-out></output></div>' +
       '</div>';
 
-    const closeBtn = host.querySelector('[data-p59-close]');
-    if (closeBtn) closeBtn.addEventListener('click', function () { host.remove(); });
-    const printBtn = host.querySelector('[data-p59-print]');
-    if (printBtn && typeof global.print === 'function') printBtn.addEventListener('click', function () { global.print(); });
-    const inputEl = host.querySelector('[data-p59-cfg-input]');
-    const outEl = host.querySelector('[data-p59-cfg-out]');
-    if (inputEl && outEl) {
-      inputEl.addEventListener('change', function () {
-        const res = decodeConfig(inputEl.value);
-        outEl.textContent = res ? JSON.stringify(res) : '無効なSLCFG59コードです';
-      });
-    }
-    return { ok: true, mode: safeMode, route: 'hs-go-p59', mounted: true };
+      const modeBox = host.querySelector('[data-p59-mode]');
+      const tabButtons = typeof host.querySelectorAll === 'function'
+        ? host.querySelectorAll('[data-p59-tab]')
+        : [];
+      const inputEl = host.querySelector('[data-p59-cfg-input]');
+      const outEl = host.querySelector('[data-p59-cfg-out]');
+      function applyTabState(nextMode) {
+        const active = nextMode === 'guardian_a4' || nextMode === 'decode' ? nextMode : 'scheduler';
+        if (modeBox) modeBox.setAttribute('data-p59-mode', active);
+        for (let i = 0; i < tabButtons.length; i += 1) {
+          const btn = tabButtons[i];
+          const tabVal = btn && typeof btn.getAttribute === 'function' ? btn.getAttribute('data-p59-tab') : '';
+          const isMatch = tabVal === active;
+          if (btn && typeof btn.setAttribute === 'function') {
+            btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+            btn.setAttribute('data-active', isMatch ? 'true' : 'false');
+          }
+        }
+        return active;
+      }
+      applyTabState(safeMode);
+      for (let i = 0; i < tabButtons.length; i += 1) {
+        const btn = tabButtons[i];
+        if (btn && typeof btn.addEventListener === 'function') {
+          btn.addEventListener('click', function () {
+            const tabVal = btn.getAttribute('data-p59-tab');
+            const applied = applyTabState(tabVal);
+            if (applied === 'decode' && inputEl && typeof inputEl.focus === 'function') {
+              inputEl.focus();
+            }
+          });
+        }
+      }
+      const closeBtn = host.querySelector('[data-p59-close]');
+      if (closeBtn) closeBtn.addEventListener('click', function () { host.remove(); });
+      const printBtn = host.querySelector('[data-p59-print]');
+      if (printBtn) {
+        printBtn.addEventListener('click', function () {
+          ensurePrintStyle(doc);
+          if (typeof global.print === 'function') global.print();
+        });
+      }
+      if (inputEl && outEl) {
+        inputEl.addEventListener('change', function () {
+          const diag = diagnoseConfigCode(inputEl.value);
+          if (outEl.dataset) outEl.dataset.p59ErrorCode = diag.ok ? '' : diag.reason;
+          outEl.textContent = diag.ok
+            ? JSON.stringify(diag.value)
+            : ('無効なSLCFG59コードです（理由: ' + diag.message + '）');
+        });
+      }
+      return { ok: true, mode: safeMode, route: 'hs-go-p59', mounted: true, setTab: applyTabState };
   }
 
   const api = {
@@ -147,6 +203,7 @@
     clearLocks,
     buildReviewQueue,
     encodeConfig,
+    diagnoseConfigCode,
     decodeConfig,
     mountUiModal,
     parseSnapshot,
