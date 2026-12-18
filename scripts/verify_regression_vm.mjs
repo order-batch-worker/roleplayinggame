@@ -1668,6 +1668,136 @@ try {
   recordResult("30. Suite AB: Phase 49 案D 省電力軽量描画・Alt+L検索/ピン・Alt+9排他・安全Escape・PerfDiag拡張", true, "Lite render + Alt+L search/pin + Alt+9 exclusion + safe Escape + PerfDiag OK");
 } catch (err) { recordResult("30. Suite AB: Phase 49 案D 省電力軽量描画・Alt+L検索/ピン・Alt+9排他・安全Escape・PerfDiag拡張", false, err.message); }
 
+
+function createPhase50Env() {
+  const e = createPhase49Env();
+  const ctx = vm.isContext(e.sb) ? e.sb : (e.ctx && vm.isContext(e.ctx) ? e.ctx : vm.createContext(e.sb));
+  const codeA = fs.readFileSync(path.join(PACK_DIR, "v18_phase50_portfolio_remedial_pro.js"), "utf8");
+  const codeB = fs.readFileSync(path.join(PACK_DIR, "v18_phase50_raid_perf_ops_pro.js"), "utf8");
+  vm.runInContext(codeA, ctx, { filename: "v18_phase50_portfolio_remedial_pro.js" });
+  vm.runInContext(codeB, ctx, { filename: "v18_phase50_raid_perf_ops_pro.js" });
+  e.ctx = ctx;
+  e.p50a = ctx.SL.V18Phase50PortfolioRemedialPro;
+  e.p50b = ctx.SL.V18Phase50RaidPerfOpsPro;
+  return e;
+}
+
+/* 31. Suite AC: Phase 50 柱A 単元横断ポートフォリオ・年度跨ぎ比較SVG A4・BOM CSV・SLCFG50(49/48/47互換) */
+try {
+  const e = createPhase50Env();
+  e.p50a.recordPortfolioEntry({ yearLabel: "2025", unitId: "u1", unitName: "比例と反比例", subject: "数学", score: 62, aspects: ["compare", "change"], reflection: "080-1234-5678 1年1組たろう 表と式で比べた" });
+  e.p50a.recordPortfolioEntry({ yearLabel: "2026", unitId: "u2", unitName: "多角形の内角の和", subject: "数学", score: 88, aspects: ["model", "cause"], reflection: "=SUM(A1) 三角形分割で説明した" });
+  const comp = e.p50a.computeCrossUnitComparison({ includePhase49: false });
+  assert(comp.ok && comp.years.length === 2 && comp.yearDelta === 26 && comp.strongUnits.length === 1 && comp.focusUnits.length === 1, "Cross-unit comparison failed");
+  const svg = e.p50a.buildYearComparisonSvg(comp);
+  const a4 = e.p50a.buildCrossUnitPortfolioA4Html({ furigana: true, studentLabel: "<img src=x>さくら", includePhase49: false });
+  const csv = e.p50a.exportPortfolioCsv({ includePhase49: false });
+  assert(svg.includes("<svg ") && a4.includes("<ruby>") && !a4.includes("<img src=x>") && csv.startsWith("\uFEFF") && csv.includes("'=SUM(A1)") && !csv.includes("080-1234-5678"), "Portfolio SVG/A4/CSV safety failed");
+  const enc50 = e.p50a.encodeFamilyShareCode({ unitFocus: "図形復習", dailyMins: 20, ttsRate: 0.75, liteRender: true, parentMessage: "090-9999-8888 よく考えていました" });
+  const bad50 = enc50.code.slice(0, -1) + (enc50.code.endsWith("a") ? "b" : "a");
+  assert(!e.p50a.decodeFamilyShareCode(bad50).ok, "SLCFG50 tamper reject failed");
+  const app50 = e.p50a.applyFamilyShareOrLegacyCode(enc50.code);
+  assert(app50.ok && app50.compat === "SLCFG50" && e.p45.loadUdPrefs().ttsRate === 0.75 && e.p49b.loadLitePrefs().liteRender === true, "SLCFG50 apply failed");
+  e.ctx.SL._v18TeacherUnlocked = true;
+  const enc49 = e.p49b.encodeLessonFlowCode({ templateId: "inquiry_wrap", ttsRate: 0.85 });
+  assert(enc49 && enc49.ok && enc49.code, "SLCFG49 encode in P50 test failed");
+  assert(e.p50a.applyFamilyShareOrLegacyCode(enc49.code).compat === "SLCFG49", "SLCFG49 compat via P50 failed");
+  const famA4 = e.p50a.buildFamilyShareSummaryA4Html({ includePhase49: false });
+  assert(famA4.includes("家庭学習 共有サマリー") && !famA4.includes("090-9999-8888"), "Family share A4 failed");
+  recordResult("31. Suite AC: Phase 50 柱A 単元横断ポートフォリオ・年度比較SVG A4・BOM CSV・SLCFG50互換", true, "Delta +26 / SVG+A4+ruby / BOM CSV+PII / SLCFG50+49 compat OK");
+} catch (err) {
+  recordResult("31. Suite AC: Phase 50 柱A 単元横断ポートフォリオ・年度比較SVG A4・BOM CSV・SLCFG50互換", false, err.message);
+}
+
+/* 32. Suite AD: Phase 50 柱B 適応型リメディアル(誤答/停滞/迷い分析・優先キュー・問題選定)・マージ */
+try {
+  const e = createPhase50Env();
+  const s1 = e.p50a.recordAttemptSignal({ unitId: "u_frac", unitName: "分数のわり算", subject: "算数", aspect: "structure", correct: false, elapsedMs: 22000 });
+  const s2 = e.p50a.recordAttemptSignal({ unitId: "u_frac", unitName: "分数のわり算", subject: "算数", aspect: "structure", correct: false, elapsedMs: 18000 });
+  const s3 = e.p50a.recordAttemptSignal({ unitId: "u_angle", unitName: "角度", subject: "算数", aspect: "compare", correct: false, elapsedMs: 3000 });
+  const s4 = e.p50a.recordAttemptSignal({ unitId: "u_read", unitName: "説明文", subject: "国語", aspect: "purpose", correct: true, elapsedMs: 19000 });
+  assert(s1.pattern === "stalled" && s2.pattern === "stalled" && s3.pattern === "misconception" && s4.pattern === "hesitant", "Remedial pattern classification failed");
+  const plan = e.p50a.getRemedialPlan({ limit: 5 });
+  assert(plan.queue[0].unitId === "u_frac" && plan.queue[0].tier === "core_scaffold", "Remedial priority/tier failed");
+  const qset = e.p50a.buildRemedialQuestionSet([
+    { id: "q1", unitId: "u_read", text: "読解" },
+    { id: "q2", unitId: "u_frac", text: "分数" },
+    { id: "q3", unitId: "u_angle", text: "角度" }
+  ], 2);
+  assert(qset.length === 2 && qset[0].unitId === "u_frac" && qset[0].remedialTier === "core_scaffold", "Remedial question ordering failed");
+  recordResult("32. Suite AD: Phase 50 柱B 適応型リメディアル(誤答/停滞/迷い分析・優先キュー・問題選定)", true, "stalled/misconception/hesitant + core_scaffold ordering OK");
+} catch (err) {
+  recordResult("32. Suite AD: Phase 50 柱B 適応型リメディアル(誤答/停滞/迷い分析・優先キュー・問題選定)", false, err.message);
+}
+
+/* 33. Suite AE: Phase 50 柱B 学級協力レイド SLRD50(フェーズ変化・弱点ブレイク・SLRD49互換・再ロック消去) */
+try {
+  const e = createPhase50Env();
+  const c1 = e.p50b.encodeRaid50Code({ teamName: "1班", aspect: "structure", damage: 300, bossId: "star_citadel_50" });
+  const c2 = e.p50b.encodeRaid50Code({ teamName: "2班", aspect: "model", damage: 300, bossId: "star_citadel_50" });
+  const c3 = e.p50b.encodeRaid50Code({ teamName: "3班", aspect: "cause", damage: 300, bossId: "star_citadel_50" });
+  const bad = c1.code.slice(0, -1) + (c1.code.endsWith("x") ? "y" : "x");
+  assert(!e.p50b.decodeRaid50Code(bad).ok, "SLRD50 tamper reject failed");
+  const c49 = e.p49a.encodeRaidContributionCode({ team: "旧班", aspect: "change", damage: 120 });
+  const agg = e.p50b.aggregateClassRaid50([c1.code, c1.code, c2.code, c3.code, c49.code, bad], "star_citadel_50");
+  assert(agg.ok && agg.validCount === 4 && agg.rejectedCount === 1 && agg.weakBreakHits >= 1 && agg.phaseHistory.includes(2) && agg.cleared === true && agg.coopBadges.includes("ボス討伐クリア"), "SLRD50 aggregation/gimmick failed");
+  e.p46s.clearTeacherMemory();
+  assert(!e.p50b.getTeacherMemoryState().hasRaidCode && !e.p50b.getTeacherMemoryState().hasRaidAgg && !e.p50a.getTeacherMemoryState().hasFamilyCode, "Phase50 teacher relock wipe failed");
+  recordResult("33. Suite AE: Phase 50 柱B 学級レイド SLRD50(フェーズ変化・弱点ブレイク・SLRD49互換・再ロック消去)", true, "Dedup 4 + tamper reject + weak break + clear + relock wipe OK");
+} catch (err) {
+  recordResult("33. Suite AE: Phase 50 柱B 学級レイド SLRD50(フェーズ変化・弱点ブレイク・SLRD49互換・再ロック消去)", false, err.message);
+}
+
+/* 34. Suite AF: Phase 50 柱C 描画スロットリング・遅延パック整合・Alt+0排他・安全Escape・PerfDiag拡張 */
+try {
+  const e = createPhase50Env();
+  e.p50b.setThrottlePrefs({ mode: "auto", autoThrottle: true });
+  let last = null;
+  for (let i = 0; i < 8; i++) last = e.p50b.recordFrameSample(65);
+  assert(last.effectiveMode === "eco" && last.droppedFrames >= 6 && e.document.body._v18ThrottleMode === "eco", "Auto throttle eco fallback failed");
+  const g1 = e.p50b.shouldAllowRenderFrame(1000);
+  const g2 = e.p50b.shouldAllowRenderFrame(1010);
+  const g3 = e.p50b.shouldAllowRenderFrame(1060);
+  assert(g1 === true && g2 === false && g3 === true, "Render frame gate failed");
+  const integ = e.p50b.inspectLazyPackIntegrity();
+  assert(integ.ok === true && integ.duplicatePacks.length === 0, "Lazy pack integrity failed");
+  e.p46r.openLauncherModal();
+  assert(e.document.getElementById("v18-p50-go-portfolio") !== null && e.document.getElementById("v18-p50-go-hub") !== null, "Alt+L P50 tile inject failed");
+  e.document.dispatch("keydown", { altKey: true, key: "0" });
+  assert(e.document.getElementById("v18-p50-raid-perf-modal") !== null, "Alt+0 open failed");
+  e.p50a.openModal("portfolio");
+  assert(e.document.getElementById("v18-p50-raid-perf-modal") === null && e.document.getElementById("v18-p50-portfolio-remedial-modal") !== null, "P50A->P50B modal exclusion failed");
+  e.document.dispatch("keydown", { key: "Escape", target: { tagName: "INPUT" } });
+  assert(e.document.getElementById("v18-p50-portfolio-remedial-modal") !== null, "P50 Escape in INPUT failed");
+  e.document.dispatch("keydown", { key: "Escape", target: e.document.body });
+  assert(e.document.getElementById("v18-p50-portfolio-remedial-modal") === null, "P50 Escape close failed");
+  const perf = e.sb.SL.V18PerfDiagnostics.collect();
+  assert(perf.phase50 && perf.phase50.ok === true && perf.phase50.throttleMode === "eco" && perf.phase50.lazyPackOk === true, "P50 perf diag failed");
+  recordResult("34. Suite AF: Phase 50 柱C 描画スロットリング・パック整合・Alt+0排他・安全Escape・PerfDiag", true, "Auto eco + 20fps gate + lazy pack OK + Alt+0 + safe Escape + PerfDiag OK");
+} catch (err) {
+  recordResult("34. Suite AF: Phase 50 柱C 描画スロットリング・パック整合・Alt+0排他・安全Escape・PerfDiag", false, err.message);
+}
+
+/* 35. Suite AG: 家庭学習専用別アプリ(独立シェル・学校/レイド機能遮断・マニフェスト同期) */
+try {
+  const e = createPhase50Env();
+  const shellCode = fs.readFileSync(path.join(PACK_DIR, "v18_home_study_standalone_shell.js"), "utf8");
+  vm.runInContext(shellCode, e.ctx, { filename: "v18_home_study_standalone_shell.js" });
+  const sh = e.ctx.SL.V18HomeStudyStandaloneShell;
+  assert(sh.getEditionInfo().homeStudyOnly === true && e.ctx.SL._HOME_STUDY_ONLY === true, "Home-study edition flag failed");
+  assert(e.p49a.encodeRaidContributionCode({ damage: 50 }).error === "disabled_in_home_study_edition", "P49 raid guard failed");
+  assert(e.p50b.encodeRaid50Code({ damage: 50 }).error === "disabled_in_home_study_edition", "P50 raid guard failed");
+  const hub = sh.openHomeHub();
+  assert(hub !== null && e.document.getElementById("sl-home-standalone-shell") !== null, "Home-study hub mount failed");
+  const mPath = path.join(process.cwd(), "home_study", "home_study_manifest.json");
+  assert(fs.existsSync(mPath), "home_study_manifest.json missing");
+  const mf = JSON.parse(fs.readFileSync(mPath, "utf8"));
+  assert(mf.edition === "home-study-standalone" && mf.lazyPackCount === 35, "Manifest invalid");
+  recordResult("35. Suite AG: 家庭学習専用別アプリ(独立シェル・学校/レイド機能遮断・マニフェスト同期)", true, "Guard P49/P50 raid + hub mount + manifest 35 packs OK");
+} catch (err) {
+  recordResult("35. Suite AG: 家庭学習専用別アプリ(独立シェル・学校/レイド機能遮断・マニフェスト同期)", false, err.message);
+}
+
 const allFailed = RESULTS.filter(r => !r.ok);
 console.log(`\n=== Regression Summary: ${RESULTS.length - allFailed.length}/${RESULTS.length} PASSED ===`);
 if (allFailed.length > 0) { process.exitCode = 1; }
