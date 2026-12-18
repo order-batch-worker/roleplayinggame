@@ -11,8 +11,9 @@ const OUT_OFFLINE_HTML = "star_lineage_home_study_offline.html";
 const OUT_MANIFEST = path.join(OUT_DIR, "home_study_manifest.json");
 const OUT_README = path.join(OUT_DIR, "README.md");
 const SHELL_REL = "v11_packs/v18_home_study_standalone_shell.js";
+const SHELL_ANCHOR_BASE = "v18_phase51_perf_audit_ops_pro.js";
+const SHELL_VERSION = 2;
 
-/* RPGバトル・マルチプレイ・3D・メガハブ・スローライフ島・ミニゲーム群は家庭学習版から除外 */
 const EXCLUDED_FILES = new Set([
   "v12_battle_se_ux.js", "v12_party_save_zoom.js", "v12_spell_crit_fx.js", "v12_party_ui.js",
   "v12_virtual_joystick.js", "v12_epic_field_bgm.js", "v12_enemy_hp_ui.js",
@@ -36,6 +37,76 @@ function sha256File(absPath) {
   return crypto.createHash("sha256").update(fs.readFileSync(absPath)).digest("hex");
 }
 
+function stripCommentsAndIndent(code) {
+  let out = "";
+  let i = 0;
+  const n = code.length;
+  let state = "code";
+  let inRegexClass = false;
+  let prevSig = "\n";
+  let lineStart = true;
+
+  function isRegexAllowedAfter(ch) {
+    return ch === "" || "([{:;,=!&|?+-*%^~<>\n".includes(ch);
+  }
+  while (i < n) {
+    const ch = code[i];
+    const next = i + 1 < n ? code[i + 1] : "";
+    if (state === "code") {
+      if (ch === "/" && next === "/") { state = "linec"; i += 2; continue; }
+      if (ch === "/" && next === "*") { state = "blockc"; out += " "; i += 2; continue; }
+      if (ch === "'") { state = "sq"; lineStart = false; out += ch; prevSig = ch; i++; continue; }
+      if (ch === '"') { state = "dq"; lineStart = false; out += ch; prevSig = ch; i++; continue; }
+      if (ch === "`") { state = "tpl"; lineStart = false; out += ch; prevSig = ch; i++; continue; }
+      if (ch === "/" && isRegexAllowedAfter(prevSig)) { state = "regex"; inRegexClass = false; lineStart = false; out += ch; prevSig = ch; i++; continue; }
+      if (ch === "\r") { i++; continue; }
+      if (ch === "\n") { if (!lineStart) out += "\n"; lineStart = true; prevSig = "\n"; i++; continue; }
+      if (lineStart && (ch === " " || ch === "\t")) { i++; continue; }
+      lineStart = false; out += ch; if (ch !== " " && ch !== "\t") prevSig = ch; i++;
+    } else if (state === "linec") {
+      if (ch === "\n") { if (!lineStart) out += "\n"; lineStart = true; prevSig = "\n"; state = "code"; }
+      i++;
+    } else if (state === "blockc") {
+      if (ch === "*" && next === "/") { state = "code"; i += 2; }
+      else { if (ch === "\n" && !lineStart) { out += "\n"; lineStart = true; prevSig = "\n"; } i++; }
+    } else if (state === "sq") {
+      out += ch; if (ch === "\\" && i + 1 < n) { out += code[i + 1]; i += 2; continue; }
+      if (ch === "'") { state = "code"; prevSig = "'"; }
+      i++;
+    } else if (state === "dq") {
+      out += ch; if (ch === "\\" && i + 1 < n) { out += code[i + 1]; i += 2; continue; }
+      if (ch === '"') { state = "code"; prevSig = '"'; }
+      i++;
+    } else if (state === "tpl") {
+      out += ch; if (ch === "\\" && i + 1 < n) { out += code[i + 1]; i += 2; continue; }
+      if (ch === "`") { state = "code"; prevSig = "`"; }
+      i++;
+    } else if (state === "regex") {
+      out += ch; if (ch === "\\" && i + 1 < n) { out += code[i + 1]; i += 2; continue; }
+      if (ch === "[") inRegexClass = true;
+      else if (ch === "]") inRegexClass = false;
+      else if (ch === "/" && !inRegexClass) { state = "code"; prevSig = "/"; }
+      else if (ch === "\n") { state = "code"; lineStart = true; prevSig = "\n"; }
+      i++;
+    }
+  }
+  return out;
+}
+
+function compactJsSafe(rawCode, label) {
+  const safeRaw = rawCode.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
+  try {
+    const compacted = stripCommentsAndIndent(rawCode)
+      .replace(/<\/(script)/gi, "<\\/$1")
+      .replace(/<!--/g, "<\\!--");
+    if (compacted.length > 0 && compacted.length <= safeRaw.length) {
+      new vm.Script(compacted, { filename: label + "#compact" });
+      return { code: compacted, rawBytes: Buffer.byteLength(safeRaw, "utf8"), outBytes: Buffer.byteLength(compacted, "utf8") };
+    }
+  } catch (_) {}
+  return { code: safeRaw, rawBytes: Buffer.byteLength(safeRaw, "utf8"), outBytes: Buffer.byteLength(safeRaw, "utf8") };
+}
+
 if (!fs.existsSync(SRC_HTML)) {
   console.error("[ERROR] index.html が見つかりません");
   process.exit(1);
@@ -47,6 +118,7 @@ if (!fs.existsSync(SHELL_REL)) {
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const baseHtml = fs.readFileSync(SRC_HTML, "utf8");
+const STATS_TOKEN = "/*__SL_HOME_BUNDLE_BUILD_STATS__*/";
 const headFlag = `<script>
 (function(){
   window.SL = window.SL || {};
@@ -62,6 +134,7 @@ const offlineFlag = `<script>
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
+  window.SL._bundleBuildStats = ${STATS_TOKEN};
 })();
 </script>
 `;
@@ -69,8 +142,10 @@ const offlineFlag = `<script>
 const keptFiles = [];
 const excludedFound = [];
 const missingFiles = [];
+let shellInjectedWeb = false;
+let shellInjectedOff = false;
 
-/* 1) Web版 home_study/index.html を生成 */
+/* 1) Web版 home_study/index.html */
 let webHtml = baseHtml.replace(/<title>[\s\S]*?<\/title>/i, "<title>星渡りの系譜 家庭学習エディション（探究・復習・ポートフォリオ専用）</title>");
 webHtml = webHtml.replace(/manifest\.webmanifest/g, "../manifest.webmanifest");
 if (webHtml.includes("</head>")) webHtml = webHtml.replace("</head>", () => headFlag + "</head>");
@@ -92,25 +167,28 @@ webHtml = webHtml.replace(
     keptFiles.push(relPath);
     const qs = rawSrc.includes("?") ? rawSrc.slice(rawSrc.indexOf("?")) : "";
     const outTag = `<script src="../${relPath}${qs}"></script>`;
-    if (base === "v18_phase50_raid_perf_ops_pro.js") {
-      return `${outTag}\n<script src="../${SHELL_REL}?v=1"></script>`;
+    if (base === SHELL_ANCHOR_BASE) {
+      shellInjectedWeb = true;
+      return `${outTag}\n<script src="../${SHELL_REL}?v=${SHELL_VERSION}"></script>`;
     }
     return outTag;
   }
 );
-/* 遅延ローダー PACK_LIST の相対パスを home_study/ 基準へ変換 */
 webHtml = webHtml.replace(/var PACK_LIST\s*=\s*(\[[^\]]+\]);/, (m, jsonStr) => {
   const arr = JSON.parse(jsonStr).map(p => "../" + p);
   return `var PACK_LIST = ${JSON.stringify(arr)};`;
 });
 fs.writeFileSync(OUT_WEB_HTML, webHtml, "utf8");
 
-/* 2) 完全オフライン1ファイル版 star_lineage_home_study_offline.html を生成 */
+/* 2) 完全オフライン1ファイル版 star_lineage_home_study_offline.html */
 let offHtml = baseHtml.replace(/<title>[\s\S]*?<\/title>/i, "<title>星渡りの系譜 家庭学習エディション（完全オフライン版）</title>");
 if (offHtml.includes("</head>")) offHtml = offHtml.replace("</head>", () => offlineFlag + "</head>");
 
 let inlinedCount = 0;
-let inlineTotalBytes = 0;
+let inlineRawBytes = 0;
+let inlineOutBytes = 0;
+const fileStats = [];
+
 offHtml = offHtml.replace(
   /<script\b([^>]*?)\s+src=["']([^"']+)["']([^>]*)>\s*<\/script>/gi,
   (full, pre, rawSrc) => {
@@ -120,22 +198,28 @@ offHtml = offHtml.replace(
     if (EXCLUDED_FILES.has(base)) return "";
     const absPath = path.resolve(relPath);
     if (!fs.existsSync(absPath)) return "";
-    const safeJs = fs.readFileSync(absPath, "utf8").replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
-    inlineTotalBytes += Buffer.byteLength(safeJs, "utf8");
+    const res = compactJsSafe(fs.readFileSync(absPath, "utf8"), relPath);
+    inlineRawBytes += res.rawBytes;
+    inlineOutBytes += res.outBytes;
     inlinedCount++;
-    let chunk = `<script data-bundled-file="${relPath}">\n${safeJs}\n</script>`;
-    if (base === "v18_phase50_raid_perf_ops_pro.js") {
-      const shJs = fs.readFileSync(path.resolve(SHELL_REL), "utf8").replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
-      inlineTotalBytes += Buffer.byteLength(shJs, "utf8");
+    fileStats.push({ file: relPath, bytes: res.outBytes });
+    let chunk = `<script data-bundled-file="${relPath}">\n${res.code}\n</script>`;
+    if (base === SHELL_ANCHOR_BASE) {
+      const shRes = compactJsSafe(fs.readFileSync(path.resolve(SHELL_REL), "utf8"), SHELL_REL);
+      inlineRawBytes += shRes.rawBytes;
+      inlineOutBytes += shRes.outBytes;
       inlinedCount++;
-      chunk += `\n<script data-bundled-file="${SHELL_REL}">\n${shJs}\n</script>`;
+      shellInjectedOff = true;
+      fileStats.push({ file: SHELL_REL, bytes: shRes.outBytes });
+      chunk += `\n<script data-bundled-file="${SHELL_REL}">\n${shRes.code}\n</script>`;
     }
     return chunk;
   }
 );
 
 let lazyPackCount = 0;
-let lazyTotalBytes = 0;
+let lazyRawBytes = 0;
+let lazyOutBytes = 0;
 const packListM = offHtml.match(/var PACK_LIST\s*=\s*(\[[^\]]+\]);/);
 if (packListM) {
   const packList = JSON.parse(packListM[1]);
@@ -146,20 +230,32 @@ if (packListM) {
       missingFiles.push(relPath);
       continue;
     }
-    const safeJs = fs.readFileSync(absPath, "utf8").replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
-    packTags.push(`<script type="application/x-sl-pack" data-pack-src="${relPath}">\n${safeJs}\n</script>`);
-    lazyTotalBytes += Buffer.byteLength(safeJs, "utf8");
+    const res = compactJsSafe(fs.readFileSync(absPath, "utf8"), relPath);
+    packTags.push(`<script type="application/x-sl-pack" data-pack-src="${relPath}">\n${res.code}\n</script>`);
+    lazyRawBytes += res.rawBytes;
+    lazyOutBytes += res.outBytes;
     lazyPackCount++;
+    fileStats.push({ file: relPath, bytes: res.outBytes });
   }
   const closeBodyTag = "</bo" + "dy>";
-  if (packTags.length > 0 && offHtml.includes(closeBodyTag)) {
-    offHtml = offHtml.replace(closeBodyTag, () => "\n" + packTags.join("\n") + "\n" + closeBodyTag);
-  }
+  if (packTags.length > 0) { const idx = offHtml.lastIndexOf(closeBodyTag); if (idx >= 0) offHtml = offHtml.slice(0, idx) + "\n" + packTags.join("\n") + "\n" + offHtml.slice(idx); }
 }
-if (missingFiles.length > 0) {
-  console.error("[ERROR] 欠損ファイル:", missingFiles);
+if (missingFiles.length > 0 || !shellInjectedWeb || !shellInjectedOff) {
+  console.error("[ERROR] 欠損またはシェル注入失敗:", { missingFiles, shellInjectedWeb, shellInjectedOff });
   process.exit(1);
 }
+
+const rawBytes = inlineRawBytes + lazyRawBytes;
+const compactedBytes = inlineOutBytes + lazyOutBytes;
+const savedBytes = Math.max(0, rawBytes - compactedBytes);
+const savedPct = rawBytes > 0 ? Math.round((savedBytes / rawBytes) * 1000) / 10 : 0;
+const topPacks = fileStats.slice().sort((a, b) => b.bytes - a.bytes).slice(0, 5);
+const bundleStats = {
+  edition: "home-study-standalone-offline",
+  rawBytes, compactedBytes, savedBytes, savedPct,
+  inlinedCount, lazyPackCount, topPacks
+};
+offHtml = offHtml.replace(STATS_TOKEN, () => JSON.stringify(bundleStats));
 fs.writeFileSync(OUT_OFFLINE_HTML, offHtml, "utf8");
 
 /* 3) 構文＆除外＆外部依存検証 */
@@ -181,15 +277,16 @@ scriptBlocks.forEach((m, idx) => {
 const leakedInWeb = [...EXCLUDED_FILES].filter(f => webHtml.includes("/" + f));
 const leakedInOff = [...EXCLUDED_FILES].filter(f => offHtml.includes('data-bundled-file="v11_packs/' + f + '"'));
 
-/* 4) マニフェスト（SHA-256 自動同期監査用）＆ README 出力 */
+/* 4) マニフェスト＆README 出力 */
 const uniqueKept = [...new Set(keptFiles.concat([SHELL_REL]))].sort();
 const sourceHashes = {};
 for (const rel of uniqueKept) {
   sourceHashes[rel] = sha256File(path.resolve(rel));
 }
 const manifest = {
-  schema: "SL_HOME_STUDY_MANIFEST_V1",
+  schema: "SL_HOME_STUDY_MANIFEST_V2",
   edition: "home-study-standalone",
+  shellVersion: SHELL_VERSION,
   generatedAt: new Date().toISOString(),
   sourceIndexSha256: sha256File(path.resolve(SRC_HTML)),
   webHtml: OUT_WEB_HTML,
@@ -199,13 +296,14 @@ const manifest = {
   keptCount: uniqueKept.length,
   excludedCount: excludedFound.length,
   lazyPackCount: lazyPackCount,
+  bundleStats: bundleStats,
   sourceHashes: sourceHashes
 };
 fs.writeFileSync(OUT_MANIFEST, JSON.stringify(manifest, null, 2) + "\n", "utf8");
 fs.writeFileSync(OUT_README, [
-  "# 星渡りの系譜 家庭学習エディション（自動派生ビルド）",
+  "# 星渡りの系譜 家庭学習エディション（自動派生ビルド v2）",
   "",
-  "このディレクトリおよび `star_lineage_home_study_offline.html` は、本体アプリの家庭学習機能のみを抽出して自動生成した別アプリです。",
+  "このディレクトリおよび `star_lineage_home_study_offline.html` は、本体アプリの家庭学習機能のみを抽出・軽量化して自動生成した別アプリです。",
   "",
   "- **Web配信版**: `home_study/index.html`（親ディレクトリの `v11_packs/`・`v10_packs/` を参照）",
   "- **完全オフライン1ファイル版**: `star_lineage_home_study_offline.html`",
@@ -213,20 +311,20 @@ fs.writeFileSync(OUT_README, [
   "",
   "## 同期運用ルール",
   "本体アプリの家庭学習関連JSを修正した際は、必ず `node build_home_study_app.js` を再実行してください。",
-  "`node scripts/audit_release_preflight.mjs` の Check 10 が SHA-256 の一致を自動検証します。",
+  "`node scripts/audit_release_preflight.mjs` の Check 10・11 が SHA-256 同期と軽量化整合を自動検証します。",
   ""
 ].join("\n"), "utf8");
 
 const outBytes = fs.statSync(OUT_OFFLINE_HTML).size;
-console.log("================ 家庭学習専用エディション 自動派生ビルド検証 ================");
+console.log("================ 家庭学習専用エディション 自動派生ビルド v2 検証 ================");
 console.log(`Web版出力            : ${OUT_WEB_HTML}`);
-console.log(`オフライン1ファイル版: ${OUT_OFFLINE_HTML} (${(outBytes / 1024 / 1024).toFixed(2)} MB)`);
+console.log(`オフライン1ファイル版: ${OUT_OFFLINE_HTML} (${(outBytes / 1024 / 1024).toFixed(2)} MB / JS削減 ${(savedBytes / 1024).toFixed(1)} KB / -${savedPct}%)`);
 console.log(`同梱JS / 除外JS      : ${inlinedCount} 件 / ${excludedFound.length} 件`);
-console.log(`遅延展開クイズパック : ${lazyPackCount} ファイル (${(lazyTotalBytes / 1024 / 1024).toFixed(2)} MB)`);
+console.log(`遅延展開クイズパック : ${lazyPackCount} ファイル (${(lazyOutBytes / 1024 / 1024).toFixed(2)} MB)`);
 console.log(`残存外部script src   : ${remainSrcs.length} 件 / 構文エラー: ${syntaxErrors} 件`);
 console.log(`除外漏れ(Web/Offline): ${leakedInWeb.length} / ${leakedInOff.length}`);
 console.log(`同期マニフェスト     : ${OUT_MANIFEST}`);
-console.log("=============================================================================");
+console.log("=================================================================================");
 
 if (remainSrcs.length > 0 || syntaxErrors > 0 || leakedInWeb.length > 0 || leakedInOff.length > 0 || lazyPackCount !== 35) {
   process.exit(1);

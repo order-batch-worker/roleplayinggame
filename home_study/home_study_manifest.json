@@ -1,15 +1,47 @@
 {
-  "schema": "SL_HOME_STUDY_MANIFEST_V1",
+  "schema": "SL_HOME_STUDY_MANIFEST_V2",
   "edition": "home-study-standalone",
-  "generatedAt": "2026-12-18T09:52:45.891Z",
-  "sourceIndexSha256": "9d1b666e8268e33e8d9a1b5be249b078c44a5dd945aa7ede00b6d6c9628425b6",
+  "shellVersion": 2,
+  "generatedAt": "2026-12-18T11:59:57.348Z",
+  "sourceIndexSha256": "fabbfcbda4caf16fe43fdc2612ddfbd69c606c18db531e228966935ee0474e73",
   "webHtml": "home_study/index.html",
-  "webHtmlSha256": "f951dc39e57cb5ef0e51967dbcbf2805d30fae0111361822fbb677c37258db79",
+  "webHtmlSha256": "2a7da42b5b8bdbdec435fb5dc9388b5cf31da8803b2cb4f41b0c28e627dc4b30",
   "offlineHtml": "star_lineage_home_study_offline.html",
-  "offlineHtmlSha256": "ef15e174b33b081fd9789312882c6fbd105741fbfacc4e8825e9f0885e7fa666",
-  "keptCount": 45,
+  "offlineHtmlSha256": "d72cd4f4d7423c5d2f65b09908716f9f1fc5aafc452b10ab6bc2ed3caab0ad13",
+  "keptCount": 47,
   "excludedCount": 55,
   "lazyPackCount": 35,
+  "bundleStats": {
+    "edition": "home-study-standalone-offline",
+    "rawBytes": 16609720,
+    "compactedBytes": 16347993,
+    "savedBytes": 261727,
+    "savedPct": 1.6,
+    "inlinedCount": 47,
+    "lazyPackCount": 35,
+    "topPacks": [
+      {
+        "file": "v11_packs/v11_pack_12.js",
+        "bytes": 628218
+      },
+      {
+        "file": "v11_packs/v11_pack_13.js",
+        "bytes": 572281
+      },
+      {
+        "file": "v11_packs/v11_pack_02.js",
+        "bytes": 550983
+      },
+      {
+        "file": "v11_packs/v11_pack_25.js",
+        "bytes": 543675
+      },
+      {
+        "file": "v11_packs/v11_pack_24.js",
+        "bytes": 543496
+      }
+    ]
+  },
   "sourceHashes": {
     "v11_packs/v11_core_engine.js": "4a5b205cc7614feaee11e4438c6dc10ec55351bebdedbca59e2305291e8add35",
     "v11_packs/v12_adaptive_director.js": "c5877e071427f81fb0a9b4848af55703a2cbd8540413269629ec9fec1fee0b9f",
@@ -32,7 +64,7 @@
     "v11_packs/v16_study_synergy.js": "99ff6bbf5c8855bb387e094404ed6d9c6e6fe7ec36fb2b1067f8d98f1141aa4e",
     "v11_packs/v18_full_save_transfer.js": "2d86509956d1c662495128972d6d69487e4d4b5cd01eaddd1ff191b7130b22a0",
     "v11_packs/v18_home_study_restore.js": "5683292c628468065b26cbc620570632c1a2d00b84958b758834e0a646038e13",
-    "v11_packs/v18_home_study_standalone_shell.js": "1b5ca883dbdb49bee4e8f904d890fbce47652c4356164e2bca60bbce0eb384ff",
+    "v11_packs/v18_home_study_standalone_shell.js": "681548d5069f4111cef8a60243ffa356c987adddecbe0ffe248e00b2b88cd60f",
     "v11_packs/v18_mobile_tablet_fold_ux.js": "d898d86a66c0d506391a470fc17f3eadadc69be77bf47e18cc6d7add6df27f30",
     "v11_packs/v18_onboarding_ux.js": "0ef3e7534a285112843145d585e6c9351179d628067331d5d4b288201acef2dc",
     "v11_packs/v18_phase43_sync_analytics_perf_pro.js": "9c250fee922d984df1bcaa1374ae58c6f10ded763e8612b3823de19c7777c63b",
@@ -48,6 +80,8 @@
     "v11_packs/v18_phase49_lesson_ops_lite_pro.js": "2e690059338194f2a8a47b98d1321732b82904daa7759d67345a0971eae32a2a",
     "v11_packs/v18_phase50_portfolio_remedial_pro.js": "1871fbc288e28c174de8960f037ee759376d687d3fdc304b827eaa8e81ca174a",
     "v11_packs/v18_phase50_raid_perf_ops_pro.js": "44d904430b29b7da0a4ca75044807332a48b9b4c11988a844c0d4e9ae064c700",
+    "v11_packs/v18_phase51_home_ux_portfolio_pro.js": "428f8b26a1dc718941b6b7a22a54956bdde9e1ac6895cd99d7ca6f3d3400d215",
+    "v11_packs/v18_phase51_perf_audit_ops_pro.js": "0f1a855d61d825e84c58671ee07a91eff788c33ce69ec7aac1c501dd654be9df",
     "v11_packs/v18_quality_polish_pro.js": "d9e4bfdc7ef640aba5f8ac6c421b39e1a34d94d91945f0527f77501cf27a5bf1",
     "v11_packs/v18_quiz_diagrams.js": "2feaad32c51f20ca51416212e46374a977fa05f1abf6008e794bbac0a2a60abf",
     "v11_packs/v18_study_inquiry_next_curriculum.js": "cffa39090a10a01d93d8bef8decc37f05641c0582632e615e27a8b6add9bd59c",

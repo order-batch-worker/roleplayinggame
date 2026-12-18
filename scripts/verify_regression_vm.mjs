@@ -1798,6 +1798,116 @@ try {
   recordResult("35. Suite AG: 家庭学習専用別アプリ(独立シェル・学校/レイド機能遮断・マニフェスト同期)", false, err.message);
 }
 
+
+function createPhase51Env() {
+  const e = createPhase50Env();
+  const codeA = fs.readFileSync(path.join(PACK_DIR, "v18_phase51_home_ux_portfolio_pro.js"), "utf8");
+  const codeB = fs.readFileSync(path.join(PACK_DIR, "v18_phase51_perf_audit_ops_pro.js"), "utf8");
+  vm.runInContext(codeA, e.ctx, { filename: "v18_phase51_home_ux_portfolio_pro.js" });
+  vm.runInContext(codeB, e.ctx, { filename: "v18_phase51_perf_audit_ops_pro.js" });
+  e.p51a = e.ctx.SL.V18Phase51HomeUxPortfolioPro;
+  e.p51b = e.ctx.SL.V18Phase51PerfAuditOpsPro;
+  return e;
+}
+
+/* 36. Suite AH: Phase 51 柱A 10分チャレンジ・スタンプ継続・学年別ナビ・SLCFG51(50/49互換)・A4シート・ディープマージ */
+try {
+  const e = createPhase51Env();
+  e.p51a.setHomePrefs({ gradeBand: "elem_low", dailyGoalMins: 10, unitFocus: "かけ算九九" });
+  const plan = e.p51a.getDailyChallengePlan({ dateKey: "2026-12-18" });
+  assert(plan.ok && plan.navPreset.furigana === true && plan.steps.length === 3, "Daily challenge plan failed");
+  e.p51a.recordDailyChallengeCompletion({ dateKey: "2026-12-17", mins: 10, reflection: "がんばった" });
+  const st2 = e.p51a.recordDailyChallengeCompletion({ dateKey: "2026-12-18", mins: 12, reflection: "080-1111-2222 1年1組はなこ できた" });
+  assert(st2.ok && st2.streakDays === 2 && st2.totalStamps === 2, "Stamp streak failed");
+  const cal = e.p51a.getStampCalendar({ days: 14, baseDateKey: "2026-12-18" });
+  assert(cal.ok && cal.cells.length === 14 && cal.totalMins === 22, "Stamp calendar failed");
+  const enc51 = e.p51a.encodeHomeSyncCode51({ gradeBand: "elem_high", dailyGoalMins: 15, ttsRate: 0.75, liteRender: true, renderPreset: "school_eco", parentComment: "090-2222-3333 毎日すごいね" });
+  assert(enc51.ok && enc51.code.startsWith("SLCFG51-"), "SLCFG51 encode failed");
+  const bad51 = enc51.code.slice(0, -1) + (enc51.code.endsWith("a") ? "b" : "a");
+  assert(!e.p51a.decodeHomeSyncCode51(bad51).ok, "SLCFG51 tamper reject failed");
+  const app51 = e.p51a.applyHomeSyncOrLegacyCode(enc51.code);
+  assert(app51.ok && app51.compat === "SLCFG51" && e.p45.loadUdPrefs().ttsRate === 0.75 && e.p51b.loadPerfPrefs().presetId === "school_eco", "SLCFG51 apply failed");
+  const enc50 = e.p50a.encodeFamilyShareCode({ unitFocus: "図形", dailyMins: 20 });
+  assert(e.p51a.applyHomeSyncOrLegacyCode(enc50.code).compat === "SLCFG50", "SLCFG50 compat via P51 failed");
+  const a4 = e.p51a.buildHomeReflectionA4Html({ furigana: true, studentLabel: "<img src=x>ゆうた", baseDateKey: "2026-12-18" });
+  assert(a4.includes("<ruby>") && a4.includes("<svg ") && !a4.includes("<img src=x>") && !a4.includes("080-1111-2222") && !a4.includes("090-2222-3333"), "Home A4 safety failed");
+  recordResult("36. Suite AH: Phase 51 柱A 10分チャレンジ・スタンプ・SLCFG51(50互換)・A4シート", true, "Streak 2 + SLCFG51/50 + tamper reject + ruby/SVG/PII/XSS A4 OK");
+} catch (err) {
+  recordResult("36. Suite AH: Phase 51 柱A 10分チャレンジ・スタンプ・SLCFG51(50互換)・A4シート", false, err.message);
+}
+
+/* 37. Suite AI: Phase 51 柱B 授業向け6観点横断マトリクス・Pre/Mid/Post・BOM CSV・3段階ヒント・再ロック消去 */
+try {
+  const e = createPhase51Env();
+  e.p51a.recordUnitCheckpoint({ unitId: "u_poly", unitName: "多角形の内角の和", subject: "数学", phase: "pre", score: 52, aspects: ["structure", "compare"], note: "080-9999-0000 2年1組たろう まだ迷う" });
+  e.p51a.recordUnitCheckpoint({ unitId: "u_poly", unitName: "多角形の内角の和", subject: "数学", phase: "mid", score: 74, aspects: ["model"], note: "三角形に分けて考えた" });
+  e.p51a.recordUnitCheckpoint({ unitId: "u_poly", unitName: "多角形の内角の和", subject: "数学", phase: "post", score: 88, aspects: ["cause", "model"], note: "=SUM(A1) 一般化できた" });
+  e.p51a.recordUnitCheckpoint({ unitId: "u_frac", unitName: "分数のわり算", subject: "算数", phase: "mid", score: 48, aspects: ["structure"], note: "逆数の意味で停滞" });
+  const mx = e.p51a.buildClassroomCrossUnitMatrix();
+  assert(mx.ok && mx.units.length === 2 && mx.prePostSummary.overallDelta === 36 && mx.nextLessonPoints.length >= 1, "Classroom matrix failed");
+  const csv = e.p51a.exportClassroomMatrixCsv();
+  assert(csv.startsWith("\uFEFF") && csv.includes("'=SUM(A1)") && !csv.includes("080-9999-0000"), "Classroom BOM CSV safety failed");
+  const scaf = e.p51a.buildRemedialScaffold("u_frac", "misconception");
+  assert(scaf.ok && scaf.stages.length === 3 && scaf.stages[0].key === "notice" && scaf.stages[2].key === "similar", "3-stage scaffold failed");
+  const pickup = e.p51a.getTeacherDeskPickupReport();
+  assert(pickup.ok && pickup.pickupItems.length >= 1 && pickup.pickupItems[0].unitId === "u_frac", "Desk pickup report failed");
+  const guideA4 = e.p51a.buildClassroomGuidanceA4Html({ classLabel: "<script>x</script>2年A組" });
+  assert(guideA4.includes("<svg ") && !guideA4.includes("<script>x</script>"), "Classroom guidance A4 safety failed");
+  e.p46s.clearTeacherMemory();
+  assert(!e.p51a.getTeacherMemoryState().hasPickupReport && !e.p51a.getTeacherMemoryState().hasSyncCode, "P51 teacher relock wipe failed");
+  recordResult("37. Suite AI: Phase 51 柱B 授業6観点マトリクス・BOM CSV・3段階ヒント・再ロック消去", true, "Delta +36 + BOM/PII/Formula CSV + 3-stage scaffold + pickup + relock wipe OK");
+} catch (err) {
+  recordResult("37. Suite AI: Phase 51 柱B 授業6観点マトリクス・BOM CSV・3段階ヒント・再ロック消去", false, err.message);
+}
+
+/* 38. Suite AJ: Phase 51 柱C 描画フレーム予算＆自動降格・非表示停止・保守監査・Alt+Shift+1・安全Escape・PerfDiag */
+try {
+  const e = createPhase51Env();
+  e.p51b.applyRenderPreset("balanced", { autoDemote: true });
+  let ev = null;
+  for (let i = 0; i < 6; i++) ev = e.p51b.evaluateFrameBudget(42);
+  assert(ev.ok && ev.presetId === "school_eco" && e.document.body._v18RenderPreset === "school_eco", "Frame budget auto-demote failed");
+  const vis = e.p51b.handleVisibilityChange(true);
+  assert(vis.ok && vis.paused === true && vis.pauseCount >= 1, "Visibility pause failed");
+  e.p51b.handleVisibilityChange(false);
+  const aud = e.p51b.runMaintenanceAudit();
+  assert(aud.ok === true && aud.lazyPackOk === true && aud.hooks.p51bPerfDiag === true, "Maintenance audit failed");
+  e.p46r.openLauncherModal();
+  assert(e.document.getElementById("v18-p51-go-home") !== null && e.document.getElementById("v18-p51-go-hub") !== null, "Alt+L P51 tile inject failed");
+  e.document.dispatch("keydown", { altKey: true, shiftKey: true, key: "!" });
+  assert(e.document.getElementById("v18-p51-perf-audit-modal") !== null, "Alt+Shift+1 open failed");
+  e.p51a.openModal("daily");
+  assert(e.document.getElementById("v18-p51-perf-audit-modal") === null && e.document.getElementById("v18-p51-home-portfolio-modal") !== null, "P51A->P51B exclusion failed");
+  e.document.dispatch("keydown", { key: "Escape", target: { tagName: "INPUT" } });
+  assert(e.document.getElementById("v18-p51-home-portfolio-modal") !== null, "P51 Escape in INPUT failed");
+  e.document.dispatch("keydown", { key: "Escape", target: e.document.body });
+  assert(e.document.getElementById("v18-p51-home-portfolio-modal") === null, "P51 Escape close failed");
+  const perf = e.sb.SL.V18PerfDiagnostics.collect();
+  assert(perf.phase51 && perf.phase51.ok === true && perf.phase51.renderPreset === "school_eco" && perf.phase51.auditOk === true, "P51 perf diag failed");
+  recordResult("38. Suite AJ: Phase 51 柱C フレーム予算・非表示停止・保守監査・Alt+Shift+1・PerfDiag", true, "Auto demote school_eco + visibility pause + audit OK + Alt+Shift+1 + safe Escape + PerfDiag OK");
+} catch (err) {
+  recordResult("38. Suite AJ: Phase 51 柱C フレーム予算・非表示停止・保守監査・Alt+Shift+1・PerfDiag", false, err.message);
+}
+
+/* 39. Suite AK: 家庭学習専用別アプリ Phase 51 連動（独立シェルv2・教員機能遮断・軽量化マニフェスト整合） */
+try {
+  const e = createPhase51Env();
+  const shellCode = fs.readFileSync(path.join(PACK_DIR, "v18_home_study_standalone_shell.js"), "utf8");
+  vm.runInContext(shellCode, e.ctx, { filename: "v18_home_study_standalone_shell.js" });
+  const sh = e.ctx.SL.V18HomeStudyStandaloneShell;
+  assert(sh.getEditionInfo().version === 2 && sh.getEditionInfo().homeStudyOnly === true, "Home-study shell v2 info failed");
+  assert(e.p51a.getTeacherDeskPickupReport().error === "disabled_in_home_study_edition", "P51 teacher report guard failed");
+  assert(e.p50b.encodeRaid50Code({ damage: 50 }).error === "disabled_in_home_study_edition", "P50 raid guard in v2 failed");
+  const hub = sh.openHomeHub();
+  assert(hub !== null && e.document.getElementById("sl-home-standalone-shell") !== null, "Home-study v2 hub mount failed");
+  const mPath = path.join(process.cwd(), "home_study", "home_study_manifest.json");
+  const mf = JSON.parse(fs.readFileSync(mPath, "utf8"));
+  assert(mf.shellVersion === 2 && mf.lazyPackCount === 35 && mf.bundleStats && mf.bundleStats.savedBytes >= 0, "Home-study manifest v2 stats failed");
+  recordResult("39. Suite AK: 家庭学習専用別アプリ Phase 51連動(シェルv2・教員遮断・軽量化マニフェスト)", true, "Shell v2 + P51/P50 guard + hub mount + manifest v2 bundleStats OK");
+} catch (err) {
+  recordResult("39. Suite AK: 家庭学習専用別アプリ Phase 51連動(シェルv2・教員遮断・軽量化マニフェスト)", false, err.message);
+}
+
 const allFailed = RESULTS.filter(r => !r.ok);
 console.log(`\n=== Regression Summary: ${RESULTS.length - allFailed.length}/${RESULTS.length} PASSED ===`);
 if (allFailed.length > 0) { process.exitCode = 1; }

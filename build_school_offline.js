@@ -6,19 +6,140 @@ const vm = require("vm");
 const SRC_HTML = "index.html";
 const OUT_HTML = "star_lineage_school_offline.html";
 
+/* 構文検証＋安全フォールバック付き JS 軽量化（文字列・テンプレート・正規表現を保護） */
+function stripCommentsAndIndent(code) {
+  let out = "";
+  let i = 0;
+  const n = code.length;
+  let state = "code"; // code | sq | dq | tpl | linec | blockc | regex
+  let inRegexClass = false;
+  let prevSig = "\n";
+  let lineStart = true;
+
+  function isRegexAllowedAfter(ch) {
+    return ch === "" || "([{:;,=!&|?+-*%^~<>\n".includes(ch);
+  }
+
+  while (i < n) {
+    const ch = code[i];
+    const next = i + 1 < n ? code[i + 1] : "";
+
+    if (state === "code") {
+      if (ch === "/" && next === "/") {
+        state = "linec";
+        i += 2;
+        continue;
+      }
+      if (ch === "/" && next === "*") {
+        state = "blockc";
+        out += " ";
+        i += 2;
+        continue;
+      }
+      if (ch === "'") { state = "sq"; lineStart = false; out += ch; prevSig = ch; i++; continue; }
+      if (ch === '"') { state = "dq"; lineStart = false; out += ch; prevSig = ch; i++; continue; }
+      if (ch === "`") { state = "tpl"; lineStart = false; out += ch; prevSig = ch; i++; continue; }
+      if (ch === "/" && isRegexAllowedAfter(prevSig)) {
+        state = "regex";
+        inRegexClass = false;
+        lineStart = false;
+        out += ch;
+        prevSig = ch;
+        i++;
+        continue;
+      }
+      if (ch === "\r") { i++; continue; }
+      if (ch === "\n") {
+        if (!lineStart) out += "\n";
+        lineStart = true;
+        prevSig = "\n";
+        i++;
+        continue;
+      }
+      if (lineStart && (ch === " " || ch === "\t")) {
+        i++;
+        continue;
+      }
+      lineStart = false;
+      out += ch;
+      if (ch !== " " && ch !== "\t") prevSig = ch;
+      i++;
+    } else if (state === "linec") {
+      if (ch === "\n") {
+        if (!lineStart) out += "\n";
+        lineStart = true;
+        prevSig = "\n";
+        state = "code";
+      }
+      i++;
+    } else if (state === "blockc") {
+      if (ch === "*" && next === "/") {
+        state = "code";
+        i += 2;
+      } else {
+        if (ch === "\n" && !lineStart) {
+          out += "\n";
+          lineStart = true;
+          prevSig = "\n";
+        }
+        i++;
+      }
+    } else if (state === "sq") {
+      out += ch;
+      if (ch === "\\" && i + 1 < n) { out += code[i + 1]; i += 2; continue; }
+      if (ch === "'") { state = "code"; prevSig = "'"; }
+      i++;
+    } else if (state === "dq") {
+      out += ch;
+      if (ch === "\\" && i + 1 < n) { out += code[i + 1]; i += 2; continue; }
+      if (ch === '"') { state = "code"; prevSig = '"'; }
+      i++;
+    } else if (state === "tpl") {
+      out += ch;
+      if (ch === "\\" && i + 1 < n) { out += code[i + 1]; i += 2; continue; }
+      if (ch === "`") { state = "code"; prevSig = "`"; }
+      i++;
+    } else if (state === "regex") {
+      out += ch;
+      if (ch === "\\" && i + 1 < n) { out += code[i + 1]; i += 2; continue; }
+      if (ch === "[") inRegexClass = true;
+      else if (ch === "]") inRegexClass = false;
+      else if (ch === "/" && !inRegexClass) { state = "code"; prevSig = "/"; }
+      else if (ch === "\n") { state = "code"; lineStart = true; prevSig = "\n"; }
+      i++;
+    }
+  }
+  return out;
+}
+
+function compactJsSafe(rawCode, label) {
+  const safeRaw = rawCode.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
+  try {
+    const compacted = stripCommentsAndIndent(rawCode)
+      .replace(/<\/(script)/gi, "<\\/$1")
+      .replace(/<!--/g, "<\\!--");
+    if (compacted.length > 0 && compacted.length <= safeRaw.length) {
+      new vm.Script(compacted, { filename: label + "#compact" });
+      return { code: compacted, rawBytes: Buffer.byteLength(safeRaw, "utf8"), outBytes: Buffer.byteLength(compacted, "utf8"), compacted: true };
+    }
+  } catch (_) {}
+  return { code: safeRaw, rawBytes: Buffer.byteLength(safeRaw, "utf8"), outBytes: Buffer.byteLength(safeRaw, "utf8"), compacted: false };
+}
+
 if (!fs.existsSync(SRC_HTML)) {
   console.error("[ERROR] index.html が見つかりません");
   process.exit(1);
 }
 
 let html = fs.readFileSync(SRC_HTML, "utf8");
+const STATS_TOKEN = "/*__SL_BUNDLE_BUILD_STATS__*/";
 
-// オフライン1ファイル版フラグ
 const offlineHeadPatch = `<script>
 (function(){
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+  window.SL._bundleBuildStats = ${STATS_TOKEN};
 })();
 </script>
 `;
@@ -28,18 +149,18 @@ if (html.includes("</head>")) {
 }
 
 let inlinedCount = 0;
-let inlineTotalBytes = 0;
-let lazyTotalBytes = 0;
+let inlineRawBytes = 0;
+let inlineOutBytes = 0;
+let lazyRawBytes = 0;
+let lazyOutBytes = 0;
 let lazyPackCount = 0;
 const missingFiles = [];
+const fileStats = [];
 
-// 1) 通常の <script src="..."></script> を順番そのままインライン化
 html = html.replace(
   /<script\b([^>]*?)\s+src=["']([^"']+)["']([^>]*)>\s*<\/script>/gi,
   (full, pre, rawSrc) => {
-    if (/^https?:\/\//i.test(rawSrc)) {
-      return full;
-    }
+    if (/^https?:\/\//i.test(rawSrc)) return full;
     const relPath = rawSrc.split("?")[0];
     const absPath = path.resolve(relPath);
     if (!fs.existsSync(absPath)) {
@@ -47,16 +168,15 @@ html = html.replace(
       return full;
     }
     const jsCode = fs.readFileSync(absPath, "utf8");
-    const safeJs = jsCode
-      .replace(/<\/(script)/gi, "<\\/$1")
-      .replace(/<!--/g, "<\\!--");
-    inlineTotalBytes += Buffer.byteLength(safeJs, "utf8");
+    const res = compactJsSafe(jsCode, relPath);
+    inlineRawBytes += res.rawBytes;
+    inlineOutBytes += res.outBytes;
     inlinedCount++;
-    return `<script data-bundled-file="${relPath}">\n${safeJs}\n</script>`;
+    fileStats.push({ file: relPath, bytes: res.outBytes });
+    return `<script data-bundled-file="${relPath}">\n${res.code}\n</script>`;
   }
 );
 
-// 2) 遅延ローダーの PACK_LIST を検出し、実行をブロックしない type="application/x-sl-pack" として </body> 直前へ埋め込む
 const packListM = html.match(/var PACK_LIST\s*=\s*(\[[^\]]+\]);/);
 if (packListM) {
   let packList = [];
@@ -74,16 +194,15 @@ if (packListM) {
       continue;
     }
     const jsCode = fs.readFileSync(absPath, "utf8");
-    const safeJs = jsCode
-      .replace(/<\/(script)/gi, "<\\/$1")
-      .replace(/<!--/g, "<\\!--");
-    packTags.push(`<script type="application/x-sl-pack" data-pack-src="${relPath}">\n${safeJs}\n</script>`);
-    lazyTotalBytes += Buffer.byteLength(safeJs, "utf8");
+    const res = compactJsSafe(jsCode, relPath);
+    packTags.push(`<script type="application/x-sl-pack" data-pack-src="${relPath}">\n${res.code}\n</script>`);
+    lazyRawBytes += res.rawBytes;
+    lazyOutBytes += res.outBytes;
     lazyPackCount++;
+    fileStats.push({ file: relPath, bytes: res.outBytes });
   }
-  if (packTags.length > 0 && html.includes("</body>")) {
-    html = html.replace("</body>", () => "\n" + packTags.join("\n") + "\n</body>");
-  }
+  const closeBodyTag = "</bo" + "dy>";
+  if (packTags.length > 0) { const idx = html.lastIndexOf(closeBodyTag); if (idx >= 0) html = html.slice(0, idx) + "\n" + packTags.join("\n") + "\n" + html.slice(idx); }
 }
 
 if (missingFiles.length > 0) {
@@ -91,9 +210,20 @@ if (missingFiles.length > 0) {
   process.exit(1);
 }
 
+const rawBytes = inlineRawBytes + lazyRawBytes;
+const compactedBytes = inlineOutBytes + lazyOutBytes;
+const savedBytes = Math.max(0, rawBytes - compactedBytes);
+const savedPct = rawBytes > 0 ? Math.round((savedBytes / rawBytes) * 1000) / 10 : 0;
+const topPacks = fileStats.slice().sort((a, b) => b.bytes - a.bytes).slice(0, 5);
+const bundleStats = {
+  edition: "school-main-offline",
+  rawBytes, compactedBytes, savedBytes, savedPct,
+  inlinedCount, lazyPackCount, topPacks
+};
+html = html.replace(STATS_TOKEN, () => JSON.stringify(bundleStats));
+
 fs.writeFileSync(OUT_HTML, html, "utf8");
 
-// --- 生成ファイルの厳密検証 ---
 const outHtml = fs.readFileSync(OUT_HTML, "utf8");
 const remainSrcs = [...outHtml.matchAll(/<script\b[^>]*?\ssrc\s*=\s*["']([^"']+)["']/gi)].map(m => m[1]);
 const scriptBlocks = [...outHtml.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
@@ -113,15 +243,15 @@ scriptBlocks.forEach((m, idx) => {
 });
 
 const outBytes = fs.statSync(OUT_HTML).size;
-console.log("================ 学校端末向けオフライン1ファイル版（高速起動対応）検証 ================");
+console.log("================ 学校端末向けオフライン1ファイル版（高速起動＆軽量化対応）検証 ================");
 console.log(`出力ファイル         : ${OUT_HTML}`);
-console.log(`ファイルサイズ       : ${(outBytes / 1024 / 1024).toFixed(2)} MB`);
+console.log(`ファイルサイズ       : ${(outBytes / 1024 / 1024).toFixed(2)} MB (JS削減 ${(savedBytes / 1024).toFixed(1)} KB / -${savedPct}%)`);
 console.log(`即時インラインJS数   : ${inlinedCount} ファイル`);
 console.log(`遅延展開パック数     : ${lazyPackCount} ファイル`);
-console.log(`内訳(即時JS/遅延Pack): ${(inlineTotalBytes / 1024 / 1024).toFixed(2)} MB / ${(lazyTotalBytes / 1024 / 1024).toFixed(2)} MB`);
+console.log(`内訳(即時JS/遅延Pack): ${(inlineOutBytes / 1024 / 1024).toFixed(2)} MB / ${(lazyOutBytes / 1024 / 1024).toFixed(2)} MB`);
 console.log(`残存外部script src   : ${remainSrcs.length} 件`);
 console.log(`構文検証ブロック数   : ${scriptBlocks.length} ブロック / エラー: ${syntaxErrors} 件`);
-console.log("=====================================================================================");
+console.log("===============================================================================================");
 
 if (remainSrcs.length > 0 || syntaxErrors > 0 || inlinedCount === 0 || lazyPackCount !== 35) {
   process.exit(1);
