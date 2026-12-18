@@ -2384,7 +2384,7 @@ html, body {
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17022402,"compactedBytes":16707837,"savedBytes":314565,"savedPct":1.8,"inlinedCount":55,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17029008,"compactedBytes":16713728,"savedBytes":315280,"savedPct":1.9,"inlinedCount":55,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -29722,13 +29722,20 @@ html +=
 '  </div>' +
 '  <div style="font-size:13px;font-weight:800;color:#bae6fd;margin:10px 0 6px;">【' + esc(tEv) + '】</div>' +
 '  <div class="v14-pk-grid2">' +
-r.evidenceItems.map(function (ev) {
-var pct = Math.round((ev.score / 25) * 100);
+(function () {
+var conv = (typeof window !== "undefined" && typeof window.__SL_TO_5DOMAIN_EVIDENCE__ === "function")
+? window.__SL_TO_5DOMAIN_EVIDENCE__
+: null;
+var items = conv ? conv(r) : (r.evidenceItems || []);
+return items.map(function (ev) {
+var maxSc = Number(ev.maxScore || 25);
+var pct = Math.max(0, Math.min(100, Math.round((Number(ev.score || 0) / maxSc) * 100)));
 return '<div style="background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.35);border-radius:9px;padding:10px;">' +
-'<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;"><span>' + esc(ev.area) + '</span><span>' + ev.score + ' / 25</span></div>' +
+'<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;"><span>' + esc(ev.area) + '</span><span>' + ev.score + ' / ' + maxSc + '</span></div>' +
 '<div class="v14-pk-bar-bg"><div class="v14-pk-bar-fg" style="width:' + pct + '%;"></div></div>' +
 '<div style="font-size:13px;color:#f1f5f9;margin-top:6px;line-height:1.5;">' + esc(ev.text) + '</div></div>';
-}).join("") +
+}).join("");
+})() +
 '  </div>' +
 '  <div class="v14-pk-adv-grid">' +
 '    <div class="v14-pk-adv1" style="font-size:13px;">🔧 <strong>' + esc(tAdv1) + '：</strong><br>' + esc(r.improveAdvice) + '</div>' +
@@ -37205,23 +37212,37 @@ avg.s3 = Math.round((avg.s3 / filtered.length) * 10) / 10;
 avg.s4 = Math.round((avg.s4 / filtered.length) * 10) / 10;
 }
 var recent = filtered.length ? filtered[filtered.length - 1] : null;
+ var calcDom = function (rec, key) {
+if (!rec) return 0;
+if (rec[key] != null) return Math.max(0, Math.min(20, Number(rec[key])));
+if (rec.domain5Scores && rec.domain5Scores[key] != null) return Math.max(0, Math.min(20, Number(rec.domain5Scores[key])));
+var s1 = Number(rec.s1 || 0), s2 = Number(rec.s2 || 0), s3 = Number(rec.s3 || 0), s4 = Number(rec.s4 || 0);
+if (key === "d1") return Math.round(((s1 * 0.55 + s3 * 0.45) / 25) * 20);
+if (key === "d2") return Math.round(((s1 * 0.65 + s4 * 0.35) / 25) * 20);
+if (key === "d3") return Math.round(((s2 * 0.50 + s3 * 0.50) / 25) * 20);
+if (key === "d4") return Math.round(((s2 * 0.55 + s4 * 0.45) / 25) * 20);
+return Math.round((s4 / 25) * 20);
+};
 var axisDefs = [
-{ key: "s1", label: toReadable("Ⅰ. 知識と整理", gradeNum), color: "#38bdf8" },
-{ key: "s2", label: toReadable("Ⅱ. 教科の見方・考え方", gradeNum), color: "#4ade80" },
-{ key: "s3", label: toReadable("Ⅲ. 問いと根拠・表現", gradeNum), color: "#facc15" },
-{ key: "s4", label: toReadable("Ⅳ. 振り返りと次への挑戦", gradeNum), color: "#f472b6" }
+{ key: "d1", label: "① 課題設定と自律的選択", color: "#38bdf8" },
+{ key: "d2", label: "② 学習方略の活用と自己調整", color: "#4ade80" },
+{ key: "d3", label: "③ 意味理解と「外化」による定着", color: "#facc15" },
+{ key: "d4", label: "④ 授業・他者・生活との往還", color: "#c084fc" },
+{ key: "d5", label: "⑤ 振り返りとメタ認知", color: "#f472b6" }
 ];
 var axisHtml = axisDefs.map(function (ax) {
-var aVal = avg[ax.key] || 0;
-var rVal = recent ? (Number(recent[ax.key] || 0)) : 0;
+var aVal = filtered.length
+? Math.round((filtered.reduce(function (acc, rec) { return acc + calcDom(rec, ax.key); }, 0) / filtered.length) * 10) / 10
+: 0;
+var rVal = recent ? calcDom(recent, ax.key) : 0;
 var diff = recent ? Math.round((rVal - aVal) * 10) / 10 : 0;
 var diffBadge = recent
 ? (diff > 0 ? '<span style="color:#4ade80;font-weight:800;">(+' + diff + ')</span>' : (diff < 0 ? '<span style="color:#fbbf24;">(' + diff + ')</span>' : '<span style="color:#94a3b8;">(±0)</span>'))
 : "";
-var pct = Math.max(0, Math.min(100, Math.round((rVal / 25) * 100)));
+var pct = Math.max(0, Math.min(100, Math.round((rVal / 20) * 100)));
 return '<div class="v18-p39-bar-item">' +
-'<div style="display:flex;justify-content:space-between;font-size:11.5px;"><strong>' + esc(ax.label) + '</strong><span>' + rVal + '/25 ' + diffBadge + '</span></div>' +
-'<div style="font-size:10.5px;color:#94a3b8;">平均: ' + aVal + ' / 25</div>' +
+'<div style="display:flex;justify-content:space-between;font-size:11.5px;"><strong>' + esc(ax.label) + '</strong><span>' + rVal + '/20 ' + diffBadge + '</span></div>' +
+'<div style="font-size:10.5px;color:#94a3b8;">平均: ' + aVal + ' / 20</div>' +
 '<div class="v18-p39-track"><div class="v18-p39-fill" style="width:' + pct + '%;background:' + ax.color + ';"></div></div>' +
 '</div>';
 }).join("");
@@ -52078,6 +52099,101 @@ installNonDestructiveHooks: installNonDestructiveHooks,
 openModal: openModal,
 closeModal: closeModal
 };
+})();
+ (function () {
+var g = (typeof window !== "undefined") ? window : globalThis;
+function clamp20(n) { return Math.max(0, Math.min(20, Math.round(Number(n || 0)))); }
+function toFiveDomainEvidence(res) {
+if (!res || typeof res !== "object") return [];
+var cur = Array.isArray(res.evidenceItems) ? res.evidenceItems : [];
+if (cur.length === 5 && Number(cur[0] && cur[0].maxScore) === 20) return cur;
+var s1 = Number(res.s1 != null ? res.s1 : (cur[0] ? cur[0].score : 0));
+var s2 = Number(res.s2 != null ? res.s2 : (cur[1] ? cur[1].score : 0));
+var s3 = Number(res.s3 != null ? res.s3 : (cur[2] ? cur[2].score : 0));
+var s4 = Number(res.s4 != null ? res.s4 : (cur[3] ? cur[3].score : 0));
+var rawTotal = Math.max(0, Math.min(100, Math.round(Number(res.points != null ? res.points : (s1 + s2 + s3 + s4)))));
+var vals = [
+clamp20(((s1 * 0.55 + s3 * 0.45) / 25) * 20),
+clamp20(((s1 * 0.65 + s4 * 0.35) / 25) * 20),
+clamp20(((s2 * 0.50 + s3 * 0.50) / 25) * 20),
+clamp20(((s2 * 0.55 + s4 * 0.45) / 25) * 20),
+clamp20((s4 / 25) * 20)
+];
+var sum = vals[0] + vals[1] + vals[2] + vals[3] + vals[4];
+var guard = 0;
+while (sum !== rawTotal && guard < 120) {
+guard++;
+var diff = rawTotal - sum;
+var step = diff > 0 ? 1 : -1;
+var changed = false;
+for (var i = 0; i < 5 && sum !== rawTotal; i++) {
+var idx = (guard + i) % 5;
+if ((step > 0 && vals[idx] < 20) || (step < 0 && vals[idx] > 0)) {
+vals[idx] += step;
+sum += step;
+changed = true;
+}
+}
+if (!changed) break;
+}
+var t1 = cur[0] && cur[0].text ? String(cur[0].text) : "";
+var t2 = cur[1] && cur[1].text ? String(cur[1].text) : "";
+var t3 = cur[2] && cur[2].text ? String(cur[2].text) : "";
+var t4 = cur[3] && cur[3].text ? String(cur[3].text) : "";
+var d1Text = vals[0] >= 12
+? "授業のめあてや自分の課題に合わせて取り組めています。選んだ理由や苦手への挑戦も意識できるとさらに伸びます。"
+: "授業のめあてや小テストの結果から『今日これを選んだ理由』を1文書き添えると、課題設定力が大きく伸びます。";
+var d2Text = t1 || "解き直し・図表化・色分け・時間配分など、教科や内容に合う学び方の工夫を続けていこう。";
+var d3Text = (t2 && t3)
+? (t2 + " " + t3)
+: (t2 || t3 || "答えを写すだけで終わらず、間違いの原因や根拠を自分の言葉・図・式で整理すると理解が定着します。");
+var d4Text = vals[3] >= 12
+? "授業で学んだ見方や既習事項とつなげて考えられています。見つけた疑問や工夫を次の授業や対話でも活かそう。"
+: "授業の疑問や小テストのミスを家で解消し、次の授業で聞きたい『モヤモヤ』を1つ書くと学びがつながります。";
+var d5Text = t4 || "『できたこと』『まだあいまいなこと』『次の一手』を具体的に振り返ると、次の学習がぐっと効果的になります。";
+var items = [
+{ id: "d1", area: "① 課題設定と自律的選択", score: vals[0], maxScore: 20, text: d1Text },
+{ id: "d2", area: "② 学習方略の活用と自己調整", score: vals[1], maxScore: 20, text: d2Text },
+{ id: "d3", area: "③ 意味理解と「外化」による定着", score: vals[2], maxScore: 20, text: d3Text },
+{ id: "d4", area: "④ 授業・他者・生活との往還", score: vals[3], maxScore: 20, text: d4Text },
+{ id: "d5", area: "⑤ 振り返りとメタ認知", score: vals[4], maxScore: 20, text: d5Text }
+];
+res.domain5Scores = { d1: vals[0], d2: vals[1], d3: vals[2], d4: vals[3], d5: vals[4] };
+return items;
+}
+g.__SL_TO_5DOMAIN_EVIDENCE__ = toFiveDomainEvidence;
+function wrapEvaluate() {
+var sl = g.StarLineage || g.SL || g;
+var iq = sl && sl.V14StudyInquiry100;
+if (!iq || typeof iq.evaluateStudyNote !== "function") return;
+if (iq.evaluateStudyNote._p66Wrapped) return;
+var prev = iq.evaluateStudyNote;
+var wrapped = function (input) {
+var res = prev.call(this, input);
+if (res && typeof res === "object") {
+var five = toFiveDomainEvidence(res);
+res.evidenceItems = five;
+res.d1 = five[0].score;
+res.d2 = five[1].score;
+res.d3 = five[2].score;
+res.d4 = five[3].score;
+res.d5 = five[4].score;
+res.evidenceSummary = five.map(function (it) { return "【" + it.area + ":" + it.score + "/20】" + it.text; }).join(" / ") +
+(res.improveAdvice ? (" ｜ 【もっとこうすればよい】" + res.improveAdvice) : "") +
+(res.challengeAdvice ? (" ｜ 【次のチャレンジ】" + res.challengeAdvice) : "");
+}
+return res;
+};
+wrapped._p66Wrapped = true;
+iq.evaluateStudyNote = wrapped;
+}
+wrapEvaluate();
+if (typeof g.addEventListener === "function") {
+g.addEventListener("DOMContentLoaded", wrapEvaluate);
+}
+if (typeof setTimeout === "function") {
+setTimeout(wrapEvaluate, 0);
+}
 })();
 
 </script>

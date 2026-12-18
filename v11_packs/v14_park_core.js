@@ -551,13 +551,20 @@
         '  </div>' +
         '  <div style="font-size:13px;font-weight:800;color:#bae6fd;margin:10px 0 6px;">【' + esc(tEv) + '】</div>' +
         '  <div class="v14-pk-grid2">' +
-        r.evidenceItems.map(function (ev) {
-          var pct = Math.round((ev.score / 25) * 100);
-          return '<div style="background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.35);border-radius:9px;padding:10px;">' +
-            '<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;"><span>' + esc(ev.area) + '</span><span>' + ev.score + ' / 25</span></div>' +
-            '<div class="v14-pk-bar-bg"><div class="v14-pk-bar-fg" style="width:' + pct + '%;"></div></div>' +
-            '<div style="font-size:13px;color:#f1f5f9;margin-top:6px;line-height:1.5;">' + esc(ev.text) + '</div></div>';
-        }).join("") +
+        (function () {
+          var conv = (typeof window !== "undefined" && typeof window.__SL_TO_5DOMAIN_EVIDENCE__ === "function")
+            ? window.__SL_TO_5DOMAIN_EVIDENCE__
+            : null;
+          var items = conv ? conv(r) : (r.evidenceItems || []);
+          return items.map(function (ev) {
+            var maxSc = Number(ev.maxScore || 25);
+            var pct = Math.max(0, Math.min(100, Math.round((Number(ev.score || 0) / maxSc) * 100)));
+            return '<div style="background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.35);border-radius:9px;padding:10px;">' +
+              '<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;"><span>' + esc(ev.area) + '</span><span>' + ev.score + ' / ' + maxSc + '</span></div>' +
+              '<div class="v14-pk-bar-bg"><div class="v14-pk-bar-fg" style="width:' + pct + '%;"></div></div>' +
+              '<div style="font-size:13px;color:#f1f5f9;margin-top:6px;line-height:1.5;">' + esc(ev.text) + '</div></div>';
+          }).join("");
+        })() +
         '  </div>' +
         '  <div class="v14-pk-adv-grid">' +
         '    <div class="v14-pk-adv1" style="font-size:13px;">🔧 <strong>' + esc(tAdv1) + '：</strong><br>' + esc(r.improveAdvice) + '</div>' +

@@ -552,24 +552,39 @@
     }
     var recent = filtered.length ? filtered[filtered.length - 1] : null;
 
+    /* P66_5DOMAIN_PORTFOLIO */
+    var calcDom = function (rec, key) {
+      if (!rec) return 0;
+      if (rec[key] != null) return Math.max(0, Math.min(20, Number(rec[key])));
+      if (rec.domain5Scores && rec.domain5Scores[key] != null) return Math.max(0, Math.min(20, Number(rec.domain5Scores[key])));
+      var s1 = Number(rec.s1 || 0), s2 = Number(rec.s2 || 0), s3 = Number(rec.s3 || 0), s4 = Number(rec.s4 || 0);
+      if (key === "d1") return Math.round(((s1 * 0.55 + s3 * 0.45) / 25) * 20);
+      if (key === "d2") return Math.round(((s1 * 0.65 + s4 * 0.35) / 25) * 20);
+      if (key === "d3") return Math.round(((s2 * 0.50 + s3 * 0.50) / 25) * 20);
+      if (key === "d4") return Math.round(((s2 * 0.55 + s4 * 0.45) / 25) * 20);
+      return Math.round((s4 / 25) * 20);
+    };
     var axisDefs = [
-      { key: "s1", label: toReadable("Ⅰ. 知識と整理", gradeNum), color: "#38bdf8" },
-      { key: "s2", label: toReadable("Ⅱ. 教科の見方・考え方", gradeNum), color: "#4ade80" },
-      { key: "s3", label: toReadable("Ⅲ. 問いと根拠・表現", gradeNum), color: "#facc15" },
-      { key: "s4", label: toReadable("Ⅳ. 振り返りと次への挑戦", gradeNum), color: "#f472b6" }
+      { key: "d1", label: "① 課題設定と自律的選択", color: "#38bdf8" },
+      { key: "d2", label: "② 学習方略の活用と自己調整", color: "#4ade80" },
+      { key: "d3", label: "③ 意味理解と「外化」による定着", color: "#facc15" },
+      { key: "d4", label: "④ 授業・他者・生活との往還", color: "#c084fc" },
+      { key: "d5", label: "⑤ 振り返りとメタ認知", color: "#f472b6" }
     ];
 
     var axisHtml = axisDefs.map(function (ax) {
-      var aVal = avg[ax.key] || 0;
-      var rVal = recent ? (Number(recent[ax.key] || 0)) : 0;
+      var aVal = filtered.length
+        ? Math.round((filtered.reduce(function (acc, rec) { return acc + calcDom(rec, ax.key); }, 0) / filtered.length) * 10) / 10
+        : 0;
+      var rVal = recent ? calcDom(recent, ax.key) : 0;
       var diff = recent ? Math.round((rVal - aVal) * 10) / 10 : 0;
       var diffBadge = recent
         ? (diff > 0 ? '<span style="color:#4ade80;font-weight:800;">(+' + diff + ')</span>' : (diff < 0 ? '<span style="color:#fbbf24;">(' + diff + ')</span>' : '<span style="color:#94a3b8;">(±0)</span>'))
         : "";
-      var pct = Math.max(0, Math.min(100, Math.round((rVal / 25) * 100)));
+      var pct = Math.max(0, Math.min(100, Math.round((rVal / 20) * 100)));
       return '<div class="v18-p39-bar-item">' +
-        '<div style="display:flex;justify-content:space-between;font-size:11.5px;"><strong>' + esc(ax.label) + '</strong><span>' + rVal + '/25 ' + diffBadge + '</span></div>' +
-        '<div style="font-size:10.5px;color:#94a3b8;">平均: ' + aVal + ' / 25</div>' +
+        '<div style="display:flex;justify-content:space-between;font-size:11.5px;"><strong>' + esc(ax.label) + '</strong><span>' + rVal + '/20 ' + diffBadge + '</span></div>' +
+        '<div style="font-size:10.5px;color:#94a3b8;">平均: ' + aVal + ' / 20</div>' +
         '<div class="v18-p39-track"><div class="v18-p39-fill" style="width:' + pct + '%;background:' + ax.color + ';"></div></div>' +
       '</div>';
     }).join("");
