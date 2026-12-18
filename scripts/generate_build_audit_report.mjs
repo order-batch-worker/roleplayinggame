@@ -83,8 +83,13 @@ const phaseFiles = fs.existsSync(v11Dir)
   : [];
 const phaseTotalKb = Number((phaseFiles.reduce((acc, f) => acc + fs.statSync(path.join(v11Dir, f)).size, 0) / 1024).toFixed(1));
 
+const p54PathAbs = path.join(v11Dir, "v18_phase54_growth_gallery_rollover.js");
+const phase54PackKb = fs.existsSync(p54PathAbs) ? Number((fs.statSync(p54PathAbs).size / 1024).toFixed(1)) : 0;
+
 const report = {
   schema: "SL_BUILD_AUDIT_REPORT_V1",
+  auditVersion: 2,
+  phase54PackKb,
   generatedAt: new Date().toISOString(),
   all5HtmlExist: allExist,
   main2HtmlSynced,
@@ -105,7 +110,7 @@ const mdLines = [
   "- 5HTML Presence: **" + (report.all5HtmlExist ? "OK" : "NG") + "**",
   "- 2HTML Sync (`index.html` == `star_lineage_edu_original-v12.html`): **" + (report.main2HtmlSynced ? "OK" : "NG") + "**",
   "- Home-Study Manifest SHA-256 Sync: **" + (report.homeManifestSynced ? "OK" : "NG") + "**",
-  "- Phase 43-53 Packs: **" + report.phasePackCount + " files / " + report.phaseTotalKb + " KB**",
+  "- Phase 43-54 Packs: **" + report.phasePackCount + " files / " + report.phaseTotalKb + " KB** (Phase 54: " + report.phase54PackKb + " KB)",
   "",
   "| File | Size | Delta (KB) | Hash Changed | SHA-256 (prefix 16) |",
   "|---|---:|---:|:---:|---|"

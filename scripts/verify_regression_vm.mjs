@@ -2289,6 +2289,229 @@ try {
   recordResult("44. Suite AP: Phase 53 家庭学習専用シェル連動(hs-go-p53・安全Escape) & 53c ビルド差分・SHA-256監査レポート", false, err.message);
 }
 
+
+/* ============================================================================
+ * 45. Suite AQ: Phase 54a 成長ポートフォリオ・教員所見/CSV・家庭学習版遮断・SLCFG54・A4
+ * ============================================================================ */
+try {
+  const storeSch = new Map();
+  const makeCtx54 = (isHome) => {
+    const c = {
+      console, Date, JSON, Math, Array, Object, String, Number, Boolean, RegExp, Error,
+      encodeURIComponent, decodeURIComponent, escape, unescape,
+      btoa: (s) => Buffer.from(s, "binary").toString("base64"),
+      atob: (s) => Buffer.from(s, "base64").toString("binary"),
+      localStorage: {
+        getItem: (k) => (storeSch.has(k) ? storeSch.get(k) : null),
+        setItem: (k, v) => { storeSch.set(String(k), String(v)); },
+        removeItem: (k) => { storeSch.delete(String(k)); }
+      },
+      location: { pathname: isHome ? "/home_study/index.html" : "/index.html" },
+      SL: isHome ? { _HOME_STUDY_ONLY: true } : {},
+      __SL_HOME_STUDY_EDITION__: !!isHome
+    };
+    c.window = c;
+    c.globalThis = c;
+    return vm.createContext(c);
+  };
+
+  storeSch.set("sl_v18_p52_home_eval_v1", JSON.stringify({
+    ver: 1,
+    weeklyBoard: { target: "図形の性質を言葉で説明する", teacherComment: "秘密の教員コメント" },
+    nonCog: { autonomy: 78, strategyFlex: 64, gritComeback: 70, resilience: 68, curiosity: 74, metaCalib: 60, externalization: 72, classBridge: 52 },
+    logs: [
+      { id: "l1", subject: "数学", totalScore: 58, createdAt: "2026-09-01T10:00:00Z", teacherSummary: "機密所見1", questionText: "なぜ内角の和は180度なのか" },
+      { id: "l2", subject: "技術", totalScore: 68, createdAt: "2026-10-15T10:00:00Z", teacherSummary: "機密所見2" },
+      { id: "l3", subject: "家庭", totalScore: 84, createdAt: "2026-12-10T10:00:00Z", teacherSummary: "機密所見3" }
+    ]
+  }));
+  storeSch.set("sl_v18_p53_parent_note_tags_v1", JSON.stringify({
+    ver: 1,
+    noteTags: [
+      { id: "n1", subject: "技術", unit: "計測と制御", viewpoints: ["最適化とトレードオフ"], memo: "センサーのしきい値を比較した", photoDataUrl: "data:image/png;base64," + "A".repeat(4000), createdAt: "2026-09-10T10:00:00Z" },
+      { id: "n2", subject: "家庭", unit: "栄養バランス", viewpoints: ["生活の自立と工夫"], memo: "朝食の献立を栄養素から見直した", photoDataUrl: "data:image/png;base64," + "B".repeat(5000), createdAt: "2026-11-20T10:00:00Z" },
+      { id: "n3", subject: "技術", unit: "プログラム設計", viewpoints: ["最適化とトレードオフ", "問題解決の手順化"], memo: "分岐を減らして安全に動かせるように工夫した", photoDataUrl: "data:image/png;base64," + "C".repeat(3000), createdAt: "2026-12-05T10:00:00Z" }
+    ],
+    receivedShares: []
+  }));
+
+  const p54Code = fs.readFileSync(path.join(PACK_DIR, "v18_phase54_growth_gallery_rollover.js"), "utf8");
+  const ctxSch = makeCtx54(false);
+  vm.runInContext(p54Code, ctxSch, { filename: "v18_phase54_growth_gallery_rollover.js" });
+  const p54s = ctxSch.SL.V18Phase54GrowthGalleryRollover;
+
+  const pf = p54s.buildTermGrowthPortfolio({ termLabel: "2学期", studentAlias: "=HYPERLINK(XSS)<script>" });
+  assert(pf.teacherDataStripped === true, "P54 portfolio must strip teacher data");
+  assert(JSON.stringify(pf).indexOf("秘密の教員コメント") < 0 && JSON.stringify(pf).indexOf("機密所見") < 0, "Teacher comment leaked into portfolio");
+  assert(pf.stages.entry.avgScore === 58 && pf.stages.exit.avgScore === 84 && pf.stages.growthDelta === 26, "Entry->Exit delta mismatch");
+  assert(pf.subjectCounts["技術"] === 3 && pf.subjectCounts["家庭"] === 2, "Tech/HomeEco separation count mismatch");
+
+  const td = p54s.buildTeacherShokenDraft({ termLabel: "2学期" });
+  assert(td.blocked === false && td.draft.indexOf("知識・技能") >= 0 && td.draft.indexOf("主体的に学習に取り組む態度") >= 0, "Teacher shoken draft invalid");
+  const csvRes = p54s.exportTeacherPortfolioCsv({ termLabel: "2学期", studentAlias: "=CMD()" });
+  assert(csvRes.blocked === false && csvRes.csv.charCodeAt(0) === 0xFEFF && csvRes.csv.indexOf('"\'=CMD()"') >= 0, "Teacher CSV BOM/formula guard failed");
+  const relock = p54s.relockTeacherMode();
+  assert(relock.wiped === true && p54s.isTeacherUnlocked() === false, "Relock wipe failed");
+
+  const a4 = p54s.buildTermAyumiA4Html({ termLabel: "2学期", studentAlias: "<img src=x onerror=alert(1)>" });
+  assert(a4.indexOf("<img src=x") < 0 && a4.indexOf("&lt;img") >= 0 && a4.indexOf("機密所見") < 0, "A4 XSS or teacher leak");
+
+  const enc = p54s.encodeShareCode54({ termLabel: "2学期" });
+  assert(enc.code.indexOf("SLCFG54:") === 0 && enc.teacherDataStripped === true, "SLCFG54 encode failed");
+  const decOk = p54s.decodeShareCode54(enc.code);
+  assert(decOk.ok === true && decOk.payload.gd === 26, "SLCFG54 decode failed");
+  const tampered = enc.code.slice(0, -1) + (enc.code.slice(-1) === "a" ? "b" : "a");
+  assert(p54s.decodeShareCode54(tampered).ok === false, "SLCFG54 tamper not rejected");
+
+  // Home study edition must strictly block teacher shoken & CSV
+  const ctxHs = makeCtx54(true);
+  vm.runInContext(p54Code, ctxHs, { filename: "v18_phase54_growth_gallery_rollover.js" });
+  const p54h = ctxHs.SL.V18Phase54GrowthGalleryRollover;
+  assert(p54h.isHomeStudyEdition() === true, "Home edition flag expected true");
+  assert(p54h.buildTeacherShokenDraft({}).blocked === true, "Home edition did not block teacher draft");
+  assert(p54h.exportTeacherPortfolioCsv({}).blocked === true, "Home edition did not block teacher CSV");
+
+  recordResult("45. Suite AQ: Phase 54a 成長ポートフォリオ(入口→出口)・教員所見＆BOM CSV・家庭学習版遮断・SLCFG54改ざん検知・A4", true, "Delta +26 + Tech/Home sep + BOM/formula CSV + home teacher block + SLCFG54 checksum OK");
+} catch (err) {
+  recordResult("45. Suite AQ: Phase 54a 成長ポートフォリオ(入口→出口)・教員所見＆BOM CSV・家庭学習版遮断・SLCFG54改ざん検知・A4", false, err.message);
+}
+
+/* ============================================================================
+ * 46. Suite AR: Phase 54b 10教科紙ノート横断ギャラリー・比較・モヤモヤ・画像容量管理
+ *              & Phase 54c 年度移行チェックサム復元・進級パージ・家庭学習シェル hs-go-p54
+ * ============================================================================ */
+try {
+  const store54 = new Map();
+  store54.set("sl_v18_p52_home_eval_v1", JSON.stringify({
+    ver: 1,
+    logs: [
+      { id: "lg1", subject: "数学", totalScore: 62, createdAt: "2026-09-01T10:00:00Z", questionText: "多角形の対角線の本数のきまりは？", teacherSummary: "遮断対象" }
+    ]
+  }));
+  store54.set("sl_v18_p53_parent_note_tags_v1", JSON.stringify({
+    ver: 1,
+    noteTags: [
+      { id: "nt1", subject: "技術", unit: "材料加工", viewpoints: ["安全性と強度"], memo: "設計図を書いた", photoDataUrl: "data:image/png;base64," + "A".repeat(6000), createdAt: "2026-09-05T10:00:00Z" },
+      { id: "nt2", subject: "家庭", unit: "食生活", viewpoints: ["栄養バランス"], memo: "主菜と副菜を組み合わせた", photoDataUrl: "data:image/png;base64," + "B".repeat(6000), createdAt: "2026-10-05T10:00:00Z" },
+      { id: "nt3", subject: "技術", unit: "計測と制御", viewpoints: ["安全性と強度", "アルゴリズムの工夫"], memo: "条件分岐を整理してミスを減らした", photoDataUrl: "data:image/png;base64," + "C".repeat(6000), createdAt: "2026-12-01T10:00:00Z" }
+    ],
+    receivedShares: []
+  }));
+
+  const listeners54 = {};
+  const queued54 = [];
+  const makeEl54 = (tag) => {
+    const el = {
+      tagName: String(tag || "DIV").toUpperCase(),
+      id: "", className: "", textContent: "", dataset: {}, style: { cssText: "" }, attrs: {},
+      children: [], parentNode: null, _innerHTML: "",
+      classList: { add: () => {}, remove: () => {}, toggle: () => {}, contains: () => false },
+      setAttribute: (k, v) => { el.attrs[k] = String(v); },
+      getAttribute: (k) => el.attrs[k] || "",
+      appendChild: (c) => { c.parentNode = el; el.children.push(c); return c; },
+      removeChild: (c) => { el.children = el.children.filter(x => x !== c); c.parentNode = null; },
+      remove: () => { if (el.parentNode) el.parentNode.removeChild(el); },
+      addEventListener: (ev, fn) => { (el._ev = el._ev || {})[ev] = fn; },
+      querySelector: () => null, querySelectorAll: () => []
+    };
+    Object.defineProperty(el, "innerHTML", { get: () => el._innerHTML, set: (v) => { el._innerHTML = String(v); } });
+    return el;
+  };
+  const collectHtml54 = (n) => !n ? "" : String(n._innerHTML || "") + (n.children || []).map(collectHtml54).join("");
+  const findById54 = (n, id) => {
+    if (!n) return null;
+    if (n.id === id) return n;
+    for (const c of (n.children || [])) { const h = findById54(c, id); if (h) return h; }
+    return null;
+  };
+  const body54 = makeEl54("BODY");
+  const head54 = makeEl54("HEAD");
+  const doc54 = {
+    readyState: "complete", body: body54, head: head54, documentElement: makeEl54("HTML"),
+    createElement: makeEl54,
+    getElementById: (id) => findById54(body54, id) || findById54(head54, id),
+    querySelector: () => null, querySelectorAll: () => [],
+    addEventListener: (ev, fn) => { listeners54[ev] = fn; },
+    removeEventListener: (ev) => { delete listeners54[ev]; }
+  };
+  const ctxObj54 = {
+    console, Date, JSON, Math, Array, Object, String, Number, Boolean, RegExp, Error,
+    encodeURIComponent, decodeURIComponent, escape, unescape,
+    btoa: (s) => Buffer.from(s, "binary").toString("base64"),
+    atob: (s) => Buffer.from(s, "base64").toString("binary"),
+    localStorage: {
+      getItem: (k) => (store54.has(k) ? store54.get(k) : null),
+      setItem: (k, v) => { store54.set(String(k), String(v)); },
+      removeItem: (k) => { store54.delete(String(k)); }
+    },
+    document: doc54,
+    location: { href: "https://local/home_study/index.html", pathname: "/home_study/index.html", search: "" },
+    addEventListener: () => {}, removeEventListener: () => {},
+    setTimeout: (fn) => { if (typeof fn === "function") queued54.push(fn); return queued54.length; },
+    clearTimeout: () => {},
+    SL: { _HOME_STUDY_ONLY: true },
+    __SL_HOME_STUDY_EDITION__: true
+  };
+  ctxObj54.window = ctxObj54;
+  ctxObj54.globalThis = ctxObj54;
+  const ctx54 = vm.createContext(ctxObj54);
+
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase54_growth_gallery_rollover.js"), "utf8"), ctx54, { filename: "v18_phase54_growth_gallery_rollover.js" });
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_home_study_standalone_shell.js"), "utf8"), ctx54, { filename: "v18_home_study_standalone_shell.js" });
+  for (const fn of queued54.splice(0)) { try { fn(); } catch (_) {} }
+  for (const mod of Object.values(ctxObj54.SL || {})) {
+    if (mod && typeof mod.openHomeHub === "function") { try { mod.openHomeHub(); } catch (_) {} }
+  }
+
+  const p54 = ctxObj54.SL.V18Phase54GrowthGalleryRollover;
+  // 54b Gallery filter + compare + moyamoya + image prune
+  const gTech = p54.queryPaperNoteGallery({ subject: "技術" });
+  const gHome = p54.queryPaperNoteGallery({ subject: "家庭" });
+  assert(gTech.matched === 2 && gHome.matched === 1, "10-subject gallery filter failed");
+
+  const cmp = p54.comparePaperNotes("nt1", "nt3");
+  assert(cmp.ok === true && cmp.sameSubject === true && cmp.addedViewpoints.indexOf("アルゴリズムの工夫") >= 0, "2-note compare failed");
+
+  const lnk = p54.linkNoteToMoyamoya("nt3", "なぜ繰り返しを使うと短く書けるのか？");
+  assert(lnk.ok === true && p54.getGalleryMoyamoyaBridge().count >= 2, "Moyamoya bridge failed");
+
+  const stBefore = p54.estimateImageStorageStats();
+  assert(stBefore.photoCount === 3 && stBefore.totalBytes > 10000, "Storage stats before prune failed");
+  const pruneRes = p54.pruneOldOriginalImages({ keepLatest: 1, dryRun: false });
+  assert(pruneRes.prunedCount === 2 && pruneRes.savedKb > 5, "Image prune failed");
+  const stAfter = p54.estimateImageStorageStats();
+  assert(stAfter.photoCount === 1 && stAfter.purgedCount === 2, "Storage stats after prune failed");
+
+  // 54c Rollover bundle checksum + tamper reject + merge + dryRun/exec purge
+  const bundle = p54.exportRolloverBundle({ gradeLabel: "中2" });
+  assert(bundle.schema === "SL_ROLLOVER_BUNDLE_V1" && bundle.body.teacherDataStripped === true, "Rollover export invalid");
+  assert(JSON.stringify(bundle).indexOf("遮断対象") < 0, "Teacher field leaked in rollover bundle");
+  const badBundle = JSON.parse(JSON.stringify(bundle));
+  badBundle.body.gradeLabel = "改ざん";
+  assert(p54.importRolloverBundle(badBundle).ok === false, "Tampered rollover bundle not rejected");
+
+  const dry = p54.runGradeRolloverPurge({ dryRun: true, yearLabel: "2026年度" });
+  assert(dry.dryRun === true && dry.willPurgeLogs === 1, "Rollover dryRun invalid");
+  const purged = p54.runGradeRolloverPurge({ dryRun: false, yearLabel: "2026年度" });
+  assert(purged.archiveCount === 1 && purged.purgedLogs === 1, "Rollover purge failed");
+  const restored = p54.importRolloverBundle(bundle, { mode: "merge" });
+  assert(restored.ok === true && restored.keyCount >= 3, "Rollover merge restore failed");
+
+  // Standalone shell hs-go-p54 & safe Escape & teacher tab hidden
+  const mounted54 = collectHtml54(body54);
+  assert(mounted54.indexOf("hs-go-p54") >= 0, "Standalone shell missing hs-go-p54 card");
+  const modal54 = p54.openModal("teacher");
+  assert(modal54 && doc54.getElementById("v18-p54-modal"), "Phase 54 modal failed to mount");
+  assert(collectHtml54(modal54).indexOf("p54-tab-teacher") < 0, "Home edition rendered teacher tab");
+  let escStopped = false;
+  listeners54.keydown({ key: "Escape", stopPropagation: () => { escStopped = true; } });
+  assert(escStopped && !doc54.getElementById("v18-p54-modal"), "Phase 54 safe Escape close failed");
+
+  recordResult("46. Suite AR: Phase 54b 10教科紙ノート図鑑・2枚比較・モヤモヤ・容量パージ & 54c 年度移行復元・シェルhs-go-p54", true, "10-subj gallery + compare + prune + rollover checksum/purge/merge + hs-go-p54 + safe Escape OK");
+} catch (err) {
+  recordResult("46. Suite AR: Phase 54b 10教科紙ノート図鑑・2枚比較・モヤモヤ・容量パージ & 54c 年度移行復元・シェルhs-go-p54", false, err.message);
+}
+
 const allFailed = RESULTS.filter(r => !r.ok);
 console.log(`\n=== Regression Summary: ${RESULTS.length - allFailed.length}/${RESULTS.length} PASSED ===`);
 if (allFailed.length > 0) { process.exitCode = 1; }
