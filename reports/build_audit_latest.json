@@ -6,7 +6,7 @@
   "phase56PackKb": 48.7,
   "phase57PackKb": 42.1,
   "phase58PackKb": 47.6,
-  "generatedAt": "2026-12-18T16:33:27.314Z",
+  "generatedAt": "2026-12-18T22:38:50.571Z",
   "all5HtmlExist": true,
   "main2HtmlSynced": true,
   "homeManifestSynced": true,
@@ -70,9 +70,9 @@
       "kb": 19453.2,
       "mb": 19,
       "sha256": "e3f39fd906968b92bf9bdaf12f2ca17a07ce0f9b137994e8e4797224669189d9",
-      "deltaBytes": 33,
-      "deltaKb": 0.03,
-      "hashChanged": true
+      "deltaBytes": 0,
+      "deltaKb": 0,
+      "hashChanged": false
     },
     "home_study/index.html": {
       "exists": true,
@@ -90,9 +90,9 @@
       "kb": 17711.4,
       "mb": 17.3,
       "sha256": "fb59cb903c8532a33b603c995f786781bd6ae1c68df7bdc7d5cc834280251c13",
-      "deltaBytes": 33,
-      "deltaKb": 0.03,
-      "hashChanged": true
+      "deltaBytes": 0,
+      "deltaKb": 0,
+      "hashChanged": false
     }
   }
 }
