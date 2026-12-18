@@ -3372,5 +3372,82 @@ function runPhase59Suites() {
   }
   console.log("[PASS] Suite BA: Phase 59 SLCFG59/SLLSN59 & SRS Queue OK");
   console.log("[PASS] Suite BB: Phase 59 BOM CSV Formula Guard & Guardian A4/hs-go-p59 OK");
+
+      // Phase 61: decodeConfig normal/tamper checks
+      if (typeof mod.decodeConfig !== "function") {
+        throw new Error("Suite BB: decodeConfig missing");
+      }
+      const decodedCfg = mod.decodeConfig(cfgToken);
+      if (!decodedCfg || decodedCfg.ok === false) {
+        throw new Error("Suite BB: decodeConfig valid payload failed");
+      }
+      const tamperedCases = [
+        "",
+        "INVALID:abc",
+        "SLCFG59:",
+        "SLCFG59:tampered_payload_000",
+        "SLCFG59:" + "A".repeat(4096),
+      ];
+      for (const bad of tamperedCases) {
+        let rejected = false;
+        try {
+          const res = mod.decodeConfig(bad);
+          rejected = !res || res.ok === false || res.valid === false;
+        } catch (_) {
+          rejected = true;
+        }
+        if (!rejected) {
+          throw new Error("Suite BB: decodeConfig must reject tampered input: " + bad.slice(0, 32));
+        }
+      }
+
+      // Phase 61: mountUiModal(mode, payload) VM mock checks
+      if (typeof mod.mountUiModal !== "function") {
+        throw new Error("Suite BB: mountUiModal missing");
+      }
+      const createdNodes = [];
+      const makeEl = (tag) => {
+        const el = {
+          tagName: String(tag).toUpperCase(),
+          style: {},
+          dataset: {},
+          innerHTML: "",
+          textContent: "",
+          value: "",
+          children: [],
+          classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+          setAttribute(k, v) { this[k] = v; },
+          getAttribute(k) { return this[k] ?? null; },
+          addEventListener() {},
+          removeEventListener() {},
+          appendChild(child) { this.children.push(child); return child; },
+          querySelector() { return makeEl("div"); },
+          querySelectorAll() { return []; },
+          remove() { this._removed = true; },
+        };
+        return el;
+      };
+      const mockDoc = {
+        body: Object.assign(makeEl("body"), {
+          appendChild(el) { createdNodes.push(el); return el; },
+          removeChild(el) {
+            const i = createdNodes.indexOf(el);
+            if (i >= 0) createdNodes.splice(i, 1);
+          },
+        }),
+        head: Object.assign(makeEl("head"), {
+          appendChild(el) { createdNodes.push(el); return el; },
+        }),
+        createElement: makeEl,
+        querySelector() { return null; },
+        querySelectorAll() { return []; },
+        getElementById() { return null; },
+      };
+      sandbox.document = mockDoc;
+      for (const mode of ["scheduler", "guardian_a4", "decode"]) {
+        const mounted = mod.mountUiModal(mode, { source: "suite_bb_p61", clearRelock: true });
+        if (mounted && typeof mounted.close === "function") mounted.close();
+      }
+      console.log("[PASS] Suite BB: Phase 61 decodeConfig & mountUiModal mock OK");
 }
 runPhase59Suites();
