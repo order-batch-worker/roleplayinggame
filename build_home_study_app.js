@@ -11,7 +11,7 @@ const OUT_OFFLINE_HTML = "star_lineage_home_study_offline.html";
 const OUT_MANIFEST = path.join(OUT_DIR, "home_study_manifest.json");
 const OUT_README = path.join(OUT_DIR, "README.md");
 const SHELL_REL = "v11_packs/v18_home_study_standalone_shell.js";
-const SHELL_ANCHOR_BASE = "v18_phase51_perf_audit_ops_pro.js";
+const SHELL_ANCHOR_BASE = "v18_phase52_home_eval_feedback_pro.js";
 const SHELL_VERSION = 2;
 
 const EXCLUDED_FILES = new Set([

@@ -1908,6 +1908,141 @@ try {
   recordResult("39. Suite AK: 家庭学習専用別アプリ Phase 51連動(シェルv2・教員遮断・軽量化マニフェスト)", false, err.message);
 }
 
+
+/* 40. Suite AL: Phase 52 5領域x15マイクロ段階・全10教科(技術/家庭分離)・紙ノート写真添付非破壊連動・過去全体定型文コピー検知 */
+try {
+  const e = createPhase51Env();
+  const p37Code = fs.readFileSync(path.join(PACK_DIR, "v18_study_inquiry_next_curriculum.js"), "utf8");
+  const p38Code = fs.readFileSync(path.join(PACK_DIR, "v18_study_result_ui_pro.js"), "utf8");
+  const p52Code = fs.readFileSync(path.join(PACK_DIR, "v18_phase52_home_eval_feedback_pro.js"), "utf8");
+  e.ctx.SL.V14StudyInquiry100 = {
+    parseGradeNum: (g) => Number(g || 7),
+    gradeNumToLabel: (n) => "中" + Math.max(1, n - 6),
+    toGradeReadableText: (t) => String(t || ""),
+    getStageInfo: (rank) => ({ lv: Math.min(4, Math.max(1, Number(rank || 1))), fullLabel: "L" + Math.min(4, Math.max(1, Number(rank || 1))) }),
+    calcPointsForRank: (rank) => Number(rank || 1) * 10,
+    getGiftForRank: (rank) => "badge_lv" + Number(rank || 1),
+    calcGiftsForRank: (rank) => ["badge_lv" + Number(rank || 1)],
+    evaluateStudyNote: (inp) => ({
+      gradeNum: Number(inp.gradeNum || 7),
+      gradeLabel: "中1",
+      subject: inp.subject || "数学",
+      rank: 3,
+      hash: "h_" + Date.now(),
+      scores: { s1: 12, s2: 18, s3: 15, s4: 15 },
+      contentCombined: inp.content || inp.memoText || "",
+      imgMeta: inp.imageMetrics ? "photo" : "",
+      photoFairnessAdjusted: !!(inp.imageMetrics && !inp.imageMetrics.isTextMode)
+    }),
+    sendRecordToSheetIfConnected: () => Promise.resolve({ ok: true })
+  };
+  vm.runInContext(p37Code, e.ctx, { filename: "v18_study_inquiry_next_curriculum.js" });
+  vm.runInContext(p38Code, e.ctx, { filename: "v18_study_result_ui_pro.js" });
+  vm.runInContext(p52Code, e.ctx, { filename: "v18_phase52_home_eval_feedback_pro.js" });
+  const p52 = e.ctx.SL.V18Phase52HomeEvalFeedbackPro;
+  assert(Object.keys(p52.SUBJECT_RUBRICS_10).length === 10 && p52.SUBJECT_RUBRICS_10["技術"] && p52.SUBJECT_RUBRICS_10["家庭"], "10 subjects (tech/home separated) failed");
+  assert(p52.DOMAINS.length === 5 && p52.DOMAINS.every(d => d.microSteps.length === 5), "5 domains x 5 micro-steps failed");
+
+  // Paper notebook photo submission non-destructive chain check
+  const paperRes = e.ctx.SL.V14StudyInquiry100.evaluateStudyNote({
+    grade: 7, gradeNum: 7, subject: "数学",
+    content: "カッコの前のマイナスで符号ミスした理由をノートに赤枠で整理した。なぜなら分配法則を忘れたから。明日もう一度解く。",
+    imageMetrics: { isTextMode: false, isBlank: false, isNonNotePhoto: false, colorTypes: 3, structScore: 80, inkRatio: 0.2 }
+  });
+  assert(paperRes.photoFairnessAdjusted === true, "Paper notebook photo fairness must be preserved");
+  assert(paperRes.phase52 && paperRes.phase52.offlineLocalOnly === true && paperRes.phase52.domains.length === 5, "Phase 52 hook on evaluateStudyNote failed");
+  assert(e.ctx.SL.V18StudyInquiryNextCurriculum.getLastEvaluation().phase52 === paperRes.phase52, "Phase 37 lastEvaluation sync failed");
+
+  // Historical copy-paste detection (comparing against entire history, not just previous 1)
+  p52.clearState();
+  p52.evaluateHomeStudyLocal({ date: "2026-12-01", subject: "国語", memoText: "漢字を十回書いて覚えました。次もがんばります。", minutes: 20 });
+  p52.evaluateHomeStudyLocal({ date: "2026-12-02", subject: "数学", memoText: "等式の変形で符号ミスに気をつけて途中式を書いた。", minutes: 20 });
+  const copyRes = p52.evaluateHomeStudyLocal({ date: "2026-12-03", subject: "国語", memoText: "漢字を十回書いて覚えました。次もがんばります。", minutes: 20 });
+  assert(copyRes.copyGuard.flagged === true && copyRes.copyGuard.matchedDate === "2026-12-01", "Historical copy-paste across past logs failed");
+  recordResult("40. Suite AL: Phase 52 5領域x15段階・全10教科分離・紙ノート写真非破壊連動・過去全体コピー検知", true, "10 subjects + 5x5 micro-levels + paper photo preserved + historical copy guard OK");
+} catch (err) {
+  recordResult("40. Suite AL: Phase 52 5領域x15段階・全10教科分離・紙ノート写真非破壊連動・過去全体コピー検知", false, err.message);
+}
+
+/* 41. Suite AM: Phase 52 8軸非認知・6類型マンネリ＆ゆとり判定ゲート・未来6要素生徒語翻訳(専門用語ゼロ)・長期新鮮度 */
+try {
+  const e = createPhase51Env();
+  const p52Code = fs.readFileSync(path.join(PACK_DIR, "v18_phase52_home_eval_feedback_pro.js"), "utf8");
+  vm.runInContext(p52Code, e.ctx, { filename: "v18_phase52_home_eval_feedback_pro.js" });
+  const p52 = e.ctx.SL.V18Phase52HomeEvalFeedbackPro;
+  p52.clearState();
+  // Trigger red_pen_only rut (3 consecutive emotion-only entries with stable minutes)
+  p52.evaluateHomeStudyLocal({ date: "2026-12-01", subject: "英語", minutes: 20, accuracy: 92, memoText: "がんばった", strategies: ["ict"] });
+  p52.evaluateHomeStudyLocal({ date: "2026-12-02", subject: "英語", minutes: 20, accuracy: 95, memoText: "できた", strategies: ["ict"] });
+  const yutoriOn = p52.evaluateHomeStudyLocal({ date: "2026-12-03", subject: "英語", minutes: 20, accuracy: 96, memoText: "おわった", strategies: ["ict"] });
+  assert(yutoriOn.yutoriOffer.triggered === true && yutoriOn.yutoriOffer.pattern === "red_pen_only", "Yutori offer trigger failed");
+  // Yutori gate suppression when examSoon / short time / comeback
+  const suppressedExam = p52.evaluateHomeStudyLocal({ date: "2026-12-04", subject: "英語", minutes: 20, accuracy: 95, memoText: "おわった", examSoon: true });
+  assert(suppressedExam.yutoriOffer.triggered === false && suppressedExam.yutoriOffer.suppressedReason === "exam_soon", "Yutori examSoon suppression failed");
+  const comebackRes = p52.evaluateHomeStudyLocal({ date: "2026-12-10", subject: "英語", minutes: 20, accuracy: 95, memoText: "おわった" });
+  assert(comebackRes.nonCognitive.isComeback === true && comebackRes.yutoriOffer.suppressedReason === "comeback_first", "Comeback approval & suppression failed");
+
+  // Jargon-free student language + 45-day freshness check
+  const bannedJargon = ["クリティカル・シンキング", "メタ認知", "レジリエンス", "イノベーション", "スキャフォールディング", "キャリブレーション", "外化", "ZPD"];
+  const seenTexts = new Set();
+  let consecutiveSame = 0;
+  let prevTxt = "";
+  for (let d = 1; d <= 45; d++) {
+    const dt = "2027-01-" + String(((d - 1) % 28) + 1).padStart(2, "0");
+    const r = p52.evaluateHomeStudyLocal({
+      date: dt, gradeNum: d % 4 === 0 ? 2 : 8, subject: ["数学", "国語", "理科", "社会", "英語", "技術", "家庭"][d % 7],
+      minutes: 15 + (d % 15), selfLv: (d % 3) + 1,
+      strategies: [p52.STRATEGY_OPTIONS[d % p52.STRATEGY_OPTIONS.length].id],
+      memoText: "今日のポイント" + d + "：なぜなら条件を比べて確かめたから。次は明日解き直す。",
+      questionText: d % 3 === 0 ? "授業で聞きたい疑問" + d : ""
+    });
+    const txt = r.narrative.fullStudentText;
+    for (const jw of bannedJargon) assert(!txt.includes(jw), "Banned jargon leaked to student view: " + jw);
+    if (txt === prevTxt) consecutiveSame++;
+    prevTxt = txt;
+    seenTexts.add(txt);
+  }
+  assert(consecutiveSame === 0 && seenTexts.size >= 40, "Long-term freshness failed: unique=" + seenTexts.size);
+  recordResult("41. Suite AM: Phase 52 8軸非認知・ゆとり判定ゲート・専門用語ゼロ翻訳・長期新鮮度", true, "Yutori trigger+suppress + comeback + zero jargon + 45-day unique=" + seenTexts.size);
+} catch (err) {
+  recordResult("41. Suite AM: Phase 52 8軸非認知・ゆとり判定ゲート・専門用語ゼロ翻訳・長期新鮮度", false, err.message);
+}
+
+/* 42. Suite AN: Phase 52 週間作戦ボード・A4シート・授業導入3分モヤモヤ抽出・家庭学習専用版連動＆教員遮断・安全Escape */
+try {
+  const e = createPhase51Env();
+  const p52Code = fs.readFileSync(path.join(PACK_DIR, "v18_phase52_home_eval_feedback_pro.js"), "utf8");
+  const shellCode = fs.readFileSync(path.join(PACK_DIR, "v18_home_study_standalone_shell.js"), "utf8");
+  vm.runInContext(p52Code, e.ctx, { filename: "v18_phase52_home_eval_feedback_pro.js" });
+  const p52 = e.ctx.SL.V18Phase52HomeEvalFeedbackPro;
+  p52.clearState();
+  p52.saveWeeklyBoard({ target: "数学小テスト80点以上", weekendQuestion: "証明で合同条件の選び方がまだあいまい" });
+  p52.evaluateHomeStudyLocal({ date: "2026-12-18", subject: "技術", minutes: 25, memoText: "安全性とコストのバランスを図で比較した。", questionText: "回路の抵抗計算のコツを知りたい" });
+  const pickups = p52.getClassIntro3MinPickups(5);
+  assert(pickups.length >= 2 && pickups[0].question.includes("合同条件"), "Class intro 3-min pickups failed");
+  const trOk = p52.getTeacherProfessionalReport();
+  assert(trOk.ok === true && trOk.references.length >= 5, "Teacher report in main edition failed");
+  const a4 = p52.buildWeeklySheetA4Html();
+  assert(a4.includes("家庭学習 作戦＆振り返りシート") && a4.includes("数学小テスト80点以上"), "Weekly A4 sheet failed");
+  p52.openModal("strategy");
+  assert(e.document.getElementById("v18-p52-home-eval-modal") !== null, "Phase 52 modal open failed");
+  e.document.dispatch("keydown", { key: "Escape", target: { tagName: "INPUT" } });
+  assert(e.document.getElementById("v18-p52-home-eval-modal") !== null, "Phase 52 Escape in INPUT failed");
+  e.document.dispatch("keydown", { key: "Escape", target: e.document.body });
+  assert(e.document.getElementById("v18-p52-home-eval-modal") === null, "Phase 52 Escape close failed");
+
+  // Standalone home-study edition linkage & teacher report guard
+  vm.runInContext(shellCode, e.ctx, { filename: "v18_home_study_standalone_shell.js" });
+  assert(p52.getTeacherProfessionalReport().error === "disabled_in_home_study_edition", "Phase 52 teacher guard in home-study edition failed");
+  const hub = e.ctx.SL.V18HomeStudyStandaloneShell.openHomeHub();
+  const shellSrcCheck = fs.readFileSync(path.join(PACK_DIR, "v18_home_study_standalone_shell.js"), "utf8");
+  assert(shellSrcCheck.includes("hs-go-p52"), "Standalone shell hs-go-p52 missing in source");
+  assert(hub && (e.document.getElementById("hs-go-p52") !== null || String(hub.innerHTML || hub.outerHTML || "").includes("hs-go-p52")), "Standalone shell Phase 52 card mount failed");
+  recordResult("42. Suite AN: Phase 52 週間作戦・A4シート・授業3分抽出・家庭学習版連動＆教員遮断・安全Escape", true, "Weekly board + A4 + 3-min pickups + standalone card + teacher guard + safe Escape OK");
+} catch (err) {
+  recordResult("42. Suite AN: Phase 52 週間作戦・A4シート・授業3分抽出・家庭学習版連動＆教員遮断・安全Escape", false, err.message);
+}
+
 const allFailed = RESULTS.filter(r => !r.ok);
 console.log(`\n=== Regression Summary: ${RESULTS.length - allFailed.length}/${RESULTS.length} PASSED ===`);
 if (allFailed.length > 0) { process.exitCode = 1; }
