@@ -100,7 +100,8 @@ if (!fs.existsSync(offPath)) {
     "v11_packs/v18_phase50_raid_perf_ops_pro.js",
     "v11_packs/v18_phase51_home_ux_portfolio_pro.js",
     "v11_packs/v18_phase51_perf_audit_ops_pro.js",
-    "v11_packs/v18_phase52_home_eval_feedback_pro.js"
+    "v11_packs/v18_phase52_home_eval_feedback_pro.js",
+    "v11_packs/v18_phase53_parent_summary_note_tags.js"
   ].every(p => schoolOffHtml.includes(p));
   addCheck("7. オフライン版 外部依存ゼロ＆サイズ", remainSrcs.length === 0 && extLinks.length === 0 && schoolOffSizeMb < 25, `${schoolOffSizeMb.toFixed(2)} MB / 外部script ${remainSrcs.length}件 / 外部link ${extLinks.length}件`);
   addCheck("8. オフライン版 全ブロック構文＆Phase45-51同梱", offSyntaxErr === 0 && hasAll, `${blocks.length}ブロック構文エラー ${offSyntaxErr}件 / P45-51同梱=${hasAll}`);
@@ -108,9 +109,10 @@ if (!fs.existsSync(offPath)) {
   const p51aKb = fs.statSync(path.join(v11Dir, "v18_phase51_home_ux_portfolio_pro.js")).size / 1024;
   const p51bKb = fs.statSync(path.join(v11Dir, "v18_phase51_perf_audit_ops_pro.js")).size / 1024;
   const p51SumKb = p51aKb + p51bKb;
-  const allP4x51Kb = v18Files.filter(f => /^v18_phase(4[3-9]|5[012])_/.test(f)).reduce((acc, f) => acc + fs.statSync(path.join(v11Dir, f)).size, 0) / 1024;
+  const allP4x51Kb = v18Files.filter(f => /^v18_phase(4[3-9]|5[0123])_/.test(f)).reduce((acc, f) => acc + fs.statSync(path.join(v11Dir, f)).size, 0) / 1024;
   const p52Kb = fs.statSync(path.join(v11Dir, "v18_phase52_home_eval_feedback_pro.js")).size / 1024;
-  const budgetOk = schoolOffSizeMb < 21.5 && p51SumKb < 120 && p52Kb < 120 && allP4x51Kb < 1024;
+  const p53Kb = fs.statSync(path.join(v11Dir, "v18_phase53_parent_summary_note_tags.js")).size / 1024;
+  const budgetOk = schoolOffSizeMb < 21.5 && p51SumKb < 120 && p52Kb < 120 && p53Kb < 100 && allP4x51Kb < 1150;
   addCheck("9. ビルド肥大化・容量バジェット監査", budgetOk, `Offline ${schoolOffSizeMb.toFixed(2)}MB(<21.5MB) / P51計 ${p51SumKb.toFixed(1)}KB(<120KB) / P43-51計 ${allP4x51Kb.toFixed(1)}KB(<840KB)`);
 }
 
@@ -148,6 +150,35 @@ const mfStatsOk = !!(mf && mf.shellVersion >= 2 && mf.bundleStats && mf.bundleSt
 const ok11 = hasSchoolStats && hasHomeStats && mfStatsOk && schoolOffSizeMb < 21.5 && hsSizeMb < 19.5;
 const savedKb = mf && mf.bundleStats ? (mf.bundleStats.savedBytes / 1024).toFixed(1) : "0";
 addCheck("11. オフライン軽量化・保守監査整合チェック", ok11, `MainStats=${hasSchoolStats} / HomeStats=${hasHomeStats} / Shell v${mf ? mf.shellVersion : 0} / Home削減=${savedKb}KB / Main=${schoolOffSizeMb.toFixed(2)}MB / Home=${hsSizeMb.toFixed(2)}MB`);
+
+
+/* 12. Phase 53c ビルド差分・SHA-256監査レポート整合 */
+{
+  const repJson = path.join(ROOT, "reports", "build_audit_latest.json");
+  const repMd = path.join(ROOT, "reports", "build_audit_latest.md");
+  let repOk = false;
+  let repDetail = "reports/build_audit_latest.{json,md} 未生成";
+  if (fs.existsSync(repJson) && fs.existsSync(repMd)) {
+    try {
+      const rep = JSON.parse(fs.readFileSync(repJson, "utf8"));
+      const targets = [
+        "index.html",
+        "star_lineage_edu_original-v12.html",
+        "star_lineage_school_offline.html",
+        "home_study/index.html",
+        "star_lineage_home_study_offline.html"
+      ];
+      const mismatched = targets.filter(rel => !rep.files || !rep.files[rel] || rep.files[rel].sha256 !== sha256File(rel));
+      repOk = rep.schema === "SL_BUILD_AUDIT_REPORT_V1" && rep.all5HtmlExist === true && rep.main2HtmlSynced === true && rep.homeManifestSynced === true && mismatched.length === 0;
+      repDetail = repOk
+        ? ("5HTML SHA-256全一致 / Phase43-53計 " + rep.phaseTotalKb + "KB / JSON+MD生成済")
+        : ("不整合: " + (mismatched.join(", ") || "フラグ不一致"));
+    } catch (e) {
+      repDetail = "JSON解析失敗: " + e.message;
+    }
+  }
+  addCheck("12. ビルド差分・SHA-256監査レポート整合(Phase 53c)", repOk, repDetail);
+}
 
 const failed = checks.filter(c => !c.ok);
 console.log(`\n=== Preflight Audit Summary: ${checks.length - failed.length}/${checks.length} PASSED ===`);

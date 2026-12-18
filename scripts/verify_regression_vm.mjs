@@ -2043,6 +2043,252 @@ try {
   recordResult("42. Suite AN: Phase 52 週間作戦・A4シート・授業3分抽出・家庭学習版連動＆教員遮断・安全Escape", false, err.message);
 }
 
+
+/* 43. Suite AO: Phase 53a/53b 保護者A4サマリー・教員所見完全遮断・SLCFG53改ざん検知・紙ノート写真タグ(全10教科分離)・Phase52非破壊連動 */
+try {
+  const store = new Map();
+  const makeLocalStorage = () => ({
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => { store.set(String(k), String(v)); },
+    removeItem: (k) => { store.delete(String(k)); }
+  });
+  const ctxObj = {
+    console, Date, JSON, Math, Array, Object, String, Number, Boolean, RegExp, Error,
+    encodeURIComponent, decodeURIComponent, escape, unescape,
+    btoa: (s) => Buffer.from(s, "binary").toString("base64"),
+    atob: (s) => Buffer.from(s, "base64").toString("binary"),
+    localStorage: makeLocalStorage(),
+    SL: {},
+    __SL_HOME_STUDY_EDITION__: false
+  };
+  ctxObj.window = ctxObj;
+  ctxObj.globalThis = ctxObj;
+  const ctx53 = vm.createContext(ctxObj);
+
+  // Seed Phase 52 storage including confidential teacherSummary to verify strict stripping
+  const secretMarker = "CONFIDENTIAL_TEACHER_SHOKEN_999";
+  ctxObj.localStorage.setItem("sl_v18_p52_home_eval_v1", JSON.stringify({
+    logs: [
+      {
+        date: "2026-12-17",
+        subject: "技術",
+        minutes: 25,
+        totalScore: 82,
+        photoFairnessAdjusted: true,
+        teacherSummary: "【5領域・個人内形成的見取り】" + secretMarker,
+        nonCog: { grit: 84, metacog: 88, planning: 79 },
+        yutori: { triggered: true },
+        domains: [{ score: 80 }, { score: 85 }, { score: 82 }, { score: 78 }, { score: 86 }]
+      },
+      {
+        date: "2026-12-18",
+        subject: "家庭",
+        minutes: 20,
+        totalScore: 76,
+        photoFairnessAdjusted: false,
+        teacherMemo: secretMarker,
+        nonCog: { grit: 80, reflection: 85 },
+        domains: [{ score: 74 }, { score: 78 }, { score: 75 }, { score: 76 }, { score: 80 }]
+      }
+    ],
+    weeklyBoard: {
+      weeklyGoal: "毎日15分、自分の言葉でまとめる",
+      weekendQuestion: "なぜこの公式が成り立つのか図で確かめたい",
+      teacherComment: secretMarker
+    }
+  }));
+
+  // Mock minimal Phase 52 evaluateLocal to verify non-destructive hook
+  let origCalled = 0;
+  ctxObj.SL.V18Phase52HomeEvalFeedbackPro = {
+    normalizeSubject10: (s) => s,
+    evaluateLocal: function (inp) {
+      origCalled++;
+      return { ok: true, subject: inp.subject || "理科", photoFairnessAdjusted: !!inp.photoFairnessAdjusted, totalScore: 81 };
+    }
+  };
+
+  const p53Code = fs.readFileSync(path.join(PACK_DIR, "v18_phase53_parent_summary_note_tags.js"), "utf8");
+  vm.runInContext(p53Code, ctx53, { filename: "v18_phase53_parent_summary_note_tags.js" });
+  const p53 = ctxObj.SL.V18Phase53ParentSummaryNoteTags;
+  assert(p53 && p53.offlineLocalOnly === true, "Phase 53 module missing or not local-only");
+  assert(Object.keys(p53.SUBJECT_VIEWPOINTS_10).length === 10 && p53.SUBJECT_VIEWPOINTS_10["技術"] && p53.SUBJECT_VIEWPOINTS_10["家庭"], "10 subjects (tech/home separated) missing");
+
+  // Non-destructive hook verification
+  const evalOut = ctxObj.SL.V18Phase52HomeEvalFeedbackPro.evaluateLocal({
+    subject: "理科",
+    unit: "電流と磁界",
+    memoText: "右ねじの法則を図で整理した",
+    photoFairnessAdjusted: true
+  });
+  assert(origCalled === 1 && evalOut.ok === true && evalOut.totalScore === 81, "Phase 52 original evaluateLocal broken by hook");
+  assert(p53.listNoteTags({ subject: "理科" }).length === 1, "Auto draft note tag from Phase 52 photo hook missing");
+
+  // Manual note tag CRUD & filtering
+  const added = p53.upsertNoteTag({
+    date: "2026-12-18",
+    subject: "数学",
+    unit: "多角形の内角の和",
+    viewpointTags: ["根拠を明らかにして筋道立てて説明"],
+    oneLineMemo: "対角線で三角形に分けて180×(n-2)を説明できた",
+    photoAttached: true
+  });
+  assert(added && added.subject === "数学", "upsertNoteTag failed");
+  assert(p53.listNoteTags({ keyword: "対角線" }).length === 1, "listNoteTags keyword filter failed");
+  assert(p53.listNoteTags({ subject: "技術" }).length === 0, "listNoteTags subject filter mismatch");
+
+  // Snapshot, A4 HTML, and SLCFG53 share code must NEVER leak teacher strings
+  const snap = p53.collectHomeStudySnapshot({});
+  assert(snap.teacherDataStripped === true && snap.logCount === 2 && snap.totalMinutes === 45, "Snapshot aggregation mismatch");
+  assert(JSON.stringify(snap).indexOf(secretMarker) < 0, "Teacher data leaked into snapshot");
+
+  const a4Html = p53.buildParentA4Html({ studentName: "テスト生徒", familyMessage: "毎日コツコツすごいね！" });
+  assert(a4Html.indexOf("家庭学習 保護者・三者面談 A4サマリー") >= 0 && a4Html.indexOf("多角形の内角の和") >= 0, "A4 HTML missing summary or note tags");
+  assert(a4Html.indexOf(secretMarker) < 0, "Teacher data leaked into A4 HTML");
+
+  const shareCode = p53.encodeShareCode53({ familyMessage: "応援しているよ" });
+  assert(shareCode.startsWith("SLCFG53:"), "SLCFG53 prefix missing");
+  const decOk = p53.decodeShareCode53(shareCode);
+  assert(decOk.ok === true && decOk.data.n === 2 && decOk.data.m === 45 && decOk.data.msg === "応援しているよ", "SLCFG53 roundtrip mismatch");
+  assert(JSON.stringify(decOk).indexOf(secretMarker) < 0, "Teacher data leaked into SLCFG53");
+
+  const tampered = shareCode.slice(0, -1) + (shareCode.slice(-1) === "a" ? "b" : "a");
+  const decBad = p53.decodeShareCode53(tampered);
+  assert(decBad.ok === false && decBad.error === "checksum_mismatch", "SLCFG53 tamper detection failed");
+
+  const imp = p53.importParentShareCode(shareCode);
+  assert(imp.ok === true && imp.receivedCount === 1, "importParentShareCode failed");
+
+  const delRes = p53.deleteNoteTag(added.id);
+  assert(delRes.ok === true, "deleteNoteTag failed");
+
+  recordResult("43. Suite AO: Phase 53 保護者A4サマリー・教員所見遮断・SLCFG53改ざん検知・紙ノートタグ(10教科分離)・P52非破壊フック", true, "Zero teacher leak + SLCFG53 checksum + 10-subject note tags + P52 hook OK");
+} catch (err) {
+  recordResult("43. Suite AO: Phase 53 保護者A4サマリー・教員所見遮断・SLCFG53改ざん検知・紙ノートタグ(10教科分離)・P52非破壊フック", false, err.message);
+}
+
+/* 44. Suite AP: Phase 53 家庭学習専用シェル連動(hs-go-p53・安全Escape) & 53c ビルド差分・SHA-256監査レポート整合 */
+try {
+  const listeners = {};
+  const queuedTimers = [];
+  const makeEl = (tag) => {
+    const el = {
+      tagName: String(tag || "DIV").toUpperCase(),
+      id: "",
+      className: "",
+      textContent: "",
+      dataset: {},
+      style: { cssText: "" },
+      attrs: {},
+      children: [],
+      parentNode: null,
+      _innerHTML: "",
+      classList: { add: () => {}, remove: () => {}, toggle: () => {}, contains: () => false },
+      setAttribute: (k, v) => { el.attrs[k] = String(v); },
+      getAttribute: (k) => el.attrs[k] || "",
+      appendChild: (c) => { c.parentNode = el; el.children.push(c); return c; },
+      removeChild: (c) => { el.children = el.children.filter(x => x !== c); c.parentNode = null; },
+      remove: () => { if (el.parentNode) el.parentNode.removeChild(el); },
+      addEventListener: (ev, fn) => { (el._ev = el._ev || {})[ev] = fn; },
+      querySelector: () => null,
+      querySelectorAll: () => []
+    };
+    Object.defineProperty(el, "innerHTML", {
+      get: () => el._innerHTML,
+      set: (v) => { el._innerHTML = String(v); }
+    });
+    return el;
+  };
+  const collectHtml = (node) => {
+    if (!node) return "";
+    return String(node._innerHTML || "") + (node.children || []).map(collectHtml).join("");
+  };
+  const findById = (node, id) => {
+    if (!node) return null;
+    if (node.id === id) return node;
+    for (const c of (node.children || [])) {
+      const hit = findById(c, id);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const bodyEl = makeEl("BODY");
+  const headEl = makeEl("HEAD");
+  const docMock = {
+    readyState: "complete",
+    body: bodyEl,
+    head: headEl,
+    documentElement: makeEl("HTML"),
+    createElement: makeEl,
+    getElementById: (id) => findById(bodyEl, id) || findById(headEl, id),
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener: (ev, fn) => { listeners[ev] = fn; },
+    removeEventListener: (ev) => { delete listeners[ev]; }
+  };
+  const store2 = new Map();
+  const ctxObj2 = {
+    console, Date, JSON, Math, Array, Object, String, Number, Boolean, RegExp, Error,
+    encodeURIComponent, decodeURIComponent, escape, unescape,
+    btoa: (s) => Buffer.from(s, "binary").toString("base64"),
+    atob: (s) => Buffer.from(s, "base64").toString("binary"),
+    localStorage: {
+      getItem: (k) => (store2.has(k) ? store2.get(k) : null),
+      setItem: (k, v) => { store2.set(String(k), String(v)); },
+      removeItem: (k) => { store2.delete(String(k)); }
+    },
+    document: docMock,
+    location: { href: "https://local/home_study/index.html", pathname: "/home_study/index.html", search: "" },
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    setTimeout: (fn) => { if (typeof fn === "function") queuedTimers.push(fn); return queuedTimers.length; },
+    clearTimeout: () => {},
+    SL: {},
+    __SL_HOME_STUDY_EDITION__: true
+  };
+  ctxObj2.window = ctxObj2;
+  ctxObj2.globalThis = ctxObj2;
+  const ctxSh = vm.createContext(ctxObj2);
+
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase53_parent_summary_note_tags.js"), "utf8"), ctxSh, { filename: "v18_phase53_parent_summary_note_tags.js" });
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_home_study_standalone_shell.js"), "utf8"), ctxSh, { filename: "v18_home_study_standalone_shell.js" });
+
+  // Flush initial queued timers once (non-recursive) and invoke openHomeHub if exposed
+  for (const fn of queuedTimers.splice(0)) {
+    try { fn(); } catch (_) {}
+  }
+  for (const mod of Object.values(ctxObj2.SL || {})) {
+    if (mod && typeof mod.openHomeHub === "function") {
+      try { mod.openHomeHub(); } catch (_) {}
+    }
+  }
+
+  const mountedHtml = collectHtml(bodyEl);
+  assert(mountedHtml.indexOf("hs-go-p53") >= 0, "Standalone shell missing hs-go-p53 card");
+
+  const p53 = ctxObj2.SL.V18Phase53ParentSummaryNoteTags;
+  assert(p53.isHomeStudyEdition() === true, "isHomeStudyEdition() expected true");
+  const modal = p53.openModal("summary");
+  assert(modal && docMock.getElementById("v18-p53-modal"), "Phase 53 modal failed to mount");
+  assert(typeof listeners.keydown === "function", "Phase 53 Escape handler not registered");
+  let stopped = false;
+  listeners.keydown({ key: "Escape", stopPropagation: () => { stopped = true; } });
+  assert(stopped && !docMock.getElementById("v18-p53-modal"), "Phase 53 safe Escape close failed");
+
+  // 53c Audit report verification
+  const repoRoot = path.resolve(PACK_DIR, "..");
+  const repJsonPath = path.join(repoRoot, "reports", "build_audit_latest.json");
+  const repMdPath = path.join(repoRoot, "reports", "build_audit_latest.md");
+  assert(fs.existsSync(repJsonPath) && fs.existsSync(repMdPath), "53c build audit reports missing");
+  const rep = JSON.parse(fs.readFileSync(repJsonPath, "utf8"));
+  assert(rep.schema === "SL_BUILD_AUDIT_REPORT_V1" && rep.all5HtmlExist === true && rep.main2HtmlSynced === true && rep.homeManifestSynced === true, "53c build audit report flags invalid");
+  assert(Object.keys(rep.files || {}).length === 5, "53c build audit report expected 5 HTML entries");
+
+  recordResult("44. Suite AP: Phase 53 家庭学習専用シェル連動(hs-go-p53・安全Escape) & 53c ビルド差分・SHA-256監査レポート", true, "Standalone hs-go-p53 + safe Escape + 53c 5-HTML audit report OK");
+} catch (err) {
+  recordResult("44. Suite AP: Phase 53 家庭学習専用シェル連動(hs-go-p53・安全Escape) & 53c ビルド差分・SHA-256監査レポート", false, err.message);
+}
+
 const allFailed = RESULTS.filter(r => !r.ok);
 console.log(`\n=== Regression Summary: ${RESULTS.length - allFailed.length}/${RESULTS.length} PASSED ===`);
 if (allFailed.length > 0) { process.exitCode = 1; }

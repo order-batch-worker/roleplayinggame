@@ -99,6 +99,7 @@
       "<button type='button' class='hs-card' id='hs-go-scaffold'><b>🪜 3段階スキャフォールディング</b>気づきヒント→手順ガイド→類似定着問題</button>" +
       "<button type='button' class='hs-card' id='hs-go-note'><b>📝 家庭学習＆探究ノート</b>全教科クイズ・復習記録・学習ポイント</button>" +
       "<button type='button' class='hs-card' id='hs-go-p52'><b>🌱 家庭学習5領域・作戦＆診断</b>全10教科ルーブリック・週間作戦・ローカル伴走</button>" +
+      "<button type='button' class='hs-card' id='hs-go-p53'><b>📄 保護者A4サマリー＆ノートタグ</b>三者面談A4印刷・紙ノート見方タグ・SLCFG53共有</button>" +
       "<button type='button' class='hs-card' id='hs-go-remedial'><b>🎯 適応型リメディアル</b>誤答・停滞パターンから優先復習を自動提案</button>" +
       "<button type='button' class='hs-card' id='hs-go-srs'><b>🔁 SRS 間隔反復復習</b>忘却前に効率よく復習・到達バッジ</button>" +
       "<button type='button' class='hs-card' id='hs-go-inquiry'><b>🔎 ミニ探究＆6観点レーダー</b>自分の問い・説明・A4印刷レポート</button>" +
@@ -123,6 +124,7 @@
     bind("#hs-go-scaffold", function () { if (SL.V18Phase51HomeUxPortfolioPro) SL.V18Phase51HomeUxPortfolioPro.openModal("scaffold"); });
     bind("#hs-go-note", function () { if (SL.V18HomeStudyRestore) SL.V18HomeStudyRestore.openHomeStudy("note"); });
       bind('#hs-go-p52', function () { if (SL.V18Phase52HomeEvalFeedbackPro) SL.V18Phase52HomeEvalFeedbackPro.openModal('strategy'); });
+    bind('#hs-go-p53', function () { if (SL.V18Phase53ParentSummaryNoteTags) SL.V18Phase53ParentSummaryNoteTags.openModal('summary'); });
     bind("#hs-go-remedial", function () { if (SL.V18Phase50PortfolioRemedialPro) SL.V18Phase50PortfolioRemedialPro.openModal("remedial"); });
     bind("#hs-go-srs", function () { if (SL.V18Phase47SrsCertPro) SL.V18Phase47SrsCertPro.openSrsCertModal("srs"); });
     bind("#hs-go-inquiry", function () { if (SL.V18Phase49InquiryRelayPro) SL.V18Phase49InquiryRelayPro.openInquiryRelayModal("inquiry"); });
