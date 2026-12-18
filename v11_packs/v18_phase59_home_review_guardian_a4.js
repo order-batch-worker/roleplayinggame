@@ -175,8 +175,35 @@
           });
         }
       }
+      const closeModal = function () {
+        if (doc && typeof doc.removeEventListener === 'function' && host.__slP64KeyHandler) {
+          doc.removeEventListener('keydown', host.__slP64KeyHandler);
+          host.__slP64KeyHandler = null;
+        }
+        if (host && typeof host.remove === 'function') host.remove();
+      };
       const closeBtn = host.querySelector('[data-p59-close]');
-      if (closeBtn) closeBtn.addEventListener('click', function () { host.remove(); });
+      if (closeBtn) closeBtn.addEventListener('click', closeModal);
+      // P64_KEYNAV_HANDLER
+      if (doc && typeof doc.addEventListener === 'function') {
+        if (typeof doc.removeEventListener === 'function' && host.__slP64KeyHandler) {
+          doc.removeEventListener('keydown', host.__slP64KeyHandler);
+        }
+        const modes = ['scheduler', 'guardian_a4', 'decode'];
+        const onKeyDown = function (ev) {
+          const key = ev && ev.key;
+          if (key === 'Escape') { closeModal(); return; }
+          if (key === 'ArrowLeft' || key === 'ArrowRight') {
+            const curAttr = modeBox && typeof modeBox.getAttribute === 'function' ? modeBox.getAttribute('data-p59-mode') : safeMode;
+            const idx = Math.max(0, modes.indexOf(curAttr));
+            const nextMode = modes[(idx + (key === 'ArrowRight' ? 1 : modes.length - 1)) % modes.length];
+            const applied = applyTabState(nextMode);
+            if (applied === 'decode' && inputEl && typeof inputEl.focus === 'function') inputEl.focus();
+          }
+        };
+        host.__slP64KeyHandler = onKeyDown;
+        doc.addEventListener('keydown', onKeyDown);
+      }
       const printBtn = host.querySelector('[data-p59-print]');
       if (printBtn) {
         printBtn.addEventListener('click', function () {
@@ -187,7 +214,9 @@
       if (inputEl && outEl) {
         inputEl.addEventListener('change', function () {
           const diag = diagnoseConfigCode(inputEl.value);
-          if (outEl.dataset) outEl.dataset.p59ErrorCode = diag.ok ? '' : diag.reason;
+          const errCode = diag.ok ? '' : diag.reason;
+            if (outEl.dataset) outEl.dataset.p59ErrorCode = errCode;
+            if (typeof outEl.setAttribute === 'function') outEl.setAttribute('data-p59-error-code', errCode);
           outEl.textContent = diag.ok
             ? JSON.stringify(diag.value)
             : ('無効なSLCFG59コードです（理由: ' + diag.message + '）');

@@ -3627,6 +3627,71 @@ function runPhase59Suites() {
       throw new Error("Suite BB: Phase 63 tab state did not update");
     }
     console.log("[PASS] Suite BB: Phase 63 tab state & error diagnostics OK");
+      // Phase 64: decode focus, error code attr & Escape keynav checks
+      let p64FocusCount = 0;
+      let p64Removed = false;
+      let p64ErrAttr = "";
+      let p64KeyHandler = null;
+      const p64Listeners = {};
+      const p64Input = {
+        value: "INVALID:x",
+        addEventListener(ev, fn) { p64Listeners[ev] = fn; },
+        focus() { p64FocusCount += 1; }
+      };
+      const p64Out = {
+        dataset: {},
+        _text: "",
+        setAttribute(k, v) { if (k === "data-p59-error-code") p64ErrAttr = String(v); },
+        set textContent(v) { this._text = String(v); },
+        get textContent() { return this._text; }
+      };
+      const p64DecodeTab = {
+        _click: null,
+        getAttribute(k) { return k === "data-p59-tab" ? "decode" : null; },
+        setAttribute() {},
+        addEventListener(ev, fn) { if (ev === "click") this._click = fn; }
+      };
+      const p64Host = {
+        id: "sl-p59-modal",
+        innerHTML: "",
+        setAttribute() {},
+        remove() { p64Removed = true; },
+        querySelector(sel) {
+          if (sel === "[data-p59-mode]") return { setAttribute() {}, getAttribute() { return "scheduler"; } };
+          if (sel === "[data-p59-cfg-input]") return p64Input;
+          if (sel === "[data-p59-cfg-out]") return p64Out;
+          if (sel === "[data-p59-close]") return { addEventListener() {} };
+          if (sel === "[data-p59-print]") return { addEventListener() {} };
+          return null;
+        },
+        querySelectorAll(sel) {
+          if (sel === "[data-p59-tab]") return [p64DecodeTab];
+          return [];
+        }
+      };
+      const p64Doc = {
+        body: { innerHTML: "", appendChild() {}, removeChild() {} },
+        head: { appendChild() {} },
+        createElement(tag) {
+          return { tagName: String(tag).toUpperCase(), style: {}, dataset: {}, setAttribute() {}, getAttribute() { return null; }, addEventListener() {}, appendChild() {}, remove() {} };
+        },
+        getElementById(id) { return id === "sl-p59-modal" ? p64Host : null; },
+        addEventListener(ev, fn) { if (ev === "keydown") p64KeyHandler = fn; },
+        removeEventListener() {}
+      };
+      sandbox.document = p64Doc;
+      mod.mountUiModal("scheduler", { title: "P64", completedCount: 1, queueCount: 1 });
+      if (typeof p64DecodeTab._click === "function") p64DecodeTab._click();
+      if (p64FocusCount < 1) throw new Error("Suite BB: Phase 64 decode focus not called");
+      if (typeof p64Listeners.change === "function") p64Listeners.change();
+      const observedCode = p64ErrAttr || p64Out.dataset.p59ErrorCode || "";
+      if (observedCode !== "prefix_mismatch" || !p64Out.textContent.includes("無効なSLCFG59コードです")) {
+        throw new Error("Suite BB: Phase 64 error code/reason mismatch: " + observedCode + " / " + p64Out.textContent);
+      }
+      if (typeof p64KeyHandler !== "function") throw new Error("Suite BB: Phase 64 keydown handler not registered");
+      p64KeyHandler({ key: "Escape" });
+      if (!p64Removed) throw new Error("Suite BB: Phase 64 Escape did not close modal");
+      console.log("[PASS] Suite BB: Phase 64 decode focus, error code attr & Escape keynav OK");
 
     }
 
