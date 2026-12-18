@@ -1622,6 +1622,14 @@
         res.d3 = five[2].score;
         res.d4 = five[3].score;
         res.d5 = five[4].score;
+        /* P67_WEAK_STRONG_DOM5 */
+        var wItem = five.reduce(function (a, b) { return b.score < a.score ? b : a; }, five[0]);
+        var sItem = five.reduce(function (a, b) { return b.score > a.score ? b : a; }, five[0]);
+        res.weakestDomain5 = wItem.id;
+        res.strongestDomain5 = sItem.id;
+        if (typeof res.teacherMemo === "string" && res.teacherMemo.indexOf("伸びしろ:") >= 0) {
+          res.teacherMemo = res.teacherMemo.replace(/伸びしろ:[^／｜\s]+/, "伸びしろ:" + wItem.area);
+        }
         res.evidenceSummary = five.map(function (it) { return "【" + it.area + ":" + it.score + "/20】" + it.text; }).join(" / ") +
           (res.improveAdvice ? (" ｜ 【もっとこうすればよい】" + res.improveAdvice) : "") +
           (res.challengeAdvice ? (" ｜ 【次のチャレンジ】" + res.challengeAdvice) : "");

@@ -17,40 +17,66 @@
     L4: { num: 4, short: "L4 総合発揮", label: "L4 総合的発揮", color: "#be185d", bg: "#fce7f3", shape: "diamond", mark: "◆" }
   };
 
+  /* P67_5DOMAIN_PRINT_KARTE */
+  var DOMAIN5_KEYS = ["d1", "d2", "d3", "d4", "d5"];
+  function calcDom5(rec, key) {
+    if (!rec) return 0;
+    if (rec[key] != null) return Math.max(0, Math.min(20, Math.round(Number(rec[key]))));
+    if (rec.domain5Scores && rec.domain5Scores[key] != null) return Math.max(0, Math.min(20, Math.round(Number(rec.domain5Scores[key]))));
+    var s1 = Number(rec.s1 || 0), s2 = Number(rec.s2 || 0), s3 = Number(rec.s3 || 0), s4 = Number(rec.s4 || 0);
+    if (key === "d1") return Math.max(0, Math.min(20, Math.round(((s1 * 0.55 + s3 * 0.45) / 25) * 20)));
+    if (key === "d2") return Math.max(0, Math.min(20, Math.round(((s1 * 0.65 + s4 * 0.35) / 25) * 20)));
+    if (key === "d3") return Math.max(0, Math.min(20, Math.round(((s2 * 0.50 + s3 * 0.50) / 25) * 20)));
+    if (key === "d4") return Math.max(0, Math.min(20, Math.round(((s2 * 0.55 + s4 * 0.45) / 25) * 20)));
+    return Math.max(0, Math.min(20, Math.round((s4 / 25) * 20)));
+  }
+
   var AXIS_INFO = {
-    s1: {
-      code: "Ⅰ",
-      name: "知識と整理",
-      strengthKeigo: "学習した用語や要点を整理して捉える力が安定しています。",
-      strengthDa: "学習した用語や要点を整理して捉える力が安定している。",
-      nextKeigo: "今後は大事な言葉同士のつながりを図や表にまとめることで、理解がいっそう深まります。",
-      nextDa: "今後は重要語句同士の関連を図や表に整理することで、理解のさらなる定着が期待できる。"
+    d1: {
+      code: "①",
+      name: "課題設定と自律的選択",
+      strengthKeigo: "授業のめあてや自分の課題に応じて、取り組む内容を主体的に選べています。",
+      strengthDa: "授業のめあてや自身の課題に応じて、学習内容を自律的に選択できている。",
+      nextKeigo: "今後は「なぜこの課題を選んだか」を一文添えると、目的意識がいっそう明確になります。",
+      nextDa: "今後は課題選択の理由を一文で明示することで、目的意識のさらなる向上が期待できる。"
     },
-    s2: {
-      code: "Ⅱ",
-      name: "教科の見方・考え方",
-      strengthKeigo: "教科ならではの見方・考え方を働かせながら内容を読み解いています。",
-      strengthDa: "教科特有の見方・考え方を働かせながら内容を捉えている。",
-      nextKeigo: "今後は「なぜそう言えるのか」を比べたり分類したりする視点を加えると、考えがさらに広がります。",
-      nextDa: "今後は比較・分類・多面的な視点を取り入れることで、思考のさらなる深化が期待できる。"
+    d2: {
+      code: "②",
+      name: "学習方略の活用と自己調整",
+      strengthKeigo: "色分けや図表化、解き直しなど、内容に合った学び方の工夫を安定して活かせています。",
+      strengthDa: "図表化や解き直しなど、学習内容に応じた方略を適切に活用し自己調整できている。",
+      nextKeigo: "今後はつまずいた場面で別の解き方や整理法に切り替える工夫を重ねると、さらに伸びます。",
+      nextDa: "今後はつまずきに応じて方略を柔軟に切り替える習慣を定着させることで、さらなる伸長が期待できる。"
     },
-    s3: {
-      code: "Ⅲ",
-      name: "問いと根拠・表現",
-      strengthKeigo: "自分の問いを持ち、根拠を示しながら筋道立てて表現できています。",
-      strengthDa: "自らの問いを立て、根拠を示しながら筋道立てて表現できている。",
-      nextKeigo: "今後は調べた事実と自分の考えを「なぜなら〜だから」と結び付けて書くと、説得力が高まります。",
-      nextDa: "今後は事実や資料を根拠として自分の考えと結び付けて記述することで、表現力の向上が期待できる。"
+    d3: {
+      code: "③",
+      name: "意味理解と「外化」による定着",
+      strengthKeigo: "分かったことや根拠を自分の言葉・図・式で表しながら、確かな理解につなげています。",
+      strengthDa: "学習内容の意味や根拠を自分の言葉・図・式で外化し、確かな定着につなげている。",
+      nextKeigo: "今後は「なぜそう言えるか」の理由や具体例を添えて書くと、理解がいっそう深まります。",
+      nextDa: "今後は根拠や具体例を結び付けて外化する記述を増やすことで、深い理解の定着が期待できる。"
     },
-    s4: {
-      code: "Ⅳ",
-      name: "振り返りと次への挑戦",
-      strengthKeigo: "自分の学びを振り返り、次の課題や工夫につなげる自己調整力が育っています。",
-      strengthDa: "自らの学びを振り返り、次の課題や学習方法の改善につなげる自己調整力が育っている。",
-      nextKeigo: "今後は「次に試したいこと」や「新しく生まれた疑問」を1行書き添えると、探究がさらに続きます。",
-      nextDa: "今後は次時の課題や新たな疑問を一文で書き添える習慣をつけることで、主体的な探究の継続が期待できる。"
+    d4: {
+      code: "④",
+      name: "授業・他者・生活との往還",
+      strengthKeigo: "授業での学びや既習事項、身の回りの事象と結び付けながら考えを広げています。",
+      strengthDa: "授業での学びや既習事項、生活経験と往還しながら思考を広げている。",
+      nextKeigo: "今後は家庭で見つけた疑問を次の授業や友達との対話へ持ち込むと、学びがさらに深まります。",
+      nextDa: "今後は家庭学習で生じた問いを授業や協働場面へ還流させることで、学びの連続性がいっそう高まる。"
+    },
+    d5: {
+      code: "⑤",
+      name: "振り返りとメタ認知",
+      strengthKeigo: "自分の理解度や考えの変容を振り返り、次の一手につなげる力が育っています。",
+      strengthDa: "自身の理解度や思考の変容をメタ認知的に振り返り、次の学習行動へつなげている。",
+      nextKeigo: "今後は「できるようになったこと」と「次に試す工夫」を具体的に書き添えると、探究がさらに続きます。",
+      nextDa: "今後は成果と残る課題、次時の具体的な方略を一文で記述することで、自己調整力のさらなる向上が期待できる。"
     }
   };
+  AXIS_INFO.s1 = AXIS_INFO.d2;
+  AXIS_INFO.s2 = AXIS_INFO.d3;
+  AXIS_INFO.s3 = AXIS_INFO.d1;
+  AXIS_INFO.s4 = AXIS_INFO.d5;
 
   var uiState = {
     pfRange: "recent10", // recent10 | all | subject
@@ -273,7 +299,7 @@
     var photoFairCount = 0;
     var levelCounts = { L1: 0, L2: 0, L3: 0, L4: 0 };
     var subjectCounts = {};
-    var sumAxes = { s1: 0, s2: 0, s3: 0, s4: 0 };
+    var sumAxes = { s1: 0, s2: 0, s3: 0, s4: 0, d1: 0, d2: 0, d3: 0, d4: 0, d5: 0 };
     var keywordSet = {};
     var srlSet = {};
 
@@ -300,6 +326,7 @@
       sumAxes.s2 += Number(r.s2 || 0) || 0;
       sumAxes.s3 += Number(r.s3 || 0) || 0;
       sumAxes.s4 += Number(r.s4 || 0) || 0;
+      DOMAIN5_KEYS.forEach(function (dk) { sumAxes[dk] += calcDom5(r, dk); });
 
       String(r.tier2Keywords || "").split(/[・,、\s]+/).forEach(function (w) {
         var t = w.trim();
@@ -315,19 +342,29 @@
       s1: total ? Math.round(sumAxes.s1 / total) : 0,
       s2: total ? Math.round(sumAxes.s2 / total) : 0,
       s3: total ? Math.round(sumAxes.s3 / total) : 0,
-      s4: total ? Math.round(sumAxes.s4 / total) : 0
+      s4: total ? Math.round(sumAxes.s4 / total) : 0,
+      d1: total ? Math.round(sumAxes.d1 / total) : 0,
+      d2: total ? Math.round(sumAxes.d2 / total) : 0,
+      d3: total ? Math.round(sumAxes.d3 / total) : 0,
+      d4: total ? Math.round(sumAxes.d4 / total) : 0,
+      d5: total ? Math.round(sumAxes.d5 / total) : 0
     };
     var latest = total ? list[total - 1] : null;
     var latestAxes = latest ? {
       s1: Number(latest.s1 || 0) || 0,
       s2: Number(latest.s2 || 0) || 0,
       s3: Number(latest.s3 || 0) || 0,
-      s4: Number(latest.s4 || 0) || 0
-    } : { s1: 0, s2: 0, s3: 0, s4: 0 };
+      s4: Number(latest.s4 || 0) || 0,
+      d1: calcDom5(latest, "d1"),
+      d2: calcDom5(latest, "d2"),
+      d3: calcDom5(latest, "d3"),
+      d4: calcDom5(latest, "d4"),
+      d5: calcDom5(latest, "d5")
+    } : { s1: 0, s2: 0, s3: 0, s4: 0, d1: 0, d2: 0, d3: 0, d4: 0, d5: 0 };
 
-    var axisKeys = ["s1", "s2", "s3", "s4"];
-    var strongestAxis = "s1";
-    var weakestAxis = "s4";
+    var axisKeys = DOMAIN5_KEYS;
+    var strongestAxis = "d1";
+    var weakestAxis = "d5";
     var maxV = -1;
     var minV = 999;
     axisKeys.forEach(function (k) {
@@ -445,8 +482,8 @@
     var st = computeStats(list);
     var mainSubs = st.subjectsSorted.slice(0, 3).join("・");
     var lvMeta = LEVEL_META[st.bestLevel];
-    var strongInfo = AXIS_INFO[st.strongestAxis] || AXIS_INFO.s1;
-    var weakInfo = AXIS_INFO[st.weakestAxis] || AXIS_INFO.s4;
+    var strongInfo = AXIS_INFO[st.strongestAxis] || AXIS_INFO.d1;
+    var weakInfo = AXIS_INFO[st.weakestAxis] || AXIS_INFO.d5;
     var parts = [];
 
     if (style === "da") {
@@ -591,15 +628,15 @@
     var schoolName = latest && latest.school && latest.school !== "未設定" ? latest.school : "";
     var dateSpan = (st.first && st.latest) ? (st.first.date + " 〜 " + st.latest.date) : formatDateYMD(new Date());
 
-    var axisRows = ["s1", "s2", "s3", "s4"].map(function (k) {
+    var axisRows = DOMAIN5_KEYS.map(function (k) {
       var info = AXIS_INFO[k];
-      var avg = Math.max(0, Math.min(25, st.avgAxes[k]));
-      var now = Math.max(0, Math.min(25, st.latestAxes[k]));
+      var avg = Math.max(0, Math.min(20, st.avgAxes[k]));
+      var now = Math.max(0, Math.min(20, st.latestAxes[k]));
       return '<div class="p40-axis-row">' +
-        '<div class="p40-axis-head"><span>' + esc(toReadable(info.code + ". " + info.name, gradeNum)) + '</span><span>直近 <strong>' + now + '</strong> / 平均 ' + avg + '（25点）</span></div>' +
+        '<div class="p40-axis-head"><span>' + esc(info.code + " " + info.name) + '</span><span>直近 <strong>' + now + '</strong> / 平均 ' + avg + '（20点）</span></div>' +
         '<div class="p40-bar-track">' +
-          '<div class="p40-bar-avg" style="width:' + (avg * 4) + '%;"></div>' +
-          '<div class="p40-bar-now" style="width:' + (now * 4) + '%;"></div>' +
+          '<div class="p40-bar-avg" style="width:' + (avg * 5) + '%;"></div>' +
+          '<div class="p40-bar-now" style="width:' + (now * 5) + '%;"></div>' +
         '</div>' +
       '</div>';
     }).join("");
@@ -710,16 +747,16 @@
         m.mark + ' ' + m.short + '：' + cnt + '件（' + pct + '%）</span>';
     }).join("");
 
-    var axisRows = ["s1", "s2", "s3", "s4"].map(function (k) {
+    var axisRows = DOMAIN5_KEYS.map(function (k) {
       var info = AXIS_INFO[k];
-      var avg = Math.max(0, Math.min(25, st.avgAxes[k]));
-      var now = Math.max(0, Math.min(25, st.latestAxes[k]));
+      var avg = Math.max(0, Math.min(20, st.avgAxes[k]));
+      var now = Math.max(0, Math.min(20, st.latestAxes[k]));
       var tag = k === st.strongestAxis ? " ★強み" : (k === st.weakestAxis ? " △支援重点" : "");
       return '<div class="p40-axis-row">' +
-        '<div class="p40-axis-head"><span>' + esc(info.code + ". " + info.name + tag) + '</span><span>平均 <strong>' + avg + '</strong> / 直近 ' + now + '</span></div>' +
+        '<div class="p40-axis-head"><span>' + esc(info.code + " " + info.name + tag) + '</span><span>平均 <strong>' + avg + '</strong> / 直近 ' + now + '（20点）</span></div>' +
         '<div class="p40-bar-track">' +
-          '<div class="p40-bar-avg" style="width:' + (avg * 4) + '%;"></div>' +
-          '<div class="p40-bar-now" style="width:' + (now * 4) + '%;"></div>' +
+          '<div class="p40-bar-avg" style="width:' + (avg * 5) + '%;"></div>' +
+          '<div class="p40-bar-now" style="width:' + (now * 5) + '%;"></div>' +
         '</div>' +
       '</div>';
     }).join("");
@@ -744,7 +781,7 @@
         '<td style="white-space:nowrap;">' + esc(r.date) + '</td>' +
         '<td style="white-space:nowrap;">' + esc(r.subject) + '</td>' +
         '<td style="white-space:nowrap;">' + renderPrintBadge(r.attainmentLevel) + '<div style="font-size:8.5px;color:#475569;">ランク' + Number(r.rank || 0) + '</div></td>' +
-        '<td style="white-space:nowrap;font-size:8.8px;">' + [r.s1, r.s2, r.s3, r.s4].map(function (n) { return Number(n || 0); }).join("/") + (flags.length ? '<div style="color:#0369a1;">' + esc(flags.join("・")) + '</div>' : "") + '</td>' +
+        '<td style="white-space:nowrap;font-size:8.8px;">' + DOMAIN5_KEYS.map(function (dk) { return calcDom5(r, dk); }).join("/") + (flags.length ? '<div style="color:#0369a1;">' + esc(flags.join("・")) + '</div>' : "") + '</td>' +
         '<td>' + esc(r.teacherMemo || "—") + '</td>' +
         '<td>' + esc(snip || "—") + '</td>' +
       '</tr>';

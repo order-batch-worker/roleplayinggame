@@ -82,23 +82,39 @@
     (document.head || document.documentElement).appendChild(st);
   }
 
+  /* P67_5DOMAIN_RESULT_UI */
   function axisLabel(axisKey, tier) {
-    if (tier === "low") {
-      if (axisKey === "s1") return "ノートの くふう";
-      if (axisKey === "s2") return "きょうかの 見かた";
-      if (axisKey === "s3") return "といと かんがえ";
-      return "ふりかえり";
+    var k = String(axisKey || "");
+    if (k === "d1" || k === "s3") return "① 課題設定と自律的選択";
+    if (k === "d2" || k === "s1") return "② 学習方略の活用と自己調整";
+    if (k === "d3" || k === "s2") return "③ 意味理解と「外化」による定着";
+    if (k === "d4") return "④ 授業・他者・生活との往還";
+    return "⑤ 振り返りとメタ認知";
+  }
+
+  function extractDom5FromRes(res) {
+    var r = res || {};
+    if (r.domain5Scores && r.domain5Scores.d1 != null) {
+      return {
+        d1: Number(r.domain5Scores.d1 || 0),
+        d2: Number(r.domain5Scores.d2 || 0),
+        d3: Number(r.domain5Scores.d3 || 0),
+        d4: Number(r.domain5Scores.d4 || 0),
+        d5: Number(r.domain5Scores.d5 || 0)
+      };
     }
-    if (tier === "jh") {
-      if (axisKey === "s1") return "Ⅰ.知識・構造化";
-      if (axisKey === "s2") return "Ⅱ.見方・中核概念";
-      if (axisKey === "s3") return "Ⅲ.探究・表現";
-      return "Ⅳ.自己調整・転移";
+    if (r.d1 != null && r.d5 != null) {
+      return { d1: Number(r.d1 || 0), d2: Number(r.d2 || 0), d3: Number(r.d3 || 0), d4: Number(r.d4 || 0), d5: Number(r.d5 || 0) };
     }
-    if (axisKey === "s1") return "知識と整理";
-    if (axisKey === "s2") return "見方・考え方";
-    if (axisKey === "s3") return "問いと根拠";
-    return "ふり返りと次へ";
+    var sc = r.scores || { s1: r.s1 || 0, s2: r.s2 || 0, s3: r.s3 || 0, s4: r.s4 || 0 };
+    var s1 = Number(sc.s1 || 0), s2 = Number(sc.s2 || 0), s3 = Number(sc.s3 || 0), s4 = Number(sc.s4 || 0);
+    return {
+      d1: Math.max(0, Math.min(20, Math.round(((s1 * 0.55 + s3 * 0.45) / 25) * 20))),
+      d2: Math.max(0, Math.min(20, Math.round(((s1 * 0.65 + s4 * 0.35) / 25) * 20))),
+      d3: Math.max(0, Math.min(20, Math.round(((s2 * 0.50 + s3 * 0.50) / 25) * 20))),
+      d4: Math.max(0, Math.min(20, Math.round(((s2 * 0.55 + s4 * 0.45) / 25) * 20))),
+      d5: Math.max(0, Math.min(20, Math.round((s4 / 25) * 20)))
+    };
   }
 
   function copyTextSafe(text) {
@@ -192,7 +208,11 @@
   function buildActionGridHtml(res) {
     var gradeNum = res.gradeNum || 5;
     var tier = gradeNum <= 2 ? "low" : (gradeNum <= 4 ? "mid" : (gradeNum <= 6 ? "high" : "jh"));
-    var weakName = toReadable(axisLabel(res.weakestAxis || "s1", tier), gradeNum);
+    var d5Map = extractDom5FromRes(res);
+    var weakDomKey = res.weakestDomain5 || ["d1", "d2", "d3", "d4", "d5"].reduce(function (best, k) {
+      return d5Map[k] < d5Map[best] ? k : best;
+    }, "d1");
+    var weakName = axisLabel(weakDomKey, tier);
     var scafTitle = toReadable(tier === "low" ? "✏️ ノートに かける 1ぎょうヒント" : "✏️ ノートにそのまま書ける1行ヒント", gradeNum);
     var weakTag = toReadable(tier === "low" ? "のびしろ：" + weakName : "伸びしろ：" + weakName, gradeNum);
     var seedTitle = toReadable(tier === "low" ? "💡 つぎに つながる「といの たね」" : "💡 次につながる「問いの種」", gradeNum);
@@ -226,14 +246,14 @@
   }
 
   function buildTeacherBarHtml(res) {
-    var sc = res.scores || { s1: 0, s2: 0, s3: 0, s4: 0 };
+    var d5 = extractDom5FromRes(res);
     var guards = (res.guardFlags && res.guardFlags.length) ? res.guardFlags.join(", ") : "なし";
     var t2Str = (res.tier2Hits && res.tier2Hits.length) ? res.tier2Hits.slice(0, 6).join("・") : "（未検出）";
     return (
       '<summary>👩‍🏫 先生・保護者向け 見取りメモ（タップで開閉）</summary>' +
       '<div class="v18-p38-teacher-body">' +
       '  <div><strong>見取りメモ：</strong>' + esc(res.teacherMemo || "") + '</div>' +
-      '  <div><strong>詳細指標：</strong>到達 ' + esc(res.attainmentLevel || "L1") + '（' + esc(res.attainmentLabel || "") + '） ／ Ⅰ:' + sc.s1 + '・Ⅱ:' + sc.s2 + '・Ⅲ:' + sc.s3 + '・Ⅳ:' + sc.s4 + ' ／ 前回比成長: +' + (res.growthBonus || 0) + ' ／ ガード: ' + esc(guards) + '</div>' +
+      '  <div><strong>詳細指標：</strong>到達 ' + esc(res.attainmentLevel || "L1") + '（' + esc(res.attainmentLabel || "") + '） ／ ①:' + d5.d1 + '・②:' + d5.d2 + '・③:' + d5.d3 + '・④:' + d5.d4 + '・⑤:' + d5.d5 + '（各20点） ／ 前回比成長: +' + (res.growthBonus || 0) + ' ／ ガード: ' + esc(guards) + '</div>' +
       '  <div><strong>検出中核概念(Tier2)：</strong>' + esc(t2Str) + '</div>' +
       '</div>'
     );

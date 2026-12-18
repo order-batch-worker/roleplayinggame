@@ -582,23 +582,14 @@
     return Math.abs(h) % len;
   }
 
+  /* P67_5DOMAIN_INQUIRY_LABELS */
   function axisDisplayName(axisKey, tier) {
-    if (tier === "low") {
-      if (axisKey === "s1") return "ノートの くふう";
-      if (axisKey === "s2") return "きょうかの 見かた";
-      if (axisKey === "s3") return "といと かんがえ";
-      return "ふりかえり";
-    }
-    if (tier === "jh") {
-      if (axisKey === "s1") return "Ⅰ.知識・構造化";
-      if (axisKey === "s2") return "Ⅱ.見方・中核概念";
-      if (axisKey === "s3") return "Ⅲ.探究・表現";
-      return "Ⅳ.自己調整・転移";
-    }
-    if (axisKey === "s1") return "知識と整理";
-    if (axisKey === "s2") return "見方・考え方";
-    if (axisKey === "s3") return "問いと根拠";
-    return "ふり返りと次へ";
+    var k = String(axisKey || "");
+    if (k === "d1" || k === "s3") return "① 課題設定と自律的選択";
+    if (k === "d2" || k === "s1") return "② 学習方略の活用と自己調整";
+    if (k === "d3" || k === "s2") return "③ 意味理解と「外化」による定着";
+    if (k === "d4") return "④ 授業・他者・生活との往還";
+    return "⑤ 振り返りとメタ認知";
   }
 
   // 6. コア拡張評価関数（SL.V14StudyInquiry100 を非破壊ラップ）
@@ -682,7 +673,7 @@
       if (spamFlag) guardFlags.push("spam");
       if (wordStuffingGuard) guardFlags.push("word_stuffing");
 
-      // 観点Ⅰ：知識・構造化 (/25)
+      // 内部互換スコア s1（5領域換算の基底）
       var s1BaseRaw = img.isBlank
         ? 2
         : (img.isNonNotePhoto
@@ -695,7 +686,7 @@
       var s1Struct = (spamFlag || wordStuffingGuard) ? 0 : Math.min(6, structRes.hits.length * 2);
       var s1 = Math.max(1, Math.min(25, s1Base + s1Own + s1Struct));
 
-      // 観点Ⅱ：教科の見方・考え方・中核概念 (/25)
+      // 内部互換スコア s2（5領域換算の基底）
       var richDiscLen = dText.length + Math.floor((bodyText.length + attachText.length) * 0.55);
       var s2Tier2 = spamFlag ? 0 : Math.min(15, t2Res.hits.length * 5);
       var s2Tier1 = spamFlag ? 0 : Math.min(10, t1Res.hits.length * 3);
@@ -708,7 +699,7 @@
       if (s2 === 0 && !img.isBlank && !spamFlag) s2 = 2;
       s2 = Math.max(0, Math.min(25, s2));
 
-      // 観点Ⅲ：探究・表現・総合的発揮 (/25)
+      // 内部互換スコア s3（5領域換算の基底）
       var hasQuestionFlow = qRes.hits.length > 0 || qText.length >= 10;
       var hasEvidenceFlow = eRes.hits.length > 0 || multiRes.hits.length > 0;
       var reasoningChain = !spamFlag && !wordStuffingGuard && hasQuestionFlow && hasEvidenceFlow && (dText.length >= 14 || bodyText.length >= 40);
@@ -719,7 +710,7 @@
       var s3Struct = img.isBlank ? 0 : Math.min(4, Math.round((img.structScore || 0) / 22));
       var s3 = Math.max(0, Math.min(25, s3Q + s3E + s3Chain + s3Ai + s3Struct));
 
-      // 観点Ⅳ：自己調整・自己選択・転移 (/25)
+      // 内部互換スコア s4（5領域換算の基底）
       var s4L1 = spamFlag ? 0 : Math.min(4, srl1Res.hits.length * 2);
       var s4L2 = (spamFlag || wordStuffingGuard) ? 0 : Math.min(6, srl2Res.hits.length * 3);
       var s4L3 = (spamFlag || wordStuffingGuard) ? 0 : Math.min(8, srl3Res.hits.length * 4);
@@ -936,7 +927,7 @@
 
       var evidenceSummary =
         "【到達段階:" + attainmentLabelDisplay + "】 " +
-        evList.map(function (it) { return "【" + it.area + ":" + it.score + "/25】" + it.text; }).join(" / ") +
+        evList.map(function (it) { return "【" + it.area + ":" + it.score + "/" + (it.maxScore || 20) + "】" + it.text; }).join(" / ") +
         " ｜ " + improveAdvice + " ｜ " + challengeAdvice;
 
       var result = {

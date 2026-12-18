@@ -2383,7 +2383,7 @@ html, body {
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19071618,"compactedBytes":18493375,"savedBytes":578243,"savedPct":3,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19075144,"compactedBytes":18496479,"savedBytes":578665,"savedPct":3,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -47130,28 +47130,28 @@ var ev1Raw = img.isTextMode
 : (tier === "jh"
 ? "色分け（" + img.colorTypes + "色）とレイアウト構成（構造" + img.structScore + "）に加え、" + (ownHits.length ? ("「" + ownHits.slice(0, 2).join("・") + "」など自分の言葉での構造化が確認できます。") : "基礎知識の定着と整理が確認できます。")
 : "ノートの書き込み（" + Math.round(img.inkRatio) + "%）と" + (img.colorTypes >= 2 ? (img.colorTypes + "色の色分け・") : "") + "まとまりがあり、大切なことが整理できているよ。")));
-evList.push({ area: toGradeReadableText(tier === "low" ? "ノートの くふう" : (tier === "jh" ? "Ⅰ.知識・構造化" : "知識と整理"), gradeNum), score: s1, text: toGradeReadableText(ev1Raw, gradeNum) });
+ evList.push({ area: "② 学習方略の活用と自己調整", score: s1, text: toGradeReadableText(ev1Raw, gradeNum) });
 var ev2Raw = subjHits.length > 0
 ? (tier === "low" ? subject + "の べんきょうで「" + subjHits.slice(0, 3).join("」「") + "」に 気をつけて かけていたよ！"
 : (tier === "jh" ? subject + "特有の見方・考え方（「" + subjHits.slice(0, 3).join("」「") + "」）を意識的に発揮して考察しています。"
 : subject + "の見方で「" + subjHits.slice(0, 3).join("」「") + "」に注目して考えられているよ！"))
 : (tier === "low" ? "まえに ならった ことと おなじ ところや ちがう ところを さがすと もっと よくなるよ！"
 : "「比べたこと」「きまり・関係」など、" + subject + "ならではの視点を1つ書くと大きく伸びます。");
-evList.push({ area: toGradeReadableText(tier === "low" ? "きょうかの 見かた" : (tier === "jh" ? "Ⅱ.見方・考え方" : "見方・考え方"), gradeNum), score: s2, text: toGradeReadableText(ev2Raw, gradeNum) });
+evList.push({ area: "③ 意味理解と「外化」による定着", score: s2, text: toGradeReadableText(ev2Raw, gradeNum) });
 var ev3Raw = (qHits.length > 0 || eHits.length > 0)
 ? (tier === "low" ? "「" + qHits.slice(0, 2).concat(eHits.slice(0, 2)).join("」「") + "」と じぶんで ぎもんや わけを かんがえて かけたね！"
 : (tier === "jh" ? "「" + qHits.slice(0, 2).concat(eHits.slice(0, 2)).join("」「") + "」を用いて問いを設定し、根拠や比較に基づいて論理的に表現できています。"
 : "「" + qHits.slice(0, 2).concat(eHits.slice(0, 2)).join("」「") + "」を使って、問いや理由・比べたことを分かりやすく書けているよ。"))
 : (tier === "low" ? "「なぜ こうなるのかな？」と じぶんの はてな（？）を 一つ かいてみよう！"
 : "「なぜ〜か？」「〜だから〜といえる」のように問いと根拠を書くとランクが大きく上がります。");
-evList.push({ area: toGradeReadableText(tier === "low" ? "といと かんがえ" : (tier === "jh" ? "Ⅲ.探究・表現" : "問いと根拠"), gradeNum), score: s3, text: toGradeReadableText(ev3Raw, gradeNum) });
+evList.push({ area: "① 課題設定と自律的選択", score: s3, text: toGradeReadableText(ev3Raw, gradeNum) });
 var ev4Raw = rHits.length > 0
 ? (tier === "low" ? "さいごに「" + rHits.slice(0, 3).join("」「") + "」と じぶんの きづきや つぎの めあてを かけたよ！"
 : (tier === "jh" ? "「" + rHits.slice(0, 3).join("」「") + "」の記述から、思考の変容の自覚（自己調整）と次への転移が見取れます。"
 : "「" + rHits.slice(0, 3).join("」「") + "」のように、学んだあとの気づきや次のめあてまで振り返れているよ！"))
 : (tier === "low" ? "さいごに「つぎは これを やってみたい」と 一文 かいてみよう！"
 : "「最初は〜と思ったけれど、〜と分かった」「次は〜を調べたい」と振り返りを書くとさらに伸びます。");
-evList.push({ area: toGradeReadableText(tier === "low" ? "ふりかえり" : (tier === "jh" ? "Ⅳ.自己調整・転移" : "ふり返りと次へ"), gradeNum), score: s4, text: toGradeReadableText(ev4Raw, gradeNum) });
+evList.push({ area: "⑤ 振り返りとメタ認知", score: s4, text: toGradeReadableText(ev4Raw, gradeNum) });
 var improvePool = [
 { v: s1, low: "赤や 青の 色を 1つ たして、だいじな ことばを かこむと もっと 見やすくなるよ！", mid: "大事なことばを色分けしたり、かんたんな図を1つ足したりすると、もっと分かりやすくなるよ！", jh: "色分け・図式化・自分の言葉での要約を1つ加えると、知識の構造化がさらに深まります。" },
 { v: s2, low: "まえに ならった ことと くらべて「おなじ ところ」「ちがう ところ」を 1つ かくと もっと よくなるよ！", mid: subject + "の「きまり」「関係」「ちがい」を1文たすと、見方・考え方がぐんと伸びるよ！", jh: subject + "特有の見方・考え方（比較・規則性・因果など）の言葉を明示して考察するとより説得力が増します。" },
@@ -47162,7 +47162,7 @@ var improveAdvice = toGradeReadableText(tier === "low" ? improvePool.low : (tier
 var chObj = NEXT_CHALLENGES[Math.min(9, stage.no - 1)];
 var challengeAdvice = toGradeReadableText(tier === "low" ? chObj.low : (tier === "jh" ? chObj.jh : chObj.mid), gradeNum);
 var stageTitleDisplay = toGradeReadableText(tier === "low" ? stage.easyTitle : stage.title, gradeNum);
-var evidenceSummary = evList.map(function (it) { return "【" + it.area + ":" + it.score + "/25】" + it.text; }).join(" / ") +
+var evidenceSummary = evList.map(function (it) { return "【" + it.area + ":" + it.score + "/" + (it.maxScore || 20) + "】" + it.text; }).join(" / ") +
 " ｜ 【もっとこうすればよい】" + improveAdvice + " ｜ 【次のチャレンジ】" + challengeAdvice;
 return {
 rank: rank,
@@ -72362,23 +72362,13 @@ h = ((h << 5) - h + s.charCodeAt(i)) | 0;
 }
 return Math.abs(h) % len;
 }
-function axisDisplayName(axisKey, tier) {
-if (tier === "low") {
-if (axisKey === "s1") return "ノートの くふう";
-if (axisKey === "s2") return "きょうかの 見かた";
-if (axisKey === "s3") return "といと かんがえ";
-return "ふりかえり";
-}
-if (tier === "jh") {
-if (axisKey === "s1") return "Ⅰ.知識・構造化";
-if (axisKey === "s2") return "Ⅱ.見方・中核概念";
-if (axisKey === "s3") return "Ⅲ.探究・表現";
-return "Ⅳ.自己調整・転移";
-}
-if (axisKey === "s1") return "知識と整理";
-if (axisKey === "s2") return "見方・考え方";
-if (axisKey === "s3") return "問いと根拠";
-return "ふり返りと次へ";
+ function axisDisplayName(axisKey, tier) {
+var k = String(axisKey || "");
+if (k === "d1" || k === "s3") return "① 課題設定と自律的選択";
+if (k === "d2" || k === "s1") return "② 学習方略の活用と自己調整";
+if (k === "d3" || k === "s2") return "③ 意味理解と「外化」による定着";
+if (k === "d4") return "④ 授業・他者・生活との往還";
+return "⑤ 振り返りとメタ認知";
 }
 var lastEvaluation = null;
 function installHook() {
@@ -72675,7 +72665,7 @@ if (memoParts.length === 1) memoParts.push("伸びしろ:" + axisDisplayName(wea
 var teacherMemo = memoParts.join("｜").slice(0, 60);
 var evidenceSummary =
 "【到達段階:" + attainmentLabelDisplay + "】 " +
-evList.map(function (it) { return "【" + it.area + ":" + it.score + "/25】" + it.text; }).join(" / ") +
+evList.map(function (it) { return "【" + it.area + ":" + it.score + "/" + (it.maxScore || 20) + "】" + it.text; }).join(" / ") +
 " ｜ " + improveAdvice + " ｜ " + challengeAdvice;
 var result = {
 rank: rank,
@@ -72853,23 +72843,37 @@ st.textContent =
 ".v14-pk-adv-grid.v18-p38-superseded{display:none !important;}";
 (document.head || document.documentElement).appendChild(st);
 }
-function axisLabel(axisKey, tier) {
-if (tier === "low") {
-if (axisKey === "s1") return "ノートの くふう";
-if (axisKey === "s2") return "きょうかの 見かた";
-if (axisKey === "s3") return "といと かんがえ";
-return "ふりかえり";
+ function axisLabel(axisKey, tier) {
+var k = String(axisKey || "");
+if (k === "d1" || k === "s3") return "① 課題設定と自律的選択";
+if (k === "d2" || k === "s1") return "② 学習方略の活用と自己調整";
+if (k === "d3" || k === "s2") return "③ 意味理解と「外化」による定着";
+if (k === "d4") return "④ 授業・他者・生活との往還";
+return "⑤ 振り返りとメタ認知";
 }
-if (tier === "jh") {
-if (axisKey === "s1") return "Ⅰ.知識・構造化";
-if (axisKey === "s2") return "Ⅱ.見方・中核概念";
-if (axisKey === "s3") return "Ⅲ.探究・表現";
-return "Ⅳ.自己調整・転移";
+function extractDom5FromRes(res) {
+var r = res || {};
+if (r.domain5Scores && r.domain5Scores.d1 != null) {
+return {
+d1: Number(r.domain5Scores.d1 || 0),
+d2: Number(r.domain5Scores.d2 || 0),
+d3: Number(r.domain5Scores.d3 || 0),
+d4: Number(r.domain5Scores.d4 || 0),
+d5: Number(r.domain5Scores.d5 || 0)
+};
 }
-if (axisKey === "s1") return "知識と整理";
-if (axisKey === "s2") return "見方・考え方";
-if (axisKey === "s3") return "問いと根拠";
-return "ふり返りと次へ";
+if (r.d1 != null && r.d5 != null) {
+return { d1: Number(r.d1 || 0), d2: Number(r.d2 || 0), d3: Number(r.d3 || 0), d4: Number(r.d4 || 0), d5: Number(r.d5 || 0) };
+}
+var sc = r.scores || { s1: r.s1 || 0, s2: r.s2 || 0, s3: r.s3 || 0, s4: r.s4 || 0 };
+var s1 = Number(sc.s1 || 0), s2 = Number(sc.s2 || 0), s3 = Number(sc.s3 || 0), s4 = Number(sc.s4 || 0);
+return {
+d1: Math.max(0, Math.min(20, Math.round(((s1 * 0.55 + s3 * 0.45) / 25) * 20))),
+d2: Math.max(0, Math.min(20, Math.round(((s1 * 0.65 + s4 * 0.35) / 25) * 20))),
+d3: Math.max(0, Math.min(20, Math.round(((s2 * 0.50 + s3 * 0.50) / 25) * 20))),
+d4: Math.max(0, Math.min(20, Math.round(((s2 * 0.55 + s4 * 0.45) / 25) * 20))),
+d5: Math.max(0, Math.min(20, Math.round((s4 / 25) * 20)))
+};
 }
 function copyTextSafe(text) {
 try {
@@ -72953,7 +72957,11 @@ kwRowHtml
 function buildActionGridHtml(res) {
 var gradeNum = res.gradeNum || 5;
 var tier = gradeNum <= 2 ? "low" : (gradeNum <= 4 ? "mid" : (gradeNum <= 6 ? "high" : "jh"));
-var weakName = toReadable(axisLabel(res.weakestAxis || "s1", tier), gradeNum);
+var d5Map = extractDom5FromRes(res);
+var weakDomKey = res.weakestDomain5 || ["d1", "d2", "d3", "d4", "d5"].reduce(function (best, k) {
+return d5Map[k] < d5Map[best] ? k : best;
+}, "d1");
+var weakName = axisLabel(weakDomKey, tier);
 var scafTitle = toReadable(tier === "low" ? "✏️ ノートに かける 1ぎょうヒント" : "✏️ ノートにそのまま書ける1行ヒント", gradeNum);
 var weakTag = toReadable(tier === "low" ? "のびしろ：" + weakName : "伸びしろ：" + weakName, gradeNum);
 var seedTitle = toReadable(tier === "low" ? "💡 つぎに つながる「といの たね」" : "💡 次につながる「問いの種」", gradeNum);
@@ -72985,14 +72993,14 @@ guardMsg +
 );
 }
 function buildTeacherBarHtml(res) {
-var sc = res.scores || { s1: 0, s2: 0, s3: 0, s4: 0 };
+var d5 = extractDom5FromRes(res);
 var guards = (res.guardFlags && res.guardFlags.length) ? res.guardFlags.join(", ") : "なし";
 var t2Str = (res.tier2Hits && res.tier2Hits.length) ? res.tier2Hits.slice(0, 6).join("・") : "（未検出）";
 return (
 '<summary>👩‍🏫 先生・保護者向け 見取りメモ（タップで開閉）</summary>' +
 '<div class="v18-p38-teacher-body">' +
 '  <div><strong>見取りメモ：</strong>' + esc(res.teacherMemo || "") + '</div>' +
-'  <div><strong>詳細指標：</strong>到達 ' + esc(res.attainmentLevel || "L1") + '（' + esc(res.attainmentLabel || "") + '） ／ Ⅰ:' + sc.s1 + '・Ⅱ:' + sc.s2 + '・Ⅲ:' + sc.s3 + '・Ⅳ:' + sc.s4 + ' ／ 前回比成長: +' + (res.growthBonus || 0) + ' ／ ガード: ' + esc(guards) + '</div>' +
+'  <div><strong>詳細指標：</strong>到達 ' + esc(res.attainmentLevel || "L1") + '（' + esc(res.attainmentLabel || "") + '） ／ ①:' + d5.d1 + '・②:' + d5.d2 + '・③:' + d5.d3 + '・④:' + d5.d4 + '・⑤:' + d5.d5 + '（各20点） ／ 前回比成長: +' + (res.growthBonus || 0) + ' ／ ガード: ' + esc(guards) + '</div>' +
 '  <div><strong>検出中核概念(Tier2)：</strong>' + esc(t2Str) + '</div>' +
 '</div>'
 );
@@ -74325,40 +74333,64 @@ L2: { num: 2, short: "L2 構造化", label: "L2 構造化・関連付け", color
 L3: { num: 3, short: "L3 探究", label: "L3 探究・自己調整", color: "#a16207", bg: "#fef9c3", shape: "star", mark: "★" },
 L4: { num: 4, short: "L4 総合発揮", label: "L4 総合的発揮", color: "#be185d", bg: "#fce7f3", shape: "diamond", mark: "◆" }
 };
+ var DOMAIN5_KEYS = ["d1", "d2", "d3", "d4", "d5"];
+function calcDom5(rec, key) {
+if (!rec) return 0;
+if (rec[key] != null) return Math.max(0, Math.min(20, Math.round(Number(rec[key]))));
+if (rec.domain5Scores && rec.domain5Scores[key] != null) return Math.max(0, Math.min(20, Math.round(Number(rec.domain5Scores[key]))));
+var s1 = Number(rec.s1 || 0), s2 = Number(rec.s2 || 0), s3 = Number(rec.s3 || 0), s4 = Number(rec.s4 || 0);
+if (key === "d1") return Math.max(0, Math.min(20, Math.round(((s1 * 0.55 + s3 * 0.45) / 25) * 20)));
+if (key === "d2") return Math.max(0, Math.min(20, Math.round(((s1 * 0.65 + s4 * 0.35) / 25) * 20)));
+if (key === "d3") return Math.max(0, Math.min(20, Math.round(((s2 * 0.50 + s3 * 0.50) / 25) * 20)));
+if (key === "d4") return Math.max(0, Math.min(20, Math.round(((s2 * 0.55 + s4 * 0.45) / 25) * 20)));
+return Math.max(0, Math.min(20, Math.round((s4 / 25) * 20)));
+}
 var AXIS_INFO = {
-s1: {
-code: "Ⅰ",
-name: "知識と整理",
-strengthKeigo: "学習した用語や要点を整理して捉える力が安定しています。",
-strengthDa: "学習した用語や要点を整理して捉える力が安定している。",
-nextKeigo: "今後は大事な言葉同士のつながりを図や表にまとめることで、理解がいっそう深まります。",
-nextDa: "今後は重要語句同士の関連を図や表に整理することで、理解のさらなる定着が期待できる。"
+d1: {
+code: "①",
+name: "課題設定と自律的選択",
+strengthKeigo: "授業のめあてや自分の課題に応じて、取り組む内容を主体的に選べています。",
+strengthDa: "授業のめあてや自身の課題に応じて、学習内容を自律的に選択できている。",
+nextKeigo: "今後は「なぜこの課題を選んだか」を一文添えると、目的意識がいっそう明確になります。",
+nextDa: "今後は課題選択の理由を一文で明示することで、目的意識のさらなる向上が期待できる。"
 },
-s2: {
-code: "Ⅱ",
-name: "教科の見方・考え方",
-strengthKeigo: "教科ならではの見方・考え方を働かせながら内容を読み解いています。",
-strengthDa: "教科特有の見方・考え方を働かせながら内容を捉えている。",
-nextKeigo: "今後は「なぜそう言えるのか」を比べたり分類したりする視点を加えると、考えがさらに広がります。",
-nextDa: "今後は比較・分類・多面的な視点を取り入れることで、思考のさらなる深化が期待できる。"
+d2: {
+code: "②",
+name: "学習方略の活用と自己調整",
+strengthKeigo: "色分けや図表化、解き直しなど、内容に合った学び方の工夫を安定して活かせています。",
+strengthDa: "図表化や解き直しなど、学習内容に応じた方略を適切に活用し自己調整できている。",
+nextKeigo: "今後はつまずいた場面で別の解き方や整理法に切り替える工夫を重ねると、さらに伸びます。",
+nextDa: "今後はつまずきに応じて方略を柔軟に切り替える習慣を定着させることで、さらなる伸長が期待できる。"
 },
-s3: {
-code: "Ⅲ",
-name: "問いと根拠・表現",
-strengthKeigo: "自分の問いを持ち、根拠を示しながら筋道立てて表現できています。",
-strengthDa: "自らの問いを立て、根拠を示しながら筋道立てて表現できている。",
-nextKeigo: "今後は調べた事実と自分の考えを「なぜなら〜だから」と結び付けて書くと、説得力が高まります。",
-nextDa: "今後は事実や資料を根拠として自分の考えと結び付けて記述することで、表現力の向上が期待できる。"
+d3: {
+code: "③",
+name: "意味理解と「外化」による定着",
+strengthKeigo: "分かったことや根拠を自分の言葉・図・式で表しながら、確かな理解につなげています。",
+strengthDa: "学習内容の意味や根拠を自分の言葉・図・式で外化し、確かな定着につなげている。",
+nextKeigo: "今後は「なぜそう言えるか」の理由や具体例を添えて書くと、理解がいっそう深まります。",
+nextDa: "今後は根拠や具体例を結び付けて外化する記述を増やすことで、深い理解の定着が期待できる。"
 },
-s4: {
-code: "Ⅳ",
-name: "振り返りと次への挑戦",
-strengthKeigo: "自分の学びを振り返り、次の課題や工夫につなげる自己調整力が育っています。",
-strengthDa: "自らの学びを振り返り、次の課題や学習方法の改善につなげる自己調整力が育っている。",
-nextKeigo: "今後は「次に試したいこと」や「新しく生まれた疑問」を1行書き添えると、探究がさらに続きます。",
-nextDa: "今後は次時の課題や新たな疑問を一文で書き添える習慣をつけることで、主体的な探究の継続が期待できる。"
+d4: {
+code: "④",
+name: "授業・他者・生活との往還",
+strengthKeigo: "授業での学びや既習事項、身の回りの事象と結び付けながら考えを広げています。",
+strengthDa: "授業での学びや既習事項、生活経験と往還しながら思考を広げている。",
+nextKeigo: "今後は家庭で見つけた疑問を次の授業や友達との対話へ持ち込むと、学びがさらに深まります。",
+nextDa: "今後は家庭学習で生じた問いを授業や協働場面へ還流させることで、学びの連続性がいっそう高まる。"
+},
+d5: {
+code: "⑤",
+name: "振り返りとメタ認知",
+strengthKeigo: "自分の理解度や考えの変容を振り返り、次の一手につなげる力が育っています。",
+strengthDa: "自身の理解度や思考の変容をメタ認知的に振り返り、次の学習行動へつなげている。",
+nextKeigo: "今後は「できるようになったこと」と「次に試す工夫」を具体的に書き添えると、探究がさらに続きます。",
+nextDa: "今後は成果と残る課題、次時の具体的な方略を一文で記述することで、自己調整力のさらなる向上が期待できる。"
 }
 };
+AXIS_INFO.s1 = AXIS_INFO.d2;
+AXIS_INFO.s2 = AXIS_INFO.d3;
+AXIS_INFO.s3 = AXIS_INFO.d1;
+AXIS_INFO.s4 = AXIS_INFO.d5;
 var uiState = {
 pfRange: "recent10", 
 tcStudentKey: "",
@@ -74564,7 +74596,7 @@ var guardCount = 0;
 var photoFairCount = 0;
 var levelCounts = { L1: 0, L2: 0, L3: 0, L4: 0 };
 var subjectCounts = {};
-var sumAxes = { s1: 0, s2: 0, s3: 0, s4: 0 };
+var sumAxes = { s1: 0, s2: 0, s3: 0, s4: 0, d1: 0, d2: 0, d3: 0, d4: 0, d5: 0 };
 var keywordSet = {};
 var srlSet = {};
 list.forEach(function (r) {
@@ -74588,6 +74620,7 @@ sumAxes.s1 += Number(r.s1 || 0) || 0;
 sumAxes.s2 += Number(r.s2 || 0) || 0;
 sumAxes.s3 += Number(r.s3 || 0) || 0;
 sumAxes.s4 += Number(r.s4 || 0) || 0;
+DOMAIN5_KEYS.forEach(function (dk) { sumAxes[dk] += calcDom5(r, dk); });
 String(r.tier2Keywords || "").split(/[・,、\s]+/).forEach(function (w) {
 var t = w.trim();
 if (t && t.length <= 24) keywordSet[t] = (keywordSet[t] || 0) + 1;
@@ -74601,18 +74634,28 @@ var avgAxes = {
 s1: total ? Math.round(sumAxes.s1 / total) : 0,
 s2: total ? Math.round(sumAxes.s2 / total) : 0,
 s3: total ? Math.round(sumAxes.s3 / total) : 0,
-s4: total ? Math.round(sumAxes.s4 / total) : 0
+s4: total ? Math.round(sumAxes.s4 / total) : 0,
+d1: total ? Math.round(sumAxes.d1 / total) : 0,
+d2: total ? Math.round(sumAxes.d2 / total) : 0,
+d3: total ? Math.round(sumAxes.d3 / total) : 0,
+d4: total ? Math.round(sumAxes.d4 / total) : 0,
+d5: total ? Math.round(sumAxes.d5 / total) : 0
 };
 var latest = total ? list[total - 1] : null;
 var latestAxes = latest ? {
 s1: Number(latest.s1 || 0) || 0,
 s2: Number(latest.s2 || 0) || 0,
 s3: Number(latest.s3 || 0) || 0,
-s4: Number(latest.s4 || 0) || 0
-} : { s1: 0, s2: 0, s3: 0, s4: 0 };
-var axisKeys = ["s1", "s2", "s3", "s4"];
-var strongestAxis = "s1";
-var weakestAxis = "s4";
+s4: Number(latest.s4 || 0) || 0,
+d1: calcDom5(latest, "d1"),
+d2: calcDom5(latest, "d2"),
+d3: calcDom5(latest, "d3"),
+d4: calcDom5(latest, "d4"),
+d5: calcDom5(latest, "d5")
+} : { s1: 0, s2: 0, s3: 0, s4: 0, d1: 0, d2: 0, d3: 0, d4: 0, d5: 0 };
+var axisKeys = DOMAIN5_KEYS;
+var strongestAxis = "d1";
+var weakestAxis = "d5";
 var maxV = -1;
 var minV = 999;
 axisKeys.forEach(function (k) {
@@ -74719,8 +74762,8 @@ teacherCaution: ""
 var st = computeStats(list);
 var mainSubs = st.subjectsSorted.slice(0, 3).join("・");
 var lvMeta = LEVEL_META[st.bestLevel];
-var strongInfo = AXIS_INFO[st.strongestAxis] || AXIS_INFO.s1;
-var weakInfo = AXIS_INFO[st.weakestAxis] || AXIS_INFO.s4;
+var strongInfo = AXIS_INFO[st.strongestAxis] || AXIS_INFO.d1;
+var weakInfo = AXIS_INFO[st.weakestAxis] || AXIS_INFO.d5;
 var parts = [];
 if (style === "da") {
 parts.push("家庭学習に" + st.total + "回取り組み、" + mainSubs + "を中心に主体的に学びを積み重ねている（最高到達段階：" + lvMeta.label + "、平均探究ランク" + st.avgRank + "）。");
@@ -74852,15 +74895,15 @@ var gradeNum = latest ? (Number(latest.gradeNum || 5) || 5) : 5;
 var studentName = latest ? formatStudentLabel(latest) : "（氏名未設定）";
 var schoolName = latest && latest.school && latest.school !== "未設定" ? latest.school : "";
 var dateSpan = (st.first && st.latest) ? (st.first.date + " 〜 " + st.latest.date) : formatDateYMD(new Date());
-var axisRows = ["s1", "s2", "s3", "s4"].map(function (k) {
+var axisRows = DOMAIN5_KEYS.map(function (k) {
 var info = AXIS_INFO[k];
-var avg = Math.max(0, Math.min(25, st.avgAxes[k]));
-var now = Math.max(0, Math.min(25, st.latestAxes[k]));
+var avg = Math.max(0, Math.min(20, st.avgAxes[k]));
+var now = Math.max(0, Math.min(20, st.latestAxes[k]));
 return '<div class="p40-axis-row">' +
-'<div class="p40-axis-head"><span>' + esc(toReadable(info.code + ". " + info.name, gradeNum)) + '</span><span>直近 <strong>' + now + '</strong> / 平均 ' + avg + '（25点）</span></div>' +
+'<div class="p40-axis-head"><span>' + esc(info.code + " " + info.name) + '</span><span>直近 <strong>' + now + '</strong> / 平均 ' + avg + '（20点）</span></div>' +
 '<div class="p40-bar-track">' +
-'<div class="p40-bar-avg" style="width:' + (avg * 4) + '%;"></div>' +
-'<div class="p40-bar-now" style="width:' + (now * 4) + '%;"></div>' +
+'<div class="p40-bar-avg" style="width:' + (avg * 5) + '%;"></div>' +
+'<div class="p40-bar-now" style="width:' + (now * 5) + '%;"></div>' +
 '</div>' +
 '</div>';
 }).join("");
@@ -74964,16 +75007,16 @@ var pct = st.total ? Math.round((cnt / st.total) * 100) : 0;
 return '<span class="p40-pill" style="border-color:' + m.color + ';color:' + m.color + ';background:' + m.bg + ';">' +
 m.mark + ' ' + m.short + '：' + cnt + '件（' + pct + '%）</span>';
 }).join("");
-var axisRows = ["s1", "s2", "s3", "s4"].map(function (k) {
+var axisRows = DOMAIN5_KEYS.map(function (k) {
 var info = AXIS_INFO[k];
-var avg = Math.max(0, Math.min(25, st.avgAxes[k]));
-var now = Math.max(0, Math.min(25, st.latestAxes[k]));
+var avg = Math.max(0, Math.min(20, st.avgAxes[k]));
+var now = Math.max(0, Math.min(20, st.latestAxes[k]));
 var tag = k === st.strongestAxis ? " ★強み" : (k === st.weakestAxis ? " △支援重点" : "");
 return '<div class="p40-axis-row">' +
-'<div class="p40-axis-head"><span>' + esc(info.code + ". " + info.name + tag) + '</span><span>平均 <strong>' + avg + '</strong> / 直近 ' + now + '</span></div>' +
+'<div class="p40-axis-head"><span>' + esc(info.code + " " + info.name + tag) + '</span><span>平均 <strong>' + avg + '</strong> / 直近 ' + now + '（20点）</span></div>' +
 '<div class="p40-bar-track">' +
-'<div class="p40-bar-avg" style="width:' + (avg * 4) + '%;"></div>' +
-'<div class="p40-bar-now" style="width:' + (now * 4) + '%;"></div>' +
+'<div class="p40-bar-avg" style="width:' + (avg * 5) + '%;"></div>' +
+'<div class="p40-bar-now" style="width:' + (now * 5) + '%;"></div>' +
 '</div>' +
 '</div>';
 }).join("");
@@ -74995,7 +75038,7 @@ return '<tr>' +
 '<td style="white-space:nowrap;">' + esc(r.date) + '</td>' +
 '<td style="white-space:nowrap;">' + esc(r.subject) + '</td>' +
 '<td style="white-space:nowrap;">' + renderPrintBadge(r.attainmentLevel) + '<div style="font-size:8.5px;color:#475569;">ランク' + Number(r.rank || 0) + '</div></td>' +
-'<td style="white-space:nowrap;font-size:8.8px;">' + [r.s1, r.s2, r.s3, r.s4].map(function (n) { return Number(n || 0); }).join("/") + (flags.length ? '<div style="color:#0369a1;">' + esc(flags.join("・")) + '</div>' : "") + '</td>' +
+'<td style="white-space:nowrap;font-size:8.8px;">' + DOMAIN5_KEYS.map(function (dk) { return calcDom5(r, dk); }).join("/") + (flags.length ? '<div style="color:#0369a1;">' + esc(flags.join("・")) + '</div>' : "") + '</td>' +
 '<td>' + esc(r.teacherMemo || "—") + '</td>' +
 '<td>' + esc(snip || "—") + '</td>' +
 '</tr>';
@@ -88616,6 +88659,13 @@ res.d2 = five[1].score;
 res.d3 = five[2].score;
 res.d4 = five[3].score;
 res.d5 = five[4].score;
+ var wItem = five.reduce(function (a, b) { return b.score < a.score ? b : a; }, five[0]);
+var sItem = five.reduce(function (a, b) { return b.score > a.score ? b : a; }, five[0]);
+res.weakestDomain5 = wItem.id;
+res.strongestDomain5 = sItem.id;
+if (typeof res.teacherMemo === "string" && res.teacherMemo.indexOf("伸びしろ:") >= 0) {
+res.teacherMemo = res.teacherMemo.replace(/伸びしろ:[^／｜\s]+/, "伸びしろ:" + wItem.area);
+}
 res.evidenceSummary = five.map(function (it) { return "【" + it.area + ":" + it.score + "/20】" + it.text; }).join(" / ") +
 (res.improveAdvice ? (" ｜ 【もっとこうすればよい】" + res.improveAdvice) : "") +
 (res.challengeAdvice ? (" ｜ 【次のチャレンジ】" + res.challengeAdvice) : "");

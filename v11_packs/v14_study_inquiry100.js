@@ -679,7 +679,8 @@
           : (tier === "jh"
             ? "色分け（" + img.colorTypes + "色）とレイアウト構成（構造" + img.structScore + "）に加え、" + (ownHits.length ? ("「" + ownHits.slice(0, 2).join("・") + "」など自分の言葉での構造化が確認できます。") : "基礎知識の定着と整理が確認できます。")
             : "ノートの書き込み（" + Math.round(img.inkRatio) + "%）と" + (img.colorTypes >= 2 ? (img.colorTypes + "色の色分け・") : "") + "まとまりがあり、大切なことが整理できているよ。")));
-    evList.push({ area: toGradeReadableText(tier === "low" ? "ノートの くふう" : (tier === "jh" ? "Ⅰ.知識・構造化" : "知識と整理"), gradeNum), score: s1, text: toGradeReadableText(ev1Raw, gradeNum) });
+    /* P67_5DOMAIN_BASE_LABELS */
+    evList.push({ area: "② 学習方略の活用と自己調整", score: s1, text: toGradeReadableText(ev1Raw, gradeNum) });
 
     var ev2Raw = subjHits.length > 0
       ? (tier === "low" ? subject + "の べんきょうで「" + subjHits.slice(0, 3).join("」「") + "」に 気をつけて かけていたよ！"
@@ -687,7 +688,7 @@
           : subject + "の見方で「" + subjHits.slice(0, 3).join("」「") + "」に注目して考えられているよ！"))
       : (tier === "low" ? "まえに ならった ことと おなじ ところや ちがう ところを さがすと もっと よくなるよ！"
         : "「比べたこと」「きまり・関係」など、" + subject + "ならではの視点を1つ書くと大きく伸びます。");
-    evList.push({ area: toGradeReadableText(tier === "low" ? "きょうかの 見かた" : (tier === "jh" ? "Ⅱ.見方・考え方" : "見方・考え方"), gradeNum), score: s2, text: toGradeReadableText(ev2Raw, gradeNum) });
+    evList.push({ area: "③ 意味理解と「外化」による定着", score: s2, text: toGradeReadableText(ev2Raw, gradeNum) });
 
     var ev3Raw = (qHits.length > 0 || eHits.length > 0)
       ? (tier === "low" ? "「" + qHits.slice(0, 2).concat(eHits.slice(0, 2)).join("」「") + "」と じぶんで ぎもんや わけを かんがえて かけたね！"
@@ -695,7 +696,7 @@
           : "「" + qHits.slice(0, 2).concat(eHits.slice(0, 2)).join("」「") + "」を使って、問いや理由・比べたことを分かりやすく書けているよ。"))
       : (tier === "low" ? "「なぜ こうなるのかな？」と じぶんの はてな（？）を 一つ かいてみよう！"
         : "「なぜ〜か？」「〜だから〜といえる」のように問いと根拠を書くとランクが大きく上がります。");
-    evList.push({ area: toGradeReadableText(tier === "low" ? "といと かんがえ" : (tier === "jh" ? "Ⅲ.探究・表現" : "問いと根拠"), gradeNum), score: s3, text: toGradeReadableText(ev3Raw, gradeNum) });
+    evList.push({ area: "① 課題設定と自律的選択", score: s3, text: toGradeReadableText(ev3Raw, gradeNum) });
 
     var ev4Raw = rHits.length > 0
       ? (tier === "low" ? "さいごに「" + rHits.slice(0, 3).join("」「") + "」と じぶんの きづきや つぎの めあてを かけたよ！"
@@ -703,7 +704,7 @@
           : "「" + rHits.slice(0, 3).join("」「") + "」のように、学んだあとの気づきや次のめあてまで振り返れているよ！"))
       : (tier === "low" ? "さいごに「つぎは これを やってみたい」と 一文 かいてみよう！"
         : "「最初は〜と思ったけれど、〜と分かった」「次は〜を調べたい」と振り返りを書くとさらに伸びます。");
-    evList.push({ area: toGradeReadableText(tier === "low" ? "ふりかえり" : (tier === "jh" ? "Ⅳ.自己調整・転移" : "ふり返りと次へ"), gradeNum), score: s4, text: toGradeReadableText(ev4Raw, gradeNum) });
+    evList.push({ area: "⑤ 振り返りとメタ認知", score: s4, text: toGradeReadableText(ev4Raw, gradeNum) });
 
     // アドバイス①：「もっとこうすればよい」（最も伸びしろのある観点）
     var improvePool = [
@@ -720,7 +721,7 @@
     var challengeAdvice = toGradeReadableText(tier === "low" ? chObj.low : (tier === "jh" ? chObj.jh : chObj.mid), gradeNum);
 
     var stageTitleDisplay = toGradeReadableText(tier === "low" ? stage.easyTitle : stage.title, gradeNum);
-    var evidenceSummary = evList.map(function (it) { return "【" + it.area + ":" + it.score + "/25】" + it.text; }).join(" / ") +
+    var evidenceSummary = evList.map(function (it) { return "【" + it.area + ":" + it.score + "/" + (it.maxScore || 20) + "】" + it.text; }).join(" / ") +
       " ｜ 【もっとこうすればよい】" + improveAdvice + " ｜ 【次のチャレンジ】" + challengeAdvice;
 
     return {
