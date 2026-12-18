@@ -373,7 +373,7 @@ function createMockEnv() {
 }
 
 async function main() {
-  console.log("=== Phase 45 Cross-Mode Regression & Bundle Verification ===");
+  console.log("=== Phase 46 Cross-Mode Regression & Bundle Verification ===");
 
   /* 1. 2HTML Sync & Offline Bundle Integrity */
   try {
@@ -409,7 +409,7 @@ async function main() {
       const code = fs.readFileSync(full, "utf8");
       new vm.Script(code, { filename: `v11_packs/${f}` });
       assert(!closeBodyRe.test(code), `Literal close-body tag found in v11_packs/${f}`);
-      if (/^v18_phase4[345]_/.test(f) || f === "v18_full_save_transfer.js") {
+      if (/^v18_phase4[3-6]_/.test(f) || f === "v18_full_save_transfer.js") {
         assert(!safetyRe.test(code), `Safety/IP keyword found in v11_packs/${f}`);
       }
       checked++;
@@ -1243,10 +1243,124 @@ try {
   recordResult("13. Suite K: Phase 45 学校端末UD・TTS速度＆安全停止・Escape・自己監査", false, err.message);
 }
 
-  console.log(`\n=== Regression Summary: ${RESULTS.length - failed.length}/${RESULTS.length} PASSED ===`);
-  if (failed.length > 0) {
-    process.exitCode = 1;
+  
+function createPhase46Env() {
+  const store = new Map();
+  const localStorage = { get length() { return store.size; }, key(i) { return Array.from(store.keys())[i] ?? null; }, getItem(k) { return store.has(k) ? store.get(k) : null; }, setItem(k, v) { store.set(String(k), String(v)); }, removeItem(k) { store.delete(String(k)); }, clear() { store.clear(); } };
+  function mkEl(tag) {
+    const cls = new Set(), attrs = new Map(), ls = {};
+    const el = {
+      tagName: String(tag || "div").toUpperCase(), id: "", className: "", textContent: "", innerHTML: "", value: "", checked: false, style: {}, dataset: {}, children: [], parentNode: null,
+      classList: { add(...c){ c.forEach(x=>cls.add(x)); el.className=[...cls].join(" "); }, remove(...c){ c.forEach(x=>cls.delete(x)); el.className=[...cls].join(" "); }, contains(c){ return cls.has(c); }, toggle(c,f){ const on=f!==undefined?!!f:!cls.has(c); on?cls.add(c):cls.delete(c); el.className=[...cls].join(" "); return on; } },
+      setAttribute(k,v){ attrs.set(k,String(v)); if(k==="id") el.id=String(v); }, getAttribute(k){ return attrs.has(k)?attrs.get(k):null; },
+      appendChild(c){ c.parentNode=el; el.children.push(c); return c; }, removeChild(c){ const i=el.children.indexOf(c); if(i>=0) el.children.splice(i,1); c.parentNode=null; return c; },
+      addEventListener(e,fn){ (ls[e]=ls[e]||[]).push(fn); }, dispatch(e,pl){ (ls[e]||[]).forEach(fn=>fn(pl||{})); },
+      querySelector(s){ return s.startsWith("#")?findId(el,s.slice(1)):s.startsWith(".")?findCls(el,s.slice(1)):null; }, querySelectorAll(){ return []; }
+    };
+    return el;
   }
+  const findId = (n, id) => !n ? null : n.id === id ? n : (n.children || []).reduce((a, c) => a || findId(c, id), null);
+  const findCls = (n, c) => !n ? null : (n.classList && n.classList.contains(c)) ? n : (n.children || []).reduce((a, ch) => a || findCls(ch, c), null);
+  const docLs = {}, documentElement = mkEl("html"), head = mkEl("head"), body = mkEl("body");
+  const topbar = mkEl("div"); topbar.classList.add("topbar-controls"); body.appendChild(topbar);
+  const pf = mkEl("div"); pf.id = "v18-p39-portfolio-root"; body.appendChild(pf);
+  const tc = mkEl("div"); tc.id = "v18-p39-teacher-dashboard"; body.appendChild(tc);
+  const document = { readyState: "complete", hidden: false, documentElement, head, body, createElement: mkEl, getElementById: id => findId(body, id) || findId(head, id), querySelector: s => body.querySelector(s) || head.querySelector(s), addEventListener(e,fn){ (docLs[e]=docLs[e]||[]).push(fn); }, dispatch(e,pl){ (docLs[e]||[]).forEach(fn=>fn(pl||{})); } };
+  let unlocked = false;
+  const sb = {
+    console, setTimeout, clearTimeout, Date, Math, JSON, Object, Array, Set, Map, RegExp, String, Number, Boolean, Error, parseInt, localStorage, document,
+    speechSynthesis: { speak(){}, cancel(){} }, SpeechSynthesisUtterance: function(t){ this.text=t; this.rate=1; },
+    MutationObserver: class { observe(){} disconnect(){} },
+    SL: {
+      V18QualityPolishPro: { _ver: 1 }, V18Phase43Pro: { _ver: 1 }, V18PerfDiagnostics: { collect: () => ({ bootMs: 25 }) },
+      V18SaveTransfer: { importAllData(d){ if(d&&d.localStorage) for(const[k,v] of Object.entries(d.localStorage)) localStorage.setItem(k,v); return {ok:true}; } },
+      V18Phase44Pro: { isTeacherUnlocked: () => unlocked, openPrintPreview: () => true, getCombinedClassRecords: () => ([
+        { name: "山田太郎", grade: "中2", solved: 42, accuracy: 88, srlLevel: "L4", weakUnits: ["一次関数"], aspects: { compare: 3 }, handoverNote: "=HYPERLINK(bad) 090-1234-5678 努力家" },
+        { name: "佐藤花子", grade: "小6", solved: 25, accuracy: 62, srlLevel: "L2", weakUnits: ["速さ"], aspects: { model: 2 }, handoverNote: "test@example.com 基礎反復推奨" }
+      ]) }
+    }
+  };
+  sb.window = sb; sb.globalThis = sb;
+  const ctx = vm.createContext(sb);
+  for (const rel of ["v11_packs/v18_phase45_mission_srl_ud_pro.js", "v11_packs/v18_phase46_school_collab_family_pro.js", "v11_packs/v18_phase46_rpg_ux_polish_pro.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(ROOT_DIR, rel), "utf8"), ctx, { filename: rel });
+  }
+  return { sb, document, localStorage, setTeacherUnlocked: v => { unlocked = !!v; }, p45: sb.SL.V18Phase45Pro, p46s: sb.SL.V18Phase46SchoolPro, p46r: sb.SL.V18Phase46RpgUxPro };
+}
+try {
+  const e = createPhase46Env();
+  assert(!e.p46s.buildYearRolloverArchive().ok && e.p46s.buildYearHandoverCsv() === "", "Unauth rollover must fail");
+  e.setTeacherUnlocked(true);
+  const res = e.p46s.buildYearRolloverArchive({ fromYear: 2026 });
+  assert(res.ok && res.archive.toYear === 2027 && res.archive.students[0].studentCode === "児童生徒01" && res.archive.students[1].toGrade === "中1", "Archive invalid");
+  const rawArch = JSON.stringify(res.archive);
+  assert(!rawArch.includes("山田太郎") && !rawArch.includes("090-1234-5678") && !rawArch.includes("test@example.com"), "PII leaked");
+  const csv = e.p46s.buildYearHandoverCsv(res.archive);
+  assert(csv.startsWith("\uFEFF") && csv.includes("'=HYPERLINK"), "BOM/CSV guard failed");
+  assert(e.p46s.buildYearHandoverPrintHtml(res.archive).includes("2026年度 → 2027年度"), "Print HTML failed");
+  e.localStorage.setItem("StarLineage_core", JSON.stringify({ level: 10 }));
+  e.localStorage.setItem("sl_dummy_logs", JSON.stringify({ history: Array.from({ length: 180 }, (_, i) => ({ i })) }));
+  const m = e.p46s.runSafeStorageMaintenance({ keepLimit: 50 });
+  assert(m.ok && m.savedBytes > 0 && m.compactedKeys.includes("sl_dummy_logs") && JSON.parse(e.localStorage.getItem("StarLineage_core")).level === 10, "Compaction failed");
+  e.p46s.renderTeacherLifecyclePanel(); assert(e.document.getElementById("v18-p46-teacher-lifecycle-panel") !== null, "TC panel mount failed");
+  e.setTeacherUnlocked(false); e.p46s.renderTeacherLifecyclePanel();
+  assert(!e.p46s.getTeacherMemoryState().hasArchive && e.document.getElementById("v18-p46-teacher-lifecycle-panel") === null, "Relock wipe failed");
+  recordResult("14. Suite L: Phase 46 案A 年度更新アーカイブ・BOM付CSV・容量圧縮・認証ガード", true, "Anon rollover + PII/CSV guard + safe compact + relock wipe OK");
+} catch (err) { recordResult("14. Suite L: Phase 46 案A 年度更新アーカイブ・BOM付CSV・容量圧縮・認証ガード", false, err.message); }
+try {
+  const e = createPhase46Env();
+  const hints = e.p46s.generateHomeEncouragementHints({ topAspect: e.p46s.MIKATA_ASPECTS[0], growthAspect: e.p46s.MIKATA_ASPECTS[3], challengeUnit: "図形の証明" });
+  const html = e.p46s.buildFamilyTakeHomePrintHtml({ furigana: true, studentLabel: "<script>alert(1)</script>たろう", homeNote: "<img src=x>がんばった" });
+  assert(hints.length === 3 && html.includes("<ruby>") && html.includes("<svg ") && !html.includes("<script>") && !html.includes("<img src=x>"), "Family A4 failed");
+  recordResult("15. Suite M: Phase 46 案B 家庭連携A4持ち帰りシート・声かけヒント・XSS防御", true, "Furigana + SVG + 3 parent hints + XSS escape OK");
+} catch (err) { recordResult("15. Suite M: Phase 46 案B 家庭連携A4持ち帰りシート・声かけヒント・XSS防御", false, err.message); }
+try {
+  const e = createPhase46Env();
+  const c = e.p46s.createPeerInsightCard({ subject: "数学", unit: "多角形の内角の和", aspect: "model", insight: "2年1組太郎 080-1111-2222 三角形に分けた", strategy: "表にまとめた" });
+  assert(c.ok && c.code.startsWith("SLC46-") && !c.card.insight.includes("080-1111-2222") && !c.card.insight.includes("2年1組太郎"), "PII/SLC46 failed");
+  const bad = c.code.slice(0, -1) + (c.code.endsWith("0") ? "1" : "0");
+  assert(!e.p46s.decodeCollabCode(bad).ok && e.p46s.decodeCollabCode(c.code).ok, "Checksum guard failed");
+  assert(e.p46s.importPeerInsight(c.code).duplicate === true, "Dup guard failed");
+  assert(e.p46s.reactToPeerCard(c.card.cardId, "nice").reactions.nice === 1 && !e.p46s.reactToPeerCard(c.card.cardId, "dislike").ok, "Reaction guard failed");
+  assert(e.p46s.adoptPeerIdeaToSrl(c.card.cardId).srlLinked === true, "SRL adopt failed");
+  e.sb.SL.V18SaveTransfer.importAllData({ localStorage: { [e.p46s.COLLAB_KEY]: JSON.stringify({ version: 1, cards: [{ cardId: "c46_ext", alias: "すいせい博士#7777", subject: "理科", unit: "電流", aspect: "cause", insight: "回路比較", strategy: "図示", createdAt: "2026-12-18T00:00:00Z", reactions: { nice: 2, helpful: 0, try: 0 } }], adoptedIds: ["c46_ext"] }) } }, { overwrite: false });
+  assert(e.p46s.loadCollabState().cards.length === 2, "Collab merge failed");
+  recordResult("16. Suite N: Phase 46 案C 匿名協働SLC46・改ざん拒否・PII除去・SRL取込・マージ", true, "SLC46 + tamper reject + PII strip + SRL adopt + merge OK");
+} catch (err) { recordResult("16. Suite N: Phase 46 案C 匿名協働SLC46・改ざん拒否・PII除去・SRL取込・マージ", false, err.message); }
+try {
+  const e = createPhase46Env();
+  const boss = e.p46r.createBossBreakSession({ maxShield: 3, weakAspect: "compare", maxHp: 120 });
+  const r1 = e.p46r.submitBossAnswer(boss, { correct: true, aspect: "compare" });
+  const r2 = e.p46r.submitBossAnswer(boss, { correct: true, aspect: "model" });
+  const r3 = e.p46r.submitBossAnswer(boss, { correct: false });
+  assert(r1.shieldDmg === 2 && r2.justBroken === true && r3.thinkingShield === true && boss.chain === 0, "Boss break failed");
+  assert(e.p46r.claimMemorialReward("mq_g2_compass").crestName === "探究の羅針紋", "Memorial failed");
+  e.p45.setUdPrefs({ reducedMotion: true });
+  const zk = e.p46r.evaluateZukanUnlocks({ srlCycles: 2, collabCards: 1 });
+  assert(zk.unlockedCount >= 5 && zk.reduceMotion === true, "Zukan/UD failed");
+  e.sb.SL.V18SaveTransfer.importAllData({ localStorage: { [e.p46r.RPG_KEY]: JSON.stringify({ version: 1, claimedMemorials: ["mq_g1_spark"], totalBreaks: 5, maxChain: 4, unlockedZukan: ["zk_07"] }) } }, { overwrite: false });
+  assert(e.p46r.loadRpgState().totalBreaks === 5 && e.p46r.loadRpgState().claimedMemorials.length === 2, "RPG merge failed");
+  recordResult("17. Suite O: Phase 46 案D 三代メモリアル・ボスブレイク・知恵図鑑・マージ", true, "Boss break + Memorial + Zukan/UD + deep-merge OK");
+} catch (err) { recordResult("17. Suite O: Phase 46 案D 三代メモリアル・ボスブレイク・知恵図鑑・マージ", false, err.message); }
+try {
+  const e = createPhase46Env();
+  assert(e.document.getElementById("v18-p46-launcher-btn") !== null && e.document.documentElement.classList.contains("v18-p46-compact-topbar"), "Launcher/topbar failed");
+  e.document.dispatch("keydown", { altKey: true, key: "l" });
+  assert(e.document.getElementById("v18-p46-launcher-modal") !== null, "Alt+L open failed");
+  e.p46r.openRpgModal("memorial");
+  assert(e.document.getElementById("v18-p46-launcher-modal") === null && e.document.getElementById("v18-p46-rpg-modal") !== null, "Modal exclusion failed");
+  e.document.dispatch("keydown", { key: "Escape", target: { tagName: "INPUT" } });
+  assert(e.document.getElementById("v18-p46-rpg-modal") !== null, "Escape in INPUT failed");
+  e.document.dispatch("keydown", { key: "Escape", target: e.document.body });
+  assert(e.document.getElementById("v18-p46-rpg-modal") === null, "Escape on body failed");
+  const d = e.sb.SL.V18PerfDiagnostics.collect();
+  assert(d.bootMs === 25 && d.phase45 && d.phase45.ok === true && d.phase46 && d.phase46.ok === true, "P46 diag failed");
+  recordResult("18. Suite P: Phase 46 案E 統合ランチャー・モーダル排他・安全Escape・自己診断", true, "Alt+L + compact + exclusion + Escape + P46 diag OK");
+} catch (err) { recordResult("18. Suite P: Phase 46 案E 統合ランチャー・モーダル排他・安全Escape・自己診断", false, err.message); }
+const allFailed = RESULTS.filter(r => !r.ok);
+console.log(`\n=== Regression Summary: ${RESULTS.length - allFailed.length}/${RESULTS.length} PASSED ===`);
+if (allFailed.length > 0) { process.exitCode = 1; }
+
 }
 
 main().catch((err) => {
