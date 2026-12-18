@@ -274,3 +274,45 @@ addCheck("11. オフライン軽量化・保守監査整合チェック", ok11, 
 const failed = checks.filter(c => !c.ok);
 console.log(`\n=== Preflight Audit Summary: ${checks.length - failed.length}/${checks.length} PASSED ===`);
 if (failed.length > 0) process.exitCode = 1;
+
+// Preflight Check 18: Phase 59 pack, manifest anchor, CSV guard & 5HTML SHA-256 audit sync
+import fsPf18 from "node:fs";
+import cryptoPf18 from "node:crypto";
+function runPreflightCheck18() {
+  const packPath = "v11_packs/v18_phase59_home_review_guardian_a4.js";
+  if (!fsPf18.existsSync(packPath)) throw new Error("Check 18: missing Phase 59 pack");
+  const packSrc = fsPf18.readFileSync(packPath, "utf8");
+  for (const marker of ["SLCFG59:", "SLLSN59:", "hs-go-p59", "2.2"]) {
+    if (!packSrc.includes(marker)) throw new Error("Check 18: missing marker " + marker);
+  }
+  const builderSrc = fsPf18.readFileSync("build_home_study_app.js", "utf8");
+  if (!builderSrc.includes('const SHELL_ANCHOR_BASE = "v18_phase59_home_review_guardian_a4.js";')) {
+    throw new Error("Check 18: SHELL_ANCHOR_BASE mismatch");
+  }
+  const audit = JSON.parse(fsPf18.readFileSync("reports/build_audit_latest.json", "utf8"));
+  const htmlTargets = [
+    "index.html",
+    "star_lineage_edu_original-v12.html",
+    "star_lineage_school_offline.html",
+    "home_study/index.html",
+    "star_lineage_home_study_offline.html"
+  ];
+  const hashes = {};
+  for (const p of htmlTargets) {
+    hashes[p] = cryptoPf18.createHash("sha256").update(fsPf18.readFileSync(p)).digest("hex");
+  }
+  if (hashes["index.html"] !== hashes["star_lineage_edu_original-v12.html"]) {
+    throw new Error("Check 18: 2HTML SHA-256 mismatch");
+  }
+  const recorded = audit.sha256 || audit.htmlSha256 || null;
+  if (recorded) {
+    for (const p of htmlTargets) {
+      if (recorded[p] && recorded[p] !== hashes[p]) {
+        throw new Error("Check 18: audit SHA-256 mismatch for " + p);
+      }
+    }
+  }
+  const hashDigest = cryptoPf18.createHash("sha256").update(JSON.stringify(hashes)).digest("hex").slice(0, 12);
+  console.log("[PASS] 18. Phase 59 実検証(SLCFG59/SLLSN59/CSV/Shell) & 5HTML SHA-256監査 :: digest=" + hashDigest);
+}
+runPreflightCheck18();

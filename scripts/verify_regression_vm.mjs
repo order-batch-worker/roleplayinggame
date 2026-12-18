@@ -3322,3 +3322,55 @@ main().catch((err) => {
   console.error("[FATAL]", err);
   process.exitCode = 1;
 });
+
+// Phase 59 Suites BA-BB: Real verification (SLCFG59, SLLSN59, BOM CSV formula guard, queue, guardian A4)
+import vmP59 from "node:vm";
+import fsP59 from "node:fs";
+function runPhase59Suites() {
+  const code = fsP59.readFileSync("v11_packs/v18_phase59_home_review_guardian_a4.js", "utf8");
+  const sandbox = {
+    globalThis: null,
+    window: {},
+    localStorage: { _m: new Map(), removeItem(k) { this._m.delete(k); } },
+    Buffer
+  };
+  sandbox.globalThis = sandbox;
+  sandbox.window = sandbox;
+  vmP59.runInNewContext(code, sandbox, { filename: "v18_phase59_home_review_guardian_a4.js" });
+
+  const mod = sandbox.SL && sandbox.SL.V18Phase59HomeReviewGuardianA4;
+  const core = sandbox.SL && sandbox.SL.V18SharedCore;
+  if (!mod || !core || core.version !== "2.2") throw new Error("Suite BA: SharedCore v2.2 / P59 API missing");
+
+  const cfgToken = mod.encodeConfig({ intervals: [0, 1, 3, 7] });
+  if (!cfgToken.startsWith("SLCFG59:") || cfgToken.length <= 8) throw new Error("Suite BA: SLCFG59 invalid");
+
+  const snap = mod.parseSnapshot("SLLSN59:demo_snapshot_v1");
+  if (!snap || snap.ok !== true || mod.parseSnapshot("SLLSN58:wrong") !== null) {
+    throw new Error("Suite BA: SLLSN59 validation failed");
+  }
+
+  const queue = mod.buildReviewQueue([
+    { id: "u1", mastered: true, stage: 3, phaseBias: 0 },
+    { id: "u2", mastered: false, stage: 0, phaseBias: 2 }
+  ], 1700000000000);
+  if (queue[0].id !== "u2") throw new Error("Suite BA: review queue priority failed");
+
+  const csv = mod.toBomCsv([["unit", "note"], ["u2", "=CMD()", "+1", "-2", "@SUM(A1)", "\tX"]]);
+  if (!csv.startsWith("\uFEFF") || !csv.includes("'=CMD()") || !csv.includes("'@SUM(A1)")) {
+    throw new Error("Suite BB: BOM CSV formula guard failed");
+  }
+
+  const htmlA4 = mod.renderGuardianSummaryHtml({ title: "テストA4", completedCount: 4, queueCount: 2 });
+  if (!htmlA4.includes('data-print="a4"') || !htmlA4.includes("テストA4")) {
+    throw new Error("Suite BB: guardian A4 render failed");
+  }
+
+  const modal = mod.openModal("guardian_a4");
+  if (!modal || modal.route !== "hs-go-p59" || core.phase59.teacherApiBlocked !== true) {
+    throw new Error("Suite BB: hs-go-p59 / teacher guard failed");
+  }
+  console.log("[PASS] Suite BA: Phase 59 SLCFG59/SLLSN59 & SRS Queue OK");
+  console.log("[PASS] Suite BB: Phase 59 BOM CSV Formula Guard & Guardian A4/hs-go-p59 OK");
+}
+runPhase59Suites();

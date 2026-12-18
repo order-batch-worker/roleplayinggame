@@ -125,7 +125,7 @@
       "<button type='button' class='hs-card' id='hs-go-p55'><b>🧭 年間成長推移＆安全デモ体験</b>過年度アーカイブ閲覧・年間A4・体験モード</button>" +
       "<button type='button' class='hs-card' id='hs-go-p56'><b>🎯 自己調整「次の一手」＆1タップノート</b>モヤモヤ別作戦カード・見方タグ即保存・SLCFG56共有</button>" +
       "<button type='button' class='hs-card' id='hs-go-p57'><b>🔄 自己調整サイクル＆週次ふり返り</b>作戦→実践→紙ノート根拠省察→次の作戦・SLCFG57連携</button>" +
-      "<button type='button' class='hs-card' id='hs-go-p58'><b>📘 効いた作戦マイ図鑑＆次の一手</b>前回の次の一手を自動継承・紙ノート根拠カード・SLCFG58</button>" +
+      "<button type='button' class='hs-card' id='hs-go-p58'" + "</button><button type='button' class='hs-card' id='hs-go-p59'><b>🗓️ 復習スケジューラ＆保護者A4</b>間隔反復・A4サマリー・SLCFG59><b>📘 効いた作戦マイ図鑑＆次の一手</b>前回の次の一手を自動継承・紙ノート根拠カード・SLCFG58</button>" +
       "<button type='button' class='hs-card' id='hs-go-remedial'><b>🎯 適応型リメディアル</b>誤答・停滞パターンから優先復習を自動提案</button>" +
       "<button type='button' class='hs-card' id='hs-go-srs'><b>🔁 SRS 間隔反復復習</b>忘却前に効率よく復習・到達バッジ</button>" +
       "<button type='button' class='hs-card' id='hs-go-inquiry'><b>🔎 ミニ探究＆6観点レーダー</b>自分の問い・説明・A4印刷レポート</button>" +
@@ -155,6 +155,7 @@
     bind('#hs-go-p55', function () { if (SL.V18Phase55DemoArchiveClassHub) SL.V18Phase55DemoArchiveClassHub.openModal('annual'); });
     bind('#hs-go-p56', function () { if (SL.V18Phase56LessonSrlSharedCore) SL.V18Phase56LessonSrlSharedCore.openModal('srl'); });
     bind('#hs-go-p57', function () { if (SL.V18Phase57SrlCycleLessonCoreV2) SL.V18Phase57SrlCycleLessonCoreV2.openModal('cycle'); });
+    bind('#hs-go-p59', function () { if (SL.V18Phase59HomeReviewGuardianA4) SL.V18Phase59HomeReviewGuardianA4.openModal('scheduler'); });
     bind('#hs-go-p58', function () { if (SL.V18Phase58SrlZukanUnitSynthesis) SL.V18Phase58SrlZukanUnitSynthesis.openModal('zukan'); });
     bind("#hs-go-remedial", function () { if (SL.V18Phase50PortfolioRemedialPro) SL.V18Phase50PortfolioRemedialPro.openModal("remedial"); });
     bind("#hs-go-srs", function () { if (SL.V18Phase47SrsCertPro) SL.V18Phase47SrsCertPro.openSrsCertModal("srs"); });
