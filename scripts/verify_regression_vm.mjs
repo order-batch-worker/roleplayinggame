@@ -2726,6 +2726,201 @@ try {
   recordResult("48. Suite AT: Phase 55c 共有コード一括集約・導入3分板書/CSV & 家庭学習版完全遮断・シェルhs-go-p55", false, err.message);
 }
 
+
+/* ============================================================================
+ * 49. Suite AU: Phase 56a 授業研究協議シートA4(横/縦)・指導改善メモ・BOM/数式防御CSV・再ロック消去 & 56c SL.V18SharedCore
+ * ============================================================================ */
+try {
+  const store56a = new Map();
+  const ctxObj56a = {
+    console, Math, Date, JSON, Object, Array, String, Number, Boolean, RegExp, Error, Set, Map,
+    isFinite, parseInt, parseFloat, encodeURIComponent, decodeURIComponent,
+    localStorage: {
+      getItem: (k) => (store56a.has(k) ? store56a.get(k) : null),
+      setItem: (k, v) => store56a.set(k, String(v)),
+      removeItem: (k) => store56a.delete(k)
+    },
+    SL: {}
+  };
+  ctxObj56a.window = ctxObj56a;
+  ctxObj56a.globalThis = ctxObj56a;
+  const ctx56a = vm.createContext(ctxObj56a);
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase56_lesson_srl_shared_core.js"), "utf8"), ctx56a, { filename: "v18_phase56_lesson_srl_shared_core.js" });
+
+  const core = ctxObj56a.SL.V18SharedCore;
+  const p56 = ctxObj56a.SL.V18Phase56LessonSrlSharedCore;
+  assert(core && p56, "Phase 56 / SharedCore failed to mount");
+
+  /* 56c SharedCore tests */
+  assert(core.fnv1aHex("test-56").length === 8, "FNV-1a length mismatch");
+  assert(core.fromBase64Utf8(core.toBase64Utf8("星渡りの系譜56a・見方考え方")) === "星渡りの系譜56a・見方考え方", "UTF-8 Base64 roundtrip failed");
+  const signed = core.encodeSignedCode("SLTEST:", "SALT56", { v: 1, msg: "検証" });
+  assert(core.decodeSignedCode(signed, "SLTEST:", "SALT56", 1).ok === true, "Signed code decode failed");
+  assert(core.decodeSignedCode(signed.slice(0, -1) + (signed.endsWith("0") ? "1" : "0"), "SLTEST:", "SALT56", 1).ok === false, "Signed code tamper not caught");
+  const csvGuard = core.buildBomCsv(["項目", "値"], [["式テスト", "=CMD('calc')"], ["プラス", "+1+1"]]);
+  assert(csvGuard.startsWith("\uFEFF") && csvGuard.includes("'=CMD") && csvGuard.includes("'+1+1"), "SharedCore CSV formula guard failed");
+  const diag = core.auditEnvironment(null);
+  assert(diag.ok && diag.passed === diag.total, "SharedCore self-audit failed");
+
+  /* 56a Teacher lock guard, sheet build, A4 landscape/portrait, memos, CSV, lock wipe */
+  assert(p56.buildLessonStudySheet({}).ok === false, "Lesson sheet allowed while locked");
+  assert(p56.unlockTeacherMode("12").ok === false, "Short PIN accepted");
+  assert(p56.unlockTeacherMode("2026").ok === true && p56.isTeacherUnlocked(), "Teacher unlock failed");
+
+  const sheetLand = p56.buildLessonStudySheet({
+    subject: "数学",
+    unitName: "多角形の内角の和",
+    moyamoyaType: "reason",
+    beforeUnderstandingRate: 38,
+    afterUnderstandingRate: 84,
+    orientation: "landscape"
+  });
+  assert(sheetLand.ok && sheetLand.meta.subject === "算数・数学" && sheetLand.viewpointShift.deltaRate === 46, "Lesson sheet delta/subject normalize failed");
+
+  const memo1 = p56.saveLessonStudyMemo({
+    subject: "技術",
+    unitName: "計測と制御",
+    finding: "=HYPERLINK('http://bad') 条件分岐の意図が曖昧",
+    nextTactic: "フローチャートを2人組で音読検証"
+  });
+  assert(memo1.ok && p56.getLessonStudyMemos().items.length === 1, "Lesson memo save failed");
+
+  const a4Land = p56.renderLessonStudyA4Html(sheetLand);
+  const a4Port = p56.renderLessonStudyA4Html({ subject: "家庭", orientation: "portrait" });
+  assert(a4Land.ok && a4Land.html.includes("A4 landscape") && a4Land.html.includes("多角形の内角の和"), "A4 landscape HTML failed");
+  assert(a4Port.ok && a4Port.html.includes("A4 portrait") && a4Port.html.includes("家庭"), "A4 portrait HTML failed");
+
+  const lsCsv = p56.buildLessonStudyCsv(sheetLand);
+  assert(lsCsv.ok && lsCsv.csv.startsWith("\uFEFF") && lsCsv.csv.includes("'=HYPERLINK") && lsCsv.rowCount === 2, "Lesson study CSV formula guard failed");
+
+  const locked = p56.lockTeacherMode();
+  assert(locked.ok && locked.clearedMemos && !p56.isTeacherUnlocked(), "Teacher lock failed");
+  assert(p56.unlockTeacherMode("2026").ok && p56.getLessonStudyMemos().items.length === 0, "Teacher memos not wiped on re-lock");
+
+  recordResult("49. Suite AU: Phase 56a 授業研究協議シートA4・指導改善メモ・CSV・再ロック消去 & 56c SL.V18SharedCore", true, "SharedCore(FNV/UTF8-B64/CSV/Audit) + A4 landscape/portrait + formula CSV + lock memory wipe OK");
+} catch (err) {
+  recordResult("49. Suite AU: Phase 56a 授業研究協議シートA4・指導改善メモ・CSV・再ロック消去 & 56c SL.V18SharedCore", false, err.message);
+}
+
+/* ============================================================================
+ * 50. Suite AV: Phase 56b 自己調整「次の一手」・全10教科1タップノート・SLCFG56引き継ぎ & 家庭学習版完全遮断・hs-go-p56
+ * ============================================================================ */
+try {
+  const store56b = new Map();
+  const listeners56b = {};
+  const queued56b = [];
+  function mkEl56(tag) {
+    return {
+      tagName: String(tag || "div").toUpperCase(),
+      id: "", className: "", innerHTML: "", textContent: "", style: {},
+      children: [], parentNode: null,
+      appendChild(ch) { ch.parentNode = this; this.children.push(ch); return ch; },
+      removeChild(ch) { const i = this.children.indexOf(ch); if (i >= 0) this.children.splice(i, 1); ch.parentNode = null; },
+      addEventListener() {}, removeEventListener() {},
+      querySelector(sel) {
+        if (sel.startsWith("#")) return findById56(this, sel.slice(1));
+        return null;
+      }
+    };
+  }
+  function findById56(node, id) {
+    if (!node) return null;
+    if (node.id === id) return node;
+    for (const ch of node.children || []) { const r = findById56(ch, id); if (r) return r; }
+    return null;
+  }
+  function collectHtml56(node) {
+    if (!node) return "";
+    return String(node.innerHTML || "") + String(node.textContent || "") + (node.children || []).map(collectHtml56).join("");
+  }
+  const head56 = mkEl56("head");
+  const body56 = mkEl56("body");
+  const doc56 = {
+    readyState: "complete",
+    head: head56,
+    body: body56,
+    createElement: mkEl56,
+    getElementById: (id) => findById56(head56, id) || findById56(body56, id),
+    addEventListener: (ev, fn) => { listeners56b[ev] = fn; },
+    removeEventListener: (ev) => { delete listeners56b[ev]; }
+  };
+  const ctxObj56b = {
+    console, Math, Date, JSON, Object, Array, String, Number, Boolean, RegExp, Error, Set, Map,
+    isFinite, parseInt, parseFloat, encodeURIComponent, decodeURIComponent,
+    setTimeout: (fn) => { queued56b.push(fn); return 1; },
+    clearTimeout: () => {},
+    document: doc56,
+    localStorage: {
+      getItem: (k) => (store56b.has(k) ? store56b.get(k) : null),
+      setItem: (k, v) => store56b.set(k, String(v)),
+      removeItem: (k) => store56b.delete(k)
+    },
+    __SL_HOME_STUDY_EDITION__: true,
+    SL: { HOME_STUDY_EDITION: true }
+  };
+  ctxObj56b.window = ctxObj56b;
+  ctxObj56b.globalThis = ctxObj56b;
+  const ctx56b = vm.createContext(ctxObj56b);
+
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase56_lesson_srl_shared_core.js"), "utf8"), ctx56b, { filename: "v18_phase56_lesson_srl_shared_core.js" });
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_home_study_standalone_shell.js"), "utf8"), ctx56b, { filename: "v18_home_study_standalone_shell.js" });
+  for (const fn of queued56b.splice(0)) { try { fn(); } catch (_) {} }
+  if (ctxObj56b.SL.V18HomeStudyStandaloneShell) ctxObj56b.SL.V18HomeStudyStandaloneShell.openHomeHub();
+
+  const p56h = ctxObj56b.SL.V18Phase56LessonSrlSharedCore;
+  /* 家庭学習版での教員機能完全遮断 */
+  assert(p56h.isHomeStudyEdition() === true, "Home edition not detected");
+  assert(p56h.unlockTeacherMode("2026").ok === false, "Home edition allowed teacher unlock");
+  assert(p56h.buildLessonStudySheet({}).ok === false, "Home edition allowed lesson sheet");
+  assert(p56h.saveLessonStudyMemo({ finding: "x" }).ok === false, "Home edition allowed lesson memo");
+  assert(p56h.renderLessonStudyA4Html({}).ok === false, "Home edition allowed lesson A4");
+  assert(p56h.buildLessonStudyCsv({}).ok === false, "Home edition allowed lesson CSV");
+  assert(collectHtml56(body56).includes("hs-go-p56"), "Standalone shell missing hs-go-p56 card");
+
+  /* 56b 自己調整作戦カード + 全10教科ワンタップノート + SLCFG56 往復＆改ざん検知 */
+  assert(p56h.SUBJECTS_10.length === 10 && p56h.SUBJECTS_10.includes("技術") && p56h.SUBJECTS_10.includes("家庭"), "10-subject split missing");
+  const recLow = p56h.recommendNextMoves({ subject: "国語", moyamoyaType: "concept", gradeBand: "elem_low" });
+  assert(recLow.ok && recLow.cards.length === 2 && recLow.cards[0].headline.includes("だいさくせん"), "Grade-band SRL recommend failed");
+
+  const sel = p56h.selectNextMove(recLow.cards[0].moveId, { subject: "国語", moyamoyaType: "concept", gradeBand: "elem_low" });
+  assert(sel.ok && p56h.getActiveSrlPlan().moveId === recLow.cards[0].moveId, "SRL select failed");
+  const stepRes = p56h.completeSrlStep(0, "たとえをかいてわかった");
+  assert(stepRes.ok && stepRes.completedCount === 1, "SRL step complete failed");
+
+  const presetsTech = p56h.getQuickNotePresets("技術");
+  assert(presetsTech.viewpoints.length >= 3, "Tech presets missing");
+  const qn = p56h.saveQuickPaperNote({ subject: "技術", viewpoint: presetsTech.viewpoints[0], moyamoyaType: "procedure", memo: "回路の安全条件を確認" });
+  assert(qn.ok && p56h.getQuickPaperNotes({ subject: "技術" }).length === 1, "Quick paper note save failed");
+  assert(p56h.saveQuickPaperNote({ subject: "理科", imageDataUrl: "a".repeat(270000) }).ok === false, "Oversized image not rejected");
+
+  const enc56 = p56h.encodeShareCode56({ studentAlias: "Aさん" });
+  assert(enc56.ok && enc56.code.startsWith("SLCFG56:"), "SLCFG56 encode failed");
+  const dec56 = p56h.decodeShareCode56(enc56.code);
+  assert(dec56.ok && dec56.payload.plan && dec56.payload.notes.length === 1, "SLCFG56 decode failed");
+  const tamper56 = enc56.code.slice(0, -1) + (enc56.code.endsWith("a") ? "b" : "a");
+  assert(p56h.decodeShareCode56(tamper56).ok === false, "SLCFG56 tamper not caught");
+
+  /* 別端末想定のストア消去→importShareCode56復元 */
+  store56b.clear();
+  const imp56 = p56h.importShareCode56(enc56.code);
+  assert(imp56.ok && imp56.restoredPlan && imp56.importedNotes === 1 && p56h.getQuickPaperNotes().length === 1, "SLCFG56 import failed");
+
+  /* モーダル（教員タブ遮断・印刷/モバイル診断・安全Escape） */
+  const modal56 = p56h.openModal("lesson");
+  assert(modal56 && doc56.getElementById("v18-p56-modal"), "Phase 56 modal failed to mount");
+  assert(!collectHtml56(modal56).includes("p56-tab-lesson"), "Home edition rendered teacher lesson tab");
+  const envAudit = ctxObj56b.SL.V18SharedCore.auditEnvironment(doc56);
+  assert(envAudit.ok && envAudit.styleMounted && envAudit.hasPrintCss && envAudit.hasMobileCss, "Print/Mobile CSS audit failed");
+
+  let escStopped56 = false;
+  listeners56b.keydown({ key: "Escape", stopPropagation: () => { escStopped56 = true; } });
+  assert(escStopped56 && !doc56.getElementById("v18-p56-modal"), "Phase 56 safe Escape close failed");
+
+  recordResult("50. Suite AV: Phase 56b 自己調整作戦・1タップノート・SLCFG56 & 家庭学習版完全遮断・hs-go-p56", true, "SRL 3-step + 10-subj quick note + SLCFG56 roundtrip/tamper + home teacher block + hs-go-p56 + Print/Mobile + Escape OK");
+} catch (err) {
+  recordResult("50. Suite AV: Phase 56b 自己調整作戦・1タップノート・SLCFG56 & 家庭学習版完全遮断・hs-go-p56", false, err.message);
+}
+
 const allFailed = RESULTS.filter(r => !r.ok);
 console.log(`\n=== Regression Summary: ${RESULTS.length - allFailed.length}/${RESULTS.length} PASSED ===`);
 if (allFailed.length > 0) { process.exitCode = 1; }
