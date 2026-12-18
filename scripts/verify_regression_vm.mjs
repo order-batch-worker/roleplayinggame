@@ -2921,6 +2921,188 @@ try {
   recordResult("50. Suite AV: Phase 56b 自己調整作戦・1タップノート・SLCFG56 & 家庭学習版完全遮断・hs-go-p56", false, err.message);
 }
 
+
+/**
+ * 51. Suite AW: Phase 57c SL.V18SharedCore v2 & Phase 57b 導入/展開/まとめ見方ログ・改善アクション・A4/CSV・SLLSN57匿名共有・再ロック消去
+ */
+try {
+  const store57a = new Map();
+  const ctxObj57a = {
+    console, Math, Date, JSON, Array, Object, String, Number, Boolean, RegExp, Error, parseInt, parseFloat, isNaN,
+    Buffer,
+    btoa: (s) => Buffer.from(s, "binary").toString("base64"),
+    atob: (s) => Buffer.from(s, "base64").toString("binary"),
+    localStorage: {
+      getItem: (k) => (store57a.has(k) ? store57a.get(k) : null),
+      setItem: (k, v) => { store57a.set(k, String(v)); },
+      removeItem: (k) => { store57a.delete(k); }
+    },
+    window: null,
+    document: { getElementById: () => null, addEventListener: () => {}, removeEventListener: () => {} }
+  };
+  ctxObj57a.window = ctxObj57a;
+  ctxObj57a.SL = {};
+  const ctx57a = vm.createContext(ctxObj57a);
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase56_lesson_srl_shared_core.js"), "utf8"), ctx57a, { filename: "v18_phase56_lesson_srl_shared_core.js" });
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase57_srl_cycle_lesson_core_v2.js"), "utf8"), ctx57a, { filename: "v18_phase57_srl_cycle_lesson_core_v2.js" });
+
+  const core2 = ctxObj57a.SL.V18SharedCore;
+  const p57 = ctxObj57a.SL.V18Phase57SrlCycleLessonCoreV2;
+  assert(core2 && core2._ver === 2, "SharedCore v2 missing");
+  assert(core2.safeStorageSet("k57", { ok: 1 }).ok && core2.safeStorageGet("k57", null).ok === 1, "SharedCore v2 safeStorage failed");
+  assert(core2.safeStorageRemove("k57").ok && core2.safeStorageGet("k57", "fb") === "fb", "SharedCore v2 safeStorageRemove failed");
+  assert(core2.normalizeGradeBand("3") === "elem_mid" && core2.normalizeGradeBand("jhs") === "jhs", "normalizeGradeBand failed");
+  const adopt = core2.auditSharedCoreAdoption();
+  assert(adopt.ok && adopt.registeredPhases.includes("phase56") && adopt.registeredPhases.includes("phase57"), "SharedCore adoption audit failed");
+
+  /* ロック中は57b教員API拒否 */
+  assert(p57.recordLessonPhaseLog({ phase: "intro", viewpoint: "test" }).error === "teacher_locked", "Phase57b allowed log while locked");
+  assert(p57.unlockTeacherMode("123").ok === false, "Short PIN accepted");
+  assert(p57.unlockTeacherMode("2026").ok && p57.isTeacherUnlocked(), "Teacher unlock failed");
+
+  /* 導入・展開・まとめログ＆次時/次単元改善アクション */
+  assert(p57.recordLessonPhaseLog({ subject: "算数・数学", unitName: "多角形の内角の和", phase: "intro", viewpoint: "三角形への分割という見方", studentReaction: "五角形をどう分けるか迷い", teacherMove: "3分モヤモヤ共有" }).ok, "Intro log failed");
+  assert(p57.recordLessonPhaseLog({ subject: "算数・数学", unitName: "多角形の内角の和", phase: "develop", viewpoint: "対角線による一般化", studentReaction: "n-2個の規則を発見", teacherMove: "紙ノート比較提示" }).ok, "Develop log failed");
+  assert(p57.addUnitImprovementAction({ scope: "next_hour", subject: "算数・数学", unitName: "多角形の内角の和", phase: "summary", issue: "=SUM(A1)式表現の言語化不足", action: "まとめ2分で根拠1行記述を定着", evidence: "紙ノート比較ログ" }).ok, "Improvement action failed");
+
+  const a4Land = p57.renderLessonImprovementA4Html({ orientation: "landscape" });
+  const a4Port = p57.renderLessonImprovementA4Html({ orientation: "portrait" });
+  assert(a4Land.ok && a4Land.html.includes("A4 landscape") && a4Land.html.includes("多角形の内角の和"), "Lesson A4 landscape failed");
+  assert(a4Port.ok && a4Port.html.includes("A4 portrait"), "Lesson A4 portrait failed");
+
+  const csv57 = p57.buildLessonImprovementCsv();
+  assert(csv57.ok && csv57.csv.startsWith("\uFEFF") && csv57.csv.includes("'=SUM(A1)"), "Lesson BOM/formula-safe CSV failed");
+
+  const anonEnc = p57.encodeAnonymousLessonCode57();
+  assert(anonEnc.ok && anonEnc.code.startsWith("SLLSN57:"), "SLLSN57 encode failed");
+  const anonDec = p57.decodeAnonymousLessonCode57(anonEnc.code);
+  assert(anonDec.ok && anonDec.payload.phaseLogs.length === 2 && anonDec.payload.improvementActions.length === 1, "SLLSN57 decode failed");
+  const badAnon = anonEnc.code.slice(0, -1) + (anonEnc.code.endsWith("a") ? "b" : "a");
+  assert(p57.decodeAnonymousLessonCode57(badAnon).ok === false, "SLLSN57 tamper not detected");
+
+  /* 再ロック時メモリ即時消去 */
+  const lockRes = p57.lockTeacherMode();
+  assert(lockRes.ok && lockRes.clearedLessonData && !p57.isTeacherUnlocked(), "Teacher lock wipe failed");
+  assert(p57.unlockTeacherMode("2026").ok && p57.getLessonPhaseLogs().items.length === 0 && p57.getUnitImprovementActions().items.length === 0, "Teacher memory was not wiped on lock");
+
+  recordResult("51. Suite AW: Phase 57c SL.V18SharedCore v2 & 57b 導入/展開/まとめログ・改善A4/CSV・SLLSN57・再ロック消去", true, "SharedCore v2 + 3-phase logs + A4 L/P + formula CSV + SLLSN57 tamper + lock wipe OK");
+} catch (err) {
+  recordResult("51. Suite AW: Phase 57c SL.V18SharedCore v2 & 57b 導入/展開/まとめログ・改善A4/CSV・SLLSN57・再ロック消去", false, err.message);
+}
+
+/**
+ * 52. Suite AX: Phase 57a 自己調整サイクル4段階・週次A4・SLCFG57引き継ぎ & 家庭学習版完全遮断・シェルhs-go-p57・安全Escape
+ */
+try {
+  const store57b = new Map();
+  const listeners57b = {};
+  const els57b = new Map();
+  function makeEl57(tag) {
+    const el = {
+      tagName: String(tag || "div").toUpperCase(),
+      id: "",
+      _html: "",
+      textContent: "",
+      style: {},
+      children: [],
+      parentNode: null,
+      attrs: {},
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      addEventListener(ev, fn) { this["on_" + ev] = fn; },
+      appendChild(ch) {
+        ch.parentNode = this;
+        this.children.push(ch);
+        if (ch.id) els57b.set(ch.id, ch);
+        return ch;
+      },
+      removeChild(ch) {
+        this.children = this.children.filter(c => c !== ch);
+        if (ch.id) els57b.delete(ch.id);
+      },
+      querySelector() { return null; }
+    };
+    Object.defineProperty(el, "innerHTML", {
+      get() { return this._html; },
+      set(v) { this._html = String(v || ""); }
+    });
+    return el;
+  }
+  const head57 = makeEl57("head");
+  const body57 = makeEl57("body");
+  const doc57 = {
+    head: head57,
+    body: body57,
+    createElement: (t) => makeEl57(t),
+    getElementById: (id) => els57b.get(id) || null,
+    addEventListener: (ev, fn) => { listeners57b[ev] = fn; },
+    removeEventListener: (ev) => { delete listeners57b[ev]; }
+  };
+  const ctxObj57b = {
+    console, Math, Date, JSON, Array, Object, String, Number, Boolean, RegExp, Error, parseInt, parseFloat, isNaN,
+    Buffer,
+    btoa: (s) => Buffer.from(s, "binary").toString("base64"),
+    atob: (s) => Buffer.from(s, "base64").toString("binary"),
+    localStorage: {
+      getItem: (k) => (store57b.has(k) ? store57b.get(k) : null),
+      setItem: (k, v) => { store57b.set(k, String(v)); },
+      removeItem: (k) => { store57b.delete(k); }
+    },
+    __SL_HOME_STUDY_EDITION__: true,
+    window: null,
+    document: doc57
+  };
+  ctxObj57b.window = ctxObj57b;
+  ctxObj57b.SL = {};
+  const ctx57b = vm.createContext(ctxObj57b);
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase56_lesson_srl_shared_core.js"), "utf8"), ctx57b, { filename: "v18_phase56_lesson_srl_shared_core.js" });
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase57_srl_cycle_lesson_core_v2.js"), "utf8"), ctx57b, { filename: "v18_phase57_srl_cycle_lesson_core_v2.js" });
+
+  const p57h = ctxObj57b.SL.V18Phase57SrlCycleLessonCoreV2;
+  assert(p57h.isHomeStudyEdition() === true, "Home study edition flag not detected");
+
+  /* 家庭学習版での57b教員API完全遮断 */
+  assert(p57h.unlockTeacherMode("2026").error === "disabled_in_home_study_edition", "Home edition allowed teacher unlock");
+  assert(p57h.recordLessonPhaseLog({ phase: "intro", viewpoint: "x" }).error === "disabled_in_home_study_edition", "Home edition allowed phase log");
+  assert(p57h.encodeAnonymousLessonCode57().error === "disabled_in_home_study_edition", "Home edition allowed SLLSN57 encode");
+
+  /* 57a 自己調整サイクル4段階（作戦→実践→紙ノート根拠→省察完結） */
+  const st = p57h.startSrlCycle({ subject: "理科", unitName: "電流と磁界", gradeBand: "jhs", moveTitle: "図に矢印を描いて向きを確認する作戦" });
+  assert(st.ok && st.cycle.stage === "plan", "Cycle start failed");
+  const pr = p57h.recordCyclePractice(st.cycle.id, { minutes: 15, effortLevel: 4, doneSteps: 3, practiceMemo: "コイルの巻き方を作図" });
+  assert(pr.ok && pr.cycle.stage === "practice", "Cycle practice failed");
+  const ev = p57h.linkPaperNoteEvidence(st.cycle.id, { viewpointTag: "要因と関係づけ", evidenceText: "電流の向きを逆にすると針が反対に振れた図をノートに記録", alsoSaveQuickNote: true });
+  assert(ev.ok && ev.cycle.stage === "evidence" && ev.bridgedP56 === true, "Cycle paper-note link failed");
+  const ref = p57h.completeCycleReflection(st.cycle.id, { whatWorked: "矢印を色分けしたことで法則がつかめた", stillMoyamoya: "右ねじの向きを素早く判断したい", confidenceLevel: "mid" });
+  assert(ref.ok && ref.cycle.status === "completed" && ref.nextCycleSeed && ref.nextCycleSeed.moveTitle.length > 0, "Cycle reflection failed");
+
+  const wkA4 = p57h.renderWeeklyCycleA4Html({ gradeBand: "jhs" });
+  assert(wkA4.ok && wkA4.summary.completionRate === 100 && wkA4.summary.evidenceRate === 100 && wkA4.html.includes("電流と磁界"), "Weekly A4 failed");
+
+  /* SLCFG57 ラウンドトリップ＆改ざん検知 */
+  const enc57 = p57h.encodeShareCode57({ gradeBand: "jhs" });
+  assert(enc57.ok && enc57.code.startsWith("SLCFG57:") && enc57.count === 1, "SLCFG57 encode failed");
+  const bad57 = enc57.code.slice(0, -1) + (enc57.code.endsWith("0") ? "1" : "0");
+  assert(p57h.decodeShareCode57(bad57).ok === false, "SLCFG57 tamper not caught");
+  store57b.clear();
+  const imp57 = p57h.importShareCode57(enc57.code);
+  assert(imp57.ok && imp57.importedCycles === 1 && p57h.getSrlCycles().length === 1, "SLCFG57 import failed");
+
+  /* モーダル（家庭学習版で教員タブ非描画・安全Escape）＆シェルhs-go-p57 */
+  const modal57 = p57h.openModal("lesson");
+  assert(modal57 && doc57.getElementById("v18-p57-modal"), "Phase 57 modal failed to mount");
+  assert(!modal57.innerHTML.includes("p57-tab-lesson"), "Home edition rendered teacher lesson tab");
+  let esc57 = false;
+  listeners57b.keydown({ key: "Escape", stopPropagation: () => { esc57 = true; } });
+  assert(esc57 && !doc57.getElementById("v18-p57-modal"), "Phase 57 safe Escape failed");
+
+  const shellSrc57 = fs.readFileSync(path.join(PACK_DIR, "v18_home_study_standalone_shell.js"), "utf8");
+  assert(shellSrc57.includes("hs-go-p57") && shellSrc57.includes("V18Phase57SrlCycleLessonCoreV2"), "Home study shell missing hs-go-p57 hook");
+
+  recordResult("52. Suite AX: Phase 57a 自己調整サイクル・週次A4・SLCFG57 & 家庭学習版完全遮断・hs-go-p57・安全Escape", true, "SRL 4-stage + p56 note bridge + Weekly A4 + SLCFG57 + home guard + hs-go-p57 + Escape OK");
+} catch (err) {
+  recordResult("52. Suite AX: Phase 57a 自己調整サイクル・週次A4・SLCFG57 & 家庭学習版完全遮断・hs-go-p57・安全Escape", false, err.message);
+}
+
 const allFailed = RESULTS.filter(r => !r.ok);
 console.log(`\n=== Regression Summary: ${RESULTS.length - allFailed.length}/${RESULTS.length} PASSED ===`);
 if (allFailed.length > 0) { process.exitCode = 1; }

@@ -14,7 +14,7 @@ function sha256File(rel) {
   return crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, rel))).digest("hex");
 }
 
-console.log("=== 学校端末配布前 自動監査 (Phase 56 Preflight Audit / 15 Checks) ===");
+console.log("=== 学校端末配布前 自動監査 (Phase 57 Preflight Audit / 16 Checks) ===");
 const hasIdx = fs.existsSync(path.join(ROOT, "index.html"));
 const hasV12 = fs.existsSync(path.join(ROOT, "star_lineage_edu_original-v12.html"));
 if (!hasIdx || !hasV12) {
@@ -108,7 +108,8 @@ if (!fs.existsSync(offPath)) {
     "v11_packs/v18_phase53_parent_summary_note_tags.js",
     "v11_packs/v18_phase54_growth_gallery_rollover.js",
     "v11_packs/v18_phase55_demo_archive_classhub.js",
-    "v11_packs/v18_phase56_lesson_srl_shared_core.js"
+    "v11_packs/v18_phase56_lesson_srl_shared_core.js",
+    "v11_packs/v18_phase57_srl_cycle_lesson_core_v2.js"
   ].every(p => schoolOffHtml.includes(p));
   addCheck("7. オフライン版 外部依存ゼロ＆サイズ", remainSrcs.length === 0 && extLinks.length === 0 && schoolOffSizeMb < 25, `${schoolOffSizeMb.toFixed(2)} MB / 外部script ${remainSrcs.length}件 / 外部link ${extLinks.length}件`);
   addCheck("8. オフライン版 全ブロック構文＆Phase45-51同梱", offSyntaxErr === 0 && hasAll, `${blocks.length}ブロック構文エラー ${offSyntaxErr}件 / P45-51同梱=${hasAll}`);
@@ -116,14 +117,15 @@ if (!fs.existsSync(offPath)) {
   const p51aKb = fs.statSync(path.join(v11Dir, "v18_phase51_home_ux_portfolio_pro.js")).size / 1024;
   const p51bKb = fs.statSync(path.join(v11Dir, "v18_phase51_perf_audit_ops_pro.js")).size / 1024;
   const p51SumKb = p51aKb + p51bKb;
-  const allP4x51Kb = v18Files.filter(f => /^v18_phase(4[3-9]|5[0-6])_/.test(f)).reduce((acc, f) => acc + fs.statSync(path.join(v11Dir, f)).size, 0) / 1024;
+  const allP4x51Kb = v18Files.filter(f => /^v18_phase(4[3-9]|5[0-7])_/.test(f)).reduce((acc, f) => acc + fs.statSync(path.join(v11Dir, f)).size, 0) / 1024;
   const p52Kb = fs.statSync(path.join(v11Dir, "v18_phase52_home_eval_feedback_pro.js")).size / 1024;
   const p53Kb = fs.statSync(path.join(v11Dir, "v18_phase53_parent_summary_note_tags.js")).size / 1024;
   const p54Kb = fs.statSync(path.join(v11Dir, "v18_phase54_growth_gallery_rollover.js")).size / 1024;
   const p55Kb = fs.statSync(path.join(v11Dir, "v18_phase55_demo_archive_classhub.js")).size / 1024;
   const p56Kb = fs.statSync(path.join(v11Dir, "v18_phase56_lesson_srl_shared_core.js")).size / 1024;
-  const budgetOk = schoolOffSizeMb < 21.5 && p51SumKb < 120 && p52Kb < 120 && p53Kb < 100 && p54Kb < 100 && p55Kb < 100 && p56Kb < 100 && allP4x51Kb < 1450;
-  addCheck("9. ビルド肥大化・容量バジェット監査", budgetOk, `Offline ${schoolOffSizeMb.toFixed(2)}MB(<21.5MB) / P56 ${p56Kb.toFixed(1)}KB(<100KB) / P43-56計 ${allP4x51Kb.toFixed(1)}KB(<1450KB)`);
+  const p57Kb = fs.statSync(path.join(v11Dir, "v18_phase57_srl_cycle_lesson_core_v2.js")).size / 1024;
+  const budgetOk = schoolOffSizeMb < 21.5 && p51SumKb < 120 && p52Kb < 120 && p53Kb < 100 && p54Kb < 100 && p55Kb < 100 && p56Kb < 100 && p57Kb < 100 && allP4x51Kb < 1550;
+  addCheck("9. ビルド肥大化・容量バジェット監査", budgetOk, `Offline ${schoolOffSizeMb.toFixed(2)}MB(<21.5MB) / P57 ${p57Kb.toFixed(1)}KB(<100KB) / P43-57計 ${allP4x51Kb.toFixed(1)}KB(<1550KB)`);
 }
 
 const hsManifestPath = path.join(ROOT, "home_study", "home_study_manifest.json");
@@ -229,6 +231,20 @@ addCheck("11. オフライン軽量化・保守監査整合チェック", ok11, 
   const hasShellHook = shSrc.includes("hs-go-p56") && hsOffHtml.includes("hs-go-p56");
   const ok15 = hasMarkers && hasShellHook && p56Kb15 < 100 && schoolOffHtml.includes("v11_packs/v18_phase56_lesson_srl_shared_core.js");
   addCheck("15. Phase 56 授業研究協議シート・自己調整UX・共有コア＆シェルhs-go-p56監査", ok15, `P56 ${p56Kb15.toFixed(1)}KB(<100KB) / hs-go-p56=${hasShellHook} / Markers=${hasMarkers}`);
+}
+
+
+/* 16. Phase 57 自己調整サイクル・授業改善ログ・SharedCore v2＆シェルhs-go-p57監査 */
+{
+  const p57Abs = path.join(v11Dir, "v18_phase57_srl_cycle_lesson_core_v2.js");
+  const shAbs = path.join(v11Dir, "v18_home_study_standalone_shell.js");
+  const p57Src = fs.existsSync(p57Abs) ? fs.readFileSync(p57Abs, "utf8") : "";
+  const shSrc = fs.existsSync(shAbs) ? fs.readFileSync(shAbs, "utf8") : "";
+  const p57Kb16 = fs.existsSync(p57Abs) ? (fs.statSync(p57Abs).size / 1024) : 999;
+  const hasMarkers = p57Src.includes("SLCFG57:") && p57Src.includes("SLLSN57:") && p57Src.includes("V18Phase57SrlCycleLessonCoreV2") && p57Src.includes("startSrlCycle") && p57Src.includes("recordLessonPhaseLog") && p57Src.includes("auditSharedCoreAdoption");
+  const hasShellHook = shSrc.includes("hs-go-p57") && hsOffHtml.includes("hs-go-p57");
+  const ok16 = hasMarkers && hasShellHook && p57Kb16 < 100 && schoolOffHtml.includes("v11_packs/v18_phase57_srl_cycle_lesson_core_v2.js");
+  addCheck("16. Phase 57 自己調整サイクル・授業改善ログ・SharedCore v2＆シェルhs-go-p57監査", ok16, `P57 ${p57Kb16.toFixed(1)}KB(<100KB) / hs-go-p57=${hasShellHook} / Markers=${hasMarkers}`);
 }
 
 const failed = checks.filter(c => !c.ok);

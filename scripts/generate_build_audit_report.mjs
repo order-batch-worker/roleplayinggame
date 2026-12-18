@@ -89,13 +89,16 @@ const p55PathAbs = path.join(v11Dir, "v18_phase55_demo_archive_classhub.js");
 const phase55PackKb = fs.existsSync(p55PathAbs) ? Number((fs.statSync(p55PathAbs).size / 1024).toFixed(1)) : 0;
 const p56PathAbs = path.join(v11Dir, "v18_phase56_lesson_srl_shared_core.js");
 const phase56PackKb = fs.existsSync(p56PathAbs) ? Number((fs.statSync(p56PathAbs).size / 1024).toFixed(1)) : 0;
+const p57PathAbs = path.join(v11Dir, "v18_phase57_srl_cycle_lesson_core_v2.js");
+const phase57PackKb = fs.existsSync(p57PathAbs) ? Number((fs.statSync(p57PathAbs).size / 1024).toFixed(1)) : 0;
 
 const report = {
   schema: "SL_BUILD_AUDIT_REPORT_V1",
-  auditVersion: 4,
+  auditVersion: 5,
   phase54PackKb,
   phase55PackKb,
   phase56PackKb,
+  phase57PackKb,
   generatedAt: new Date().toISOString(),
   all5HtmlExist: allExist,
   main2HtmlSynced,
@@ -116,7 +119,7 @@ const mdLines = [
   "- 5HTML Presence: **" + (report.all5HtmlExist ? "OK" : "NG") + "**",
   "- 2HTML Sync (`index.html` == `star_lineage_edu_original-v12.html`): **" + (report.main2HtmlSynced ? "OK" : "NG") + "**",
   "- Home-Study Manifest SHA-256 Sync: **" + (report.homeManifestSynced ? "OK" : "NG") + "**",
-  "- Phase 43-56 Packs: **" + report.phasePackCount + " files / " + report.phaseTotalKb + " KB** (Phase 54: " + report.phase54PackKb + " KB / Phase 55: " + report.phase55PackKb + " KB / Phase 56: " + report.phase56PackKb + " KB)",
+  "- Phase 43-57 Packs: **" + report.phasePackCount + " files / " + report.phaseTotalKb + " KB** (Phase 55: " + report.phase55PackKb + " KB / Phase 56: " + report.phase56PackKb + " KB / Phase 57: " + report.phase57PackKb + " KB)",
   "",
   "| File | Size | Delta (KB) | Hash Changed | SHA-256 (prefix 16) |",
   "|---|---:|---:|:---:|---|"
