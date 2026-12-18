@@ -14,7 +14,7 @@ function sha256File(rel) {
   return crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, rel))).digest("hex");
 }
 
-console.log("=== 学校端末配布前 自動監査 (Phase 51 Preflight Audit / 11 Checks) ===");
+console.log("=== 学校端末配布前 自動監査 (Phase 55 Preflight Audit / 14 Checks) ===");
 const hasIdx = fs.existsSync(path.join(ROOT, "index.html"));
 const hasV12 = fs.existsSync(path.join(ROOT, "star_lineage_edu_original-v12.html"));
 if (!hasIdx || !hasV12) {
@@ -38,7 +38,7 @@ for (const f of v18Files) {
   const code = fs.readFileSync(path.join(v11Dir, f), "utf8");
   try { new vm.Script(code, { filename: `v11_packs/${f}` }); } catch (e) { syntaxErrs.push(`${f}: ${e.message}`); }
   if (closeBodyRe.test(code)) bodyTagErrs.push(f);
-  if (/^v18_phase(4[3-9]|5[012])_/.test(f) || f === "v18_full_save_transfer.js" || f === "v18_home_study_standalone_shell.js") {
+  if (/^v18_phase(4[3-9]|5[0-9])_/.test(f) || f === "v18_full_save_transfer.js" || f === "v18_home_study_standalone_shell.js") {
     const sm = code.match(safetyRe);
     if (sm) safetyErrs.push(`${f}(${sm[0]})`);
   }
@@ -66,7 +66,8 @@ const reqOrder = [
   "v11_packs/v18_phase51_perf_audit_ops_pro.js",
   "v11_packs/v18_phase52_home_eval_feedback_pro.js",
   "v11_packs/v18_phase53_parent_summary_note_tags.js",
-  "v11_packs/v18_phase54_growth_gallery_rollover.js"
+  "v11_packs/v18_phase54_growth_gallery_rollover.js",
+  "v11_packs/v18_phase55_demo_archive_classhub.js"
 ];
 const pos = reqOrder.map(p => idxHtml.indexOf(p));
 const orderOk = pos.every((x, i) => x >= 0 && (i === 0 || pos[i - 1] < x));
@@ -105,7 +106,8 @@ if (!fs.existsSync(offPath)) {
     "v11_packs/v18_phase51_perf_audit_ops_pro.js",
     "v11_packs/v18_phase52_home_eval_feedback_pro.js",
     "v11_packs/v18_phase53_parent_summary_note_tags.js",
-    "v11_packs/v18_phase54_growth_gallery_rollover.js"
+    "v11_packs/v18_phase54_growth_gallery_rollover.js",
+    "v11_packs/v18_phase55_demo_archive_classhub.js"
   ].every(p => schoolOffHtml.includes(p));
   addCheck("7. オフライン版 外部依存ゼロ＆サイズ", remainSrcs.length === 0 && extLinks.length === 0 && schoolOffSizeMb < 25, `${schoolOffSizeMb.toFixed(2)} MB / 外部script ${remainSrcs.length}件 / 外部link ${extLinks.length}件`);
   addCheck("8. オフライン版 全ブロック構文＆Phase45-51同梱", offSyntaxErr === 0 && hasAll, `${blocks.length}ブロック構文エラー ${offSyntaxErr}件 / P45-51同梱=${hasAll}`);
@@ -113,12 +115,13 @@ if (!fs.existsSync(offPath)) {
   const p51aKb = fs.statSync(path.join(v11Dir, "v18_phase51_home_ux_portfolio_pro.js")).size / 1024;
   const p51bKb = fs.statSync(path.join(v11Dir, "v18_phase51_perf_audit_ops_pro.js")).size / 1024;
   const p51SumKb = p51aKb + p51bKb;
-  const allP4x51Kb = v18Files.filter(f => /^v18_phase(4[3-9]|5[0-4])_/.test(f)).reduce((acc, f) => acc + fs.statSync(path.join(v11Dir, f)).size, 0) / 1024;
+  const allP4x51Kb = v18Files.filter(f => /^v18_phase(4[3-9]|5[0-5])_/.test(f)).reduce((acc, f) => acc + fs.statSync(path.join(v11Dir, f)).size, 0) / 1024;
   const p52Kb = fs.statSync(path.join(v11Dir, "v18_phase52_home_eval_feedback_pro.js")).size / 1024;
   const p53Kb = fs.statSync(path.join(v11Dir, "v18_phase53_parent_summary_note_tags.js")).size / 1024;
   const p54Kb = fs.statSync(path.join(v11Dir, "v18_phase54_growth_gallery_rollover.js")).size / 1024;
-  const budgetOk = schoolOffSizeMb < 21.5 && p51SumKb < 120 && p52Kb < 120 && p53Kb < 100 && p54Kb < 100 && allP4x51Kb < 1250;
-  addCheck("9. ビルド肥大化・容量バジェット監査", budgetOk, `Offline ${schoolOffSizeMb.toFixed(2)}MB(<21.5MB) / P54 ${p54Kb.toFixed(1)}KB(<100KB) / P43-54計 ${allP4x51Kb.toFixed(1)}KB(<1250KB)`);
+  const p55Kb = fs.statSync(path.join(v11Dir, "v18_phase55_demo_archive_classhub.js")).size / 1024;
+  const budgetOk = schoolOffSizeMb < 21.5 && p51SumKb < 120 && p52Kb < 120 && p53Kb < 100 && p54Kb < 100 && p55Kb < 100 && allP4x51Kb < 1350;
+  addCheck("9. ビルド肥大化・容量バジェット監査", budgetOk, `Offline ${schoolOffSizeMb.toFixed(2)}MB(<21.5MB) / P55 ${p55Kb.toFixed(1)}KB(<100KB) / P43-55計 ${allP4x51Kb.toFixed(1)}KB(<1350KB)`);
 }
 
 const hsManifestPath = path.join(ROOT, "home_study", "home_study_manifest.json");
@@ -138,7 +141,7 @@ if (!fs.existsSync(hsManifestPath) || !fs.existsSync(hsWebPath) || !fs.existsSyn
   hsOffHtml = fs.readFileSync(hsOffPath, "utf8");
   const hsRemain = [...hsOffHtml.matchAll(/<script\b[^>]*?\ssrc\s*=\s*["']([^"']+)["']/gi)].length;
   const hsFlag = hsOffHtml.includes("_HOME_STUDY_ONLY = true");
-  const hsHasP51 = hsOffHtml.includes("v11_packs/v18_phase51_home_ux_portfolio_pro.js") && hsOffHtml.includes("v11_packs/v18_phase51_perf_audit_ops_pro.js") && hsOffHtml.includes("v11_packs/v18_phase52_home_eval_feedback_pro.js") && hsOffHtml.includes("v11_packs/v18_phase53_parent_summary_note_tags.js") && hsOffHtml.includes("v11_packs/v18_phase54_growth_gallery_rollover.js");
+  const hsHasP51 = hsOffHtml.includes("v11_packs/v18_phase51_home_ux_portfolio_pro.js") && hsOffHtml.includes("v11_packs/v18_phase51_perf_audit_ops_pro.js") && hsOffHtml.includes("v11_packs/v18_phase52_home_eval_feedback_pro.js") && hsOffHtml.includes("v11_packs/v18_phase53_parent_summary_note_tags.js") && hsOffHtml.includes("v11_packs/v18_phase54_growth_gallery_rollover.js") && hsOffHtml.includes("v11_packs/v18_phase55_demo_archive_classhub.js");
   const hsBlocks = [...hsOffHtml.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi)].filter(m => !/\ssrc\s*=/.test(m[1] || "") && m[2].trim().length > 0);
   let hsSyntaxErr = 0;
   for (let i = 0; i < hsBlocks.length; i++) {
@@ -197,6 +200,19 @@ addCheck("11. オフライン軽量化・保守監査整合チェック", ok11, 
   const lazyOk = !!(mf && mf.lazyPackCount >= 35);
   const ok13 = hasMarkers && hasShellHook && lazyOk && p54Kb13 < 100 && schoolOffHtml.includes("v11_packs/v18_phase54_growth_gallery_rollover.js");
   addCheck("13. Phase 54 成長ポートフォリオ・ノート図鑑・年度移行＆軽量化監査", ok13, `P54 ${p54Kb13.toFixed(1)}KB(<100KB) / hs-go-p54=${hasShellHook} / LazyPacks=${mf ? mf.lazyPackCount : 0} / Rollover+SLCFG54=${hasMarkers}`);
+}
+
+/* 14. Phase 55 安全デモ・年間成長アーカイブ・共有コード一括集約＆シェルhs-go-p55監査 */
+{
+  const p55Abs = path.join(v11Dir, "v18_phase55_demo_archive_classhub.js");
+  const shAbs = path.join(v11Dir, "v18_home_study_standalone_shell.js");
+  const p55Src = fs.existsSync(p55Abs) ? fs.readFileSync(p55Abs, "utf8") : "";
+  const shSrc = fs.existsSync(shAbs) ? fs.readFileSync(shAbs, "utf8") : "";
+  const p55Kb14 = fs.existsSync(p55Abs) ? (fs.statSync(p55Abs).size / 1024) : 999;
+  const hasMarkers = p55Src.includes("SLCFG55:") && p55Src.includes("SL_P55_DEMO_BACKUP_V1") && p55Src.includes("V18Phase55DemoArchiveClassHub") && p55Src.includes("analyzeClassMoyamoya");
+  const hasShellHook = shSrc.includes("hs-go-p55") && hsOffHtml.includes("hs-go-p55");
+  const ok14 = hasMarkers && hasShellHook && p55Kb14 < 100 && schoolOffHtml.includes("v11_packs/v18_phase55_demo_archive_classhub.js");
+  addCheck("14. Phase 55 安全デモ・年間推移アーカイブ・学級モヤモヤ集約＆シェルhs-go-p55監査", ok14, `P55 ${p55Kb14.toFixed(1)}KB(<100KB) / hs-go-p55=${hasShellHook} / Markers=${hasMarkers}`);
 }
 
 const failed = checks.filter(c => !c.ok);

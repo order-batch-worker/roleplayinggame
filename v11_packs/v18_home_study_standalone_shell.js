@@ -66,6 +66,14 @@
       };
       SL.V18HomeStudyRestore._hsGuarded = true;
     }
+    if (SL.V18Phase55DemoArchiveClassHub && !SL.V18Phase55DemoArchiveClassHub._hsGuarded) {
+      var _denyP55 = function () { return { ok: false, error: "disabled_in_home_study_edition" }; };
+      SL.V18Phase55DemoArchiveClassHub.unlockTeacherMode = _denyP55;
+      SL.V18Phase55DemoArchiveClassHub.ingestShareCodeBatch = _denyP55;
+      SL.V18Phase55DemoArchiveClassHub.analyzeClassMoyamoya = _denyP55;
+      SL.V18Phase55DemoArchiveClassHub.buildClassMoyamoyaCsv = _denyP55;
+      SL.V18Phase55DemoArchiveClassHub._hsGuarded = true;
+    }
   }
   function closeHomeHub() {
     var el = typeof document !== "undefined" ? document.getElementById(SHELL_ID) : null;
@@ -101,6 +109,7 @@
       "<button type='button' class='hs-card' id='hs-go-p52'><b>🌱 家庭学習5領域・作戦＆診断</b>全10教科ルーブリック・週間作戦・ローカル伴走</button>" +
       "<button type='button' class='hs-card' id='hs-go-p53'><b>📄 保護者A4サマリー＆ノートタグ</b>三者面談A4印刷・紙ノート見方タグ・SLCFG53共有</button>" +
       "<button type='button' class='hs-card' id='hs-go-p54'><b>📈 成長ポートフォリオ＆ノート図鑑</b>学期あゆみA4・10教科ノート比較・端末移行</button>" +
+      "<button type='button' class='hs-card' id='hs-go-p55'><b>🧭 年間成長推移＆安全デモ体験</b>過年度アーカイブ閲覧・年間A4・体験モード</button>" +
       "<button type='button' class='hs-card' id='hs-go-remedial'><b>🎯 適応型リメディアル</b>誤答・停滞パターンから優先復習を自動提案</button>" +
       "<button type='button' class='hs-card' id='hs-go-srs'><b>🔁 SRS 間隔反復復習</b>忘却前に効率よく復習・到達バッジ</button>" +
       "<button type='button' class='hs-card' id='hs-go-inquiry'><b>🔎 ミニ探究＆6観点レーダー</b>自分の問い・説明・A4印刷レポート</button>" +
@@ -127,6 +136,7 @@
       bind('#hs-go-p52', function () { if (SL.V18Phase52HomeEvalFeedbackPro) SL.V18Phase52HomeEvalFeedbackPro.openModal('strategy'); });
     bind('#hs-go-p53', function () { if (SL.V18Phase53ParentSummaryNoteTags) SL.V18Phase53ParentSummaryNoteTags.openModal('summary'); });
     bind('#hs-go-p54', function () { if (SL.V18Phase54GrowthGalleryRollover) SL.V18Phase54GrowthGalleryRollover.openModal('growth'); });
+    bind('#hs-go-p55', function () { if (SL.V18Phase55DemoArchiveClassHub) SL.V18Phase55DemoArchiveClassHub.openModal('annual'); });
     bind("#hs-go-remedial", function () { if (SL.V18Phase50PortfolioRemedialPro) SL.V18Phase50PortfolioRemedialPro.openModal("remedial"); });
     bind("#hs-go-srs", function () { if (SL.V18Phase47SrsCertPro) SL.V18Phase47SrsCertPro.openSrsCertModal("srs"); });
     bind("#hs-go-inquiry", function () { if (SL.V18Phase49InquiryRelayPro) SL.V18Phase49InquiryRelayPro.openInquiryRelayModal("inquiry"); });

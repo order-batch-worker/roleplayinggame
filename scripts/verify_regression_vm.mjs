@@ -2512,6 +2512,220 @@ try {
   recordResult("46. Suite AR: Phase 54b 10教科紙ノート図鑑・2枚比較・モヤモヤ・容量パージ & 54c 年度移行復元・シェルhs-go-p54", false, err.message);
 }
 
+
+/* ============================================================================
+ * 47. Suite AS: Phase 55a 安全デモ体験（本番退避・10教科投入・完全復元） & 55b 過年度アーカイブ年間推移・A4・SLCFG55
+ * ============================================================================ */
+try {
+  const store55a = new Map();
+  store55a.set("sl_v18_p52_home_eval_v1", JSON.stringify({ logs: [{ id: "prod_1", subject: "数学", unit: "本番単元", score: 88, teacherSummary: "極秘所見" }] }));
+  store55a.set("sl_custom_prod_flag", "KEEP_ME_100");
+  const makeLs = (m) => ({
+    get length() { return m.size; },
+    key: (i) => Array.from(m.keys())[i] ?? null,
+    getItem: (k) => (m.has(k) ? m.get(k) : null),
+    setItem: (k, v) => { m.set(String(k), String(v)); },
+    removeItem: (k) => { m.delete(String(k)); }
+  });
+  const ctxObj55a = {
+    console, Date, JSON, Math, Array, Object, String, Number, Boolean, RegExp, Error,
+    encodeURIComponent, decodeURIComponent, escape, unescape,
+    btoa: (s) => Buffer.from(s, "binary").toString("base64"),
+    atob: (s) => Buffer.from(s, "base64").toString("binary"),
+    localStorage: makeLs(store55a),
+    location: { href: "https://local/index.html", pathname: "/index.html", search: "" },
+    SL: {}
+  };
+  ctxObj55a.window = ctxObj55a;
+  ctxObj55a.globalThis = ctxObj55a;
+  const ctx55a = vm.createContext(ctxObj55a);
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase54_growth_gallery_rollover.js"), "utf8"), ctx55a, { filename: "v18_phase54_growth_gallery_rollover.js" });
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase55_demo_archive_classhub.js"), "utf8"), ctx55a, { filename: "v18_phase55_demo_archive_classhub.js" });
+
+  const p54a = ctxObj55a.SL.V18Phase54GrowthGalleryRollover;
+  const p55a = ctxObj55a.SL.V18Phase55DemoArchiveClassHub;
+  const origP52Raw = store55a.get("sl_v18_p52_home_eval_v1");
+
+  // Start safe demo & verify double-start guard
+  const stRes = p55a.startDemoSession({ demoLabel: "職員会議テスト" });
+  assert(stRes.ok === true && stRes.seededSubjects === 10 && stRes.seededArchives === 2, "Demo start failed");
+  assert(p55a.isDemoActive() === true, "Demo active flag false");
+  assert(p55a.startDemoSession({}).ok === false, "Double demo start should fail");
+  const guide = p55a.getFiveMinuteIntroGuide();
+  assert(guide.edition === "school_full" && guide.steps.length === 5, "5-min intro guide invalid");
+
+  // 55b Multi-year report + A4 HTML + SLCFG55 share checksum & tamper reject + read-only external bundle
+  const rep = p55a.buildAnnualGrowthReport({});
+  assert(rep.periodCount === 3 && rep.totals.coveredSubjects === 10 && rep.teacherDataExcluded === true, "Annual report invalid");
+  const a4 = p55a.buildAnnualReportA4Html({ studentLabel: "テスト生徒" });
+  assert(a4.includes("年間・過年度 成長推移レポート") && a4.includes("<svg") && !a4.includes("極秘所見"), "Annual A4 invalid");
+  const sh55 = p55a.encodeShareCode55({ familyMessage: "一年間よく頑張ったね" });
+  assert(sh55.ok && sh55.code.startsWith("SLCFG55:"), "SLCFG55 encode failed");
+  const dec55 = p55a.decodeShareCode55(sh55.code);
+  assert(dec55.ok && dec55.payload.v === 55 && dec55.payload.pc === 3, "SLCFG55 decode failed");
+  assert(p55a.decodeShareCode55(sh55.code.slice(0, -1) + (sh55.code.endsWith("a") ? "b" : "a")).ok === false, "SLCFG55 tamper not rejected");
+
+  const extBundle = p54a.exportRolloverBundle({ gradeLabel: "中1外部" });
+  const roImp = p55a.importArchiveBundleReadOnly(extBundle);
+  assert(roImp.ok === true && roImp.readOnly === true, "Read-only archive import failed");
+  assert(p55a.inspectRolloverArchive("demo_arch_2025").ok === true, "Inspect archive failed");
+
+  // End demo & verify 100% production restoration
+  const endRes = p55a.endDemoSession();
+  assert(endRes.ok === true && p55a.isDemoActive() === false, "Demo end failed");
+  assert(store55a.get("sl_v18_p52_home_eval_v1") === origP52Raw, "Production P52 data not restored exactly");
+  assert(store55a.get("sl_custom_prod_flag") === "KEEP_ME_100", "Production custom key lost");
+  assert(!store55a.has("sl_v18_p54_growth_gallery_v1"), "Demo-created P54 key not cleaned up");
+
+  recordResult("47. Suite AS: Phase 55a 安全デモ退避・10教科投入・完全復元 & 55b 過年度年間推移A4・SLCFG55", true, "Demo snapshot/restore 100% + 3-period annual report/A4 + SLCFG55 checksum/tamper + read-only archive OK");
+} catch (err) {
+  recordResult("47. Suite AS: Phase 55a 安全デモ退避・10教科投入・完全復元 & 55b 過年度年間推移A4・SLCFG55", false, err.message);
+}
+
+/* ============================================================================
+ * 48. Suite AT: Phase 55c 共有コード一括集約(SLCFG51-55)・導入3分モヤモヤ板書/CSV & 家庭学習版完全遮断・シェルhs-go-p55
+ * ============================================================================ */
+try {
+  // Part 1: School edition teacher hub
+  const store55t = new Map();
+  const makeLsT = (m) => ({
+    get length() { return m.size; },
+    key: (i) => Array.from(m.keys())[i] ?? null,
+    getItem: (k) => (m.has(k) ? m.get(k) : null),
+    setItem: (k, v) => { m.set(String(k), String(v)); },
+    removeItem: (k) => { m.delete(String(k)); }
+  });
+  const ctxObj55t = {
+    console, Date, JSON, Math, Array, Object, String, Number, Boolean, RegExp, Error,
+    encodeURIComponent, decodeURIComponent, escape, unescape,
+    btoa: (s) => Buffer.from(s, "binary").toString("base64"),
+    atob: (s) => Buffer.from(s, "base64").toString("binary"),
+    localStorage: makeLsT(store55t),
+    location: { href: "https://local/index.html", pathname: "/index.html", search: "" },
+    SL: {}
+  };
+  ctxObj55t.window = ctxObj55t;
+  ctxObj55t.globalThis = ctxObj55t;
+  const ctx55t = vm.createContext(ctxObj55t);
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase51_home_ux_portfolio_pro.js"), "utf8"), ctx55t, { filename: "v18_phase51_home_ux_portfolio_pro.js" });
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase53_parent_summary_note_tags.js"), "utf8"), ctx55t, { filename: "v18_phase53_parent_summary_note_tags.js" });
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase54_growth_gallery_rollover.js"), "utf8"), ctx55t, { filename: "v18_phase54_growth_gallery_rollover.js" });
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase55_demo_archive_classhub.js"), "utf8"), ctx55t, { filename: "v18_phase55_demo_archive_classhub.js" });
+
+  const p51t = ctxObj55t.SL.V18Phase51HomeUxPortfolioPro;
+  const p53t = ctxObj55t.SL.V18Phase53ParentSummaryNoteTags;
+  const p55t = ctxObj55t.SL.V18Phase55DemoArchiveClassHub;
+
+  p55t.startDemoSession({});
+  const c51 = p51t.encodeHomeSyncCode51({ unitFocus: "数学・一次関数の式と手順", parentComment: "式の手順を確認中" }).code;
+  const r53Raw = p53t.encodeShareCode53({ familyMessage: "なぜ証明が成り立つのか知りたい" });
+  const c53 = typeof r53Raw === "string" ? r53Raw : r53Raw.code;
+  const c55 = p55t.encodeShareCode55({ familyMessage: "図と表で比べたい" }).code;
+
+  // Must be blocked while locked
+  assert(p55t.ingestShareCodeBatch(c55).ok === false, "Ingest succeeded while teacher locked");
+  assert(p55t.unlockTeacherMode("2026").ok === true, "Teacher unlock failed");
+
+  const batchTxt = [
+    "=A1生徒|" + c51,
+    "生徒B|" + c53,
+    "生徒C|" + c55,
+    "BAD_TAMPERED_CODE_XYZ"
+  ].join("\n");
+  const ing = p55t.ingestShareCodeBatch(batchTxt, { replace: true });
+  assert(ing.ok === true && ing.acceptedCount === 3 && ing.rejectedCount === 1, "Batch ingest counts mismatch: " + JSON.stringify(ing));
+
+  const ana = p55t.analyzeClassMoyamoya({
+    extraItems: [{ label: "+悪意式", subject: "技術", viewpoint: "アルゴリズム", text: "=SUM(A1:A2)なぜ繰り返し手順が必要？" }]
+  });
+  assert(ana.ok === true && ana.moyamoyaCount >= 4 && ana.boardPlan.timeline3Min.length === 3 && ana.boardPlan.prompts.openingQuestion.length > 5, "Class moyamoya analysis invalid");
+
+  const csvRes = p55t.buildClassMoyamoyaCsv({
+    extraItems: [{ label: "+悪意式", subject: "技術", viewpoint: "アルゴリズム", text: "=SUM(A1:A2)なぜ繰り返し手順が必要？" }]
+  });
+  assert(csvRes.ok === true && csvRes.csv.startsWith("\uFEFF") && csvRes.csv.includes("'+悪意式") && csvRes.csv.includes("'=SUM(A1:A2)"), "Formula injection protection in CSV failed");
+
+  // Relock must clear memory
+  p55t.relockTeacherMode();
+  assert(p55t.isTeacherUnlocked() === false && p55t.analyzeClassMoyamoya({}).ok === false, "Relock did not lock/clear");
+  p55t.endDemoSession();
+
+  // Part 2: Home-study edition strict guard + shell hs-go-p55 + safe Escape
+  const store55h = new Map();
+  const listeners55h = {};
+  const queued55h = [];
+  const makeEl55 = (tag) => {
+    const el = {
+      tagName: String(tag || "DIV").toUpperCase(),
+      id: "", className: "", style: { cssText: "" }, _innerHTML: "", textContent: "",
+      children: [], parentNode: null,
+      appendChild(c) { c.parentNode = el; el.children.push(c); return c; },
+      removeChild(c) { el.children = el.children.filter(x => x !== c); c.parentNode = null; return c; },
+      addEventListener() {}, removeEventListener() {},
+      querySelector: () => null, querySelectorAll: () => []
+    };
+    Object.defineProperty(el, "innerHTML", { get: () => el._innerHTML, set: (v) => { el._innerHTML = String(v); } });
+    return el;
+  };
+  const collectHtml55 = (n) => !n ? "" : String(n._innerHTML || "") + (n.children || []).map(collectHtml55).join("");
+  const findById55 = (n, id) => {
+    if (!n) return null;
+    if (n.id === id) return n;
+    for (const c of (n.children || [])) { const h = findById55(c, id); if (h) return h; }
+    return null;
+  };
+  const body55 = makeEl55("BODY");
+  const head55 = makeEl55("HEAD");
+  const doc55 = {
+    readyState: "complete", body: body55, head: head55, documentElement: makeEl55("HTML"),
+    createElement: makeEl55,
+    getElementById: (id) => findById55(body55, id) || findById55(head55, id),
+    querySelector: () => null, querySelectorAll: () => [],
+    addEventListener: (ev, fn) => { listeners55h[ev] = fn; },
+    removeEventListener: (ev) => { delete listeners55h[ev]; }
+  };
+  const ctxObj55h = {
+    console, Date, JSON, Math, Array, Object, String, Number, Boolean, RegExp, Error,
+    encodeURIComponent, decodeURIComponent, escape, unescape,
+    btoa: (s) => Buffer.from(s, "binary").toString("base64"),
+    atob: (s) => Buffer.from(s, "base64").toString("binary"),
+    localStorage: makeLsT(store55h),
+    document: doc55,
+    location: { href: "https://local/home_study/index.html", pathname: "/home_study/index.html", search: "" },
+    addEventListener: () => {}, removeEventListener: () => {},
+    setTimeout: (fn) => { if (typeof fn === "function") queued55h.push(fn); return queued55h.length; },
+    clearTimeout: () => {},
+    SL: { _HOME_STUDY_ONLY: true },
+    __SL_HOME_STUDY_EDITION__: true
+  };
+  ctxObj55h.window = ctxObj55h;
+  ctxObj55h.globalThis = ctxObj55h;
+  const ctx55h = vm.createContext(ctxObj55h);
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase55_demo_archive_classhub.js"), "utf8"), ctx55h, { filename: "v18_phase55_demo_archive_classhub.js" });
+  vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_home_study_standalone_shell.js"), "utf8"), ctx55h, { filename: "v18_home_study_standalone_shell.js" });
+  for (const fn of queued55h.splice(0)) { try { fn(); } catch (_) {} }
+  if (ctxObj55h.SL.V18HomeStudyStandaloneShell) ctxObj55h.SL.V18HomeStudyStandaloneShell.openHomeHub();
+
+  const p55h = ctxObj55h.SL.V18Phase55DemoArchiveClassHub;
+  assert(p55h.unlockTeacherMode("2026").ok === false, "Home edition allowed teacher unlock");
+  assert(p55h.ingestShareCodeBatch(c55).ok === false, "Home edition allowed class batch ingest");
+  assert(p55h.analyzeClassMoyamoya({}).ok === false, "Home edition allowed class moyamoya analysis");
+  assert(p55h.buildClassMoyamoyaCsv({}).ok === false, "Home edition allowed class CSV");
+  assert(p55h.getFiveMinuteIntroGuide().edition === "home_study", "Home edition guide did not switch");
+  assert(collectHtml55(body55).includes("hs-go-p55"), "Standalone shell missing hs-go-p55 card");
+
+  const modal55 = p55h.openModal("classhub");
+  assert(modal55 && doc55.getElementById("v18-p55-modal"), "Phase 55 modal failed to mount");
+  assert(!collectHtml55(modal55).includes("p55-tab-classhub"), "Home edition rendered teacher classhub tab");
+  let escStopped55 = false;
+  listeners55h.keydown({ key: "Escape", stopPropagation: () => { escStopped55 = true; } });
+  assert(escStopped55 && !doc55.getElementById("v18-p55-modal"), "Phase 55 safe Escape close failed");
+
+  recordResult("48. Suite AT: Phase 55c 共有コード一括集約・導入3分板書/CSV & 家庭学習版完全遮断・シェルhs-go-p55", true, "SLCFG51/53/55 batch + 6-type board/prompt + formula-safe CSV + home guard + hs-go-p55 + safe Escape OK");
+} catch (err) {
+  recordResult("48. Suite AT: Phase 55c 共有コード一括集約・導入3分板書/CSV & 家庭学習版完全遮断・シェルhs-go-p55", false, err.message);
+}
+
 const allFailed = RESULTS.filter(r => !r.ok);
 console.log(`\n=== Regression Summary: ${RESULTS.length - allFailed.length}/${RESULTS.length} PASSED ===`);
 if (allFailed.length > 0) { process.exitCode = 1; }
