@@ -3449,5 +3449,127 @@ function runPhase59Suites() {
         if (mounted && typeof mounted.close === "function") mounted.close();
       }
       console.log("[PASS] Suite BB: Phase 61 decodeConfig & mountUiModal mock OK");
+
+    // Phase 62: strict DOM mount/getElementById/close/relock checks
+    {
+      const nodesById = new Map();
+      const created = [];
+      let removeItemCalls = 0;
+      const makeNode = (tag) => {
+        const node = {
+          tagName: String(tag).toUpperCase(),
+          id: "",
+          style: {},
+          dataset: {},
+          innerHTML: "",
+          textContent: "",
+          value: "",
+          children: [],
+          _listeners: {},
+          classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+          setAttribute(k, v) {
+            this[k] = v;
+            if (k === "id") {
+              this.id = v;
+              nodesById.set(v, this);
+            }
+          },
+          getAttribute(k) { return this[k] ?? null; },
+          addEventListener(ev, fn) {
+            this._listeners[ev] = this._listeners[ev] || [];
+            this._listeners[ev].push(fn);
+          },
+          dispatchEvent(evObj) {
+            const list = this._listeners[evObj.type] || [];
+            for (const fn of list) fn.call(this, evObj);
+          },
+          appendChild(child) {
+            this.children.push(child);
+            if (child && child.id) nodesById.set(child.id, child);
+            return child;
+          },
+          querySelector(sel) {
+            if (sel === "[data-p59-close]") {
+              return {
+                addEventListener(ev, fn) {
+                  this._closeFn = fn;
+                },
+                click() {
+                  if (this._closeFn) this._closeFn();
+                  node.remove();
+                }
+              };
+            }
+            if (sel === "[data-p59-cfg-input]") {
+              return { value: cfgToken, addEventListener() {} };
+            }
+            if (sel === "[data-p59-cfg-out]") {
+              return { textContent: "" };
+            }
+            return null;
+          },
+          querySelectorAll() { return []; },
+          remove() {
+            this._removed = true;
+            if (this.id) nodesById.delete(this.id);
+          }
+        };
+        return node;
+      };
+      const strictDoc = {
+        body: Object.assign(makeNode("body"), {
+          appendChild(el) {
+            created.push(el);
+            if (el && el.id) nodesById.set(el.id, el);
+            return el;
+          },
+          removeChild(el) {
+            const i = created.indexOf(el);
+            if (i >= 0) created.splice(i, 1);
+          }
+        }),
+        head: Object.assign(makeNode("head"), {
+          appendChild(el) {
+            created.push(el);
+            if (el && el.id) nodesById.set(el.id, el);
+            return el;
+          }
+        }),
+        createElement: makeNode,
+        getElementById(id) { return nodesById.get(id) || null; },
+        querySelector() { return null; },
+        querySelectorAll() { return []; }
+      };
+      sandbox.document = strictDoc;
+      sandbox.localStorage = {
+        _m: new Map([
+          ["sl_v18_p57_lock", "1"],
+          ["sl_v18_p58_lock", "1"],
+          ["sl_v18_p59_lock", "1"]
+        ]),
+        removeItem(k) {
+          removeItemCalls += 1;
+          this._m.delete(k);
+        }
+      };
+      const mounted = mod.mountUiModal("guardian_a4", { title: "検証A4", completedCount: 3, queueCount: 1 });
+      if (!mounted || mounted.mounted !== true || !nodesById.has("sl-p59-modal")) {
+        throw new Error("Suite BB: Phase 62 modal not mounted in getElementById");
+      }
+      if (!nodesById.has("sl-p59-print-style")) {
+        throw new Error("Suite BB: Phase 62 print style not mounted");
+      }
+      if (removeItemCalls < 3 || sandbox.localStorage._m.size !== 0) {
+        throw new Error("Suite BB: Phase 62 lock keys were not cleared");
+      }
+      const hostNode = nodesById.get("sl-p59-modal");
+      const closeNode = hostNode.querySelector("[data-p59-close]");
+      closeNode.click();
+      if (!hostNode._removed || nodesById.has("sl-p59-modal")) {
+        throw new Error("Suite BB: Phase 62 close did not remove modal");
+      }
+      console.log("[PASS] Suite BB: Phase 62 DOM/relock strict checks OK");
+    }
+
 }
 runPhase59Suites();
