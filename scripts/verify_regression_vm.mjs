@@ -373,7 +373,7 @@ function createMockEnv() {
 }
 
 async function main() {
-  console.log("=== Phase 46 Cross-Mode Regression & Bundle Verification ===");
+  console.log("=== Phase 47 Cross-Mode Regression & Bundle Verification ===");
 
   /* 1. 2HTML Sync & Offline Bundle Integrity */
   try {
@@ -1357,6 +1357,89 @@ try {
   assert(d.bootMs === 25 && d.phase45 && d.phase45.ok === true && d.phase46 && d.phase46.ok === true, "P46 diag failed");
   recordResult("18. Suite P: Phase 46 案E 統合ランチャー・モーダル排他・安全Escape・自己診断", true, "Alt+L + compact + exclusion + Escape + P46 diag OK");
 } catch (err) { recordResult("18. Suite P: Phase 46 案E 統合ランチャー・モーダル排他・安全Escape・自己診断", false, err.message); }
+
+function createPhase47Env() {
+  const e = createPhase46Env();
+  const ctx = vm.isContext(e.sb) ? e.sb : (e.ctx && vm.isContext(e.ctx) ? e.ctx : vm.createContext(e.sb));
+  const codeA = fs.readFileSync(path.join(PACK_DIR, "v18_phase47_srs_cert_pro.js"), "utf8");
+  const codeB = fs.readFileSync(path.join(PACK_DIR, "v18_phase47_school_cfg_repair_pro.js"), "utf8");
+  vm.runInContext(codeA, ctx, { filename: "v18_phase47_srs_cert_pro.js" });
+  vm.runInContext(codeB, ctx, { filename: "v18_phase47_school_cfg_repair_pro.js" });
+  e.p47a = ctx.SL.V18Phase47SrsCertPro;
+  e.p47b = ctx.SL.V18Phase47SchoolRepairPro;
+  return e;
+}
+try {
+  const e = createPhase47Env();
+  const baseTs = Date.now() - 5 * 86400000;
+  const r1 = e.p47a.recordSrsAttempt({ unitId: "m2_angle", unitName: "多角形の内角の和", subject: "数学", score: 55, level: 1, aspect: "model", timestamp: baseTs });
+  const r2 = e.p47a.recordSrsAttempt({ unitId: "m2_angle", unitName: "多角形の内角の和", subject: "数学", score: 90, level: 4, aspect: "model", timestamp: baseTs + 86400000 });
+  e.p47a.recordSrsAttempt({ unitId: "s3_elec", unitName: "電流と磁界", subject: "理科", score: 45, level: 1, aspect: "cause", timestamp: baseTs });
+  const q = e.p47a.getDueReviewQueue({ limit: 5 });
+  const tr = e.p47a.computeGrowthTrends();
+  e.p45.setUdPrefs({ ttsRate: 0.75 });
+  const sp = e.p47a.speakSrsCard(q[0]);
+  e.p47a.stopTtsSafely();
+  e.sb.SL.V18SaveTransfer.importAllData({ localStorage: { [e.p47a.SRS_KEY]: JSON.stringify({ version: 1, items: { j1_eng: { unitId: "j1_eng", unitName: "過去形", subject: "英語", aspect: "compare", box: 2, attempts: 2, correctCount: 2, firstScore: 70, lastScore: 95, bestScore: 95, firstLevel: 2, lastLevel: 4, lastAt: Date.now(), nextDueAt: Date.now() + 86400000 } } }) } }, { overwrite: false });
+  assert(r1.ok && r2.scoreDelta === 35 && r2.levelDelta === 3 && q.length >= 2 && q[0].unitId === "s3_elec", "SRS queue/delta failed");
+  assert(tr.improvedUnits >= 1 && tr.subjectTrends.length >= 2, "Growth trend failed");
+  assert(sp.rate === 0.75 || sp.spoken === false, "SRS TTS rate failed");
+  assert(Object.keys(e.p47a.loadSrsState().items).length === 3, "SRS deep-merge failed");
+  recordResult("19. Suite Q: Phase 47 案A SRS間隔反復・復習キュー・成長トレンド・TTS・マージ", true, "Queue priority + Delta +35 + Trend + UD TTS + deep-merge OK");
+} catch (err) { recordResult("19. Suite Q: Phase 47 案A SRS間隔反復・復習キュー・成長トレンド・TTS・マージ", false, err.message); }
+try {
+  const e = createPhase47Env();
+  const inh = e.p47a.evaluateInheritanceTraits({ srsMastered: 3, aspects: 3, srlCount: 2, memorialCount: 2 });
+  assert(inh.unlockedCount >= 5 && inh.tier === "マスター", "Inheritance traits failed");
+  const certHtml = e.p47a.buildCompletionCertificateHtml({ mode: "certificate", furigana: true, studentName: "<script>alert(1)</script>はなこ", highlightText: "<img src=x>がんばった" });
+  const posterHtml = e.p47a.buildCompletionCertificateHtml({ mode: "poster", furigana: true, studentName: "ゆうた" });
+  assert(certHtml.includes("<ruby>") && certHtml.includes("<svg ") && !certHtml.includes("<script>") && !certHtml.includes("<img src=x>"), "Cert XSS/SVG/ruby failed");
+  assert(posterHtml.includes("ポスター") && posterHtml.includes("<svg "), "Poster failed");
+  e.sb.SL.V18SaveTransfer.importAllData({ localStorage: { [e.p47a.CERT_KEY]: JSON.stringify({ version: 1, unlockedTraits: ["tr_custom_ext"], issuedHistory: [{ id: "ext1", mode: "poster", tier: "ゴールド", issuedAt: "2026-12-18T00:00:00Z" }] }) } }, { overwrite: false });
+  assert(e.p47a.loadCertState().unlockedTraits.includes("tr_custom_ext"), "Cert deep-merge failed");
+  recordResult("20. Suite R: Phase 47 案B 知恵の継承特性・A4修了証書/ポスター・XSS防御・マージ", true, "5+ traits + Master tier + SVG/ruby/XSS + deep-merge OK");
+} catch (err) { recordResult("20. Suite R: Phase 47 案B 知恵の継承特性・A4修了証書/ポスター・XSS防御・マージ", false, err.message); }
+try {
+  const e = createPhase47Env();
+  e.sb.SL._v18TeacherUnlocked = false;
+  const locked = e.p47b.encodeSchoolConfigCode({ presetLabel: "1年標準" });
+  assert(!locked.ok && locked.error === "teacher_locked", "Teacher lock guard failed");
+  e.sb.SL._v18TeacherUnlocked = true;
+  const enc = e.p47b.encodeSchoolConfigCode({ presetLabel: "2年1組太郎 080-1234-5678 標準", gradeBand: "low", furigana: true, fontScale: 1.2, reducedMotion: true, ttsRate: 0.75, ecoMode: true });
+  assert(enc.ok && enc.code.startsWith("SLCFG47-") && !enc.payload.presetLabel.includes("080-1234-5678") && !enc.payload.presetLabel.includes("2年1組太郎"), "SLCFG47 encode/PII failed");
+  const tampered = enc.code.slice(0, -1) + (enc.code.endsWith("a") ? "b" : "a");
+  assert(!e.p47b.decodeSchoolConfigCode(tampered).ok, "SLCFG47 tamper reject failed");
+  const app = e.p47b.applySchoolConfigCode(enc.code);
+  assert(app.ok && e.p45.loadUdPrefs().ttsRate === 0.75 && e.p45.loadUdPrefs().reducedMotion === true, "SLCFG47 apply failed");
+  e.p46s.clearTeacherMemory();
+  assert(e.p47b.getTeacherMemoryState().hasCode === false, "Teacher cleanup chain failed");
+  assert(e.p47b.getQuickGuideSteps("student").length === 3 && e.p47b.getQuickGuideSteps("teacher").length === 3, "Quick guide failed");
+  recordResult("21. Suite S: Phase 47 案C 一括設定SLCFG47・改ざん拒否・PII除去・認証ガード・初回ガイド", true, "Teacher guard + SLCFG47 + tamper reject + UD apply + relock wipe OK");
+} catch (err) { recordResult("21. Suite S: Phase 47 案C 一括設定SLCFG47・改ざん拒否・PII除去・認証ガード・初回ガイド", false, err.message); }
+try {
+  const e = createPhase47Env();
+  e.sb.localStorage.setItem(e.p47a.SRS_KEY, "{corrupt_json");
+  e.sb.localStorage.setItem("SL_tmp_orphan_test", "garbage");
+  const d1 = e.p47b.diagnoseSaveHealth();
+  assert(!d1.healthy && d1.issues.length >= 2, "Diagnose failed");
+  const rep = e.p47b.repairSaveData();
+  assert(rep.ok && rep.snapshotSaved === true && rep.remainingIssues === 0 && e.p47b.diagnoseSaveHealth().healthy === true, "Auto repair failed");
+  const rb = e.p47b.rollbackLastRepair();
+  assert(rb.ok && rb.restoredCount >= 2 && e.sb.localStorage.getItem(e.p47a.SRS_KEY) === "{corrupt_json", "Repair rollback failed");
+  e.p47b.repairSaveData();
+  e.document.dispatch("keydown", { altKey: true, key: "7" });
+  assert(e.document.getElementById("v18-p47-cfg-repair-modal") !== null, "Alt+7 open failed");
+  e.p47a.openSrsCertModal("srs");
+  assert(e.document.getElementById("v18-p47-cfg-repair-modal") === null && e.document.getElementById("v18-p47-srs-cert-modal") !== null, "P47 modal exclusion failed");
+  e.document.dispatch("keydown", { key: "Escape", target: { tagName: "INPUT" } });
+  assert(e.document.getElementById("v18-p47-srs-cert-modal") !== null, "P47 Escape in INPUT failed");
+  e.document.dispatch("keydown", { key: "Escape", target: e.document.body });
+  assert(e.document.getElementById("v18-p47-srs-cert-modal") === null, "P47 Escape close failed");
+  const perf = e.sb.SL.V18PerfDiagnostics.collect();
+  assert(perf.phase47 && perf.phase47.ok === true && perf.phase47.healthIssues === 0, "P47 perf diag failed");
+  recordResult("22. Suite T: Phase 47 案D セーブ診断修復・スナップショット復元・Alt+7排他・自己診断", true, "Diagnose + Repair + Rollback + Alt+7 + Escape + P47 diag OK");
+} catch (err) { recordResult("22. Suite T: Phase 47 案D セーブ診断修復・スナップショット復元・Alt+7排他・自己診断", false, err.message); }
+
 const allFailed = RESULTS.filter(r => !r.ok);
 console.log(`\n=== Regression Summary: ${RESULTS.length - allFailed.length}/${RESULTS.length} PASSED ===`);
 if (allFailed.length > 0) { process.exitCode = 1; }
