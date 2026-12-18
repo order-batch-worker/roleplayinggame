@@ -927,7 +927,7 @@
 
       var evidenceSummary =
         "【到達段階:" + attainmentLabelDisplay + "】 " +
-        evList.map(function (it) { return "【" + it.area + ":" + it.score + "/" + (it.maxScore || 20) + "】" + it.text; }).join(" / ") +
+        evList.map(function (it) { return "【" + it.area + ":" + it.score + "/" + (it.maxScore || 1000) + "】" + it.text; }).join(" / ") +
         " ｜ " + improveAdvice + " ｜ " + challengeAdvice;
 
       var result = {
@@ -1033,3 +1033,475 @@
   };
 })();
 /* V18_STUDY_INQUIRY_NEXT_CURRICULUM_END */
+
+
+/* P68_5DOMAIN_1PT_1000_ENGINE */
+(function () {
+  var g = (typeof window !== "undefined") ? window : globalThis;
+  function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, Math.round(Number(n || 0)))); }
+  function clamp1000(n) { return clamp(n, 0, 1000); }
+
+  // 各領域: 固有40到達行動 × 固有5質的深化 × 固有5自立精度 = 1,000段階（1点刻み・計5,000通り完全重複ゼロ）
+  var DOMAIN_SPEC = {
+    d1: {
+      id: "d1", no: "①", area: "① 課題設定と自律的選択",
+      cores: [
+        "学習の開始宣言", "教科の自己決定", "単元名の明記", "ページ・範囲の特定", "当日の課題量の設定",
+        "所要時間の見積もり", "授業内容からの課題抽出", "既習範囲の点検選択", "基礎確認課題の設定", "反復定着課題の選択",
+        "今日のめあての短文記述", "到達目標の具体化", "苦手分野の自覚と指定", "誤答箇所からの課題設定", "小テスト結果の課題化",
+        "未定着語句の優先抽出", "課題選択理由の一文記述", "今の自分への難易度調整", "基礎と応用の配分設計", "予習課題の自律設定",
+        "疑問点からの問いづくり", "予想・仮説の事前記述", "複数候補からの最適選択", "学習順序の戦略的配置", "前回記録との連続接続",
+        "つまずき解消テーマの焦点化", "比較対象の意図的設定", "条件を変えた発展課題設定", "根拠検証を伴う課題設計", "複数単元を貫く課題選択",
+        "教科の見方を意識した課題化", "実生活の疑問の課題化", "数日スパンの学習計画立案", "テストに向けた逆算設計", "自己弱点克服ロードマップ化",
+        "協働・質問前提の課題設計", "別解・多角的視点の課題設定", "教科横断テーマの自主設定", "長期的探究課題の自律構築", "学びを創発する自律課題設計"
+      ],
+      depths: [
+        "取り組みの意図を示しながら",
+        "単元や自分の実態と照合しながら",
+        "選んだ理由や狙いを言語化しながら",
+        "問いや見通しと結び付けながら",
+        "単元全体・次時への接続を見据えながら"
+      ],
+      autonomies: [
+        "手がかりをもとに着手できている",
+        "要点を押さえて自分で選び取れている",
+        "迷いなく自律的に設定できている",
+        "負荷と優先度を調整して最適化できている",
+        "高い再現性で次の挑戦へ発展させている"
+      ],
+      kwBasic: ["めあて", "目標", "単元", "選んだ", "復習", "予習", "苦手", "テスト", "ワーク", "確認", "挑戦", "範囲", "できるように", "覚える", "直す"],
+      kwAdv: ["理由", "なぜ", "どうして", "もし", "予想", "仮説", "比較", "優先", "逆算", "計画", "検証", "探究", "深め", "克服", "焦点", "見通し", "発展", "課題設定"]
+    },
+    d2: {
+      id: "d2", no: "②", area: "② 学習方略の活用と自己調整",
+      cores: [
+        "丁寧な書き取りの実行", "余白と見出しの確保", "番号・行揃えの整理", "重要語句の下線強調", "2色以上の役割別色分け",
+        "箇条書きによる要点分解", "手順の番号化と可視化", "計算・思考過程の途中記述", "赤ペンでの自己採点と修正", "誤答の解き直し実行",
+        "見直しチェックの習慣化", "図・イラストの併用整理", "表・マトリクスでの比較整理", "矢印・囲みによる関係図示", "音読・暗唱など反復方略の選択",
+        "問題演習と要約の往復", "教科特性に応じた方略選択", "つまずき箇所のマーキング", "ヒント・教科書の戦略的参照", "集中を保つ時間配分管理",
+        "作業量と理解度のバランス調整", "途中経過の自己モニタリング", "うまくいかない方法の即座修正", "別解・別アプローチの試行", "複数方略の有機的併用",
+        "記憶定着を意識した間隔復習", "例題と類題の対比演習", "要点カード・要約ブロック化", "図表と文章の相互変換整理", "ミスパターンの分類と対策化",
+        "制限時間を意識した実戦調整", "難易度に合わせた処理手順切替", "構造図・樹形図による体系整理", "複数資料の照合・統合処理", "効率と深さを両立するペース制御",
+        "自分専用のチェック手順運用", "状況変化に応じた柔軟な戦略転換", "他教科へ転用可能な方略の一般化", "学習環境と集中状態の自己制御", "最適方略を自在に編む自己調整"
+      ],
+      depths: [
+        "基本の手順を崩さず",
+        "視覚的な見やすさと構造を保ちながら",
+        "内容や教科の特性に合わせて",
+        "つまずきを検知し軌道修正しながら",
+        "複数の方略を組み合わせて最適化しながら"
+      ],
+      autonomies: [
+        "型に沿って実践できている",
+        "必要な工夫を自分で選べている",
+        "安定した精度で運用できている",
+        "状況に応じて柔軟に切り替えられている",
+        "再現性の高い自分流の方略に昇華している"
+      ],
+      kwBasic: ["工夫", "色分け", "赤ペン", "図", "表", "グラフ", "箇条書き", "まとめ", "解き直し", "やり直し", "見直し", "手順", "音読", "暗記", "チェック", "整理", "時間", "見やすく"],
+      kwAdv: ["別解", "切り替え", "構造", "対比", "分類", "ペース", "配分", "対策", "傾向", "効率", "手順化", "要約", "変換", "照合", "試行", "改善", "調整", "戦略"]
+    },
+    d3: {
+      id: "d3", no: "③", area: "③ 意味理解と「外化」による定着",
+      cores: [
+        "基本用語・記号の正確な記述", "公式・定義の正確な再現", "要点の抜け漏れのない記録", "手順の意味を添えた書き起こし", "丸写しを脱した自分の言葉化",
+        "重要語句どうしの結び付け", "共通点の抽出と言語化", "相違点の対比と言語化", "順序・因果の矢印外化", "理由の一文添え（〜だから）",
+        "具体例の自作と併記", "図・式と文章の対応付け", "誤答箇所の正確な特定", "間違いの原因の言語化", "正しい根拠への書き換え",
+        "教科特有の基礎視点の適用", "きまり・規則性の発見と記述", "条件変化と結果の関連整理", "主張と事実根拠のセット記述", "データ・数値に基づく裏付け",
+        "複数事実からの要点帰納", "原理・法則からの演繹説明", "反例・例外条件の吟味", "専門語を平易な言葉へ翻訳", "概念間の階層・構造化外化",
+        "複数観点からの多面的解釈", "論証チェーンの一貫構築", "別解どうしの共通原理抽出", "中核概念を軸にした統合整理", "知識の網目状ネットワーク化",
+        "誤概念の自覚と概念更新", "モデル図・模式図による本質表現", "抽象概念の具体場面への適用", "条件の一般化・定式化", "反論や別解釈を想定した検証",
+        "既習と新知の再構成・統合", "根拠の妥当性・信頼性の吟味", "読み手を想定した論理構成", "未知課題へ応用できる原理化", "他者に明快に伝わる統合的外化"
+      ],
+      depths: [
+        "事実や手順を正確に押さえながら",
+        "自分の言葉へ言い換えながら",
+        "理由・比較・具体例を結び付けながら",
+        "教科の見方・考え方を働かせながら",
+        "中核概念と論証の筋道で統合しながら"
+      ],
+      autonomies: [
+        "部分的な外化が成立している",
+        "要点の意味を正しく表せている",
+        "根拠を伴い筋道立てて説明できている",
+        "多面的な検証と精緻化ができている",
+        "他者に伝わる完成度で定着させている"
+      ],
+      kwBasic: ["なぜなら", "だから", "つまり", "たとえば", "理由", "根拠", "比べ", "共通", "違い", "きまり", "関係", "特徴", "しくみ", "意味", "要点", "間違い", "原因", "説明"],
+      kwAdv: ["言い換え", "法則", "原理", "証明", "構造", "一般化", "因果", "対比", "検証", "反例", "統合", "概念", "本質", "妥当", "多面的", "根拠立て", "論理", "モデル"]
+    },
+    d4: {
+      id: "d4", no: "④", area: "④ 授業・他者・生活との往還",
+      cores: [
+        "授業で扱った内容の想起", "板書・ノート要点との照合", "教科書記述との確認接続", "配付プリント・資料との連動", "授業中のキーワード再活用",
+        "前時までの学びとの接続", "前学年・既習単元との往還", "授業中の疑問の家庭持ち帰り", "わからなかった箇所の家庭解消", "小テスト・評価との往復改善",
+        "次時授業に向けた予習接続", "次の授業で聞きたい点のメモ化", "モヤモヤの言語化と持ち込み", "先生の助言・視点の取り入れ", "友達の考え方の参照と記録",
+        "自他の考えの共通点・差異比較", "グループ対話の学びの再整理", "他者へ説明する視点での記述", "家族・身近な人へのアウトプット", "家庭や日常の出来事との接続",
+        "身近な道具・現象への当てはめ", "生活体験からの具体例創出", "地域・身の回り環境との関連付け", "ニュース・時事情報との照合", "他教科の学習内容との横断接続",
+        "実測・観察・実験との往還", "複数情報源の比較と真偽確認", "AI・辞典等の批判的検証活用", "授業の発問を家庭で再考察", "家庭の発見を授業発言へ準備",
+        "対話で深めたい論点の焦点化", "多様な立場・視点からの再解釈", "社会の課題と学習内容の接続", "実生活の意思決定への学び活用", "仲間と共有できる要約資料化",
+        "授業→家庭→次時授業の循環定着", "学校知と生活知の双方向統合", "協働的探究への主体的な橋渡し", "社会・未来の課題解決への応用", "学びを世界と結ぶ自律的往還"
+      ],
+      depths: [
+        "学校の学びを思い起こしながら",
+        "教科書・既習事項と照合しながら",
+        "他者の視点や対話を意識しながら",
+        "身近な生活や社会の事象と結びながら",
+        "授業・家庭・社会を双方向に還流させながら"
+      ],
+      autonomies: [
+        "つながりの糸口を捉えている",
+        "具体的な接点を1つ以上明示している",
+        "学びの往還を意図的に設計している",
+        "対話や実生活へ活かす形に整えている",
+        "継続的な循環として学びを広げている"
+      ],
+      kwBasic: ["授業", "学校", "黒板", "教科書", "プリント", "小テスト", "習った", "前の単元", "友達", "先生", "質問", "家族", "生活", "身近", "普段", "モヤモヤ"],
+      kwAdv: ["グループ", "発表", "対話", "相談", "ニュース", "社会", "地域", "実際", "体験", "他教科", "横断", "還流", "共有", "視点", "将来", "議論", "検証", "活用"]
+    },
+    d5: {
+      id: "d5", no: "⑤", area: "⑤ 振り返りとメタ認知",
+      cores: [
+        "取り組んだ事実の記録", "学習の手応え・感想の表出", "できた箇所の具体的特定", "理解できた用語・手順の確認", "難しかった点の素直な自覚",
+        "あいまいな箇所の明確化", "理解度の自己見積もり", "集中度・ペースの自己点検", "つまずきポイントのピンポイント化", "つまずき原因の自己分析",
+        "学習前後の考えの変容記述", "「最初は〜だが〜と分かった」化", "新たな気づき・発見の言語化", "自分の強み・得意方略の自覚", "使った学習方略の有効性評価",
+        "時間対効果の冷静な振り返り", "工夫が効いた理由の分析", "うまくいかなかった要因の切り分け", "次回の改善行動の一文化", "明日すぐ試す次の一手の具体化",
+        "残る疑問の次時課題への変換", "理解度と自信度のズレの自覚", "誤答傾向のパターン認識", "過去記録と比べた成長の実感", "伸びた要因の自己帰属分析",
+        "次週の作戦への具体的反映", "他単元・他教科への転用計画", "目標と達成結果のギャップ分析", "学習プロセス全体の客観的俯瞰", "感情・意欲の波の自己モニタリング",
+        "困難場面での立て直し手順化", "複数回の実践を通じた方略改善", "自分なりの学びの原則の抽出", "長期目標に対する現在地の把握", "自律的な軌道修正サイクルの確立",
+        "他者フィードバックのメタ統合", "問いの質の自己評価と更新", "思考のクセ・バイアスの自覚", "学び方そのものの継続的アップデート", "高次メタ認知による自律的自己更新"
+      ],
+      depths: [
+        "素直な手応えを言葉にしながら",
+        "できた点と課題を客観視しながら",
+        "思考の変容や原因を分析しながら",
+        "方略の有効性と次の一手を結びながら",
+        "自分の学び全体を俯瞰・再設計しながら"
+      ],
+      autonomies: [
+        "振り返りの芽を言語化できている",
+        "根拠ある自己評価ができている",
+        "次の行動につながる具体策を描けている",
+        "継続的な自己調整サイクルを回せている",
+        "自律的に学び方を進化させ続けている"
+      ],
+      kwBasic: ["分かった", "わかった", "できた", "難しかった", "あいまい", "気づいた", "反省", "次は", "つぎは", "明日", "今度", "振り返り", "ふり返り", "がんばった"],
+      kwAdv: ["最初", "変わった", "変容", "原因", "要因", "分析", "効果", "有効", "活かす", "試したい", "見直したい", "成長", "伸び", "傾向", "作戦", "客観", "俯瞰", "更新"]
+    }
+  };
+
+  var DOMAIN_IDS = ["d1", "d2", "d3", "d4", "d5"];
+
+  function getDomain1000Criterion(domainId, score) {
+    var spec = DOMAIN_SPEC[domainId] || DOMAIN_SPEC.d1;
+    var sc = clamp1000(score);
+    if (sc === 0) {
+      return {
+        domainId: spec.id,
+        area: spec.area,
+        score: 0,
+        maxScore: 1000,
+        levelNo: 0,
+        stepCode: "Lv.0 / 1000",
+        criterion: "【Lv.0/1000】記録待ちの状態です。まずは1行・1問から取り組んでみよう。",
+        nextStep: "【＋1点（Lv.1）】「" + spec.cores[0] + "」から始めよう。"
+      };
+    }
+    var z = sc - 1;                         // 0..999 (完全1点刻み)
+    var coreIdx = Math.floor(z / 25);       // 0..39 (40到達行動)
+    var depthIdx = Math.floor((z % 25) / 5);// 0..4  (5質的深化)
+    var autoIdx = z % 5;                    // 0..4  (5自立精度)
+
+    var core = spec.cores[coreIdx];
+    var depth = spec.depths[depthIdx];
+    var auto = spec.autonomies[autoIdx];
+    var criterion = "【Lv." + sc + "/1000】" + core + "：" + depth + "、" + auto + "。";
+
+    var nextStep = "";
+    if (sc < 1000) {
+      var nz = sc;
+      var nc = Math.floor(nz / 25);
+      var nd = Math.floor((nz % 25) / 5);
+      var na = nz % 5;
+      var nCore = spec.cores[nc];
+      var nDepth = spec.depths[nd];
+      var nAuto = spec.autonomies[na];
+      nextStep = "【＋1点（Lv." + (sc + 1) + "）】" +
+        (nc !== coreIdx
+          ? ("次の到達「" + nCore + "」へ進み、" + nDepth + "取り組もう。")
+          : (nd !== depthIdx
+            ? ("「" + nCore + "」で" + nDepth + "質を一段深めよう。")
+            : ("「" + nCore + "」で「" + nAuto + "」状態へもう1歩高めよう。")));
+    } else {
+      nextStep = "【最高到達 Lv.1000/1000】この領域の全1000段階を達成！他単元や仲間との対話にも広げよう。";
+    }
+
+    return {
+      domainId: spec.id,
+      area: spec.area,
+      score: sc,
+      maxScore: 1000,
+      levelNo: sc,
+      coreIndex: coreIdx + 1,
+      depthIndex: depthIdx + 1,
+      autonomyIndex: autoIdx + 1,
+      stepCode: "Lv." + sc + " / 1000",
+      criterion: criterion,
+      nextStep: nextStep
+    };
+  }
+
+  function listDomain1000Criteria(domainId, fromStep, toStep) {
+    var f = clamp(fromStep == null ? 1 : fromStep, 1, 1000);
+    var t = clamp(toStep == null ? 1000 : toStep, f, 1000);
+    var arr = [];
+    for (var i = f; i <= t; i++) arr.push(getDomain1000Criterion(domainId, i));
+    return arr;
+  }
+
+  function findHits(text, list) {
+    if (!text) return [];
+    var hits = [];
+    for (var i = 0; i < list.length; i++) {
+      if (text.indexOf(list[i]) >= 0) hits.push(list[i]);
+    }
+    return hits;
+  }
+
+  function countRegex(text, re) {
+    if (!text) return 0;
+    var m = text.match(re);
+    return m ? m.length : 0;
+  }
+
+  function scoreFiveDomainsDirect(res, input) {
+    var r = res || {};
+    var inp = input || {};
+    var cur = Array.isArray(r.evidenceItems) ? r.evidenceItems : [];
+    var scObj = (r.scores && typeof r.scores === "object") ? r.scores : {};
+    var s1 = Number(r.s1 != null ? r.s1 : (scObj.s1 != null ? scObj.s1 : (cur[0] ? cur[0].score : 0)));
+    var s2 = Number(r.s2 != null ? r.s2 : (scObj.s2 != null ? scObj.s2 : (cur[1] ? cur[1].score : 0)));
+    var s3 = Number(r.s3 != null ? r.s3 : (scObj.s3 != null ? scObj.s3 : (cur[2] ? cur[2].score : 0)));
+    var s4 = Number(r.s4 != null ? r.s4 : (scObj.s4 != null ? scObj.s4 : (cur[3] ? cur[3].score : 0)));
+
+    var body = String(inp.body || inp.content || inp.noteText || r.body || "");
+    var refl = String(inp.reflection || inp.reflect || r.reflection || "");
+    var unit = String(inp.unit || inp.title || r.unit || "");
+    var combined = (unit + " " + body + " " + refl).trim();
+    var mins = Number(inp.minutes || r.minutes || 0);
+    var effortTags = Array.isArray(inp.effortTags) ? inp.effortTags : [];
+    var img = (inp.imageMetrics || r.imageMetrics || {});
+    var imgColors = Number(img.colorTypes || 0);
+    var imgStruct = Number(img.structScore || 0);
+    var imgInk = Number(img.inkRatio || 0);
+    var photoAdj = !!r.photoFairnessAdjusted;
+
+    var hasSignals = combined.length > 0 || mins > 0 || effortTags.length > 0 || !!inp.hasImage || photoAdj || imgInk > 0 || imgStruct > 0;
+    if (!hasSignals) {
+      return {
+        d1: clamp1000(((s1 * 0.55 + s3 * 0.45) / 25) * 1000),
+        d2: clamp1000(((s1 * 0.65 + s4 * 0.35) / 25) * 1000),
+        d3: clamp1000(((s2 * 0.50 + s3 * 0.50) / 25) * 1000),
+        d4: clamp1000(((s2 * 0.55 + s4 * 0.45) / 25) * 1000),
+        d5: clamp1000((s4 / 25) * 1000),
+        hits: { d1: [], d2: [], d3: [], d4: [], d5: [] }
+      };
+    }
+
+    var lenBody = body.length;
+    var lenRefl = refl.length;
+    var lenUnit = unit.length;
+    var lenAll = combined.length;
+    var uniqChars = new Set(combined.replace(/\s+/g, "").split("")).size;
+    var sentences = combined ? combined.split(/[。！？!?\n]+/).filter(function (x) { return x.trim().length > 0; }).length : 0;
+    var structMarks = countRegex(combined, /[→⇒＝=・①-⑩●■▲▼【】「」（）\(\)？\?：:]/g);
+    var numExprs = countRegex(combined, /[0-9０-９]+[+\-×÷=＝%％]/g);
+    var t2Count = Array.isArray(r.tier2Hits) ? r.tier2Hits.length : 0;
+    var hasChain = !!r.reasoningChain;
+    var stuffing = !!r.wordStuffingGuard;
+    var growthBonus = Number(r.growthBonus || 0);
+
+    var b1 = findHits(combined, DOMAIN_SPEC.d1.kwBasic), a1 = findHits(combined, DOMAIN_SPEC.d1.kwAdv);
+    var b2 = findHits(combined, DOMAIN_SPEC.d2.kwBasic), a2 = findHits(combined, DOMAIN_SPEC.d2.kwAdv);
+    var b3 = findHits(combined, DOMAIN_SPEC.d3.kwBasic), a3 = findHits(combined, DOMAIN_SPEC.d3.kwAdv);
+    var b4 = findHits(combined, DOMAIN_SPEC.d4.kwBasic), a4 = findHits(combined, DOMAIN_SPEC.d4.kwAdv);
+    var b5 = findHits(refl || combined, DOMAIN_SPEC.d5.kwBasic), a5 = findHits(refl || combined, DOMAIN_SPEC.d5.kwAdv);
+
+    var d1 = clamp1000(
+      ((s1 * 0.42 + s3 * 0.58) / 25) * 380 +
+      Math.min(135, b1.length * 19 + a1.length * 31) +
+      Math.min(125, lenUnit * 7 + Math.round(lenBody * 0.45)) +
+      Math.min(120, mins * 4 + effortTags.length * 23) +
+      Math.min(120, uniqChars * 1.1) +
+      Math.min(120, sentences * 13 + countRegex(combined, /[？\?]/g) * 27)
+    );
+
+    var d2 = clamp1000(
+      ((s1 * 0.68 + s4 * 0.32) / 25) * 360 +
+      Math.min(150, b2.length * 17 + a2.length * 29) +
+      Math.min(150, imgColors * 31 + imgStruct * 2.4 + imgInk * 1.3 + (photoAdj ? 47 : 0)) +
+      Math.min(120, effortTags.length * 27 + mins * 3) +
+      Math.min(110, structMarks * 9 + numExprs * 11) +
+      Math.min(110, sentences * 11 + Math.round(lenBody * 0.35))
+    );
+
+    var d3RawSig =
+      Math.min(165, b3.length * 18 + a3.length * 33) +
+      Math.min(155, t2Count * 39 + (hasChain ? 73 : 0)) +
+      Math.min(145, Math.round(lenBody * 0.65) + uniqChars * 0.9) +
+      Math.min(135, structMarks * 7 + numExprs * 14 + sentences * 9);
+    if (stuffing) d3RawSig = Math.round(d3RawSig * 0.45);
+    var d3 = clamp1000(((s2 * 0.52 + s3 * 0.48) / 25) * 400 + d3RawSig);
+
+    var d4 = clamp1000(
+      ((s2 * 0.48 + s4 * 0.52) / 25) * 360 +
+      Math.min(220, b4.length * 23 + a4.length * 37) +
+      Math.min(140, t2Count * 33 + lenUnit * 6) +
+      Math.min(140, Math.round(lenAll * 0.42) + uniqChars * 0.8) +
+      Math.min(140, sentences * 12 + countRegex(combined, /[？\?]/g) * 19 + effortTags.length * 14)
+    );
+
+    var d5 = clamp1000(
+      (s4 / 25) * 370 +
+      Math.min(210, b5.length * 21 + a5.length * 35) +
+      Math.min(190, Math.round(lenRefl * 1.9) + Math.round(lenAll * 0.18)) +
+      Math.min(120, growthBonus * 17 + sentences * 11) +
+      Math.min(110, uniqChars * 0.95 + effortTags.length * 13)
+    );
+
+    if (lenAll < 4 && !photoAdj && imgInk < 3 && (s1 + s2 + s3 + s4) <= 10) {
+      d1 = Math.min(d1, 45); d2 = Math.min(d2, 45); d3 = Math.min(d3, 35); d4 = Math.min(d4, 35); d5 = Math.min(d5, 35);
+    }
+
+    return {
+      d1: d1, d2: d2, d3: d3, d4: d4, d5: d5,
+      hits: {
+        d1: a1.concat(b1),
+        d2: a2.concat(b2),
+        d3: a3.concat(b3),
+        d4: a4.concat(b4),
+        d5: a5.concat(b5)
+      }
+    };
+  }
+
+  function toFiveDomainEvidence(res, input) {
+    if (!res || typeof res !== "object") return [];
+    var cur = Array.isArray(res.evidenceItems) ? res.evidenceItems : [];
+    if (cur.length === 5 && Number(cur[0] && cur[0].maxScore) === 1000 && Number(res.domain5Scale) === 1000) return cur;
+
+    var scored = scoreFiveDomainsDirect(res, input);
+    var vals = [scored.d1, scored.d2, scored.d3, scored.d4, scored.d5];
+    var total = vals[0] + vals[1] + vals[2] + vals[3] + vals[4];
+
+    var t1 = cur[0] && cur[0].text ? String(cur[0].text) : "";
+    var t2 = cur[1] && cur[1].text ? String(cur[1].text) : "";
+    var t3 = cur[2] && cur[2].text ? String(cur[2].text) : "";
+    var t4 = cur[3] && cur[3].text ? String(cur[3].text) : "";
+
+    var obs = [
+      scored.hits.d1.length
+        ? ("「" + scored.hits.d1.slice(0, 3).join("」「") + "」の視点から課題設定に取り組めています。")
+        : (vals[0] >= 500 ? "めあてや課題に合わせて自律的に取り組めています。" : "「今日これを選んだ理由」を1文添えると点が着実に上がります。"),
+      t1 || (scored.hits.d2.length ? ("「" + scored.hits.d2.slice(0, 3).join("」「") + "」の工夫が見取れます。") : "色分け・図表・解き直しなど学び方の工夫を1つ加えてみよう。"),
+      (t2 && t3) ? (t2 + " " + t3) : (t2 || t3 || "分かったことや根拠を自分の言葉・図・式で表すと定着が深まります。"),
+      scored.hits.d4.length
+        ? ("「" + scored.hits.d4.slice(0, 3).join("」「") + "」で授業・他者・生活とつなげられています。")
+        : (vals[3] >= 500 ? "授業や既習事項とつなげて考えられています。" : "授業の疑問や身近な生活とのつながりを1文添えると伸びます。"),
+      t4 || (scored.hits.d5.length ? ("「" + scored.hits.d5.slice(0, 3).join("」「") + "」と振り返れています。") : "「できたこと」「まだあいまいなこと」「次の一手」を1文書いてみよう。")
+    ];
+
+    var items = DOMAIN_IDS.map(function (id, idx) {
+      var crit = getDomain1000Criterion(id, vals[idx]);
+      return {
+        id: id,
+        area: crit.area,
+        score: vals[idx],
+        maxScore: 1000,
+        stepCode: crit.stepCode,
+        criterion: crit.criterion,
+        nextStep: crit.nextStep,
+        text: crit.criterion + " " + obs[idx] + " " + crit.nextStep
+      };
+    });
+
+    res.domain5Scale = 1000;
+    res.domain5Total = total;
+    res.domain5Scores = { d1: vals[0], d2: vals[1], d3: vals[2], d4: vals[3], d5: vals[4] };
+    return items;
+  }
+
+  g.__SL_TO_5DOMAIN_EVIDENCE__ = toFiveDomainEvidence;
+  g.__SL_GET_DOMAIN_1000_CRITERION__ = getDomain1000Criterion;
+  g.__SL_LIST_DOMAIN_1000_CRITERIA__ = listDomain1000Criteria;
+  g.__SL_SCORE_5DOMAINS_1000__ = scoreFiveDomainsDirect;
+
+  function applyDom5ToResult(res, input) {
+    if (!res || typeof res !== "object") return res;
+    var five = toFiveDomainEvidence(res, input);
+    var domSum = five[0].score + five[1].score + five[2].score + five[3].score + five[4].score;
+    var calcRank = clamp(Math.round(domSum / 50), 0, 100);
+    res.evidenceItems = five;
+    res.d1 = five[0].score;
+    res.d2 = five[1].score;
+    res.d3 = five[2].score;
+    res.d4 = five[3].score;
+    res.d5 = five[4].score;
+    res.domain5Scale = 1000;
+    res.domain5Total = domSum;
+    res.rank = calcRank;
+    var rPos = Math.max(1, calcRank);
+    res.stageNo = Math.min(10, Math.floor((rPos - 1) / 10) + 1);
+    res.stageLv = ((rPos - 1) % 10) + 1;
+    res.attainmentLevel = calcRank >= 85 ? "L4" : (calcRank >= 65 ? "L3" : (calcRank >= 40 ? "L2" : "L1"));
+
+    var wItem = five.reduce(function (a, b) { return b.score < a.score ? b : a; }, five[0]);
+    var sItem = five.reduce(function (a, b) { return b.score > a.score ? b : a; }, five[0]);
+    res.weakestDomain5 = wItem.id;
+    res.strongestDomain5 = sItem.id;
+    if (typeof res.teacherMemo === "string" && res.teacherMemo.indexOf("伸びしろ:") >= 0) {
+      res.teacherMemo = res.teacherMemo.replace(/伸びしろ:[^／｜\s]+/, "伸びしろ:" + wItem.area);
+    }
+    res.evidenceSummary = five.map(function (it) { return "【" + it.area + ":" + it.score + "/1000】" + it.text; }).join(" / ") +
+      " ｜ 【5領域合計】" + domSum + "/5000（÷50＝ランク" + calcRank + "/100）" +
+      (res.improveAdvice ? (" ｜ 【もっとこうすればよい】" + res.improveAdvice) : "") +
+      (res.challengeAdvice ? (" ｜ 【次のチャレンジ】" + res.challengeAdvice) : "");
+    return res;
+  }
+  g.__SL_APPLY_DOM5_1000__ = applyDom5ToResult;
+
+  function wrapEvaluate() {
+    var sl = g.StarLineage || g.SL || g;
+    if (sl) {
+      sl.V18Domain5Engine = {
+        getDomain1000Criterion: getDomain1000Criterion,
+        listDomain1000Criteria: listDomain1000Criteria,
+        toFiveDomainEvidence: toFiveDomainEvidence,
+        applyDom5ToResult: applyDom5ToResult
+      };
+      if (sl.V18Phase52) {
+        sl.V18Phase52.getDomain1000Criterion = getDomain1000Criterion;
+        sl.V18Phase52.listDomain1000Criteria = listDomain1000Criteria;
+      }
+    }
+    var iq = sl && sl.V14StudyInquiry100;
+    if (!iq || typeof iq.evaluateStudyNote !== "function") return;
+    if (iq.evaluateStudyNote._p68Wrapped1pt1000) return;
+    var prev = iq.evaluateStudyNote;
+    var wrapped = function (input) {
+      var res = prev.call(this, input);
+      return applyDom5ToResult(res, input);
+    };
+    wrapped._p68Wrapped1pt1000 = true;
+    iq.evaluateStudyNote = wrapped;
+  }
+
+  wrapEvaluate();
+  if (typeof g.addEventListener === "function") {
+    g.addEventListener("DOMContentLoaded", wrapEvaluate);
+  }
+  if (typeof setTimeout === "function") {
+    setTimeout(wrapEvaluate, 0);
+    setTimeout(wrapEvaluate, 50);
+  }
+})();

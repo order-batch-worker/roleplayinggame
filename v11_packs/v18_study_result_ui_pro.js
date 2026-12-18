@@ -94,26 +94,28 @@
 
   function extractDom5FromRes(res) {
     var r = res || {};
-    if (r.domain5Scores && r.domain5Scores.d1 != null) {
-      return {
-        d1: Number(r.domain5Scores.d1 || 0),
-        d2: Number(r.domain5Scores.d2 || 0),
-        d3: Number(r.domain5Scores.d3 || 0),
-        d4: Number(r.domain5Scores.d4 || 0),
-        d5: Number(r.domain5Scores.d5 || 0)
-      };
-    }
-    if (r.d1 != null && r.d5 != null) {
-      return { d1: Number(r.d1 || 0), d2: Number(r.d2 || 0), d3: Number(r.d3 || 0), d4: Number(r.d4 || 0), d5: Number(r.d5 || 0) };
+    if (Number(r.domain5Scale) === 1000) {
+      if (r.domain5Scores && r.domain5Scores.d1 != null) {
+        return {
+          d1: Number(r.domain5Scores.d1 || 0),
+          d2: Number(r.domain5Scores.d2 || 0),
+          d3: Number(r.domain5Scores.d3 || 0),
+          d4: Number(r.domain5Scores.d4 || 0),
+          d5: Number(r.domain5Scores.d5 || 0)
+        };
+      }
+      if (r.d1 != null && r.d5 != null) {
+        return { d1: Number(r.d1 || 0), d2: Number(r.d2 || 0), d3: Number(r.d3 || 0), d4: Number(r.d4 || 0), d5: Number(r.d5 || 0) };
+      }
     }
     var sc = r.scores || { s1: r.s1 || 0, s2: r.s2 || 0, s3: r.s3 || 0, s4: r.s4 || 0 };
     var s1 = Number(sc.s1 || 0), s2 = Number(sc.s2 || 0), s3 = Number(sc.s3 || 0), s4 = Number(sc.s4 || 0);
     return {
-      d1: Math.max(0, Math.min(20, Math.round(((s1 * 0.55 + s3 * 0.45) / 25) * 20))),
-      d2: Math.max(0, Math.min(20, Math.round(((s1 * 0.65 + s4 * 0.35) / 25) * 20))),
-      d3: Math.max(0, Math.min(20, Math.round(((s2 * 0.50 + s3 * 0.50) / 25) * 20))),
-      d4: Math.max(0, Math.min(20, Math.round(((s2 * 0.55 + s4 * 0.45) / 25) * 20))),
-      d5: Math.max(0, Math.min(20, Math.round((s4 / 25) * 20)))
+      d1: Math.max(0, Math.min(1000, Math.round(((s1 * 0.55 + s3 * 0.45) / 25) * 1000))),
+      d2: Math.max(0, Math.min(1000, Math.round(((s1 * 0.65 + s4 * 0.35) / 25) * 1000))),
+      d3: Math.max(0, Math.min(1000, Math.round(((s2 * 0.50 + s3 * 0.50) / 25) * 1000))),
+      d4: Math.max(0, Math.min(1000, Math.round(((s2 * 0.55 + s4 * 0.45) / 25) * 1000))),
+      d5: Math.max(0, Math.min(1000, Math.round((s4 / 25) * 1000)))
     };
   }
 
@@ -253,7 +255,7 @@
       '<summary>👩‍🏫 先生・保護者向け 見取りメモ（タップで開閉）</summary>' +
       '<div class="v18-p38-teacher-body">' +
       '  <div><strong>見取りメモ：</strong>' + esc(res.teacherMemo || "") + '</div>' +
-      '  <div><strong>詳細指標：</strong>到達 ' + esc(res.attainmentLevel || "L1") + '（' + esc(res.attainmentLabel || "") + '） ／ ①:' + d5.d1 + '・②:' + d5.d2 + '・③:' + d5.d3 + '・④:' + d5.d4 + '・⑤:' + d5.d5 + '（各20点） ／ 前回比成長: +' + (res.growthBonus || 0) + ' ／ ガード: ' + esc(guards) + '</div>' +
+      '  <div><strong>詳細指標：</strong>到達 ' + esc(res.attainmentLevel || "L1") + '（' + esc(res.attainmentLabel || "") + '） ／ ①:' + d5.d1 + '・②:' + d5.d2 + '・③:' + d5.d3 + '・④:' + d5.d4 + '・⑤:' + d5.d5 + '（各1000点・合計' + (d5.d1 + d5.d2 + d5.d3 + d5.d4 + d5.d5) + '/5000÷50＝ランク） ／ 前回比成長: +' + (res.growthBonus || 0) + ' ／ ガード: ' + esc(guards) + '</div>' +
       '  <div><strong>検出中核概念(Tier2)：</strong>' + esc(t2Str) + '</div>' +
       '</div>'
     );

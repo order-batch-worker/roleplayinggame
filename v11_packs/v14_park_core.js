@@ -549,7 +549,7 @@
         '      <button type="button" id="v14-n-speak-res" class="v14-pk-btn" style="padding:5px 11px;font-size:12.5px;">🔊 評価を読み上げる</button>' +
         '    </div>' +
         '  </div>' +
-        '  <div style="font-size:13px;font-weight:800;color:#bae6fd;margin:10px 0 6px;">【' + esc(tEv) + '】</div>' +
+        '  <div style="font-size:13px;font-weight:800;color:#bae6fd;margin:10px 0 6px;">【' + esc(tEv) + '】' + (r.domain5Total != null ? (' <span style="font-size:12px;color:#fde68a;font-weight:700;">（5領域合計 ' + r.domain5Total + ' / 5000 ÷ 50 ＝ ランク ' + r.rank + ' / 100）</span>') : '') + '</div>' +
         '  <div class="v14-pk-grid2">' +
         (function () {
           var conv = (typeof window !== "undefined" && typeof window.__SL_TO_5DOMAIN_EVIDENCE__ === "function")
@@ -557,10 +557,10 @@
             : null;
           var items = conv ? conv(r) : (r.evidenceItems || []);
           return items.map(function (ev) {
-            var maxSc = Number(ev.maxScore || 25);
+            var maxSc = Number(ev.maxScore || 1000);
             var pct = Math.max(0, Math.min(100, Math.round((Number(ev.score || 0) / maxSc) * 100)));
             return '<div style="background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.35);border-radius:9px;padding:10px;">' +
-              '<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;"><span>' + esc(ev.area) + '</span><span>' + ev.score + ' / ' + maxSc + '</span></div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;font-size:13px;font-weight:800;"><span style="min-width:0;line-height:1.35;">' + esc(ev.area) + '</span><span style="white-space:nowrap;flex-shrink:0;">' + ev.score + ' / ' + maxSc + '</span></div>' +
               '<div class="v14-pk-bar-bg"><div class="v14-pk-bar-fg" style="width:' + pct + '%;"></div></div>' +
               '<div style="font-size:13px;color:#f1f5f9;margin-top:6px;line-height:1.5;">' + esc(ev.text) + '</div></div>';
           }).join("");

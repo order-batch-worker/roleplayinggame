@@ -721,7 +721,7 @@
     var challengeAdvice = toGradeReadableText(tier === "low" ? chObj.low : (tier === "jh" ? chObj.jh : chObj.mid), gradeNum);
 
     var stageTitleDisplay = toGradeReadableText(tier === "low" ? stage.easyTitle : stage.title, gradeNum);
-    var evidenceSummary = evList.map(function (it) { return "【" + it.area + ":" + it.score + "/" + (it.maxScore || 20) + "】" + it.text; }).join(" / ") +
+    var evidenceSummary = evList.map(function (it) { return "【" + it.area + ":" + it.score + "/" + (it.maxScore || 1000) + "】" + it.text; }).join(" / ") +
       " ｜ 【もっとこうすればよい】" + improveAdvice + " ｜ 【次のチャレンジ】" + challengeAdvice;
 
     return {

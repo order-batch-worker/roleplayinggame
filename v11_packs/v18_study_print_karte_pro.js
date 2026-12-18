@@ -21,14 +21,16 @@
   var DOMAIN5_KEYS = ["d1", "d2", "d3", "d4", "d5"];
   function calcDom5(rec, key) {
     if (!rec) return 0;
-    if (rec[key] != null) return Math.max(0, Math.min(20, Math.round(Number(rec[key]))));
-    if (rec.domain5Scores && rec.domain5Scores[key] != null) return Math.max(0, Math.min(20, Math.round(Number(rec.domain5Scores[key]))));
+    if (Number(rec.domain5Scale) === 1000) {
+      if (rec[key] != null) return Math.max(0, Math.min(1000, Math.round(Number(rec[key]))));
+      if (rec.domain5Scores && rec.domain5Scores[key] != null) return Math.max(0, Math.min(1000, Math.round(Number(rec.domain5Scores[key]))));
+    }
     var s1 = Number(rec.s1 || 0), s2 = Number(rec.s2 || 0), s3 = Number(rec.s3 || 0), s4 = Number(rec.s4 || 0);
-    if (key === "d1") return Math.max(0, Math.min(20, Math.round(((s1 * 0.55 + s3 * 0.45) / 25) * 20)));
-    if (key === "d2") return Math.max(0, Math.min(20, Math.round(((s1 * 0.65 + s4 * 0.35) / 25) * 20)));
-    if (key === "d3") return Math.max(0, Math.min(20, Math.round(((s2 * 0.50 + s3 * 0.50) / 25) * 20)));
-    if (key === "d4") return Math.max(0, Math.min(20, Math.round(((s2 * 0.55 + s4 * 0.45) / 25) * 20)));
-    return Math.max(0, Math.min(20, Math.round((s4 / 25) * 20)));
+    if (key === "d1") return Math.max(0, Math.min(1000, Math.round(((s1 * 0.55 + s3 * 0.45) / 25) * 1000)));
+    if (key === "d2") return Math.max(0, Math.min(1000, Math.round(((s1 * 0.65 + s4 * 0.35) / 25) * 1000)));
+    if (key === "d3") return Math.max(0, Math.min(1000, Math.round(((s2 * 0.50 + s3 * 0.50) / 25) * 1000)));
+    if (key === "d4") return Math.max(0, Math.min(1000, Math.round(((s2 * 0.55 + s4 * 0.45) / 25) * 1000)));
+    return Math.max(0, Math.min(1000, Math.round((s4 / 25) * 1000)));
   }
 
   var AXIS_INFO = {
@@ -630,13 +632,13 @@
 
     var axisRows = DOMAIN5_KEYS.map(function (k) {
       var info = AXIS_INFO[k];
-      var avg = Math.max(0, Math.min(20, st.avgAxes[k]));
-      var now = Math.max(0, Math.min(20, st.latestAxes[k]));
+      var avg = Math.max(0, Math.min(1000, st.avgAxes[k]));
+      var now = Math.max(0, Math.min(1000, st.latestAxes[k]));
       return '<div class="p40-axis-row">' +
-        '<div class="p40-axis-head"><span>' + esc(info.code + " " + info.name) + '</span><span>直近 <strong>' + now + '</strong> / 平均 ' + avg + '（20点）</span></div>' +
+        '<div class="p40-axis-head"><span>' + esc(info.code + " " + info.name) + '</span><span>直近 <strong>' + now + '</strong> / 平均 ' + avg + '（1000点）</span></div>' +
         '<div class="p40-bar-track">' +
-          '<div class="p40-bar-avg" style="width:' + (avg * 5) + '%;"></div>' +
-          '<div class="p40-bar-now" style="width:' + (now * 5) + '%;"></div>' +
+          '<div class="p40-bar-avg" style="width:' + Math.round(avg / 10) + '%;"></div>' +
+          '<div class="p40-bar-now" style="width:' + Math.round(now / 10) + '%;"></div>' +
         '</div>' +
       '</div>';
     }).join("");
@@ -749,14 +751,14 @@
 
     var axisRows = DOMAIN5_KEYS.map(function (k) {
       var info = AXIS_INFO[k];
-      var avg = Math.max(0, Math.min(20, st.avgAxes[k]));
-      var now = Math.max(0, Math.min(20, st.latestAxes[k]));
+      var avg = Math.max(0, Math.min(1000, st.avgAxes[k]));
+      var now = Math.max(0, Math.min(1000, st.latestAxes[k]));
       var tag = k === st.strongestAxis ? " ★強み" : (k === st.weakestAxis ? " △支援重点" : "");
       return '<div class="p40-axis-row">' +
-        '<div class="p40-axis-head"><span>' + esc(info.code + " " + info.name + tag) + '</span><span>平均 <strong>' + avg + '</strong> / 直近 ' + now + '（20点）</span></div>' +
+        '<div class="p40-axis-head"><span>' + esc(info.code + " " + info.name + tag) + '</span><span>平均 <strong>' + avg + '</strong> / 直近 ' + now + '（1000点）</span></div>' +
         '<div class="p40-bar-track">' +
-          '<div class="p40-bar-avg" style="width:' + (avg * 5) + '%;"></div>' +
-          '<div class="p40-bar-now" style="width:' + (now * 5) + '%;"></div>' +
+          '<div class="p40-bar-avg" style="width:' + Math.round(avg / 10) + '%;"></div>' +
+          '<div class="p40-bar-now" style="width:' + Math.round(now / 10) + '%;"></div>' +
         '</div>' +
       '</div>';
     }).join("");
