@@ -334,6 +334,14 @@
     return stage;
   }
 
+  /* v18-p106-pro-bridge */
+  function isV18ProSuppressing() {
+    return !!(window.SL && window.SL.V18BattlePro && typeof window.SL.V18BattlePro.isLegacySuppressed === "function" && window.SL.V18BattlePro.isLegacySuppressed());
+  }
+  function isV18ProAllyHidden(idx) {
+    return !!(window.SL && window.SL.V18BattlePro && typeof window.SL.V18BattlePro.isAllyHidden === "function" && window.SL.V18BattlePro.isAllyHidden(idx));
+  }
+
   function renderAllyStage(force) {
     if (!config.enabled || !isOverlayOpen()) return;
     var stage = ensureAllyStage();
@@ -393,7 +401,7 @@
       var dead = Number(unit.hp == null ? 1 : unit.hp) <= 0;
       el.classList.toggle("is-dead", dead);
       el.classList.toggle("is-active", !dead && k === activeActorIdx);
-      el.classList.toggle("is-dashing", !!dashingSlots[k]); /* v18-p105-dash-owner */ if (dashingSlots[k]) { el.style.setProperty("visibility", "hidden", "important"); el.style.setProperty("opacity", "0", "important"); } else { el.style.removeProperty("visibility"); el.style.removeProperty("opacity"); }
+      var _hideSlot106 = !!dashingSlots[k] || isV18ProAllyHidden(k); el.classList.toggle("is-dashing", _hideSlot106); if (_hideSlot106) { el.style.setProperty("visibility", "hidden", "important"); el.style.setProperty("opacity", "0", "important"); } else { el.style.removeProperty("visibility"); el.style.removeProperty("opacity"); }
     }
   }
 
@@ -1140,6 +1148,7 @@
   }
 
   function playAllyAttack(idx, opts) {
+    if (isV18ProSuppressing()) return;
     if (!config.enabled || !isOverlayOpen()) return;
     opts = opts || {};
     var party = getParty();
@@ -1191,6 +1200,7 @@
   }
 
   function playAllySpell(idx, skillName, opts) {
+    if (isV18ProSuppressing()) return;
     if (!config.enabled || !isOverlayOpen()) return;
     opts = opts || {};
     var party = getParty();
@@ -1244,6 +1254,7 @@
   }
 
   function hitAllyVisual(idx, dmg, label) {
+    if (isV18ProSuppressing()) return;
     if (!config.enabled || !isOverlayOpen()) return;
     lastAllyHitAt[idx] = Date.now();
     pulseSlotClass(idx, "anim-hit", 360);
@@ -1256,6 +1267,7 @@
   }
 
   function playEnemyAttack(targetIdx, opts) {
+    if (isV18ProSuppressing()) return;
     if (!config.enabled || !isOverlayOpen()) return;
     opts = opts || {};
     lastEnemyAnimAt = Date.now();
@@ -1297,6 +1309,7 @@
   }
 
   function playEnemySpell(skillName, targetIdx, opts) {
+    if (isV18ProSuppressing()) return;
     if (!config.enabled || !isOverlayOpen()) return;
     opts = opts || {};
     lastEnemyAnimAt = Date.now();

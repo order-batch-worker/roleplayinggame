@@ -2383,7 +2383,7 @@ html, body {
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19197091,"compactedBytes":18604951,"savedBytes":592140,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19198134,"compactedBytes":18605593,"savedBytes":592541,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -35495,6 +35495,12 @@ arena.appendChild(stage);
 }
 return stage;
 }
+ function isV18ProSuppressing() {
+return !!(window.SL && window.SL.V18BattlePro && typeof window.SL.V18BattlePro.isLegacySuppressed === "function" && window.SL.V18BattlePro.isLegacySuppressed());
+}
+function isV18ProAllyHidden(idx) {
+return !!(window.SL && window.SL.V18BattlePro && typeof window.SL.V18BattlePro.isAllyHidden === "function" && window.SL.V18BattlePro.isAllyHidden(idx));
+}
 function renderAllyStage(force) {
 if (!config.enabled || !isOverlayOpen()) return;
 var stage = ensureAllyStage();
@@ -35545,7 +35551,7 @@ var unit = party[k] || {};
 var dead = Number(unit.hp == null ? 1 : unit.hp) <= 0;
 el.classList.toggle("is-dead", dead);
 el.classList.toggle("is-active", !dead && k === activeActorIdx);
-el.classList.toggle("is-dashing", !!dashingSlots[k]);   if (dashingSlots[k]) { el.style.setProperty("visibility", "hidden", "important"); el.style.setProperty("opacity", "0", "important"); } else { el.style.removeProperty("visibility"); el.style.removeProperty("opacity"); }
+var _hideSlot106 = !!dashingSlots[k] || isV18ProAllyHidden(k); el.classList.toggle("is-dashing", _hideSlot106); if (_hideSlot106) { el.style.setProperty("visibility", "hidden", "important"); el.style.setProperty("opacity", "0", "important"); } else { el.style.removeProperty("visibility"); el.style.removeProperty("opacity"); }
 }
 }
 function pulseSlotClass(idx, cls, ms) {
@@ -36238,6 +36244,7 @@ fxCanvas.classList.remove("open");
 }
 }
 function playAllyAttack(idx, opts) {
+if (isV18ProSuppressing()) return;
 if (!config.enabled || !isOverlayOpen()) return;
 opts = opts || {};
 var party = getParty();
@@ -36285,6 +36292,7 @@ if (opts.dmg != null) addFloat("-" + opts.dmg, toPt.x, toPt.y, opts.crit ? "#fde
 kickRaf();
 }
 function playAllySpell(idx, skillName, opts) {
+if (isV18ProSuppressing()) return;
 if (!config.enabled || !isOverlayOpen()) return;
 opts = opts || {};
 var party = getParty();
@@ -36332,6 +36340,7 @@ pushSpellEffect("buff", 1, pt, pt, false);
 addFloat("GUARD", pt.x, pt.y - 16, "#7dd3fc", false);
 }
 function hitAllyVisual(idx, dmg, label) {
+if (isV18ProSuppressing()) return;
 if (!config.enabled || !isOverlayOpen()) return;
 lastAllyHitAt[idx] = Date.now();
 pulseSlotClass(idx, "anim-hit", 360);
@@ -36343,6 +36352,7 @@ addFloat(label, pt.x, pt.y - 6, "#cbd5e1", false);
 }
 }
 function playEnemyAttack(targetIdx, opts) {
+if (isV18ProSuppressing()) return;
 if (!config.enabled || !isOverlayOpen()) return;
 opts = opts || {};
 lastEnemyAnimAt = Date.now();
@@ -36381,6 +36391,7 @@ kickRaf();
 }, 185);
 }
 function playEnemySpell(skillName, targetIdx, opts) {
+if (isV18ProSuppressing()) return;
 if (!config.enabled || !isOverlayOpen()) return;
 opts = opts || {};
 lastEnemyAnimAt = Date.now();
@@ -70917,7 +70928,7 @@ st.textContent = [
 ".v18-me-hptxt { font-size: clamp(10px, 1.15vw, 11.5px); color: #e2e8f0; font-weight: 800; font-variant-numeric: tabular-nums; }",
 ".v18-me-card.hit, .v18-me-card.v18-me-hit-strong { z-index: 6; animation: v18MeHitStrong .48s cubic-bezier(.22,.9,.32,1) both; }",
 ".v18-me-card.v18-me-hit-strong .v18-me-cv { animation: v18MeSpriteRecoil .48s ease-out both; }",
-".v18-me-card.v18-me-acting { z-index: 7; animation: v18MeActLunge .46s ease-out both; }",
+".v18-me-card.v18-me-acting { z-index: 30; animation: v18MeActLunge .46s ease-out both; }",
 ".v18-me-card.v18-me-acting .v18-me-cv { filter: drop-shadow(0 0 12px rgba(192,132,252,0.85)); }",
 ".v18-me-card.v18-me-casting { z-index: 8; animation: v18MeCastGlow .82s ease-in-out both; }",
 ".v18-me-card.v18-me-acting, .v18-me-card.v18-me-casting { border-color: transparent !important; background: transparent !important; box-shadow: none !important; }",
@@ -70925,7 +70936,7 @@ st.textContent = [
 ".v18-me-card.v18-me-casting .v18-me-cv { animation: v18MeCastFloat .82s ease-in-out both; }",
 "@keyframes v18MeHitStrong { 0%{transform:translate(0,0) scale(1)} 14%{transform:translate(-10px,-8px) scale(0.93) rotate(-3deg);filter:brightness(2.2)} 32%{transform:translate(11px,-5px) scale(0.95) rotate(3deg);filter:brightness(1.75)} 52%{transform:translate(-7px,-2px) scale(0.97) rotate(-2deg);filter:brightness(1.35)} 74%{transform:translate(5px,0) scale(0.99)} 100%{transform:translate(0,0) scale(1);filter:none} }",
 "@keyframes v18MeSpriteRecoil { 0%{transform:scale(1);filter:brightness(2.8) saturate(0.2)} 25%{transform:translateY(-10px) scale(1.08,0.86);filter:brightness(2.1) drop-shadow(0 0 14px #fb7185)} 60%{transform:translateY(-4px) scale(0.95,1.05)} 100%{transform:scale(1);filter:none} }",
-"@keyframes v18MeActLunge { 0%{transform:translate3d(0,0,0) scale(1)} 20%{transform:translate3d(calc(var(--v13-elx,0px)*-0.15),calc(var(--v13-ely,92px)*-0.15),0) scale(0.96)} 56%{transform:translate3d(var(--v13-elx,0px),var(--v13-ely,92px),0) scale(1.18)} 100%{transform:translate3d(0,0,0) scale(1)} } ",
+"@keyframes v18MeActLunge { 0%{transform:translate3d(0,0,0) scale(1)} 20%{transform:translate3d(calc(var(--v13-elx,0px)*-0.14),calc(var(--v13-ely,92px)*-0.14),0) scale(0.96)} 56%{transform:translate3d(var(--v13-elx,0px),var(--v13-ely,92px),0) scale(1.18)} 100%{transform:translate3d(0,0,0) scale(1)} }",
 "@keyframes v18MeCastGlow { 0%{transform:translateY(0) scale(1)} 40%{transform:translateY(-10px) scale(1.09)} 75%{transform:translateY(-7px) scale(1.06)} 100%{transform:translateY(0) scale(1)} }",
 "@keyframes v18MeCastFloat { 0%{transform:translateY(0) scale(1)} 45%{transform:translateY(-12px) scale(1.22);filter:brightness(1.6) drop-shadow(0 0 18px #38bdf8)} 80%{transform:translateY(-8px) scale(1.15);filter:brightness(1.35) drop-shadow(0 0 12px #facc15)} 100%{transform:translateY(0) scale(1);filter:none} }",
 "@keyframes v18MeLockFlash { 0%{border-color:#fef08a;background:linear-gradient(180deg,rgba(250,204,21,0.34),rgba(30,41,59,0.72));box-shadow:0 0 28px rgba(254,240,138,0.95),inset 0 0 18px rgba(254,240,138,0.42);transform:translateY(-3px) scale(1.03)} 42%{border-color:#facc15;background:linear-gradient(180deg,rgba(30,41,59,0.75),rgba(15,23,42,0.58));box-shadow:0 0 20px rgba(250,204,21,0.68),inset 0 0 12px rgba(250,204,21,0.2);transform:translateY(-2px) scale(1.01)} 100%{border-color:transparent;background:transparent;box-shadow:none;transform:translateY(0) scale(1)} }",
@@ -71581,6 +71592,7 @@ var CANVAS_ID = "v18-p36-cinematic-cv";
 var FOLD_BTN_ID = "v18-btl-fold-btn";
 var _cv = null, _ctx = null, _raf = 0;
 var _anims = [], _dashes = [], _casts = [], _parts = [], _floats = [], _banners = [];
+var _hiddenAllies = {};
 var _suppressLegacyUntil = 0, _battleFolded = false, _userTouchedFold = false, _legacyWrapped = false;
 var PALETTES = {
 fire:    { c1: "#fff7ed", c2: "#fb923c", c3: "#dc2626", glow: "#f97316", bg: "rgba(124,45,18,0.34)", icon: "🔥" },
@@ -71876,6 +71888,46 @@ el.style.removeProperty("visibility");
 }
 }
 function setAllyHidden(idx, hidden) {
+ if (idx < 0) {
+_hiddenAllies = {};
+if (typeof document !== "undefined") {
+var _stA = document.getElementById("v13-ally-stage");
+if (_stA) {
+var _allA = _stA.querySelectorAll(".v13-ally-slot");
+for (var _iA = 0; _iA < _allA.length; _iA++) {
+_allA[_iA].classList.remove("is-dashing");
+_allA[_iA].style.removeProperty("opacity");
+_allA[_iA].style.removeProperty("visibility");
+var _subA = _allA[_iA].querySelectorAll(".v13-ally-sprite-wrap,.v13-ally-cv,.v13-ally-shadow,.v13-ally-label");
+for (var _jA = 0; _jA < _subA.length; _jA++) { _subA[_jA].style.removeProperty("opacity"); _subA[_jA].style.removeProperty("visibility"); }
+}
+}
+}
+return;
+}
+if (hidden) _hiddenAllies[idx] = true; else delete _hiddenAllies[idx];
+if (typeof document !== "undefined") {
+var _stB = document.getElementById("v13-ally-stage");
+if (_stB) {
+var _tB = _stB.querySelector('.v13-ally-slot[data-ally-idx="' + idx + '"]') || _stB.querySelectorAll(".v13-ally-slot")[idx];
+if (_tB) {
+_tB.classList.toggle("is-dashing", !!hidden);
+var _nodesB = [_tB];
+var _subB = _tB.querySelectorAll(".v13-ally-sprite-wrap,.v13-ally-cv,.v13-ally-shadow,.v13-ally-label");
+for (var _kB = 0; _kB < _subB.length; _kB++) _nodesB.push(_subB[_kB]);
+for (var _nB = 0; _nB < _nodesB.length; _nB++) {
+if (hidden) {
+_nodesB[_nB].style.setProperty("opacity", "0", "important");
+_nodesB[_nB].style.setProperty("visibility", "hidden", "important");
+} else {
+_nodesB[_nB].style.removeProperty("opacity");
+_nodesB[_nB].style.removeProperty("visibility");
+}
+}
+}
+}
+}
+return;
 p100ToggleAllyBody(idx, !!hidden);
  if (typeof document !== "undefined") {
 var _st = document.getElementById("v13-ally-stage");
@@ -71979,7 +72031,7 @@ kickRaf();
 function playAllyMelee(opts) {
 opts = opts || {};
 var spd = getSpeed(opts.speed), baseImpact = opts.crit ? 370 : 320;
-suppressLegacy(scaleMs(1050, spd));
+suppressLegacy(scaleMs(1350, spd));
 if (typeof document === "undefined" || !isBattleVisible()) return baseImpact;
 var fromPt = getAllyPoint(opts.actorIdx || 0), toPt = getEnemyTargetPoint(opts.targetIdx);
 var dx = toPt.x - fromPt.x, dy = toPt.y - fromPt.y, dist = Math.max(1, Math.hypot(dx, dy));
@@ -72057,15 +72109,34 @@ opts = opts || {};
 var spd = getSpeed(opts.speed), ov = typeof document !== "undefined" ? document.getElementById("battle-overlay") : null;
 var enemyIdx = typeof opts.enemyIdx === "number" ? opts.enemyIdx : 0;
 if (!opts.isMagic) {
-suppressLegacy(scaleMs(800, spd));
+ suppressLegacy(scaleMs(1200, spd));
 if (typeof document === "undefined" || !isBattleVisible()) return 280;
+var ePtM = getEnemyTargetPoint(enemyIdx), aPtM = getAllyPoint(opts.targetAllyIdx || 0);
+var dxE = aPtM.x - ePtM.x, dyE = aPtM.y - ePtM.y, distE = Math.max(1, Math.hypot(dxE, dyE));
+var stopE = Math.min(Math.max(30, (aPtM.h || 74) * 0.40), distE * 0.25);
+var moveE = Math.max(36, distE - stopE);
+var lx = Math.round((dxE / distE) * moveE), ly = Math.round((dyE / distE) * moveE);
+var actDur = scaleMs(480, spd), animDur = Math.max(200, actDur - 20) + "ms";
 if (ov && ov.querySelector && ov.querySelector("#v18-multi-enemy-row.active")) {
-if (SL.V18MultiBattle && SL.V18MultiBattle.pulseEnemyActor) SL.V18MultiBattle.pulseEnemyActor(ov, enemyIdx, "act", scaleMs(480, spd));
+if (ePtM && ePtM.el && ePtM.el.style) {
+ePtM.el.style.setProperty("--v13-elx", lx + "px");
+ePtM.el.style.setProperty("--v13-ely", ly + "px");
+ePtM.el.style.setProperty("animation-duration", animDur, "important");
+(function (elRef) { setTimeout(function () { if (elRef && elRef.style) elRef.style.removeProperty("animation-duration"); }, actDur + 40); })(ePtM.el);
+}
+if (SL.V18MultiBattle && SL.V18MultiBattle.pulseEnemyActor) SL.V18MultiBattle.pulseEnemyActor(ov, enemyIdx, "act", actDur);
 } else {
 var ec = document.getElementById("enemy-canvas");
-if (ec) { ec.classList.remove("v13-enemy-lunge"); try { void ec.offsetWidth; } catch (_) {} ec.classList.add("v13-enemy-lunge"); setTimeout(function () { if (ec) ec.classList.remove("v13-enemy-lunge"); }, scaleMs(460, spd)); }
+if (ec) {
+ec.style.setProperty("--v13-elx", lx + "px");
+ec.style.setProperty("--v13-ely", ly + "px");
+ec.style.setProperty("animation-duration", animDur, "important");
+ec.classList.remove("v13-enemy-lunge");
+try { void ec.offsetWidth; } catch (_) {}
+ec.classList.add("v13-enemy-lunge");
+setTimeout(function () { if (ec) { ec.classList.remove("v13-enemy-lunge"); ec.style.removeProperty("animation-duration"); } }, actDur);
 }
-var ePtM = getEnemyTargetPoint(enemyIdx), aPtM = getAllyPoint(opts.targetAllyIdx || 0);
+}
 setTimeout(function () { if (isBattleVisible()) pushSpellBurst("slash", 2, ePtM, [aPtM], { c1: "#ffffff", c2: "#fb7185", c3: "#dc2626", glow: "#f43f5e" }, scaleMs(320, spd)); }, scaleMs(180, spd));
 kickRaf();
 return 280;
@@ -72215,24 +72286,10 @@ g.strokeText(label, cx, y + 1); g.fillStyle = b.pal.c1; g.shadowColor = b.pal.gl
 g.restore(); return true;
 }
 function drawDash(g, d, now) {
- if (d) { d.trail = []; d.ghosts = []; }
-if (g && typeof g.save === "function") { g.save(); g.globalAlpha = 1; }
- if (d && Array.isArray(d.trail)) { d.trail.length = 0; }
- if (d && d.trail) { d.trail.length = 0; }
 var p = (now - d.t0) / d.dur;
 if (p >= 1) {
 setAllyHidden(d.idx, false);
-try {
-var stage = typeof document !== "undefined" ? document.getElementById("v13-ally-stage") : null;
-if (stage && stage.querySelectorAll) {
-stage.querySelectorAll(".v13-ally-slot").forEach(function (el) {
-el.style.visibility = "";
-el.style.opacity = "";
-});
-}
-} catch (_) {}
 return false;
- if (g && typeof g.restore === "function") { try { g.restore(); } catch (_) {} }
 }
 var x, y, sc, step, dir;
 if (p < d.impactRatio) {
@@ -72401,8 +72458,8 @@ if (_dashes.length) { for (var _di = 0; _di < _dashes.length; _di++) { setAllyHi
 var now = Date.now(); try{_ctx.setTransform(1,0,0,1,0,0);}catch(_){} _ctx.clearRect(0,0,(_cv&&_cv.width)||4096,(_cv&&_cv.height)||4096); try{var _dpr=Math.min(window.devicePixelRatio||1,2);_ctx.setTransform(_dpr,0,0,_dpr,0,0);}catch(_){};
 _casts = _casts.filter(function (c) { return drawCastSequence(_ctx, c, now); });
 _anims = _anims.filter(function (a) { var ap = (now - a.t0) / a.dur; if (ap < 1) { drawSpellAnim(_ctx, a, Math.max(0, ap)); return true; } return false; });
-if (_dashes.length > 1) { var _lastD = _dashes[_dashes.length - 1]; _dashes = [_lastD]; }
- if (_dashes.length > 1) { for (var _k = 0; _k < _dashes.length - 1; _k++) { setAllyHidden(_dashes[_k].idx, false); } _dashes = [_dashes[_dashes.length - 1]]; } if (_dashes.length > 1) { for (var _p90i = 0; _p90i < _dashes.length - 1; _p90i++) { setAllyHidden(_dashes[_p90i].idx, false); } _dashes = [_dashes[_dashes.length - 1]]; } _dashes = _dashes.filter(function (d) { return drawDash(_ctx, d, now); });
+if (_dashes.length > 1) { for (var _k = 0; _k < _dashes.length - 1; _k++) { setAllyHidden(_dashes[_k].idx, false); } _dashes = [_dashes[_dashes.length - 1]]; }
+_dashes = _dashes.filter(function (d) { return drawDash(_ctx, d, now); });
 _parts = _parts.filter(function (pt) {
 var pp = (now - pt.t0) / pt.dur; if (pp >= 1) return false;
 var sec = (now - pt.t0) / 1000, sz = Math.max(2, pt.size * (1 - pp * 0.4));
@@ -72439,14 +72496,11 @@ setInterval(function () { if (isBattleVisible()) { wrapLegacyBattleAvatars(); en
 SL.V18BattlePro = {
 _ver: 1, PALETTES: PALETTES, classifyElement: classifyElement, playAllyMelee: playAllyMelee,
 playSkillSequence: playSkillSequence, playEnemyAction: playEnemyAction, triggerEnemyHit: triggerEnemyHit,
-triggerAllyHit: triggerAllyHit, suppressLegacy: suppressLegacy, isLegacySuppressed: isLegacySuppressed,
+triggerAllyHit: triggerAllyHit, suppressLegacy: suppressLegacy, isLegacySuppressed: isLegacySuppressed, isAllyHidden: function (idx) { return !!_hiddenAllies[idx]; },
 toggleBattleFold: toggleBattleFold, clearFx: clearFx, syncAll: syncAll
 };
 if (typeof document !== "undefined") { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
-try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p89-ally-hide-style")) { var _st = document.createElement("style"); _st.id = "v18-p89-ally-hide-style"; _st.textContent = "/* v18-p89-hard-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-cv,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-shadow{opacity:0!important;visibility:hidden!important;animation:none!important;}"; document.head.appendChild(_st); } } catch (_) {}
-try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p92-ally-style")) { var _p92st = document.createElement("style"); _p92st.id = "v18-p92-ally-style"; _p92st.textContent = "/* v18-p92-ally-solo */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing *{opacity:0!important;visibility:hidden!important;}"; document.head.appendChild(_p92st); } } catch (_) {}
-try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p99-ally-style")) { var _p99 = document.createElement("style"); _p99.id = "v18-p99-ally-style"; _p99.textContent = "/* v18-p99-slot-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-sprite-wrap,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-cv,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-shadow{opacity:0!important;visibility:hidden!important;animation:none!important;}"; document.head.appendChild(_p99); } } catch (_) {}
-try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p102-ally-style")) { var _p102 = document.createElement("style"); _p102.id = "v18-p102-ally-style"; _p102.textContent = "/* v18-p102-slot-guard */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing *{opacity:0!important;visibility:hidden!important;animation:none!important;filter:none!important;}"; document.head.appendChild(_p102); } } catch (_) {}
+try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p106-ally-hide-style")) { var _p106 = document.createElement("style"); _p106.id = "v18-p106-ally-hide-style"; _p106.textContent = "/* v18-p106-ally-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing *{opacity:0!important;visibility:hidden!important;animation:none!important;filter:none!important;}"; document.head.appendChild(_p106); } } catch (_) {}
 })();
 
 </script>

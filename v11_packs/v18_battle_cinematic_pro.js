@@ -10,6 +10,7 @@
   var FOLD_BTN_ID = "v18-btl-fold-btn";
   var _cv = null, _ctx = null, _raf = 0;
   var _anims = [], _dashes = [], _casts = [], _parts = [], _floats = [], _banners = [];
+  var _hiddenAllies = {};
   var _suppressLegacyUntil = 0, _battleFolded = false, _userTouchedFold = false, _legacyWrapped = false;
 
   var PALETTES = {
@@ -311,6 +312,47 @@
   }
 
   function setAllyHidden(idx, hidden) {
+    /* v18-p106-ally-hidden-owner */
+    if (idx < 0) {
+      _hiddenAllies = {};
+      if (typeof document !== "undefined") {
+        var _stA = document.getElementById("v13-ally-stage");
+        if (_stA) {
+          var _allA = _stA.querySelectorAll(".v13-ally-slot");
+          for (var _iA = 0; _iA < _allA.length; _iA++) {
+            _allA[_iA].classList.remove("is-dashing");
+            _allA[_iA].style.removeProperty("opacity");
+            _allA[_iA].style.removeProperty("visibility");
+            var _subA = _allA[_iA].querySelectorAll(".v13-ally-sprite-wrap,.v13-ally-cv,.v13-ally-shadow,.v13-ally-label");
+            for (var _jA = 0; _jA < _subA.length; _jA++) { _subA[_jA].style.removeProperty("opacity"); _subA[_jA].style.removeProperty("visibility"); }
+          }
+        }
+      }
+      return;
+    }
+    if (hidden) _hiddenAllies[idx] = true; else delete _hiddenAllies[idx];
+    if (typeof document !== "undefined") {
+      var _stB = document.getElementById("v13-ally-stage");
+      if (_stB) {
+        var _tB = _stB.querySelector('.v13-ally-slot[data-ally-idx="' + idx + '"]') || _stB.querySelectorAll(".v13-ally-slot")[idx];
+        if (_tB) {
+          _tB.classList.toggle("is-dashing", !!hidden);
+          var _nodesB = [_tB];
+          var _subB = _tB.querySelectorAll(".v13-ally-sprite-wrap,.v13-ally-cv,.v13-ally-shadow,.v13-ally-label");
+          for (var _kB = 0; _kB < _subB.length; _kB++) _nodesB.push(_subB[_kB]);
+          for (var _nB = 0; _nB < _nodesB.length; _nB++) {
+            if (hidden) {
+              _nodesB[_nB].style.setProperty("opacity", "0", "important");
+              _nodesB[_nB].style.setProperty("visibility", "hidden", "important");
+            } else {
+              _nodesB[_nB].style.removeProperty("opacity");
+              _nodesB[_nB].style.removeProperty("visibility");
+            }
+          }
+        }
+      }
+    }
+    return;
     p100ToggleAllyBody(idx, !!hidden);
     /* v18-p90-force-hide */
     if (typeof document !== "undefined") {
@@ -415,7 +457,7 @@
   function playAllyMelee(opts) {
     opts = opts || {};
     var spd = getSpeed(opts.speed), baseImpact = opts.crit ? 370 : 320;
-    suppressLegacy(scaleMs(1050, spd));
+    suppressLegacy(scaleMs(1350, spd));
     if (typeof document === "undefined" || !isBattleVisible()) return baseImpact;
     var fromPt = getAllyPoint(opts.actorIdx || 0), toPt = getEnemyTargetPoint(opts.targetIdx);
     var dx = toPt.x - fromPt.x, dy = toPt.y - fromPt.y, dist = Math.max(1, Math.hypot(dx, dy));
@@ -493,15 +535,35 @@
     var spd = getSpeed(opts.speed), ov = typeof document !== "undefined" ? document.getElementById("battle-overlay") : null;
     var enemyIdx = typeof opts.enemyIdx === "number" ? opts.enemyIdx : 0;
     if (!opts.isMagic) {
-      suppressLegacy(scaleMs(800, spd));
+      /* v18-p106-pinpoint-enemy-lunge */
+      suppressLegacy(scaleMs(1200, spd));
       if (typeof document === "undefined" || !isBattleVisible()) return 280;
+      var ePtM = getEnemyTargetPoint(enemyIdx), aPtM = getAllyPoint(opts.targetAllyIdx || 0);
+      var dxE = aPtM.x - ePtM.x, dyE = aPtM.y - ePtM.y, distE = Math.max(1, Math.hypot(dxE, dyE));
+      var stopE = Math.min(Math.max(30, (aPtM.h || 74) * 0.40), distE * 0.25);
+      var moveE = Math.max(36, distE - stopE);
+      var lx = Math.round((dxE / distE) * moveE), ly = Math.round((dyE / distE) * moveE);
+      var actDur = scaleMs(480, spd), animDur = Math.max(200, actDur - 20) + "ms";
       if (ov && ov.querySelector && ov.querySelector("#v18-multi-enemy-row.active")) {
-        if (SL.V18MultiBattle && SL.V18MultiBattle.pulseEnemyActor) SL.V18MultiBattle.pulseEnemyActor(ov, enemyIdx, "act", scaleMs(480, spd));
+        if (ePtM && ePtM.el && ePtM.el.style) {
+          ePtM.el.style.setProperty("--v13-elx", lx + "px");
+          ePtM.el.style.setProperty("--v13-ely", ly + "px");
+          ePtM.el.style.setProperty("animation-duration", animDur, "important");
+          (function (elRef) { setTimeout(function () { if (elRef && elRef.style) elRef.style.removeProperty("animation-duration"); }, actDur + 40); })(ePtM.el);
+        }
+        if (SL.V18MultiBattle && SL.V18MultiBattle.pulseEnemyActor) SL.V18MultiBattle.pulseEnemyActor(ov, enemyIdx, "act", actDur);
       } else {
         var ec = document.getElementById("enemy-canvas");
-        if (ec) { ec.classList.remove("v13-enemy-lunge"); try { void ec.offsetWidth; } catch (_) {} ec.classList.add("v13-enemy-lunge"); setTimeout(function () { if (ec) ec.classList.remove("v13-enemy-lunge"); }, scaleMs(460, spd)); }
+        if (ec) {
+          ec.style.setProperty("--v13-elx", lx + "px");
+          ec.style.setProperty("--v13-ely", ly + "px");
+          ec.style.setProperty("animation-duration", animDur, "important");
+          ec.classList.remove("v13-enemy-lunge");
+          try { void ec.offsetWidth; } catch (_) {}
+          ec.classList.add("v13-enemy-lunge");
+          setTimeout(function () { if (ec) { ec.classList.remove("v13-enemy-lunge"); ec.style.removeProperty("animation-duration"); } }, actDur);
+        }
       }
-      var ePtM = getEnemyTargetPoint(enemyIdx), aPtM = getAllyPoint(opts.targetAllyIdx || 0);
       setTimeout(function () { if (isBattleVisible()) pushSpellBurst("slash", 2, ePtM, [aPtM], { c1: "#ffffff", c2: "#fb7185", c3: "#dc2626", glow: "#f43f5e" }, scaleMs(320, spd)); }, scaleMs(180, spd));
       kickRaf();
       return 280;
@@ -651,25 +713,10 @@
     g.restore(); return true;
   }
   function drawDash(g, d, now) {
-    /* v18-p99-dash-solo */
-    if (d) { d.trail = []; d.ghosts = []; }
-    if (g && typeof g.save === "function") { g.save(); g.globalAlpha = 1; }
-    /* v18-p97-dash-clean */ if (d && Array.isArray(d.trail)) { d.trail.length = 0; }
-    /* v18-p95-no-dash-trail */ if (d && d.trail) { d.trail.length = 0; }
     var p = (now - d.t0) / d.dur;
     if (p >= 1) {
       setAllyHidden(d.idx, false);
-      try {
-        var stage = typeof document !== "undefined" ? document.getElementById("v13-ally-stage") : null;
-        if (stage && stage.querySelectorAll) {
-          stage.querySelectorAll(".v13-ally-slot").forEach(function (el) {
-            el.style.visibility = "";
-            el.style.opacity = "";
-          });
-        }
-      } catch (_) {}
       return false;
-    /* v18-p99-dash-restore */ if (g && typeof g.restore === "function") { try { g.restore(); } catch (_) {} }
     }
     var x, y, sc, step, dir;
     if (p < d.impactRatio) {
@@ -838,8 +885,8 @@
     var now = Date.now(); try{_ctx.setTransform(1,0,0,1,0,0);}catch(_){} _ctx.clearRect(0,0,(_cv&&_cv.width)||4096,(_cv&&_cv.height)||4096); try{var _dpr=Math.min(window.devicePixelRatio||1,2);_ctx.setTransform(_dpr,0,0,_dpr,0,0);}catch(_){};
     _casts = _casts.filter(function (c) { return drawCastSequence(_ctx, c, now); });
     _anims = _anims.filter(function (a) { var ap = (now - a.t0) / a.dur; if (ap < 1) { drawSpellAnim(_ctx, a, Math.max(0, ap)); return true; } return false; });
-    if (_dashes.length > 1) { var _lastD = _dashes[_dashes.length - 1]; _dashes = [_lastD]; }
-    /* v18-p88-dash-single */ if (_dashes.length > 1) { for (var _k = 0; _k < _dashes.length - 1; _k++) { setAllyHidden(_dashes[_k].idx, false); } _dashes = [_dashes[_dashes.length - 1]]; } if (_dashes.length > 1) { for (var _p90i = 0; _p90i < _dashes.length - 1; _p90i++) { setAllyHidden(_dashes[_p90i].idx, false); } _dashes = [_dashes[_dashes.length - 1]]; } _dashes = _dashes.filter(function (d) { return drawDash(_ctx, d, now); });
+    if (_dashes.length > 1) { for (var _k = 0; _k < _dashes.length - 1; _k++) { setAllyHidden(_dashes[_k].idx, false); } _dashes = [_dashes[_dashes.length - 1]]; }
+    _dashes = _dashes.filter(function (d) { return drawDash(_ctx, d, now); });
     _parts = _parts.filter(function (pt) {
       var pp = (now - pt.t0) / pt.dur; if (pp >= 1) return false;
       var sec = (now - pt.t0) / 1000, sz = Math.max(2, pt.size * (1 - pp * 0.4));
@@ -876,16 +923,10 @@
   SL.V18BattlePro = {
     _ver: 1, PALETTES: PALETTES, classifyElement: classifyElement, playAllyMelee: playAllyMelee,
     playSkillSequence: playSkillSequence, playEnemyAction: playEnemyAction, triggerEnemyHit: triggerEnemyHit,
-    triggerAllyHit: triggerAllyHit, suppressLegacy: suppressLegacy, isLegacySuppressed: isLegacySuppressed,
+    triggerAllyHit: triggerAllyHit, suppressLegacy: suppressLegacy, isLegacySuppressed: isLegacySuppressed, isAllyHidden: function (idx) { return !!_hiddenAllies[idx]; },
     toggleBattleFold: toggleBattleFold, clearFx: clearFx, syncAll: syncAll
   };
   if (typeof document !== "undefined") { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
 
-  try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p89-ally-hide-style")) { var _st = document.createElement("style"); _st.id = "v18-p89-ally-hide-style"; _st.textContent = "/* v18-p89-hard-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-cv,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-shadow{opacity:0!important;visibility:hidden!important;animation:none!important;}"; document.head.appendChild(_st); } } catch (_) {}
-
-  try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p92-ally-style")) { var _p92st = document.createElement("style"); _p92st.id = "v18-p92-ally-style"; _p92st.textContent = "/* v18-p92-ally-solo */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing *{opacity:0!important;visibility:hidden!important;}"; document.head.appendChild(_p92st); } } catch (_) {}
-
-  try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p99-ally-style")) { var _p99 = document.createElement("style"); _p99.id = "v18-p99-ally-style"; _p99.textContent = "/* v18-p99-slot-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-sprite-wrap,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-cv,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-shadow{opacity:0!important;visibility:hidden!important;animation:none!important;}"; document.head.appendChild(_p99); } } catch (_) {}
-
-  try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p102-ally-style")) { var _p102 = document.createElement("style"); _p102.id = "v18-p102-ally-style"; _p102.textContent = "/* v18-p102-slot-guard */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing *{opacity:0!important;visibility:hidden!important;animation:none!important;filter:none!important;}"; document.head.appendChild(_p102); } } catch (_) {}
+  try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p106-ally-hide-style")) { var _p106 = document.createElement("style"); _p106.id = "v18-p106-ally-hide-style"; _p106.textContent = "/* v18-p106-ally-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing *{opacity:0!important;visibility:hidden!important;animation:none!important;filter:none!important;}"; document.head.appendChild(_p106); } } catch (_) {}
 })();
