@@ -2383,7 +2383,7 @@ html, body {
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19185970,"compactedBytes":18594925,"savedBytes":591045,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19188381,"compactedBytes":18597160,"savedBytes":591221,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -70878,6 +70878,9 @@ var SL = (window.SL = window.SL || {});
 if (SL.V18MultiBattle && SL.V18MultiBattle._ver >= 2) return;
 var STYLE_ID = "v18-p35-multi-enemy-style";
 var targetSelectActive = false;
+var lockFlashIdx = -1;
+var lockFlashUntil = 0;
+var lockFlashTimer = null;
 var AOE_NAME_RE = /全体|オール|嵐|吹雪|メテオ|ノヴァ|閃光|星雨|流星|大爆発|イオ|ギガ|ベギラ|バギ|ヒャダ|デイン|クロス|バースト|サンダー|ブリザード|トルネード|スターライト|フレア|クエイク|ウェーブ|シャワー/;
 function ensureStyles() {
 if (typeof document === "undefined") return;
@@ -70900,6 +70903,8 @@ st.textContent = [
 ".v18-me-tgt-slot { width: 100%; min-height: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }",
 ".v18-me-tgt { display: inline-flex; align-items: center; justify-content: center; gap: 2px; background: linear-gradient(90deg, #fde047, #facc15); color: #0f172a; font-size: 10.5px; font-weight: 900; line-height: 1.15; padding: 2px 9px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 8px rgba(250,204,21,0.45); visibility: hidden; opacity: 0; transition: opacity .14s ease; }",
 "#v18-multi-enemy-row.v18-me-targetable .v18-me-card:not(.dead):hover .v18-me-tgt, #v18-multi-enemy-row.v18-me-targetable .v18-me-card:not(.dead):focus-visible .v18-me-tgt { visibility: visible; opacity: 1; }",
+".v18-me-card.v18-me-lock-flash:not(.dead) { z-index: 9; animation: v18MeLockFlash .42s ease-out both; }",
+".v18-me-card.v18-me-lock-flash:not(.dead) .v18-me-tgt { visibility: visible; opacity: 1; }",
 ".v18-me-cv-wrap { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; padding: 2px 0; }",
 ".v18-me-cv { width: clamp(78px, 14.5dvh, 136px); height: clamp(78px, 14.5dvh, 136px); image-rendering: pixelated; image-rendering: crisp-edges; transition: transform .16s ease, filter .16s ease; }",
 "#v18-multi-enemy-row[data-count='3'] .v18-me-cv { width: clamp(72px, 13.5dvh, 122px); height: clamp(72px, 13.5dvh, 122px); }",
@@ -70920,6 +70925,7 @@ st.textContent = [
 "@keyframes v18MeActLunge { 0%{transform:translateY(0) scale(1)} 25%{transform:translateY(-8px) scale(0.97)} 55%{transform:translateY(18px) scale(1.12)} 100%{transform:translateY(0) scale(1)} }",
 "@keyframes v18MeCastGlow { 0%{transform:translateY(0) scale(1)} 40%{transform:translateY(-10px) scale(1.09)} 75%{transform:translateY(-7px) scale(1.06)} 100%{transform:translateY(0) scale(1)} }",
 "@keyframes v18MeCastFloat { 0%{transform:translateY(0) scale(1)} 45%{transform:translateY(-12px) scale(1.22);filter:brightness(1.6) drop-shadow(0 0 18px #38bdf8)} 80%{transform:translateY(-8px) scale(1.15);filter:brightness(1.35) drop-shadow(0 0 12px #facc15)} 100%{transform:translateY(0) scale(1);filter:none} }",
+"@keyframes v18MeLockFlash { 0%{border-color:#fef08a;background:linear-gradient(180deg,rgba(250,204,21,0.34),rgba(30,41,59,0.72));box-shadow:0 0 28px rgba(254,240,138,0.95),inset 0 0 18px rgba(254,240,138,0.42);transform:translateY(-3px) scale(1.03)} 42%{border-color:#facc15;background:linear-gradient(180deg,rgba(30,41,59,0.75),rgba(15,23,42,0.58));box-shadow:0 0 20px rgba(250,204,21,0.68),inset 0 0 12px rgba(250,204,21,0.2);transform:translateY(-2px) scale(1.01)} 100%{border-color:transparent;background:transparent;box-shadow:none;transform:translateY(0) scale(1)} }",
 "@media (max-width: 720px) { #v18-multi-enemy-row { gap: 5px; padding: 4px 4px 2px; } .v18-me-card { padding: 4px 4px 5px; gap: 2px; border-radius: 9px; } .v18-me-tgt-slot { min-height: 17px; } .v18-me-tgt { font-size: 9.5px; padding: 1px 6px; } .v18-me-cv { width: clamp(58px, 15vw, 84px) !important; height: clamp(58px, 15vw, 84px) !important; } #v18-multi-enemy-row[data-count='4'] .v18-me-cv { width: clamp(46px, 12vw, 66px) !important; height: clamp(46px, 12vw, 66px) !important; } .v18-me-name { font-size: 10px; } .v18-me-attr { font-size: 8.5px; padding: 1px 4px; } .v18-me-hptxt { font-size: 9px; } }",
 "@media (max-height: 620px) { .v18-me-cv { width: clamp(54px, 13dvh, 88px) !important; height: clamp(54px, 13dvh, 88px) !important; } .v18-me-card { padding: 3px 5px 4px; gap: 2px; } .v18-me-tgt-slot { min-height: 16px; } }"
 ].join("\n");
@@ -71023,8 +71029,37 @@ return (e.isBoss ? "【ボス出現！】" : "") + e.name + "（属性：" + e.a
 var names = enemies.map(function (x) { return x.name; }).join("・");
 return "敵が " + enemies.length + "体 あらわれた！\n【" + names + "】" + (bannerNote ? "\n" + bannerNote : "\n（敵をタップすると狙う相手を切り替えられます）");
 }
+function clearTargetLockFlash(overlay) {
+lockFlashIdx = -1;
+lockFlashUntil = 0;
+if (lockFlashTimer) { clearTimeout(lockFlashTimer); lockFlashTimer = null; }
+if (typeof document === "undefined") return;
+var root = overlay || document.getElementById("battle-overlay");
+if (!root || !root.querySelectorAll) return;
+var cards = root.querySelectorAll(".v18-me-card.v18-me-lock-flash");
+for (var i = 0; i < cards.length; i++) cards[i].classList.remove("v18-me-lock-flash");
+}
+function flashTargetLock(overlay, idx, durMs) {
+var ms = typeof durMs === "number" && durMs > 0 ? durMs : 420;
+clearTargetLockFlash(overlay);
+lockFlashIdx = idx;
+lockFlashUntil = Date.now() + ms;
+if (typeof document !== "undefined") {
+var root = overlay || document.getElementById("battle-overlay");
+if (root && root.querySelector) {
+var c = root.querySelector('.v18-me-card[data-me-idx="' + idx + '"]');
+if (c && !c.classList.contains("dead")) {
+c.classList.remove("v18-me-lock-flash");
+try { void c.offsetWidth; } catch (_) {}
+c.classList.add("v18-me-lock-flash");
+}
+}
+}
+lockFlashTimer = setTimeout(function () { clearTargetLockFlash(overlay); }, ms);
+}
 function setTargetSelectMode(overlay, enabled) {
 targetSelectActive = !!enabled;
+if (!targetSelectActive) clearTargetLockFlash(overlay);
 if (typeof document === "undefined") return;
 var root = overlay || document.getElementById("battle-overlay");
 if (!root || !root.querySelector) return;
@@ -71065,7 +71100,8 @@ for (var i = 0; i < enemies.length; i++) {
 (function (idx, en) {
 var dead = en.hp <= 0;
 var card = document.createElement("div");
-card.className = "v18-me-card" + (idx === targetIdx && !dead ? " selected" : "") + (dead ? " dead" : "");
+var isLockFlashing = (!dead && idx === lockFlashIdx && Date.now() < lockFlashUntil);
+card.className = "v18-me-card" + (idx === targetIdx && !dead ? " selected" : "") + (isLockFlashing ? " v18-me-lock-flash" : "") + (dead ? " dead" : "");
 card.setAttribute("data-me-idx", String(idx));
 var tgtSlot = document.createElement("div"); tgtSlot.className = "v18-me-tgt-slot";
 var tgt = document.createElement("div"); tgt.className = "v18-me-tgt"; tgt.textContent = "🎯 ターゲット";
@@ -71083,7 +71119,7 @@ bar.appendChild(fill); card.appendChild(bar);
 var hpt = document.createElement("div"); hpt.className = "v18-me-hptxt";
 hpt.textContent = dead ? "撃破！" : ("HP " + Math.max(0, en.hp) + "/" + en.maxHp);
 card.appendChild(hpt);
-if (!dead && typeof onSelect === "function") card.addEventListener("click", function () { if (!targetSelectActive) return; onSelect(idx); });
+if (!dead && typeof onSelect === "function") card.addEventListener("click", function () { if (!targetSelectActive) return; flashTargetLock(overlay, idx, 420); onSelect(idx); });
 row.appendChild(card);
 })(i, enemies[i]);
 }
@@ -71121,7 +71157,7 @@ if (row) { row.classList.remove("active"); row.removeAttribute("data-count"); ro
 SL.V18MultiBattle = {
 _ver: 2, isBossLike: isBossLike, isAoeSkill: isAoeSkill, isAoeItem: isAoeItem,
 decideGroupSize: decideGroupSize, buildGroup: buildGroup, formatAppearanceLog: formatAppearanceLog,
-renderArena: renderArena, setTargetSelectMode: setTargetSelectMode, isTargetSelectMode: isTargetSelectMode, flashTarget: flashTarget, pulseEnemyActor: pulseEnemyActor, clearArena: clearArena
+renderArena: renderArena, setTargetSelectMode: setTargetSelectMode, isTargetSelectMode: isTargetSelectMode, flashTargetLock: flashTargetLock, flashTarget: flashTarget, pulseEnemyActor: pulseEnemyActor, clearArena: clearArena
 };
 })();
 
