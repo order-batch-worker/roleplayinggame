@@ -679,14 +679,14 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       var rankName = TV_RANKS[v.tvRankIdx] || TV_RANKS[0];
       var html =
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
-          '<div style="font-weight:700;color:#fde68a;font-size:13.5px;">⚡ 100仕掛け＆テレビ番組ハブ（状況連動）</div>' +
+          '<div style="font-weight:700;color:#fde68a;font-size:13.5px;">⚡ お楽しみ＆番組ハブ</div>' +
           '<button type="button" id="v12-hub-close" class="menu-close">閉じる</button>' +
         '</div>' +
         '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">' +
           '<button type="button" class="menu-tab' + (tab === "overview" ? " active" : "") + '" data-htab="overview">状況・テンポ</button>' +
           '<button type="button" class="menu-tab' + (tab === "tv" ? " active" : "") + '" data-htab="tv">📺 テレビ番組</button>' +
           '<button type="button" class="menu-tab' + (tab === "rare" ? " active" : "") + '" data-htab="rare">💎 レア試練・復習</button>' +
-          '<button type="button" class="menu-tab' + (tab === "list100" ? " active" : "") + '" data-htab="list100">📖 100仕掛け図鑑(' + seenCount + '/100)</button>' +
+          '<button type="button" class="menu-tab' + (tab === "list100" ? " active" : "") + '" data-htab="list100">📖 できたこと図鑑(' + seenCount + ')</button>' +
         '</div>';
 
       if (tab === "overview") {
@@ -739,7 +739,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
             '<button type="button" id="v12-rev-go" class="top-btn active"' + (v.reviewQueue.length > 0 ? '' : ' disabled') + '>リベンジ開始</button>' +
           '</div>';
       } else if (tab === "list100") {
-        html += '<div style="font-size:11px;color:#93c5fd;margin-bottom:6px;">タップした仕掛けをその場で体験テストできます（全100種収録）</div>';
+        html += '<div style="font-size:11px;color:#93c5fd;margin-bottom:6px;">タップしてその場で体験できます</div>';
         for (var i = 0; i < CATALOG_100.length; i++) {
           var it = CATALOG_100[i];
           var cnt = v.seenIds[it.id] || 0;
@@ -924,12 +924,12 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     btn.className = "top-btn";
     btn.style.borderColor = "#f59e0b";
     btn.style.color = "#fde68a";
-    btn.textContent = "⚡100仕掛け";
+    btn.textContent = "⚡お楽しみ";
     ctrl.insertBefore(btn, ctrl.firstChild);
     btn.addEventListener("click", function () {
       if (window.SL.Audio) window.SL.Audio.unlock();
       if (window.SL.Engine && window.SL.Engine.isInTitle && window.SL.Engine.isInTitle()) {
-        if (window.SL.UI) window.SL.UI.showToast("ゲーム開始後に『⚡100仕掛け』ハブを開けます！");
+        if (window.SL.UI) window.SL.UI.showToast("冒険をはじめると『⚡お楽しみ』を開けます！");
         return;
       }
       openHubModal("overview");
@@ -1046,7 +1046,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
             window.SL.UI.updateHUD();
             window.SL.UI.say(npc.name + "（有力情報）", [
               "よく答えてくれたな！ ここだけの話、敵の『教科属性』と一致する『★ひらめき』を当てると2倍ダメージ＆仲間になりやすくなるぞ！",
-              "さらに画面上の『⚡100仕掛け』からレア秘宝試練やテレビ番組チャレンジにも挑めるから試してみてくれ！（35Gをもらった！）"
+              "さらに画面上の『⚡お楽しみ』から秘宝チャレンジや番組クイズにも挑めるから試してみてくれ！（35Gをもらった！）"
             ]);
           }
         }

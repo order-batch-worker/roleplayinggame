@@ -919,7 +919,7 @@
     overlay.innerHTML =
       "<div class='p57-panel'>" +
       "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;'>" +
-      "<h2 style='margin:0;font-size:17px;'>🔄 自己調整サイクル＆授業改善コア (Phase 57)</h2>" +
+      "<h2 style='margin:0;font-size:17px;'>🔄 1週間の学びふり返り</h2>" +
       "<button type='button' class='v18-touch-btn' id='p57-close-btn'>✕ 閉じる</button>" +
       "</div>" +
       "<div class='p57-tabs'>" + tabsHtml + "</div>" +

@@ -79,7 +79,7 @@
       lines: { morning: "しゃきっと朝の体操！体がぽかぽかするよ。", day: "海の生態系を守るにはゴミを減らすことが大事だね。", evening: "灯台岬の風は涼しくて気持ちいいよ。", night: "南極の星空みたいにきれいな夜空だね。", rain: "水遊びは得意だから雨の日も平気だよ！" },
       giftLine: "ありがとう！さわやかなお礼を受け取ってね。", request: { text: "つり・虫とり大会に1回参加しよう！", kind: "fish", goal: 1, rewardGems: 3, rewardPts: 40 } },
     { id: "r_shiba", icon: "🐕", name: "コタロウ", type: "しばいぬ",   pers: "誠実",     color: "#fed7aa", fur: "#ffedd5", ear: "#c2410c", shirt: "#dc2626", starter: false, costPts: 100, fav: "旬の野菜",
-      lines: { morning: "ワン！今日も朝から島をぐるっと見回りだ！", day: "広くなった16倍の島、ダッシュで走ると最高だぞ！", evening: "農園の作物が元気に育ってるか見に行こう。", night: "火の元よし！今日も平和なほしぞらアイランドだ。", rain: "雨の日は長ぐつをはいて水たまりを歩くんだ。" },
+      lines: { morning: "ワン！今日も朝から島をぐるっと見回りだ！", day: "広い島をダッシュで走ると最高だぞ！", evening: "農園の作物が元気に育ってるか見に行こう。", night: "火の元よし！今日も平和なほしぞらアイランドだ。", rain: "雨の日は長ぐつをはいて水たまりを歩くんだ。" },
       giftLine: "いつもありがとうな！これを受け取ってくれ！", request: { text: "旬のマルシェか循環農園で作業を1回しよう！", kind: "trade", goal: 1, rewardGems: 2, rewardPts: 35 } },
     { id: "r_kon",   icon: "🦊", name: "コンタ",   type: "キツネ",     pers: "おだやか", color: "#ffedd5", fur: "#fff7ed", ear: "#ea580c", shirt: "#7c2d12", starter: false, costPts: 135, fav: "名画",
       lines: { morning: "朝の光で見る絵画は色彩がよく分かりますよ。", day: "美術商の真贋クイズ、細かい構図に注目するのがコツです。", evening: "秋の果樹園と夕日の組み合わせは見事ですね。", night: "静かな夜に昔の工芸品を眺めるのも粋なものです。", rain: "しっとりした雨の日は和風庭園がよく映えます。" },
@@ -430,7 +430,7 @@
     ["ck_ex_12","🥐","焼きたてクロワッサン",     { wheat: 2 }, 1350, 3, "バターの香りが広がるサクサクパン"],
     ["ck_ex_13","🍧","白桃かき氷パフェ",         { peach: 2 }, 1850, 3, "夏の暑さを吹き飛ばすひんやりスイーツ"],
     ["ck_ex_14","🍲","冬野菜のあったかポトフ",   { tomato: 1, wheat: 1, fishMat: 1 }, 2500, 4, "体を芯から温めるほっこり煮込み"],
-    ["ck_ex_15","🍱","探検家のほしぞら弁当",     { wheat: 1, tomato: 1, fishMat: 1, apple: 1 }, 3400, 6, "16倍の島探検に欠かせない特製バランス弁当"],
+    ["ck_ex_15","🍱","探検家のほしぞら弁当",     { wheat: 1, tomato: 1, fishMat: 1, apple: 1 }, 3400, 6, "島探検に欠かせない特製バランス弁当"],
     ["ck_ex_16","🍵","宇治抹茶モンブラン",       { wheat: 1, peach: 1 }, 2000, 3, "ほろ苦い抹茶クリームの和スイーツ"],
     ["ck_ex_17","🌮","フレッシュトマトタコス",   { wheat: 1, tomato: 2 }, 1700, 3, "シャキシャキ食感の国際グルメ"],
     ["ck_ex_18","🧁","マカロン5色アソート",      { apple: 1, peach: 1, wheat: 1 }, 2600, 4, "プレゼントすると住民が大喜びする焼菓子"],
@@ -736,7 +736,7 @@
     host.innerHTML =
       '<div class="v16-isl-card" style="border-color:#38bdf8;background:rgba(15,23,42,0.96);">' +
       '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
-      '    <div><strong style="font-size:15px;color:#fde047;">🧭 ほしぞらアイランドEX 探索＆季節大会センター（全220種図鑑対応）</strong>' +
+      '    <div><strong style="font-size:15px;color:#fde047;">🧭 ほしぞらアイランド 探索＆季節大会</strong>' +
       '      <div style="font-size:12px;color:#7dd3fc;">現在地バイオーム：<strong>' + curB.icon + ' ' + esc(curB.name) + '</strong> ／ スタンプ：<strong>' + visitedCnt + '/' + BIOME_DEFS.length + '</strong> ／ 図鑑：<strong>' + dex.totalHave + '/' + dex.totalAll + ' (' + dex.totalPct + '%)</strong></div></div>' +
       '    <button type="button" class="v16-isl-btn sec" id="v18-ex-close">✕ EXパネルを閉じる</button>' +
       '  </div>' +

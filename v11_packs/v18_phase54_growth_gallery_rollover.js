@@ -999,7 +999,7 @@
     wrap.innerHTML =
       "<div style='width:min(680px,96vw);max-height:88vh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:16px;'>" +
       "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" +
-      "<b>📈 成長ポートフォリオ・紙ノート図鑑・年度移行 (Phase 54)</b>" +
+      "<b>📈 成長のあゆみ・ノート図鑑</b>" +
       "<button type='button' id='p54-close' style='background:#334155;color:#fff;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;'>閉じる</button></div>" +
       "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;'>" +
       "<button type='button' id='p54-tab-growth' style='padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (tab === "growth" ? "#0284c7" : "#1e293b") + ";color:#fff;cursor:pointer;'>📈 成長ポートフォリオ</button>" +

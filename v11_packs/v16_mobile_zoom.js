@@ -33,7 +33,7 @@
       "  .hud, #hud { flex-wrap: wrap !important; gap: 3px 8px !important; padding: 3px 6px !important; font-size: 10.5px !important; }",
       "  #title-overlay { justify-content: flex-start !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch !important; padding: 12px 10px 24px !important; }",
       "  .title-logo, .title-main, #title-overlay h1 { font-size: clamp(20px, 6vw, 30px) !important; margin: 6px 0 !important; }",
-      "  .title-btn { width: min(320px, 92vw) !important; padding: 9px 12px !important; font-size: 13px !important; margin: 4px auto !important; }",
+      "  .title-menu:not(.v18-title-grid-3x3) .title-btn { width: min(320px, 92vw) !important; padding: 9px 12px !important; font-size: 13px !important; margin: 4px auto !important; }",
       "  #gamepad { padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important; gap: 6px !important; }",
       "  .dpad { grid-template-columns: 38px 38px 38px !important; grid-template-rows: 36px 36px 36px !important; gap: 2px !important; }",
       "  .dpad-btn { font-size: 14px !important; }",

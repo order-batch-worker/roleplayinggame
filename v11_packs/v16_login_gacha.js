@@ -844,7 +844,7 @@
   function syncBadges() {
     if (typeof document === "undefined") return;
     var tb = document.getElementById("btn-title-gacha");
-    if (tb) tb.textContent = "💎 星ガチャ＆ログボ（かけら " + (data.gems || 0) + "）";
+    if (tb) { tb.textContent = "💎 星ガチャ（かけら " + (data.gems || 0) + "）"; if (SL.V18OnboardingUX && SL.V18OnboardingUX.organizeTitleMenu) SL.V18OnboardingUX.organizeTitleMenu(); }
     var topB = document.getElementById("btn-top-gacha");
     if (topB) topB.textContent = "💎 ガチャ(" + (data.gems || 0) + ")";
     syncBattleGuard();
@@ -889,7 +889,7 @@
       b.id = "btn-title-gacha";
       b.className = "title-btn";
       b.style.cssText = "border-color:#f472b6;color:#fbcfe8;";
-      b.textContent = "💎 星ガチャ＆ログボ（かけら " + (data.gems || 0) + "）";
+      b.textContent = "💎 星ガチャ（かけら " + (data.gems || 0) + "）";
       b.addEventListener("click", function () { openGachaModal(); });
       titleMini.parentElement.appendChild(b);
     }

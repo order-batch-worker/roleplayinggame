@@ -955,7 +955,7 @@
       overlay.innerHTML =
         "<div class='sl-p56-dialog'>" +
         "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;' class='sl-p56-no-print'>" +
-        "<div><b style='font-size:16px;'>✨ Phase 56 自己調整UX" + (isHome ? "（家庭学習）" : "＆授業研究協議") + "</b></div>" +
+        "<div><b style='font-size:16px;'>✨ つぎの作戦＆ノート記録" + (isHome ? "" : "・授業まとめ") + "</b></div>" +
         "<button type='button' id='p56-close-btn' class='sl-p56-btn sec'>閉じる (Esc)</button></div>" +
         "<div class='sl-p56-tabs sl-p56-no-print'>" + tabsHtml + "</div>" +
         "<div id='p56-tab-body'>" + contentHtml + "</div></div>";

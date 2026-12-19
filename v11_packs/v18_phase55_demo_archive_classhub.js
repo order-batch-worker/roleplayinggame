@@ -1245,7 +1245,7 @@
     wrap.innerHTML =
       "<div style='width:min(780px,100%);max-height:90vh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:16px;font-family:sans-serif;'>" +
       "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" +
-      "<h2 style='margin:0;font-size:17px;'>🧭 Phase 55 安全デモ・年間成長アーカイブ＆学級モヤモヤ分析</h2>" +
+      "<h2 style='margin:0;font-size:17px;'>🧭 1年の成長まとめ＆体験モード</h2>" +
       "<button type='button' id='p55-close-btn' style='padding:5px 10px;border-radius:8px;border:1px solid #64748b;background:#1e293b;color:#f8fafc;cursor:pointer;'>閉じる</button></div>" +
       "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;'>" +
       "<button type='button' id='p55-tab-annual' style='padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (activeTab === "annual" ? "#0284c7" : "#1e293b") + ";color:#fff;cursor:pointer;'>📊 年間成長・過年度アーカイブ</button>" +

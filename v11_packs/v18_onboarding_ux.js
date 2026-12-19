@@ -38,30 +38,30 @@
     {
       id: "island",
       icon: "🏝️",
-      name: "ほしぞらアイランド EX",
-      tag: "16倍マップ・3D・スローライフ",
+      name: "ほしぞらアイランド",
+      tag: "島づくり・生き物・農園",
       time: "好きなだけ",
-      desc: "島づくり・220種図鑑・旬のマルシェ＆SDGs循環農園・季節大会をのびのび体験！",
+      desc: "島づくり・つりや虫とり・マルシェ・季節大会をのびのび体験！",
       btnId: "btn-title-island",
       color: "#34d399"
     },
     {
       id: "megahub",
       icon: "🎮",
-      name: "大型学習ゲーム館（8タイトル）",
-      tag: "アクション・連鎖・育成・創作",
+      name: "学習ゲーム館",
+      tag: "アクション・パズル・育成・創作",
       time: "1回 3〜10分",
-      desc: "ジャンプ4作・星玉連鎖RPG・ゼリー対戦・ホシモン96種・クラフト15コースが集結！",
+      desc: "アクション・パズル・育成・クラフトなど楽しい学習ゲームがいっぱい！",
       btnId: "btn-title-megahub",
       color: "#c084fc"
     },
     {
       id: "minigames",
       icon: "🎡",
-      name: "ミニゲーム広場（100種）",
+      name: "ミニゲーム広場",
       tag: "すきま時間・スピード練習",
       time: "1回 1〜3分",
-      desc: "計算・漢字・英語・理科・社会の100種類のミニゲームで楽しく実力アップ！",
+      desc: "計算・漢字・英語・理科・社会のミニゲームで楽しく実力アップ！",
       btnId: "btn-title-minigames",
       color: "#38bdf8"
     }
@@ -106,7 +106,7 @@
       steps: [
         "上部バーの『学年』で対象学年を一括切替でき、未習範囲の入れ替えボタンも搭載しています。",
         "オフライン1ファイル版（star_lineage_school_offline.html）はネット環境がない学校端末でも単体起動できます。",
-        "『📘 家庭学習提出』と『最大1,500スロット保存／JSON書き出し』で日々の学習記録を残せます。"
+        "『📘 家庭学習ノート』と『データ引き継ぎ』で日々の学習記録を残せます。"
       ],
       quickMode: "rpg"
     }
@@ -203,12 +203,41 @@
     var st = document.createElement("style");
     st.id = STYLE_ID;
     st.textContent = [
-      ".v18-onb-bar{width:min(460px,94vw);margin:6px auto 4px;padding:7px 10px;border-radius:11px;background:rgba(15,23,42,.86);border:1.5px solid rgba(56,189,248,.65);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px;color:#e0f2fe;box-shadow:0 4px 14px rgba(0,0,0,.35);}",
-      ".v18-onb-chip{padding:4px 9px;border-radius:8px;border:1.5px solid #facc15;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;}",
+      "/* === Phase 107: 3x3 Touch Panel & Mobile 1-Screen Fit === */",
+      "body.in-title #gamepad, body.in-title .hud-bar { display:none!important; }",
+      "body.in-title #title-overlay { justify-content:center!important; align-items:center!important; padding:10px 10px 12px!important; overflow-y:auto!important; }",
+      "body.in-title .title-badge, body.in-title .title-note { display:none!important; }",
+      "body.in-title .title-main { font-size:clamp(22px, 4.4vw, 40px)!important; margin:0 0 2px!important; line-height:1.15!important; }",
+      "body.in-title .title-sub { font-size:clamp(11px, 1.8vw, 15px)!important; margin:0 0 8px!important; }",
+      ".v18-onb-bar{width:min(540px,95vw);margin:0 auto 8px;padding:6px 10px;border-radius:11px;background:rgba(15,23,42,.88);border:1.5px solid rgba(56,189,248,.65);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:#e0f2fe;box-shadow:0 4px 14px rgba(0,0,0,.35);}",
+      ".v18-onb-chip{padding:4px 10px;border-radius:8px;border:1.5px solid #facc15;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;}",
       ".v18-onb-chip.gold{background:linear-gradient(135deg,#d97706,#eab308);color:#0f172a;border-color:#fef08a;}",
-      ".v18-onb-sec{width:100%;font-size:10.5px;font-weight:900;letter-spacing:.04em;color:#93c5fd;text-align:left;padding:5px 4px 2px;margin-top:4px;border-top:1px dashed rgba(148,163,184,.35);}",
-      ".v18-onb-sec:first-child{margin-top:0;border-top:none;padding-top:1px;}",
-      ".v18-onb-sub{display:block;font-size:10px;font-weight:500;opacity:.86;margin-top:2px;line-height:1.25;}",
+      ".v18-onb-sec,.v18-onb-sub{display:none!important;}",
+      ".title-menu.v18-title-grid-3x3{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;width:min(540px,95vw)!important;padding:10px!important;box-sizing:border-box!important;}",
+      ".title-menu.v18-title-grid-3x3 .title-btn{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:100%!important;min-width:0!important;min-height:clamp(74px,13.5dvh,104px)!important;margin:0!important;padding:8px 6px!important;border-radius:12px!important;text-align:center!important;line-height:1.22!important;font-size:clamp(11.5px,1.7vw,14px)!important;font-weight:800!important;word-break:keep-all!important;overflow-wrap:anywhere!important;box-sizing:border-box!important;transition:transform .12s ease,filter .12s ease!important;}",
+      ".title-menu.v18-title-grid-3x3 .title-btn:active{transform:scale(.97)!important;}",
+      ".v18-tp-ico{display:block;font-size:clamp(21px,3.2vw,28px);line-height:1.05;}",
+      ".v18-tp-lbl{display:block;font-size:clamp(11px,1.55vw,13.5px);font-weight:800;line-height:1.2;}",
+      ".v18-tp-meta{display:inline-block;margin-top:1px;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(15,23,42,.55);color:#fef08a;border:1px solid rgba(250,204,21,.45);}",
+      "@media (max-width: 768px), (max-height: 680px) {",
+      "  body.in-title .topbar { padding:3px 6px!important; min-height:0!important; }",
+      "  body.in-title .topbar-title { display:none!important; }",
+      "  body.in-title .topbar-controls { width:100%!important; justify-content:flex-end!important; gap:4px!important; }",
+      "  body.in-title .topbar-controls > *:not(#btn-grade):not(#btn-tts-toggle):not(#v14-tts-top-btn):not([id*='tts']):not(#btn-sound) { display:none!important; }",
+      "  body.in-title #title-overlay { padding:6px 6px 8px!important; overflow:hidden!important; }",
+      "  body.in-title .title-main { font-size:clamp(20px,5.8vw,28px)!important; margin:0 0 1px!important; }",
+      "  body.in-title .title-sub { font-size:11px!important; margin:0 0 6px!important; }",
+      "  body.in-title .v18-onb-bar { padding:4px 8px!important; margin:0 auto 6px!important; font-size:11px!important; }",
+      "  .title-menu.v18-title-grid-3x3 { gap:6px!important; padding:7px!important; width:min(520px,96vw)!important; }",
+      "  .title-menu.v18-title-grid-3x3 .title-btn { min-height:clamp(66px,15dvh,88px)!important; padding:6px 4px!important; border-radius:10px!important; }",
+      "  .v18-tp-ico { font-size:clamp(20px,5.6vw,25px); }",
+      "  .v18-tp-lbl { font-size:clamp(10.5px,3vw,12.5px); }",
+      "  #modal-overlay, #diff-overlay { padding:8px!important; width:calc(100% - 12px)!important; max-height:calc(100% - 12px)!important; }",
+      "  #modal-overlay .stat-card, #diff-overlay .diff-card { padding:6px 8px!important; margin-bottom:6px!important; }",
+      "  #modal-overlay .grade-chip { padding:5px 4px!important; font-size:11.5px!important; }",
+      "  #modal-overlay .grade-preset-btn { padding:3px 6px!important; font-size:10.5px!important; }",
+      "  #diff-overlay .diff-card-desc { font-size:11px!important; }",
+      "}",
       ".v18-onb-ov{position:fixed;inset:0;z-index:11000;background:rgba(2,6,23,.84);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:10px;}",
       ".v18-onb-box{width:min(820px,97vw);max-height:93vh;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#0f172a,#1e1b4b);border:2px solid #facc15;color:#f8fafc;box-shadow:0 20px 55px rgba(0,0,0,.7);}",
       ".v18-onb-hd{padding:10px 14px;background:rgba(30,27,75,.96);border-bottom:1px solid rgba(250,204,21,.4);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;}",
@@ -337,7 +366,7 @@
           '  <div class="v18-onb-card" style="border-color:#facc15;">' +
           '    <strong style="color:#fde047;">💾 安心セーブ＆困ったとき</strong>' +
           '    <ul style="margin:4px 0 0;padding-left:18px;font-size:12px;">' +
-          '      <li>最大<strong>1,500スロット</strong>保存＆終了時に自動セーブ</li>' +
+          '      <li>終了時に自動でセーブされるので安心</li>' +
           '      <li>操作が止まったら上の<strong>「復帰」</strong>でデータを保ったまま復帰</li>' +
           '      <li>未習の問題が出たらクイズ画面の<strong>「習った範囲へ変更」</strong>で差し替え可能</li>' +
           '    </ul>' +
@@ -452,16 +481,16 @@
     var menu = overlay ? overlay.querySelector(".title-menu") : null;
     if (!overlay || !menu) return false;
 
-    // 1. タイトル上部に「学年確認＋はじめてガイド」バーを設置
+    // 1. タイトル上部にコンパクトな「学年＋あそび方」バーを設置
     if (!document.getElementById("v18-title-guide-bar")) {
       var bar = document.createElement("div");
       bar.id = "v18-title-guide-bar";
       bar.className = "v18-onb-bar";
       bar.innerHTML =
-        '<span>🧭 <strong>迷ったらここ！</strong> <span id="v18-tb-grade">' + esc(getCurrentGradeLabel()) + '</span></span>' +
+        '<span id="v18-tb-grade" style="font-weight:800;color:#fde68a;">' + esc(getCurrentGradeLabel()) + '</span>' +
         '<span style="display:flex;gap:5px;flex-wrap:wrap;">' +
         '  <button type="button" id="v18-tb-chg-grade" class="v18-onb-chip">🎓 学年えらび</button>' +
-        '  <button type="button" id="v18-tb-open-guide" class="v18-onb-chip gold">❓ はじめてガイド</button>' +
+        '  <button type="button" id="v18-tb-open-guide" class="v18-onb-chip gold">❓ あそび方</button>' +
         '</span>';
       overlay.insertBefore(bar, menu);
       var cg = bar.querySelector("#v18-tb-chg-grade");
@@ -476,34 +505,47 @@
       if (gSpan) gSpan.textContent = getCurrentGradeLabel();
     }
 
-    // 2. 各タイトルボタンへ役割のひとこと補足を追加（重複付与防止）
-    Object.keys(TITLE_SUBTEXTS).forEach(function (id) {
-      var b = document.getElementById(id);
-      if (!b || b.querySelector(".v18-onb-sub")) return;
-      var sp = document.createElement("span");
-      sp.className = "v18-onb-sub";
-      sp.textContent = TITLE_SUBTEXTS[id];
-      b.appendChild(sp);
+    // 2. 旧カテゴリ見出し・不要サブテキストを除去し 3x3 タッチパネル化
+    menu.classList.add("v18-title-grid-3x3");
+    menu.querySelectorAll(".v18-onb-sec, .v18-onb-sub").forEach(function (el) {
+      if (el.parentNode) el.parentNode.removeChild(el);
     });
 
-    // 3. ボタンを3カテゴリ順へ安全に並び替え＆見出しラベル配置（既存要素をそのまま移動するのでイベント完全維持）
-    var groups = [
-      { id: "v18-sec-rpg",   title: "① 本編RPGで冒険する（まずはここから！）", ids: ["btn-new-game", "btn-continue"] },
-      { id: "v18-sec-world", title: "② 3大ワールド＆学習ゲームで遊ぶ",        ids: ["btn-title-island", "btn-title-megahub", "btn-title-minigames"] },
-      { id: "v18-sec-extra", title: "③ 知恵の図鑑・毎日ごほうび",              ids: ["btn-title-ency", "btn-title-gacha"] }
+    var TILE_SPECS = [
+      { id: "btn-new-game",           ico: "⚔️", lbl: "はじめから",         bg: "linear-gradient(135deg,#1d4ed8,#2563eb)", bd: "#93c5fd" },
+      { id: "btn-continue",           ico: "📂", lbl: "つづきから",         bg: "linear-gradient(135deg,#1e293b,#334155)", bd: "#60a5fa" },
+      { id: "btn-title-study",        ico: "📘", lbl: "家庭学習ノート",     bg: "linear-gradient(135deg,#0e7490,#1d4ed8)", bd: "#38bdf8" },
+      { id: "btn-title-island",       ico: "🏝️", lbl: "ほしぞらアイランド", bg: "linear-gradient(135deg,#047857,#0f766e)", bd: "#34d399" },
+      { id: "btn-title-megahub",      ico: "🎮", lbl: "学習ゲーム館",       bg: "linear-gradient(135deg,#92400e,#6d28d9)", bd: "#fbbf24" },
+      { id: "btn-title-minigames",    ico: "🎡", lbl: "ミニゲーム広場",     bg: "linear-gradient(135deg,#0369a1,#1e40af)", bd: "#38bdf8" },
+      { id: "btn-title-ency",         ico: "📖", lbl: "知恵の図鑑",         bg: "linear-gradient(135deg,#334155,#1e293b)", bd: "#94a3b8" },
+      { id: "btn-title-gacha",        ico: "💎", lbl: "星ガチャ",           bg: "linear-gradient(135deg,#9d174d,#6b21a8)", bd: "#f472b6" },
+      { id: "v18-title-transfer-btn", ico: "💾", lbl: "データ引き継ぎ",     bg: "linear-gradient(135deg,#1e293b,#0f172a)", bd: "#64748b" }
     ];
-    groups.forEach(function (g) {
-      var present = g.ids.map(function (id) { return document.getElementById(id); }).filter(Boolean);
-      if (!present.length) return;
-      var sec = document.getElementById(g.id);
-      if (!sec) {
-        sec = document.createElement("div");
-        sec.id = g.id;
-        sec.className = "v18-onb-sec";
-        sec.textContent = g.title;
+
+    TILE_SPECS.forEach(function (spec) {
+      var btn = document.getElementById(spec.id);
+      if (!btn) return;
+      var meta = "";
+      if (spec.id === "btn-continue") {
+        var mCnt = String(btn.textContent || "").match(/(d+)s*件/);
+        if (mCnt) meta = mCnt[1] + "件";
+        else if (SL.State && typeof SL.State.countSavedSlots === "function") {
+          var sc = SL.State.countSavedSlots();
+          if (sc > 0) meta = sc + "件";
+        }
+      } else if (spec.id === "btn-title-gacha") {
+        var mGem = String(btn.textContent || "").match(/(d+)/);
+        if (mGem) meta = "かけら " + mGem[1];
       }
-      menu.appendChild(sec);
-      present.forEach(function (el) { menu.appendChild(el); });
+      btn.style.background = spec.bg;
+      btn.style.borderColor = spec.bd;
+      btn.style.color = "#f8fafc";
+      btn.innerHTML =
+        '<span class="v18-tp-ico">' + spec.ico + '</span>' +
+        '<span class="v18-tp-lbl">' + esc(spec.lbl) + '</span>' +
+        (meta ? '<span class="v18-tp-meta">' + esc(meta) + '</span>' : '');
+      menu.appendChild(btn);
     });
     return true;
   }
@@ -577,12 +619,14 @@
     enhanceTopbar();
     organizeTitleMenu();
 
-    // 動的ボタン（v16/v17）の挿入後に再整理
+    // 動的ボタン（v16/v17/v18）の挿入後に再整理
     setTimeout(function () {
       enhanceTopbar();
       organizeTitleMenu();
-      /* 初回自動ポップアップは無効化（トップバー／タイトルのガイドボタンから手動で開けます） */
     }, 420);
+    setTimeout(function () {
+      organizeTitleMenu();
+    }, 1100);
   }
 
   if (typeof document !== "undefined") {

@@ -773,7 +773,7 @@
     wrap.innerHTML =
       "<div style='width:min(760px,100%);max-height:90vh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:16px;font-family:sans-serif;'>" +
       "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" +
-      "<b style='font-size:16px;'>📄 Phase 53 保護者A4サマリー＆紙ノートタグ管理</b>" +
+      "<b style='font-size:16px;'>📄 おうちの人へのまとめ＆ノート記録</b>" +
       "<button type='button' id='p53-close-btn' style='background:#334155;color:#f8fafc;border:0;border-radius:8px;padding:4px 10px;cursor:pointer;'>閉じる (Esc)</button>" +
       "</div>" +
       "<div style='display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;'>" +

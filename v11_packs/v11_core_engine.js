@@ -533,41 +533,38 @@ function rebuildQuizIndex(force) {
       for (var q = 0; q < ALL_GRADES.length; q++) {
         var qg = ALL_GRADES[q];
         var on = (tempQuizGrades.indexOf(qg) !== -1);
-        var gCnt = getUnitsForSelection([qg], null).length;
         qBtns += '<button type="button" class="grade-chip' + (on ? ' multi-on' : '') + '" data-qgrade="' + esc(qg) + '">' +
-          (on ? '☑ ' : '☐ ') + esc(qg) + '<br><span style="font-size:9px;opacity:0.85;">' + gCnt + '単元</span></button>';
+          (on ? '☑ ' : '☐ ') + esc(qg) + '</button>';
       }
 
-      var heroBadge = (isNew && opts.heroName) ? ("（主人公：" + esc(opts.heroName) + "）") : "";
+      var heroBadge = (isNew && opts.heroName) ? ("（" + esc(opts.heroName) + "）") : "";
       modalOverlay.innerHTML =
         '<div class="menu-head">' +
-          '<h2>' + (isNew ? ('STEP 2/3：所属学年＆出題学年を選ぼう' + heroBadge) : '🎓 所属学年・クイズ出題希望学年の設定') + '</h2>' +
+          '<h2>' + (isNew ? ('学年を選ぼう' + heroBadge) : '🎓 学年の設定') + '</h2>' +
           '<button type="button" class="menu-close" id="grade-modal-close">' + (isNew ? '← 名前へもどる' : '✕ とじる') + '</button>' +
         '</div>' +
         '<div class="modal-body">' +
           '<div class="stat-card">' +
-            '<div style="font-weight:700;color:#5eead4;margin-bottom:4px;">① あなたの所属学年（1つ選択）</div>' +
+            '<div style="font-weight:700;color:#5eead4;margin-bottom:4px;">① 自分の学年</div>' +
             '<div class="grade-grid">' + pBtns + '</div>' +
           '</div>' +
           '<div class="stat-card">' +
-            '<div style="font-weight:700;color:#fde047;margin-bottom:4px;">② クイズ出題希望の学年（複数学年を自由に選択OK！）</div>' +
-            '<div style="font-size:10.5px;color:#cbd5e1;margin-bottom:4px;">選んだ学年の<strong>全教科・全単元・全節</strong>からクイズが出題されます。</div>' +
+            '<div style="font-weight:700;color:#fde047;margin-bottom:4px;">② クイズに出す学年（複数えらべます）</div>' +
             '<div class="grade-preset-row">' +
-              '<button type="button" class="grade-preset-btn" data-preset="mine">自分の学年のみ</button>' +
-              '<button type="button" class="grade-preset-btn" data-preset="upto">所属学年以下すべて</button>' +
-              '<button type="button" class="grade-preset-btn" data-preset="elem">小学校すべて</button>' +
-              '<button type="button" class="grade-preset-btn" data-preset="jh">中学校すべて</button>' +
-              '<button type="button" class="grade-preset-btn" data-preset="all">全学年(小1〜中3)</button>' +
+              '<button type="button" class="grade-preset-btn" data-preset="mine">自分の学年</button>' +
+              '<button type="button" class="grade-preset-btn" data-preset="upto">これまで習った学年</button>' +
+              '<button type="button" class="grade-preset-btn" data-preset="elem">小学校</button>' +
+              '<button type="button" class="grade-preset-btn" data-preset="jh">中学校</button>' +
+              '<button type="button" class="grade-preset-btn" data-preset="all">ぜんぶ</button>' +
             '</div>' +
             '<div class="grade-grid">' + qBtns + '</div>' +
-            '<div style="margin-top:6px;padding:6px 8px;background:#0b1326;border:1px solid #3b82f6;border-radius:5px;font-size:11px;color:#93c5fd;">' +
-              '📚 選択中：<strong>' + esc(formatGradesSummary(tempQuizGrades)) + '</strong><br>' +
-              '▶ 出題範囲：<strong>' + subjCount + '教科・全' + targetUnits.length + '単元（全節）</strong>から漏れなく出題！' +
+            '<div style="margin-top:6px;padding:5px 8px;background:#0b1326;border:1px solid #3b82f6;border-radius:5px;font-size:11px;color:#93c5fd;">' +
+              '📚 クイズに出す学年：<strong>' + esc(formatGradesSummary(tempQuizGrades)) + '</strong>' +
             '</div>' +
             '<div id="grade-err" style="color:#f87171;font-size:11px;margin-top:4px;"></div>' +
           '</div>' +
           '<button type="button" class="action-btn gold" id="grade-modal-ok" style="width:100%;padding:9px;font-size:13px;">' +
-            (isNew ? '▶ この学年設定でつぎへ（難易度を選ぶ）' : '✔ この学年設定を保存する') +
+            (isNew ? '▶ つぎへ（むずかしさを選ぶ）' : '✔ この設定で保存する') +
           '</button>' +
         '</div>';
 
@@ -2767,14 +2764,13 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
       card.id = "v9-status-card";
       card.className = "stat-card";
       var html =
-        '<div class="stat-row"><span class="stat-label">所属学年</span><span class="stat-val" style="color:#5eead4;">' + esc(st.playerGrade) + '</span></div>' +
-        '<div class="stat-row"><span class="stat-label">出題希望学年</span><span class="stat-val" style="color:#fde047;">' + esc(formatGradesSummary(st.quizGrades)) + '</span></div>' +
-        '<div class="stat-row"><span class="stat-label">希望学年の走破数</span><span class="stat-val" style="color:#93c5fd;">' + solvedInRange + ' / ' + targetUnits.length + ' 単元</span></div>' +
+        '<div class="stat-row"><span class="stat-label">自分の学年</span><span class="stat-val" style="color:#5eead4;">' + esc(st.playerGrade) + '</span></div>' +
+        '<div class="stat-row"><span class="stat-label">クイズの学年</span><span class="stat-val" style="color:#fde047;">' + esc(formatGradesSummary(st.quizGrades)) + '</span></div>' +
+        '<div class="stat-row"><span class="stat-label">クリアした単元</span><span class="stat-val" style="color:#93c5fd;">' + solvedInRange + ' / ' + targetUnits.length + '</span></div>' +
         '<div class="stat-row"><span class="stat-label">ひらめきポイント（ひP）</span><span class="stat-val" style="color:#38bdf8;">' + h.ip + ' / ' + h.maxIp + '</span></div>' +
-        '<div class="stat-row"><span class="stat-label">解放済みひらめき</span><span class="stat-val" style="color:#fde047;">' + esc(unlockedNames.join(" → ")) + '</span></div>' +
-        '<div class="stat-row"><span class="stat-label">4段階×5問(20問)完備単元</span><span class="stat-val" style="color:#fde047;">' + Object.keys(V11_UNITS_COVERED).length + ' / 1,027 単元（総' + TOTAL_CONCRETE_QUIZZES + '問）</span></div>' +
-        '<div class="stat-row"><span class="stat-label">身につけた資質・能力</span><span class="stat-val" style="color:#4ade80;">' + comps.length + ' 件習得</span></div>' +
-        '<button type="button" class="action-btn" id="btn-status-grade" style="width:100%;margin-top:4px;">🎓 所属学年・出題希望学年を変更する</button>';
+        '<div class="stat-row"><span class="stat-label">使えるひらめき</span><span class="stat-val" style="color:#fde047;">' + esc(unlockedNames.join(" → ")) + '</span></div>' +
+        '<div class="stat-row"><span class="stat-label">身につけた力</span><span class="stat-val" style="color:#4ade80;">' + comps.length + ' 件</span></div>' +
+        '<button type="button" class="action-btn" id="btn-status-grade" style="width:100%;margin-top:4px;">🎓 学年を変更する</button>';
 
       if (comps.length > 0) {
         var recent = comps.slice(-5).reverse();
@@ -2804,10 +2800,10 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
       gBtn.style.width = "100%";
       gBtn.style.marginTop = "0";
       gBtn.style.marginBottom = "8px";
-      gBtn.textContent = "🎓 所属学年・出題希望学年を変更（現在：" + st.playerGrade + " ／ 出題：" + formatGradesSummary(st.quizGrades) + "）";
+      gBtn.textContent = "🎓 学年を変更（" + st.playerGrade + " ／ クイズ：" + formatGradesSummary(st.quizGrades) + "）";
       gBtn.addEventListener("click", function() {
         openGradeSetupModal("change", function() {
-          gBtn.textContent = "🎓 所属学年・出題希望学年を変更（現在：" + st.playerGrade + " ／ 出題：" + formatGradesSummary(st.quizGrades) + "）";
+          gBtn.textContent = "🎓 学年を変更（" + st.playerGrade + " ／ クイズ：" + formatGradesSummary(st.quizGrades) + "）";
         });
       });
       body.insertBefore(gBtn, body.firstChild);

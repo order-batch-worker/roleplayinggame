@@ -104,7 +104,7 @@
     root.id = SHELL_ID;
     root.innerHTML =
       "<div class='hs-wrap'>" +
-      "<div class='hs-head'><div><span class='hs-badge'>家庭学習専用 v2</span><h1 style='margin:6px 0 0;font-size:20px;'>星渡りの系譜 家庭学習エディション</h1></div>" +
+      "<div class='hs-head'><div><h1 style='margin:0;font-size:20px;'>星渡りの系譜 家庭学習</h1></div>" +
       "<button type='button' id='hs-close-btn' style='padding:6px 12px;border-radius:8px;border:1px solid #94a3b8;background:#1e293b;color:#f8fafc;cursor:pointer;'>閉じる</button></div>" +
       "<div class='hs-banner'>" +
       "<div><b>⏱️ きょうの" + plan.goalMins + "分チャレンジ</b>（連続 " + plan.streakDays + "日 ／ スタンプ " + plan.totalStamps + "こ）</div>" +
@@ -115,23 +115,24 @@
       "<button type='button' id='hs-grade-jhs' class='" + (plan.gradeBand === "jhs" ? "active" : "") + "'>中1〜3</button>" +
       "</div></div>" +
       "<div class='hs-grid'>" +
-      "<button type='button' class='hs-card' id='hs-go-daily'><b>⏱️ きょうの10分チャレンジ</b>3ステップ学習・継続スタンプ・A4シート</button>" +
-      "<button type='button' class='hs-card' id='hs-go-sync51'><b>🔄 保護者・学校共有 (SLCFG51)</b>双方向ログ同期・応援メッセージ・旧コード互換</button>" +
-      "<button type='button' class='hs-card' id='hs-go-scaffold'><b>🪜 3段階スキャフォールディング</b>気づきヒント→手順ガイド→類似定着問題</button>" +
-      "<button type='button' class='hs-card' id='hs-go-note'><b>📝 家庭学習＆探究ノート</b>全教科クイズ・復習記録・学習ポイント</button>" +
-      "<button type='button' class='hs-card' id='hs-go-p52'><b>🌱 家庭学習5領域・作戦＆診断</b>全10教科ルーブリック・週間作戦・ローカル伴走</button>" +
-      "<button type='button' class='hs-card' id='hs-go-p53'><b>📄 保護者A4サマリー＆ノートタグ</b>三者面談A4印刷・紙ノート見方タグ・SLCFG53共有</button>" +
-      "<button type='button' class='hs-card' id='hs-go-p54'><b>📈 成長ポートフォリオ＆ノート図鑑</b>学期あゆみA4・10教科ノート比較・端末移行</button>" +
-      "<button type='button' class='hs-card' id='hs-go-p55'><b>🧭 年間成長推移＆安全デモ体験</b>過年度アーカイブ閲覧・年間A4・体験モード</button>" +
-      "<button type='button' class='hs-card' id='hs-go-p56'><b>🎯 自己調整「次の一手」＆1タップノート</b>モヤモヤ別作戦カード・見方タグ即保存・SLCFG56共有</button>" +
-      "<button type='button' class='hs-card' id='hs-go-p57'><b>🔄 自己調整サイクル＆週次ふり返り</b>作戦→実践→紙ノート根拠省察→次の作戦・SLCFG57連携</button>" +
-      "<button type='button' class='hs-card' id='hs-go-p58'" + "</button><button type='button' class='hs-card' id='hs-go-p59'><b>🗓️ 復習スケジューラ＆保護者A4</b>間隔反復・A4サマリー・SLCFG59><b>📘 効いた作戦マイ図鑑＆次の一手</b>前回の次の一手を自動継承・紙ノート根拠カード・SLCFG58</button>" +
-      "<button type='button' class='hs-card' id='hs-go-remedial'><b>🎯 適応型リメディアル</b>誤答・停滞パターンから優先復習を自動提案</button>" +
-      "<button type='button' class='hs-card' id='hs-go-srs'><b>🔁 SRS 間隔反復復習</b>忘却前に効率よく復習・到達バッジ</button>" +
-      "<button type='button' class='hs-card' id='hs-go-inquiry'><b>🔎 ミニ探究＆6観点レーダー</b>自分の問い・説明・A4印刷レポート</button>" +
-      "<button type='button' class='hs-card' id='hs-go-portfolio'><b>📊 単元横断ポートフォリオ</b>年度跨ぎ比較グラフ・eポートフォリオ出力</button>" +
-      "<button type='button' class='hs-card' id='hs-go-family'><b>🏠 保護者共有パック (SLCFG50)</b>声かけヒント・家庭A4サマリー</button>" +
-      "<button type='button' class='hs-card' id='hs-go-audit51'><b>🛠️ 軽量描画＆保守監査</b>省電力プリセット・オフライン統計・整合診断</button>" +
+      "<button type='button' class='hs-card' id='hs-go-daily'><b>⏱️ きょうの10分チャレンジ</b>毎日の学習とスタンプ</button>" +
+      "<button type='button' class='hs-card' id='hs-go-sync51'><b>🔄 おうち・学校と共有</b>記録の共有と応援メッセージ</button>" +
+      "<button type='button' class='hs-card' id='hs-go-scaffold'><b>🪜 ヒントつきれんしゅう</b>ヒントを見ながらステップ学習</button>" +
+      "<button type='button' class='hs-card' id='hs-go-note'><b>📝 家庭学習ノート</b>ノート提出とクイズ復習</button>" +
+      "<button type='button' class='hs-card' id='hs-go-p52'><b>🌱 学びの作戦＆アドバイス</b>今週の作戦づくりと応援</button>" +
+      "<button type='button' class='hs-card' id='hs-go-p53'><b>📄 おうちの人へのまとめ</b>A4まとめ印刷とノート記録</button>" +
+      "<button type='button' class='hs-card' id='hs-go-p54'><b>📈 成長のあゆみ＆ノート図鑑</b>これまでの成長とノート見比べ</button>" +
+      "<button type='button' class='hs-card' id='hs-go-p55'><b>🧭 1年の成長まとめ</b>これまでの記録と体験モード</button>" +
+      "<button type='button' class='hs-card' id='hs-go-p56'><b>🎯 つぎの作戦＆ノート記録</b>こまったときの作戦カード</button>" +
+      "<button type='button' class='hs-card' id='hs-go-p57'><b>🔄 1週間のふり返り</b>作戦・実践・ふり返り</button>" +
+      "<button type='button' class='hs-card' id='hs-go-p58'><b>📘 効いた作戦マイ図鑑</b>うまくいった作戦のまとめ</button>" +
+      "<button type='button' class='hs-card' id='hs-go-p59'><b>🗓️ 復習スケジュール</b>復習の予定とおうちまとめ</button>" +
+      "<button type='button' class='hs-card' id='hs-go-remedial'><b>🎯 にがて克服復習</b>まちがえた問題を優先復習</button>" +
+      "<button type='button' class='hs-card' id='hs-go-srs'><b>🔁 わすれる前に復習</b>ちょうどよい時期に復習</button>" +
+      "<button type='button' class='hs-card' id='hs-go-inquiry'><b>🔎 ミニ探究レポート</b>自分の問いとまとめ印刷</button>" +
+      "<button type='button' class='hs-card' id='hs-go-portfolio'><b>📊 学びのまとめグラフ</b>単元ごとの成長グラフ</button>" +
+      "<button type='button' class='hs-card' id='hs-go-family'><b>🏠 おうち共有シート</b>おうちの人向けまとめ</button>" +
+      "<button type='button' class='hs-card' id='hs-go-audit51'><b>🛠️ 動作チェック</b>省電力設定と状態確認</button>" +
       "</div></div>";
 
     function bind(id, fn) {

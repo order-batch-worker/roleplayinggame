@@ -648,7 +648,7 @@
       ov.innerHTML =
         "<div class='v18-p50-box'>" +
         "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
-        "<b>📊 Phase 50 ポートフォリオ・保護者共有・適応型リメディアル</b>" +
+        "<b>📊 学びのまとめ・おうち共有・にがて克服</b>" +
         "<button type='button' id='v18-p50a-close'>閉じる</button></div>" +
         "<div class='v18-p50-tabs'>" +
         "<button type='button' id='v18-p50a-tab-portfolio' class='" + (t === "portfolio" ? "active" : "") + "'>📊 単元横断ポートフォリオ</button>" +

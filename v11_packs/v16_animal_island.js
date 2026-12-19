@@ -608,7 +608,7 @@
     facing: "down",
     camX: 0,
     camY: 0,
-    msg: "🏝️ ほしぞらアイランド EX（3Dスローライフ島）へようこそ！旬のマルシェ＆SDGs循環農園・島クリエイト・花交配・真贋美術館を楽しもう！",
+    msg: "🏝️ ほしぞらアイランドへようこそ！島づくり・農園・マルシェ・美術館を楽しもう！",
     fishMini: null, // { active, biting, fish, timer }
     artQuiz: null,  // { art, flipped, resolved }
     studyQuiz: null,
@@ -1998,7 +1998,7 @@
     ctx.fillStyle = "#fde047";
     ctx.font = "bold 11px system-ui,sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText("🌐 3D視点（Q/E回転・16倍マップ）", 16, 26);
+    ctx.fillText("🌐 3D視点（Q/E回転）", 16, 26);
   }
 
   function stepMovement() {
@@ -2490,7 +2490,7 @@
     container.innerHTML =
       '<div class="v16-isl-shell">' +
       '  <div class="v16-isl-hd">' +
-      '    <div><strong style="font-size:15.5px;color:#fef08a;">🏝️ ほしぞらアイランド EX</strong> ' +
+      '    <div><strong style="font-size:15.5px;color:#fef08a;">🏝️ ほしぞらアイランド</strong> ' +
       '      <span class="v16-isl-pill">' + isl.dayCount + '日目</span> ' +
       '      <span class="v16-isl-pill">' + rank.stars + '</span> ' +
       '      <span class="v16-isl-pill">💰 ' + (isl.bells || 0).toLocaleString() + ' ほしベル</span> ' +
@@ -2867,7 +2867,7 @@
       var b = document.createElement("button");
       b.type = "button"; b.id = "btn-title-island"; b.className = "title-btn";
       b.style.cssText = "border-color:#86efac;color:#dcfce7;background:linear-gradient(135deg,rgba(14,165,233,.32),rgba(16,185,129,.32));";
-      b.textContent = "🏝️ ほしぞらアイランド EX（16倍広域・3D・旬マルシェ・博物館）";
+      b.textContent = "🏝️ ほしぞらアイランド";
       b.addEventListener("click", function () { open("out"); });
       titleMini.parentElement.insertBefore(b, titleMini);
     }
@@ -2876,7 +2876,7 @@
       var tb = document.createElement("button");
       tb.type = "button"; tb.id = "btn-top-island"; tb.className = "top-btn";
       tb.style.cssText = "background:linear-gradient(135deg,#0ea5e9,#10b981);color:#fff;border-color:#fde68a;";
-      tb.textContent = "🏝️ アイランドEX";
+      tb.textContent = "🏝️ アイランド";
       tb.addEventListener("click", function () { open("out"); });
       topMini.parentElement.insertBefore(tb, topMini);
     }

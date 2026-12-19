@@ -436,7 +436,7 @@
     wrap.style.cssText = "position:fixed;inset:0;z-index:100062;background:rgba(15,23,42,.68);display:flex;align-items:center;justify-content:center;padding:12px;";
     wrap.innerHTML = '<div style="background:#fff;color:#0f172a;width:min(760px,96vw);max-height:88vh;overflow:auto;border-radius:14px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.35);">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:8px;">' +
-      '<strong style="font-size:16px;">Phase 47 学校運用・端末一括設定＆セーブ健康診断</strong>' +
+      '<strong style="font-size:16px;">学校設定・セーブ診断</strong>' +
       '<button type="button" data-p47b-close="1" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;">閉じる</button></div>' +
       '<div style="margin-top:10px;font-size:13px;">' +
       '<p>セーブ健康状態: <strong>' + (diag.healthy ? "正常" : ("要修復 " + diag.issues.length + "件")) + '</strong>（検査キー: ' + diag.scannedKeys + '件） ／ 適用中プリセット: <strong>' + esc(cfgSt.activeConfig ? cfgSt.activeConfig.presetLabel : "未適用") + '</strong>（タブ: ' + esc(tab || "overview") + '）</p>' +

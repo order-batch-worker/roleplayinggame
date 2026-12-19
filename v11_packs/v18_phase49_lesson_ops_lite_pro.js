@@ -568,7 +568,7 @@
       var flow = loadActiveFlow(), lite = loadLitePrefs();
       var unlocked = isTeacherUnlocked();
       var header = "<div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px;'>" +
-        "<b>📋 Phase 49 授業展開パック (SLCFG49) ・Pre/Post分析・省電力軽量モード (Alt+9)</b>" +
+        "<b>📋 授業サポート・省電力設定</b>" +
         "<button type='button' id='v18-p49b-close'>✕ 閉じる</button></div>" +
         "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;'>" +
         "<button type='button' id='v18-p49b-t-flow'>⏱️ 授業展開 (SLCFG49)</button>" +

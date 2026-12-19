@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e3a8a'/%3E%3Cpolygon points='32,8 39,24 56,26 43,38 47,55 32,46 17,55 21,38 8,26 25,24' fill='%23fde047'/%3E%3C/svg%3E">
   <script>if(location.protocol!=="file:"){var _ml=document.createElement("link");_ml.rel="manifest";_ml.href="manifest.webmanifest";document.head.appendChild(_ml);}</script>
-  <title>星渡りの系譜 ～知恵を継ぐ三代の旅路～ 権利クリア・完全オリジナル版 v11.0 4要素①②③④各5問・全20,540問対応版（Phase 7/30完了：245単元4,900問＋既存1,582問）</title>
+  <title>星渡りの系譜 ～知恵を継ぐ三代の旅路～ DX</title>
   <style>
 /* 星渡りの系譜 ～知恵を継ぐ三代の旅路～ : Retro 16-bit RPG UI */
 * {
@@ -1019,18 +1019,21 @@ html, body {
 
 #diff-overlay {
   position: absolute;
-  top: 6px; right: 6px; bottom: 6px; left: 6px;
-  inset: 6px;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(620px, calc(100% - 16px));
+  height: auto;
+  max-height: calc(100% - 16px);
   z-index: 55;
   display: none;
   flex-direction: column;
-  padding: 10px;
+  padding: 12px;
   overflow: hidden;
 }
 #diff-overlay.open { display: flex; }
 
 .diff-body {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   overflow-y: auto;
   padding-right: 2px;
 }
@@ -1120,18 +1123,21 @@ html, body {
 
 #modal-overlay {
   position: absolute;
-  top: 6px; right: 6px; bottom: 6px; left: 6px;
-  inset: 6px;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(620px, calc(100% - 16px));
+  height: auto;
+  max-height: calc(100% - 16px);
   z-index: 65;
   display: none;
   flex-direction: column;
-  padding: 10px;
+  padding: 12px;
   overflow: hidden;
 }
 #modal-overlay.open { display: flex; }
 
 .modal-body {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   overflow-y: auto;
   padding-right: 2px;
   font-size: 12px;
@@ -1873,9 +1879,14 @@ html, body {
       font-size: 16px !important;
       padding: 16px 22px 26px !important;
     }
-    #menu-overlay, #modal-overlay, #diff-overlay {
+    #menu-overlay {
       left: max(24px, calc(50% - 520px)) !important;
       right: max(24px, calc(50% - 520px)) !important;
+    }
+    #modal-overlay, #diff-overlay {
+      width: min(640px, calc(100% - 48px)) !important;
+      left: 50% !important;
+      right: auto !important;
     }
     .title-main {
       font-size: clamp(36px, 5vw, 56px) !important;
@@ -2396,7 +2407,7 @@ html, body {
     <div class="topbar-controls">
       <button type="button" id="btn-diff" class="top-btn diff-normal">難:ふつう</button>
       <button type="button" id="btn-top-study" class="top-btn" title="家庭学習ノートを提出してフィードバックを受けます">📘 家庭学習提出</button>
-      <button type="button" id="btn-top-minigames" class="top-btn" title="家庭学習ポイントを使って100種類のミニゲームを遊びます">🎡 ミニゲーム広場</button>
+      <button type="button" id="btn-top-minigames" class="top-btn" title="ミニゲームを遊びます">🎡 ミニゲーム広場</button>
       <button type="button" id="btn-top-3dmode" class="top-btn" title="2D（基本）／HD-2D／背後3D を切り替えます">🗺 2D</button>
       <button type="button" id="btn-speed" class="top-btn">速度:1x</button>
       <button type="button" id="btn-sound" class="top-btn active">音:ON</button>
@@ -2420,19 +2431,13 @@ html, body {
 
     <!-- Title Screen -->
     <div id="title-overlay">
-      <div class="title-badge">ORIGINAL UNIVERSAL EDITION v12.0 [全30フェーズ22,122問＋状況連動100仕掛け実装版]</div>
       <h1 class="title-main">星渡りの系譜</h1>
       <p class="title-sub">～知恵を継ぐ三代の旅路～</p>
       <div class="rpg-win title-menu">
         <button type="button" id="btn-new-game" class="title-btn selected">▶ はじめから</button>
-        <button type="button" id="btn-continue" class="title-btn" disabled>▶ つづきから（最大1500件）</button>
-        <button type="button" id="btn-title-ency" class="title-btn">▶ 知恵の図鑑（1,027件）</button>
-          <button type="button" id="btn-title-minigames" class="title-btn" style="border-color:#38bdf8;color:#bae6fd;">🎡 ミニゲーム広場（100種）</button>
-      </div>
-      <div class="title-note">
-        審議まとめ対応・全1,027単元（情報・技術科／小・情報新設）｜モンスター38種<br>
-        主人公名前設定＆途中変更・セーブ1500件（2つ前履歴＆削除）・難易度4段階・実績20種<br>
-        スマホ：下のパッド ／ PC：矢印キー・Z/Enter・X・M
+        <button type="button" id="btn-continue" class="title-btn" disabled>📂 つづきから</button>
+        <button type="button" id="btn-title-ency" class="title-btn">📖 知恵の図鑑</button>
+        <button type="button" id="btn-title-minigames" class="title-btn" style="border-color:#38bdf8;color:#bae6fd;">🎡 ミニゲーム広場</button>
       </div>
     </div>
 
@@ -4154,7 +4159,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         {
           x: 6, y: 1,
           onInspect: function(ctx) {
-            ctx.say("学習机", ["メニューの『知恵の図鑑』では、全" + window.SL.DB.total() + "単元の「個別知技→統合的理解→個別思判表→総合的発揮」（審議まとめ再編・精選反映）を検索できるぞ！"]);
+            ctx.say("学習机", ["メニューの『知恵の図鑑』では、いろいろな単元の知恵を検索できるぞ！"]);
           }
         }
       ]
@@ -4207,9 +4212,9 @@ window.addEventListener("unhandledrejection", function(ev) {
             var dName = (window.SL.Difficulty && window.SL.Difficulty.get)
               ? window.SL.Difficulty.get(stR.difficulty).name : (stR.difficulty || "ふつう");
             return [
-              "【冒険のルール案内】\n現在の所属学年：【" + pGr + "】／ 出題希望学年：【" + qGrs + "】／ 難易度：『" + dName + "』",
+              "【冒険のあんない】\n学年：【" + pGr + "】／ クイズの学年：【" + qGrs + "】／ むずかしさ：『" + dName + "』",
               "※学年設定や難易度は、画面上の「学年」ボタンやMENU『きろく』からいつでも変更できるぞ。",
-              "バトルで『★ひらめき』を使うと、選んだ学年の全教科・全単元・全節から具体的なクイズが出題される！ 正解すれば強力な一撃になり、敵の属性と一致する教科なら2倍ダメージ＆仲間になりやすいぞ！",
+              "バトルで『★ひらめき』を使うと、選んだ学年のクイズが出題される！ 正解すれば強力な一撃になり、敵の弱点教科なら2倍ダメージ＆仲間になりやすいぞ！",
               "まずは南の『はじまりの草原』で魔物と戦って仲間を増やし、北東の『知恵の祠』最奥にいる守護者に挑んでこい！"
             ];
           }
@@ -4495,7 +4500,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     "統合の聖鎧":       { price: 820, desc: "【伝説防具】しゅび+36・ちえ+16。", type: "armor", atk: 4, def: 36, wis: 16 },
     "創世の星鎧":       { price: 0,   desc: "【神域防具】攻+12・守+54・知+30（真・裏ボス撃破の証）。", type: "armor", atk: 12, def: 54, wis: 30 },
     // Key Items
-    "学びの手帳":       { price: 0, desc: "審議まとめ対応・全12教科領域（1,027単元）の知恵を記録する手帳。", type: "key" },
+    "学びの手帳":       { price: 0, desc: "学んだ単元の知恵を記録する手帳。", type: "key" },
     "統合のオーブの欠片": { price: 0, desc: "知恵の祠で見つけた光る欠片。", type: "key" },
     "旅立ちの証":       { price: 0, desc: "知恵の祠の試練を突破した証。北西の関所を開く鍵。", type: "key" },
     "誓いのリング":     { price: 0, desc: "生涯のパートナーと結んだ愛と知恵の証。", type: "key" },
@@ -4509,8 +4514,8 @@ window.addEventListener("unhandledrejection", function(ev) {
   var DIFFICULTIES = {
     easy: {
       id: "easy", rank: 1, name: "やさしい", shortName: "やさしい",
-      subtitle: "学び＆ストーリー優先",
-      desc: "敵が弱めで全滅しても所持金が減らない。クイズはヒント付き2択で小学生や図鑑収集に最適！",
+      subtitle: "あんしんモード",
+      desc: "敵が弱めで全滅してもお金が減らない。クイズはヒントつき2択で安心！",
       specs: "敵強さ 0.75x ｜ EXP・G 1.35x ｜ 勧誘 +15% ｜ クイズ2択＋ヒント",
       hpMult: 0.75, atkMult: 0.75, defMult: 0.80,
       expMult: 1.35, goldMult: 1.35, recruitBonus: 0.15,
@@ -4520,8 +4525,8 @@ window.addEventListener("unhandledrejection", function(ev) {
     },
     normal: {
       id: "normal", rank: 2, name: "ふつう", shortName: "ふつう",
-      subtitle: "王道RPGバランス",
-      desc: "探索・育成・★ひらめきのバランスが整った標準モード。まずはここから冒険しよう！",
+      subtitle: "おすすめ",
+      desc: "冒険とクイズのバランスがちょうどよい標準モード。まずはここから！",
       specs: "敵強さ 1.00x ｜ EXP・G 1.00x ｜ 勧誘 標準 ｜ クイズ3択（異教科混在）",
       hpMult: 1.00, atkMult: 1.00, defMult: 1.00,
       expMult: 1.00, goldMult: 1.00, recruitBonus: 0.0,
@@ -4531,8 +4536,8 @@ window.addEventListener("unhandledrejection", function(ev) {
     },
     hard: {
       id: "hard", rank: 3, name: "むずかしい", shortName: "むず",
-      subtitle: "熟練者・戦術バトル",
-      desc: "敵が強化され特技も多彩に。クイズは同教科の紛らわしい選択肢が増えた4択に挑戦！",
+      subtitle: "チャレンジ",
+      desc: "敵が強くなり手ごたえアップ。クイズは4択に挑戦！",
       specs: "敵強さ 1.30x ｜ EXP・G 1.25x ｜ 勧誘 +5% ｜ クイズ4択（同教科優先）",
       hpMult: 1.30, atkMult: 1.25, defMult: 1.15,
       expMult: 1.25, goldMult: 1.25, recruitBonus: 0.05,
@@ -4542,8 +4547,8 @@ window.addEventListener("unhandledrejection", function(ev) {
     },
     master: {
       id: "master", rank: 4, name: "ちえの極み", shortName: "極み",
-      subtitle: "最高難度・全12領域ガチ仕様",
-      desc: "全選択肢が同教科の本格4択＆超強敵！装備・バフ・馬車・★ひらめきを総動員せよ！",
+      subtitle: "マスター",
+      desc: "手ごわい強敵と本格4択クイズ！仲間と作戦をフル活用しよう！",
       specs: "敵強さ 1.65x ｜ EXP・G 1.50x ｜ 勧誘 +10% ｜ 本格同教科4択",
       hpMult: 1.65, atkMult: 1.45, defMult: 1.30,
       expMult: 1.50, goldMult: 1.50, recruitBonus: 0.10,
@@ -4937,9 +4942,8 @@ window.addEventListener("unhandledrejection", function(ev) {
                 if (btnC && window.SL && window.SL.State && typeof window.SL.State.countSavedSlots === "function") {
                   var cnt = window.SL.State.countSavedSlots();
                   btnC.disabled = cnt <= 0;
-                  btnC.textContent = cnt > 0
-                    ? ("▶ つづきから（" + cnt + " / " + MAX_SLOTS + "件）")
-                    : ("▶ つづきから（最大" + MAX_SLOTS + "件）");
+                  btnC.textContent = cnt > 0 ? ("📂 つづきから（" + cnt + "件）") : "📂 つづきから";
+                  if (window.SL && window.SL.V18OnboardingUX && window.SL.V18OnboardingUX.organizeTitleMenu) window.SL.V18OnboardingUX.organizeTitleMenu();
                 }
               } catch (_) {}
             }
@@ -5810,12 +5814,12 @@ window.addEventListener("unhandledrejection", function(ev) {
 
     var html =
       '<div class="menu-head">' +
-        '<h2>' + (isNew ? 'STEP 2/2：難易度を選ぼう' + nameBadge : '難易度モードの変更（いつでも切替OK）') + '</h2>' +
+        '<h2>' + (isNew ? 'むずかしさを選ぼう' + nameBadge : 'むずかしさを変える') + '</h2>' +
         '<button type="button" class="menu-close" id="diff-close-btn">' + (isNew ? '← 名前へもどる' : '✕ とじる') + '</button>' +
       '</div>' +
       '<div style="font-size:11px;color:#93c5fd;margin-bottom:7px;line-height:1.45;">' +
         (isNew
-          ? '※難易度は冒険の途中でも、画面上の「難:〇〇」ボタンやメニューからいつでも変更できます。'
+          ? '※あとからいつでも変更できます。'
           : '※次のバトルや★ひらめきクイズから即座に反映されます（変更内容はセーブ時に保存されます）。') +
       '</div>' +
       '<div class="diff-body">';
@@ -5831,7 +5835,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           '<span class="diff-card-tag">' + esc(tagText) + '</span>' +
         '</div>' +
         '<div class="diff-card-desc">' + esc(d.desc) + '</div>' +
-        '<div class="diff-card-specs">' + esc(d.specs) + '</div>' +
+        '' +
       '</button>';
     }
     html += '</div>';
@@ -5900,14 +5904,14 @@ window.addEventListener("unhandledrejection", function(ev) {
 
     modalOverlay.innerHTML =
       '<div class="menu-head">' +
-        '<h2>' + (isNew ? 'STEP 1/2：主人公の名前を決めよう' : '主人公の名前を変更する') + '</h2>' +
+        '<h2>' + (isNew ? '主人公の名前を決めよう' : '主人公の名前を変更する') + '</h2>' +
         '<button type="button" class="menu-close" id="modal-close-btn">' + (isNew ? '← タイトルへ' : '✕ とじる') + '</button>' +
       '</div>' +
       '<div class="modal-body">' +
         '<div class="name-box">' +
           '<div style="font-size:11.5px;color:#cbd5e1;margin-bottom:6px;line-height:1.5;">' +
             (isNew
-              ? 'あなたの分身となる主人公の名前を自由に入力してください（1〜10文字）。<br><span style="color:#93c5fd;">※冒険の途中でも MENU『つよさ』や『きろく』からいつでも変更できます。</span>'
+              ? '主人公の名前を入力してください（1〜10文字）。<br><span style="color:#93c5fd;">※あとからメニューで変更できます。</span>'
               : '新しい主人公の名前を入力してください（1〜10文字）。会話やエンディングにも反映されます。') +
           '</div>' +
           '<input type="text" id="hero-name-input" class="name-input" maxlength="10" placeholder="名前を入力（例：アルト）" value="' + esc(curName) + '">' +
@@ -5919,7 +5923,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           '<div class="name-chips">' + chipsHtml + '</div>' +
         '</div>' +
         '<button type="button" class="action-btn gold" id="hero-name-ok" style="width:100%;padding:9px;font-size:13px;">' +
-          (isNew ? '▶ この名前でつぎへ（難易度を選ぶ）' : '✔ この名前に変更する') +
+          (isNew ? '▶ つぎへ（学年を選ぶ）' : '✔ この名前に変更する') +
         '</button>' +
       '</div>';
 
@@ -6226,7 +6230,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     var noteText = mode === "save_exit"
       ? "保存するスロット（1〜1500）を選ぶと、前のデータを最大2世代（1つ前・2つ前）残して保存し終了します。"
       : (mode === "save"
-        ? "最大1500件まで保存可能。上書きすると前のセーブが「1つ前」「2つ前」に自動バックアップされます。"
+        ? "場所を選んで保存できます。上書きしても前の記録が残ります。"
         : "最新データだけでなく「1つ前」「2つ前」の履歴からも冒険を再開できます。不要な枠は削除できます。");
 
     modalOverlay.innerHTML =
@@ -6944,7 +6948,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     var curSlot = window.SL.State.getActiveSlot();
     var savedCnt = window.SL.State.countSavedSlots();
     var isDirty = window.SL.State.isDirty();
-    menuTitle.textContent = "まなびの記録（最大1500件・履歴2世代）";
+    menuTitle.textContent = "まなびの記録";
 
     menuBody.innerHTML =
       '<div class="stat-card">' +
@@ -7117,7 +7121,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   function renderEncyTab() {
     var db = window.SL.DB;
     var st = window.SL.State.get();
-    menuTitle.textContent = "知恵の図鑑（審議まとめ対応・全" + db.total() + "件）";
+    menuTitle.textContent = "知恵の図鑑";
 
     if (encySelectedId !== null) {
       var item = db.getById(encySelectedId);
@@ -7185,7 +7189,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         '<select class="ency-select" id="ef-pat">' + patOpts + '</select>' +
         '<select class="ency-select" id="ef-sch">' + schOpts + '</select>' +
         '<button type="button" class="top-btn" id="ef-rand" style="width:100%;">ランダム出題</button>' +
-        '<input type="text" class="ency-input" id="ef-kw" placeholder="キーワード検索（例：審議まとめ、技術の統合、ローマ字、生成AI）" value="' + esc(encyFilter.keyword) + '">' +
+        '<input type="text" class="ency-input" id="ef-kw" placeholder="キーワード検索（例：割合、漢字、植物）" value="' + esc(encyFilter.keyword) + '">' +
       '</div>' +
       '<div class="ency-count">' +
         '<span>該当：' + filtered.length + '件（' + (encyPage + 1) + '/' + totalPages + '頁）</span>' +
@@ -7933,9 +7937,8 @@ window.addEventListener("unhandledrejection", function(ev) {
     if (contBtn) {
       var cnt = window.SL.State.countSavedSlots();
       contBtn.disabled = cnt === 0;
-      contBtn.textContent = cnt > 0
-        ? ("▶ つづきから（" + cnt + " / " + window.SL.State.MAX_SLOTS + "件）")
-        : "▶ つづきから（セーブなし）";
+      contBtn.textContent = cnt > 0 ? ("📂 つづきから（" + cnt + "件）") : "📂 つづきから";
+      if (window.SL && window.SL.V18OnboardingUX && window.SL.V18OnboardingUX.organizeTitleMenu) window.SL.V18OnboardingUX.organizeTitleMenu();
     }
   }
 
@@ -7948,6 +7951,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     syncSpeedBtn();
     inTitle = false;
     titleOverlay.classList.add("hidden");
+    if (document.body) document.body.classList.remove("in-title");
     syncExitBtn();
     var m = window.SL.Maps.get(window.SL.State.get().mapId);
     window.SL.Audio.playBGM(m.id || m.bgm);
@@ -7978,6 +7982,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     window.SL.Audio.playSE("confirm");
     inTitle = false;
     titleOverlay.classList.add("hidden");
+    if (document.body) document.body.classList.remove("in-title");
     syncExitBtn();
     var m = window.SL.Maps.get(window.SL.State.get().mapId);
     window.SL.Audio.playBGM(m ? (m.id || m.bgm) : "town");
@@ -8011,6 +8016,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     heldDir = null;
     keyDirs = {};
     titleOverlay.classList.remove("hidden");
+    if (document.body) document.body.classList.add("in-title");
     syncExitBtn();
     refreshTitleButtons();
     window.SL.Audio.playBGM("title");
@@ -8237,6 +8243,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     canvas.height = VIEW_H;
     ctx = canvas.getContext("2d");
     titleOverlay = document.getElementById("title-overlay");
+    if (document.body) document.body.classList.add("in-title");
 
     window.SL.UI.init();
     window.SL.Battle.init();
@@ -11152,7 +11159,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         '・最終パーティ＆馬車（' + allMembers.length + '名）：<span style="color:#93c5fd;">' + esc(mList.join("、")) + '</span>' +
       '</div>' +
       '<div class="end-credits">' +
-        '収録データ：次期学習指導要領『審議まとめ』完全対応（中『情報・技術科／技術の統合』・小『情報の領域』・内容精選反映）全' + window.SL.DB.total() + '単元<br>' +
+        '収録データ：小1〜中3の学習単元<br>' +
         '並行パターン（' + window.SL.DB.filter({ pattern: '並行パターン' }).length + '件）／ 並列パターン（' + window.SL.DB.filter({ pattern: '並列パターン' }).length + '件）／ 独自パターン（' + window.SL.DB.filter({ pattern: '独自パターン' }).length + '件）<br>' +
         '★クリア特典開放！『星の祭壇』の【次元の番人】から『隠しダンジョン3種＆真・裏ボス』に挑めます！' +
       '</div>' +
@@ -11622,7 +11629,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         { label: "🟡 独自パターン（体育・生活・情報技術・家庭・小情報）", filter: { pattern: "独自パターン" } },
         { label: "🏫 小学校コース（" + window.SL.DB.filter({ school: "小学校" }).length + "単元・情報の領域含む）", filter: { school: "小学校" } },
         { label: "🏫 中学校コース（" + window.SL.DB.filter({ school: "中学校" }).length + "単元・情報技術科含む）", filter: { school: "中学校" } },
-        { label: "💻 審議まとめ新設・再編コース（情報・技術＆小・情報）", filter: { keyword: "審議まとめ" } },
+        { label: "💻 情報・技術コース", filter: { keyword: "審議まとめ" } },
         { label: "やめておく", filter: null }
       ], function(pick) {
         if (!pick.filter) return;
@@ -11921,7 +11928,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v12_stage_hint.js?v=44"></script>
   <script src="v11_packs/v14_hint_warp_fix.js?v=44"></script>
 <script src="v11_packs/v12_party_swap_ux.js?v=44"></script>
-<script src="v11_packs/v12_battle_avatars_fx.js?v=106"></script>
+<script src="v11_packs/v12_battle_avatars_fx.js?v=107"></script>
   <script src="v11_packs/v14_monster_avatars.js?v=50"></script>
   <script src="v11_packs/v14_choice_pos_fix.js?v=44"></script>
   <script src="v11_packs/v14_boss_defeat_hint.js?v=44"></script>
@@ -12074,9 +12081,9 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v15_3d_view.js?v=46"></script>
   <script src="v11_packs/v15_study_quick.js?v=45"></script>
   <script src="v11_packs/v18_home_study_restore.js?v=7"></script>
-<script src="v11_packs/v18_multi_enemy_battle.js?v=106"></script>
+<script src="v11_packs/v18_multi_enemy_battle.js?v=107"></script>
 <script src="v11_packs/v18_universal_tts_guide.js?v=77"></script>
-<script src="v11_packs/v18_battle_cinematic_pro.js?v=106"></script>
+<script src="v11_packs/v18_battle_cinematic_pro.js?v=107"></script>
 <script src="v11_packs/v18_study_inquiry_next_curriculum.js?v=74"></script>
 <script src="v11_packs/v18_study_result_ui_pro.js?v=69"></script>
 <script src="v11_packs/v18_study_portfolio_teacher_pro.js?v=68"></script>

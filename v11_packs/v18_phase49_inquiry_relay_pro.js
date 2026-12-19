@@ -591,7 +591,7 @@
     function render() {
       var inq = loadInquiryState(), rel = loadRelayState(), radar = computePortfolioRadarStats();
       var header = "<div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px;'>" +
-        "<b>🌟 Phase 49 ミニ探究・6観点ルーブリック・三代リレー＆協力レイド</b>" +
+        "<b>🌟 ミニ探究・三代リレー＆協力チャレンジ</b>" +
         "<button type='button' id='v18-p49a-close'>✕ 閉じる</button></div>" +
         "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;'>" +
         "<button type='button' id='v18-p49a-tab-inq'>🔎 ミニ探究＆ルーブリック (" + inq.entries.length + ")</button>" +

@@ -512,7 +512,7 @@
     ensureStyles();
     var p = document.getElementById(STUDENT_PANEL_ID);
     if (!p) { p = document.createElement("div"); p.id = STUDENT_PANEL_ID; p.className = "v18-p46-card"; root.appendChild(p); }
-    p.innerHTML = "<b>🏠 家庭連携だより ＆ 🤝 オフライン匿名協働（Phase 46）</b><div><button type='button' class='v18-p46-btn' id='v18-p46-open-fam-btn'>🏠 家庭だより</button><button type='button' class='v18-p46-btn sub' id='v18-p46-open-col-btn'>🤝 匿名協働</button></div>";
+    p.innerHTML = "<b>🏠 おうちだより ＆ 🤝 みんなで学ぶ</b><div><button type='button' class='v18-p46-btn' id='v18-p46-open-fam-btn'>🏠 家庭だより</button><button type='button' class='v18-p46-btn sub' id='v18-p46-open-col-btn'>🤝 匿名協働</button></div>";
     var b1 = p.querySelector("#v18-p46-open-fam-btn"); if (b1) b1.addEventListener("click", function () { openFamilyCollabModal("family"); });
     var b2 = p.querySelector("#v18-p46-open-col-btn"); if (b2) b2.addEventListener("click", function () { openFamilyCollabModal("collab"); });
     return true;

@@ -373,7 +373,7 @@
       ov.innerHTML =
         "<div class='v18-p50b-box'>" +
         "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
-        "<b>⚙️ Phase 50 統合ハブ (Alt+0)</b><button type='button' id='v18-p50b-close'>閉じる</button></div>" +
+        "<b>⚙️ 動作・表示設定</b><button type='button' id='v18-p50b-close'>閉じる</button></div>" +
         "<div class='v18-p50b-tabs'>" +
         (homeOnly ? "" : "<button type='button' id='v18-p50b-tab-raid' class='" + (t === "raid" ? "active" : "") + "'>🤝 学級レイド (SLRD50)</button>") +
         "<button type='button' id='v18-p50b-tab-perf' class='" + (t === "perf" ? "active" : "") + "'>⚡ 描画スロットリング</button>" +

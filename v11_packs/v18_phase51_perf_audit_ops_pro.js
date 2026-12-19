@@ -230,7 +230,7 @@
     var root = document.createElement("div");
     root.id = MODAL_ID;
     root.innerHTML =
-      "<div class='p51b-card'><div style='display:flex;justify-content:space-between;align-items:center;'><b>🛠️ Phase 51 軽量描画・保守監査ハブ (Alt+Shift+1)</b><button type='button' id='v18-p51b-close'>閉じる</button></div>" +
+      "<div class='p51b-card'><div style='display:flex;justify-content:space-between;align-items:center;'><b>🛠️ 省電力・動作チェック</b><button type='button' id='v18-p51b-close'>閉じる</button></div>" +
       "<div class='p51b-tabs'>" +
       "<button type='button' id='v18-p51b-tab-audit' class='" + (active === "audit" ? "active" : "") + "'>🔍 保守統合監査</button>" +
       "<button type='button' id='v18-p51b-tab-render' class='" + (active === "render" ? "active" : "") + "'>⚡ 描画フレーム予算</button>" +

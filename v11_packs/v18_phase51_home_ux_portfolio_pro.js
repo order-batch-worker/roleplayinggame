@@ -747,7 +747,7 @@
     var root = document.createElement("div");
     root.id = MODAL_ID;
     root.innerHTML =
-      "<div class='p51-card'><div style='display:flex;justify-content:space-between;align-items:center;'><b>🌟 Phase 51 家庭学習UX・授業ポートフォリオ</b><button type='button' id='v18-p51a-close'>閉じる</button></div>" +
+      "<div class='p51-card'><div style='display:flex;justify-content:space-between;align-items:center;'><b>🌟 家庭学習チャレンジ・学びのまとめ</b><button type='button' id='v18-p51a-close'>閉じる</button></div>" +
       "<div class='p51-tabs'>" +
       "<button type='button' id='v18-p51a-tab-daily' class='" + (active === "daily" ? "active" : "") + "'>⏱️ 10分チャレンジ</button>" +
       "<button type='button' id='v18-p51a-tab-sync' class='" + (active === "sync" ? "active" : "") + "'>🔄 共有パック(SLCFG51)</button>" +

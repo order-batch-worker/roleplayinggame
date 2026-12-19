@@ -231,7 +231,7 @@
       b.type = "button";
       b.id = "v18-topbar-transfer-btn";
       b.textContent = "💾移行";
-      b.title = "全セーブデータ一括移行（ネット版⇔オフライン版）";
+      b.title = "セーブデータの引き継ぎ";
       b.style.cssText = "background:#0369a1;color:#fff;border:1px solid #38bdf8;border-radius:6px;padding:3px 7px;font-size:11px;font-weight:bold;cursor:pointer;";
       b.addEventListener("click", openModal);
       topbar.appendChild(b);
@@ -242,9 +242,9 @@
       tb.type = "button";
       tb.id = "v18-title-transfer-btn";
       tb.className = "title-btn";
-      tb.textContent = "💾 全セーブ一括移行（ネット⇔オフライン）";
+      tb.textContent = "💾 データ引き継ぎ";
       tb.addEventListener("click", openModal);
-      cont.parentElement.insertBefore(tb, cont.nextSibling);
+      cont.parentElement.insertBefore(tb, cont.nextSibling); if (SL.V18OnboardingUX && SL.V18OnboardingUX.organizeTitleMenu) SL.V18OnboardingUX.organizeTitleMenu();
     }
   }
 

@@ -632,7 +632,7 @@
       btn.type = "button";
       btn.id = TITLE_BTN_ID;
       btn.className = "title-btn";
-      btn.innerHTML = '📘 家庭学習ノート提出（5領域×1000段階評価）<span class="v18-onb-sub">PC入力・ノート写真で提出 → 探究ランク評価＆RPG・島・ゲーム全連動</span>';
+      btn.textContent = "📘 家庭学習ノート";
       btn.addEventListener("click", function () { openHomeStudy("note"); });
     }
 
@@ -647,6 +647,7 @@
     } else if (!btn.parentNode) {
       menu.appendChild(btn);
     }
+    if (SL.V18OnboardingUX && typeof SL.V18OnboardingUX.organizeTitleMenu === "function") SL.V18OnboardingUX.organizeTitleMenu();
     return true;
   }
 
@@ -694,7 +695,7 @@
         hBtn.type = "button";
         hBtn.id = ISL_HDR_BTN_ID;
         hBtn.textContent = "📘 家庭学習提出";
-        hBtn.title = "家庭学習ノート提出（5領域×1000段階評価）を開きます";
+        hBtn.title = "家庭学習ノートを開きます";
         hBtn.addEventListener("click", function () { openHomeStudy("note"); });
         closeBtn.parentNode.insertBefore(hBtn, closeBtn);
         injected = true;
@@ -738,7 +739,7 @@
         hBtn.type = "button";
         hBtn.id = PK_HDR_BTN_ID;
         hBtn.textContent = "📘 家庭学習提出";
-        hBtn.title = "ミニゲーム中もすぐに家庭学習ノート提出（5領域×1000段階評価）へ切り替えます";
+        hBtn.title = "家庭学習ノートを開きます";
         hBtn.addEventListener("click", function () { openHomeStudy("note"); });
         closeBtn.parentNode.insertBefore(hBtn, closeBtn);
         injected = true;

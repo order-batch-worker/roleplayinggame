@@ -295,7 +295,7 @@
       container.innerHTML =
         '<div class="v17-mh-shell">' +
         '  <div class="v17-mh-hd">' +
-        '    <div><strong style="font-size:15.5px;color:#fef08a;">🎮 星渡り大型学習ゲーム館（アクション・パズル・育成・創作）</strong> ' +
+        '    <div><strong style="font-size:15.5px;color:#fef08a;">🎮 学習ゲーム館</strong> ' +
         '      <span class="v17-mh-pill">🏆 累計クリア ' + (data.totalClears || 0) + '回</span> ' +
         '      <span class="v17-mh-pill">💡 クイズ正解 ' + (data.totalQuizOk || 0) + '問</span></div>' +
         '    <button type="button" id="v17-mh-close" class="v17-mh-btn sec">✕ とじる</button>' +
@@ -307,7 +307,7 @@
     } else {
       container.innerHTML =
         '<div style="margin-bottom:8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;">' +
-        '  <strong style="font-size:14.5px;color:#fef08a;">🎮 大型学習ゲーム館（クリアでスターPt＆RPG本編Gを同時獲得！）</strong>' +
+        '  <strong style="font-size:14.5px;color:#fef08a;">🎮 学習ゲーム館</strong>' +
         '  <span class="v17-mh-pill">🏆 累計クリア ' + (data.totalClears || 0) + '回</span>' +
         '</div>' + inner;
     }
@@ -359,7 +359,7 @@
       var b = document.createElement("button");
       b.type = "button"; b.id = "btn-title-megahub"; b.className = "title-btn";
       b.style.cssText = "border-color:#fbbf24;color:#fef3c7;background:linear-gradient(135deg,rgba(180,83,9,.42),rgba(124,58,237,.38));";
-      b.textContent = "🎮 大型学習ゲーム館（全8作：アクション・パズル・育成・創作）";
+      b.textContent = "🎮 学習ゲーム館";
       b.addEventListener("click", function () { open(); });
       titleMini.parentElement.appendChild(b);
     }

@@ -1019,18 +1019,21 @@ html, body {
 
 #diff-overlay {
   position: absolute;
-  top: 6px; right: 6px; bottom: 6px; left: 6px;
-  inset: 6px;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(620px, calc(100% - 16px));
+  height: auto;
+  max-height: calc(100% - 16px);
   z-index: 55;
   display: none;
   flex-direction: column;
-  padding: 10px;
+  padding: 12px;
   overflow: hidden;
 }
 #diff-overlay.open { display: flex; }
 
 .diff-body {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   overflow-y: auto;
   padding-right: 2px;
 }
@@ -1120,18 +1123,21 @@ html, body {
 
 #modal-overlay {
   position: absolute;
-  top: 6px; right: 6px; bottom: 6px; left: 6px;
-  inset: 6px;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(620px, calc(100% - 16px));
+  height: auto;
+  max-height: calc(100% - 16px);
   z-index: 65;
   display: none;
   flex-direction: column;
-  padding: 10px;
+  padding: 12px;
   overflow: hidden;
 }
 #modal-overlay.open { display: flex; }
 
 .modal-body {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   overflow-y: auto;
   padding-right: 2px;
   font-size: 12px;
@@ -1873,9 +1879,14 @@ html, body {
       font-size: 16px !important;
       padding: 16px 22px 26px !important;
     }
-    #menu-overlay, #modal-overlay, #diff-overlay {
+    #menu-overlay {
       left: max(24px, calc(50% - 520px)) !important;
       right: max(24px, calc(50% - 520px)) !important;
+    }
+    #modal-overlay, #diff-overlay {
+      width: min(640px, calc(100% - 48px)) !important;
+      left: 50% !important;
+      right: auto !important;
     }
     .title-main {
       font-size: clamp(36px, 5vw, 56px) !important;
@@ -2384,7 +2395,7 @@ html, body {
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17142543,"compactedBytes":16814515,"savedBytes":328028,"savedPct":1.9,"inlinedCount":55,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17144959,"compactedBytes":16816956,"savedBytes":328003,"savedPct":1.9,"inlinedCount":55,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -2405,7 +2416,7 @@ html, body {
     <div class="topbar-controls">
       <button type="button" id="btn-diff" class="top-btn diff-normal">難:ふつう</button>
       <button type="button" id="btn-top-study" class="top-btn" title="家庭学習ノートを提出してフィードバックを受けます">📘 家庭学習提出</button>
-      <button type="button" id="btn-top-minigames" class="top-btn" title="家庭学習ポイントを使って100種類のミニゲームを遊びます">🎡 ミニゲーム広場</button>
+      <button type="button" id="btn-top-minigames" class="top-btn" title="ミニゲームを遊びます">🎡 ミニゲーム広場</button>
       <button type="button" id="btn-top-3dmode" class="top-btn" title="2D（基本）／HD-2D／背後3D を切り替えます">🗺 2D</button>
       <button type="button" id="btn-speed" class="top-btn">速度:1x</button>
       <button type="button" id="btn-sound" class="top-btn active">音:ON</button>
@@ -2429,19 +2440,13 @@ html, body {
 
     <!-- Title Screen -->
     <div id="title-overlay">
-      <div class="title-badge">ORIGINAL UNIVERSAL EDITION v12.0 [全30フェーズ22,122問＋状況連動100仕掛け実装版]</div>
       <h1 class="title-main">星渡りの系譜</h1>
       <p class="title-sub">～知恵を継ぐ三代の旅路～</p>
       <div class="rpg-win title-menu">
         <button type="button" id="btn-new-game" class="title-btn selected">▶ はじめから</button>
-        <button type="button" id="btn-continue" class="title-btn" disabled>▶ つづきから（最大1500件）</button>
-        <button type="button" id="btn-title-ency" class="title-btn">▶ 知恵の図鑑（1,027件）</button>
-          <button type="button" id="btn-title-minigames" class="title-btn" style="border-color:#38bdf8;color:#bae6fd;">🎡 ミニゲーム広場（100種）</button>
-      </div>
-      <div class="title-note">
-        審議まとめ対応・全1,027単元（情報・技術科／小・情報新設）｜モンスター38種<br>
-        主人公名前設定＆途中変更・セーブ1500件（2つ前履歴＆削除）・難易度4段階・実績20種<br>
-        スマホ：下のパッド ／ PC：矢印キー・Z/Enter・X・M
+        <button type="button" id="btn-continue" class="title-btn" disabled>📂 つづきから</button>
+        <button type="button" id="btn-title-ency" class="title-btn">📖 知恵の図鑑</button>
+        <button type="button" id="btn-title-minigames" class="title-btn" style="border-color:#38bdf8;color:#bae6fd;">🎡 ミニゲーム広場</button>
       </div>
     </div>
 
@@ -4163,7 +4168,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         {
           x: 6, y: 1,
           onInspect: function(ctx) {
-            ctx.say("学習机", ["メニューの『知恵の図鑑』では、全" + window.SL.DB.total() + "単元の「個別知技→統合的理解→個別思判表→総合的発揮」（審議まとめ再編・精選反映）を検索できるぞ！"]);
+            ctx.say("学習机", ["メニューの『知恵の図鑑』では、いろいろな単元の知恵を検索できるぞ！"]);
           }
         }
       ]
@@ -4216,9 +4221,9 @@ window.addEventListener("unhandledrejection", function(ev) {
             var dName = (window.SL.Difficulty && window.SL.Difficulty.get)
               ? window.SL.Difficulty.get(stR.difficulty).name : (stR.difficulty || "ふつう");
             return [
-              "【冒険のルール案内】\n現在の所属学年：【" + pGr + "】／ 出題希望学年：【" + qGrs + "】／ 難易度：『" + dName + "』",
+              "【冒険のあんない】\n学年：【" + pGr + "】／ クイズの学年：【" + qGrs + "】／ むずかしさ：『" + dName + "』",
               "※学年設定や難易度は、画面上の「学年」ボタンやMENU『きろく』からいつでも変更できるぞ。",
-              "バトルで『★ひらめき』を使うと、選んだ学年の全教科・全単元・全節から具体的なクイズが出題される！ 正解すれば強力な一撃になり、敵の属性と一致する教科なら2倍ダメージ＆仲間になりやすいぞ！",
+              "バトルで『★ひらめき』を使うと、選んだ学年のクイズが出題される！ 正解すれば強力な一撃になり、敵の弱点教科なら2倍ダメージ＆仲間になりやすいぞ！",
               "まずは南の『はじまりの草原』で魔物と戦って仲間を増やし、北東の『知恵の祠』最奥にいる守護者に挑んでこい！"
             ];
           }
@@ -4504,7 +4509,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     "統合の聖鎧":       { price: 820, desc: "【伝説防具】しゅび+36・ちえ+16。", type: "armor", atk: 4, def: 36, wis: 16 },
     "創世の星鎧":       { price: 0,   desc: "【神域防具】攻+12・守+54・知+30（真・裏ボス撃破の証）。", type: "armor", atk: 12, def: 54, wis: 30 },
     // Key Items
-    "学びの手帳":       { price: 0, desc: "審議まとめ対応・全12教科領域（1,027単元）の知恵を記録する手帳。", type: "key" },
+    "学びの手帳":       { price: 0, desc: "学んだ単元の知恵を記録する手帳。", type: "key" },
     "統合のオーブの欠片": { price: 0, desc: "知恵の祠で見つけた光る欠片。", type: "key" },
     "旅立ちの証":       { price: 0, desc: "知恵の祠の試練を突破した証。北西の関所を開く鍵。", type: "key" },
     "誓いのリング":     { price: 0, desc: "生涯のパートナーと結んだ愛と知恵の証。", type: "key" },
@@ -4518,8 +4523,8 @@ window.addEventListener("unhandledrejection", function(ev) {
   var DIFFICULTIES = {
     easy: {
       id: "easy", rank: 1, name: "やさしい", shortName: "やさしい",
-      subtitle: "学び＆ストーリー優先",
-      desc: "敵が弱めで全滅しても所持金が減らない。クイズはヒント付き2択で小学生や図鑑収集に最適！",
+      subtitle: "あんしんモード",
+      desc: "敵が弱めで全滅してもお金が減らない。クイズはヒントつき2択で安心！",
       specs: "敵強さ 0.75x ｜ EXP・G 1.35x ｜ 勧誘 +15% ｜ クイズ2択＋ヒント",
       hpMult: 0.75, atkMult: 0.75, defMult: 0.80,
       expMult: 1.35, goldMult: 1.35, recruitBonus: 0.15,
@@ -4529,8 +4534,8 @@ window.addEventListener("unhandledrejection", function(ev) {
     },
     normal: {
       id: "normal", rank: 2, name: "ふつう", shortName: "ふつう",
-      subtitle: "王道RPGバランス",
-      desc: "探索・育成・★ひらめきのバランスが整った標準モード。まずはここから冒険しよう！",
+      subtitle: "おすすめ",
+      desc: "冒険とクイズのバランスがちょうどよい標準モード。まずはここから！",
       specs: "敵強さ 1.00x ｜ EXP・G 1.00x ｜ 勧誘 標準 ｜ クイズ3択（異教科混在）",
       hpMult: 1.00, atkMult: 1.00, defMult: 1.00,
       expMult: 1.00, goldMult: 1.00, recruitBonus: 0.0,
@@ -4540,8 +4545,8 @@ window.addEventListener("unhandledrejection", function(ev) {
     },
     hard: {
       id: "hard", rank: 3, name: "むずかしい", shortName: "むず",
-      subtitle: "熟練者・戦術バトル",
-      desc: "敵が強化され特技も多彩に。クイズは同教科の紛らわしい選択肢が増えた4択に挑戦！",
+      subtitle: "チャレンジ",
+      desc: "敵が強くなり手ごたえアップ。クイズは4択に挑戦！",
       specs: "敵強さ 1.30x ｜ EXP・G 1.25x ｜ 勧誘 +5% ｜ クイズ4択（同教科優先）",
       hpMult: 1.30, atkMult: 1.25, defMult: 1.15,
       expMult: 1.25, goldMult: 1.25, recruitBonus: 0.05,
@@ -4551,8 +4556,8 @@ window.addEventListener("unhandledrejection", function(ev) {
     },
     master: {
       id: "master", rank: 4, name: "ちえの極み", shortName: "極み",
-      subtitle: "最高難度・全12領域ガチ仕様",
-      desc: "全選択肢が同教科の本格4択＆超強敵！装備・バフ・馬車・★ひらめきを総動員せよ！",
+      subtitle: "マスター",
+      desc: "手ごわい強敵と本格4択クイズ！仲間と作戦をフル活用しよう！",
       specs: "敵強さ 1.65x ｜ EXP・G 1.50x ｜ 勧誘 +10% ｜ 本格同教科4択",
       hpMult: 1.65, atkMult: 1.45, defMult: 1.30,
       expMult: 1.50, goldMult: 1.50, recruitBonus: 0.10,
@@ -4946,9 +4951,8 @@ window.addEventListener("unhandledrejection", function(ev) {
                 if (btnC && window.SL && window.SL.State && typeof window.SL.State.countSavedSlots === "function") {
                   var cnt = window.SL.State.countSavedSlots();
                   btnC.disabled = cnt <= 0;
-                  btnC.textContent = cnt > 0
-                    ? ("▶ つづきから（" + cnt + " / " + MAX_SLOTS + "件）")
-                    : ("▶ つづきから（最大" + MAX_SLOTS + "件）");
+                  btnC.textContent = cnt > 0 ? ("📂 つづきから（" + cnt + "件）") : "📂 つづきから";
+                  if (window.SL && window.SL.V18OnboardingUX && window.SL.V18OnboardingUX.organizeTitleMenu) window.SL.V18OnboardingUX.organizeTitleMenu();
                 }
               } catch (_) {}
             }
@@ -5819,12 +5823,12 @@ window.addEventListener("unhandledrejection", function(ev) {
 
     var html =
       '<div class="menu-head">' +
-        '<h2>' + (isNew ? 'STEP 2/2：難易度を選ぼう' + nameBadge : '難易度モードの変更（いつでも切替OK）') + '</h2>' +
+        '<h2>' + (isNew ? 'むずかしさを選ぼう' + nameBadge : 'むずかしさを変える') + '</h2>' +
         '<button type="button" class="menu-close" id="diff-close-btn">' + (isNew ? '← 名前へもどる' : '✕ とじる') + '</button>' +
       '</div>' +
       '<div style="font-size:11px;color:#93c5fd;margin-bottom:7px;line-height:1.45;">' +
         (isNew
-          ? '※難易度は冒険の途中でも、画面上の「難:〇〇」ボタンやメニューからいつでも変更できます。'
+          ? '※あとからいつでも変更できます。'
           : '※次のバトルや★ひらめきクイズから即座に反映されます（変更内容はセーブ時に保存されます）。') +
       '</div>' +
       '<div class="diff-body">';
@@ -5840,7 +5844,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           '<span class="diff-card-tag">' + esc(tagText) + '</span>' +
         '</div>' +
         '<div class="diff-card-desc">' + esc(d.desc) + '</div>' +
-        '<div class="diff-card-specs">' + esc(d.specs) + '</div>' +
+        '' +
       '</button>';
     }
     html += '</div>';
@@ -5909,14 +5913,14 @@ window.addEventListener("unhandledrejection", function(ev) {
 
     modalOverlay.innerHTML =
       '<div class="menu-head">' +
-        '<h2>' + (isNew ? 'STEP 1/2：主人公の名前を決めよう' : '主人公の名前を変更する') + '</h2>' +
+        '<h2>' + (isNew ? '主人公の名前を決めよう' : '主人公の名前を変更する') + '</h2>' +
         '<button type="button" class="menu-close" id="modal-close-btn">' + (isNew ? '← タイトルへ' : '✕ とじる') + '</button>' +
       '</div>' +
       '<div class="modal-body">' +
         '<div class="name-box">' +
           '<div style="font-size:11.5px;color:#cbd5e1;margin-bottom:6px;line-height:1.5;">' +
             (isNew
-              ? 'あなたの分身となる主人公の名前を自由に入力してください（1〜10文字）。<br><span style="color:#93c5fd;">※冒険の途中でも MENU『つよさ』や『きろく』からいつでも変更できます。</span>'
+              ? '主人公の名前を入力してください（1〜10文字）。<br><span style="color:#93c5fd;">※あとからメニューで変更できます。</span>'
               : '新しい主人公の名前を入力してください（1〜10文字）。会話やエンディングにも反映されます。') +
           '</div>' +
           '<input type="text" id="hero-name-input" class="name-input" maxlength="10" placeholder="名前を入力（例：アルト）" value="' + esc(curName) + '">' +
@@ -5928,7 +5932,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           '<div class="name-chips">' + chipsHtml + '</div>' +
         '</div>' +
         '<button type="button" class="action-btn gold" id="hero-name-ok" style="width:100%;padding:9px;font-size:13px;">' +
-          (isNew ? '▶ この名前でつぎへ（難易度を選ぶ）' : '✔ この名前に変更する') +
+          (isNew ? '▶ つぎへ（学年を選ぶ）' : '✔ この名前に変更する') +
         '</button>' +
       '</div>';
 
@@ -6235,7 +6239,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     var noteText = mode === "save_exit"
       ? "保存するスロット（1〜1500）を選ぶと、前のデータを最大2世代（1つ前・2つ前）残して保存し終了します。"
       : (mode === "save"
-        ? "最大1500件まで保存可能。上書きすると前のセーブが「1つ前」「2つ前」に自動バックアップされます。"
+        ? "場所を選んで保存できます。上書きしても前の記録が残ります。"
         : "最新データだけでなく「1つ前」「2つ前」の履歴からも冒険を再開できます。不要な枠は削除できます。");
 
     modalOverlay.innerHTML =
@@ -6953,7 +6957,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     var curSlot = window.SL.State.getActiveSlot();
     var savedCnt = window.SL.State.countSavedSlots();
     var isDirty = window.SL.State.isDirty();
-    menuTitle.textContent = "まなびの記録（最大1500件・履歴2世代）";
+    menuTitle.textContent = "まなびの記録";
 
     menuBody.innerHTML =
       '<div class="stat-card">' +
@@ -7126,7 +7130,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   function renderEncyTab() {
     var db = window.SL.DB;
     var st = window.SL.State.get();
-    menuTitle.textContent = "知恵の図鑑（審議まとめ対応・全" + db.total() + "件）";
+    menuTitle.textContent = "知恵の図鑑";
 
     if (encySelectedId !== null) {
       var item = db.getById(encySelectedId);
@@ -7194,7 +7198,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         '<select class="ency-select" id="ef-pat">' + patOpts + '</select>' +
         '<select class="ency-select" id="ef-sch">' + schOpts + '</select>' +
         '<button type="button" class="top-btn" id="ef-rand" style="width:100%;">ランダム出題</button>' +
-        '<input type="text" class="ency-input" id="ef-kw" placeholder="キーワード検索（例：審議まとめ、技術の統合、ローマ字、生成AI）" value="' + esc(encyFilter.keyword) + '">' +
+        '<input type="text" class="ency-input" id="ef-kw" placeholder="キーワード検索（例：割合、漢字、植物）" value="' + esc(encyFilter.keyword) + '">' +
       '</div>' +
       '<div class="ency-count">' +
         '<span>該当：' + filtered.length + '件（' + (encyPage + 1) + '/' + totalPages + '頁）</span>' +
@@ -7942,9 +7946,8 @@ window.addEventListener("unhandledrejection", function(ev) {
     if (contBtn) {
       var cnt = window.SL.State.countSavedSlots();
       contBtn.disabled = cnt === 0;
-      contBtn.textContent = cnt > 0
-        ? ("▶ つづきから（" + cnt + " / " + window.SL.State.MAX_SLOTS + "件）")
-        : "▶ つづきから（セーブなし）";
+      contBtn.textContent = cnt > 0 ? ("📂 つづきから（" + cnt + "件）") : "📂 つづきから";
+      if (window.SL && window.SL.V18OnboardingUX && window.SL.V18OnboardingUX.organizeTitleMenu) window.SL.V18OnboardingUX.organizeTitleMenu();
     }
   }
 
@@ -7957,6 +7960,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     syncSpeedBtn();
     inTitle = false;
     titleOverlay.classList.add("hidden");
+    if (document.body) document.body.classList.remove("in-title");
     syncExitBtn();
     var m = window.SL.Maps.get(window.SL.State.get().mapId);
     window.SL.Audio.playBGM(m.id || m.bgm);
@@ -7987,6 +7991,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     window.SL.Audio.playSE("confirm");
     inTitle = false;
     titleOverlay.classList.add("hidden");
+    if (document.body) document.body.classList.remove("in-title");
     syncExitBtn();
     var m = window.SL.Maps.get(window.SL.State.get().mapId);
     window.SL.Audio.playBGM(m ? (m.id || m.bgm) : "town");
@@ -8020,6 +8025,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     heldDir = null;
     keyDirs = {};
     titleOverlay.classList.remove("hidden");
+    if (document.body) document.body.classList.add("in-title");
     syncExitBtn();
     refreshTitleButtons();
     window.SL.Audio.playBGM("title");
@@ -8246,6 +8252,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     canvas.height = VIEW_H;
     ctx = canvas.getContext("2d");
     titleOverlay = document.getElementById("title-overlay");
+    if (document.body) document.body.classList.add("in-title");
 
     window.SL.UI.init();
     window.SL.Battle.init();
@@ -11161,7 +11168,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         '・最終パーティ＆馬車（' + allMembers.length + '名）：<span style="color:#93c5fd;">' + esc(mList.join("、")) + '</span>' +
       '</div>' +
       '<div class="end-credits">' +
-        '収録データ：次期学習指導要領『審議まとめ』完全対応（中『情報・技術科／技術の統合』・小『情報の領域』・内容精選反映）全' + window.SL.DB.total() + '単元<br>' +
+        '収録データ：小1〜中3の学習単元<br>' +
         '並行パターン（' + window.SL.DB.filter({ pattern: '並行パターン' }).length + '件）／ 並列パターン（' + window.SL.DB.filter({ pattern: '並列パターン' }).length + '件）／ 独自パターン（' + window.SL.DB.filter({ pattern: '独自パターン' }).length + '件）<br>' +
         '★クリア特典開放！『星の祭壇』の【次元の番人】から『隠しダンジョン3種＆真・裏ボス』に挑めます！' +
       '</div>' +
@@ -11631,7 +11638,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         { label: "🟡 独自パターン（体育・生活・情報技術・家庭・小情報）", filter: { pattern: "独自パターン" } },
         { label: "🏫 小学校コース（" + window.SL.DB.filter({ school: "小学校" }).length + "単元・情報の領域含む）", filter: { school: "小学校" } },
         { label: "🏫 中学校コース（" + window.SL.DB.filter({ school: "中学校" }).length + "単元・情報技術科含む）", filter: { school: "中学校" } },
-        { label: "💻 審議まとめ新設・再編コース（情報・技術＆小・情報）", filter: { keyword: "審議まとめ" } },
+        { label: "💻 情報・技術コース", filter: { keyword: "審議まとめ" } },
         { label: "やめておく", filter: null }
       ], function(pick) {
         if (!pick.filter) return;
@@ -12588,40 +12595,37 @@ var qBtns = "";
 for (var q = 0; q < ALL_GRADES.length; q++) {
 var qg = ALL_GRADES[q];
 var on = (tempQuizGrades.indexOf(qg) !== -1);
-var gCnt = getUnitsForSelection([qg], null).length;
 qBtns += '<button type="button" class="grade-chip' + (on ? ' multi-on' : '') + '" data-qgrade="' + esc(qg) + '">' +
-(on ? '☑ ' : '☐ ') + esc(qg) + '<br><span style="font-size:9px;opacity:0.85;">' + gCnt + '単元</span></button>';
+(on ? '☑ ' : '☐ ') + esc(qg) + '</button>';
 }
-var heroBadge = (isNew && opts.heroName) ? ("（主人公：" + esc(opts.heroName) + "）") : "";
+var heroBadge = (isNew && opts.heroName) ? ("（" + esc(opts.heroName) + "）") : "";
 modalOverlay.innerHTML =
 '<div class="menu-head">' +
-'<h2>' + (isNew ? ('STEP 2/3：所属学年＆出題学年を選ぼう' + heroBadge) : '🎓 所属学年・クイズ出題希望学年の設定') + '</h2>' +
+'<h2>' + (isNew ? ('学年を選ぼう' + heroBadge) : '🎓 学年の設定') + '</h2>' +
 '<button type="button" class="menu-close" id="grade-modal-close">' + (isNew ? '← 名前へもどる' : '✕ とじる') + '</button>' +
 '</div>' +
 '<div class="modal-body">' +
 '<div class="stat-card">' +
-'<div style="font-weight:700;color:#5eead4;margin-bottom:4px;">① あなたの所属学年（1つ選択）</div>' +
+'<div style="font-weight:700;color:#5eead4;margin-bottom:4px;">① 自分の学年</div>' +
 '<div class="grade-grid">' + pBtns + '</div>' +
 '</div>' +
 '<div class="stat-card">' +
-'<div style="font-weight:700;color:#fde047;margin-bottom:4px;">② クイズ出題希望の学年（複数学年を自由に選択OK！）</div>' +
-'<div style="font-size:10.5px;color:#cbd5e1;margin-bottom:4px;">選んだ学年の<strong>全教科・全単元・全節</strong>からクイズが出題されます。</div>' +
+'<div style="font-weight:700;color:#fde047;margin-bottom:4px;">② クイズに出す学年（複数えらべます）</div>' +
 '<div class="grade-preset-row">' +
-'<button type="button" class="grade-preset-btn" data-preset="mine">自分の学年のみ</button>' +
-'<button type="button" class="grade-preset-btn" data-preset="upto">所属学年以下すべて</button>' +
-'<button type="button" class="grade-preset-btn" data-preset="elem">小学校すべて</button>' +
-'<button type="button" class="grade-preset-btn" data-preset="jh">中学校すべて</button>' +
-'<button type="button" class="grade-preset-btn" data-preset="all">全学年(小1〜中3)</button>' +
+'<button type="button" class="grade-preset-btn" data-preset="mine">自分の学年</button>' +
+'<button type="button" class="grade-preset-btn" data-preset="upto">これまで習った学年</button>' +
+'<button type="button" class="grade-preset-btn" data-preset="elem">小学校</button>' +
+'<button type="button" class="grade-preset-btn" data-preset="jh">中学校</button>' +
+'<button type="button" class="grade-preset-btn" data-preset="all">ぜんぶ</button>' +
 '</div>' +
 '<div class="grade-grid">' + qBtns + '</div>' +
-'<div style="margin-top:6px;padding:6px 8px;background:#0b1326;border:1px solid #3b82f6;border-radius:5px;font-size:11px;color:#93c5fd;">' +
-'📚 選択中：<strong>' + esc(formatGradesSummary(tempQuizGrades)) + '</strong><br>' +
-'▶ 出題範囲：<strong>' + subjCount + '教科・全' + targetUnits.length + '単元（全節）</strong>から漏れなく出題！' +
+'<div style="margin-top:6px;padding:5px 8px;background:#0b1326;border:1px solid #3b82f6;border-radius:5px;font-size:11px;color:#93c5fd;">' +
+'📚 クイズに出す学年：<strong>' + esc(formatGradesSummary(tempQuizGrades)) + '</strong>' +
 '</div>' +
 '<div id="grade-err" style="color:#f87171;font-size:11px;margin-top:4px;"></div>' +
 '</div>' +
 '<button type="button" class="action-btn gold" id="grade-modal-ok" style="width:100%;padding:9px;font-size:13px;">' +
-(isNew ? '▶ この学年設定でつぎへ（難易度を選ぶ）' : '✔ この学年設定を保存する') +
+(isNew ? '▶ つぎへ（むずかしさを選ぶ）' : '✔ この設定で保存する') +
 '</button>' +
 '</div>';
 document.getElementById("grade-modal-close").addEventListener("click", function() {
@@ -14686,14 +14690,13 @@ var card = document.createElement("div");
 card.id = "v9-status-card";
 card.className = "stat-card";
 var html =
-'<div class="stat-row"><span class="stat-label">所属学年</span><span class="stat-val" style="color:#5eead4;">' + esc(st.playerGrade) + '</span></div>' +
-'<div class="stat-row"><span class="stat-label">出題希望学年</span><span class="stat-val" style="color:#fde047;">' + esc(formatGradesSummary(st.quizGrades)) + '</span></div>' +
-'<div class="stat-row"><span class="stat-label">希望学年の走破数</span><span class="stat-val" style="color:#93c5fd;">' + solvedInRange + ' / ' + targetUnits.length + ' 単元</span></div>' +
+'<div class="stat-row"><span class="stat-label">自分の学年</span><span class="stat-val" style="color:#5eead4;">' + esc(st.playerGrade) + '</span></div>' +
+'<div class="stat-row"><span class="stat-label">クイズの学年</span><span class="stat-val" style="color:#fde047;">' + esc(formatGradesSummary(st.quizGrades)) + '</span></div>' +
+'<div class="stat-row"><span class="stat-label">クリアした単元</span><span class="stat-val" style="color:#93c5fd;">' + solvedInRange + ' / ' + targetUnits.length + '</span></div>' +
 '<div class="stat-row"><span class="stat-label">ひらめきポイント（ひP）</span><span class="stat-val" style="color:#38bdf8;">' + h.ip + ' / ' + h.maxIp + '</span></div>' +
-'<div class="stat-row"><span class="stat-label">解放済みひらめき</span><span class="stat-val" style="color:#fde047;">' + esc(unlockedNames.join(" → ")) + '</span></div>' +
-'<div class="stat-row"><span class="stat-label">4段階×5問(20問)完備単元</span><span class="stat-val" style="color:#fde047;">' + Object.keys(V11_UNITS_COVERED).length + ' / 1,027 単元（総' + TOTAL_CONCRETE_QUIZZES + '問）</span></div>' +
-'<div class="stat-row"><span class="stat-label">身につけた資質・能力</span><span class="stat-val" style="color:#4ade80;">' + comps.length + ' 件習得</span></div>' +
-'<button type="button" class="action-btn" id="btn-status-grade" style="width:100%;margin-top:4px;">🎓 所属学年・出題希望学年を変更する</button>';
+'<div class="stat-row"><span class="stat-label">使えるひらめき</span><span class="stat-val" style="color:#fde047;">' + esc(unlockedNames.join(" → ")) + '</span></div>' +
+'<div class="stat-row"><span class="stat-label">身につけた力</span><span class="stat-val" style="color:#4ade80;">' + comps.length + ' 件</span></div>' +
+'<button type="button" class="action-btn" id="btn-status-grade" style="width:100%;margin-top:4px;">🎓 学年を変更する</button>';
 if (comps.length > 0) {
 var recent = comps.slice(-5).reverse();
 for (var c = 0; c < recent.length; c++) {
@@ -14722,10 +14725,10 @@ gBtn.className = "action-btn";
 gBtn.style.width = "100%";
 gBtn.style.marginTop = "0";
 gBtn.style.marginBottom = "8px";
-gBtn.textContent = "🎓 所属学年・出題希望学年を変更（現在：" + st.playerGrade + " ／ 出題：" + formatGradesSummary(st.quizGrades) + "）";
+gBtn.textContent = "🎓 学年を変更（" + st.playerGrade + " ／ クイズ：" + formatGradesSummary(st.quizGrades) + "）";
 gBtn.addEventListener("click", function() {
 openGradeSetupModal("change", function() {
-gBtn.textContent = "🎓 所属学年・出題希望学年を変更（現在：" + st.playerGrade + " ／ 出題：" + formatGradesSummary(st.quizGrades) + "）";
+gBtn.textContent = "🎓 学年を変更（" + st.playerGrade + " ／ クイズ：" + formatGradesSummary(st.quizGrades) + "）";
 });
 });
 body.insertBefore(gBtn, body.firstChild);
@@ -15439,14 +15442,14 @@ var seenCount = Object.keys(v.seenIds || {}).length;
 var rankName = TV_RANKS[v.tvRankIdx] || TV_RANKS[0];
 var html =
 '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
-'<div style="font-weight:700;color:#fde68a;font-size:13.5px;">⚡ 100仕掛け＆テレビ番組ハブ（状況連動）</div>' +
+'<div style="font-weight:700;color:#fde68a;font-size:13.5px;">⚡ お楽しみ＆番組ハブ</div>' +
 '<button type="button" id="v12-hub-close" class="menu-close">閉じる</button>' +
 '</div>' +
 '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">' +
 '<button type="button" class="menu-tab' + (tab === "overview" ? " active" : "") + '" data-htab="overview">状況・テンポ</button>' +
 '<button type="button" class="menu-tab' + (tab === "tv" ? " active" : "") + '" data-htab="tv">📺 テレビ番組</button>' +
 '<button type="button" class="menu-tab' + (tab === "rare" ? " active" : "") + '" data-htab="rare">💎 レア試練・復習</button>' +
-'<button type="button" class="menu-tab' + (tab === "list100" ? " active" : "") + '" data-htab="list100">📖 100仕掛け図鑑(' + seenCount + '/100)</button>' +
+'<button type="button" class="menu-tab' + (tab === "list100" ? " active" : "") + '" data-htab="list100">📖 できたこと図鑑(' + seenCount + ')</button>' +
 '</div>';
 if (tab === "overview") {
 html +=
@@ -15498,7 +15501,7 @@ html +=
 '<button type="button" id="v12-rev-go" class="top-btn active"' + (v.reviewQueue.length > 0 ? '' : ' disabled') + '>リベンジ開始</button>' +
 '</div>';
 } else if (tab === "list100") {
-html += '<div style="font-size:11px;color:#93c5fd;margin-bottom:6px;">タップした仕掛けをその場で体験テストできます（全100種収録）</div>';
+html += '<div style="font-size:11px;color:#93c5fd;margin-bottom:6px;">タップしてその場で体験できます</div>';
 for (var i = 0; i < CATALOG_100.length; i++) {
 var it = CATALOG_100[i];
 var cnt = v.seenIds[it.id] || 0;
@@ -15671,12 +15674,12 @@ btn.id = "btn-v12-hub";
 btn.className = "top-btn";
 btn.style.borderColor = "#f59e0b";
 btn.style.color = "#fde68a";
-btn.textContent = "⚡100仕掛け";
+btn.textContent = "⚡お楽しみ";
 ctrl.insertBefore(btn, ctrl.firstChild);
 btn.addEventListener("click", function () {
 if (window.SL.Audio) window.SL.Audio.unlock();
 if (window.SL.Engine && window.SL.Engine.isInTitle && window.SL.Engine.isInTitle()) {
-if (window.SL.UI) window.SL.UI.showToast("ゲーム開始後に『⚡100仕掛け』ハブを開けます！");
+if (window.SL.UI) window.SL.UI.showToast("冒険をはじめると『⚡お楽しみ』を開けます！");
 return;
 }
 openHubModal("overview");
@@ -15783,7 +15786,7 @@ if (window.SL.UI) {
 window.SL.UI.updateHUD();
 window.SL.UI.say(npc.name + "（有力情報）", [
 "よく答えてくれたな！ ここだけの話、敵の『教科属性』と一致する『★ひらめき』を当てると2倍ダメージ＆仲間になりやすくなるぞ！",
-"さらに画面上の『⚡100仕掛け』からレア秘宝試練やテレビ番組チャレンジにも挑めるから試してみてくれ！（35Gをもらった！）"
+"さらに画面上の『⚡お楽しみ』から秘宝チャレンジや番組クイズにも挑めるから試してみてくれ！（35Gをもらった！）"
 ]);
 }
 }
@@ -29639,7 +29642,7 @@ return '<div class="v18-hs-auto-box">📄 <strong>添付資料から自動読み
 var html =
 '<div class="v18-hs-wrap">' +
 '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">' +
-'    <strong style="font-size:17px;color:#fef08a;">📓 家庭学習提出（100段階探究ランク評価）</strong>' +
+'    <strong style="font-size:17px;color:#fef08a;">📓 家庭学習ノート</strong>' +
 '    <span class="v14-pk-pill" style="font-size:12px;">' + (connected ? "📊 スプレッドシート保存: ON" : "🔒 スプレッドシート未接続（記録は保存しません）") + '</span>' +
 '  </div>' +
 '  <div class="v18-hs-step">' +
@@ -30493,7 +30496,7 @@ var _pkTopBar =
 '    <strong style="color:#fef08a;font-size:13.5px;">' + (_curGameObj ? esc(_curGameObj.icon + " " + _curGameObj.name) : "ミニゲーム広場") + '</strong>' +
 '    <span class="v14-pk-pill">🏆 制覇 ' + clearedCount + ' / ' + allKeys.length + '種</span>' +
 '  </div>' +
-'  <button type="button" id="v14-pk-toggle-list" class="v14-pk-btn ' + (_pkPickerOpen ? 'sec' : '') + '" style="font-size:11.5px;padding:4px 10px;">' + (_pkPickerOpen ? '▲ 100種一覧をたたむ（画面最大化）' : '📋 他のミニゲーム(' + allKeys.length + '種)を選ぶ') + '</button>' +
+'  <button type="button" id="v14-pk-toggle-list" class="v14-pk-btn ' + (_pkPickerOpen ? 'sec' : '') + '" style="font-size:11.5px;padding:4px 10px;">' + (_pkPickerOpen ? '▲ いちらんをとじる' : '📋 ほかのゲームをえらぶ') + '</button>' +
 '</div>';
 var _pkPickerHtml =
 '<div id="v14-pk-picker-wrap" style="display:' + (_pkPickerOpen ? 'block' : 'none') + ';margin-bottom:6px;">' +
@@ -30630,8 +30633,8 @@ modalEl.innerHTML =
 '    <div style="display:flex;align-items:center;gap:8px;"><span id="v14-pk-hdr-pt" style="font-size:15px;font-weight:800;color:#4ade80;"></span><button type="button" id="v14-pk-close" class="v14-pk-btn sec">✕ とじる</button></div>' +
 '  </div>' +
 '  <div class="v14-pk-tabs">' +
-'    <button type="button" class="v14-pk-tab" data-tab="note">📓 ノート提出(100段階)</button>' +
-'    <button type="button" class="v14-pk-tab" data-tab="park">🎡 ミニゲーム広場(' + Math.max(100, Object.keys(registeredGames).length) + '種目)</button>' +
+'    <button type="button" class="v14-pk-tab" data-tab="note">📓 家庭学習ノート</button>' +
+'    <button type="button" class="v14-pk-tab" data-tab="park">🎡 ミニゲーム広場</button>' +
 '    <button type="button" class="v14-pk-tab" data-tab="megahub">🎮 大型ゲーム館</button>' +
 '    <button type="button" class="v14-pk-tab" data-tab="prizes">🎁 ごほうび交換＆テーマ</button>' +
 '    <button type="button" class="v14-pk-tab" data-tab="ach">🏆 戦績＆100実績</button>' +
@@ -30677,7 +30680,7 @@ if (typeof document === "undefined" || !document.body || document.getElementById
 ensureStyles();
 var btn = document.createElement("button");
 btn.type = "button"; btn.id = BTN_ID; btn.innerHTML = "🎡 ミニゲーム広場";
-btn.title = "ミニゲーム広場（100種目）＆家庭学習ノート提出を開く";
+btn.title = "ミニゲーム広場と家庭学習ノートを開きます";
 btn.addEventListener("click", function () { open("park"); });
 document.body.appendChild(btn);
 function syncParkBtnVis() {
@@ -31292,7 +31295,7 @@ st.textContent = [
 "  .hud, #hud { flex-wrap: wrap !important; gap: 3px 8px !important; padding: 3px 6px !important; font-size: 10.5px !important; }",
 "  #title-overlay { justify-content: flex-start !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch !important; padding: 12px 10px 24px !important; }",
 "  .title-logo, .title-main, #title-overlay h1 { font-size: clamp(20px, 6vw, 30px) !important; margin: 6px 0 !important; }",
-"  .title-btn { width: min(320px, 92vw) !important; padding: 9px 12px !important; font-size: 13px !important; margin: 4px auto !important; }",
+"  .title-menu:not(.v18-title-grid-3x3) .title-btn { width: min(320px, 92vw) !important; padding: 9px 12px !important; font-size: 13px !important; margin: 4px auto !important; }",
 "  #gamepad { padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important; gap: 6px !important; }",
 "  .dpad { grid-template-columns: 38px 38px 38px !important; grid-template-rows: 36px 36px 36px !important; gap: 2px !important; }",
 "  .dpad-btn { font-size: 14px !important; }",
@@ -32698,30 +32701,30 @@ color: "#facc15"
 {
 id: "island",
 icon: "🏝️",
-name: "ほしぞらアイランド EX",
-tag: "16倍マップ・3D・スローライフ",
+name: "ほしぞらアイランド",
+tag: "島づくり・生き物・農園",
 time: "好きなだけ",
-desc: "島づくり・220種図鑑・旬のマルシェ＆SDGs循環農園・季節大会をのびのび体験！",
+desc: "島づくり・つりや虫とり・マルシェ・季節大会をのびのび体験！",
 btnId: "btn-title-island",
 color: "#34d399"
 },
 {
 id: "megahub",
 icon: "🎮",
-name: "大型学習ゲーム館（8タイトル）",
-tag: "アクション・連鎖・育成・創作",
+name: "学習ゲーム館",
+tag: "アクション・パズル・育成・創作",
 time: "1回 3〜10分",
-desc: "ジャンプ4作・星玉連鎖RPG・ゼリー対戦・ホシモン96種・クラフト15コースが集結！",
+desc: "アクション・パズル・育成・クラフトなど楽しい学習ゲームがいっぱい！",
 btnId: "btn-title-megahub",
 color: "#c084fc"
 },
 {
 id: "minigames",
 icon: "🎡",
-name: "ミニゲーム広場（100種）",
+name: "ミニゲーム広場",
 tag: "すきま時間・スピード練習",
 time: "1回 1〜3分",
-desc: "計算・漢字・英語・理科・社会の100種類のミニゲームで楽しく実力アップ！",
+desc: "計算・漢字・英語・理科・社会のミニゲームで楽しく実力アップ！",
 btnId: "btn-title-minigames",
 color: "#38bdf8"
 }
@@ -32764,7 +32767,7 @@ title: "🏫 授業・家庭学習での活用おすすめ",
 steps: [
 "上部バーの『学年』で対象学年を一括切替でき、未習範囲の入れ替えボタンも搭載しています。",
 "オフライン1ファイル版（star_lineage_school_offline.html）はネット環境がない学校端末でも単体起動できます。",
-"『📘 家庭学習提出』と『最大1,500スロット保存／JSON書き出し』で日々の学習記録を残せます。"
+"『📘 家庭学習ノート』と『データ引き継ぎ』で日々の学習記録を残せます。"
 ],
 quickMode: "rpg"
 }
@@ -32848,12 +32851,41 @@ if (typeof document === "undefined" || !document.head || document.getElementById
 var st = document.createElement("style");
 st.id = STYLE_ID;
 st.textContent = [
-".v18-onb-bar{width:min(460px,94vw);margin:6px auto 4px;padding:7px 10px;border-radius:11px;background:rgba(15,23,42,.86);border:1.5px solid rgba(56,189,248,.65);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px;color:#e0f2fe;box-shadow:0 4px 14px rgba(0,0,0,.35);}",
-".v18-onb-chip{padding:4px 9px;border-radius:8px;border:1.5px solid #facc15;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;}",
+"/* === Phase 107: 3x3 Touch Panel & Mobile 1-Screen Fit === */",
+"body.in-title #gamepad, body.in-title .hud-bar { display:none!important; }",
+"body.in-title #title-overlay { justify-content:center!important; align-items:center!important; padding:10px 10px 12px!important; overflow-y:auto!important; }",
+"body.in-title .title-badge, body.in-title .title-note { display:none!important; }",
+"body.in-title .title-main { font-size:clamp(22px, 4.4vw, 40px)!important; margin:0 0 2px!important; line-height:1.15!important; }",
+"body.in-title .title-sub { font-size:clamp(11px, 1.8vw, 15px)!important; margin:0 0 8px!important; }",
+".v18-onb-bar{width:min(540px,95vw);margin:0 auto 8px;padding:6px 10px;border-radius:11px;background:rgba(15,23,42,.88);border:1.5px solid rgba(56,189,248,.65);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:#e0f2fe;box-shadow:0 4px 14px rgba(0,0,0,.35);}",
+".v18-onb-chip{padding:4px 10px;border-radius:8px;border:1.5px solid #facc15;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;}",
 ".v18-onb-chip.gold{background:linear-gradient(135deg,#d97706,#eab308);color:#0f172a;border-color:#fef08a;}",
-".v18-onb-sec{width:100%;font-size:10.5px;font-weight:900;letter-spacing:.04em;color:#93c5fd;text-align:left;padding:5px 4px 2px;margin-top:4px;border-top:1px dashed rgba(148,163,184,.35);}",
-".v18-onb-sec:first-child{margin-top:0;border-top:none;padding-top:1px;}",
-".v18-onb-sub{display:block;font-size:10px;font-weight:500;opacity:.86;margin-top:2px;line-height:1.25;}",
+".v18-onb-sec,.v18-onb-sub{display:none!important;}",
+".title-menu.v18-title-grid-3x3{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;width:min(540px,95vw)!important;padding:10px!important;box-sizing:border-box!important;}",
+".title-menu.v18-title-grid-3x3 .title-btn{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:100%!important;min-width:0!important;min-height:clamp(74px,13.5dvh,104px)!important;margin:0!important;padding:8px 6px!important;border-radius:12px!important;text-align:center!important;line-height:1.22!important;font-size:clamp(11.5px,1.7vw,14px)!important;font-weight:800!important;word-break:keep-all!important;overflow-wrap:anywhere!important;box-sizing:border-box!important;transition:transform .12s ease,filter .12s ease!important;}",
+".title-menu.v18-title-grid-3x3 .title-btn:active{transform:scale(.97)!important;}",
+".v18-tp-ico{display:block;font-size:clamp(21px,3.2vw,28px);line-height:1.05;}",
+".v18-tp-lbl{display:block;font-size:clamp(11px,1.55vw,13.5px);font-weight:800;line-height:1.2;}",
+".v18-tp-meta{display:inline-block;margin-top:1px;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(15,23,42,.55);color:#fef08a;border:1px solid rgba(250,204,21,.45);}",
+"@media (max-width: 768px), (max-height: 680px) {",
+"  body.in-title .topbar { padding:3px 6px!important; min-height:0!important; }",
+"  body.in-title .topbar-title { display:none!important; }",
+"  body.in-title .topbar-controls { width:100%!important; justify-content:flex-end!important; gap:4px!important; }",
+"  body.in-title .topbar-controls > *:not(#btn-grade):not(#btn-tts-toggle):not(#v14-tts-top-btn):not([id*='tts']):not(#btn-sound) { display:none!important; }",
+"  body.in-title #title-overlay { padding:6px 6px 8px!important; overflow:hidden!important; }",
+"  body.in-title .title-main { font-size:clamp(20px,5.8vw,28px)!important; margin:0 0 1px!important; }",
+"  body.in-title .title-sub { font-size:11px!important; margin:0 0 6px!important; }",
+"  body.in-title .v18-onb-bar { padding:4px 8px!important; margin:0 auto 6px!important; font-size:11px!important; }",
+"  .title-menu.v18-title-grid-3x3 { gap:6px!important; padding:7px!important; width:min(520px,96vw)!important; }",
+"  .title-menu.v18-title-grid-3x3 .title-btn { min-height:clamp(66px,15dvh,88px)!important; padding:6px 4px!important; border-radius:10px!important; }",
+"  .v18-tp-ico { font-size:clamp(20px,5.6vw,25px); }",
+"  .v18-tp-lbl { font-size:clamp(10.5px,3vw,12.5px); }",
+"  #modal-overlay, #diff-overlay { padding:8px!important; width:calc(100% - 12px)!important; max-height:calc(100% - 12px)!important; }",
+"  #modal-overlay .stat-card, #diff-overlay .diff-card { padding:6px 8px!important; margin-bottom:6px!important; }",
+"  #modal-overlay .grade-chip { padding:5px 4px!important; font-size:11.5px!important; }",
+"  #modal-overlay .grade-preset-btn { padding:3px 6px!important; font-size:10.5px!important; }",
+"  #diff-overlay .diff-card-desc { font-size:11px!important; }",
+"}",
 ".v18-onb-ov{position:fixed;inset:0;z-index:11000;background:rgba(2,6,23,.84);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:10px;}",
 ".v18-onb-box{width:min(820px,97vw);max-height:93vh;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#0f172a,#1e1b4b);border:2px solid #facc15;color:#f8fafc;box-shadow:0 20px 55px rgba(0,0,0,.7);}",
 ".v18-onb-hd{padding:10px 14px;background:rgba(30,27,75,.96);border-bottom:1px solid rgba(250,204,21,.4);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;}",
@@ -32975,7 +33007,7 @@ bodyHtml =
 '  <div class="v18-onb-card" style="border-color:#facc15;">' +
 '    <strong style="color:#fde047;">💾 安心セーブ＆困ったとき</strong>' +
 '    <ul style="margin:4px 0 0;padding-left:18px;font-size:12px;">' +
-'      <li>最大<strong>1,500スロット</strong>保存＆終了時に自動セーブ</li>' +
+'      <li>終了時に自動でセーブされるので安心</li>' +
 '      <li>操作が止まったら上の<strong>「復帰」</strong>でデータを保ったまま復帰</li>' +
 '      <li>未習の問題が出たらクイズ画面の<strong>「習った範囲へ変更」</strong>で差し替え可能</li>' +
 '    </ul>' +
@@ -33084,10 +33116,10 @@ var bar = document.createElement("div");
 bar.id = "v18-title-guide-bar";
 bar.className = "v18-onb-bar";
 bar.innerHTML =
-'<span>🧭 <strong>迷ったらここ！</strong> <span id="v18-tb-grade">' + esc(getCurrentGradeLabel()) + '</span></span>' +
+'<span id="v18-tb-grade" style="font-weight:800;color:#fde68a;">' + esc(getCurrentGradeLabel()) + '</span>' +
 '<span style="display:flex;gap:5px;flex-wrap:wrap;">' +
 '  <button type="button" id="v18-tb-chg-grade" class="v18-onb-chip">🎓 学年えらび</button>' +
-'  <button type="button" id="v18-tb-open-guide" class="v18-onb-chip gold">❓ はじめてガイド</button>' +
+'  <button type="button" id="v18-tb-open-guide" class="v18-onb-chip gold">❓ あそび方</button>' +
 '</span>';
 overlay.insertBefore(bar, menu);
 var cg = bar.querySelector("#v18-tb-chg-grade");
@@ -33101,31 +33133,44 @@ if (og) og.addEventListener("click", function () { openGuide("start"); });
 var gSpan = document.getElementById("v18-tb-grade");
 if (gSpan) gSpan.textContent = getCurrentGradeLabel();
 }
-Object.keys(TITLE_SUBTEXTS).forEach(function (id) {
-var b = document.getElementById(id);
-if (!b || b.querySelector(".v18-onb-sub")) return;
-var sp = document.createElement("span");
-sp.className = "v18-onb-sub";
-sp.textContent = TITLE_SUBTEXTS[id];
-b.appendChild(sp);
+menu.classList.add("v18-title-grid-3x3");
+menu.querySelectorAll(".v18-onb-sec, .v18-onb-sub").forEach(function (el) {
+if (el.parentNode) el.parentNode.removeChild(el);
 });
-var groups = [
-{ id: "v18-sec-rpg",   title: "① 本編RPGで冒険する（まずはここから！）", ids: ["btn-new-game", "btn-continue"] },
-{ id: "v18-sec-world", title: "② 3大ワールド＆学習ゲームで遊ぶ",        ids: ["btn-title-island", "btn-title-megahub", "btn-title-minigames"] },
-{ id: "v18-sec-extra", title: "③ 知恵の図鑑・毎日ごほうび",              ids: ["btn-title-ency", "btn-title-gacha"] }
+var TILE_SPECS = [
+{ id: "btn-new-game",           ico: "⚔️", lbl: "はじめから",         bg: "linear-gradient(135deg,#1d4ed8,#2563eb)", bd: "#93c5fd" },
+{ id: "btn-continue",           ico: "📂", lbl: "つづきから",         bg: "linear-gradient(135deg,#1e293b,#334155)", bd: "#60a5fa" },
+{ id: "btn-title-study",        ico: "📘", lbl: "家庭学習ノート",     bg: "linear-gradient(135deg,#0e7490,#1d4ed8)", bd: "#38bdf8" },
+{ id: "btn-title-island",       ico: "🏝️", lbl: "ほしぞらアイランド", bg: "linear-gradient(135deg,#047857,#0f766e)", bd: "#34d399" },
+{ id: "btn-title-megahub",      ico: "🎮", lbl: "学習ゲーム館",       bg: "linear-gradient(135deg,#92400e,#6d28d9)", bd: "#fbbf24" },
+{ id: "btn-title-minigames",    ico: "🎡", lbl: "ミニゲーム広場",     bg: "linear-gradient(135deg,#0369a1,#1e40af)", bd: "#38bdf8" },
+{ id: "btn-title-ency",         ico: "📖", lbl: "知恵の図鑑",         bg: "linear-gradient(135deg,#334155,#1e293b)", bd: "#94a3b8" },
+{ id: "btn-title-gacha",        ico: "💎", lbl: "星ガチャ",           bg: "linear-gradient(135deg,#9d174d,#6b21a8)", bd: "#f472b6" },
+{ id: "v18-title-transfer-btn", ico: "💾", lbl: "データ引き継ぎ",     bg: "linear-gradient(135deg,#1e293b,#0f172a)", bd: "#64748b" }
 ];
-groups.forEach(function (g) {
-var present = g.ids.map(function (id) { return document.getElementById(id); }).filter(Boolean);
-if (!present.length) return;
-var sec = document.getElementById(g.id);
-if (!sec) {
-sec = document.createElement("div");
-sec.id = g.id;
-sec.className = "v18-onb-sec";
-sec.textContent = g.title;
+TILE_SPECS.forEach(function (spec) {
+var btn = document.getElementById(spec.id);
+if (!btn) return;
+var meta = "";
+if (spec.id === "btn-continue") {
+var mCnt = String(btn.textContent || "").match(/(d+)s*件/);
+if (mCnt) meta = mCnt[1] + "件";
+else if (SL.State && typeof SL.State.countSavedSlots === "function") {
+var sc = SL.State.countSavedSlots();
+if (sc > 0) meta = sc + "件";
 }
-menu.appendChild(sec);
-present.forEach(function (el) { menu.appendChild(el); });
+} else if (spec.id === "btn-title-gacha") {
+var mGem = String(btn.textContent || "").match(/(d+)/);
+if (mGem) meta = "かけら " + mGem[1];
+}
+btn.style.background = spec.bg;
+btn.style.borderColor = spec.bd;
+btn.style.color = "#f8fafc";
+btn.innerHTML =
+'<span class="v18-tp-ico">' + spec.ico + '</span>' +
+'<span class="v18-tp-lbl">' + esc(spec.lbl) + '</span>' +
+(meta ? '<span class="v18-tp-meta">' + esc(meta) + '</span>' : '');
+menu.appendChild(btn);
 });
 return true;
 }
@@ -33193,7 +33238,10 @@ organizeTitleMenu();
 setTimeout(function () {
 enhanceTopbar();
 organizeTitleMenu();
- }, 420);
+}, 420);
+setTimeout(function () {
+organizeTitleMenu();
+}, 1100);
 }
 if (typeof document !== "undefined") {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
@@ -33439,7 +33487,7 @@ var b = document.createElement("button");
 b.type = "button";
 b.id = "v18-topbar-transfer-btn";
 b.textContent = "💾移行";
-b.title = "全セーブデータ一括移行（ネット版⇔オフライン版）";
+b.title = "セーブデータの引き継ぎ";
 b.style.cssText = "background:#0369a1;color:#fff;border:1px solid #38bdf8;border-radius:6px;padding:3px 7px;font-size:11px;font-weight:bold;cursor:pointer;";
 b.addEventListener("click", openModal);
 topbar.appendChild(b);
@@ -33450,9 +33498,9 @@ var tb = document.createElement("button");
 tb.type = "button";
 tb.id = "v18-title-transfer-btn";
 tb.className = "title-btn";
-tb.textContent = "💾 全セーブ一括移行（ネット⇔オフライン）";
+tb.textContent = "💾 データ引き継ぎ";
 tb.addEventListener("click", openModal);
-cont.parentElement.insertBefore(tb, cont.nextSibling);
+cont.parentElement.insertBefore(tb, cont.nextSibling); if (SL.V18OnboardingUX && SL.V18OnboardingUX.organizeTitleMenu) SL.V18OnboardingUX.organizeTitleMenu();
 }
 }
 if (typeof document !== "undefined") {
@@ -33522,12 +33570,15 @@ st.textContent = [
 "  .hud-bar { padding:2px 7px!important; font-size:11px!important; gap:4px!important; }",
 "  #dialogue-box { max-height:40dvh!important; overflow-y:auto!important; font-size:12.5px!important; padding:7px 10px!important; }",
 "  #choice-box { max-height:52dvh!important; overflow-y:auto!important; }",
-"  #battle-overlay { padding:6px 8px!important; overflow-y:auto!important; }",
-"  #battle-party-row { gap:4px!important; }",
-"  .bp-card { padding:4px 7px!important; font-size:11px!important; }",
-"  #battle-log { max-height:22dvh!important; font-size:12px!important; padding:5px 8px!important; }",
-"  #battle-cmd-grid { gap:4px!important; }",
-"  .bcmd-btn { padding:6px 5px!important; font-size:12px!important; }",
+"  #battle-overlay { padding:4px 6px!important; overflow:hidden!important; justify-content:space-between!important; }",
+"  #battle-overlay .battle-arena { flex:1 1 auto!important; min-height:0!important; }",
+"  #battle-overlay .battle-bottom { flex:0 0 auto!important; }",
+"  #battle-party-row { gap:4px!important; flex:0 0 auto!important; }",
+"  .bp-card { padding:3px 6px!important; font-size:11px!important; }",
+"  #battle-log { min-height:42px!important; max-height:18dvh!important; font-size:11.5px!important; padding:4px 7px!important; }",
+"  #battle-subpanel { max-height:34dvh!important; overflow-y:auto!important; }",
+"  #battle-cmd-grid { gap:4px!important; padding:4px!important; }",
+"  .bcmd-btn { padding:7px 4px!important; font-size:12px!important; }",
 "}",
 "body.v18-short-land .hud-bar { padding:1px 6px!important; font-size:10px!important; }",
 "body.v18-short-land #gamepad { padding:3px 8px!important; gap:4px!important; }",
@@ -35058,7 +35109,7 @@ btn = document.createElement("button");
 btn.type = "button";
 btn.id = TITLE_BTN_ID;
 btn.className = "title-btn";
-btn.innerHTML = '📘 家庭学習ノート提出（5領域×1000段階評価）<span class="v18-onb-sub">PC入力・ノート写真で提出 → 探究ランク評価＆RPG・島・ゲーム全連動</span>';
+btn.textContent = "📘 家庭学習ノート";
 btn.addEventListener("click", function () { openHomeStudy("note"); });
 }
 var secWorld = document.getElementById("v18-sec-world");
@@ -35072,6 +35123,7 @@ menu.insertBefore(btn, secExtra);
 } else if (!btn.parentNode) {
 menu.appendChild(btn);
 }
+if (SL.V18OnboardingUX && typeof SL.V18OnboardingUX.organizeTitleMenu === "function") SL.V18OnboardingUX.organizeTitleMenu();
 return true;
 }
 function findIslandCloseButton(islModal) {
@@ -35115,7 +35167,7 @@ var hBtn = document.createElement("button");
 hBtn.type = "button";
 hBtn.id = ISL_HDR_BTN_ID;
 hBtn.textContent = "📘 家庭学習提出";
-hBtn.title = "家庭学習ノート提出（5領域×1000段階評価）を開きます";
+hBtn.title = "家庭学習ノートを開きます";
 hBtn.addEventListener("click", function () { openHomeStudy("note"); });
 closeBtn.parentNode.insertBefore(hBtn, closeBtn);
 injected = true;
@@ -35154,7 +35206,7 @@ var hBtn = document.createElement("button");
 hBtn.type = "button";
 hBtn.id = PK_HDR_BTN_ID;
 hBtn.textContent = "📘 家庭学習提出";
-hBtn.title = "ミニゲーム中もすぐに家庭学習ノート提出（5領域×1000段階評価）へ切り替えます";
+hBtn.title = "家庭学習ノートを開きます";
 hBtn.addEventListener("click", function () { openHomeStudy("note"); });
 closeBtn.parentNode.insertBefore(hBtn, closeBtn);
 injected = true;
@@ -46447,7 +46499,7 @@ var root = document.getElementById("v18-p39-portfolio-root"); if (!root) return 
 ensureStyles();
 var p = document.getElementById(STUDENT_PANEL_ID);
 if (!p) { p = document.createElement("div"); p.id = STUDENT_PANEL_ID; p.className = "v18-p46-card"; root.appendChild(p); }
-p.innerHTML = "<b>🏠 家庭連携だより ＆ 🤝 オフライン匿名協働（Phase 46）</b><div><button type='button' class='v18-p46-btn' id='v18-p46-open-fam-btn'>🏠 家庭だより</button><button type='button' class='v18-p46-btn sub' id='v18-p46-open-col-btn'>🤝 匿名協働</button></div>";
+p.innerHTML = "<b>🏠 おうちだより ＆ 🤝 みんなで学ぶ</b><div><button type='button' class='v18-p46-btn' id='v18-p46-open-fam-btn'>🏠 家庭だより</button><button type='button' class='v18-p46-btn sub' id='v18-p46-open-col-btn'>🤝 匿名協働</button></div>";
 var b1 = p.querySelector("#v18-p46-open-fam-btn"); if (b1) b1.addEventListener("click", function () { openFamilyCollabModal("family"); });
 var b2 = p.querySelector("#v18-p46-open-col-btn"); if (b2) b2.addEventListener("click", function () { openFamilyCollabModal("collab"); });
 return true;
@@ -47769,7 +47821,7 @@ wrap.setAttribute("aria-modal", "true");
 wrap.style.cssText = "position:fixed;inset:0;z-index:100062;background:rgba(15,23,42,.68);display:flex;align-items:center;justify-content:center;padding:12px;";
 wrap.innerHTML = '<div style="background:#fff;color:#0f172a;width:min(760px,96vw);max-height:88vh;overflow:auto;border-radius:14px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.35);">' +
 '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:8px;">' +
-'<strong style="font-size:16px;">Phase 47 学校運用・端末一括設定＆セーブ健康診断</strong>' +
+'<strong style="font-size:16px;">学校設定・セーブ診断</strong>' +
 '<button type="button" data-p47b-close="1" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;">閉じる</button></div>' +
 '<div style="margin-top:10px;font-size:13px;">' +
 '<p>セーブ健康状態: <strong>' + (diag.healthy ? "正常" : ("要修復 " + diag.issues.length + "件")) + '</strong>（検査キー: ' + diag.scannedKeys + '件） ／ 適用中プリセット: <strong>' + esc(cfgSt.activeConfig ? cfgSt.activeConfig.presetLabel : "未適用") + '</strong>（タブ: ' + esc(tab || "overview") + '）</p>' +
@@ -49328,7 +49380,7 @@ box.style.cssText = "background:#0f172a;color:#f8fafc;border:1px solid #334155;b
 function render() {
 var inq = loadInquiryState(), rel = loadRelayState(), radar = computePortfolioRadarStats();
 var header = "<div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px;'>" +
-"<b>🌟 Phase 49 ミニ探究・6観点ルーブリック・三代リレー＆協力レイド</b>" +
+"<b>🌟 ミニ探究・三代リレー＆協力チャレンジ</b>" +
 "<button type='button' id='v18-p49a-close'>✕ 閉じる</button></div>" +
 "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;'>" +
 "<button type='button' id='v18-p49a-tab-inq'>🔎 ミニ探究＆ルーブリック (" + inq.entries.length + ")</button>" +
@@ -49936,7 +49988,7 @@ function render() {
 var flow = loadActiveFlow(), lite = loadLitePrefs();
 var unlocked = isTeacherUnlocked();
 var header = "<div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px;'>" +
-"<b>📋 Phase 49 授業展開パック (SLCFG49) ・Pre/Post分析・省電力軽量モード (Alt+9)</b>" +
+"<b>📋 授業サポート・省電力設定</b>" +
 "<button type='button' id='v18-p49b-close'>✕ 閉じる</button></div>" +
 "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;'>" +
 "<button type='button' id='v18-p49b-t-flow'>⏱️ 授業展開 (SLCFG49)</button>" +
@@ -50717,7 +50769,7 @@ bodyHtml = "<div>追跡単元数: <b>" + plan.totalTrackedUnits + "</b></div>" +
 ov.innerHTML =
 "<div class='v18-p50-box'>" +
 "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
-"<b>📊 Phase 50 ポートフォリオ・保護者共有・適応型リメディアル</b>" +
+"<b>📊 学びのまとめ・おうち共有・にがて克服</b>" +
 "<button type='button' id='v18-p50a-close'>閉じる</button></div>" +
 "<div class='v18-p50-tabs'>" +
 "<button type='button' id='v18-p50a-tab-portfolio' class='" + (t === "portfolio" ? "active" : "") + "'>📊 単元横断ポートフォリオ</button>" +
@@ -51225,7 +51277,7 @@ body = "<div>遅延パック状態: <b>" + esc(integ.status) + "</b>（想定 " 
 ov.innerHTML =
 "<div class='v18-p50b-box'>" +
 "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
-"<b>⚙️ Phase 50 統合ハブ (Alt+0)</b><button type='button' id='v18-p50b-close'>閉じる</button></div>" +
+"<b>⚙️ 動作・表示設定</b><button type='button' id='v18-p50b-close'>閉じる</button></div>" +
 "<div class='v18-p50b-tabs'>" +
 (homeOnly ? "" : "<button type='button' id='v18-p50b-tab-raid' class='" + (t === "raid" ? "active" : "") + "'>🤝 学級レイド (SLRD50)</button>") +
 "<button type='button' id='v18-p50b-tab-perf' class='" + (t === "perf" ? "active" : "") + "'>⚡ 描画スロットリング</button>" +
@@ -52113,7 +52165,7 @@ bodyHtml = "<p>単元数: " + mx.units.length + " ／ Pre→Post 変容: " + (mx
 var root = document.createElement("div");
 root.id = MODAL_ID;
 root.innerHTML =
-"<div class='p51-card'><div style='display:flex;justify-content:space-between;align-items:center;'><b>🌟 Phase 51 家庭学習UX・授業ポートフォリオ</b><button type='button' id='v18-p51a-close'>閉じる</button></div>" +
+"<div class='p51-card'><div style='display:flex;justify-content:space-between;align-items:center;'><b>🌟 家庭学習チャレンジ・学びのまとめ</b><button type='button' id='v18-p51a-close'>閉じる</button></div>" +
 "<div class='p51-tabs'>" +
 "<button type='button' id='v18-p51a-tab-daily' class='" + (active === "daily" ? "active" : "") + "'>⏱️ 10分チャレンジ</button>" +
 "<button type='button' id='v18-p51a-tab-sync' class='" + (active === "sync" ? "active" : "") + "'>🔄 共有パック(SLCFG51)</button>" +
@@ -52444,7 +52496,7 @@ bodyHtml = "<ul>" +
 var root = document.createElement("div");
 root.id = MODAL_ID;
 root.innerHTML =
-"<div class='p51b-card'><div style='display:flex;justify-content:space-between;align-items:center;'><b>🛠️ Phase 51 軽量描画・保守監査ハブ (Alt+Shift+1)</b><button type='button' id='v18-p51b-close'>閉じる</button></div>" +
+"<div class='p51b-card'><div style='display:flex;justify-content:space-between;align-items:center;'><b>🛠️ 省電力・動作チェック</b><button type='button' id='v18-p51b-close'>閉じる</button></div>" +
 "<div class='p51b-tabs'>" +
 "<button type='button' id='v18-p51b-tab-audit' class='" + (active === "audit" ? "active" : "") + "'>🔍 保守統合監査</button>" +
 "<button type='button' id='v18-p51b-tab-render' class='" + (active === "render" ? "active" : "") + "'>⚡ 描画フレーム予算</button>" +
@@ -53869,7 +53921,7 @@ bodyHtml = "<p>記録累計：" + rep.logCount + "件 ／ 紙ノート公平補�
 overlay.innerHTML =
 "<div class='v18-p52-panel'>" +
 "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
-"<h3 style='margin:0;color:#6ee7b7;'>🌱 家庭学習5領域・週間作戦＆ローカル伴走（Phase 52）</h3>" +
+"<h3 style='margin:0;color:#6ee7b7;'>🌱 今週の学びの作戦＆アドバイス</h3>" +
 "<button type='button' class='v18-p52-tab' id='v18-p52-close'>✕ 閉じる</button></div>" +
 "<div class='v18-p52-tabs'>" + tabsHtml + "</div>" +
 "<div>" + bodyHtml + "</div></div>";
@@ -54683,7 +54735,7 @@ bodyHtml =
 wrap.innerHTML =
 "<div style='width:min(760px,100%);max-height:90vh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:16px;font-family:sans-serif;'>" +
 "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" +
-"<b style='font-size:16px;'>📄 Phase 53 保護者A4サマリー＆紙ノートタグ管理</b>" +
+"<b style='font-size:16px;'>📄 おうちの人へのまとめ＆ノート記録</b>" +
 "<button type='button' id='p53-close-btn' style='background:#334155;color:#f8fafc;border:0;border-radius:8px;padding:4px 10px;cursor:pointer;'>閉じる (Esc)</button>" +
 "</div>" +
 "<div style='display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;'>" +
@@ -55709,7 +55761,7 @@ wrap.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(2,6,2
 wrap.innerHTML =
 "<div style='width:min(680px,96vw);max-height:88vh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:16px;'>" +
 "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" +
-"<b>📈 成長ポートフォリオ・紙ノート図鑑・年度移行 (Phase 54)</b>" +
+"<b>📈 成長のあゆみ・ノート図鑑</b>" +
 "<button type='button' id='p54-close' style='background:#334155;color:#fff;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;'>閉じる</button></div>" +
 "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;'>" +
 "<button type='button' id='p54-tab-growth' style='padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (tab === "growth" ? "#0284c7" : "#1e293b") + ";color:#fff;cursor:pointer;'>📈 成長ポートフォリオ</button>" +
@@ -56930,7 +56982,7 @@ wrap.style.cssText = "position:fixed;inset:0;z-index:2147482600;background:rgba(
 wrap.innerHTML =
 "<div style='width:min(780px,100%);max-height:90vh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:16px;font-family:sans-serif;'>" +
 "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" +
-"<h2 style='margin:0;font-size:17px;'>🧭 Phase 55 安全デモ・年間成長アーカイブ＆学級モヤモヤ分析</h2>" +
+"<h2 style='margin:0;font-size:17px;'>🧭 1年の成長まとめ＆体験モード</h2>" +
 "<button type='button' id='p55-close-btn' style='padding:5px 10px;border-radius:8px;border:1px solid #64748b;background:#1e293b;color:#f8fafc;cursor:pointer;'>閉じる</button></div>" +
 "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;'>" +
 "<button type='button' id='p55-tab-annual' style='padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (activeTab === "annual" ? "#0284c7" : "#1e293b") + ";color:#fff;cursor:pointer;'>📊 年間成長・過年度アーカイブ</button>" +
@@ -57897,7 +57949,7 @@ diag.checks.map(function (c) { return "<li>" + (c.ok ? "✅ " : "❌ ") + esc(c.
 overlay.innerHTML =
 "<div class='sl-p56-dialog'>" +
 "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;' class='sl-p56-no-print'>" +
-"<div><b style='font-size:16px;'>✨ Phase 56 自己調整UX" + (isHome ? "（家庭学習）" : "＆授業研究協議") + "</b></div>" +
+"<div><b style='font-size:16px;'>✨ つぎの作戦＆ノート記録" + (isHome ? "" : "・授業まとめ") + "</b></div>" +
 "<button type='button' id='p56-close-btn' class='sl-p56-btn sec'>閉じる (Esc)</button></div>" +
 "<div class='sl-p56-tabs sl-p56-no-print'>" + tabsHtml + "</div>" +
 "<div id='p56-tab-body'>" + contentHtml + "</div></div>";
@@ -58785,7 +58837,7 @@ bodyHtml = "<div class='p57-card'><b>作戦 → 実践 → 紙ノート根拠省
 overlay.innerHTML =
 "<div class='p57-panel'>" +
 "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;'>" +
-"<h2 style='margin:0;font-size:17px;'>🔄 自己調整サイクル＆授業改善コア (Phase 57)</h2>" +
+"<h2 style='margin:0;font-size:17px;'>🔄 1週間の学びふり返り</h2>" +
 "<button type='button' class='v18-touch-btn' id='p57-close-btn'>✕ 閉じる</button>" +
 "</div>" +
 "<div class='p57-tabs'>" + tabsHtml + "</div>" +
@@ -59840,7 +59892,7 @@ modal.id = MODAL_ID;
 modal.innerHTML =
 "<div class='p58-box'>" +
 "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
-"<b>Phase 58 効いた作戦マイ図鑑＆単元横断統合</b>" +
+"<b>📘 効いた作戦マイ図鑑</b>" +
 "<button type='button' id='p58-close-btn' class='v18-touch-btn'>閉じる</button>" +
 "</div>" +
 "<div class='p58-tabs'>" + tabsHtml + "</div>" +
@@ -60233,7 +60285,7 @@ var root = document.createElement("div");
 root.id = SHELL_ID;
 root.innerHTML =
 "<div class='hs-wrap'>" +
-"<div class='hs-head'><div><span class='hs-badge'>家庭学習専用 v2</span><h1 style='margin:6px 0 0;font-size:20px;'>星渡りの系譜 家庭学習エディション</h1></div>" +
+"<div class='hs-head'><div><h1 style='margin:0;font-size:20px;'>星渡りの系譜 家庭学習</h1></div>" +
 "<button type='button' id='hs-close-btn' style='padding:6px 12px;border-radius:8px;border:1px solid #94a3b8;background:#1e293b;color:#f8fafc;cursor:pointer;'>閉じる</button></div>" +
 "<div class='hs-banner'>" +
 "<div><b>⏱️ きょうの" + plan.goalMins + "分チャレンジ</b>（連続 " + plan.streakDays + "日 ／ スタンプ " + plan.totalStamps + "こ）</div>" +
@@ -60244,23 +60296,24 @@ root.innerHTML =
 "<button type='button' id='hs-grade-jhs' class='" + (plan.gradeBand === "jhs" ? "active" : "") + "'>中1〜3</button>" +
 "</div></div>" +
 "<div class='hs-grid'>" +
-"<button type='button' class='hs-card' id='hs-go-daily'><b>⏱️ きょうの10分チャレンジ</b>3ステップ学習・継続スタンプ・A4シート</button>" +
-"<button type='button' class='hs-card' id='hs-go-sync51'><b>🔄 保護者・学校共有 (SLCFG51)</b>双方向ログ同期・応援メッセージ・旧コード互換</button>" +
-"<button type='button' class='hs-card' id='hs-go-scaffold'><b>🪜 3段階スキャフォールディング</b>気づきヒント→手順ガイド→類似定着問題</button>" +
-"<button type='button' class='hs-card' id='hs-go-note'><b>📝 家庭学習＆探究ノート</b>全教科クイズ・復習記録・学習ポイント</button>" +
-"<button type='button' class='hs-card' id='hs-go-p52'><b>🌱 家庭学習5領域・作戦＆診断</b>全10教科ルーブリック・週間作戦・ローカル伴走</button>" +
-"<button type='button' class='hs-card' id='hs-go-p53'><b>📄 保護者A4サマリー＆ノートタグ</b>三者面談A4印刷・紙ノート見方タグ・SLCFG53共有</button>" +
-"<button type='button' class='hs-card' id='hs-go-p54'><b>📈 成長ポートフォリオ＆ノート図鑑</b>学期あゆみA4・10教科ノート比較・端末移行</button>" +
-"<button type='button' class='hs-card' id='hs-go-p55'><b>🧭 年間成長推移＆安全デモ体験</b>過年度アーカイブ閲覧・年間A4・体験モード</button>" +
-"<button type='button' class='hs-card' id='hs-go-p56'><b>🎯 自己調整「次の一手」＆1タップノート</b>モヤモヤ別作戦カード・見方タグ即保存・SLCFG56共有</button>" +
-"<button type='button' class='hs-card' id='hs-go-p57'><b>🔄 自己調整サイクル＆週次ふり返り</b>作戦→実践→紙ノート根拠省察→次の作戦・SLCFG57連携</button>" +
-"<button type='button' class='hs-card' id='hs-go-p58'" + "</button><button type='button' class='hs-card' id='hs-go-p59'><b>🗓️ 復習スケジューラ＆保護者A4</b>間隔反復・A4サマリー・SLCFG59><b>📘 効いた作戦マイ図鑑＆次の一手</b>前回の次の一手を自動継承・紙ノート根拠カード・SLCFG58</button>" +
-"<button type='button' class='hs-card' id='hs-go-remedial'><b>🎯 適応型リメディアル</b>誤答・停滞パターンから優先復習を自動提案</button>" +
-"<button type='button' class='hs-card' id='hs-go-srs'><b>🔁 SRS 間隔反復復習</b>忘却前に効率よく復習・到達バッジ</button>" +
-"<button type='button' class='hs-card' id='hs-go-inquiry'><b>🔎 ミニ探究＆6観点レーダー</b>自分の問い・説明・A4印刷レポート</button>" +
-"<button type='button' class='hs-card' id='hs-go-portfolio'><b>📊 単元横断ポートフォリオ</b>年度跨ぎ比較グラフ・eポートフォリオ出力</button>" +
-"<button type='button' class='hs-card' id='hs-go-family'><b>🏠 保護者共有パック (SLCFG50)</b>声かけヒント・家庭A4サマリー</button>" +
-"<button type='button' class='hs-card' id='hs-go-audit51'><b>🛠️ 軽量描画＆保守監査</b>省電力プリセット・オフライン統計・整合診断</button>" +
+"<button type='button' class='hs-card' id='hs-go-daily'><b>⏱️ きょうの10分チャレンジ</b>毎日の学習とスタンプ</button>" +
+"<button type='button' class='hs-card' id='hs-go-sync51'><b>🔄 おうち・学校と共有</b>記録の共有と応援メッセージ</button>" +
+"<button type='button' class='hs-card' id='hs-go-scaffold'><b>🪜 ヒントつきれんしゅう</b>ヒントを見ながらステップ学習</button>" +
+"<button type='button' class='hs-card' id='hs-go-note'><b>📝 家庭学習ノート</b>ノート提出とクイズ復習</button>" +
+"<button type='button' class='hs-card' id='hs-go-p52'><b>🌱 学びの作戦＆アドバイス</b>今週の作戦づくりと応援</button>" +
+"<button type='button' class='hs-card' id='hs-go-p53'><b>📄 おうちの人へのまとめ</b>A4まとめ印刷とノート記録</button>" +
+"<button type='button' class='hs-card' id='hs-go-p54'><b>📈 成長のあゆみ＆ノート図鑑</b>これまでの成長とノート見比べ</button>" +
+"<button type='button' class='hs-card' id='hs-go-p55'><b>🧭 1年の成長まとめ</b>これまでの記録と体験モード</button>" +
+"<button type='button' class='hs-card' id='hs-go-p56'><b>🎯 つぎの作戦＆ノート記録</b>こまったときの作戦カード</button>" +
+"<button type='button' class='hs-card' id='hs-go-p57'><b>🔄 1週間のふり返り</b>作戦・実践・ふり返り</button>" +
+"<button type='button' class='hs-card' id='hs-go-p58'><b>📘 効いた作戦マイ図鑑</b>うまくいった作戦のまとめ</button>" +
+"<button type='button' class='hs-card' id='hs-go-p59'><b>🗓️ 復習スケジュール</b>復習の予定とおうちまとめ</button>" +
+"<button type='button' class='hs-card' id='hs-go-remedial'><b>🎯 にがて克服復習</b>まちがえた問題を優先復習</button>" +
+"<button type='button' class='hs-card' id='hs-go-srs'><b>🔁 わすれる前に復習</b>ちょうどよい時期に復習</button>" +
+"<button type='button' class='hs-card' id='hs-go-inquiry'><b>🔎 ミニ探究レポート</b>自分の問いとまとめ印刷</button>" +
+"<button type='button' class='hs-card' id='hs-go-portfolio'><b>📊 学びのまとめグラフ</b>単元ごとの成長グラフ</button>" +
+"<button type='button' class='hs-card' id='hs-go-family'><b>🏠 おうち共有シート</b>おうちの人向けまとめ</button>" +
+"<button type='button' class='hs-card' id='hs-go-audit51'><b>🛠️ 動作チェック</b>省電力設定と状態確認</button>" +
 "</div></div>";
 function bind(id, fn) {
 var b = root.querySelector(id);

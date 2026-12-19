@@ -447,7 +447,7 @@
     var html =
       '<div class="v18-hs-wrap">' +
       '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">' +
-      '    <strong style="font-size:17px;color:#fef08a;">📓 家庭学習提出（100段階探究ランク評価）</strong>' +
+      '    <strong style="font-size:17px;color:#fef08a;">📓 家庭学習ノート</strong>' +
       '    <span class="v14-pk-pill" style="font-size:12px;">' + (connected ? "📊 スプレッドシート保存: ON" : "🔒 スプレッドシート未接続（記録は保存しません）") + '</span>' +
       '  </div>' +
 
@@ -1370,7 +1370,7 @@
       '    <strong style="color:#fef08a;font-size:13.5px;">' + (_curGameObj ? esc(_curGameObj.icon + " " + _curGameObj.name) : "ミニゲーム広場") + '</strong>' +
       '    <span class="v14-pk-pill">🏆 制覇 ' + clearedCount + ' / ' + allKeys.length + '種</span>' +
       '  </div>' +
-      '  <button type="button" id="v14-pk-toggle-list" class="v14-pk-btn ' + (_pkPickerOpen ? 'sec' : '') + '" style="font-size:11.5px;padding:4px 10px;">' + (_pkPickerOpen ? '▲ 100種一覧をたたむ（画面最大化）' : '📋 他のミニゲーム(' + allKeys.length + '種)を選ぶ') + '</button>' +
+      '  <button type="button" id="v14-pk-toggle-list" class="v14-pk-btn ' + (_pkPickerOpen ? 'sec' : '') + '" style="font-size:11.5px;padding:4px 10px;">' + (_pkPickerOpen ? '▲ いちらんをとじる' : '📋 ほかのゲームをえらぶ') + '</button>' +
       '</div>';
     var _pkPickerHtml =
       '<div id="v14-pk-picker-wrap" style="display:' + (_pkPickerOpen ? 'block' : 'none') + ';margin-bottom:6px;">' +
@@ -1513,8 +1513,8 @@
         '    <div style="display:flex;align-items:center;gap:8px;"><span id="v14-pk-hdr-pt" style="font-size:15px;font-weight:800;color:#4ade80;"></span><button type="button" id="v14-pk-close" class="v14-pk-btn sec">✕ とじる</button></div>' +
         '  </div>' +
         '  <div class="v14-pk-tabs">' +
-        '    <button type="button" class="v14-pk-tab" data-tab="note">📓 ノート提出(100段階)</button>' +
-        '    <button type="button" class="v14-pk-tab" data-tab="park">🎡 ミニゲーム広場(' + Math.max(100, Object.keys(registeredGames).length) + '種目)</button>' +
+        '    <button type="button" class="v14-pk-tab" data-tab="note">📓 家庭学習ノート</button>' +
+        '    <button type="button" class="v14-pk-tab" data-tab="park">🎡 ミニゲーム広場</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="megahub">🎮 大型ゲーム館</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="prizes">🎁 ごほうび交換＆テーマ</button>' +
         '    <button type="button" class="v14-pk-tab" data-tab="ach">🏆 戦績＆100実績</button>' +
@@ -1564,7 +1564,7 @@
     ensureStyles();
     var btn = document.createElement("button");
     btn.type = "button"; btn.id = BTN_ID; btn.innerHTML = "🎡 ミニゲーム広場";
-    btn.title = "ミニゲーム広場（100種目）＆家庭学習ノート提出を開く";
+    btn.title = "ミニゲーム広場と家庭学習ノートを開きます";
     btn.addEventListener("click", function () { open("park"); });
     document.body.appendChild(btn);
     function syncParkBtnVis() {

@@ -1431,7 +1431,7 @@
       overlay.innerHTML =
         "<div class='v18-p52-panel'>" +
         "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
-        "<h3 style='margin:0;color:#6ee7b7;'>🌱 家庭学習5領域・週間作戦＆ローカル伴走（Phase 52）</h3>" +
+        "<h3 style='margin:0;color:#6ee7b7;'>🌱 今週の学びの作戦＆アドバイス</h3>" +
         "<button type='button' class='v18-p52-tab' id='v18-p52-close'>✕ 閉じる</button></div>" +
         "<div class='v18-p52-tabs'>" + tabsHtml + "</div>" +
         "<div>" + bodyHtml + "</div></div>";

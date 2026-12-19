@@ -1087,7 +1087,7 @@
     modal.innerHTML =
       "<div class='p58-box'>" +
       "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
-      "<b>Phase 58 効いた作戦マイ図鑑＆単元横断統合</b>" +
+      "<b>📘 効いた作戦マイ図鑑</b>" +
       "<button type='button' id='p58-close-btn' class='v18-touch-btn'>閉じる</button>" +
       "</div>" +
       "<div class='p58-tabs'>" + tabsHtml + "</div>" +
