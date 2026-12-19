@@ -2383,7 +2383,7 @@ html, body {
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19111514,"compactedBytes":18530099,"savedBytes":581415,"savedPct":3,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19131425,"compactedBytes":18547677,"savedBytes":583748,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -73006,42 +73006,386 @@ return false;
 });
 return matched.join("。").slice(0, 400);
 }
+var REFL_GUIDE_STORE_KEY = "sl_p71_refl_guide_343x6_v1";
+var REFL_SUBJECT_TOPICS = {
+ja: "文章のつながりや言葉の意味",
+math: "途中の式や図・グラフの関係",
+sci: "予想と実験・観察の結果",
+soc: "資料や時代・地域のつながり",
+en: "単語の語順や英語の表現",
+music: "リズムや強弱・音の重なり",
+art: "色づかいや形・構図の工夫",
+pe: "動きのコツやフォーム・作戦",
+tech: "道具やしくみ・設計の手順",
+home: "くらしの段取りや選び方のコツ",
+other: "大事なポイントや全体の流れ"
+};
+var REFL_ANGLE_BANKS = [
+{
+name: "気づき・納得",
+a: [
+"{T}をじっくり見直したら",
+"{T}を自分の言葉で整理してみたら",
+"最初は少しむずかしく感じた{T}も、順番にたどったら",
+"{T}をメモに書き出しながら考えたら",
+"あいまいだった{T}をもう1回たしかめたら",
+"{T}の大切な所に印をつけて考えたら",
+"{T}をゆっくり言葉にして確かめたら"
+],
+b: [
+"「なるほど、こういうことか！」とスッキリ納得できた",
+"今までモヤモヤしていた理由がはっきり見えた",
+"大事なポイントが頭の中でしっかりつながった",
+"どうしてそうなるのか、しくみがよく分かった",
+"前よりずっとスムーズに理解できるようになった",
+"見落としていた大切なきまりに気づくことができた",
+"自分の言葉で説明できそうな手ごたえがつかめた"
+],
+c: [
+"次は似た問題や場面でも同じ見方で挑戦してみたい",
+"次は今日つかんだコツを使って自力で解いてみたい",
+"次は友だちや家族にも分かりやすく説明してみたい",
+"次はノートを見ずに思い出せるか試してみたい",
+"次は少し発展した内容にもチャレンジしてみよう",
+"次は今日の発見をノートの大事なページに残しておこう",
+"次は別の単元でもこの考え方が使えるか確かめたい"
+]
+},
+{
+name: "つまずき・直し",
+a: [
+"{T}でつまずいた所をそのままにせず見直したら",
+"{T}のまちがえた箇所を赤ペンで直してみたら",
+"途中で手が止まった{T}を1つずつ分解して考えたら",
+"{T}で迷った所を教科書やノートと見比べたら",
+"{T}のミスを落ち着いてたしかめ直したら",
+"うまくいかなかった{T}のやり方を変えて試したら",
+"苦手意識があった{T}を基本からやり直してみたら"
+],
+b: [
+"どこで勘ちがいしていたのか原因がはっきり分かった",
+"自分がやりがちなミスのくせに気づくことができた",
+"正しい手順と自分のやり方のちがいが見えてきた",
+"「ここで気をつければいいんだ」と直し方のコツをつかめた",
+"あいまいだった部分がスッキリ整理できて安心した",
+"まちがいが成長のヒントになることを実感できた",
+"前よりも落ち着いて正しく進められるようになった"
+],
+c: [
+"次は同じミスを防ぐために途中の確認をていねいにしよう",
+"次は明日もう1回だけ同じ所を解き直して定着させたい",
+"次はつまずきやすい所に印をつけて見返せるようにしよう",
+"次はあわてずに1ステップずつチェックしながら進めたい",
+"次は直したポイントを自分の言葉で1行メモしておこう",
+"次は苦手な所から先に少しだけ取り組む作戦を試したい",
+"次はテスト前にもう一度この直しページを見直そう"
+]
+},
+{
+name: "くらべた・つながり",
+a: [
+"前に習った内容と今日の{T}を並べてくらべたら",
+"似ている例とちがう例で{T}を見くらべてみたら",
+"授業で聞いたことと今日の{T}をつなげて考えたら",
+"身近な生活の出来事と{T}を結びつけてみたら",
+"いくつかの場面で{T}がどう変わるかくらべてみたら",
+"別の問題や資料と今日の{T}を照らし合わせてみたら",
+"最初と最後の変化に注目して{T}をくらべてみたら"
+],
+b: [
+"共通しているきまりとちがう点がはっきり見えた",
+"バラバラだった知識が1本の線でつながった気がした",
+"「前の学びがここに活きている！」と新しい発見があった",
+"くらべることで特徴や理由がぐっと分かりやすくなった",
+"身の回りのこととも関係していると気づいて面白かった",
+"1つだけ見ていたときより広い見方でとらえられた",
+"条件が変わると結果がどう動くのかイメージできた"
+],
+c: [
+"次は別の単元や教科とのつながりも探してみたい",
+"次は共通点とちがいを表や図にまとめてみたい",
+"次はニュースや普段のくらしの中でも似た例を見つけてみたい",
+"次はもう1つ別の角度からくらべて考えを深めたい",
+"次は友だちの見方と自分の見方をくらべてみたいな",
+"次はつながりが一目でわかるように矢印でつないでみよう",
+"次は前の学年の知識とも結びつけられるか確かめたい"
+]
+},
+{
+name: "工夫の効果",
+a: [
+"{T}を色分けや下線で目立たせてまとめてみたら",
+"{T}を図や表・矢印を使って整理してみたら",
+"{T}を箇条書きや番号つきでスッキリ分けて書いたら",
+"{T}を声に出して読んだり書き出したりして工夫したら",
+"見出しや余白を意識して{T}をていねいに書いたら",
+"{T}の大事なポイントだけ短くまとめ直してみたら",
+"時間を決めて集中しながら{T}に取り組んでみたら"
+],
+b: [
+"頭の中がスッキリ整理されて見返しやすくなった",
+"大事な所が一目で分かるようになって覚えやすかった",
+"いつもより集中が続いてサクサク進めることができた",
+"ただ読むだけのときより内容がしっかり残る感じがした",
+"自分に合ったやり方を見つけるヒントになった",
+"見やすく工夫すると考える力も上がることに気づいた",
+"あとから復習するときにもすぐ思い出せそうだと感じた"
+],
+c: [
+"次はこのやり方をほかの単元や教科でも使ってみよう",
+"次はさらにもう1つ新しい工夫を組み合わせて試したい",
+"次は色や記号のルールを決めてもっと見やすくしたい",
+"次は図とひとこと説明をセットにしてまとめてみよう",
+"次は自分なりの「お気に入り勉強法」として続けたい",
+"次は今日うまくいったペース配分を明日も活かしてみよう",
+"次はノートの使い方を友だちのよい工夫とも比べてみたい"
+]
+},
+{
+name: "授業への疑問",
+a: [
+"{T}を自分でじっくり考えているうちに",
+"{T}のノートをまとめ直している途中で",
+"今日の{T}を授業の内容と思い出しながら進めたら",
+"{T}の理由をもう一歩深くたしかめようとしたら",
+"{T}の別のパターンも当てはまるか考えてみたら",
+"{T}を身の回りの場面に当てはめて想像してみたら",
+"{T}の大切なポイントを整理しているときに"
+],
+b: [
+"「なぜこうなるんだろう？」と気になる疑問が出てきた",
+"「条件を変えたらどうなるのかな？」と新しい問いが浮かんだ",
+"「別の方法でも同じ結果になるのかな？」と確かめたくなった",
+"「ここが少しモヤモヤするな」というポイントに気づけた",
+"「もっと詳しく知りたい！」と思うテーマが見つかった",
+"「例外はあるのかな？」と一歩踏み込んだ疑問が生まれた",
+"「みんなはどう考えるんだろう？」と意見を聞いてみたくなった"
+],
+c: [
+"次の授業で先生や友だちに質問してスッキリさせたい",
+"次の授業の話し合いでこの疑問をみんなと共有してみたい",
+"明日の授業のめあてとしてこのモヤモヤを持っていこう",
+"次は自分なりの予想を立ててから資料で調べてみたい",
+"次は教科書の別のページや資料も見て確かめてみよう",
+"次の授業で聞きのがさないようにノートに「？」マークをつけておこう",
+"次はまず3分だけ自分で予想を書いてから授業に臨みたい"
+]
+},
+{
+name: "次の一手・作戦",
+a: [
+"今日の{T}に取り組んでみて手ごたえをふり返ったら",
+"{T}のできた所とまだ不安な所を分けて整理したら",
+"今日の{T}にかかった時間と進み具合をチェックしたら",
+"{T}の基礎と応用のバランスを自分でたしかめたら",
+"前回のノートと今日の{T}をくらべてふり返ったら",
+"{T}の目標に対して今の自分の位置を確かめてみたら",
+"今日の{T}で集中できた場面と迷った場面を見直したら"
+],
+b: [
+"今できている強みと、これから伸ばしたい所がはっきりした",
+"次に何を優先して練習すればいいか作戦が見えてきた",
+"少しずつ力がついてきている自分の成長を感じられた",
+"無理なく続けられそうな自分なりのペースがつかめた",
+"テストや次の授業に向けて準備すべきポイントがしぼれた",
+"次はどこに時間をかけると効果的か判断できた",
+"自分から計画を立てて進める楽しさに気づくことができた"
+],
+c: [
+"明日はまず最初の5分で今日の復習をしてから始めよう",
+"次はスタート前に「今日のめあて」を1文書いてから挑みたい",
+"次は時間を計って集中タイムを作る作戦を試してみよう",
+"次はできるようになったことを活かして応用1問に挑戦したい",
+"次は週末に今週のノートを見返して弱点をチェックしよう",
+"次は前回の自分より1歩だけ丁寧なまとめを目標にしたい",
+"次は今日の作戦がうまくいったか明日もふり返ってみよう"
+]
+}
+];
+var REFL_INVITES = [
+"長く書かなくても大丈夫。まずは1文だけ書いてみるところから、気楽にためしてみよう！",
+"完璧な文章じゃなくてOK！「おっ、分かった」と思ったことを1行メモするだけでも立派なふり返りだよ。",
+"最後に30秒だけ立ち止まって1文のこしておくと、今日のがんばりが自分の力としてしっかり残るよ。",
+"うまくいったことでも、まだモヤモヤしていることでも大歓迎！素直なひとことから始めてみよう。",
+"書けそうな日だけでも大丈夫。まずは下の例をヒントに、1文だけまねして書いてみよう！",
+"今日の学びを自分の言葉で1行しめくくると、気持ちよく勉強を終えられるよ。"
+];
+var REFL_INVITES_ATTACH = [
+"資料の中に書いているときは、STEP 4 の「資料の中に書いている」チェックを入れるとそのまま評価されるよ！まだ書いていないときは、次から1文だけためしてみよう。",
+"ノート写真やファイルに書いているなら STEP 4 のチェックONでOK！もし書きそびれていたら、最後に1文そえるだけで今日の学びがぐっと活きるよ。",
+"資料にふり返りがある場合はチェックを入れると資料をもとに評価されるよ！まだこれからなら、次はノートのすみに1行だけ書いてみよう。",
+"添付資料に書いてあるときはチェックを忘れずにね！まだ書いていないときは、STEP 4 にひとこと足すだけでも自分の成長が見えやすくなるよ。",
+"資料の中に書いていればチェックONで反映されるよ！これから挑戦するなら、下の例をヒントに1文だけ書いてみるところから始めよう。",
+"写真やファイルの中にふり返りを書いたらチェックを入れよう！まだ書いていない日でも、まずは1行メモから気楽にためしてみてね。"
+];
+var REFL_BENEFITS = [
+"①「分かった所」と「まだ不安な所」がはっきりして、テスト前の見直しがぐっとラクになるよ。②自分の言葉で思い出すことで記憶に残りやすくなるよ。",
+"自分の言葉で1文まとめると、ただ読むだけより忘れにくくなるよ！さらに「次にやること」が決まるから、明日のスタートも迷わず速くなるよ。",
+"「最初できなくて、今はできるようになったこと」を書き残すと、自分の成長が目に見えてやる気がアップするよ！",
+"まだあいまいな所やモヤモヤを1文書いておくと、次の授業で「ここを聞こう！」と狙いが定まって授業がぐっと分かりやすくなるよ。",
+"「どのやり方がうまくいったか」をメモしておくと、自分にぴったりの勉強法がたまって、ほかの教科やテスト勉強にも活かせるようになるよ！",
+"ふり返りノートは「未来の自分へのヒント集」になるよ。見返したときに10秒で思い出せて、復習の時間がぐっと短くなるよ！",
+"「なぜ間違えたか」「どう直したか」を1文のこしておくと、次に似た問題が出たときに同じミスを防ぎやすくなるよ！",
+"家庭学習で見つけた気づきや疑問を1文書いておくと、友だちとの話し合いや発表のときに自信をもって伝えられるようになるよ！",
+"その日の学びを1文にまとめる練習を続けると、文章でわかりやすく説明する力やまとめる力も自然とアップしていくよ！",
+"「今日はここまでできた！」と言葉にして終えると、達成感が生まれて次の日の勉強にも前向きに取りかかりやすくなるよ！",
+"自分の言葉で理由を書き残しておくと、少し時間がたってから似た問題に出会ったときも「あ、あのときのやつだ！」と思い出しやすくなるよ！",
+"毎回の1行ふり返りがたまると、学期末やテスト前に自分がどれだけ積み上げてきたかが一目でわかって大きな自信になるよ！"
+];
+function resolveReflSubjectKey(subject) {
+var s = String(subject || "");
+if (s.indexOf("国語") >= 0) return "ja";
+if (s.indexOf("算") >= 0 || s.indexOf("数") >= 0) return "math";
+if (s.indexOf("理") >= 0) return "sci";
+if (s.indexOf("社") >= 0) return "soc";
+if (s.indexOf("英") >= 0 || s.indexOf("外国") >= 0) return "en";
+if (s.indexOf("音") >= 0) return "music";
+if (s.indexOf("美") >= 0 || s.indexOf("図工") >= 0) return "art";
+if (s.indexOf("体") >= 0 || s.indexOf("保") >= 0) return "pe";
+if (s.indexOf("技") >= 0) return "tech";
+if (s.indexOf("家") >= 0) return "home";
+return "other";
+}
+function composeReflAngleComment(angleIdx, variantIdx, subjKey) {
+var aIdx = ((Number(angleIdx || 0) % REFL_ANGLE_BANKS.length) + REFL_ANGLE_BANKS.length) % REFL_ANGLE_BANKS.length;
+var bank = REFL_ANGLE_BANKS[aIdx];
+var total = bank.a.length * bank.b.length * bank.c.length; 
+var v = ((Number(variantIdx || 0) % total) + total) % total;
+var iA = Math.floor(v / (bank.b.length * bank.c.length));
+var iB = Math.floor((v % (bank.b.length * bank.c.length)) / bank.c.length);
+var iC = v % bank.c.length;
+var topicPhrase = REFL_SUBJECT_TOPICS[subjKey] || REFL_SUBJECT_TOPICS.other;
+var partA = bank.a[iA].replace(/\{T\}/g, topicPhrase);
+return {
+angleIdx: aIdx,
+angleName: bank.name,
+variantNo: v + 1,
+variantTotal: total,
+quote: "「" + partA + "、" + bank.b[iB] + "。" + bank.c[iC] + "」"
+};
+}
+function listReflAngleComments(angleIdx, subject) {
+var aIdx = ((Number(angleIdx || 0) % REFL_ANGLE_BANKS.length) + REFL_ANGLE_BANKS.length) % REFL_ANGLE_BANKS.length;
+var bank = REFL_ANGLE_BANKS[aIdx];
+var total = bank.a.length * bank.b.length * bank.c.length;
+var subjKey = resolveReflSubjectKey(subject);
+var out = [];
+for (var i = 0; i < total; i++) out.push(composeReflAngleComment(aIdx, i, subjKey));
+return out;
+}
+g.__SL_LIST_REFL_ANGLE_COMMENTS__ = listReflAngleComments;
+function loadReflGuideHist() {
+var mem = g.__SL_REFL_GUIDE_HIST__;
+if (mem && typeof mem === "object" && Array.isArray(mem.angleCursors)) return mem;
+var init = { seq: 0, lastAngles: [], angleCursors: [0, 0, 0, 0, 0, 0], ben: [], inv: [] };
+try {
+if (g.localStorage && typeof g.localStorage.getItem === "function") {
+var raw = g.localStorage.getItem(REFL_GUIDE_STORE_KEY);
+if (raw) {
+var parsed = JSON.parse(raw);
+if (parsed && typeof parsed === "object") {
+init.seq = Number(parsed.seq || 0);
+init.lastAngles = Array.isArray(parsed.lastAngles) ? parsed.lastAngles.slice(-6) : [];
+if (Array.isArray(parsed.angleCursors) && parsed.angleCursors.length === 6) {
+init.angleCursors = parsed.angleCursors.map(function (n) { return Math.max(0, Math.floor(Number(n || 0))); });
+}
+init.ben = Array.isArray(parsed.ben) ? parsed.ben.slice(-11) : [];
+init.inv = Array.isArray(parsed.inv) ? parsed.inv.slice(-5) : [];
+}
+}
+}
+} catch (_) {}
+g.__SL_REFL_GUIDE_HIST__ = init;
+return init;
+}
+function saveReflGuideHist(hist) {
+g.__SL_REFL_GUIDE_HIST__ = hist;
+try {
+if (g.localStorage && typeof g.localStorage.setItem === "function") {
+g.localStorage.setItem(REFL_GUIDE_STORE_KEY, JSON.stringify({
+seq: hist.seq,
+lastAngles: hist.lastAngles.slice(-6),
+angleCursors: hist.angleCursors.slice(0, 6),
+ben: hist.ben.slice(-11),
+inv: hist.inv.slice(-5)
+}));
+}
+} catch (_) {}
+}
+function pickNonRepeatingIdx(len, recentList, preferredOrder) {
+var order = Array.isArray(preferredOrder) ? preferredOrder : [];
+for (var i = 0; i < order.length; i++) {
+var idx = ((order[i] % len) + len) % len;
+if (recentList.indexOf(idx) < 0) return idx;
+}
+var last = recentList.length ? recentList[recentList.length - 1] : -1;
+for (var k = 0; k < len; k++) {
+var cand = (last + 1 + k) % len;
+if (cand !== last) return cand;
+}
+return 0;
+}
 function buildTodayReflectionGuide(inp, scored) {
 var subject = String((inp && inp.subject) || "").trim();
 var unit = String((inp && (inp.unit || inp.title)) || "").trim();
 var tags = Array.isArray(inp && inp.effortTags) ? inp.effortTags : [];
+var subjKey = resolveReflSubjectKey(subject);
+var hist = loadReflGuideHist();
+hist.seq = (hist.seq || 0) + 1;
+var hits = (scored && scored.hits) ? scored.hits : {};
+var allHits = []
+.concat(hits.d2 || [], hits.d3 || [], hits.d4 || [], hits.d1 || [])
+.filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+var imgColors = Number((scored && scored.imgMeta && scored.imgMeta.colors) || 0);
+var imgStruct = Number((scored && scored.imgMeta && scored.imgMeta.struct) || 0);
+var prefAngles = [];
+if (tags.indexOf("まちがい直し") >= 0) prefAngles.push(1);
+if (imgColors >= 2 || imgStruct >= 55 || tags.indexOf("例・式・図で整理") >= 0) prefAngles.push(3);
+if ((hits.d4 && hits.d4.length > 0) || (hits.d3 && hits.d3.indexOf("比べ") >= 0)) prefAngles.push(2);
+if (hits.d1 && (hits.d1.indexOf("なぜ") >= 0 || hits.d1.indexOf("どうして") >= 0)) prefAngles.push(4);
+var seed = hist.seq + unit.length + subject.length + allHits.length + imgStruct;
+for (var p = 0; p < REFL_ANGLE_BANKS.length; p++) {
+prefAngles.push((seed + p) % REFL_ANGLE_BANKS.length);
+}
+var angleIdx = pickNonRepeatingIdx(REFL_ANGLE_BANKS.length, hist.lastAngles.slice(-5), prefAngles);
+var cursor = hist.angleCursors[angleIdx] || 0;
+var variantIdx = ((cursor * 137) + (angleIdx * 43)) % 343;
+hist.angleCursors[angleIdx] = (cursor + 1) % 343;
+hist.lastAngles.push(angleIdx);
+var benPref = [];
+for (var b = 0; b < REFL_BENEFITS.length; b++) benPref.push((hist.seq * 5 + b) % REFL_BENEFITS.length);
+var benIdx = pickNonRepeatingIdx(REFL_BENEFITS.length, hist.ben.slice(-(REFL_BENEFITS.length - 1)), benPref);
+var isAttach = !!(scored && scored.reflSource === "none_with_attach");
+var invPool = isAttach ? REFL_INVITES_ATTACH : REFL_INVITES;
+var invPref = [];
+for (var v = 0; v < invPool.length; v++) invPref.push((hist.seq + v) % invPool.length);
+var invIdx = pickNonRepeatingIdx(invPool.length, hist.inv.slice(-(invPool.length - 1)), invPref);
+hist.ben.push(benIdx);
+hist.inv.push(invIdx);
+saveReflGuideHist(hist);
+var composed = composeReflAngleComment(angleIdx, variantIdx, subjKey);
 var topicLabel = unit ? ("「" + unit + "」") : (subject ? ("「" + subject + "」の学習") : "今日の家庭学習");
-var subjEx = "「最初はあいまいだった所が、自分で整理したらスッキリ分かった。次は気づいた疑問を授業でも確かめてみたい」";
-if (subject.indexOf("国語") >= 0) {
-subjEx = "「文章のつながりを比べたら、筆者の言いたいことが見えてきた。次は別の段落でも同じ見方で読んでみたい」";
-} else if (subject.indexOf("算") >= 0 || subject.indexOf("数") >= 0) {
-subjEx = "「最初は途中の式で迷ったけれど、図や表をかいたら理由まで分かった。次は似た問題を自力で1問解いてみたい」";
-} else if (subject.indexOf("理") >= 0) {
-subjEx = "「予想と結果を比べたら、しくみがスッキリ分かった。次は条件を変えたらどうなるか調べてみたい」";
-} else if (subject.indexOf("社") >= 0) {
-subjEx = "「資料どうしを比べたら、出来事の理由がつながった。次はニュースや身近な生活とも比べてみたい」";
-} else if (subject.indexOf("英") >= 0 || subject.indexOf("外国") >= 0) {
-subjEx = "「声に出して読んだら、語順や表現が覚えやすかった。次は自分の言葉で1文作ってみたい」";
-} else if (subject.indexOf("音") >= 0 || subject.indexOf("美") >= 0 || subject.indexOf("図工") >= 0) {
-subjEx = "「色や音の工夫を意識したら、表したいイメージに近づいた。次は別の表現も試してみたい」";
-} else if (subject.indexOf("体") >= 0 || subject.indexOf("保") >= 0) {
-subjEx = "「コツを意識して動いたら、前よりうまくできた。次はポイントを確かめながら練習したい」";
-} else if (subject.indexOf("技") >= 0 || subject.indexOf("家") >= 0) {
-subjEx = "「手順や理由を考えながら進めたら、生活にも役立ちそうだと気づいた。次は家の場面でも試してみたい」";
+var featureHint = "";
+if (allHits.length > 0) {
+featureHint = "（「" + allHits.slice(0, 2).join("・") + "」の取り組み）";
+} else if (tags.length > 0) {
+featureHint = "（" + tags[0] + "）";
+} else if (imgColors >= 2) {
+featureHint = "（" + imgColors + "色の色分けノート）";
+} else if (imgStruct >= 55) {
+featureHint = "（見やすく整理したノート）";
 }
-var example = "";
-if (tags.indexOf("まちがい直し") >= 0) {
-example = "今日の" + topicLabel + "（まちがい直し）なら、たとえば「どこで間違えたかがはっきり分かった。次は同じミスをしないように途中の手順を確かめたい」のように1文書くだけでOK！";
-} else if (scored && scored.imgMeta && scored.imgMeta.colors >= 2) {
-example = "今日の" + topicLabel + "（色分けノート）なら、たとえば" + subjEx + "のように、工夫して分かりやすくなった所から1文書くだけでOK！";
-} else {
-example = "今日の" + topicLabel + "なら、たとえば" + subjEx + "のように、「分かったこと＋次にやること」を1文書くだけでOK！";
-}
-var invite = (scored && scored.reflSource === "none_with_attach")
-? "資料の中に書いているときは、STEP 4 の「資料の中に書いている」チェックを入れるとそのまま評価されるよ！まだ書いていないときは、次から1文だけためしてみよう。"
-: "長く書かなくても大丈夫。まずは1文だけ書いてみるところから、気楽にためしてみよう！";
-var benefit = "①「分かった所」と「まだ不安な所」がはっきりして、テスト前の見直しがぐっとラクになるよ。②自分の言葉で思い出すことで記憶に残りやすくなるよ。③「次にやること」が決まるから、明日の勉強のスタートが迷わず速くなるよ！";
-return { invite: invite, example: example, benefit: benefit };
+var example = "【切り口：" + composed.angleName + "】今日の" + topicLabel + featureHint + "なら、たとえば" + composed.quote + "のように1文書くだけでOK！";
+return {
+invite: invPool[invIdx],
+example: example,
+benefit: REFL_BENEFITS[benIdx],
+angleIdx: angleIdx,
+angleName: composed.angleName,
+variantNo: composed.variantNo,
+variantTotal: composed.variantTotal,
+variantId: subjKey + ":a" + angleIdx + ":v" + composed.variantNo + ":b" + benIdx + ":i" + invIdx
+};
 }
 function scoreFiveDomainsDirect(res, input) {
 var r = res || {};
