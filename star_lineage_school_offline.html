@@ -2383,7 +2383,7 @@ html, body {
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19196177,"compactedBytes":18604259,"savedBytes":591918,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19197477,"compactedBytes":18605330,"savedBytes":592147,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -35545,7 +35545,7 @@ var unit = party[k] || {};
 var dead = Number(unit.hp == null ? 1 : unit.hp) <= 0;
 el.classList.toggle("is-dead", dead);
 el.classList.toggle("is-active", !dead && k === activeActorIdx);
-el.classList.toggle("is-dashing", !!dashingSlots[k]);   el.style.visibility = dashingSlots[k] ? "hidden" : "";
+el.classList.toggle("is-dashing", !!dashingSlots[k]);   el.style.visibility = dashingSlots[k] ? "hidden" : "";   el.style.opacity = dashingSlots[k] ? "0" : "";
 }
 }
 function pulseSlotClass(idx, cls, ms) {
@@ -71846,7 +71846,38 @@ var party = (st && Array.isArray(st.party)) ? st.party : [];
 for (var i = 0; i < party.length; i++) if (party[i] && Number(party[i].hp || 0) > 0) pts.push(getAllyPoint(i));
 return pts.length ? pts : [getAllyPoint(0)];
 }
+ function p100ToggleAllyBody(idx, hidden) {
+if (typeof document === "undefined") return;
+var stage = document.getElementById("v13-ally-stage");
+if (!stage) return;
+var slots = stage.querySelectorAll(".v13-ally-slot");
+if (idx < 0) {
+for (var i = 0; i < slots.length; i++) {
+slots[i].classList.remove("is-dashing");
+slots[i].style.removeProperty("opacity");
+slots[i].style.removeProperty("visibility");
+}
+return;
+}
+var targets = [];
+var byAttr = stage.querySelectorAll('.v13-ally-slot[data-ally-idx="' + idx + '"]');
+for (var a = 0; a < byAttr.length; a++) targets.push(byAttr[a]);
+if (!targets.length && slots[idx]) targets.push(slots[idx]);
+for (var t = 0; t < targets.length; t++) {
+var el = targets[t];
+if (hidden) {
+el.classList.add("is-dashing");
+el.style.setProperty("opacity", "0", "important");
+el.style.setProperty("visibility", "hidden", "important");
+} else {
+el.classList.remove("is-dashing");
+el.style.removeProperty("opacity");
+el.style.removeProperty("visibility");
+}
+}
+}
 function setAllyHidden(idx, hidden) {
+p100ToggleAllyBody(idx, !!hidden);
  if (typeof document !== "undefined") {
 var _st = document.getElementById("v13-ally-stage");
 if (_st && idx < 0) {

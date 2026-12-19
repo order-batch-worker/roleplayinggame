@@ -277,7 +277,41 @@
     for (var i = 0; i < party.length; i++) if (party[i] && Number(party[i].hp || 0) > 0) pts.push(getAllyPoint(i));
     return pts.length ? pts : [getAllyPoint(0)];
   }
+  
+  /* v18-p100-body-hide */
+  function p100ToggleAllyBody(idx, hidden) {
+    if (typeof document === "undefined") return;
+    var stage = document.getElementById("v13-ally-stage");
+    if (!stage) return;
+    var slots = stage.querySelectorAll(".v13-ally-slot");
+    if (idx < 0) {
+      for (var i = 0; i < slots.length; i++) {
+        slots[i].classList.remove("is-dashing");
+        slots[i].style.removeProperty("opacity");
+        slots[i].style.removeProperty("visibility");
+      }
+      return;
+    }
+    var targets = [];
+    var byAttr = stage.querySelectorAll('.v13-ally-slot[data-ally-idx="' + idx + '"]');
+    for (var a = 0; a < byAttr.length; a++) targets.push(byAttr[a]);
+    if (!targets.length && slots[idx]) targets.push(slots[idx]);
+    for (var t = 0; t < targets.length; t++) {
+      var el = targets[t];
+      if (hidden) {
+        el.classList.add("is-dashing");
+        el.style.setProperty("opacity", "0", "important");
+        el.style.setProperty("visibility", "hidden", "important");
+      } else {
+        el.classList.remove("is-dashing");
+        el.style.removeProperty("opacity");
+        el.style.removeProperty("visibility");
+      }
+    }
+  }
+
   function setAllyHidden(idx, hidden) {
+    p100ToggleAllyBody(idx, !!hidden);
     /* v18-p90-force-hide */
     if (typeof document !== "undefined") {
       var _st = document.getElementById("v13-ally-stage");
