@@ -248,13 +248,13 @@
       "@keyframes v13TurnArrow{0%,100%{transform:translateY(0);opacity:1;}50%{transform:translateY(3px);opacity:0.55;}}",
 
       "@keyframes v13EnemyHit{0%{transform:translate(0,0) scale(1);filter:brightness(2.8) saturate(0.2);}20%{transform:translate(9px,-5px) scale(0.94);filter:brightness(1.7) drop-shadow(0 0 12px #fb923c);}45%{transform:translate(-9px,-3px) scale(0.96);filter:brightness(2.2);}72%{transform:translate(5px,0) scale(0.99);}100%{transform:translate(0,0) scale(1);filter:none;}}",
-      "@keyframes v13EnemyLunge{0%{transform:translate(0,0) scale(1);}22%{transform:translate(0,-10px) scale(0.95);}50%{transform:translate(var(--v13-elx,0px),36px) scale(1.22);filter:brightness(1.25) drop-shadow(0 8px 18px rgba(239,68,68,0.65));}76%{transform:translate(0,8px) scale(1.04);}100%{transform:translate(0,0) scale(1);filter:none;}}",
+      "@keyframes v13EnemyLunge{0%{transform:translate3d(0,0,0) scale(1);}22%{transform:translate3d(calc(var(--v13-elx,0px)*-0.18),calc(var(--v13-ely,96px)*-0.15),0) scale(0.95);}55%{transform:translate3d(var(--v13-elx,0px),var(--v13-ely,96px),0) scale(1.22);filter:brightness(1.25) drop-shadow(0 8px 18px rgba(239,68,68,0.65));}80%{transform:translate3d(calc(var(--v13-elx,0px)*0.12),calc(var(--v13-ely,96px)*0.12),0) scale(1.04);}100%{transform:translate3d(0,0,0) scale(1);filter:none;}}22%{transform:translate(0,-10px) scale(0.95);}50%{transform:translate(var(--v13-elx,0px),36px) scale(1.22);filter:brightness(1.25) drop-shadow(0 8px 18px rgba(239,68,68,0.65));}76%{transform:translate(0,8px) scale(1.04);}100%{transform:translate(0,0) scale(1);filter:none;}}",
       "@keyframes v13EnemyCast{0%{transform:scale(1);filter:none;}35%{transform:translateY(-8px) scale(1.14);filter:brightness(1.55) drop-shadow(0 0 16px var(--v13-ecast-col,#a855f7));}72%{transform:translateY(-4px) scale(1.09);filter:brightness(1.3) drop-shadow(0 0 12px var(--v13-ecast-col,#a855f7));}100%{transform:scale(1);filter:none;}}",
       "@keyframes v13EnemyDefeat{0%{transform:scale(1);opacity:1;filter:brightness(2.6);}45%{transform:scale(1.12,0.86);opacity:0.7;filter:brightness(3.2) contrast(1.4);}100%{transform:scale(0.65,0.2);opacity:0;filter:brightness(4);}}",
 
       "#battle-overlay .battle-arena{position:relative!important;}",
       "#enemy-canvas.v13-enemy-hit{animation:v13EnemyHit 0.34s ease-out both!important;}",
-      "#enemy-canvas.v13-enemy-lunge{animation:v13EnemyLunge 0.44s cubic-bezier(0.25,0.9,0.35,1) both!important;}/* v18-p89-enemy-lunge */#battle-overlay.open #enemy-canvas.v13-enemy-lunge{transform:translate3d(var(--v13-elx,0px),var(--v13-ely,96px),0) scale(1.22)!important;}",
+      "#enemy-canvas.v13-enemy-lunge{animation:v13EnemyLunge 0.44s cubic-bezier(0.25,0.9,0.35,1) both!important;}",
       "#enemy-canvas.v13-enemy-cast{animation:v13EnemyCast 0.56s ease-out both!important;}",
       "#enemy-canvas.v13-enemy-defeat{animation:v13EnemyDefeat 0.52s ease-in forwards!important;}",
 
@@ -1049,7 +1049,7 @@
       clearAllFx();
       return;
     }
-    fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    try{fxCtx.save();fxCtx.setTransform(1,0,0,1,0,0);fxCtx.clearRect(0,0,fxCanvas.width||4096,fxCanvas.height||4096);fxCtx.restore();}catch(_){fxCtx.clearRect(0,0,window.innerWidth,window.innerHeight);}
 
     var nextAnims = [];
     for (var i = 0; i < anims.length; i++) {
@@ -1134,7 +1134,7 @@
       rafId = null;
     }
     if (fxCtx && fxCanvas) {
-      fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      try{fxCtx.save();fxCtx.setTransform(1,0,0,1,0,0);fxCtx.clearRect(0,0,fxCanvas.width||4096,fxCanvas.height||4096);fxCtx.restore();}catch(_){fxCtx.clearRect(0,0,window.innerWidth,window.innerHeight);}
       fxCanvas.classList.remove("open");
     }
   }

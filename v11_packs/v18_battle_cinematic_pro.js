@@ -842,4 +842,6 @@
   if (typeof document !== "undefined") { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
 
   try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p89-ally-hide-style")) { var _st = document.createElement("style"); _st.id = "v18-p89-ally-hide-style"; _st.textContent = "/* v18-p89-hard-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-cv,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-shadow{opacity:0!important;visibility:hidden!important;animation:none!important;}"; document.head.appendChild(_st); } } catch (_) {}
+
+  try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p92-ally-style")) { var _p92st = document.createElement("style"); _p92st.id = "v18-p92-ally-style"; _p92st.textContent = "/* v18-p92-ally-solo */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing *{opacity:0!important;visibility:hidden!important;}"; document.head.appendChild(_p92st); } } catch (_) {}
 })();
