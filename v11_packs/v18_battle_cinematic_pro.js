@@ -376,7 +376,7 @@
     var stopDist = Math.min(Math.max(42, toPt.h * 0.46), dist * 0.35);
     var hitX = toPt.x - (dx / dist) * stopDist * 0.45, hitY = toPt.y + Math.min(54, Math.max(32, toPt.h * 0.44));
     var _actIdx = opts.actorIdx || 0;
-    _dashes = _dashes.filter(function (item) { return item.idx !== _actIdx; });
+    _dashes = [];
     setAllyHidden(_actIdx, true);
     _dashes.push({ idx: opts.actorIdx || 0, unit: opts.unit, fromX: fromPt.x, fromY: fromPt.y, hitX: hitX, hitY: hitY, toX: toPt.x, toY: toPt.y, size: Math.max(62, fromPt.w || 74), crit: !!opts.crit, skillName: opts.skillName || "", trail: [], impacted: false, impactRatio: 0.46, t0: Date.now(), dur: scaleMs(opts.crit ? 740 : 650, spd) });
     spawnParts(fromPt.x, fromPt.y + fromPt.h * 0.35, 10, ["#e2e8f0", "#94a3b8", "#fde047"], 95, -20, 4.5, 320);

@@ -2383,7 +2383,7 @@ html, body {
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19188719,"compactedBytes":18597244,"savedBytes":591475,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19189430,"compactedBytes":18597939,"savedBytes":591491,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -36356,8 +36356,9 @@ lastEnemyAnimAt = Date.now();
 var ePt = getEnemyCenter();
 var targets = opts.all ? getLivingAllyIndices() : [(targetIdx != null && targetIdx >= 0) ? targetIdx : getLivingAllyIndices()[0]];
 var firstPt = getAllyCenter(targets[0] || 0);
-var lx = Math.max(-46, Math.min(46, Math.round((firstPt.x - ePt.x) * 0.25)));
-pulseEnemyClass("v13-enemy-lunge", 440, { "--v13-elx": lx + "px" });
+var lx = Math.max(-140, Math.min(140, Math.round((firstPt.x - ePt.x) * 0.62)));
+var ly = Math.max(48, Math.min(155, Math.round((firstPt.y - ePt.y) * 0.58)));
+pulseEnemyClass("v13-enemy-lunge", 480, { "--v13-elx": lx + "px", "--v13-ely": ly + "px" });
 setTimeout(function () {
 if (!isOverlayOpen()) return;
 for (var i = 0; i < targets.length; i++) {
@@ -70919,6 +70920,8 @@ st.textContent = [
 ".v18-me-card.v18-me-acting { z-index: 7; animation: v18MeActLunge .46s ease-out both; }",
 ".v18-me-card.v18-me-acting .v18-me-cv { filter: drop-shadow(0 0 12px rgba(192,132,252,0.85)); }",
 ".v18-me-card.v18-me-casting { z-index: 8; animation: v18MeCastGlow .82s ease-in-out both; }",
+".v18-me-card.v18-me-acting, .v18-me-card.v18-me-casting { border-color: transparent !important; background: transparent !important; box-shadow: none !important; }",
+".v18-me-card.v18-me-acting .v18-me-tgt-slot, .v18-me-card.v18-me-acting .v18-me-name, .v18-me-card.v18-me-acting .v18-me-attr, .v18-me-card.v18-me-acting .v18-me-hpbar, .v18-me-card.v18-me-acting .v18-me-hptxt, .v18-me-card.v18-me-casting .v18-me-tgt-slot, .v18-me-card.v18-me-casting .v18-me-name, .v18-me-card.v18-me-casting .v18-me-attr, .v18-me-card.v18-me-casting .v18-me-hpbar, .v18-me-card.v18-me-casting .v18-me-hptxt { opacity: 0 !important; visibility: hidden !important; }",
 ".v18-me-card.v18-me-casting .v18-me-cv { animation: v18MeCastFloat .82s ease-in-out both; }",
 "@keyframes v18MeHitStrong { 0%{transform:translate(0,0) scale(1)} 14%{transform:translate(-10px,-8px) scale(0.93) rotate(-3deg);filter:brightness(2.2)} 32%{transform:translate(11px,-5px) scale(0.95) rotate(3deg);filter:brightness(1.75)} 52%{transform:translate(-7px,-2px) scale(0.97) rotate(-2deg);filter:brightness(1.35)} 74%{transform:translate(5px,0) scale(0.99)} 100%{transform:translate(0,0) scale(1);filter:none} }",
 "@keyframes v18MeSpriteRecoil { 0%{transform:scale(1);filter:brightness(2.8) saturate(0.2)} 25%{transform:translateY(-10px) scale(1.08,0.86);filter:brightness(2.1) drop-shadow(0 0 14px #fb7185)} 60%{transform:translateY(-4px) scale(0.95,1.05)} 100%{transform:scale(1);filter:none} }",
@@ -71940,7 +71943,7 @@ var dx = toPt.x - fromPt.x, dy = toPt.y - fromPt.y, dist = Math.max(1, Math.hypo
 var stopDist = Math.min(Math.max(42, toPt.h * 0.46), dist * 0.35);
 var hitX = toPt.x - (dx / dist) * stopDist * 0.45, hitY = toPt.y + Math.min(54, Math.max(32, toPt.h * 0.44));
 var _actIdx = opts.actorIdx || 0;
-_dashes = _dashes.filter(function (item) { return item.idx !== _actIdx; });
+_dashes = [];
 setAllyHidden(_actIdx, true);
 _dashes.push({ idx: opts.actorIdx || 0, unit: opts.unit, fromX: fromPt.x, fromY: fromPt.y, hitX: hitX, hitY: hitY, toX: toPt.x, toY: toPt.y, size: Math.max(62, fromPt.w || 74), crit: !!opts.crit, skillName: opts.skillName || "", trail: [], impacted: false, impactRatio: 0.46, t0: Date.now(), dur: scaleMs(opts.crit ? 740 : 650, spd) });
 spawnParts(fromPt.x, fromPt.y + fromPt.h * 0.35, 10, ["#e2e8f0", "#94a3b8", "#fde047"], 95, -20, 4.5, 320);
