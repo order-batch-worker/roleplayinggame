@@ -607,24 +607,22 @@
     if (p >= 1) { setAllyHidden(d.idx, false); return false; }
     var x, y, sc, step, dir;
     if (p < d.impactRatio) {
-      var t1 = p / d.impactRatio, e1 = 1 - Math.pow(1 - t1, 2.2);
-      x = d.fromX + (d.hitX - d.fromX) * e1; y = d.fromY + (d.hitY - d.fromY) * e1 - Math.sin(t1 * Math.PI) * 26; sc = 1 + 0.36 * e1; step = Math.floor(t1 * 5) % 2; dir = "up";
-    } else if (p < 0.68) {
-      var t2 = (p - d.impactRatio) / (0.68 - d.impactRatio);
-      if (!d.impacted) { d.impacted = true; spawnParts(d.toX, d.toY, d.crit ? 22 : 12, ["#ffffff", "#7dd3fc", "#fde047"], 145, 35, 5, 340); }
+      var t1 = p / d.impactRatio, e1 = 1 - Math.pow(1 - t1, 2.0);
+      x = d.fromX + (d.hitX - d.fromX) * e1; y = d.fromY + (d.hitY - d.fromY) * e1 - Math.sin(t1 * Math.PI) * 10; sc = 1 + 0.14 * e1; step = 0; dir = "up";
+    } else if (p < 0.66) {
+      var t2 = (p - d.impactRatio) / (0.66 - d.impactRatio);
+      if (!d.impacted) { d.impacted = true; spawnParts(d.toX, d.toY, d.crit ? 18 : 10, ["#ffffff", "#7dd3fc", "#fde047"], 120, 30, 4.5, 320); }
       var lung = Math.sin(t2 * Math.PI);
-      x = d.hitX + (d.toX - d.hitX) * lung * 0.45; y = d.hitY - lung * 22; sc = 1.38 + lung * 0.18; step = 1; dir = "up";
+      x = d.hitX + (d.toX - d.hitX) * lung * 0.24; y = d.hitY - lung * 8; sc = 1.14 + lung * 0.08; step = 1; dir = "up";
     } else {
-      var t3 = (p - 0.68) / 0.32, e3 = t3 * t3 * (3 - 2 * t3);
-      x = d.hitX + (d.fromX - d.hitX) * e3; y = d.hitY + (d.fromY - d.hitY) * e3 - Math.sin(t3 * Math.PI) * 24; sc = 1.36 - 0.36 * e3; step = Math.floor(t3 * 4) % 2; dir = "down";
+      var t3 = (p - 0.66) / 0.34, e3 = t3 * t3 * (3 - 2 * t3);
+      x = d.hitX + (d.fromX - d.hitX) * e3; y = d.hitY + (d.fromY - d.hitY) * e3 - Math.sin(t3 * Math.PI) * 8; sc = 1.14 - 0.14 * e3; step = 0; dir = "down";
     }
     var img = getAllySpriteCanvas(d.unit, d.idx, dir, step);
     if (!img) return true;
-    d.trail.push({ x: x, y: y, sc: sc }); if (d.trail.length > 6) d.trail.shift();
     g.save(); g.imageSmoothingEnabled = false; var baseSize = d.size || 74;
-    for (var ti = 0; ti < d.trail.length - 1; ti++) { var tr = d.trail[ti], tw = baseSize * tr.sc; g.globalAlpha = ((ti + 1) / (d.trail.length * 3.0)) * 0.8; g.drawImage(img, tr.x - tw / 2, tr.y - tw / 2, tw, tw); }
-    g.globalAlpha = 0.48; g.fillStyle = "#000000"; g.beginPath(); g.ellipse(x, y + baseSize * sc * 0.45, baseSize * sc * 0.34, 8, 0, 0, Math.PI * 2); g.fill();
-    g.globalAlpha = 1; g.shadowColor = d.crit ? "#facc15" : "#38bdf8"; g.shadowBlur = d.crit ? 22 : 12;
+    g.globalAlpha = 0.42; g.fillStyle = "#000000"; g.beginPath(); g.ellipse(x, y + baseSize * sc * 0.45, baseSize * sc * 0.32, 7, 0, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 1; g.shadowColor = d.crit ? "#facc15" : "#38bdf8"; g.shadowBlur = d.crit ? 14 : 6;
     var dw = baseSize * sc; g.drawImage(img, x - dw / 2, y - dw / 2, dw, dw);
     if (p >= d.impactRatio && p <= 0.66) {
       var sp = (p - d.impactRatio) / (0.66 - d.impactRatio);
