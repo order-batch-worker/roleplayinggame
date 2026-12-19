@@ -2383,7 +2383,7 @@ html, body {
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19198907,"compactedBytes":18606754,"savedBytes":592153,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19199018,"compactedBytes":18606842,"savedBytes":592176,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -71893,7 +71893,7 @@ _all[_i].style.removeProperty("visibility");
 if (typeof document === "undefined") return;
 var stage = document.getElementById("v13-ally-stage");
 if (!stage) return;
-if (idx < 0) { var all = stage.querySelectorAll(".v13-ally-slot"); for (var i = 0; i < all.length; i++) all[i].style.opacity = ""; return; }
+if (idx < 0) { var all = stage.querySelectorAll(".v13-ally-slot"); for (var i = 0; i < all.length; i++) { all[i].style.opacity = ""; all[i].classList.remove("is-dashing"); all[i].style.removeProperty("visibility"); }   return; }
 var slot = stage.querySelector('.v13-ally-slot[data-ally-idx="' + idx + '"]');
 if (slot) slot.style.opacity = hidden ? "0.10" : "";
 }

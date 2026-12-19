@@ -327,7 +327,7 @@
     if (typeof document === "undefined") return;
     var stage = document.getElementById("v13-ally-stage");
     if (!stage) return;
-    if (idx < 0) { var all = stage.querySelectorAll(".v13-ally-slot"); for (var i = 0; i < all.length; i++) all[i].style.opacity = ""; return; }
+    if (idx < 0) { var all = stage.querySelectorAll(".v13-ally-slot"); for (var i = 0; i < all.length; i++) { all[i].style.opacity = ""; all[i].classList.remove("is-dashing"); all[i].style.removeProperty("visibility"); } /* v18-p104-reset-all */ return; }
     var slot = stage.querySelector('.v13-ally-slot[data-ally-idx="' + idx + '"]');
     if (slot) slot.style.opacity = hidden ? "0.10" : "";
   }
