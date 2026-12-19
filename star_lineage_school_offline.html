@@ -2383,7 +2383,7 @@ html, body {
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19099029,"compactedBytes":18518146,"savedBytes":580883,"savedPct":3,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19099059,"compactedBytes":18518176,"savedBytes":580883,"savedPct":3,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -69991,7 +69991,7 @@ btn = document.createElement("button");
 btn.type = "button";
 btn.id = TITLE_BTN_ID;
 btn.className = "title-btn";
-btn.innerHTML = '📘 家庭学習ノート提出（100段階評価）<span class="v18-onb-sub">PC入力・ノート写真で提出 → 探究ランク評価＆RPG・島・ゲーム全連動</span>';
+btn.innerHTML = '📘 家庭学習ノート提出（5領域×1000段階評価）<span class="v18-onb-sub">PC入力・ノート写真で提出 → 探究ランク評価＆RPG・島・ゲーム全連動</span>';
 btn.addEventListener("click", function () { openHomeStudy("note"); });
 }
 var secWorld = document.getElementById("v18-sec-world");
@@ -70048,7 +70048,7 @@ var hBtn = document.createElement("button");
 hBtn.type = "button";
 hBtn.id = ISL_HDR_BTN_ID;
 hBtn.textContent = "📘 家庭学習提出";
-hBtn.title = "家庭学習ノート提出（100段階評価）を開きます";
+hBtn.title = "家庭学習ノート提出（5領域×1000段階評価）を開きます";
 hBtn.addEventListener("click", function () { openHomeStudy("note"); });
 closeBtn.parentNode.insertBefore(hBtn, closeBtn);
 injected = true;
@@ -70087,7 +70087,7 @@ var hBtn = document.createElement("button");
 hBtn.type = "button";
 hBtn.id = PK_HDR_BTN_ID;
 hBtn.textContent = "📘 家庭学習提出";
-hBtn.title = "ミニゲーム中もすぐに家庭学習ノート提出（100段階評価）へ切り替えます";
+hBtn.title = "ミニゲーム中もすぐに家庭学習ノート提出（5領域×1000段階評価）へ切り替えます";
 hBtn.addEventListener("click", function () { openHomeStudy("note"); });
 closeBtn.parentNode.insertBefore(hBtn, closeBtn);
 injected = true;
