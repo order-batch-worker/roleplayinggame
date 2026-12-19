@@ -1,6 +1,6 @@
 # Star Lineage DX Build & SHA-256 Audit Report
 
-- Generated: `2026-12-19T03:13:00.424Z`
+- Generated: `2026-12-19T03:15:19.552Z`
 - 5HTML Presence: **OK**
 - 2HTML Sync (`index.html` == `star_lineage_edu_original-v12.html`): **OK**
 - Home-Study Manifest SHA-256 Sync: **OK**
@@ -8,15 +8,15 @@
 
 | File | Size | Delta (KB) | Hash Changed | SHA-256 (prefix 16) |
 |---|---:|---:|:---:|---|
-| `index.html` | 1.36 MB | +0.00 | CHANGED | `51c391f987177414...` |
-| `star_lineage_edu_original-v12.html` | 1.36 MB | +0.00 | CHANGED | `51c391f987177414...` |
-| `star_lineage_school_offline.html` | 19.11 MB | +0.97 | CHANGED | `1ecd4709bd8d8f7a...` |
+| `index.html` | 1.36 MB | +0.00 | SAME | `51c391f987177414...` |
+| `star_lineage_edu_original-v12.html` | 1.36 MB | +0.00 | SAME | `51c391f987177414...` |
+| `star_lineage_school_offline.html` | 19.11 MB | -0.27 | CHANGED | `99e8fb297f8a7671...` |
 | `home_study/index.html` | 1.36 MB | +0.00 | SAME | `1304c21c4aa53fb8...` |
 | `star_lineage_home_study_offline.html` | 17.40 MB | +0.00 | SAME | `bbd1d07477aaab6f...` |
 
 ## Full SHA-256
 - `51c391f987177414a2f8bbe7be5cfc9f463123b805e78ab847f155e67a59fb0d`  `index.html`
 - `51c391f987177414a2f8bbe7be5cfc9f463123b805e78ab847f155e67a59fb0d`  `star_lineage_edu_original-v12.html`
-- `1ecd4709bd8d8f7a52a82b8da4d63a033cb3268e1c62ca4e7a8ce76aff293d80`  `star_lineage_school_offline.html`
+- `99e8fb297f8a767168cae408479065b81aace9df409b0b7e19e09d447a3d95d6`  `star_lineage_school_offline.html`
 - `1304c21c4aa53fb8c0775687136937a06ca94385e291c0a556e490380816d918`  `home_study/index.html`
 - `bbd1d07477aaab6fec72798348c5abc5fd61a10507703db23a89676bf6843c64`  `star_lineage_home_study_offline.html`
