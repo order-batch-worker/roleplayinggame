@@ -393,7 +393,7 @@
       var dead = Number(unit.hp == null ? 1 : unit.hp) <= 0;
       el.classList.toggle("is-dead", dead);
       el.classList.toggle("is-active", !dead && k === activeActorIdx);
-      el.classList.toggle("is-dashing", !!dashingSlots[k]); /* v18-p99-dashing-sync */ el.style.visibility = dashingSlots[k] ? "hidden" : ""; /* v18-p100-dashing-opacity */ el.style.opacity = dashingSlots[k] ? "0" : "";
+      el.classList.toggle("is-dashing", !!dashingSlots[k]); /* v18-p105-dash-owner */ if (dashingSlots[k]) { el.style.setProperty("visibility", "hidden", "important"); el.style.setProperty("opacity", "0", "important"); } else { el.style.removeProperty("visibility"); el.style.removeProperty("opacity"); }
     }
   }
 

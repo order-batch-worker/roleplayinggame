@@ -2383,7 +2383,7 @@ html, body {
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19199018,"compactedBytes":18606842,"savedBytes":592176,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19197091,"compactedBytes":18604951,"savedBytes":592140,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -35545,7 +35545,7 @@ var unit = party[k] || {};
 var dead = Number(unit.hp == null ? 1 : unit.hp) <= 0;
 el.classList.toggle("is-dead", dead);
 el.classList.toggle("is-active", !dead && k === activeActorIdx);
-el.classList.toggle("is-dashing", !!dashingSlots[k]);   el.style.visibility = dashingSlots[k] ? "hidden" : "";   el.style.opacity = dashingSlots[k] ? "0" : "";
+el.classList.toggle("is-dashing", !!dashingSlots[k]);   if (dashingSlots[k]) { el.style.setProperty("visibility", "hidden", "important"); el.style.setProperty("opacity", "0", "important"); } else { el.style.removeProperty("visibility"); el.style.removeProperty("opacity"); }
 }
 }
 function pulseSlotClass(idx, cls, ms) {
@@ -71163,8 +71163,6 @@ decideGroupSize: decideGroupSize, buildGroup: buildGroup, formatAppearanceLog: f
 renderArena: renderArena, setTargetSelectMode: setTargetSelectMode, isTargetSelectMode: isTargetSelectMode, flashTargetLock: flashTargetLock, flashTarget: flashTarget, pulseEnemyActor: pulseEnemyActor, clearArena: clearArena
 };
 try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p89-me-hide-style")) { var _st = document.createElement("style"); _st.id = "v18-p89-me-hide-style"; _st.textContent = "/* v18-p89-me-hide */ /* v18-p90-me-cast-hide */ .v18-me-card.v18-me-casting .v18-me-name,.v18-me-card.v18-me-casting .v18-me-attr,.v18-me-card.v18-me-casting .v18-me-hpbar,.v18-me-card.v18-me-casting .v18-me-hptxt,.v18-me-card.v18-me-casting .v18-me-tgt-slot,.v18-me-card.v18-me-acting .v18-me-name,.v18-me-card.v18-me-acting .v18-me-attr,.v18-me-card.v18-me-acting .v18-me-hpbar,.v18-me-card.v18-me-acting .v18-me-hptxt,.v18-me-card.v18-me-acting .v18-me-tgt-slot{opacity:0!important;visibility:hidden!important;}"; document.head.appendChild(_st); } } catch (_) {}
-try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p97-hud-style")) { var _p97 = document.createElement("style"); _p97.id = "v18-p97-hud-style"; _p97.textContent = "/* v18-p97-hud-off */ #battle-overlay .v18-me-card.v18-me-acting,#battle-overlay .v18-me-card.v18-me-casting{border-color:transparent!important;background:transparent!important;box-shadow:none!important;}#battle-overlay .v18-me-card.v18-me-acting .v18-me-name,#battle-overlay .v18-me-card.v18-me-acting .v18-me-attr,#battle-overlay .v18-me-card.v18-me-acting .v18-me-hpbar,#battle-overlay .v18-me-card.v18-me-acting .v18-me-hptxt,#battle-overlay .v18-me-card.v18-me-acting .v18-me-tgt-slot,#battle-overlay .v18-me-card.v18-me-casting .v18-me-name,#battle-overlay .v18-me-card.v18-me-casting .v18-me-attr,#battle-overlay .v18-me-card.v18-me-casting .v18-me-hpbar,#battle-overlay .v18-me-card.v18-me-casting .v18-me-hptxt,#battle-overlay .v18-me-card.v18-me-casting .v18-me-tgt-slot{opacity:0!important;visibility:hidden!important;}"; document.head.appendChild(_p97); } } catch (_) {}
-try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p102-me-style")) { var _p102m = document.createElement("style"); _p102m.id = "v18-p102-me-style"; _p102m.textContent = "/* v18-p102-me-guard */ #battle-overlay .v18-me-card.v18-me-acting .v18-me-name,#battle-overlay .v18-me-card.v18-me-acting .v18-me-attr,#battle-overlay .v18-me-card.v18-me-acting .v18-me-hpbar,#battle-overlay .v18-me-card.v18-me-acting .v18-me-hptxt,#battle-overlay .v18-me-card.v18-me-acting .v18-me-tgt-slot,#battle-overlay .v18-me-card.v18-me-casting .v18-me-name,#battle-overlay .v18-me-card.v18-me-casting .v18-me-attr,#battle-overlay .v18-me-card.v18-me-casting .v18-me-hpbar,#battle-overlay .v18-me-card.v18-me-casting .v18-me-hptxt,#battle-overlay .v18-me-card.v18-me-casting .v18-me-tgt-slot{opacity:0!important;visibility:hidden!important;}"; document.head.appendChild(_p102m); } } catch (_) {}
 })();
 
 </script>
