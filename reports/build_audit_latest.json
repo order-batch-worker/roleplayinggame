@@ -6,7 +6,7 @@
   "phase56PackKb": 48.7,
   "phase57PackKb": 42.1,
   "phase58PackKb": 47.5,
-  "generatedAt": "2026-12-19T22:37:41.010Z",
+  "generatedAt": "2026-12-19T22:45:57.422Z",
   "all5HtmlExist": true,
   "main2HtmlSynced": true,
   "homeManifestSynced": true,
@@ -49,9 +49,9 @@
       "bytes": 1434948,
       "kb": 1401.3,
       "mb": 1.37,
-      "sha256": "9b940f6907bfc135c0f5efae1e0420dcc9cb4fb254c63baf7537a72b8108c91d",
-      "deltaBytes": 71,
-      "deltaKb": 0.07,
+      "sha256": "ff4568c25aaa7b19718d808eed5ab10441147cc9f54b80c85c0ce8cac4693ae3",
+      "deltaBytes": 0,
+      "deltaKb": 0,
       "hashChanged": true
     },
     "star_lineage_edu_original-v12.html": {
@@ -59,19 +59,19 @@
       "bytes": 1434948,
       "kb": 1401.3,
       "mb": 1.37,
-      "sha256": "9b940f6907bfc135c0f5efae1e0420dcc9cb4fb254c63baf7537a72b8108c91d",
-      "deltaBytes": 71,
-      "deltaKb": 0.07,
+      "sha256": "ff4568c25aaa7b19718d808eed5ab10441147cc9f54b80c85c0ce8cac4693ae3",
+      "deltaBytes": 0,
+      "deltaKb": 0,
       "hashChanged": true
     },
     "star_lineage_school_offline.html": {
       "exists": true,
-      "bytes": 20273007,
-      "kb": 19797.9,
-      "mb": 19.33,
-      "sha256": "847fd00852aa864c6edc5b625376b7da2e40b0fe6e5b9a87a5fed66e8763e1df",
-      "deltaBytes": 37711,
-      "deltaKb": 36.83,
+      "bytes": 20283054,
+      "kb": 19807.7,
+      "mb": 19.34,
+      "sha256": "c30a196fc7353ca2a96b2ae7b7fa9392606738eb5fd9b6e6eb771f496a46bfaa",
+      "deltaBytes": 10047,
+      "deltaKb": 9.81,
       "hashChanged": true
     },
     "home_study/index.html": {
@@ -80,9 +80,9 @@
       "kb": 1398.7,
       "mb": 1.37,
       "sha256": "04f36040dac2cc949dfce07f2f3cd9b4cfefcb60fb5fb7d5c40e8c6f1733c03c",
-      "deltaBytes": 1,
+      "deltaBytes": 0,
       "deltaKb": 0,
-      "hashChanged": true
+      "hashChanged": false
     },
     "star_lineage_home_study_offline.html": {
       "exists": true,
@@ -90,9 +90,9 @@
       "kb": 17863.9,
       "mb": 17.45,
       "sha256": "b28a4572cbc35f23fffb7e6833d555c369224a433a819f568446cc7f99d03d16",
-      "deltaBytes": 1,
+      "deltaBytes": 0,
       "deltaKb": 0,
-      "hashChanged": true
+      "hashChanged": false
     }
   }
 }

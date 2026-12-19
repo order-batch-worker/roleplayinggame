@@ -35,6 +35,126 @@
     { bg1: "#111827", bg2: "#1f2937", pri: "#fcd34d", sec: "#34d399", acc: "#fb7185", grd: "#374151" }
   ];
 
+  // Phase 114: 主人公スキン16種カラー連動テーブル（v18_hero_skins_bonuses.js 準拠・フォールバック内蔵）
+  var HERO_SKIN_FALLBACK = {
+    default:          { id: "default",          name: "星渡りの旅装",         hair: "#3b2314", tunic: "#2563eb", cape: "#1d4ed8", accent: "#facc15", trim: "#93c5fd", crown: "none",   wing: "none",    aura: "none" },
+    emerald_scout:    { id: "emerald_scout",    name: "若葉の探究者",         hair: "#2e401c", tunic: "#16a34a", cape: "#15803d", accent: "#fde047", trim: "#86efac", crown: "laurel", wing: "none",    aura: "none" },
+    azure_voyager:    { id: "azure_voyager",    name: "蒼海の航海士",         hair: "#1e3a8a", tunic: "#0284c7", cape: "#0369a1", accent: "#38bdf8", trim: "#e0f2fe", crown: "none",   wing: "none",    aura: "frost" },
+    crimson_advent:   { id: "crimson_advent",   name: "紅蓮の冒険服",         hair: "#451a03", tunic: "#dc2626", cape: "#991b1b", accent: "#fbbf24", trim: "#fca5a5", crown: "none",   wing: "none",    aura: "flame" },
+    silver_paladin:   { id: "silver_paladin",   name: "白銀の聖騎士",         hair: "#cbd5e1", tunic: "#64748b", cape: "#1e40af", accent: "#fef08a", trim: "#f8fafc", crown: "tiara",  wing: "none",    aura: "frost" },
+    jade_sage:        { id: "jade_sage",        name: "翠玉の賢者ローブ",     hair: "#064e3b", tunic: "#0d9488", cape: "#115e59", accent: "#facc15", trim: "#99f6e4", crown: "laurel", wing: "none",    aura: "frost" },
+    golden_astro:     { id: "golden_astro",     name: "黄金の星詠み師",       hair: "#78350f", tunic: "#d97706", cape: "#92400e", accent: "#fef08a", trim: "#fde68a", crown: "gold",   wing: "none",    aura: "thunder" },
+    violet_gale:      { id: "violet_gale",      name: "紫電の疾風装束",       hair: "#3b0764", tunic: "#7c3aed", cape: "#4c1d95", accent: "#38bdf8", trim: "#e9d5ff", crown: "tiara",  wing: "feather", aura: "thunder" },
+    crystal_geo:      { id: "crystal_geo",      name: "幾何結晶の星鎧装",     hair: "#0c4a6e", tunic: "#0ea5e9", cape: "#1e3a8a", accent: "#fde047", trim: "#bae6fd", crown: "tiara",  wing: "crystal", aura: "frost" },
+    symphony_maestro: { id: "symphony_maestro", name: "交響の奏者マント",     hair: "#831843", tunic: "#ec4899", cape: "#701a75", accent: "#fef08a", trim: "#fbcfe8", crown: "tiara",  wing: "feather", aura: "aurora" },
+    quantum_cyber:    { id: "quantum_cyber",    name: "量子サイバーコート",   hair: "#0f172a", tunic: "#0f766e", cape: "#1e1b4b", accent: "#22d3ee", trim: "#f472b6", crown: "halo",   wing: "crystal", aura: "thunder" },
+    galaxy_arbiter:   { id: "galaxy_arbiter",   name: "銀河の審判装束",       hair: "#e2e8f0", tunic: "#312e81", cape: "#1e1b4b", accent: "#facc15", trim: "#c7d2fe", crown: "gold",   wing: "crystal", aura: "aurora" },
+    genesis_gold:     { id: "genesis_gold",     name: "創星神の黄金聖衣",     hair: "#fef08a", tunic: "#b45309", cape: "#78350f", accent: "#ffffff", trim: "#fde047", crown: "gold",   wing: "solar",   aura: "flame" },
+    nebula_emperor:   { id: "nebula_emperor",   name: "星雲皇帝の無限マント", hair: "#f472b6", tunic: "#581c87", cape: "#1e1b4b", accent: "#38bdf8", trim: "#fde047", crown: "gold",   wing: "solar",   aura: "aurora" },
+    millennium_aurora:{ id: "millennium_aurora",name: "千穹のオーロラ神装",   hair: "#ffffff", tunic: "#0f172a", cape: "#1d4ed8", accent: "#fde047", trim: "#38bdf8", crown: "halo",   wing: "solar",   aura: "aurora" },
+    tri_lineage_crown:{ id: "tri_lineage_crown",name: "三代継承の星冠装束",   hair: "#fde047", tunic: "#1e3a8a", cape: "#4338ca", accent: "#fde047", trim: "#fef08a", crown: "gold",   wing: "solar",   aura: "aurora" }
+  };
+
+  function resolveHeroSkin() {
+    var st = null;
+    try { st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null; } catch (_) {}
+    try {
+      if (SL.V18HeroSkins && typeof SL.V18HeroSkins.getCurrentSkin === "function") {
+        var cur = SL.V18HeroSkins.getCurrentSkin(st);
+        if (cur && cur.tunic) return cur;
+      }
+      if (SL.V18HeroSkins && Array.isArray(SL.V18HeroSkins.SKINS) && st && st.heroSkinId) {
+        var found = SL.V18HeroSkins.SKINS.find(function (x) { return x && x.id === st.heroSkinId; });
+        if (found && found.tunic) return found;
+      }
+    } catch (_) {}
+    var id = (st && st.heroSkinId) ? String(st.heroSkinId) : "default";
+    return HERO_SKIN_FALLBACK[id] || HERO_SKIN_FALLBACK.default;
+  }
+
+  function getEffectiveSkin() {
+    loadData();
+    if (data.skinColorSync === false) return null;
+    return resolveHeroSkin();
+  }
+
+  function setSkinColorSync(enabled) {
+    loadData();
+    data.skinColorSync = !!enabled;
+    saveData();
+    return data.skinColorSync;
+  }
+
+  function applySkinCssVars(el) {
+    if (!el || !el.style || typeof el.style.setProperty !== "function") return;
+    var sk = getEffectiveSkin();
+    if (sk) {
+      el.style.setProperty("--v19-sk-tunic", sk.tunic);
+      el.style.setProperty("--v19-sk-accent", sk.accent);
+      el.style.setProperty("--v19-sk-trim", sk.trim);
+      el.style.setProperty("--v19-sk-cape", sk.cape);
+    } else {
+      el.style.removeProperty("--v19-sk-tunic");
+      el.style.removeProperty("--v19-sk-accent");
+      el.style.removeProperty("--v19-sk-trim");
+      el.style.removeProperty("--v19-sk-cape");
+    }
+  }
+
+  function openHeroSkinWardrobe() {
+    try {
+      var hs = SL.V18HeroSkins;
+      if (!hs) return false;
+      if (typeof hs.openModal === "function") { hs.openModal(); return true; }
+      if (typeof hs.open === "function") { hs.open(); return true; }
+      if (typeof hs.openWardrobe === "function") { hs.openWardrobe(); return true; }
+    } catch (_) {}
+    return false;
+  }
+
+  function drawRetroHeroSprite(ctx, x, y, w, h, sk, t) {
+    var pulse = Math.floor((t || 0) * 10) % 2;
+    if (sk.aura && sk.aura !== "none") {
+      var ac = sk.aura === "flame" ? "#fb923c" : (sk.aura === "frost" ? "#bae6fd" : (sk.aura === "thunder" ? "#fde047" : "#f472b6"));
+      ctx.fillStyle = ac;
+      ctx.fillRect(x - 4, y + 3 + pulse * 3, 3, 3);
+      ctx.fillRect(x + w + 1, y + 7 - pulse * 3, 3, 3);
+    }
+    if (sk.wing && sk.wing !== "none") {
+      ctx.fillStyle = sk.wing === "solar" ? sk.accent : (sk.wing === "crystal" ? "#bae6fd" : "#f8fafc");
+      ctx.fillRect(x - 6, y + 7, 5, 9 - pulse);
+      ctx.fillRect(x + w + 1, y + 7, 5, 9 - pulse);
+    }
+    ctx.fillStyle = sk.cape;
+    ctx.fillRect(x - 4, y + 9, 6, h - 10);
+    ctx.fillStyle = sk.trim;
+    ctx.fillRect(x - 4, y + h - 3, 5, 2);
+    ctx.fillStyle = sk.tunic;
+    ctx.fillRect(x + 2, y + 9, w - 4, h - 11);
+    ctx.fillStyle = sk.trim;
+    ctx.fillRect(x + 1, y + 9, 4, 4);
+    ctx.fillRect(x + w - 5, y + 9, 4, 4);
+    ctx.fillStyle = sk.accent;
+    ctx.fillRect(x + Math.floor(w / 2) - 2, y + 12, 4, 4);
+    ctx.fillStyle = sk.hair;
+    ctx.fillRect(x + 3, y, w - 6, 9);
+    ctx.fillStyle = "#fde6c8";
+    ctx.fillRect(x + 5, y + 3, w - 8, 6);
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(x + w - 7, y + 4, 2, 3);
+    if (sk.crown && sk.crown !== "none") {
+      ctx.fillStyle = sk.crown === "laurel" ? "#4ade80" : (sk.crown === "halo" ? "#fef08a" : (sk.crown === "tiara" ? sk.accent : "#facc15"));
+      ctx.fillRect(x + 3, y - 3, w - 6, 3);
+      if (sk.crown === "gold" || sk.crown === "tiara") {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x + Math.floor(w / 2) - 1, y - 4, 2, 2);
+      }
+    }
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(x + 4, y + h - 3, 4, 3);
+    ctx.fillRect(x + w - 8 + pulse, y + h - 3, 4, 3);
+  }
+
   // 各ジャンル10ステージ＝合計100種の完全オリジナルミニステージ定義
   var RAW_DEFS = {
     platformer: [
@@ -202,7 +322,8 @@
       totalGoldEarned: 0,
       totalExpEarned: 0,
       studyBoostCount: 0,
-      crtScanline: true
+      crtScanline: true,
+      skinColorSync: true
     };
   }
   var data = defaultData();
@@ -517,7 +638,7 @@
       ".v19-r-logic-grid{display:grid;gap:8px;width:min(420px,96%);margin:6px auto;}" +
       ".v19-r-tile{aspect-ratio:1/1;border-radius:10px;border:2px solid #475569;background:#1e293b;color:#f8fafc;font-size:20px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .08s,background .1s;}" +
       ".v19-r-tile.lit{background:#facc15;color:#0f172a;border-color:#fff;transform:scale(1.03);}" +
-      ".v19-r-tile.done{background:#059669;color:#ecfdf5;border-color:#6ee7b7;}";
+      ".v19-r-tile.done{background:#059669;color:#ecfdf5;border-color:#6ee7b7;}" +".v19-r-canvas{border-color:var(--v19-sk-accent,#facc15);}" +".v19-r-tile.lit{background:var(--v19-sk-accent,#facc15);border-color:var(--v19-sk-trim,#fff);}" +".v19-r-tile.done{background:var(--v19-sk-tunic,#059669);border-color:var(--v19-sk-trim,#6ee7b7);}";
     document.head.appendChild(st);
   }
 
@@ -688,6 +809,7 @@
     var c = stg.cfg;
     var pal = stg.palette;
     var cat = stg.cat;
+    var sk = getEffectiveSkin();
 
     // 1. PLATFORMER (星屑ラン＆ジャンプ)
     if (cat === "platformer") {
@@ -745,9 +867,12 @@
           coins.forEach(function (cn) { ctx.fillStyle = pal.sec; ctx.fillRect(cn.x - 6, cn.y - 6, 12, 12); ctx.fillStyle = "#fff"; ctx.fillRect(cn.x - 2, cn.y - 2, 4, 4); });
           obs.forEach(function (ob) { ctx.fillStyle = pal.acc; ctx.beginPath(); ctx.moveTo(ob.x, ob.y + ob.h); ctx.lineTo(ob.x + ob.w / 2, ob.y); ctx.lineTo(ob.x + ob.w, ob.y + ob.h); ctx.closePath(); ctx.fill(); });
           if (p.inv <= 0 || Math.floor(p.inv * 14) % 2 === 0) {
-            ctx.fillStyle = pal.sec; ctx.fillRect(p.x, p.y, p.w, p.h);
-            ctx.fillStyle = pal.pri; ctx.fillRect(p.x + 3, p.y + 4, p.w - 6, 8);
-            ctx.fillStyle = "#0f172a"; ctx.fillRect(p.x + 12, p.y + 6, 3, 3);
+            if (sk) { drawRetroHeroSprite(ctx, p.x, p.y, p.w, p.h, sk, timeLeft); }
+            else {
+              ctx.fillStyle = pal.sec; ctx.fillRect(p.x, p.y, p.w, p.h);
+              ctx.fillStyle = pal.pri; ctx.fillRect(p.x + 3, p.y + 4, p.w - 6, 8);
+              ctx.fillStyle = "#0f172a"; ctx.fillRect(p.x + 12, p.y + 6, 3, 3);
+            }
           }
         },
         hudText: function () { return "SCORE " + Math.floor(score) + " | HP " + "♥".repeat(Math.max(0, p.hp)) + " | " + Math.ceil(Math.max(0, timeLeft)) + "s"; }
@@ -810,7 +935,7 @@
           }
         },
         draw: function (ctx) {
-          ctx.fillStyle = pal.sec;
+          ctx.fillStyle = sk ? sk.accent : pal.sec;
           bullets.forEach(function (b) { ctx.fillRect(b.x - 2, b.y - 6, 4, 11); });
           enemies.forEach(function (en) {
             ctx.fillStyle = en.hp > 1 ? pal.acc : pal.pri;
@@ -818,9 +943,10 @@
             ctx.fillStyle = "#fff"; ctx.fillRect(en.x - 3, en.y - 2, 6, 4);
           });
           if (ship.inv <= 0 || Math.floor(ship.inv * 14) % 2 === 0) {
-            ctx.fillStyle = pal.sec;
+            ctx.fillStyle = sk ? sk.tunic : pal.sec;
             ctx.beginPath(); ctx.moveTo(ship.x, ship.y - 14); ctx.lineTo(ship.x - 13, ship.y + 11); ctx.lineTo(ship.x + 13, ship.y + 11); ctx.closePath(); ctx.fill();
-            ctx.fillStyle = pal.pri; ctx.fillRect(ship.x - 4, ship.y - 2, 8, 8);
+            ctx.fillStyle = sk ? sk.accent : pal.pri; ctx.fillRect(ship.x - 4, ship.y - 2, 8, 8);
+            if (sk) { ctx.fillStyle = sk.trim; ctx.fillRect(ship.x - 11, ship.y + 8, 22, 3); ctx.fillStyle = sk.cape; ctx.fillRect(ship.x - 3, ship.y + 11, 6, 4); }
           }
         },
         hudText: function () { return "SCORE " + Math.floor(score) + " | HP " + "♥".repeat(Math.max(0, ship.hp)) + " | " + Math.ceil(Math.max(0, timeLeft)) + "s"; }
@@ -886,8 +1012,9 @@
             ctx.fillRect(br.x, br.y, br.w, br.h);
             ctx.fillStyle = "rgba(255,255,255,0.28)"; ctx.fillRect(br.x, br.y, br.w, 3);
           });
-          ctx.fillStyle = pal.sec; ctx.fillRect(pad.x, pad.y, pad.w, pad.h);
-          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = sk ? sk.tunic : pal.sec; ctx.fillRect(pad.x, pad.y, pad.w, pad.h);
+          if (sk) { ctx.fillStyle = sk.trim; ctx.fillRect(pad.x, pad.y, 8, pad.h); ctx.fillRect(pad.x + pad.w - 8, pad.y, 8, pad.h); ctx.fillStyle = sk.accent; ctx.fillRect(pad.x + 8, pad.y + 3, pad.w - 16, 4); }
+          ctx.fillStyle = sk ? sk.accent : "#fff"; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
         },
         hudText: function () { return "SCORE " + Math.floor(score) + " | 残機 " + "●".repeat(Math.max(0, lives)) + " | 残" + bricks.length + " | " + Math.ceil(Math.max(0, timeLeft)) + "s"; }
       };
@@ -974,8 +1101,12 @@
             ctx.fillStyle = pl.pow > 0 ? "#38bdf8" : pal.acc;
             ctx.fillRect(en.x * cw + 5, en.y * ch + 5, cw - 10, ch - 10);
           });
-          ctx.fillStyle = pl.pow > 0 ? "#ffffff" : pal.sec;
-          ctx.beginPath(); ctx.arc(pl.x * cw + cw / 2, pl.y * ch + ch / 2, Math.min(cw, ch) * 0.36, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = pl.pow > 0 ? "#ffffff" : (sk ? sk.tunic : pal.sec);
+          ctx.beginPath(); ctx.arc(pl.x * cw + cw / 2, pl.y * ch + ch / 2, Math.min(cw, ch) * 0.38, 0, Math.PI * 2); ctx.fill();
+          if (sk && pl.pow <= 0) {
+            ctx.strokeStyle = sk.trim; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1;
+            ctx.fillStyle = sk.accent; ctx.fillRect(pl.x * cw + cw / 2 - 3, pl.y * ch + ch / 2 - 3, 6, 6);
+          }
         },
         hudText: function () { return "SCORE " + Math.floor(score) + " | 光珠残" + dots + " | HP " + "♥".repeat(Math.max(0, pl.hp)) + " | " + Math.ceil(Math.max(0, timeLeft)) + "s"; }
       };
@@ -1070,7 +1201,7 @@
         draw: function (ctx) {
           ctx.fillStyle = "rgba(15,23,42,0.92)";
           ctx.fillRect(ox - 4, oy - 4, cols * cs + 8, rows * cs + 8);
-          ctx.strokeStyle = pal.pri; ctx.strokeRect(ox - 4, oy - 4, cols * cs + 8, rows * cs + 8);
+          ctx.strokeStyle = sk ? sk.accent : pal.pri; ctx.lineWidth = sk ? 3 : 1; ctx.strokeRect(ox - 4, oy - 4, cols * cs + 8, rows * cs + 8); ctx.lineWidth = 1;
           for (var r = 0; r < rows; r++) {
             for (var col = 0; col < cols; col++) {
               if (board[r][col]) {
@@ -1129,8 +1260,9 @@
           });
           var px = roadX + lane * lw + lw / 2;
           if (inv <= 0 || Math.floor(inv * 14) % 2 === 0) {
-            ctx.fillStyle = pal.pri; ctx.fillRect(px - 12, H - 60, 24, 30);
-            ctx.fillStyle = pal.sec; ctx.fillRect(px - 7, H - 54, 14, 10);
+            ctx.fillStyle = sk ? sk.tunic : pal.pri; ctx.fillRect(px - 12, H - 60, 24, 30);
+            ctx.fillStyle = sk ? sk.accent : pal.sec; ctx.fillRect(px - 7, H - 54, 14, 10);
+            if (sk) { ctx.fillStyle = sk.cape; ctx.fillRect(px - 14, H - 36, 28, 5); ctx.fillStyle = sk.trim; ctx.fillRect(px - 10, H - 60, 4, 4); ctx.fillRect(px + 6, H - 60, 4, 4); }
           }
         },
         hudText: function () { return "SCORE " + Math.floor(score) + " | HP " + "♥".repeat(Math.max(0, hp)) + " | " + Math.ceil(Math.max(0, timeLeft)) + "s"; }
@@ -1179,11 +1311,12 @@
           }
         },
         draw: function (ctx) {
-          ctx.fillStyle = pal.pri; ctx.beginPath(); ctx.arc(cx, cy, 18, Math.PI, 0); ctx.fill();
-          ctx.strokeStyle = pal.sec; ctx.lineWidth = 5;
+          ctx.fillStyle = sk ? sk.tunic : pal.pri; ctx.beginPath(); ctx.arc(cx, cy, 18, Math.PI, 0); ctx.fill();
+          if (sk) { ctx.strokeStyle = sk.trim; ctx.lineWidth = 2; ctx.stroke(); }
+          ctx.strokeStyle = sk ? sk.accent : pal.sec; ctx.lineWidth = 5;
           ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ang) * 28, cy + Math.sin(ang) * 28); ctx.stroke();
           ctx.lineWidth = 1;
-          ctx.fillStyle = pal.sec; shots.forEach(function (s) { ctx.fillRect(s.x - 3, s.y - 3, 6, 6); });
+          ctx.fillStyle = sk ? sk.accent : pal.sec; shots.forEach(function (s) { ctx.fillRect(s.x - 3, s.y - 3, 6, 6); });
           meteors.forEach(function (m) { ctx.fillStyle = m.hp > 1 ? pal.acc : "#f8fafc"; ctx.beginPath(); ctx.arc(m.x, m.y, m.hp > 1 ? 12 : 8, 0, Math.PI * 2); ctx.fill(); });
         },
         hudText: function () { return "SCORE " + Math.floor(score) + " | 星核HP " + "♥".repeat(Math.max(0, hp)) + " | " + Math.ceil(Math.max(0, timeLeft)) + "s"; }
@@ -1221,10 +1354,10 @@
         },
         draw: function (ctx) {
           ctx.fillStyle = "#1e293b"; ctx.fillRect(barX, H / 2 - 18, barW, 36);
-          ctx.strokeStyle = pal.pri; ctx.strokeRect(barX, H / 2 - 18, barW, 36);
-          ctx.fillStyle = pal.sec; ctx.fillRect(zoneX, H / 2 - 16, c.zoneW, 32);
+          ctx.strokeStyle = sk ? sk.trim : pal.pri; ctx.strokeRect(barX, H / 2 - 18, barW, 36);
+          ctx.fillStyle = sk ? sk.accent : pal.sec; ctx.fillRect(zoneX, H / 2 - 16, c.zoneW, 32);
           ctx.fillStyle = "#fff"; ctx.fillRect(zoneX + c.zoneW / 2 - 3, H / 2 - 16, 6, 32);
-          ctx.fillStyle = pal.acc; ctx.fillRect(barX + pos - 5, H / 2 - 28, 10, 56);
+          ctx.fillStyle = sk ? sk.tunic : pal.acc; ctx.fillRect(barX + pos - 5, H / 2 - 28, 10, 56);
           ctx.fillStyle = "#fef08a"; ctx.font = "bold 18px sans-serif"; ctx.textAlign = "center";
           ctx.fillText(msg, W / 2, H / 2 - 52);
           ctx.fillStyle = "#93c5fd"; ctx.font = "bold 13px sans-serif";
@@ -1265,7 +1398,8 @@
       draw: function (ctx) {
         ctx.strokeStyle = "rgba(148,163,184,0.3)"; ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
         ctx.fillStyle = pal.acc; ctx.fillRect(aiX, 14, c.padW, 10);
-        ctx.fillStyle = pal.sec; ctx.fillRect(pX, H - 24, c.padW, 10);
+        ctx.fillStyle = sk ? sk.tunic : pal.sec; ctx.fillRect(pX, H - 24, c.padW, 10);
+        if (sk) { ctx.fillStyle = sk.trim; ctx.fillRect(pX, H - 24, 7, 10); ctx.fillRect(pX + c.padW - 7, H - 24, 7, 10); ctx.fillStyle = sk.accent; ctx.fillRect(pX + 7, H - 21, c.padW - 14, 4); }
         ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(pk.x, pk.y, pk.r, 0, Math.PI * 2); ctx.fill();
       },
       hudText: function () { return "SCORE " + Math.floor(score) + " | YOU " + pPts + " - " + aiPts + " AI | " + Math.ceil(Math.max(0, timeLeft)) + "s"; }
@@ -1463,8 +1597,11 @@
       uiState.lastResult = null;
     }
 
+    applySkinCssVars(container);
     var stats = getStats();
     var activeBonuses = getRetroActiveBonuses();
+    var curSkin = resolveHeroSkin();
+    var skinOn = data.skinColorSync !== false;
     var activeStg = uiState.activeStageId ? STAGE_BY_ID[uiState.activeStageId] : null;
 
     var headerStats =
@@ -1477,6 +1614,9 @@
       (activeBonuses.length ? ('<span class="v19-r-pill" style="border-color:#4ade80;color:#86efac;">✨ 隠し特典発動 ' + activeBonuses.length + '/3</span>') : '') +
       '  </div>' +
       '  <div style="display:flex;gap:6px;align-items:center;">' +
+      '    <span class="v19-r-pill" style="display:inline-flex;align-items:center;gap:4px;border-color:' + esc(curSkin.accent) + ';"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,' + esc(curSkin.tunic) + ',' + esc(curSkin.accent) + ');border:1px solid ' + esc(curSkin.trim) + ';"></span>' + esc(curSkin.name) + '</span>' +
+      '    <button type="button" id="v19-r-skinsync" class="v19-r-btn ' + (skinOn ? 'ok' : 'sec') + '" style="font-size:11px;padding:4px 8px;">🎨 スキン色:' + (skinOn ? 'ON' : 'OFF') + '</button>' +
+      (SL.V18HeroSkins ? '    <button type="button" id="v19-r-wardrobe" class="v19-r-btn sec" style="font-size:11px;padding:4px 8px;">👘 着せ替え</button>' : '') +
       '    <button type="button" id="v19-r-crt" class="v19-r-btn sec" style="font-size:11px;padding:4px 8px;">📺 走査線:' + (data.crtScanline ? 'ON' : 'OFF') + '</button>' +
       (activeStg ? '<button type="button" id="v19-r-back" class="v19-r-btn pri" style="font-size:11.5px;padding:4px 10px;">📋 100ステージ一覧へ戻る</button>' : '') +
       '  </div>' +
@@ -1627,6 +1767,12 @@
   }
 
   function bindCommonHeaderEvents(container, opts) {
+    var skBtn = container.querySelector("#v19-r-skinsync");
+    if (skBtn) skBtn.addEventListener("click", function () {
+      setSkinColorSync(data.skinColorSync === false); renderInto(container, opts);
+    });
+    var wdBtn = container.querySelector("#v19-r-wardrobe");
+    if (wdBtn) wdBtn.addEventListener("click", function () { openHeroSkinWardrobe(); });
     var crt = container.querySelector("#v19-r-crt");
     if (crt) crt.addEventListener("click", function () {
       data.crtScanline = !data.crtScanline; saveData(); renderInto(container, opts);
@@ -1787,6 +1933,11 @@
     open: open,
     close: close,
     hookIntegrations: hookIntegrations,
+    HERO_SKIN_FALLBACK: HERO_SKIN_FALLBACK,
+    resolveHeroSkin: resolveHeroSkin,
+    getEffectiveSkin: getEffectiveSkin,
+    setSkinColorSync: setSkinColorSync,
+    _createCanvasEngine: createCanvasEngine,
     getUiState: function () { return uiState; },
     launchStageIn: function (container, stageId, opts) {
       if (!STAGE_BY_ID[stageId]) return false;
