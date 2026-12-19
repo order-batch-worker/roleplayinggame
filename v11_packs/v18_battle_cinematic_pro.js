@@ -617,6 +617,9 @@
     g.restore(); return true;
   }
   function drawDash(g, d, now) {
+    /* v18-p99-dash-solo */
+    if (d) { d.trail = []; d.ghosts = []; }
+    if (g && typeof g.save === "function") { g.save(); g.globalAlpha = 1; }
     /* v18-p97-dash-clean */ if (d && Array.isArray(d.trail)) { d.trail.length = 0; }
     /* v18-p95-no-dash-trail */ if (d && d.trail) { d.trail.length = 0; }
     var p = (now - d.t0) / d.dur;
@@ -632,6 +635,7 @@
         }
       } catch (_) {}
       return false;
+    /* v18-p99-dash-restore */ if (g && typeof g.restore === "function") { try { g.restore(); } catch (_) {} }
     }
     var x, y, sc, step, dir;
     if (p < d.impactRatio) {
@@ -846,4 +850,6 @@
   try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p89-ally-hide-style")) { var _st = document.createElement("style"); _st.id = "v18-p89-ally-hide-style"; _st.textContent = "/* v18-p89-hard-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-cv,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-shadow{opacity:0!important;visibility:hidden!important;animation:none!important;}"; document.head.appendChild(_st); } } catch (_) {}
 
   try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p92-ally-style")) { var _p92st = document.createElement("style"); _p92st.id = "v18-p92-ally-style"; _p92st.textContent = "/* v18-p92-ally-solo */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing *{opacity:0!important;visibility:hidden!important;}"; document.head.appendChild(_p92st); } } catch (_) {}
+
+  try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p99-ally-style")) { var _p99 = document.createElement("style"); _p99.id = "v18-p99-ally-style"; _p99.textContent = "/* v18-p99-slot-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-sprite-wrap,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-cv,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-shadow{opacity:0!important;visibility:hidden!important;animation:none!important;}"; document.head.appendChild(_p99); } } catch (_) {}
 })();

@@ -2383,7 +2383,7 @@ html, body {
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19195190,"compactedBytes":18603365,"savedBytes":591825,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19196177,"compactedBytes":18604259,"savedBytes":591918,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -35545,7 +35545,7 @@ var unit = party[k] || {};
 var dead = Number(unit.hp == null ? 1 : unit.hp) <= 0;
 el.classList.toggle("is-dead", dead);
 el.classList.toggle("is-active", !dead && k === activeActorIdx);
-el.classList.toggle("is-dashing", !!dashingSlots[k]);
+el.classList.toggle("is-dashing", !!dashingSlots[k]);   el.style.visibility = dashingSlots[k] ? "hidden" : "";
 }
 }
 function pulseSlotClass(idx, cls, ms) {
@@ -72185,6 +72185,8 @@ g.strokeText(label, cx, y + 1); g.fillStyle = b.pal.c1; g.shadowColor = b.pal.gl
 g.restore(); return true;
 }
 function drawDash(g, d, now) {
+ if (d) { d.trail = []; d.ghosts = []; }
+if (g && typeof g.save === "function") { g.save(); g.globalAlpha = 1; }
  if (d && Array.isArray(d.trail)) { d.trail.length = 0; }
  if (d && d.trail) { d.trail.length = 0; }
 var p = (now - d.t0) / d.dur;
@@ -72200,6 +72202,7 @@ el.style.opacity = "";
 }
 } catch (_) {}
 return false;
+ if (g && typeof g.restore === "function") { try { g.restore(); } catch (_) {} }
 }
 var x, y, sc, step, dir;
 if (p < d.impactRatio) {
@@ -72412,6 +72415,7 @@ toggleBattleFold: toggleBattleFold, clearFx: clearFx, syncAll: syncAll
 if (typeof document !== "undefined") { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
 try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p89-ally-hide-style")) { var _st = document.createElement("style"); _st.id = "v18-p89-ally-hide-style"; _st.textContent = "/* v18-p89-hard-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-cv,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-shadow{opacity:0!important;visibility:hidden!important;animation:none!important;}"; document.head.appendChild(_st); } } catch (_) {}
 try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p92-ally-style")) { var _p92st = document.createElement("style"); _p92st.id = "v18-p92-ally-style"; _p92st.textContent = "/* v18-p92-ally-solo */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing *{opacity:0!important;visibility:hidden!important;}"; document.head.appendChild(_p92st); } } catch (_) {}
+try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p99-ally-style")) { var _p99 = document.createElement("style"); _p99.id = "v18-p99-ally-style"; _p99.textContent = "/* v18-p99-slot-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-sprite-wrap,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-cv,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-shadow{opacity:0!important;visibility:hidden!important;animation:none!important;}"; document.head.appendChild(_p99); } } catch (_) {}
 })();
 
 </script>

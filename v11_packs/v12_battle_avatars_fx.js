@@ -393,7 +393,7 @@
       var dead = Number(unit.hp == null ? 1 : unit.hp) <= 0;
       el.classList.toggle("is-dead", dead);
       el.classList.toggle("is-active", !dead && k === activeActorIdx);
-      el.classList.toggle("is-dashing", !!dashingSlots[k]);
+      el.classList.toggle("is-dashing", !!dashingSlots[k]); /* v18-p99-dashing-sync */ el.style.visibility = dashingSlots[k] ? "hidden" : "";
     }
   }
 
