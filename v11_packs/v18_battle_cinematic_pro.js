@@ -617,6 +617,7 @@
     g.restore(); return true;
   }
   function drawDash(g, d, now) {
+    /* v18-p97-dash-clean */ if (d && Array.isArray(d.trail)) { d.trail.length = 0; }
     /* v18-p95-no-dash-trail */ if (d && d.trail) { d.trail.length = 0; }
     var p = (now - d.t0) / d.dur;
     if (p >= 1) {

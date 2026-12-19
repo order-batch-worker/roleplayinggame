@@ -1264,6 +1264,13 @@
     var firstPt = getAllyCenter(targets[0] || 0);
     var lx = Math.max(-140, Math.min(140, Math.round((firstPt.x - ePt.x) * 0.62)));
     var ly = Math.max(48, Math.min(155, Math.round((firstPt.y - ePt.y) * 0.58)));
+    /* v18-p97-enemy-aim */
+    try {
+      var _ov = document.getElementById("battle-overlay");
+      if (_ov && _ov.style) { _ov.style.setProperty("--v13-elx", lx + "px"); _ov.style.setProperty("--v13-ely", ly + "px"); }
+      var _me = document.getElementById("v18-multi-enemy-row");
+      if (_me && _me.style) { _me.style.setProperty("--v13-elx", lx + "px"); _me.style.setProperty("--v13-ely", ly + "px"); }
+    } catch (_) {}
     /* v18-p95-sync-me-vars */ try { var _meRow = document.getElementById("v18-multi-enemy-row"); if (_meRow) { _meRow.style.setProperty("--v13-elx", lx + "px"); _meRow.style.setProperty("--v13-ely", ly + "px"); } } catch (_) {}
     /* v18-p88-enemy-aim */ pulseEnemyClass("v13-enemy-lunge", 520, { "--v13-elx": lx + "px", "--v13-ely": ly + "px" });
 

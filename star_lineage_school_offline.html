@@ -2383,7 +2383,7 @@ html, body {
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19193866,"compactedBytes":18602131,"savedBytes":591735,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19195476,"compactedBytes":18603651,"savedBytes":591825,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -36351,6 +36351,12 @@ var targets = opts.all ? getLivingAllyIndices() : [(targetIdx != null && targetI
 var firstPt = getAllyCenter(targets[0] || 0);
 var lx = Math.max(-140, Math.min(140, Math.round((firstPt.x - ePt.x) * 0.62)));
 var ly = Math.max(48, Math.min(155, Math.round((firstPt.y - ePt.y) * 0.58)));
+ try {
+var _ov = document.getElementById("battle-overlay");
+if (_ov && _ov.style) { _ov.style.setProperty("--v13-elx", lx + "px"); _ov.style.setProperty("--v13-ely", ly + "px"); }
+var _me = document.getElementById("v18-multi-enemy-row");
+if (_me && _me.style) { _me.style.setProperty("--v13-elx", lx + "px"); _me.style.setProperty("--v13-ely", ly + "px"); }
+} catch (_) {}
  try { var _meRow = document.getElementById("v18-multi-enemy-row"); if (_meRow) { _meRow.style.setProperty("--v13-elx", lx + "px"); _meRow.style.setProperty("--v13-ely", ly + "px"); } } catch (_) {}
  pulseEnemyClass("v13-enemy-lunge", 520, { "--v13-elx": lx + "px", "--v13-ely": ly + "px" });
 setTimeout(function () {
@@ -71158,6 +71164,7 @@ decideGroupSize: decideGroupSize, buildGroup: buildGroup, formatAppearanceLog: f
 renderArena: renderArena, setTargetSelectMode: setTargetSelectMode, isTargetSelectMode: isTargetSelectMode, flashTargetLock: flashTargetLock, flashTarget: flashTarget, pulseEnemyActor: pulseEnemyActor, clearArena: clearArena
 };
 try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p89-me-hide-style")) { var _st = document.createElement("style"); _st.id = "v18-p89-me-hide-style"; _st.textContent = "/* v18-p89-me-hide */ /* v18-p90-me-cast-hide */ .v18-me-card.v18-me-casting .v18-me-name,.v18-me-card.v18-me-casting .v18-me-attr,.v18-me-card.v18-me-casting .v18-me-hpbar,.v18-me-card.v18-me-casting .v18-me-hptxt,.v18-me-card.v18-me-casting .v18-me-tgt-slot,.v18-me-card.v18-me-acting .v18-me-name,.v18-me-card.v18-me-acting .v18-me-attr,.v18-me-card.v18-me-acting .v18-me-hpbar,.v18-me-card.v18-me-acting .v18-me-hptxt,.v18-me-card.v18-me-acting .v18-me-tgt-slot{opacity:0!important;visibility:hidden!important;}"; document.head.appendChild(_st); } } catch (_) {}
+try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p97-hud-style")) { var _p97 = document.createElement("style"); _p97.id = "v18-p97-hud-style"; _p97.textContent = "/* v18-p97-hud-off */ #battle-overlay .v18-me-card.v18-me-acting,#battle-overlay .v18-me-card.v18-me-casting{border-color:transparent!important;background:transparent!important;box-shadow:none!important;}#battle-overlay .v18-me-card.v18-me-acting .v18-me-name,#battle-overlay .v18-me-card.v18-me-acting .v18-me-attr,#battle-overlay .v18-me-card.v18-me-acting .v18-me-hpbar,#battle-overlay .v18-me-card.v18-me-acting .v18-me-hptxt,#battle-overlay .v18-me-card.v18-me-acting .v18-me-tgt-slot,#battle-overlay .v18-me-card.v18-me-casting .v18-me-name,#battle-overlay .v18-me-card.v18-me-casting .v18-me-attr,#battle-overlay .v18-me-card.v18-me-casting .v18-me-hpbar,#battle-overlay .v18-me-card.v18-me-casting .v18-me-hptxt,#battle-overlay .v18-me-card.v18-me-casting .v18-me-tgt-slot{opacity:0!important;visibility:hidden!important;}"; document.head.appendChild(_p97); } } catch (_) {}
 })();
 
 </script>
@@ -72179,6 +72186,7 @@ g.strokeText(label, cx, y + 1); g.fillStyle = b.pal.c1; g.shadowColor = b.pal.gl
 g.restore(); return true;
 }
 function drawDash(g, d, now) {
+ if (d && Array.isArray(d.trail)) { d.trail.length = 0; }
  if (d && d.trail) { d.trail.length = 0; }
 var p = (now - d.t0) / d.dur;
 if (p >= 1) {
