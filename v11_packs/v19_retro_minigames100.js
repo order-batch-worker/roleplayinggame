@@ -462,7 +462,7 @@
 
     retroSE(cleared ? "clear" : "hit");
 
-    return {
+    var _resObj = {
       ok: true,
       stage: stg,
       score: score,
@@ -479,6 +479,8 @@
       studyBoost: !!opts.studyBoost,
       stats: getStats()
     };
+    try { if (SL.V19Retro100 && typeof SL.V19Retro100._onComplete === "function") SL.V19Retro100._onComplete(_resObj, opts); } catch (_) {}
+    return _resObj;
   }
 
   // スタイル注入
@@ -1513,6 +1515,7 @@
       if (bNext) bNext.addEventListener("click", function () { uiState.activeStageId = nextStg.id; uiState.lastResult = null; renderInto(container, opts); });
       var bList2 = container.querySelector("#v19-r-list2");
       if (bList2) bList2.addEventListener("click", function () { uiState.activeStageId = ""; uiState.lastResult = null; renderInto(container, opts); });
+      try { if (SL.V19Retro100 && typeof SL.V19Retro100._onRender === "function") SL.V19Retro100._onRender(container, { view: "result", stage: activeStg, result: r, opts: opts }); } catch (_) {}
       return;
     }
 
@@ -1555,6 +1558,7 @@
       if (gu) gu.addEventListener("click", function () { finishNow(0); });
 
       mountStagePlayer(host, activeStg, { studyBoost: uiState.studyBoost }, finishNow);
+      try { if (SL.V19Retro100 && typeof SL.V19Retro100._onRender === "function") SL.V19Retro100._onRender(container, { view: "play", stage: activeStg, opts: opts }); } catch (_) {}
       return;
     }
 
@@ -1619,6 +1623,7 @@
         renderInto(container, opts);
       });
     });
+    try { if (SL.V19Retro100 && typeof SL.V19Retro100._onRender === "function") SL.V19Retro100._onRender(container, { view: "list", stage: null, opts: opts }); } catch (_) {}
   }
 
   function bindCommonHeaderEvents(container, opts) {
@@ -1664,6 +1669,7 @@
     if (typeof document === "undefined") return;
     var ov = document.getElementById(MODAL_ID);
     if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+    try { if (SL.V19Retro100 && typeof SL.V19Retro100._onClose === "function") SL.V19Retro100._onClose(); } catch (_) {}
   }
 
   // =========================================================================
@@ -1780,6 +1786,14 @@
     renderInto: renderInto,
     open: open,
     close: close,
-    hookIntegrations: hookIntegrations
+    hookIntegrations: hookIntegrations,
+    getUiState: function () { return uiState; },
+    launchStageIn: function (container, stageId, opts) {
+      if (!STAGE_BY_ID[stageId]) return false;
+      uiState.activeStageId = stageId;
+      uiState.lastResult = null;
+      renderInto(container, opts || {});
+      return true;
+    }
   };
 })();
