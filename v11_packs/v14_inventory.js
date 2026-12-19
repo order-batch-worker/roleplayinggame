@@ -39,6 +39,8 @@
     if(d.type==="elixir_all")return "🧪";
     if(d.type==="item_dmg")return "💣";
     if(d.type==="buff_wis")return "🌱";
+    if(d.type==="exp_candy")return "🍬";
+    if(d.type==="level_up_candy")return "🌟";
     if(d.type==="weapon")return /杖|タクト/.test(n)?"🪄":"⚔️";
     if(d.type==="armor")return n.indexOf("鎧")!==-1?"🛡️":"🧥";
     if(d.type==="key")return n.indexOf("オーブ")!==-1?"🔮":(n.indexOf("王冠")!==-1?"👑":"🔑");
@@ -213,6 +215,14 @@
       var bw=Number(d.power||2);
       u.wis=(u.wis||5)+bw;
       se("fanfare");toast(u.name+" の ちえ が 永久に +"+bw+"！");
+    }else if(d.type==="exp_candy"||d.type==="level_up_candy"){
+      var maxLv=(SL.V14Exp&&SL.V14Exp.MAX_LV)||1000;
+      if(Number(u.lv||1)>=maxLv){se("wrong");toast(u.name+" は すでに Lv."+maxLv+" MAXだ！");return false;}
+      if(!SL.State.consumeItem(name))return false;
+      var gain=d.type==="level_up_candy"?Math.max(1,Math.ceil(Number(u.nextExp||20)-Number(u.exp||0))):Math.max(1,Number(d.power||150));
+      var lMsgs=(SL.State&&SL.State.grantExpToUnit)?SL.State.grantExpToUnit(u,gain):[];
+      se(lMsgs.length?"fanfare":"correct");
+      toast(lMsgs.length?lMsgs[0]:(u.name+" は 経験値 +"+gain+" を得た！"));
     }else return false;
     SL.State.markDirty();
     if(SL.UI&&SL.UI.updateHUD)SL.UI.updateHUD();

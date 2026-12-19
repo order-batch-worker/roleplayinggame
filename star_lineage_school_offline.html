@@ -2423,7 +2423,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19223528,"compactedBytes":18628293,"savedBytes":595235,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19284481,"compactedBytes":18683345,"savedBytes":601136,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -5292,9 +5292,13 @@ window.addEventListener("unhandledrejection", function(ev) {
     return true;
   }
 
+  var MAX_LV = 1000;
   function levelUpUnit(u) {
-    var msgs = [];
-    while (u.exp >= u.nextExp) {
+    var msgs = [], spellMsgs = [];
+    var cap = (window.SL && window.SL.V14Exp && window.SL.V14Exp.MAX_LV) || MAX_LV;
+    var startLv = Number(u.lv || 1);
+    var totHp = 0, totMp = 0, totAtk = 0;
+    while (u.lv < cap && u.exp >= u.nextExp) {
       u.lv++;
       var gHp = 6 + Math.floor(Math.random() * 4);
       var gMp = 3 + Math.floor(Math.random() * 3);
@@ -5310,18 +5314,39 @@ window.addEventListener("unhandledrejection", function(ev) {
       u.def += gDef;
       u.wis += gWis;
       u.spd += gSpd;
+      totHp += gHp; totMp += gMp; totAtk += gAtk;
       /*V14_EXPCURVE*/ u.prevExp = u.nextExp;
-      u.nextExp += (window.SL&&window.SL.V14Exp?window.SL.V14Exp.stepNeed(u.lv):Math.round(20+(u.lv-1)*18+Math.pow(u.lv-1,2)*5.5));
-
+      if (u.lv >= cap) {
+        u.lv = cap;
+        u.nextExp = u.exp;
+      } else {
+        u.nextExp += (window.SL && window.SL.V14Exp ? window.SL.V14Exp.stepNeed(u.lv) : Math.round(20 + (u.lv - 1) * 18 + Math.pow(u.lv - 1, 2) * 5.5));
+      }
       if (window.SL && window.SL.DQCatalog && window.SL.DQCatalog.syncHeroSpells) {
         var _unl = window.SL.DQCatalog.syncHeroSpells(u) || [];
         for (var _ui = 0; _ui < _unl.length; _ui++) {
-          msgs.push("✨ " + u.name + " は じゅもん「" + _unl[_ui] + "」を おぼえた！");
+          spellMsgs.push("✨ " + u.name + " は じゅもん「" + _unl[_ui] + "」を おぼえた！");
         }
       }
-      msgs.unshift(u.name + "は Lv." + u.lv + " にあがった！（HP+" + gHp + " MP+" + gMp + " 攻+" + gAtk + "）");
+      if (u.lv === cap && u.isHero) {
+        spellMsgs.push("👑 " + u.name + " は 伝説の Lv." + cap + " に到達！特別ステージ『千穹の無限星殿』の扉が開かれた！！");
+      }
+    }
+    var gained = u.lv - startLv;
+    if (gained > 0) {
+      msgs.push(u.name + "は Lv." + u.lv + " にあがった！" + (gained > 1 ? ("（+" + gained + "Lv／") : "（") + "HP+" + totHp + " MP+" + totMp + " 攻+" + totAtk + "）");
+      for (var _si = 0; _si < spellMsgs.length; _si++) msgs.push(spellMsgs[_si]);
     }
     return msgs;
+  }
+
+  function grantExpToUnit(u, expGain) {
+    if (!u) return [];
+    var cap = (window.SL && window.SL.V14Exp && window.SL.V14Exp.MAX_LV) || MAX_LV;
+    if (Number(u.lv || 1) >= cap) return [];
+    dirty = true;
+    u.exp = Math.max(0, Number(u.exp || 0)) + Math.max(0, Math.floor(Number(expGain) || 0));
+    return levelUpUnit(u);
   }
 
   function grantExpAll(expGain) {
@@ -5518,7 +5543,9 @@ window.addEventListener("unhandledrejection", function(ev) {
     isChestOpen: function(id) { return !!state.openedChests[id]; },
     openChest: function(id) { state.openedChests[id] = true; dirty = true; },
     healAll: healAll,
+    MAX_LV: MAX_LV,
     grantExpAll: grantExpAll,
+    grantExpToUnit: grantExpToUnit,
     addCustomAlly: addCustomAlly,
     recruitMonster: recruitMonster,
     moveToWagon: moveToWagon,
@@ -6896,6 +6923,17 @@ window.addEventListener("unhandledrejection", function(ev) {
             st.party[0].wis += def.power;
             window.SL.Audio.playSE("chest");
             showToast(st.party[0].name + " の『ちえ』が +" + def.power + " 上がった！");
+          } else if (def.type === "exp_candy" || def.type === "level_up_candy") {
+            var _maxC = (window.SL.V14Exp && window.SL.V14Exp.MAX_LV) || 1000;
+            if (Number(hero.lv || 1) >= _maxC) {
+              window.SL.State.addItem(name, 1);
+              showToast(hero.name + " は すでに Lv." + _maxC + " MAXだ！");
+            } else {
+              var _gExp = def.type === "level_up_candy" ? Math.max(1, Math.ceil(Number(hero.nextExp || 20) - Number(hero.exp || 0))) : Math.max(1, Number(def.power || 150));
+              var _uMsgs = window.SL.State.grantExpToUnit(hero, _gExp);
+              window.SL.Audio.playSE(_uMsgs.length ? "fanfare" : "heal");
+              showToast(_uMsgs.length ? _uMsgs[0] : (hero.name + " は 経験値 +" + _gExp + " を得た！"));
+            }
           }
           renderBagTab();
           updateHUD();
@@ -8883,7 +8921,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         }
       }
     }
-    if (/^stage_(1[2-9]|20)$/.test(String(zoneId || ""))) {
+    if (/^stage_(1[2-9]|[2-5][0-9]|60|ex_1000)$/.test(String(zoneId || ""))) {
       if (byId["metal_king"] && Math.random() < (byId["metal_king"].metalRate || 0.025)) return byId["metal_king"];
       if (byId["metal_hagure"] && Math.random() < (byId["metal_hagure"].metalRate || 0.045)) return byId["metal_hagure"];
     }
@@ -10715,7 +10753,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           }
         },
         {
-          id: "altar_dim_guide", name: "次元の番人（全20ステージ／S9〜S20）", role: "spirit", x: 11, y: 5, dir: "left",
+          id: "altar_dim_guide", name: "次元の番人（全60ステージ・6大星域）", role: "spirit", x: 11, y: 5, dir: "left",
           onInteract: function() { window.SL.Ach.openHiddenGateMenu(); }
         },
         {
@@ -12096,30 +12134,45 @@ try { SL.HiramekiV9.rebuildQuizIndex(true); } catch (e) {}
   <script data-bundled-file="v11_packs/v14_exp_ui.js">
  (function(){
 var SL = window.SL = window.SL || {};
+var MAX_LV = 1000;
+SL.MAX_LV = MAX_LV;
 function stepNeed(lv){
-var n = Math.max(1, Math.floor(Number(lv) || 1));
+var n = Math.max(1, Math.min(MAX_LV, Math.floor(Number(lv) || 1)));
+if (n >= MAX_LV) return 0;
 if (n <= 1) return 18;
+if (n <= 56) {
 var b = 18 * Math.pow(1.38, Math.min(n - 1, 14));
 if (n > 15) b *= Math.pow(1.16, Math.min(n - 15, 15));
 if (n > 30) b *= Math.pow(1.12, Math.min(n - 30, 26));
-if (n > 56) b *= Math.pow(1.04, n - 56);
 return Math.round(b);
 }
+var d = n - 56;
+return Math.round(288500 + d * 1850 + Math.pow(d, 1.55) * 42);
+}
 function info(u){
-if (!u) return { lv:1, exp:0, prev:0, next:20, cur:0, span:20, rem:20, pct:0 };
-var lv = Math.max(1, Math.floor(Number(u.lv) || 1));
+if (!u) return { lv:1, exp:0, prev:0, next:20, cur:0, span:20, rem:20, pct:0, isMax:false };
+var lv = Math.max(1, Math.min(MAX_LV, Math.floor(Number(u.lv) || 1)));
 var exp = Math.max(0, Math.floor(Number(u.exp) || 0));
-var need = stepNeed(lv), next = Number(u.nextExp);
+if (lv >= MAX_LV) {
+return { lv:MAX_LV, exp:exp, prev:exp, next:exp, cur:1, span:1, rem:0, pct:100, isMax:true };
+}
+var need = Math.max(1, stepNeed(lv)), next = Number(u.nextExp);
 if (!isFinite(next) || next <= 0) next = exp + need;
 var prev = (u.prevExp != null && isFinite(Number(u.prevExp))) ? Number(u.prevExp) : Math.max(0, next - need);
 if (prev >= next) prev = Math.max(0, next - need);
 var span = Math.max(1, next - prev), rem = Math.max(0, Math.ceil(next - exp));
 var cur = Math.max(0, Math.min(span, span - rem));
 var pct = Math.max(0, Math.min(100, Math.round(cur * 100 / span)));
-return { lv:lv, exp:exp, prev:prev, next:next, cur:cur, span:span, rem:rem, pct:pct };
+return { lv:lv, exp:exp, prev:prev, next:next, cur:cur, span:span, rem:rem, pct:pct, isMax:false };
+}
+function fmtNum(v){
+var n = Math.floor(Number(v) || 0);
+if (n >= 100000000) return (n / 100000000).toFixed(1) + "億";
+if (n >= 100000) return Math.round(n / 10000) + "万";
+return n.toLocaleString ? n.toLocaleString() : String(n);
 }
 function css(){
-if (document.getElementById("v14-exp-css")) return;
+if (typeof document === "undefined" || !document.head || document.getElementById("v14-exp-css")) return;
 var s = document.createElement("style"); s.id = "v14-exp-css";
 s.textContent =
 ".v14-hud-exp{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 6px;border-radius:999px;" +
@@ -12132,6 +12185,7 @@ s.textContent =
 document.head.appendChild(s);
 }
 SL.V14Exp = {
+MAX_LV: MAX_LV,
 stepNeed: stepNeed,
 info: info,
 renderHudExp: function(el, st, h, slotTag){
@@ -12139,23 +12193,27 @@ if (!el || !h) return; css();
 var d = info(h), m = (SL.State && SL.State.countMastered) ? SL.State.countMastered() : 0;
 el.textContent = (st.gameCleared ? "\u2605" : "") + h.name + " Lv." + d.lv + " " + st.gold + "G [" + slotTag + "] \u2605" + m;
 var w = document.createElement("span"); w.className = "v14-hud-exp";
-w.title = "EXP " + d.cur + "/" + d.span + " (\u7d2f\u8a08 " + d.exp + ")";
-w.innerHTML = '<span>\u6b21Lv:\u3042\u3068' + d.rem + '</span><span class="v14-hud-bar"><i style="width:' + d.pct + '%"></i></span>';
+w.title = d.isMax ? ("Lv." + MAX_LV + " MAX (累計 " + fmtNum(d.exp) + ")") : ("EXP " + fmtNum(d.cur) + "/" + fmtNum(d.span) + " (累計 " + fmtNum(d.exp) + ")");
+w.innerHTML = '<span>' + (d.isMax ? '★Lv.MAX' : ('次Lv:あと' + fmtNum(d.rem))) + '</span><span class="v14-hud-bar"><i style="width:' + d.pct + '%"></i></span>';
 el.appendChild(w);
 },
 battleMeter: function(u){
 if (!u) return ""; css(); var d = info(u);
 return '<div class="bp-meter"><div class="bp-line"><span class="bp-lbl exp">EXP</span>' +
-'<span class="bp-val exp">\u3042\u3068' + d.rem + '<small>/' + d.span + '</small></span></div>' +
+'<span class="bp-val exp">' + (d.isMax ? '★MAX' : ('あと' + fmtNum(d.rem) + '<small>/' + fmtNum(d.span) + '</small>')) + '</span></div>' +
 '<div class="bp-bar bp-bar-exp"><i class="fill-exp" style="width:' + d.pct + '%;"></i></div></div>';
 },
 enhanceStatus: function(mb, h){
 if (!mb || !h) return; css(); var d = info(h), rs = mb.querySelectorAll(".stat-row");
 for (var i = 0; i < rs.length; i++) {
 var lb = rs[i].querySelector(".stat-label");
-if (lb && lb.textContent.indexOf("\u6b21\u306e\u30ec\u30d9\u30eb\u307e\u3067") !== -1) {
+if (lb && lb.textContent.indexOf("次のレベルまで") !== -1) {
 var vl = rs[i].querySelector(".stat-val");
-if (vl) vl.textContent = "\u3042\u3068 " + d.rem + " EXP (" + d.cur + "/" + d.span + " | \u7d2f\u8a08 " + d.exp + ")";
+if (vl) {
+vl.textContent = d.isMax
+? ("★MAX到達！(Lv." + MAX_LV + " | 累計 " + fmtNum(d.exp) + " EXP)")
+: ("あと " + fmtNum(d.rem) + " EXP (" + fmtNum(d.cur) + "/" + fmtNum(d.span) + " | 累計 " + fmtNum(d.exp) + ")");
+}
 var nx = rs[i].nextElementSibling;
 if (!nx || !nx.classList.contains("v14-st-exp")) {
 var bar = document.createElement("div"); bar.className = "v14-st-exp";
@@ -12168,7 +12226,8 @@ break;
 },
 remainLine: function(u){
 var d = info(u);
-return u.name + ": \u6b21Lv." + (d.lv + 1) + "\u307e\u3067\u3042\u3068 " + d.rem + " EXP (" + d.cur + "/" + d.span + ")";
+if (d.isMax) return u.name + ": ★Lv." + MAX_LV + " MAX到達！（累計 " + fmtNum(d.exp) + " EXP）";
+return u.name + ": 次Lv." + (d.lv + 1) + "まであと " + fmtNum(d.rem) + " EXP (" + fmtNum(d.cur) + "/" + fmtNum(d.span) + ")";
 }
 };
 })();
@@ -14096,11 +14155,19 @@ for (var mi = 0; mi < targetsM.length; mi++) {
 var teM = targetsM[mi];
 var dmgM = Math.max(5, Math.floor(((sk.power + eff.wis * 0.95) * wisBuff - (teM.def * enemyDefMult) * 0.2) * scopeScaleM));
  if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgM,u,teM);dmgM=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
-if (teM && teM.species && teM.species.isMetal) { dmgM = teM._metalSealed ? 2 : 0; }
+if (teM && teM.species && teM.species.isMetal) { dmgM = sk.lv1000Only ? Math.max(12, Math.floor(teM.maxHp * 0.5)) : (teM._metalSealed ? 2 : 0); }
 if (window.SL && window.SL.getMissingStudyItemForBoss && teM && teM.id && window.SL.getMissingStudyItemForBoss(teM.id)) { dmgM = 0; }
 teM.hp = Math.max(0, teM.hp - dmgM);
 if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(teM);
 mHits.push(teM.name + "に" + dmgM); teM._lastSkillDmg = dmgM;
+}
+if (sk.lv1000Only) {
+for (var lh = 0; lh < party.length; lh++) {
+if (party[lh] && party[lh].hp > 0) {
+party[lh].hp = Math.min(party[lh].maxHp, party[lh].hp + Math.max(50, Math.round(party[lh].maxHp * 0.30)));
+}
+}
+renderParty();
 }
 var _mScopeHead = resM.scope === "same_species" ? "同じ種類の敵全員にヒット！"
 : (resM.scope === "same_attr" ? ("【" + (resM.matchedAttrs[0] || enemy.attrSubject || "") + "】属性の敵全員にヒット！")
@@ -14251,6 +14318,18 @@ setLog(u.name + " は " + name + " を 掲げた！\n倒れていた仲間 " + r
 } else {
 window.SL.State.addItem(name, 1);
 setLog("たおれている 仲間はいなかった！（消費しなかった）");
+}
+} else if (def.type === "exp_candy" || def.type === "level_up_candy") {
+var _mLvC = (window.SL.V14Exp && window.SL.V14Exp.MAX_LV) || 1000;
+if (Number(u.lv || 1) >= _mLvC) {
+window.SL.State.addItem(name, 1);
+setLog(u.name + " は すでに Lv." + _mLvC + " MAXだ！（消費しなかった）");
+} else {
+var _cGain = def.type === "level_up_candy" ? Math.max(1, Math.ceil(Number(u.nextExp || 20) - Number(u.exp || 0))) : Math.max(1, Number(def.power || 150));
+var _cMsgs = (window.SL.State && window.SL.State.grantExpToUnit) ? window.SL.State.grantExpToUnit(u, _cGain) : [];
+window.SL.Audio.playSE(_cMsgs.length ? "fanfare" : "heal");
+renderParty();
+setLog(u.name + " は " + name + " を 食べた！\n" + (_cMsgs.length ? _cMsgs.slice(0, 2).join("\n") : ("経験値が +" + _cGain + " ふえた！")));
 }
 } else if (def.type === "item_buff_atk") {
 atkBuff = Math.min(2.0, atkBuff * (def.power || 1.45));
@@ -14412,7 +14491,12 @@ var eLv = (typeof curE.lv === "number" && curE.lv > 0)
 ? curE.lv
 : Math.max(1, Math.min(55, Math.round(Math.sqrt(Math.max(1, Number(curE.exp || 8))) * 2.1 + (curE.isBoss ? 10 : 0) + ((curE.isLastBoss || curE.isSuperBoss) ? 22 : 0))));
 var eMaxScope = eLv >= 42 ? "all" : (eLv >= 33 ? "multi_attr" : (eLv >= 21 ? "same_attr" : (eLv >= 11 ? "same_species" : "single")));
-var useSkill = !sealThisRound && curE.skills && curE.skills.length > 0 && Math.random() < (curE.isBoss ? dObj.skillRateBoss : dObj.skillRateNormal);
+var _eRole = (curE.species && curE.species.role) || "";
+var _baseSkRate = curE.isBoss ? dObj.skillRateBoss : dObj.skillRateNormal;
+if (_eRole === "caster") _baseSkRate = Math.min(0.85, _baseSkRate + 0.18);
+else if (_eRole === "trickster" || _eRole === "support") _baseSkRate = Math.min(0.80, _baseSkRate + 0.12);
+else if (_eRole === "tank") _baseSkRate = Math.max(0.12, _baseSkRate - 0.08);
+var useSkill = !sealThisRound && curE.skills && curE.skills.length > 0 && Math.random() < _baseSkRate;
 var dmg = 0, msg = "", usedSkillName = "", wasDefending = !!tgt._defending;
 var enemyHitPlan = null, enemyScopeRes = null;
 if (useSkill) {
@@ -14535,8 +14619,19 @@ var winTitle = killedCount > 1 ? (enemies[0]._baseName + "たち（全" + killed
 var lines = [winTitle, totalExp + " の けいけんち と " + totalGold + "G を てにいれた！"];
 if (_synTag) lines.push(_synTag);
 for (var i = 0; i < lvLogs.length; i++) lines.push(lvLogs[i]);
-if (Math.random() < 0.25) {
+var _stNoDrop = Number(enemy.stageNo || (enemy.species && enemy.species.stageNo) || 1);
+if (_stNoDrop >= 31 && _stNoDrop <= 40) {
+for (var _h4 = 0; _h4 < st.party.length; _h4++) {
+if (st.party[_h4] && st.party[_h4].hp > 0) st.party[_h4].hp = Math.min(st.party[_h4].maxHp, st.party[_h4].hp + Math.max(15, Math.round(st.party[_h4].maxHp * 0.08)));
+}
+}
+if (Math.random() < 0.28) {
 var dropName = enemy.maxHp >= 60 ? "特上かいふく草" : "かいふく草";
+if (Math.random() < 0.35) {
+dropName = _stNoDrop >= 35 ? "星雲ビッグドロップXL" : (_stNoDrop >= 18 ? "銀河きらめきドロップL" : (_stNoDrop >= 8 ? "星あかりドロップM" : "星くずドロップS"));
+} else if (_stNoDrop >= 15) {
+dropName = "星界の秘薬";
+}
 window.SL.State.addItem(dropName, 1);
 lines.push(enemy.name + " は 「" + dropName + "」を おとしていった！");
 }
@@ -32033,18 +32128,27 @@ window.addEventListener("load", sync);
 <script data-bundled-file="v11_packs/v14_stages20_data.js">
  (function(){
 var SL = window.SL = window.SL || {};
+SL.V14_REALMS = [
+{ id: 1, range: [1, 10],  name: "第1星域・知恵の黎明域",   gimmickName: "学びの追い風",       gimmickId: "dawn_tailwind",  color: "#38bdf8", desc: "基本の冒険と3つの塔・魔城・始まりの裏迷宮。安定した成長を後押し！" },
+{ id: 2, range: [11, 20], name: "第2星域・星環の試練域",   gimmickName: "属性共鳴磁場",       gimmickId: "elem_resonance", color: "#a78bfa", desc: "氷原・火山・天空・時空を越える星環。弱点属性＆呪文威力が+15%！" },
+{ id: 3, range: [21, 30], name: "第3星域・時空の幾何域",   gimmickName: "時空潮流加速",       gimmickId: "chrono_flow",    color: "#22d3ee", desc: "結晶・鏡面・多面体が連なる幾何学星域。正解時のひP+1＆獲得EXP+10%！" },
+{ id: 4, range: [31, 40], name: "第4星域・音律と生命域",   gimmickName: "調和のいやし響き",   gimmickId: "life_harmony",   color: "#34d399", desc: "大樹海・珊瑚海・交響宮が息づく生命星域。回復効果+15%＆勝利時HP小回復！" },
+{ id: 5, range: [41, 50], name: "第5星域・量子電脳星域",   gimmickName: "論理演算ブースト",   gimmickId: "quantum_logic",  color: "#f472b6", desc: "光回廊・暗号要塞・星間演算都市。ひらめき威力＆会心率がアップ！" },
+{ id: 6, range: [51, 60], name: "第6星域・創星終極域",     gimmickName: "三代継承の星輝",     gimmickId: "tri_lineage",    color: "#facc15", desc: "銀河の果て・真ラスボスが待つ終極星域。三代の絆で全ダメージ+15%＆被ダメ-10%！" },
+{ id: 7, range: [61, 61], name: "EX特別星域・千穹の無限星殿", gimmickName: "千星覚醒の極光", gimmickId: "lv1000_ex",      color: "#fde047", desc: "Lv.1000到達者のみ扉が開く伝説の特別試練。千星創造神が待つ！" }
+];
 SL.V14_STAGE_LIST = [
-{no:1,id:"field_start",name:"はじまりの草原",reqLv:1,boss:"",reqEq:"",prev:"",next:"shrine_wisdom"},
-{no:2,id:"shrine_wisdom",name:"知恵の祠",reqLv:4,boss:"boss_bundan_guardian",reqEq:"",prev:"field_start",next:"continent_main"},
-{no:3,id:"continent_main",name:"統合の大陸",reqLv:6,boss:"",reqEq:"",prev:"shrine_wisdom",next:"tower_parallel"},
-{no:4,id:"tower_parallel",name:"青の塔・表現",reqLv:9,boss:"boss_hakushi",reqEq:"",prev:"continent_main",next:"tower_serial"},
-{no:5,id:"tower_serial",name:"緑の塔・探究",reqLv:11,boss:"boss_mujun",reqEq:"",prev:"tower_parallel",next:"tower_unique"},
-{no:6,id:"tower_unique",name:"黄の塔・実践",reqLv:13,boss:"boss_taida",reqEq:"",prev:"tower_serial",next:"demon_castle_1f"},
-{no:7,id:"demon_castle_1f",name:"分断の魔城 1F",reqLv:16,boss:"",reqEq:"",prev:"tower_unique",next:"demon_throne"},
-{no:8,id:"demon_throne",name:"魔城・玉座の間",reqLv:19,boss:"boss_xeno_1",reqEq:"",prev:"demon_castle_1f",next:"hidden_dungeon_1"},
-{no:9,id:"hidden_dungeon_1",name:"蒼穹の迷宮",reqLv:22,boss:"sboss_akashic",reqEq:"",prev:"demon_throne",next:"hidden_dungeon_2"},
-{no:10,id:"hidden_dungeon_2",name:"真理の深淵",reqLv:25,boss:"sboss_eureka",reqEq:"",prev:"hidden_dungeon_1",next:"hidden_dungeon_3"},
-{no:11,id:"hidden_dungeon_3",name:"星海の神殿",reqLv:28,boss:"sboss_arcadia",reqEq:"",prev:"hidden_dungeon_2",next:"stage_12"}
+{no:1,id:"field_start",name:"はじまりの草原",reqLv:1,boss:"",reqEq:"",prev:"",next:"shrine_wisdom",realm:1},
+{no:2,id:"shrine_wisdom",name:"知恵の祠",reqLv:4,boss:"boss_bundan_guardian",reqEq:"",prev:"field_start",next:"continent_main",realm:1},
+{no:3,id:"continent_main",name:"統合の大陸",reqLv:6,boss:"",reqEq:"",prev:"shrine_wisdom",next:"tower_parallel",realm:1},
+{no:4,id:"tower_parallel",name:"青の塔・表現",reqLv:9,boss:"boss_hakushi",reqEq:"",prev:"continent_main",next:"tower_serial",realm:1},
+{no:5,id:"tower_serial",name:"緑の塔・探究",reqLv:11,boss:"boss_mujun",reqEq:"",prev:"tower_parallel",next:"tower_unique",realm:1},
+{no:6,id:"tower_unique",name:"黄の塔・実践",reqLv:13,boss:"boss_taida",reqEq:"",prev:"tower_serial",next:"demon_castle_1f",realm:1},
+{no:7,id:"demon_castle_1f",name:"分断の魔城 1F",reqLv:16,boss:"",reqEq:"",prev:"tower_unique",next:"demon_throne",realm:1},
+{no:8,id:"demon_throne",name:"魔城・玉座の間",reqLv:19,boss:"boss_xeno_1",reqEq:"",prev:"demon_castle_1f",next:"hidden_dungeon_1",realm:1},
+{no:9,id:"hidden_dungeon_1",name:"蒼穹の迷宮",reqLv:22,boss:"sboss_akashic",reqEq:"",prev:"demon_throne",next:"hidden_dungeon_2",realm:1},
+{no:10,id:"hidden_dungeon_2",name:"真理の深淵",reqLv:25,boss:"sboss_eureka",reqEq:"",prev:"hidden_dungeon_1",next:"hidden_dungeon_3",realm:1},
+{no:11,id:"hidden_dungeon_3",name:"星海の神殿",reqLv:28,boss:"sboss_arcadia",reqEq:"",prev:"hidden_dungeon_2",next:"stage_12",realm:2}
 ];
 SL.V14_NEW_ITEMS = [
 ["白銀の氷刃","weapon",1400,66,10,32,"【星域武器】攻+66 守+10 知+32。S13ボスの炎壁を破る。"],
@@ -32055,20 +32159,207 @@ SL.V14_NEW_ITEMS = [
 ["古樹の聖盾鎧","armor",3600,22,90,48,"【星域防具】攻+22 守+90 知+48。S17ボスの毒霧を防ぐ。"],
 ["量子の光剣","weapon",4500,98,20,68,"【星域武器】攻+98 守+20 知+68。S18ボスの暗号装甲を貫く。"],
 ["銀河の星衣","armor",5200,28,108,66,"【星域防具】攻+28 守+108 知+66。S19ボスの裁きを防ぐ。"],
-["創星剣オメガ","weapon",7000,126,28,96,"【究極武器】攻+126 守+28 知+96。S20真ボスの結界を破る。"],
-["終極の星冠鎧","armor",0,40,130,90,"【究極防具】攻+40 守+130 知+90。全20ステージ制覇の証。"],
-["星界の秘薬","elixir_all",480,350,0,0,"味方全員のHPとMPを350回復する。"]
+["創星剣オメガ","weapon",7000,126,28,96,"【究極武器】攻+126 守+28 知+96。S20ボスの結界を破る。"],
+["終極の星冠鎧","armor",0,40,130,90,"【星域防具】攻+40 守+130 知+90。第2星域制覇の証。"],
+["星界の秘薬","elixir_all",480,350,0,0,"味方全員のHPとMPを350回復する。"],
+["幾何結晶の星剣","weapon",460000,220,45,140,"【第3星域武器 S22】攻+220 守+45 知+140。多面体結界を断つ結晶剣。"],
+["鏡面反射の星鎧","armor",490000,60,210,135,"【第3星域防具 S24】攻+60 守+210 知+135。時空波を跳ね返す鏡面鎧。"],
+["時空羅針の大剣","weapon",620000,310,65,200,"【第3星域武器 S27】攻+310 守+65 知+200。時空潮流を操る大剣。"],
+["軌道環の守護鎧","armor",680000,85,295,190,"【第3星域防具 S30】攻+85 守+295 知+190。第3星域制覇の星環鎧。"],
+["響鳴ハーモニー杖","weapon",860000,390,90,340,"【第4星域武器 S33】攻+390 守+90 知+340。生命の和音が宿る聖杖。"],
+["翠玉の古樹聖鎧","armor",940000,115,390,260,"【第4星域防具 S36】攻+115 守+390 知+260。大樹海の加護を纏う鎧。"],
+["生命創律の神剣","weapon",1180000,510,120,360,"【第4星域武器 S40】攻+510 守+120 知+360。第4星域を征す生命剣。"],
+["量子光波ブレイド","weapon",1480000,660,150,470,"【第5星域武器 S43】攻+660 守+150 知+470。光速演算で装甲を貫く剣。"],
+["電脳イージス装甲","armor",1620000,180,640,440,"【第5星域防具 S46】攻+180 守+640 知+440。論理障壁で重撃を防ぐ鎧。"],
+["星間演算の聖槍","weapon",2050000,840,190,610,"【第5星域武器 S50】攻+840 守+190 知+610。第5星域制覇の量子槍。"],
+["天の川インフィニット剣","weapon",2650000,1040,240,760,"【第6星域武器 S54】攻+1040 守+240 知+760。銀河の光を束ねた神剣。"],
+["星雲クロニクル聖鎧","armor",2850000,280,980,720,"【第6星域防具 S57】攻+280 守+980 知+720。三代の記憶を刻む星雲鎧。"],
+["創星終極剣インフィニティ","weapon",3800000,1360,340,1020,"【真・最終武器 S60】攻+1360 守+340 知+1020。全60ステージ最強の神剣。"],
+["真・三代継承の星帝鎧","armor",0,420,1320,980,"【真・最終防具 S60】攻+420 守+1320 知+980。全60ステージ真ラスボス撃破の証。"],
+["千星到達の王冠鎧","armor",0,620,1680,1280,"【Lv.1000限定 EX防具】攻+620 守+1680 知+1280。千穹の無限星殿制覇の究極鎧。"],
+["星くずドロップS","exp_candy",450,150,0,0,"【経験値アイテム】味方1人の経験値を+150増やす星光のドロップ。"],
+["星あかりドロップM","exp_candy",2800,1200,0,0,"【経験値アイテム】味方1人の経験値を+1,200増やす澄んだ星あめ。"],
+["銀河きらめきドロップL","exp_candy",18000,12000,0,0,"【経験値アイテム】味方1人の経験値を+12,000増やす大粒の星あめ。"],
+["星雲ビッグドロップXL","exp_candy",120000,120000,0,0,"【経験値アイテム】味方1人の経験値を+120,000増やす極上の星雲あめ。"],
+["みちびきの星粒","level_up_candy",250000,1,0,0,"【レベルアップ秘宝】味方1人のレベルを確実に+1上げる神秘の星粒（Lv.1000まで）。"]
 ];
 SL.V14_NEW_STAGES = [
-[12,"白銀の氷原",31,"V","q","hidden_dungeon","理科","算数・数学","並列パターン","白銀の氷刃",1100,"氷結竜フロストギア","super_arcadia","#0284c7","#bae6fd","#fef08a","","紅蓮の炎鎧","フロストゼリー","slime","氷晶の計算機","golem"],
-[13,"紅蓮の火山回廊",34,"Z","z","castle","社会","理科","並列パターン","星界の秘薬",1300,"溶岩巨神マグマノス","super_eureka","#b91c1c","#f97316","#fde047","白銀の氷刃","嵐雷の双剣","マグマナイト","knight","噴火の精霊","mage"],
-[14,"雷鳴の天空城",37,"#","a","tower","外国語・英語","国語","並行パターン","星界の秘薬",1500,"嵐帝テンペスト","super_akashic","#1d4ed8","#38bdf8","#fde047","紅蓮の炎鎧","時空の懐中鎧","スカイウィザード","mage","ことだま雷鳥","bird"],
-[15,"時空の時計塔",40,"N","n","tower","算数・数学","情報・技術","並列パターン","共鳴の音叉杖",1800,"刻神クロノメトリ","super_eureka","#4338ca","#a78bfa","#fde047","嵐雷の双剣","星界の秘薬","歯車の番兵","golem","クロノビット","mage"],
-[16,"音律の幻想宮",43,"V","a","shrine","音楽","図画工作・美術","並行パターン","古樹の聖盾鎧",2100,"響王シンフォニア","super_akashic","#7e22ce","#f472b6","#fef08a","共鳴の音叉杖","星界の秘薬","メロディゴースト","spirit","色彩の騎士","knight"],
-[17,"生命の古樹海",46,"#","e","continent","体育・保健体育","家庭","独自パターン","量子の光剣",2500,"樹皇ユグドラギア","boss","#047857","#4ade80","#fde047","古樹の聖盾鎧","星界の秘薬","フォレストタイタン","golem","くらしの守護精","spirit"],
-[18,"電脳の星環",49,"N","q","hidden_dungeon","情報・技術","情報（小・探究）","独自パターン","銀河の星衣",3000,"量子機帝クオンタム","super_eureka","#0f766e","#22d3ee","#f472b6","量子の光剣","星界の秘薬","サイバードレイク","dragon","探究ドローン","golem"],
-[19,"銀河の審判廊",52,"Y","F","hidden_dungeon","国語","社会","並行パターン","創星剣オメガ",3800,"星審神アストライア","super_akashic","#6d28d9","#facc15","#ffffff","銀河の星衣","星界の秘薬","銀河の裁定者","knight","星詠みの大賢魔","mage"],
-[20,"創星の終極殿",56,"Y","g","castle","算数・数学","理科","並列パターン","星界の秘薬",5000,"終極星神オメガ・マナビア","super_arcadia","#1e1b4b","#f59e0b","#fef08a","創星剣オメガ","終極の星冠鎧","終極の星竜","dragon","創世の聖騎士","knight"]
+[12,"白銀の氷原",31,"V","q","hidden_dungeon","理科","算数・数学","並列パターン","白銀の氷刃",1100,"氷結竜フロストギア","super_arcadia","#0284c7","#bae6fd","#fef08a","","紅蓮の炎鎧","フロストゼリー","jelly","氷晶の計算機","golem"],
+[13,"紅蓮の火山回廊",34,"Z","z","castle","社会","理科","並列パターン","星界の秘薬",1300,"溶岩巨神マグマノス","super_eureka","#b91c1c","#f97316","#fde047","白銀の氷刃","嵐雷の双剣","マグマナイト","knight","噴火の精霊","wisp"],
+[14,"雷鳴の天空城",37,"#","a","tower","外国語・英語","国語","並行パターン","星界の秘薬",1500,"嵐帝テンペスト","super_akashic","#1d4ed8","#38bdf8","#fde047","紅蓮の炎鎧","時空の懐中鎧","スカイウィザード","mage","ことだま雷鳥","griffin"],
+[15,"時空の時計塔",40,"N","n","tower","算数・数学","情報・技術","並列パターン","共鳴の音叉杖",1800,"刻神クロノメトリ","super_eureka","#4338ca","#a78bfa","#fde047","嵐雷の双剣","星あかりドロップM","歯車の番兵","clockwork","クロノビット","mage"],
+[16,"音律の幻想宮",43,"V","a","shrine","音楽","図画工作・美術","並行パターン","古樹の聖盾鎧",2100,"響王シンフォニア","super_akashic","#7e22ce","#f472b6","#fef08a","共鳴の音叉杖","星界の秘薬","メロディゴースト","wisp","色彩の騎士","knight"],
+[17,"生命の古樹海",46,"#","e","continent","体育・保健体育","家庭","独自パターン","量子の光剣",2500,"樹皇ユグドラギア","titan","#047857","#4ade80","#fde047","古樹の聖盾鎧","銀河きらめきドロップL","フォレストタイタン","titan","くらしの守護精","sprout"],
+[18,"電脳の星環",49,"N","q","hidden_dungeon","情報・技術","情報（小・探究）","独自パターン","銀河の星衣",3000,"量子機帝クオンタム","super_eureka","#0f766e","#22d3ee","#f472b6","量子の光剣","星界の秘薬","サイバードレイク","dragon","探究ドローン","clockwork"],
+[19,"銀河の審判廊",52,"Y","F","hidden_dungeon","国語","社会","並行パターン","創星剣オメガ",3800,"星審神アストライア","super_akashic","#6d28d9","#facc15","#ffffff","銀河の星衣","銀河きらめきドロップL","銀河の裁定者","knight","星詠みの大賢魔","mage"],
+[20,"星環の終極門",56,"Y","g","castle","算数・数学","理科","並列パターン","銀河きらめきドロップL",5000,"星環覇神オメガ・マナビア","super_arcadia","#1e1b4b","#f59e0b","#fef08a","創星剣オメガ","終極の星冠鎧","終極の星竜","dragon","創世の聖騎士","knight"],
+[21,"白亜の多面体原",65,"V","q","hidden_dungeon","算数・数学","図画工作・美術","並列パターン","銀河きらめきドロップL",9000,"多面巨兵ポリヘドロン","crystal","#0369a1","#7dd3fc","#fde047","","星くずドロップS","プリズムスラッグ","crystal","角度の斥候","beetle"],
+[22,"鏡面の対称回廊",80,"V","F","tower","算数・数学","理科","並行パターン","幾何結晶の星剣",12000,"鏡界魔導ミラージュ","super_akashic","#0284c7","#e0f2fe","#f472b6","","銀河きらめきドロップL","シンメトリー騎士","knight","反射光クラゲ","jelly"],
+[23,"黄金比の螺旋塔",95,"#","a","tower","図画工作・美術","算数・数学","並列パターン","星界の秘薬",15000,"螺旋竜フィボナクス","serpent","#ca8a04","#fde047","#ffffff","","星あかりドロップM","スパイラルビートル","beetle","黄金翅グリフォン","griffin"],
+[24,"座標の星空海",110,"N","q","hidden_dungeon","算数・数学","情報・技術","独自パターン","鏡面反射の星鎧",18000,"星図提督カルテジア","super_eureka","#1e3a8a","#38bdf8","#fef08a","","銀河きらめきドロップL","グリッドサーペント","serpent","座標の観測精","wisp"],
+[25,"砂時計の渓谷",125,"Z","z","continent","社会","算数・数学","並行パターン","銀河きらめきドロップL",22000,"砂時巨神クロノサンド","titan","#b45309","#fbbf24","#fef3c7","","みちびきの星粒","サンドギアゴーレム","clockwork","時砂の翼竜","dragon"],
+[26,"放物線の蒼空橋",140,"#","F","tower","理科","算数・数学","並列パターン","星界の秘薬",26000,"軌道王パラボラス","griffin","#0e7490","#22d3ee","#facc15","","銀河きらめきドロップL","アークファルコン","bird","引力クリスタル","crystal"],
+[27,"円周率の無限廊",155,"N","n","hidden_dungeon","算数・数学","国語","独自パターン","時空羅針の大剣",31000,"無限機神パイ・オラクル","clockwork","#3730a3","#818cf8","#fde047","","星雲ビッグドロップXL","ラジアンナイト","knight","小数点ウィスプ","wisp"],
+[28,"星座幾何の神殿",170,"Y","q","shrine","理科","外国語・英語","並行パターン","星界の秘薬",36000,"星宮守護ゾディアーク","super_arcadia","#312e81","#c084fc","#fef08a","","銀河きらめきドロップL","アストロビートル","beetle","北極星の魔導師","mage"],
+[29,"歪み時空の断層",185,"N","n","castle","情報・技術","理科","並列パターン","星雲ビッグドロップXL",42000,"時空裂竜ディメンシア","dragon","#581c87","#e879f9","#38bdf8","","みちびきの星粒","ワープサーペント","serpent","空間の番兵","titan"],
+[30,"幾何星域・天球儀殿",200,"Y","g","castle","算数・数学","理科","並列パターン","星界の秘薬",52000,"天球覇帝アストロラーベ","super_eureka","#1e1b4b","#22d3ee","#fde047","","軌道環の守護鎧","天球の結晶竜","crystal","時空環の重騎士","knight"],
+[31,"そよ風ハーモニー野",220,"#","e","continent","音楽","国語","並行パターン","銀河きらめきドロップL",60000,"風鳴鳥ソプラノス","griffin","#059669","#6ee7b7","#fef08a","","星界の秘薬","メロディゼリー","jelly","和音の若芽精","sprout"],
+[32,"蒼玉の珊瑚海溝",242,"V","q","hidden_dungeon","理科","生活","並列パターン","星界の秘薬",68000,"深海竜コーラリオン","serpent","#0284c7","#2dd4bf","#fef08a","","銀河きらめきドロップL","アクアビートル","beetle","潮騒クラゲ","jelly"],
+[33,"五線譜の空中廊",264,"#","a","tower","音楽","外国語・英語","並行パターン","響鳴ハーモニー杖",78000,"交響騎士マエストロ","knight","#7c3aed","#f472b6","#fde047","","星雲ビッグドロップXL","リズムクロック","clockwork","アルペジオ鳥","bird"],
+[34,"光合成の巨木層",286,"#","e","continent","理科","体育・保健体育","独自パターン","星雲ビッグドロップXL",88000,"翠樹巨神クロロフィル","titan","#15803d","#86efac","#fde047","","星界の秘薬","リーフグリフォン","griffin","葉緑の結晶精","crystal"],
+[35,"彩雲のアトリエ島",308,"Y","F","shrine","図画工作・美術","音楽","並行パターン","星界の秘薬",98000,"極彩画聖パレット神","palette","#db2777","#f9a8d4","#fef08a","","みちびきの星粒","キャンバスウィスプ","wisp","絵具スライム","jelly"],
+[36,"鼓動する大地の谷",330,"Z","z","continent","体育・保健体育","家庭","並列パターン","翠玉の古樹聖鎧",110000,"剛健巨人バイタリス","titan","#b45309","#4ade80","#fde047","","星雲ビッグドロップXL","ステップウルフ","wolf","栄養の守護精","sprout"],
+[37,"星降る温室の聖園",352,"V","e","shrine","理科","家庭","独自パターン","星雲ビッグドロップXL",122000,"花冠女王フローラリア","super_akashic","#047857","#f472b6","#fef08a","","星界の秘薬","蜜星の甲虫","beetle","光花の精霊","wisp"],
+[38,"共鳴大聖堂の鐘楼",374,"Y","a","tower","音楽","社会","並行パターン","星界の秘薬",135000,"大鐘鳴竜カリヨネス","dragon","#6d28d9","#fbbf24","#ffffff","","みちびきの星粒","ベルゴーレム","clockwork","賛歌の聖鳥","phoenix"],
+[39,"生命螺旋の聖泉",396,"V","q","hidden_dungeon","理科","体育・保健体育","並列パターン","星雲ビッグドロップXL",150000,"螺旋守護ゲノムス","serpent","#0f766e","#34d399","#38bdf8","","星界の秘薬","ダブルヘリックス竜","serpent","生命水晶兵","crystal"],
+[40,"生命音律・大樹王座",420,"Y","g","castle","理科","音楽","並列パターン","みちびきの星粒",175000,"生律星神ガイア・シンフォニー","super_arcadia","#065f46","#34d399","#fde047","","生命創律の神剣","大樹の星竜","dragon","調律の聖騎士","knight"],
+[41,"光ファイバー回廊",445,"N","q","hidden_dungeon","情報・技術","理科","独自パターン","星雲ビッグドロップXL",195000,"光速機鳥フォトニクス","griffin","#0891b2","#22d3ee","#f472b6","","星界の秘薬","パケットクラゲ","jelly","レーザービートル","beetle"],
+[42,"二進法の論理迷宮",470,"N","n","tower","情報・技術","算数・数学","並列パターン","星界の秘薬",215000,"論理機兵バイナリオン","clockwork","#1d4ed8","#60a5fa","#fef08a","","星雲ビッグドロップXL","ビットスライム","crystal","ロジックナイト","knight"],
+[43,"暗号鍵の鉄壁要塞",495,"Z","n","castle","情報・技術","社会","並行パターン","量子光波ブレイド",240000,"暗号将軍クリプトス","titan","#4338ca","#a78bfa","#38bdf8","","みちびきの星粒","シファーゴーレム","titan","ファイアウォール竜","dragon"],
+[44,"星間データ雲海",520,"V","F","hidden_dungeon","情報（小・探究）","国語","独自パターン","星雲ビッグドロップXL",265000,"雲海賢龍クラウドス","serpent","#0284c7","#bae6fd","#f472b6","","星界の秘薬","データウィスプ","wisp","ストリーミング鳥","bird"],
+[45,"アルゴリズム闘技場",545,"#","a","tower","算数・数学","情報・技術","並列パターン","星界の秘薬",290000,"最適覇者ソートレクス","knight","#7e22ce","#e879f9","#fde047","","星雲ビッグドロップXL","ループサーペント","serpent","再帰クロック兵","clockwork"],
+[46,"量子もつれの間",570,"N","q","hidden_dungeon","理科","情報・技術","独自パターン","電脳イージス装甲",320000,"量子双神エンタングル","super_akashic","#0f766e","#2dd4bf","#facc15","","みちびきの星粒","キュービット精","crystal","波動関数クラゲ","jelly"],
+[47,"言語回路の翻訳塔",595,"Y","a","tower","外国語・英語","国語","並行パターン","星雲ビッグドロップXL",350000,"多言語帝レキシコン","mage","#be185d","#f9a8d4","#fef08a","","星界の秘薬","トークングリフォン","griffin","構文解析騎士","knight"],
+[48,"衛星軌道の太陽炉",620,"Z","z","castle","理科","社会","並列パターン","星界の秘薬",385000,"太陽炉神ソーラリス","phoenix","#c2410c","#fb923c","#fef08a","","星雲ビッグドロップXL","プラズマタイタン","titan","オービット竜","dragon"],
+[49,"超知能の星間核",648,"N","n","hidden_dungeon","情報・技術","算数・数学","独自パターン","みちびきの星粒",425000,"演算超帝ニューラリス","super_eureka","#1e1b4b","#38bdf8","#f472b6","","星雲ビッグドロップXL","シナプスサーペント","serpent","深層結晶機兵","clockwork"],
+[50,"量子星域・中枢神殿",680,"Y","g","castle","情報・技術","理科","並列パターン","みちびきの星粒",480000,"量子星帝クオンタム・ゼロ","super_eureka","#0f172a","#22d3ee","#f472b6","","星間演算の聖槍","量子星竜","dragon","電脳聖騎士","knight"],
+[51,"天の川の銀星橋",710,"V","F","hidden_dungeon","国語","社会","並行パターン","星雲ビッグドロップXL",520000,"銀星守護ミルキオン","griffin","#1d4ed8","#93c5fd","#fef08a","","星界の秘薬","銀河甲虫","beetle","天川クラゲ","jelly"],
+[52,"超新星の紅蓮海",738,"Z","z","castle","理科","体育・保健体育","並列パターン","星雲ビッグドロップXL",570000,"超新星竜ノヴァレクス","dragon","#b91c1c","#f97316","#fef08a","","みちびきの星粒","フレアタイタン","titan","恒星フェニックス","phoenix"],
+[53,"暗黒物質の深淵廊",765,"N","n","hidden_dungeon","理科","算数・数学","独自パターン","星雲ビッグドロップXL",620000,"深淵騎士ダークマター","knight","#1e1b4b","#818cf8","#f472b6","","星雲ビッグドロップXL","重力ウィスプ","wisp","事象のサーペント","serpent"],
+[54,"三代記憶の星回廊",792,"Y","F","shrine","国語","外国語・英語","並行パターン","天の川インフィニット剣",680000,"記憶聖神メモリアス","super_akashic","#6d28d9","#facc15","#ffffff","","みちびきの星粒","伝承グリフォン","griffin","星譜の魔導師","mage"],
+[55,"万象統合の十二柱",820,"Y","q","tower","社会","家庭","並列パターン","星雲ビッグドロップXL",740000,"十二柱神パンテオン","titan","#0f766e","#fde047","#ffffff","","星雲ビッグドロップXL","万象クリスタル","crystal","統合クロック神兵","clockwork"],
+[56,"星雲誕生の揺り籠",848,"V","a","shrine","図画工作・美術","音楽","並行パターン","星雲ビッグドロップXL",810000,"星雲母神ネビュラリア","super_akashic","#7e22ce","#f472b6","#38bdf8","","みちびきの星粒","星雲クラゲ","jelly","誕生の光精","wisp"],
+[57,"時空終端の観測塔",875,"N","q","tower","算数・数学","情報・技術","独自パターン","星雲クロニクル聖鎧",890000,"終端観測神ホライゾン","super_eureka","#1e3a8a","#38bdf8","#fde047","","星雲ビッグドロップXL","地平線サーペント","serpent","時空終端騎士","knight"],
+[58,"創世前夜の黄金門",900,"Y","g","castle","理科","国語","並列パターン","みちびきの星粒",980000,"創世門衛アルケミア","super_arcadia","#b45309","#facc15","#ffffff","","星雲ビッグドロップXL","黄金星竜","dragon","門衛の巨神","titan"],
+[59,"星渡り三代の試練壇",925,"Y","g","castle","算数・数学","社会","並行パターン","創星終極剣インフィニティ",1100000,"三代星霊トライニクス","super_akashic","#4338ca","#fde047","#38bdf8","","みちびきの星粒","継承の星騎士","knight","三代の大賢者","mage"],
+[60,"創星終極殿・無限の玉座",950,"Y","g","castle","算数・数学","理科","並列パターン","みちびきの星粒",1500000,"創星終極神 インフィニティ・マナビア","omega_boss","#1e1b4b","#facc15","#38bdf8","","真・三代継承の星帝鎧","終極創星竜","dragon","無限星域の覇騎士","knight"]
+];
+SL.V14_EX_STAGE_1000 = [
+61,"千穹の無限星殿【Lv.1000限定】",1000,"Y","g","castle","算数・数学","理科","並列パターン","みちびきの星粒",2500000,
+"千星創造神 ミレニアム・アルカ","super_arcadia","#0f172a","#fde047","#38bdf8","","千星到達の王冠鎧",
+"千星の神竜","dragon","千穹の星皇騎士","knight"
+];
+SL.V14_EVOLUTION_FAMILIES = [
+["コトバムシ","starblob","国語","striker","#38bdf8","#0284c7","#fde047",1],
+["カズコロ","orb","算数・数学","caster","#60a5fa","#1d4ed8","#fef08a",1],
+["メバエ精","sprout","理科","support","#4ade80","#15803d","#fde047",1],
+["チズコウモリ","bat","社会","trickster","#f59e0b","#b45309","#fef3c7",1],
+["アルファ鳥","bird","外国語・英語","striker","#a78bfa","#6d28d9","#fef08a",1],
+["オンプクラゲ","jelly","音楽","support","#f472b6","#be185d","#fde047",1],
+["イロドリ精","palette","図画工作・美術","caster","#fb7185","#e11d48","#fef08a",1],
+["ハシリウルフ","wolf","体育・保健体育","striker","#f97316","#c2410c","#fde047",1],
+["クラシビートル","beetle","家庭","tank","#84cc16","#4d7c0f","#fef08a",1],
+["キヅキウィスプ","wisp","生活","caster","#2dd4bf","#0f766e","#fde047",1],
+["フラスコ小精","flask","理科","caster","#22d3ee","#0e7490","#fef08a",1],
+["カンジ兵","knight","国語","tank","#94a3b8","#334155","#fde047",1],
+["ズケイ水晶","crystal","算数・数学","tank","#38bdf8","#1e40af","#e0f2fe",1],
+["レキシ蛇","serpent","社会","trickster","#d97706","#78350f","#fde047",1],
+["ハグルマ小兵","clockwork","情報・技術","tank","#64748b","#1e293b","#38bdf8",1],
+["タンゴ魔導","mage","外国語・英語","caster","#c084fc","#6b21a8","#fef08a",1],
+["タイソウ巨兵","titan","体育・保健体育","berserker","#ea580c","#9a3412","#fde047",1],
+["ワオン翼獣","griffin","音楽","striker","#ec4899","#9d174d","#fef08a",1],
+["ホシクズ竜","dragon","算数・数学","berserker","#3b82f6","#1e3a8a","#facc15",1],
+["ヒラメキ鳥","phoenix","情報（小・探究）","support","#fbbf24","#b45309","#ffffff",1],
+["ヒョウショウ精","crystal","理科","caster","#38bdf8","#0369a1","#ffffff",2],
+["マグマ甲虫","beetle","理科","tank","#ef4444","#991b1b","#fde047",2],
+["ライメイ翼獣","griffin","外国語・英語","striker","#2563eb","#1e3a8a","#fde047",2],
+["トケイ機兵","clockwork","算数・数学","tank","#6366f1","#312e81","#fde047",2],
+["センリツ霊","wisp","音楽","support","#a855f7","#581c87","#f9a8d4",2],
+["コジュ巨神兵","titan","体育・保健体育","tank","#16a34a","#14532d","#fde047",2],
+["サイバー蛇","serpent","情報・技術","trickster","#06b6d4","#164e63","#f472b6",2],
+["ギンガ騎士","knight","社会","striker","#7c3aed","#4c1d95","#facc15",2],
+["フロストクラゲ","jelly","理科","caster","#7dd3fc","#0284c7","#ffffff",2],
+["カザン狼","wolf","社会","berserker","#f97316","#9a3412","#fde047",2],
+["アオイ魔導","mage","国語","caster","#3b82f6","#1d4ed8","#bae6fd",2],
+["ミドリ芽竜","dragon","理科","striker","#22c55e","#15803d","#fef08a",2],
+["キイロ翼鳥","bird","家庭","support","#eab308","#854d0e","#ffffff",2],
+["オーロラ球","orb","図画工作・美術","caster","#2dd4bf","#0f766e","#f472b6",2],
+["フブキコウモリ","bat","外国語・英語","trickster","#93c5fd","#1e40af","#ffffff",2],
+["ホノオ瓶精","flask","理科","berserker","#fb923c","#b91c1c","#fef08a",2],
+["シンフォ画精","palette","音楽","support","#c084fc","#7e22ce","#fde047",2],
+["タンキュウ機","golem","情報（小・探究）","tank","#14b8a6","#115e59","#fde047",2],
+["セイカイ鳳凰","phoenix","国語","caster","#f59e0b","#78350f","#ffffff",2],
+["オメガ星獣","dragon","算数・数学","berserker","#4338ca","#1e1b4b","#facc15",2],
+["プリズム結晶","crystal","算数・数学","tank","#0ea5e9","#0369a1","#fde047",3],
+["ミラークラゲ","jelly","理科","trickster","#38bdf8","#1e3a8a","#f472b6",3],
+["ラセン甲虫","beetle","図画工作・美術","tank","#eab308","#854d0e","#ffffff",3],
+["ザヒョウ蛇","serpent","算数・数学","caster","#2563eb","#1e3a8a","#22d3ee",3],
+["スナドケイ機","clockwork","社会","tank","#d97706","#78350f","#fef08a",3],
+["ホウブツ翼獣","griffin","理科","striker","#06b6d4","#155e75","#fde047",3],
+["エンシュウ霊","wisp","算数・数学","caster","#818cf8","#312e81","#fde047",3],
+["セイザ騎士","knight","外国語・英語","striker","#6366f1","#312e81","#fef08a",3],
+["ジクウ竜","dragon","情報・技術","berserker","#9333ea","#581c87","#38bdf8",3],
+["テンキュウ巨人","titan","算数・数学","tank","#1d4ed8","#172554","#facc15",3],
+["タイショウ鳥","bird","国語","trickster","#38bdf8","#0284c7","#f9a8d4",3],
+["オウゴン狼","wolf","図画工作・美術","striker","#f59e0b","#92400e","#fef08a",3],
+["インリョク球","orb","理科","caster","#0e7490","#164e63","#fde047",3],
+["キカガク魔導","mage","算数・数学","caster","#4f46e5","#1e1b4b","#38bdf8",3],
+["ワープ蝙蝠","bat","情報・技術","trickster","#a855f7","#581c87","#22d3ee",3],
+["カクド星塊","starblob","算数・数学","support","#0284c7","#0c4a6e","#fde047",3],
+["コンパス瓶精","flask","社会","support","#ca8a04","#713f12","#fef08a",3],
+["タメンタイ兵","golem","図画工作・美術","tank","#475569","#1e293b","#38bdf8",3],
+["ホッキョク鳳","phoenix","理科","caster","#38bdf8","#1e3a8a","#ffffff",3],
+["クロノス竜","dragon","算数・数学","berserker","#312e81","#0f172a","#fde047",3],
+["ソヨカゼクラゲ","jelly","音楽","support","#10b981","#065f46","#fef08a",4],
+["サンゴ海蛇","serpent","理科","caster","#06b6d4","#0e7490","#6ee7b7",4],
+["ゴセンフ機兵","clockwork","音楽","trickster","#8b5cf6","#4c1d95","#f9a8d4",4],
+["ヨウリョク巨人","titan","理科","tank","#16a34a","#14532d","#fde047",4],
+["サイウン画精","palette","図画工作・美術","caster","#ec4899","#831843","#fef08a",4],
+["コドウ狼","wolf","体育・保健体育","berserker","#f97316","#7c2d12","#4ade80",4],
+["ミツボシ甲虫","beetle","家庭","tank","#22c55e","#166534","#fde047",4],
+["カリヨン竜","dragon","音楽","striker","#7c3aed","#4c1d95","#fbbf24",4],
+["ゲノム結晶","crystal","理科","caster","#14b8a6","#115e59","#a7f3d0",4],
+["ダイジュ騎士","knight","社会","tank","#059669","#064e3b","#fde047",4],
+["ワオン翼獣","griffin","外国語・英語","striker","#10b981","#047857","#f472b6",4],
+["ヒカリバナ霊","wisp","生活","support","#f472b6","#9d174d","#fef08a",4],
+["シオサイ鳥","bird","理科","trickster","#0ea5e9","#075985","#a7f3d0",4],
+["エイヨウ芽精","sprout","家庭","support","#84cc16","#3f6212","#fef08a",4],
+["シンリン魔導","mage","国語","caster","#15803d","#14532d","#86efac",4],
+["リズム星塊","starblob","音楽","trickster","#c084fc","#6b21a8","#fde047",4],
+["セイメイ瓶精","flask","理科","support","#2dd4bf","#115e59","#ffffff",4],
+["チョウワ巨兵","golem","体育・保健体育","tank","#047857","#064e3b","#fbbf24",4],
+["サンカ鳳凰","phoenix","音楽","caster","#f43f5e","#881337","#fde047",4],
+["ガイア星竜","dragon","理科","berserker","#065f46","#022c22","#34d399",4],
+["フォトン翼獣","griffin","情報・技術","striker","#06b6d4","#164e63","#f472b6",5],
+["バイナリ機兵","clockwork","算数・数学","tank","#2563eb","#1e3a8a","#fef08a",5],
+["クリプト巨人","titan","社会","tank","#4f46e5","#1e1b4b","#38bdf8",5],
+["クラウド海蛇","serpent","情報（小・探究）","caster","#0284c7","#0c4a6e","#f472b6",5],
+["ソート騎士","knight","算数・数学","striker","#9333ea","#581c87","#fde047",5],
+["キュービット晶","crystal","理科","caster","#14b8a6","#134e4a","#facc15",5],
+["レキシコン魔導","mage","外国語・英語","caster","#db2777","#831843","#fef08a",5],
+["ソーラー鳳凰","phoenix","理科","berserker","#ea580c","#7c2d12","#fef08a",5],
+["シナプス蛇","serpent","情報・技術","trickster","#38bdf8","#1e1b4b","#f472b6",5],
+["パケットクラゲ","jelly","情報（小・探究）","support","#22d3ee","#0e7490","#e879f9",5],
+["レーザー甲虫","beetle","理科","striker","#0ea5e9","#0c4a6e","#f43f5e",5],
+["データウィスプ","wisp","国語","caster","#a78bfa","#4c1d95","#22d3ee",5],
+["ループ狼","wolf","算数・数学","berserker","#6366f1","#312e81","#f472b6",5],
+["プロキシ蝙蝠","bat","外国語・英語","trickster","#8b5cf6","#3b0764","#38bdf8",5],
+["サーバー巨兵","golem","情報・技術","tank","#334155","#0f172a","#22d3ee",5],
+["プラズマ球","orb","理科","caster","#f97316","#9a3412","#38bdf8",5],
+["ピクセル画精","palette","図画工作・美術","trickster","#ec4899","#831843","#22d3ee",5],
+["コード星鳥","bird","情報・技術","striker","#0891b2","#164e63","#fde047",5],
+["ファイア壁竜","dragon","社会","tank","#dc2626","#7f1d1d","#fbbf24",5],
+["クオンタム竜","dragon","情報・技術","berserker","#0f766e","#042f2e","#22d3ee",5],
+["ミルキー翼獣","griffin","国語","striker","#2563eb","#1e3a8a","#fef08a",6],
+["ノヴァ炎竜","dragon","理科","berserker","#dc2626","#7f1d1d","#fde047",6],
+["ダーク騎士","knight","算数・数学","striker","#312e81","#0f172a","#f472b6",6],
+["メモリア霊","wisp","社会","support","#7c3aed","#3b0764","#fef08a",6],
+["パンテオン巨人","titan","家庭","tank","#0f766e","#134e4a","#fde047",6],
+["ネビュラクラゲ","jelly","図画工作・美術","caster","#a855f7","#581c87","#38bdf8",6],
+["ホライゾン蛇","serpent","情報・技術","trickster","#1d4ed8","#172554","#facc15",6],
+["アルケミ結晶","crystal","理科","caster","#d97706","#78350f","#ffffff",6],
+["トライ星騎士","knight","国語","tank","#4338ca","#1e1b4b","#38bdf8",6],
+["インフィニ竜","dragon","算数・数学","berserker","#1e1b4b","#020617","#facc15",6],
+["アマノガワ甲虫","beetle","音楽","tank","#3b82f6","#1e3a8a","#fde047",6],
+["コウセイ鳳凰","phoenix","体育・保健体育","support","#f59e0b","#92400e","#ffffff",6],
+["ジュウリョク球","orb","理科","caster","#4f46e5","#1e1b4b","#e879f9",6],
+["デンショウ魔導","mage","外国語・英語","caster","#6d28d9","#3b0764","#fef08a",6],
+["バンショウ機兵","clockwork","情報・技術","tank","#0e7490","#164e63","#facc15",6],
+["セイウン狼","wolf","体育・保健体育","berserker","#c026d3","#701a75","#38bdf8",6],
+["シュウタン鳥","bird","国語","trickster","#0284c7","#0c4a6e","#fde047",6],
+["ソウセイ巨兵","golem","社会","tank","#b45309","#451a03","#fef08a",6],
+["ミレニアム精","starblob","算数・数学","support","#eab308","#713f12","#ffffff",6],
+["チキュウ神竜","dragon","理科","berserker","#0f172a","#1e1b4b","#fde047",6]
 ];
 })();
 
@@ -32078,8 +32369,14 @@ SL.V14_NEW_STAGES = [
 var SL=window.SL=window.SL||{};
 if(SL.V14Stages&&SL.V14Stages._built)return;
 var cMon={},byMap={},byNo={},R=Math.round,P=Math.pow;
-var MS=["せんこう","でんりゅう","わりあい斬り","アルゴリズム斬り","星雷の極み"];
-var BS=["星渡りの極光","アストラルノヴァ","星雷の極み","統合の光"];
+var MAX_STAGE=60, EX_STAGE_NO=61;
+var MS_LOW=["せんこう","でんりゅう","わりあい斬り","同種共鳴波","ほのお"];
+var MS_MID=["属性共鳴波","ほしづち","アルゴリズム斬り","吹雪の舞","光輪ノヴァ"];
+var MS_HIGH=["クロス属性波","星雷の極み","星渡りの極光","オールスター波","重力波"];
+var MS_ULT=["アストラルノヴァ","ギガ星雷","ブラックホール","しゃくねつ太陽","星剣一閃"];
+var BS_MID=["星渡りの極光","アストラルノヴァ","星雷の極み","統合の光"];
+var BS_HIGH=["アストラルノヴァ","ギガ星雷","ブラックホール","しゃくねつ太陽","クロス属性波"];
+var BS_FINAL=["ブラックホール","ギガ星雷","アストラルノヴァ","しゃくねつ太陽","オールスター波"];
 function rep(c,n){var s="";while(n-->0)s+=c;return s;}
 function mkGrid(w,f,nx){
 var m=w+rep(f,6)+"C"+rep(f,6)+w;
@@ -32093,11 +32390,28 @@ function hLv(){
 var s=SL.State&&SL.State.get?SL.State.get():null;
 return(s&&s.party&&s.party[0])?Number(s.party[0].lv||1):1;
 }
+function getRealmByStage(no){
+var n=Math.max(1,Math.floor(+no||1));
+var rs=SL.V14_REALMS||[];
+for(var i=0;i<rs.length;i++){
+if(n>=rs[i].range[0]&&n<=rs[i].range[1])return rs[i];
+}
+return rs[0]||{id:1,name:"第1星域",gimmickName:"学びの追い風",gimmickId:"dawn_tailwind",color:"#38bdf8",desc:""};
+}
+function getRealmInfoByMap(mapId){
+var m=byMap[mapId];
+return getRealmByStage(m?m.no:1);
+}
 function goStage(id,tx,ty,dir){
 var m=byMap[id];
+if(m&&m.lv1000Only&&hLv()<1000){
+SL.UI&&SL.UI.say&&SL.UI.say("千穹の封印門",["この先は『Lv.1000到達者』のみに開かれる伝説の特別ステージだ！","現在のレベル：Lv."+hLv()+" / 必要レベル：Lv.1000"]);
+return;
+}
 var go=function(){SL.Audio&&SL.Audio.playSE("zoom");SL.Engine&&SL.Engine.warpTo(id,tx,ty,dir||"up");};
 if(m&&hLv()<m.reqLv&&SL.UI&&SL.UI.showChoices){
-var msg="S"+m.no+" "+m.name+"（推奨Lv."+m.reqLv+" / 現在Lv."+hLv()+"）\nレベル不足のため敵にすぐ倒されます。進みますか？";
+var rl=getRealmByStage(m.no);
+var msg="S"+m.no+" "+m.name+"（推奨Lv."+m.reqLv+" / 現在Lv."+hLv()+"）\n【"+rl.name+"／ギミック："+rl.gimmickName+"】\nレベル不足のため敵にすぐ倒されます。進みますか？";
 SL.UI.showChoices("危険なステージ",msg,
 [{label:"⚠ 危険を承知で進む",yes:true},{label:"もどる",yes:false}],
 function(p){if(p&&p.yes)go();});
@@ -32105,7 +32419,7 @@ function(p){if(p&&p.yes)go();});
 }
 function openStarShop(no){
 if(SL.UI&&SL.UI.openShopPanel&&SL.DQCatalog){
-SL.UI.openShopPanel("S"+no+" 星域の行商人（全装備・道具・秘宝）", SL.DQCatalog.SHOP_ALL_CATALOG);
+SL.UI.openShopPanel("S"+no+" 星域の行商人（全装備・道具・経験値ドロップ）", SL.DQCatalog.SHOP_ALL_CATALOG);
 return;
 }
 var st=SL.State.get(),defs=SL.State.ITEM_DEFS||{},ls=SL.V14_NEW_ITEMS||[],opts=[];
@@ -32126,10 +32440,12 @@ function startStageBoss(no){
 var m=byNo[no];if(!m||!SL.Monsters||!SL.Battle)return;
 var sp=SL.Monsters.get(m.boss);if(!sp)return;
 var clr=SL.State.hasFlag("v14_stage_"+no+"_clear");
-var tx=clr?[m.bossName+"「再戦を望むか？」"]:
-["【S"+no+" ボス】"+m.bossName+"（推奨Lv."+m.reqLv+(m.reqEq?"／必須装備:"+m.reqEq:"")+"）"];
+var isEx=(no===EX_STAGE_NO);
+var stLabel=isEx?"EX":("S"+no);
+var tx=clr?[m.bossName+"「さらなる高みを望むか？ 再戦を受けよう！」"]:
+["【"+stLabel+" ボス】"+m.bossName+"（推奨Lv."+m.reqLv+(m.reqEq?"／必須装備:"+m.reqEq:"")+"）"];
 SL.UI.say(m.bossName,tx,function(){
-SL.UI.showChoices("S"+no+" ボス戦",m.bossName+" に挑む？",
+SL.UI.showChoices(stLabel+" ボス戦",m.bossName+" に挑む？",
 [{label:"⚔ 挑む！",yes:true},{label:"準備する",yes:false}],
 function(p){
 if(!p||!p.yes)return;
@@ -32138,25 +32454,37 @@ SL.Battle.start(sp,m.id,function(r){
 if(r!=="victory")return;
 var fst=!SL.State.hasFlag("v14_stage_"+no+"_clear");
 SL.State.setFlag("v14_stage_"+no+"_clear",true);
-var ms=["Stage "+no+"/20 ボス『"+m.bossName+"』を撃破した！"];
+var ms=[isEx?"★Lv.1000限定特別ステージ『千穹の無限星殿』ボスを撃破した！！":("Stage "+no+"/"+MAX_STAGE+" ボス『"+m.bossName+"』を撃破した！")];
 if(fst&&m.reward){SL.State.addItem(m.reward,1);ms.push("報酬『"+m.reward+"』を入手！");}
 if(no===20){
-var st20=SL.State.get();
-st20.gameCleared=true;
+SL.State.setFlag("stage_20_true_clear",true);
+ms.push("第2星域を完全制覇！北のポータルから第3星域（Stage 21〜）への扉が開いた！");
+SL.State.markDirty();SL.UI.updateHUD();SL.UI.say("第2星域 制覇！",ms);
+}else if(no===MAX_STAGE){
+var st60=SL.State.get();
+st60.gameCleared=true;
+SL.State.setFlag("stage_60_true_clear",true);
 SL.State.setFlag("stage_20_true_clear",true);
 if(SL.State.recordClearDifficulty)SL.State.recordClearDifficulty();
-st20.chapter="★全20ステージ完全制覇：星渡りの真伝説";
+st60.chapter="★全60ステージ完全制覇：星渡りの真伝説";
 if(SL.Ach&&SL.Ach.checkAll)SL.Ach.checkAll();
 SL.State.healAll();
-ms.push("ついに全20ステージの頂点・真のラスボスを打ち倒した！！");
-ms.push("三代にわたる知恵の光が、星域とマナビアに永遠の平和をもたらした――！");
+ms.push("ついに全60ステージ・6大星域の頂点に立つ真ラスボスを打ち倒した！！");
+ms.push("三代にわたる知恵の光が、全星域とマナビアに永遠の平和をもたらした――！");
+if(hLv()<1000)ms.push("（※さらに Lv.1000 に到達すると、伝説の究極呪文＆特別ステージが出現する…！）");
 SL.State.markDirty();SL.UI.updateHUD();
-SL.UI.say("★ 全20ステージ完全制覇！！",ms,function(){
+SL.UI.say("★ 全60ステージ完全制覇！！",ms,function(){
 if(SL.Part3&&typeof SL.Part3.showEnding==="function")SL.Part3.showEnding();
 });
+}else if(isEx){
+SL.State.setFlag("stage_ex_1000_clear",true);
+SL.State.healAll();
+ms.push("Lv.1000の頂を極め、千星創造神をも超えた真の星渡りマスターとなった！！");
+SL.State.markDirty();SL.UI.updateHUD();
+SL.UI.say("👑 千穹の無限星殿 完全制覇！！",ms);
 }else{
-ms.push("ラスボス（Stage 20 創星の終極殿）まで残り "+(20-no)+" ステージ！ 北のポータルから Stage "+(no+1)+" へ進める！");
-SL.State.markDirty();SL.UI.updateHUD();SL.UI.say("Stage "+no+"/20 制覇！",ms);
+ms.push("真ラスボス（Stage "+MAX_STAGE+" 創星終極殿）まで残り "+(MAX_STAGE-no)+" ステージ！ 北のポータルから Stage "+(no+1)+" へ進める！");
+SL.State.markDirty();SL.UI.updateHUD();SL.UI.say("Stage "+no+"/"+MAX_STAGE+" 制覇！",ms);
 }
 });
 });
@@ -32176,30 +32504,72 @@ if(s.no===8)return !!(fl.demon_throne_clear||st.gameCleared);
 if(s.no<=11)return !!hc["d"+(s.no-8)];
 return SL.State.hasFlag("v14_stage_"+s.no+"_clear");
 }
-function openGateMenu(showAll){
-var st=SL.State.get(),opts=[],minNo=showAll?1:9;
+function openRealmStageMenu(realmId){
+var st=SL.State.get(),rl=null,rs=SL.V14_REALMS||[];
+for(var r=0;r<rs.length;r++)if(rs[r].id===realmId){rl=rs[r];break;}
+if(!rl)return openGateMenu();
+var opts=[];
 for(var i=0;i<SL.V14_STAGE_LIST.length;i++){
-var s=SL.V14_STAGE_LIST[i];if(s.no<minNo)continue;
+var s=SL.V14_STAGE_LIST[i];
+if(s.no<rl.range[0]||s.no>rl.range[1])continue;
+if(s.lv1000Only&&hLv()<1000)continue;
 var ok=isStageCleared(st,s);
-opts.push({label:(ok?"★":"・")+"Stage "+s.no+" "+s.name+" (推奨Lv."+s.reqLv+(s.reqEq?"/要:"+s.reqEq:"")+")",id:s.id});
+opts.push({label:(ok?"★":"・")+(s.no===EX_STAGE_NO?"EX ":"Stage "+s.no+" ")+s.name+" (推奨Lv."+s.reqLv+(s.reqEq?"/要:"+s.reqEq:"")+")",id:s.id});
 }
-if(!showAll)opts.push({label:"🗺 全20ステージ一覧（S1〜S20）を見る",all:true});
+opts.push({label:"◀ 星域選択にもどる",back:true});
 opts.push({label:"やめる",id:null});
-SL.UI.showChoices(showAll?"全20ステージ転移（S1〜S20 ラスボスまで）":"星域の門（Stage 9〜20 ラスボスへの道）","Stage 20『創星の終極殿』の真ラスボスを目指して進もう！",opts,function(p){
+SL.UI.showChoices(rl.name+"（S"+rl.range[0]+"〜S"+rl.range[1]+"）","ギミック：【"+rl.gimmickName+"】 "+rl.desc,opts,function(p){
 if(!p)return;
-if(p.all){openGateMenu(true);return;}
+if(p.back){openGateMenu();return;}
 if(p.id){
 var zp=SL.State&&SL.State.ZOOM_POINTS&&SL.State.ZOOM_POINTS[p.id];
 goStage(p.id,zp?zp.x:7,zp?zp.y:11,zp?zp.dir:"up");
 }
 });
 }
-function mkMob(id,nm,sb,pt,sh,c1,c2,c3,hp,mp,ak,df,ws,sp,ex,gd,rc,no,lv,tr,sk,zn){
-return {
+function openGateMenu(showRealmOrAll){
+var st=SL.State.get(),opts=[],rs=SL.V14_REALMS||[],lv=hLv();
+for(var i=0;i<rs.length;i++){
+var rl=rs[i];
+if(rl.id===7){
+if(lv>=1000){
+var exOk=SL.State.hasFlag("v14_stage_61_clear");
+opts.push({label:(exOk?"👑 ":"🌟 ")+"【Lv.1000限定解放】EX 千穹の無限星殿",id:"stage_ex_1000"});
+}
+continue;
+}
+var cleared=0,total=0;
+for(var j=0;j<SL.V14_STAGE_LIST.length;j++){
+var s=SL.V14_STAGE_LIST[j];
+if(s.no>=rl.range[0]&&s.no<=rl.range[1]){total++;if(isStageCleared(st,s))cleared++;}
+}
+opts.push({label:"🌌 "+rl.name+"（S"+rl.range[0]+"〜S"+rl.range[1]+"｜"+cleared+"/"+total+"）["+rl.gimmickName+"]",realmId:rl.id});
+}
+opts.push({label:"やめる",id:null});
+var sub="全60ステージ・6大星域（真ラスボス：Stage 60）" + (lv>=1000 ? " ★Lv.1000特別ステージ解放中！" : " ／ Lv.1000到達で特別ステージ解放！");
+SL.UI.showChoices("星域の門（全60ステージ転移）",sub,opts,function(p){
+if(!p)return;
+if(p.realmId){openRealmStageMenu(p.realmId);return;}
+if(p.id){
+var zp=SL.State&&SL.State.ZOOM_POINTS&&SL.State.ZOOM_POINTS[p.id];
+goStage(p.id,zp?zp.x:7,zp?zp.y:11,zp?zp.dir:"up");
+}
+});
+}
+function mkMob(id,nm,sb,pt,sh,c1,c2,c3,hp,mp,ak,df,ws,sp,ex,gd,rc,no,lv,tr,sk,zn,extra){
+var obj={
 id:id,name:nm,nick:nm.slice(0,5),subject:sb,pattern:pt,shape:sh,
 c1:c1,c2:c2,c3:c3,hp:hp,mp:mp,atk:ak,def:df,wis:ws,spd:sp,
 exp:ex,gold:gd,recruitRate:rc,stageNo:no,reqLv:lv,tier:tr,skills:sk,zones:zn
 };
+if(extra){
+if(extra.role)obj.role=extra.role;
+if(extra.parts)obj.parts=extra.parts;
+if(extra.family)obj.family=extra.family;
+if(extra.evoTier)obj.evoTier=extra.evoTier;
+if(extra.isMetal){obj.isMetal=true;obj.rare=true;obj.metalTier=extra.metalTier||2;obj.metalRate=extra.metalRate||0.03;obj.fleeRate=extra.fleeRate||0.52;}
+}
+return obj;
 }
 function linkP(mid,dest){
 var mp=SL.Maps.get(mid);
@@ -32210,15 +32580,85 @@ if(!mp.triggers.some(function(t){return t.x===7&&t.y===0;})){
 mp.triggers.push({x:7,y:0,onInspect:function(){goStage(dest,7,11,"up");}});
 }
 }
+var PART_HORNS=["none","twin","unicorn","antler","cyber"];
+var PART_WINGS=["none","feather","bat","crystal","solar"];
+var PART_CROWNS=["none","gold","halo","tiara","laurel"];
+var PART_SHIELDS=["none","tower","buckler","hex"];
+var PART_STAFFS=["none","rod","spear","halberd","orb"];
+var PART_RINGS=["none","orbit","moons","gear"];
+var PART_AURAS=["none","flame","frost","thunder","star"];
+var PART_CRESTS=["diamond","star","cross","rune"];
+var EVO_TITLES=[
+{pre:"",suf:"",hpM:0.92,atkM:0.94,defM:0.94,wisM:0.94,spdM:0.96,rec:0.20},
+{pre:"熟練",suf:"",hpM:1.00,atkM:1.02,defM:1.02,wisM:1.02,spdM:1.00,rec:0.17},
+{pre:"星域",suf:"・改",hpM:1.10,atkM:1.09,defM:1.08,wisM:1.09,spdM:1.04,rec:0.14},
+{pre:"輝煌",suf:"・極",hpM:1.22,atkM:1.16,defM:1.16,wisM:1.18,spdM:1.08,rec:0.12},
+{pre:"王冠",suf:"ロード",hpM:1.35,atkM:1.24,defM:1.25,wisM:1.26,spdM:1.12,rec:0.09},
+{pre:"覚醒",suf:"マスター",hpM:1.50,atkM:1.34,defM:1.34,wisM:1.36,spdM:1.18,rec:0.07}
+];
+var ROLE_MOD={
+striker:  {hp:0.94,atk:1.18,def:0.92,wis:0.92,spd:1.12},
+tank:     {hp:1.26,atk:0.92,def:1.30,wis:0.86,spd:0.80},
+caster:   {hp:0.88,atk:0.84,def:0.88,wis:1.28,spd:1.04},
+support:  {hp:1.04,atk:0.86,def:1.04,wis:1.18,spd:1.02},
+trickster:{hp:0.92,atk:1.04,def:0.92,wis:1.10,spd:1.26},
+berserker:{hp:1.12,atk:1.26,def:0.84,wis:0.95,spd:1.08}
+};
+function buildPartsFor(famIdx, evoTier, role){
+var h=(famIdx*17+evoTier*7)%100;
+var parts={
+crest: PART_CRESTS[(famIdx+evoTier)%PART_CRESTS.length],
+horn:  evoTier>=2 ? PART_HORNS[1+((h)%4)] : "none",
+staff: (evoTier>=2 && (role==="caster"||role==="support"||role==="striker")) ? PART_STAFFS[1+((famIdx+evoTier)%4)] : "none",
+shield:(evoTier>=3 && (role==="tank"||role==="support")) ? PART_SHIELDS[1+((famIdx+evoTier)%3)] : "none",
+wing:  evoTier>=4 ? PART_WINGS[1+((famIdx+evoTier)%4)] : "none",
+ring:  evoTier>=3 ? PART_RINGS[1+((h+1)%3)] : "none",
+crown: evoTier>=5 ? PART_CROWNS[1+((famIdx)%4)] : "none",
+aura:  evoTier>=5 ? PART_AURAS[1+((famIdx+evoTier)%4)] : "none"
+};
+return parts;
+}
+function calcStageBaseMobStats(no, reqLv){
+if(no<=20){
+var k=Math.max(1,no-11);
+return {
+hp: R(280*P(1.24,k)), mp: 90+k*15, atk: 46+k*9,
+def: R(24+k*5.5), wis: R(42+k*8.5), spd: 20+k*2
+};
+}
+var L=Math.max(60,Number(reqLv||65));
+return {
+hp:  R(440 + L*18 + P(L,1.12)*3.5),
+mp:  R(180 + L*2.2),
+atk: R(98 + L*2.35),
+def: R(56 + L*1.45),
+wis: R(92 + L*2.25),
+spd: R(36 + L*0.95)
+};
+}
+function skillsForStage(no, role){
+var base = no<=10 ? MS_LOW : (no<=25 ? MS_MID : (no<=45 ? MS_HIGH : MS_ULT));
+var out=base.slice(0,3);
+if(role==="support") out.push(no>=30?"大いやし":"いやしの調べ");
+else if(role==="tank") out.push(no>=35?"鉄壁の守り":"まもりアップ");
+else if(role==="trickster") out.push(no%2===0?"幻影の霧":"まどろみの歌");
+else if(role==="caster") out.push(base[3]||"星渡りの極光");
+else out.push(base[4]||"星剣一閃");
+return out;
+}
 function build(){
 if(!SL.V14_STAGE_LIST||!SL.V14_NEW_STAGES||!SL.State||!SL.Monsters||!SL.Maps)return;
 var defs=SL.State.ITEM_DEFS||{},its=SL.V14_NEW_ITEMS||[];
 var zPts=SL.State.ZOOM_POINTS||{},maps={};
 for(var i=0;i<its.length;i++){
 var t=its[i];if(defs[t[0]])continue;
-defs[t[0]]=t[1]==="elixir_all"
-?{price:t[2],desc:t[6],usableField:true,usableBattle:true,type:"elixir_all",power:t[3]}
-:{price:t[2],desc:t[6],type:t[1],atk:t[3],def:t[4],wis:t[5]};
+if(t[1]==="elixir_all"){
+defs[t[0]]={price:t[2],desc:t[6],usableField:true,usableBattle:true,type:"elixir_all",power:t[3]};
+}else if(t[1]==="exp_candy"||t[1]==="level_up_candy"){
+defs[t[0]]={price:t[2],desc:t[6],usableField:true,usableBattle:true,type:t[1],power:t[3]};
+}else{
+defs[t[0]]={price:t[2],desc:t[6],type:t[1],atk:t[3],def:t[4],wis:t[5]};
+}
 }
 var og=SL.Monsters.get;
 SL.Monsters.get=function(id){return cMon[id]||og(id);};
@@ -32232,25 +32672,37 @@ var msg=["生きている仲間のHP・MPが全回復した！"];
 if(r.deadCount>0)msg.push("（※戦闘不能の仲間 "+r.deadCount+"人は泉では生き返りません。案内人の教会祈り・蘇生呪文・めぶきの葉を使ってください）");
 c.say("星域の泉",msg);
 };
-for(var r=0;r<SL.V14_NEW_STAGES.length;r++){
-var d=SL.V14_NEW_STAGES[r],no=d[0],id="stage_"+no,k=no-11,tr=3+Math.ceil(k/3);
-var pv=no===12?"hidden_dungeon_3":"stage_"+(no-1);
-var nx=no<20?"stage_"+(no+1):"";
+var allNewStages=SL.V14_NEW_STAGES.slice();
+if(SL.V14_EX_STAGE_1000)allNewStages.push(SL.V14_EX_STAGE_1000);
+for(var r=0;r<allNewStages.length;r++){
+var d=allNewStages[r],no=d[0],isEx=(no===EX_STAGE_NO);
+var id=isEx?"stage_ex_1000":("stage_"+no);
+var tr=Math.min(10,3+Math.ceil(Math.max(1,no-11)/6));
+var pv=no===12?"hidden_dungeon_3":(isEx?"stage_60":("stage_"+(no-1)));
+var nx=(no<MAX_STAGE)?("stage_"+(no+1)):"";
+var stBase=calcStageBaseMobStats(no,d[2]);
+var bossHpMult=isEx?7.5:(no===MAX_STAGE?6.4:(no>=41?5.2:4.6));
+var bSkills=no>=45?BS_FINAL:(no>=21?BS_HIGH:BS_MID);
 var m1=mkMob("st"+no+"_m1",d[18],d[6],d[8],d[19],d[13],d[14],d[15],
-R(280*P(1.24,k)),90+k*15,46+k*9,R(24+k*5.5),R(42+k*8.5),20+k*2,
-R(480*P(1.28,k)),260+k*140,0.16,no,d[2],tr,MS.slice(0,3),[id]);
+stBase.hp,stBase.mp,stBase.atk,stBase.def,stBase.wis,stBase.spd,
+R(480+no*250),260+no*180,0.16,no,d[2],tr,skillsForStage(no,"striker"),[id],
+{role:"striker",parts:buildPartsFor(no,Math.min(6,2+Math.floor(no/12)),"striker")});
 var m2=mkMob("st"+no+"_m2",d[20],d[7],d[8],d[21],d[14],d[13],d[15],
-R(310*P(1.24,k)),110+k*18,49+k*9,R(26+k*5.5),R(46+k*8.5),21+k*2,
-R(520*P(1.28,k)),300+k*150,0.14,no,d[2],tr,MS.slice(2,5),[id]);
-var bs=mkMob("boss_st"+no,d[11],d[6],d[8],d[12],d[13],d[14],d[15],
-R(1650*P(1.23,k)),400+k*60,68+k*11,38+k*7,R(64+k*10.5),R(28+k*2.5),
-R(3200*P(1.25,k)),2200+k*900,0,no,d[2],tr+1,BS.slice(),[]);
-bs.isBoss=true;bs.isSuperBoss=true;bs.isLastBoss=(no===20);
+R(stBase.hp*1.08),R(stBase.mp*1.15),R(stBase.atk*1.04),R(stBase.def*1.06),R(stBase.wis*1.10),stBase.spd+1,
+R(520+no*270),300+no*195,0.14,no,d[2],tr,skillsForStage(no,"caster"),[id],
+{role:"caster",parts:buildPartsFor(no+30,Math.min(6,2+Math.floor(no/11)),"caster")});
+var bs=mkMob(isEx?"boss_ex_1000":("boss_st"+no),d[11],d[6],d[8],d[12],d[13],d[14],d[15],
+R(stBase.hp*bossHpMult),R(stBase.mp*3.5),R(stBase.atk*1.26),R(stBase.def*1.24),R(stBase.wis*1.28),R(stBase.spd*1.14),
+R(3200+no*1800),2200+no*1400,0,no,d[2],tr+1,bSkills.slice(),[],
+{role:"boss",parts:{crest:"star",horn:"twin",wing:"solar",crown:"gold",ring:"orbit",aura:"star",staff:"none",shield:"none"}});
+bs.isBoss=true;bs.isSuperBoss=true;bs.isLastBoss=(no===MAX_STAGE);
+bs.isExBoss=isEx;
 bs.allSubjects=(no>=18);bs.reqEq=d[16];
 cMon[m1.id]=m1;cMon[m2.id]=m2;cMon[bs.id]=bs;
 SL.Monsters.SPECIES.push(m1,m2,bs);
+var rl=getRealmByStage(no);
 var mt={no:no,id:id,name:d[1],reqLv:d[2],boss:bs.id,
-bossName:d[11],reqEq:d[16],reward:d[17],prev:pv,next:nx};
+bossName:d[11],reqEq:d[16],reward:d[17],prev:pv,next:nx,realm:rl.id,lv1000Only:isEx};
 if(!SL.V14_STAGE_LIST.some(function(x){return x.id===id;})){
 SL.V14_STAGE_LIST.push(mt);
 }
@@ -32264,14 +32716,15 @@ tg.push({x:7,y:0,onInspect:(function(x){
 return function(){goStage(x,7,11,"up");};
 })(nx)});
 }
+var c2Item=no>=40?"星雲ビッグドロップXL":(no>=21?"銀河きらめきドロップL":"星界の秘薬");
 var c2g=R(d[10]*0.5);
 maps[id]={
-id:id,name:"【S"+no+"】"+d[1]+"(Lv."+d[2]+")",bgm:d[5],
+id:id,name:(isEx?"【EX】":"【S"+no+"】")+d[1]+"(Lv."+d[2]+")",bgm:d[5],
 encounterZone:id,encounterRate:0.13,grid:mkGrid(d[3],d[4],!!nx),
 warps:[{x:7,y:12,to:pv,tx:7,ty:1,dir:"down"}],
 chests:[
 {id:id+"_c1",x:1,y:1,item:d[9],gold:d[10],text:"宝箱から『"+d[9]+"』と"+d[10]+"G入手！"},
-{id:id+"_c2",x:13,y:1,item:"星界の秘薬",gold:c2g,text:"宝箱から『星界の秘薬』と"+c2g+"G入手！"}
+{id:id+"_c2",x:13,y:1,item:c2Item,gold:c2g,text:"宝箱から『"+c2Item+"』と"+c2g+"G入手！"}
 ],
 npcs:[
 {id:id+"_boss",name:d[11],role:"super_boss",x:7,y:2,dir:"down",
@@ -32279,25 +32732,85 @@ onInteract:(function(n){return function(){startStageBoss(n);};})(no)},
 {id:id+"_shop",name:"星域の行商人",role:"merchant",x:4,y:10,dir:"right",
 onInteract:(function(n){return function(){openStarShop(n);};})(no)},
 {id:id+"_guide",name:"星域の案内人（祈り・転移）",role:"spirit",x:10,y:10,dir:"left",
-onInteract:(function(mm){return function(c){
+onInteract:(function(mm,realmObj){return function(c){
 var tip=mm.reqEq
 ?"ボス『"+mm.bossName+"』には『"+mm.reqEq+"』装備が必須！"
 :"ボス『"+mm.bossName+"』に挑もう！";
-c.say("星域の案内人",["Stage "+mm.no+"/20『"+mm.name+"』（推奨Lv."+mm.reqLv+"）。",tip],function(){
+var stHead=mm.lv1000Only?"★Lv.1000限定特別ステージ":("Stage "+mm.no+"/"+MAX_STAGE);
+c.say("星域の案内人",[stHead+"『"+mm.name+"』（推奨Lv."+mm.reqLv+"）。","【"+realmObj.name+"】星域ギミック『"+realmObj.gimmickName+"』発動中！",tip],function(){
 SL.UI.showChoices("星域の案内人","ご用件を選んでください",[
 {label:"⛪ 仲間を生き返らせる・お祈り（教会）",act:"church"},
-{label:"🗺 全20ステージ転移メニュー",act:"gate"},
+{label:"🗺 全60ステージ・6大星域転移メニュー",act:"gate"},
 {label:"とじる",act:null}
 ],function(pk){
 if(pk&&pk.act==="church"&&SL.Events&&SL.Events.openChurchMenu)SL.Events.openChurchMenu("星域の案内人");
 else if(pk&&pk.act==="gate")openGateMenu(true);
 });
 });
-};})(mt)}
+};})(mt,rl)}
 ],
 triggers:tg
 };
+if(!isEx){
 zPts[id]={name:"【S"+no+"】"+d[1]+"(Lv."+d[2]+")",mapId:id,x:7,y:11,dir:"up"};
+}else{
+zPts[id]={name:"【EX】千穹の無限星殿(Lv.1000)",mapId:id,x:7,y:11,dir:"up",lv1000Only:true};
+}
+}
+var stageIdByNo={};
+for(var s0=0;s0<SL.V14_STAGE_LIST.length;s0++){
+stageIdByNo[SL.V14_STAGE_LIST[s0].no]=SL.V14_STAGE_LIST[s0];
+}
+var fams=SL.V14_EVOLUTION_FAMILIES||[];
+var patterns=["並列パターン","並行パターン","独自パターン"];
+for(var fi=0;fi<fams.length;fi++){
+var fm=fams[fi],rootNm=fm[0],sh=fm[1],sb=fm[2],role=fm[3],c1=fm[4],c2=fm[5],c3=fm[6],rIdx=fm[7];
+var rStart=(rIdx-1)*10+1;
+var rm=ROLE_MOD[role]||ROLE_MOD.striker;
+for(var ev=0;ev<6;ev++){
+var et=EVO_TITLES[ev];
+var offset=Math.min(9,Math.floor((ev*1.65)+(fi%3)));
+var stNo=Math.min(MAX_STAGE,Math.max(1,rStart+offset));
+var stObj=stageIdByNo[stNo]||{id:"stage_"+stNo,reqLv:Math.max(1,stNo*3)};
+var zList=[stObj.id];
+if(rIdx===6&&ev===5)zList.push("stage_ex_1000");
+var baseSt=stNo<=11
+? {hp:R(26+stNo*18),mp:R(12+stNo*6),atk:R(9+stNo*4.2),def:R(6+stNo*2.8),wis:R(10+stNo*3.8),spd:R(8+stNo*1.6)}
+: calcStageBaseMobStats(stNo,stObj.reqLv);
+var mId="evo_r"+rIdx+"_f"+fi+"_t"+(ev+1);
+var mNm=et.pre+rootNm+et.suf;
+var col1=ev>=4?c2:c1;
+var col2=ev>=4?c1:c2;
+var col3=ev===5?"#fef08a":c3;
+var mob=mkMob(
+mId,mNm,sb,patterns[(fi+ev)%3],sh,col1,col2,col3,
+R(baseSt.hp*rm.hp*et.hpM),R(baseSt.mp*(0.9+ev*0.12)),
+R(baseSt.atk*rm.atk*et.atkM),R(baseSt.def*rm.def*et.defM),
+R(baseSt.wis*rm.wis*et.wisM),R(baseSt.spd*rm.spd*et.spdM),
+R(120+stNo*200),R(80+stNo*150),et.rec,stNo,stObj.reqLv,Math.min(10,ev+rIdx),
+skillsForStage(stNo,role),zList,
+{role:role,parts:buildPartsFor(fi,ev+1,role),family:rootNm,evoTier:ev+1}
+);
+cMon[mob.id]=mob;
+SL.Monsters.SPECIES.push(mob);
+}
+}
+var metalSpecs=[
+["metal_star_r2","白銀星獣シルバリオン",16,45,16,380,45000,1200,["stage_15","stage_16","stage_17","stage_18","stage_19","stage_20"],3],
+["metal_star_r3","幾何銀星獣プリズメタル",26,140,22,720,160000,3200,["stage_21","stage_23","stage_25","stage_27","stage_29","stage_30"],4],
+["metal_star_r4","響銀星獣ハーモメタル",36,330,28,1250,420000,6500,["stage_31","stage_33","stage_35","stage_37","stage_39","stage_40"],5],
+["metal_star_r5","量子銀星獣クオメタル",46,570,34,1950,980000,12000,["stage_41","stage_43","stage_45","stage_47","stage_49","stage_50"],6],
+["metal_star_r6","銀河銀星帝アストロメタル",56,850,42,2900,2200000,24000,["stage_51","stage_53","stage_55","stage_57","stage_59","stage_60"],7],
+["metal_emperor_ex","千星銀星神ミレニアメタル",61,1000,56,4200,5000000,50000,["stage_ex_1000"],8]
+];
+for(var mi=0;mi<metalSpecs.length;mi++){
+var ms=metalSpecs[mi];
+var mm=mkMob(ms[0],ms[1],"理科","並列パターン",mi%2===0?"metal_king":"metal_hagure","#e2e8f0","#94a3b8","#38bdf8",
+ms[3],200,R(ms[4]*0.55),ms[4],R(ms[4]*0.6),R(ms[4]*0.5),
+ms[5],ms[6],0.01,ms[2],ms[3],8,["銀星の波動","きらめき体当たり"],ms[7],
+{isMetal:true,metalTier:ms[8],metalRate:0.032,fleeRate:0.50,role:"trickster",parts:{crown:"gold",ring:"orbit",aura:"star",crest:"star",horn:"none",wing:"none",staff:"none",shield:"none"}});
+cMon[mm.id]=mm;
+SL.Monsters.SPECIES.push(mm);
 }
 SL.Maps.register(maps);
 for(var s=0;s<SL.V14_STAGE_LIST.length;s++){
@@ -32314,7 +32827,7 @@ dm.triggers.push({x:px,y:0,onInspect:function(){
 var st8=SL.State.get();
 var s8ok=!!((st8.flags&&st8.flags.demon_throne_clear)||st8.gameCleared);
 if(!s8ok){
-SL.UI.say("星域の封印門",["この先は Stage 9『蒼穹の迷宮』へと続く星域の門だ。","まずは玉座の『分断の魔王 ゼノ・ブンダン』を打ち破ろう！（現在 Stage 8/20）"]);
+SL.UI.say("星域の封印門",["この先は Stage 9『蒼穹の迷宮』へと続く星域の門だ。","まずは玉座の『分断の魔王 ゼノ・ブンダン』を打ち破ろう！（現在 Stage 8/"+MAX_STAGE+"）"]);
 return;
 }
 goStage("hidden_dungeon_1",7,11,"up");
@@ -32330,9 +32843,11 @@ SL.Ach.openHiddenGateMenu=openGateMenu;
 }
 }
 SL.V14Stages={
-_built:true,build:build,
+_built:true,build:build,MAX_STAGE:MAX_STAGE,EX_STAGE_NO:EX_STAGE_NO,
 getByMap:function(id){return byMap[id]||null;},
 getByNo:function(n){return byNo[n]||null;},
+getRealmByStage:getRealmByStage,
+getRealmInfoByMap:getRealmInfoByMap,
 list:function(){return SL.V14_STAGE_LIST||[];},
 goStage:goStage,startStageBoss:startStageBoss,
 openStarShop:openStarShop,openGateMenu:openGateMenu,isStageCleared:isStageCleared
@@ -32346,6 +32861,7 @@ build();
 var SL=window.SL=window.SL||{};
 if(SL.V14Balance&&SL.V14Balance._ready)return;
 var EG=[0,0,0,15,24,32,44,60,82,98,115,130,150,170,190,210,235,260,290,325,365];
+for(var _egN=21;_egN<=61;_egN++){EG[_egN]=Math.round(365+(_egN-20)*65+Math.pow(_egN-20,1.38)*14);}
 var SM={
 1:[1.38,1.28,1.22,1.00,1.00],2:[1.58,1.42,1.32,1.00,1.00],
 3:[1.76,1.54,1.44,1.00,1.00],4:[1.95,1.66,1.56,1.00,1.00],
@@ -32385,17 +32901,27 @@ var DQ_STAGE_CURVE={
 19:[31000,17000,220000,170000],
 20:[42000,22500,320000,250000]
 };
+for(var _scN=21;_scN<=60;_scN++){
+var _sk=_scN-20;
+var _me=Math.round(42000+_sk*9200+Math.pow(_sk,1.65)*650);
+var _mg=Math.round(22500+_sk*5500+Math.pow(_sk,1.55)*420);
+DQ_STAGE_CURVE[_scN]=[_me,_mg,Math.round(_me*7.5),Math.round(_mg*8.5)];
+}
+DQ_STAGE_CURVE[61]=[1200000,650000,9000000,4500000];
 SL.DQ_STAGE_CURVE=DQ_STAGE_CURVE;
 function calcDqReward(sp,stageNo,isBoss,diffObj){
 var d=diffObj||(SL.State&&SL.State.getDifficulty?SL.State.getDifficulty():{expMult:1,goldMult:1});
 var synRw=(SL.StudySynergy&&SL.StudySynergy.getRpgRewardMult)?SL.StudySynergy.getRpgRewardMult():{expMult:1,goldMult:1};
 var eMul=(d.expMult||1)*(synRw.expMult||1),gMul=(d.goldMult||1)*(synRw.goldMult||1);
 if(sp&&sp.isMetal){
-var me=sp.metalTier>=2?30010:10050;
-var mg=sp.metalTier>=2?300:150;
+var mt=Number(sp.metalTier||1);
+var mTable=[0,10050,30010,75000,220000,560000,1300000,2800000,6000000];
+var gTable=[0,150,300,1200,3200,6500,12000,24000,50000];
+var me=mTable[Math.min(mTable.length-1,Math.max(1,mt))]||(sp.exp||30010);
+var mg=gTable[Math.min(gTable.length-1,Math.max(1,mt))]||(sp.gold||300);
 return {exp:Math.max(1,Math.round(me*eMul)),gold:Math.max(1,Math.round(mg*gMul))};
 }
-var sn=Math.max(1,Math.min(20,Math.floor(+stageNo||1)));
+var sn=Math.max(1,Math.min(61,Math.floor(+stageNo||1)));
 var row=DQ_STAGE_CURVE[sn]||DQ_STAGE_CURVE[1];
 var hash=0,idStr=String((sp&&sp.id)||"");
 for(var i=0;i<idStr.length;i++)hash=((hash*31)+idStr.charCodeAt(i))&1023;
@@ -32427,7 +32953,7 @@ var ds=SL.State&&SL.State.ITEM_DEFS,d=n&&ds?ds[n]:null;
 return d?(Number(d.atk||0)+Number(d.def||0)+Number(d.wis||0)):0;
 }
 function gSc(u){return u?(iSc(u.weapon)+iSc(u.armor)):0;}
-function expG(no){return EG[Math.max(1,Math.min(20,Math.floor(+no||1)))]||0;}
+function expG(no){return EG[Math.max(1,Math.min(61,Math.floor(+no||1)))]||0;}
 function gRat(u,no){
 var ex=expG(no),ow=gSc(u);
 if(ex<=0)return ow>0?1.12:1.0;
@@ -32462,6 +32988,8 @@ if(gr<0.40){ml*=0.38;ns.push("そうび不足！武器・防具を整えよう")
 else if(gr<0.75){ml*=0.62;ns.push("そうびが弱く通りにくい");}
 else if(gr<1.00){ml*=0.84;}
 else if(gr>=1.25){ml*=1.22;}
+if(m.no>=51&&m.no<=60){ml*=1.15;}
+else if(m.no===61){ml*=1.20;}
 return {dmg:d>0?Math.max(1,Math.round(d*ml)):0,blocked:"",note:ns.length?"（※"+ns.join("／")+"）":""};
 }
 function guardEnemyHp(e){
@@ -32489,6 +33017,7 @@ else if(!m.isBoss&&gap>=4){ml*=2.80;mf=Math.ceil(mhp*0.98);ns.push("Lv不足で�
 else if(!m.isBoss&&gap===3){ml*=2.20;mf=Math.ceil(mhp*0.72);ns.push("Lv不足で危険！");}
 else if(!m.isBoss&&gap===2){ml*=1.65;mf=Math.ceil(mhp*0.46);ns.push("Lv不足！");}
 else if(!m.isBoss&&gap===1){ml*=1.28;}
+if(m.no>=51&&m.no<=60&&gap<=0){ml*=0.90;}
 return {dmg:Math.max(1,Math.round(d*ml),mf),note:ns.length?"【"+ns.join("・")+"】":""};
 }
 function battleBanner(e){
@@ -32547,7 +33076,7 @@ if (sp.isBoss || sp.isLastBoss || sp.isSuperBoss || sp.recruitRate === 0) return
 if (sp.isMetal || sp.id === "metal_hagure" || sp.id === "metal_king") return 256;
 if (sp.rare) return 64;
 var m = getMeta(null, sp);
-var sn = Math.max(1, Math.min(20, Math.floor(+(sp.stageNo || m.no || 1))));
+var sn = Math.max(1, Math.min(61, Math.floor(+(sp.stageNo || m.no || 1))));
 var orig = Number(sp.recruitRate || 0);
 if (sn <= 1) return orig >= 0.42 ? 4 : 8;
 if (sn <= 2) return orig >= 0.34 ? 4 : 8;
@@ -32833,6 +33362,11 @@ var EXTRA_SKILLS = {
 "アルゴリズム斬り": { mp: 7,  type: "phys", elem: "slash", mult: 2.25, learnLv: 32, stageReq: 9,  cat: "特技", desc: "最適解を導く精密斬撃（MP7）" },
 "渾身の一撃":       { mp: 10, type: "phys", elem: "slash", mult: 2.80, metalCrit: 0.45, learnLv: 37, stageReq: 12, cat: "特技", desc: "外れることもあるが当たれば会心級の剛撃。メタル系に高確率貫通（MP10）" },
 "星剣一閃":         { mp: 16, type: "phys", elem: "slash", mult: 3.15, learnLv: 46, stageReq: 17, cat: "特技", desc: "星光を刃に宿す究極剣技（MP16）" },
+"幾何星光波":       { mp: 34, type: "magic", elem: "prism",   targetScope: "all", power: 420,  learnLv: 120,  stageReq: 25, cat: "攻撃", desc: "【第3星域奥義】幾何学の光格子で敵全員を貫く上位全体呪文（MP34）" },
+"生命交響フレア":   { mp: 40, type: "magic", elem: "nova",    targetScope: "all", power: 640,  learnLv: 300,  stageReq: 35, cat: "攻撃", desc: "【第4星域奥義】生命の和音と星光で敵全員を包む大呪文（MP40）" },
+"量子超新星":       { mp: 46, type: "magic", elem: "thunder", targetScope: "all", power: 920,  learnLv: 520,  stageReq: 45, cat: "攻撃", desc: "【第5星域奥義】量子演算で超新星を収束し敵全員を撃ち抜く（MP46）" },
+"三代星域エクシード":{ mp: 52, type: "magic", elem: "nova",   targetScope: "all", power: 1280, learnLv: 800,  stageReq: 55, cat: "攻撃", desc: "【第6星域奥義】三代の知恵を束ね敵全員へ放つ終極星光（MP52）" },
+"千星創世ノヴァ":   { mp: 60, type: "magic", elem: "nova",    targetScope: "all", power: 2200, learnLv: 1000, stageReq: 60, lv1000Only: true, cat: "究極", desc: "【Lv.1000限定究極呪文】千の星々の知恵で敵全員を貫き、同時に味方全員のHPも30%回復する伝説奥義（MP60）" },
 "ほしとび":         { mp: 0,  type: "zoom", elem: "flash", fieldOnly: true, learnLv: 1, stageReq: 1, cat: "移動", desc: "一度訪れた村・都・ダンジョンへ瞬時に移動（MP0）" }
 };
 var SPELL_ORDER = Object.keys(EXTRA_SKILLS);
@@ -32862,6 +33396,11 @@ var CATALOG_ITEMS = {
 "メタル封じのすず": { price: 480,   stageReq: 4,  type: "metal_seal",   power: 1,    usableField: false, usableBattle: true, desc: "【対メタル】メタル系の逃走を完全阻止＆ダメージ通りやすくする！" },
 "銀砕きの星砂":     { price: 680,   stageReq: 5,  type: "metal_damage", power: 35,   usableField: false, usableBattle: true, desc: "【対メタル】メタル系にも6〜10の確定貫通ダメージ！" },
 "ひらめきの種":     { price: 0,     stageReq: 1,  type: "buff_wis",     power: 2,    usableField: true,  usableBattle: false, desc: "主人公のちえを永久に+2上げる。" },
+"星くずドロップS":  { price: 450,   stageReq: 1,  type: "exp_candy",    power: 150,  usableField: true,  usableBattle: true,  desc: "【経験値アイテム】味方1人の経験値を+150増やす星光のドロップ。" },
+"星あかりドロップM":{ price: 2800,  stageReq: 6,  type: "exp_candy",    power: 1200, usableField: true,  usableBattle: true,  desc: "【経験値アイテム】味方1人の経験値を+1,200増やす澄んだ星あめ。" },
+"銀河きらめきドロップL":{ price: 18000, stageReq: 15, type: "exp_candy", power: 12000, usableField: true, usableBattle: true, desc: "【経験値アイテム】味方1人の経験値を+12,000増やす大粒の星あめ。" },
+"星雲ビッグドロップXL":{ price: 120000, stageReq: 30, type: "exp_candy", power: 120000, usableField: true, usableBattle: true, desc: "【経験値アイテム】味方1人の経験値を+120,000増やす極上の星雲あめ。" },
+"みちびきの星粒":   { price: 250000, stageReq: 20, type: "level_up_candy", power: 1, usableField: true, usableBattle: true, desc: "【レベルアップ秘宝】味方1人のレベルを確実に+1上げる神秘の星粒（Lv.1000まで）。" },
 "ひのきの棒":       { price: 35,     stageReq: 1,  type: "weapon", atk: 4,   def: 0,  wis: 0,  desc: "【武器 S1】攻+4。旅立ちの素朴な木の棒。" },
 "こんぼう":         { price: 75,     stageReq: 1,  type: "weapon", atk: 7,   def: 0,  wis: 0,  desc: "【武器 S1】攻+7。ずっしり重い樫のこんぼう。" },
 "青銅の剣":         { price: 140,    stageReq: 1,  type: "weapon", atk: 10,  def: 0,  wis: 0,  desc: "【武器 S1】攻+10。扱いやすく堅実な剣。" },
@@ -32895,7 +33434,15 @@ var CATALOG_ITEMS = {
 "量子の光剣":       { price: 205000, stageReq: 18, type: "weapon", atk: 142, def: 26, wis: 84, desc: "【星域武器 S18】攻+142 守+26 知+84。S18ボスの暗号装甲を貫く。" },
 "銀河の審判剣":     { price: 265000, stageReq: 19, type: "weapon", atk: 150, def: 28, wis: 92, desc: "【星域武器 S19】攻+150 守+28 知+92。星審の裁きを下す大剣。" },
 "創星剣オメガ":     { price: 340000, stageReq: 20, type: "weapon", atk: 162, def: 32, wis: 108,desc: "【究極武器 S20】攻+162 守+32 知+108。S20真ボスの結界を破る。" },
-"ロト星渡りの神剣": { price: 420000, stageReq: 20, type: "weapon", atk: 175, def: 36, wis: 116,desc: "【至高武器 S20】攻+175 守+36 知+116。全20ステージ最強の伝説神剣。" },
+"ロト星渡りの神剣": { price: 420000, stageReq: 20, type: "weapon", atk: 175, def: 36, wis: 116,desc: "【至高武器 S20】攻+175 守+36 知+116。第2星域最強の伝説神剣。" },
+"幾何結晶の星剣":   { price: 460000, stageReq: 22, type: "weapon", atk: 220, def: 45, wis: 140,desc: "【第3星域武器 S22】攻+220 守+45 知+140。多面体結界を断つ結晶剣。" },
+"時空羅針の大剣":   { price: 620000, stageReq: 27, type: "weapon", atk: 310, def: 65, wis: 200,desc: "【第3星域武器 S27】攻+310 守+65 知+200。時空潮流を操る大剣。" },
+"響鳴ハーモニー杖": { price: 860000, stageReq: 33, type: "weapon", atk: 390, def: 90, wis: 340,desc: "【第4星域武器 S33】攻+390 守+90 知+340。生命の和音が宿る聖杖。" },
+"生命創律の神剣":   { price: 1180000,stageReq: 40, type: "weapon", atk: 510, def: 120,wis: 360,desc: "【第4星域武器 S40】攻+510 守+120 知+360。第4星域を征す生命剣。" },
+"量子光波ブレイド": { price: 1480000,stageReq: 43, type: "weapon", atk: 660, def: 150,wis: 470,desc: "【第5星域武器 S43】攻+660 守+150 知+470。光速演算で装甲を貫く剣。" },
+"星間演算の聖槍":   { price: 2050000,stageReq: 50, type: "weapon", atk: 840, def: 190,wis: 610,desc: "【第5星域武器 S50】攻+840 守+190 知+610。第5星域制覇の量子槍。" },
+"天の川インフィニット剣":{ price: 2650000,stageReq: 54, type: "weapon", atk: 1040,def: 240,wis: 760,desc: "【第6星域武器 S54】攻+1040 守+240 知+760。銀河の光を束ねた神剣。" },
+"創星終極剣インフィニティ":{ price: 3800000,stageReq: 60, type: "weapon", atk: 1360,def: 340,wis: 1020,desc: "【真・最終武器 S60】攻+1360 守+340 知+1020。全60ステージ最強の神剣。" },
 "ぬのの服":         { price: 30,     stageReq: 1,  type: "armor", atk: 0,  def: 4,   wis: 0,  desc: "【防具 S1】守+4。動きやすい布の服。" },
 "旅人の服":         { price: 110,    stageReq: 1,  type: "armor", atk: 0,  def: 8,   wis: 2,  desc: "【防具 S1】守+8 知+2。丈夫な旅装束。" },
 "皮のよろい":       { price: 240,    stageReq: 2,  type: "armor", atk: 0,  def: 13,  wis: 0,  desc: "【防具 S2】守+13。祠の敵の攻撃を和らげる革鎧。" },
@@ -32922,7 +33469,14 @@ var CATALOG_ITEMS = {
 "電脳バリアスーツ": { price: 198000, stageReq: 18, type: "armor", atk: 34, def: 134, wis: 84, desc: "【星域防具 S18】攻+34 守+134 知+84。量子障壁を展開する鎧。" },
 "銀河の星衣":       { price: 255000, stageReq: 19, type: "armor", atk: 38, def: 142, wis: 92, desc: "【星域防具 S19】攻+38 守+142 知+92。S19ボスの裁きを防ぐ。" },
 "ひかりの創星鎧":   { price: 325000, stageReq: 20, type: "armor", atk: 44, def: 152, wis: 102,desc: "【究極防具 S20】攻+44 守+152 知+102。光り輝く創星の神鎧。" },
-"終極の星冠鎧":     { price: 390000, stageReq: 20, type: "armor", atk: 50, def: 164, wis: 112,desc: "【至高防具 S20】攻+50 守+164 知+112。全20ステージ最強の星冠鎧。" },
+"終極の星冠鎧":     { price: 390000, stageReq: 20, type: "armor", atk: 50, def: 164, wis: 112,desc: "【至高防具 S20】攻+50 守+164 知+112。第2星域最強の星冠鎧。" },
+"鏡面反射の星鎧":   { price: 490000, stageReq: 24, type: "armor", atk: 60, def: 210, wis: 135,desc: "【第3星域防具 S24】攻+60 守+210 知+135。時空波を跳ね返す鏡面鎧。" },
+"軌道環の守護鎧":   { price: 680000, stageReq: 30, type: "armor", atk: 85, def: 295, wis: 190,desc: "【第3星域防具 S30】攻+85 守+295 知+190。第3星域制覇の星環鎧。" },
+"翠玉の古樹聖鎧":   { price: 940000, stageReq: 36, type: "armor", atk: 115,def: 390, wis: 260,desc: "【第4星域防具 S36】攻+115 守+390 知+260。大樹海の加護を纏う鎧。" },
+"電脳イージス装甲": { price: 1620000,stageReq: 46, type: "armor", atk: 180,def: 640, wis: 440,desc: "【第5星域防具 S46】攻+180 守+640 知+440。論理障壁で重撃を防ぐ鎧。" },
+"星雲クロニクル聖鎧":{ price: 2850000,stageReq: 57, type: "armor", atk: 280,def: 980, wis: 720,desc: "【第6星域防具 S57】攻+280 守+980 知+720。三代の記憶を刻む星雲鎧。" },
+"真・三代継承の星帝鎧":{ price: 0,    stageReq: 60, type: "armor", atk: 420,def: 1320,wis: 980,desc: "【真・最終防具 S60】攻+420 守+1320 知+980。全60ステージ真ラスボス撃破の証。" },
+"千星到達の王冠鎧": { price: 0,      stageReq: 61, type: "armor", atk: 620,def: 1680,wis: 1280,desc: "【Lv.1000限定 EX防具】攻+620 守+1680 知+1280。千穹の無限星殿制覇の究極鎧。" },
 "銀星王の鎧": { price: 290000, stageReq: 19, type: "armor", atk: 30, def: 158, wis: 80, desc: "【伝説防具 S19】攻+30 守+158 知+80。鉄壁の銀光鎧。" },
 "まなびの灯火":     { price: 1200,   costPt: 180,  stageReq: 4,  type: "key", usableBattle: false, desc: "【結界秘宝 S4】青の塔ボス『ハクシの幻影』の結界を破る。（ショップG／ゲーム内Pt／家庭学習Ptで購入可）" },
 "思考の羅針盤":     { price: 2400,   costPt: 360,  stageReq: 5,  type: "key", usableBattle: false, desc: "【結界秘宝 S5】緑の塔ボス『ムジュン機神』の結界を破る。（ショップG／ゲーム内Pt／家庭学習Ptで購入可）" },
@@ -32959,7 +33513,8 @@ tower_parallel: 4, tower_serial: 5, tower_unique: 6,
 star_altar: 7, demon_castle_1f: 7, demon_throne: 8,
 hidden_dungeon_1: 9, hidden_dungeon_2: 10, hidden_dungeon_3: 11
 };
-for (var n = 12; n <= 20; n++) mapToNo["stage_" + n] = n;
+for (var n = 12; n <= 60; n++) mapToNo["stage_" + n] = n;
+mapToNo["stage_ex_1000"] = 61;
 function bump(m) { var no = mapToNo[m]; if (no && no > best) best = no; }
 bump(st.mapId);
 if (Array.isArray(st.visitedZooms)) {
@@ -32975,14 +33530,14 @@ if (st.gameCleared) best = Math.max(best, 9);
 if (hc.d1) best = Math.max(best, 10);
 if (hc.d2) best = Math.max(best, 11);
 if (hc.d3) best = Math.max(best, 12);
-for (var s = 12; s <= 19; s++) if (fl["v14_stage_" + s + "_clear"]) best = Math.max(best, s + 1);
-if (fl.v14_stage_20_clear) best = 20;
+for (var s = 12; s <= 59; s++) if (fl["v14_stage_" + s + "_clear"]) best = Math.max(best, s + 1);
+if (fl.v14_stage_60_clear) best = Math.max(best, 60);
 var lv = (st.party && st.party[0]) ? Number(st.party[0].lv || 1) : 1;
 var stageList = SL.V14_STAGE_LIST || [];
 for (var j = 0; j < stageList.length; j++) {
 if (lv >= Number(stageList[j].reqLv || 99)) best = Math.max(best, Number(stageList[j].no || 1));
 }
-return Math.max(1, Math.min(20, best));
+return Math.max(1, Math.min(60, best));
 }
 function isItemUnlocked(itemName, st) {
 var defs = (SL.State && SL.State.ITEM_DEFS) || CATALOG_ITEMS;
@@ -33233,6 +33788,8 @@ if(d.type==="heal_all_hp")return "💚";
 if(d.type==="elixir_all")return "🧪";
 if(d.type==="item_dmg")return "💣";
 if(d.type==="buff_wis")return "🌱";
+if(d.type==="exp_candy")return "🍬";
+if(d.type==="level_up_candy")return "🌟";
 if(d.type==="weapon")return /杖|タクト/.test(n)?"🪄":"⚔️";
 if(d.type==="armor")return n.indexOf("鎧")!==-1?"🛡️":"🧥";
 if(d.type==="key")return n.indexOf("オーブ")!==-1?"🔮":(n.indexOf("王冠")!==-1?"👑":"🔑");
@@ -33407,6 +33964,14 @@ if(!SL.State.consumeItem(name))return false;
 var bw=Number(d.power||2);
 u.wis=(u.wis||5)+bw;
 se("fanfare");toast(u.name+" の ちえ が 永久に +"+bw+"！");
+}else if(d.type==="exp_candy"||d.type==="level_up_candy"){
+var maxLv=(SL.V14Exp&&SL.V14Exp.MAX_LV)||1000;
+if(Number(u.lv||1)>=maxLv){se("wrong");toast(u.name+" は すでに Lv."+maxLv+" MAXだ！");return false;}
+if(!SL.State.consumeItem(name))return false;
+var gain=d.type==="level_up_candy"?Math.max(1,Math.ceil(Number(u.nextExp||20)-Number(u.exp||0))):Math.max(1,Number(d.power||150));
+var lMsgs=(SL.State&&SL.State.grantExpToUnit)?SL.State.grantExpToUnit(u,gain):[];
+se(lMsgs.length?"fanfare":"correct");
+toast(lMsgs.length?lMsgs[0]:(u.name+" は 経験値 +"+gain+" を得た！"));
 }else return false;
 SL.State.markDirty();
 if(SL.UI&&SL.UI.updateHUD)SL.UI.updateHUD();
@@ -34691,13 +35256,14 @@ var et=si.reqEq?(hasEq(st,si.reqEq)?"必須装備『"+si.reqEq+"』装備済み�
 :"必須『"+si.reqEq+"』は前ステージ宝箱/報酬か行商人(4,10)で入手！"))
 :"行商人(4,10)と宝箱(1,1)で装備を整えよう。";
 return mk(loc,warn(st,cl?0:si.reqLv,cl?"":si.reqEq),
-cl?(si.no===20?"★全20ステージ制覇おめでとう！"
-:"S"+si.no+"制覇！北(7,0)からS"+(si.no+1)+"へ進めます。")
-:"S"+si.no+"ボス『"+si.bossName+"』の撃破を目指そう！",
+cl?(si.no===61?"👑 Lv.1000特別ステージ制覇おめでとう！"
+:(si.no===60?"★全60ステージ完全制覇おめでとう！"
+:"S"+si.no+"制覇！北(7,0)からS"+(si.no+1)+"へ進めます。"))
+:(si.no===61?"EXボス『"+si.bossName+"』に挑もう！":"S"+si.no+"ボス『"+si.bossName+"』の撃破を目指そう！"),
 "ボス:"+dr(7-x,2-y)+" / 行商人:"+dr(4-x,10-y)+" / 泉:"+dr(7-x,8-y),
 "推奨Lv."+si.reqLv+"（現在Lv."+lv+"）。"+et,
-si.no<20?"北(7,0)でS"+(si.no+1)+"へ（低Lv突入は危険）。南(7,12)で戻る。"
-:"北(7,2)の真ボスに挑もう！南(7,12)でS19へ戻る。");
+si.no<60?"北(7,0)でS"+(si.no+1)+"へ（低Lv突入は危険）。南(7,12)で戻る。"
+:(si.no===60?"北(7,2)の真ラスボスに挑もう！南(7,12)でS59へ戻る。":"北(7,2)の千星創造神に挑もう！南(7,12)でS60へ戻る。"));
 }
 return null;
 }
@@ -36969,7 +37535,7 @@ g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));
 function calcTier(sp){
 if(!sp)return {tier:1,kind:"mob",sz:34,cls:"v14-av-t1"};
 var id=String(sp.id||""),hp=Number(sp.hp||20),st=Number(sp.stageNo||0);
-if(id==="boss_st20")return {tier:7,kind:"omega",sz:52,cls:"v14-av-omega"};
+if(id==="boss_st60"||id==="boss_ex_1000"||id==="boss_st20")return {tier:7,kind:"omega",sz:52,cls:"v14-av-omega"};
 if(sp.isSuperBoss||sp.isLastBoss||id.indexOf("sboss_")===0||id.indexOf("xeno")!==-1){
 return {tier:6,kind:"super",sz:50,cls:"v14-av-super"};
 }
@@ -37384,6 +37950,100 @@ cv.style.setProperty("--v14-ac",sp.c3||sp.c2||"#facc15");
 cv.style.setProperty("--v14-ac2",sp.c2||sp.c1||"#ef4444");
 }
 }
+var EXTRA_SHAPES={crystal:1,serpent:1,beetle:1,clockwork:1,jelly:1,wisp:1,titan:1,griffin:1};
+function drawExtraSilhouette32(g,sp){
+var sh=String(sp&&sp.shape||""),c1=sp.c1||"#38bdf8",c2=sp.c2||"#1d4ed8",c3=sp.c3||"#fde047";
+if(sh==="crystal"){
+px(g,13,3,6,4,c3);px(g,10,7,12,7,c1);px(g,8,14,16,8,c1);px(g,11,22,10,4,c2);
+px(g,12,8,3,9,"#ffffff");px(g,11,13,3,2,"#0f172a");px(g,18,13,3,2,"#0f172a");
+px(g,12,13,1,1,c3);px(g,19,13,1,1,c3);return true;
+}
+if(sh==="serpent"){
+px(g,11,4,10,7,c1);px(g,9,6,3,4,c2);px(g,20,6,3,4,c2);
+px(g,12,7,2,2,c3);px(g,18,7,2,2,c3);px(g,13,11,6,6,c1);
+px(g,8,15,12,5,c2);px(g,12,19,12,5,c1);px(g,6,23,14,3,c2);px(g,14,16,4,2,c3);return true;
+}
+if(sh==="beetle"){
+px(g,13,3,2,5,c3);px(g,17,3,2,5,c3);px(g,14,2,4,2,c3);
+px(g,10,8,12,6,c2);px(g,7,13,18,11,c1);px(g,15,13,2,11,c2);
+px(g,11,10,2,2,"#fef08a");px(g,19,10,2,2,"#fef08a");
+px(g,4,15,3,2,c2);px(g,25,15,3,2,c2);px(g,4,20,3,2,c2);px(g,25,20,3,2,c2);return true;
+}
+if(sh==="clockwork"){
+px(g,10,4,12,3,c3);px(g,9,7,14,10,c1);px(g,11,10,10,4,"#0f172a");
+px(g,12,11,3,2,c3);px(g,17,11,3,2,c3);px(g,6,17,20,8,c2);
+px(g,12,18,8,6,c1);px(g,15,19,2,4,c3);px(g,15,21,4,1,c3);
+px(g,4,13,2,8,c3);px(g,26,13,2,8,c3);return true;
+}
+if(sh==="jelly"){
+px(g,9,5,14,4,c2);px(g,6,9,20,8,c1);px(g,8,7,16,4,c1);px(g,9,9,4,2,"#ffffff");
+px(g,11,12,3,3,"#0f172a");px(g,18,12,3,3,"#0f172a");px(g,12,12,1,1,"#ffffff");px(g,19,12,1,1,"#ffffff");
+px(g,8,17,3,8,c2);px(g,13,17,2,9,c3);px(g,17,17,2,9,c3);px(g,21,17,3,8,c2);return true;
+}
+if(sh==="wisp"){
+px(g,14,2,4,4,c3);px(g,11,6,10,5,c2);px(g,8,11,16,10,c1);px(g,11,21,10,4,c2);
+px(g,13,25,6,2,c3);px(g,11,13,3,3,"#ffffff");px(g,18,13,3,3,"#ffffff");
+px(g,12,14,2,2,"#0f172a");px(g,19,14,2,2,"#0f172a");return true;
+}
+if(sh==="titan"){
+px(g,10,4,12,7,c1);px(g,12,7,3,2,c3);px(g,17,7,3,2,c3);
+px(g,5,11,22,12,c1);px(g,2,12,4,11,c2);px(g,26,12,4,11,c2);
+px(g,11,14,10,6,c2);px(g,14,15,4,4,c3);px(g,8,23,6,4,"#1e293b");px(g,18,23,6,4,"#1e293b");return true;
+}
+if(sh==="griffin"){
+px(g,2,6,8,10,c2);px(g,22,6,8,10,c2);px(g,4,8,5,6,c3);px(g,23,8,5,6,c3);
+px(g,11,5,10,8,c1);px(g,14,10,4,3,c3);px(g,12,7,2,2,"#0f172a");px(g,18,7,2,2,"#0f172a");
+px(g,9,13,14,10,c1);px(g,11,15,10,6,c2);px(g,9,23,4,4,c3);px(g,19,23,4,4,c3);return true;
+}
+return false;
+}
+function drawCompositeParts32(g,sp){
+if(!g||!sp||!sp.parts)return;
+var p=sp.parts,c2=sp.c2||"#38bdf8",c3=sp.c3||"#fde047";
+if(p.wing&&p.wing!=="none"){
+if(p.wing==="feather"){px(g,1,8,5,9,"#f8fafc");px(g,26,8,5,9,"#f8fafc");px(g,2,10,3,5,c3);px(g,27,10,3,5,c3);}
+else if(p.wing==="bat"){px(g,1,7,5,10,c2);px(g,26,7,5,10,c2);px(g,2,15,3,2,"#0f172a");px(g,27,15,3,2,"#0f172a");}
+else if(p.wing==="crystal"){px(g,1,6,4,11,"#bae6fd");px(g,27,6,4,11,"#bae6fd");px(g,2,8,2,7,c3);px(g,28,8,2,7,c3);}
+else if(p.wing==="solar"){px(g,0,5,5,12,c3);px(g,27,5,5,12,c3);px(g,1,7,3,8,"#ffffff");px(g,28,7,3,8,"#ffffff");}
+}
+if(p.horn&&p.horn!=="none"){
+if(p.horn==="twin"){px(g,8,2,2,4,c3);px(g,22,2,2,4,c3);}
+else if(p.horn==="unicorn"){px(g,15,0,2,5,"#ffffff");px(g,15,1,2,2,c3);}
+else if(p.horn==="antler"){px(g,7,1,2,4,c3);px(g,5,2,2,2,c3);px(g,23,1,2,4,c3);px(g,25,2,2,2,c3);}
+else if(p.horn==="cyber"){px(g,9,1,1,4,"#22d3ee");px(g,22,1,1,4,"#22d3ee");px(g,8,0,3,2,c3);px(g,21,0,3,2,c3);}
+}
+if(p.crown&&p.crown!=="none"){
+if(p.crown==="gold"){px(g,11,1,10,3,"#facc15");px(g,12,0,2,2,"#fef08a");px(g,15,0,2,2,"#ffffff");px(g,18,0,2,2,"#fef08a");}
+else if(p.crown==="halo"){px(g,9,0,14,1,"#fef08a");px(g,8,1,2,1,c3);px(g,22,1,2,1,c3);}
+else if(p.crown==="tiara"){px(g,11,2,10,2,c3);px(g,15,0,2,3,"#38bdf8");}
+else if(p.crown==="laurel"){px(g,9,2,3,2,"#4ade80");px(g,20,2,3,2,"#4ade80");px(g,13,1,6,2,"#86efac");}
+}
+if(p.shield&&p.shield!=="none"){
+px(g,2,15,5,8,c2);px(g,3,16,3,6,c3);
+if(p.shield==="hex")px(g,4,18,1,2,"#ffffff");
+}
+if(p.staff&&p.staff!=="none"){
+px(g,26,9,2,16,"#cbd5e1");
+if(p.staff==="rod"||p.staff==="orb"){px(g,25,6,4,4,c3);px(g,26,7,2,2,"#ffffff");}
+else if(p.staff==="spear"){px(g,26,5,2,4,"#f8fafc");px(g,25,8,4,2,c3);}
+else if(p.staff==="halberd"){px(g,24,7,5,4,c3);px(g,25,8,2,2,"#ffffff");}
+}
+if(p.ring&&p.ring!=="none"){
+if(p.ring==="orbit"){px(g,4,4,2,2,c3);px(g,26,22,2,2,c3);}
+else if(p.ring==="moons"){px(g,3,5,3,3,"#fef08a");px(g,26,5,3,3,"#38bdf8");}
+else if(p.ring==="gear"){px(g,2,11,2,2,c3);px(g,28,11,2,2,c3);px(g,2,21,2,2,c3);px(g,28,21,2,2,c3);}
+}
+if(p.aura&&p.aura!=="none"){
+var ac=p.aura==="flame"?"#fb923c":(p.aura==="frost"?"#bae6fd":(p.aura==="thunder"?"#fde047":"#f472b6"));
+px(g,3,3,2,2,ac);px(g,27,3,2,2,ac);px(g,4,24,2,2,ac);px(g,26,24,2,2,ac);
+}
+if(p.crest){
+if(p.crest==="star"){px(g,15,17,2,2,"#ffffff");px(g,14,17,4,1,c3);}
+else if(p.crest==="diamond"){px(g,15,16,2,4,c3);px(g,14,17,4,2,"#ffffff");}
+else if(p.crest==="cross"){px(g,15,16,2,4,c3);px(g,14,17,4,1,c3);}
+else if(p.crest==="rune"){px(g,14,17,4,2,c3);px(g,15,18,2,1,"#0f172a");}
+}
+}
 function wrapDraw(){
 if(!SL.Monsters||!SL.Monsters.drawMonster||SL.Monsters._v14AvWrap)return;
 var orig=SL.Monsters.drawMonster;
@@ -37398,11 +38058,12 @@ cv.width=32;cv.height=32;
 var cg=cv.getContext("2d");
 cg.clearRect(0,0,32,32);cg.imageSmoothingEnabled=false;
 px(cg,7,27,18,3,"rgba(0,0,0,0.45)");
-drawCustom32(cg,sp);
+if(!EXTRA_SHAPES[sp.shape]||!drawExtraSilhouette32(cg,sp))drawCustom32(cg,sp);
 }
 var sg=cv.getContext&&cv.getContext("2d");
 if(sg){
 drawSpeciesSignature32(sg,sp);
+drawCompositeParts32(sg,sp);
 if(info.kind==="boss"||info.kind==="super"||info.kind==="omega"){
 px(sg,11,0,10,2,sp.c3||"#facc15");px(sg,15,0,2,1,"#ffffff");
 }
@@ -37413,10 +38074,10 @@ var tmp=document.createElement("canvas");tmp.width=32;tmp.height=32;
 if(ok){orig(tmp,sp);}
 else{
 var tg=tmp.getContext("2d");tg.imageSmoothingEnabled=false;
-drawCustom32(tg,sp);
+if(!EXTRA_SHAPES[sp.shape]||!drawExtraSilhouette32(tg,sp))drawCustom32(tg,sp);
 }
 var tgSig=tmp.getContext&&tmp.getContext("2d");
-if(tgSig)drawSpeciesSignature32(tgSig,sp);
+if(tgSig){drawSpeciesSignature32(tgSig,sp);drawCompositeParts32(tgSig,sp);}
 var oc=info.kind==="omega"?"#fef08a":(info.kind==="super"?"#1e1b4b":"#020617");
 var spr=info.tier>=2?makeOutlined32(tmp,oc):tmp;
 cv.width=64;cv.height=64;

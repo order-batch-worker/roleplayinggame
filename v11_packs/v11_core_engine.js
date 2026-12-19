@@ -2100,11 +2100,19 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
           var teM = targetsM[mi];
           var dmgM = Math.max(5, Math.floor(((sk.power + eff.wis * 0.95) * wisBuff - (teM.def * enemyDefMult) * 0.2) * scopeScaleM));
           /*V14_BAL_SM*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgM,u,teM);dmgM=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
-          if (teM && teM.species && teM.species.isMetal) { dmgM = teM._metalSealed ? 2 : 0; }
+          if (teM && teM.species && teM.species.isMetal) { dmgM = sk.lv1000Only ? Math.max(12, Math.floor(teM.maxHp * 0.5)) : (teM._metalSealed ? 2 : 0); }
           if (window.SL && window.SL.getMissingStudyItemForBoss && teM && teM.id && window.SL.getMissingStudyItemForBoss(teM.id)) { dmgM = 0; }
           teM.hp = Math.max(0, teM.hp - dmgM);
           if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(teM);
           mHits.push(teM.name + "に" + dmgM); teM._lastSkillDmg = dmgM;
+        }
+        if (sk.lv1000Only) {
+          for (var lh = 0; lh < party.length; lh++) {
+            if (party[lh] && party[lh].hp > 0) {
+              party[lh].hp = Math.min(party[lh].maxHp, party[lh].hp + Math.max(50, Math.round(party[lh].maxHp * 0.30)));
+            }
+          }
+          renderParty();
         }
         var _mScopeHead = resM.scope === "same_species" ? "同じ種類の敵全員にヒット！"
           : (resM.scope === "same_attr" ? ("【" + (resM.matchedAttrs[0] || enemy.attrSubject || "") + "】属性の敵全員にヒット！")
@@ -2256,6 +2264,18 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
               } else {
                 window.SL.State.addItem(name, 1);
                 setLog("たおれている 仲間はいなかった！（消費しなかった）");
+              }
+            } else if (def.type === "exp_candy" || def.type === "level_up_candy") {
+              var _mLvC = (window.SL.V14Exp && window.SL.V14Exp.MAX_LV) || 1000;
+              if (Number(u.lv || 1) >= _mLvC) {
+                window.SL.State.addItem(name, 1);
+                setLog(u.name + " は すでに Lv." + _mLvC + " MAXだ！（消費しなかった）");
+              } else {
+                var _cGain = def.type === "level_up_candy" ? Math.max(1, Math.ceil(Number(u.nextExp || 20) - Number(u.exp || 0))) : Math.max(1, Number(def.power || 150));
+                var _cMsgs = (window.SL.State && window.SL.State.grantExpToUnit) ? window.SL.State.grantExpToUnit(u, _cGain) : [];
+                window.SL.Audio.playSE(_cMsgs.length ? "fanfare" : "heal");
+                renderParty();
+                setLog(u.name + " は " + name + " を 食べた！\n" + (_cMsgs.length ? _cMsgs.slice(0, 2).join("\n") : ("経験値が +" + _cGain + " ふえた！")));
               }
             } else if (def.type === "item_buff_atk") {
               atkBuff = Math.min(2.0, atkBuff * (def.power || 1.45));
@@ -2426,7 +2446,12 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
           ? curE.lv
           : Math.max(1, Math.min(55, Math.round(Math.sqrt(Math.max(1, Number(curE.exp || 8))) * 2.1 + (curE.isBoss ? 10 : 0) + ((curE.isLastBoss || curE.isSuperBoss) ? 22 : 0))));
         var eMaxScope = eLv >= 42 ? "all" : (eLv >= 33 ? "multi_attr" : (eLv >= 21 ? "same_attr" : (eLv >= 11 ? "same_species" : "single")));
-        var useSkill = !sealThisRound && curE.skills && curE.skills.length > 0 && Math.random() < (curE.isBoss ? dObj.skillRateBoss : dObj.skillRateNormal);
+        var _eRole = (curE.species && curE.species.role) || "";
+        var _baseSkRate = curE.isBoss ? dObj.skillRateBoss : dObj.skillRateNormal;
+        if (_eRole === "caster") _baseSkRate = Math.min(0.85, _baseSkRate + 0.18);
+        else if (_eRole === "trickster" || _eRole === "support") _baseSkRate = Math.min(0.80, _baseSkRate + 0.12);
+        else if (_eRole === "tank") _baseSkRate = Math.max(0.12, _baseSkRate - 0.08);
+        var useSkill = !sealThisRound && curE.skills && curE.skills.length > 0 && Math.random() < _baseSkRate;
         var dmg = 0, msg = "", usedSkillName = "", wasDefending = !!tgt._defending;
         var enemyHitPlan = null, enemyScopeRes = null;
         if (useSkill) {
@@ -2553,8 +2578,19 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
       var lines = [winTitle, totalExp + " の けいけんち と " + totalGold + "G を てにいれた！"];
       if (_synTag) lines.push(_synTag);
       for (var i = 0; i < lvLogs.length; i++) lines.push(lvLogs[i]);
-      if (Math.random() < 0.25) {
+      var _stNoDrop = Number(enemy.stageNo || (enemy.species && enemy.species.stageNo) || 1);
+      if (_stNoDrop >= 31 && _stNoDrop <= 40) {
+        for (var _h4 = 0; _h4 < st.party.length; _h4++) {
+          if (st.party[_h4] && st.party[_h4].hp > 0) st.party[_h4].hp = Math.min(st.party[_h4].maxHp, st.party[_h4].hp + Math.max(15, Math.round(st.party[_h4].maxHp * 0.08)));
+        }
+      }
+      if (Math.random() < 0.28) {
         var dropName = enemy.maxHp >= 60 ? "特上かいふく草" : "かいふく草";
+        if (Math.random() < 0.35) {
+          dropName = _stNoDrop >= 35 ? "星雲ビッグドロップXL" : (_stNoDrop >= 18 ? "銀河きらめきドロップL" : (_stNoDrop >= 8 ? "星あかりドロップM" : "星くずドロップS"));
+        } else if (_stNoDrop >= 15) {
+          dropName = "星界の秘薬";
+        }
         window.SL.State.addItem(dropName, 1);
         lines.push(enemy.name + " は 「" + dropName + "」を おとしていった！");
       }

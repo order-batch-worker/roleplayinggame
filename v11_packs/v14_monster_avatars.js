@@ -17,7 +17,7 @@
   function calcTier(sp){
     if(!sp)return {tier:1,kind:"mob",sz:34,cls:"v14-av-t1"};
     var id=String(sp.id||""),hp=Number(sp.hp||20),st=Number(sp.stageNo||0);
-    if(id==="boss_st20")return {tier:7,kind:"omega",sz:52,cls:"v14-av-omega"};
+    if(id==="boss_st60"||id==="boss_ex_1000"||id==="boss_st20")return {tier:7,kind:"omega",sz:52,cls:"v14-av-omega"};
     if(sp.isSuperBoss||sp.isLastBoss||id.indexOf("sboss_")===0||id.indexOf("xeno")!==-1){
       return {tier:6,kind:"super",sz:50,cls:"v14-av-super"};
     }
@@ -443,6 +443,109 @@
       cv.style.setProperty("--v14-ac2",sp.c2||sp.c1||"#ef4444");
     }
   }
+  // Phase 110 Plan C: 新規8シルエット(計29種) ＋ 8層パーツ合成描画エンジン
+  var EXTRA_SHAPES={crystal:1,serpent:1,beetle:1,clockwork:1,jelly:1,wisp:1,titan:1,griffin:1};
+  function drawExtraSilhouette32(g,sp){
+    var sh=String(sp&&sp.shape||""),c1=sp.c1||"#38bdf8",c2=sp.c2||"#1d4ed8",c3=sp.c3||"#fde047";
+    if(sh==="crystal"){
+      px(g,13,3,6,4,c3);px(g,10,7,12,7,c1);px(g,8,14,16,8,c1);px(g,11,22,10,4,c2);
+      px(g,12,8,3,9,"#ffffff");px(g,11,13,3,2,"#0f172a");px(g,18,13,3,2,"#0f172a");
+      px(g,12,13,1,1,c3);px(g,19,13,1,1,c3);return true;
+    }
+    if(sh==="serpent"){
+      px(g,11,4,10,7,c1);px(g,9,6,3,4,c2);px(g,20,6,3,4,c2);
+      px(g,12,7,2,2,c3);px(g,18,7,2,2,c3);px(g,13,11,6,6,c1);
+      px(g,8,15,12,5,c2);px(g,12,19,12,5,c1);px(g,6,23,14,3,c2);px(g,14,16,4,2,c3);return true;
+    }
+    if(sh==="beetle"){
+      px(g,13,3,2,5,c3);px(g,17,3,2,5,c3);px(g,14,2,4,2,c3);
+      px(g,10,8,12,6,c2);px(g,7,13,18,11,c1);px(g,15,13,2,11,c2);
+      px(g,11,10,2,2,"#fef08a");px(g,19,10,2,2,"#fef08a");
+      px(g,4,15,3,2,c2);px(g,25,15,3,2,c2);px(g,4,20,3,2,c2);px(g,25,20,3,2,c2);return true;
+    }
+    if(sh==="clockwork"){
+      px(g,10,4,12,3,c3);px(g,9,7,14,10,c1);px(g,11,10,10,4,"#0f172a");
+      px(g,12,11,3,2,c3);px(g,17,11,3,2,c3);px(g,6,17,20,8,c2);
+      px(g,12,18,8,6,c1);px(g,15,19,2,4,c3);px(g,15,21,4,1,c3);
+      px(g,4,13,2,8,c3);px(g,26,13,2,8,c3);return true;
+    }
+    if(sh==="jelly"){
+      px(g,9,5,14,4,c2);px(g,6,9,20,8,c1);px(g,8,7,16,4,c1);px(g,9,9,4,2,"#ffffff");
+      px(g,11,12,3,3,"#0f172a");px(g,18,12,3,3,"#0f172a");px(g,12,12,1,1,"#ffffff");px(g,19,12,1,1,"#ffffff");
+      px(g,8,17,3,8,c2);px(g,13,17,2,9,c3);px(g,17,17,2,9,c3);px(g,21,17,3,8,c2);return true;
+    }
+    if(sh==="wisp"){
+      px(g,14,2,4,4,c3);px(g,11,6,10,5,c2);px(g,8,11,16,10,c1);px(g,11,21,10,4,c2);
+      px(g,13,25,6,2,c3);px(g,11,13,3,3,"#ffffff");px(g,18,13,3,3,"#ffffff");
+      px(g,12,14,2,2,"#0f172a");px(g,19,14,2,2,"#0f172a");return true;
+    }
+    if(sh==="titan"){
+      px(g,10,4,12,7,c1);px(g,12,7,3,2,c3);px(g,17,7,3,2,c3);
+      px(g,5,11,22,12,c1);px(g,2,12,4,11,c2);px(g,26,12,4,11,c2);
+      px(g,11,14,10,6,c2);px(g,14,15,4,4,c3);px(g,8,23,6,4,"#1e293b");px(g,18,23,6,4,"#1e293b");return true;
+    }
+    if(sh==="griffin"){
+      px(g,2,6,8,10,c2);px(g,22,6,8,10,c2);px(g,4,8,5,6,c3);px(g,23,8,5,6,c3);
+      px(g,11,5,10,8,c1);px(g,14,10,4,3,c3);px(g,12,7,2,2,"#0f172a");px(g,18,7,2,2,"#0f172a");
+      px(g,9,13,14,10,c1);px(g,11,15,10,6,c2);px(g,9,23,4,4,c3);px(g,19,23,4,4,c3);return true;
+    }
+    return false;
+  }
+  function drawCompositeParts32(g,sp){
+    if(!g||!sp||!sp.parts)return;
+    var p=sp.parts,c2=sp.c2||"#38bdf8",c3=sp.c3||"#fde047";
+    // 1. Wing layer
+    if(p.wing&&p.wing!=="none"){
+      if(p.wing==="feather"){px(g,1,8,5,9,"#f8fafc");px(g,26,8,5,9,"#f8fafc");px(g,2,10,3,5,c3);px(g,27,10,3,5,c3);}
+      else if(p.wing==="bat"){px(g,1,7,5,10,c2);px(g,26,7,5,10,c2);px(g,2,15,3,2,"#0f172a");px(g,27,15,3,2,"#0f172a");}
+      else if(p.wing==="crystal"){px(g,1,6,4,11,"#bae6fd");px(g,27,6,4,11,"#bae6fd");px(g,2,8,2,7,c3);px(g,28,8,2,7,c3);}
+      else if(p.wing==="solar"){px(g,0,5,5,12,c3);px(g,27,5,5,12,c3);px(g,1,7,3,8,"#ffffff");px(g,28,7,3,8,"#ffffff");}
+    }
+    // 2. Horn layer
+    if(p.horn&&p.horn!=="none"){
+      if(p.horn==="twin"){px(g,8,2,2,4,c3);px(g,22,2,2,4,c3);}
+      else if(p.horn==="unicorn"){px(g,15,0,2,5,"#ffffff");px(g,15,1,2,2,c3);}
+      else if(p.horn==="antler"){px(g,7,1,2,4,c3);px(g,5,2,2,2,c3);px(g,23,1,2,4,c3);px(g,25,2,2,2,c3);}
+      else if(p.horn==="cyber"){px(g,9,1,1,4,"#22d3ee");px(g,22,1,1,4,"#22d3ee");px(g,8,0,3,2,c3);px(g,21,0,3,2,c3);}
+    }
+    // 3. Crown / Halo layer
+    if(p.crown&&p.crown!=="none"){
+      if(p.crown==="gold"){px(g,11,1,10,3,"#facc15");px(g,12,0,2,2,"#fef08a");px(g,15,0,2,2,"#ffffff");px(g,18,0,2,2,"#fef08a");}
+      else if(p.crown==="halo"){px(g,9,0,14,1,"#fef08a");px(g,8,1,2,1,c3);px(g,22,1,2,1,c3);}
+      else if(p.crown==="tiara"){px(g,11,2,10,2,c3);px(g,15,0,2,3,"#38bdf8");}
+      else if(p.crown==="laurel"){px(g,9,2,3,2,"#4ade80");px(g,20,2,3,2,"#4ade80");px(g,13,1,6,2,"#86efac");}
+    }
+    // 4. Shield layer
+    if(p.shield&&p.shield!=="none"){
+      px(g,2,15,5,8,c2);px(g,3,16,3,6,c3);
+      if(p.shield==="hex")px(g,4,18,1,2,"#ffffff");
+    }
+    // 5. Staff / Weapon layer
+    if(p.staff&&p.staff!=="none"){
+      px(g,26,9,2,16,"#cbd5e1");
+      if(p.staff==="rod"||p.staff==="orb"){px(g,25,6,4,4,c3);px(g,26,7,2,2,"#ffffff");}
+      else if(p.staff==="spear"){px(g,26,5,2,4,"#f8fafc");px(g,25,8,4,2,c3);}
+      else if(p.staff==="halberd"){px(g,24,7,5,4,c3);px(g,25,8,2,2,"#ffffff");}
+    }
+    // 6. Floating Ring layer
+    if(p.ring&&p.ring!=="none"){
+      if(p.ring==="orbit"){px(g,4,4,2,2,c3);px(g,26,22,2,2,c3);}
+      else if(p.ring==="moons"){px(g,3,5,3,3,"#fef08a");px(g,26,5,3,3,"#38bdf8");}
+      else if(p.ring==="gear"){px(g,2,11,2,2,c3);px(g,28,11,2,2,c3);px(g,2,21,2,2,c3);px(g,28,21,2,2,c3);}
+    }
+    // 7. Aura sparks
+    if(p.aura&&p.aura!=="none"){
+      var ac=p.aura==="flame"?"#fb923c":(p.aura==="frost"?"#bae6fd":(p.aura==="thunder"?"#fde047":"#f472b6"));
+      px(g,3,3,2,2,ac);px(g,27,3,2,2,ac);px(g,4,24,2,2,ac);px(g,26,24,2,2,ac);
+    }
+    // 8. Chest Crest
+    if(p.crest){
+      if(p.crest==="star"){px(g,15,17,2,2,"#ffffff");px(g,14,17,4,1,c3);}
+      else if(p.crest==="diamond"){px(g,15,16,2,4,c3);px(g,14,17,4,2,"#ffffff");}
+      else if(p.crest==="cross"){px(g,15,16,2,4,c3);px(g,14,17,4,1,c3);}
+      else if(p.crest==="rune"){px(g,14,17,4,2,c3);px(g,15,18,2,1,"#0f172a");}
+    }
+  }
   function wrapDraw(){
     if(!SL.Monsters||!SL.Monsters.drawMonster||SL.Monsters._v14AvWrap)return;
     var orig=SL.Monsters.drawMonster;
@@ -457,11 +560,12 @@
           var cg=cv.getContext("2d");
           cg.clearRect(0,0,32,32);cg.imageSmoothingEnabled=false;
           px(cg,7,27,18,3,"rgba(0,0,0,0.45)");
-          drawCustom32(cg,sp);
+          if(!EXTRA_SHAPES[sp.shape]||!drawExtraSilhouette32(cg,sp))drawCustom32(cg,sp);
         }
         var sg=cv.getContext&&cv.getContext("2d");
         if(sg){
           drawSpeciesSignature32(sg,sp);
+          drawCompositeParts32(sg,sp);
           if(info.kind==="boss"||info.kind==="super"||info.kind==="omega"){
             px(sg,11,0,10,2,sp.c3||"#facc15");px(sg,15,0,2,1,"#ffffff");
           }
@@ -472,10 +576,10 @@
       if(ok){orig(tmp,sp);}
       else{
         var tg=tmp.getContext("2d");tg.imageSmoothingEnabled=false;
-        drawCustom32(tg,sp);
+        if(!EXTRA_SHAPES[sp.shape]||!drawExtraSilhouette32(tg,sp))drawCustom32(tg,sp);
       }
       var tgSig=tmp.getContext&&tmp.getContext("2d");
-      if(tgSig)drawSpeciesSignature32(tgSig,sp);
+      if(tgSig){drawSpeciesSignature32(tgSig,sp);drawCompositeParts32(tgSig,sp);}
       var oc=info.kind==="omega"?"#fef08a":(info.kind==="super"?"#1e1b4b":"#020617");
       var spr=info.tier>=2?makeOutlined32(tmp,oc):tmp;
       cv.width=64;cv.height=64;

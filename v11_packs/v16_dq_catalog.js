@@ -85,6 +85,12 @@
     "渾身の一撃":       { mp: 10, type: "phys", elem: "slash", mult: 2.80, metalCrit: 0.45, learnLv: 37, stageReq: 12, cat: "特技", desc: "外れることもあるが当たれば会心級の剛撃。メタル系に高確率貫通（MP10）" },
     "星剣一閃":         { mp: 16, type: "phys", elem: "slash", mult: 3.15, learnLv: 46, stageReq: 17, cat: "特技", desc: "星光を刃に宿す究極剣技（MP16）" },
 
+    "幾何星光波":       { mp: 34, type: "magic", elem: "prism",   targetScope: "all", power: 420,  learnLv: 120,  stageReq: 25, cat: "攻撃", desc: "【第3星域奥義】幾何学の光格子で敵全員を貫く上位全体呪文（MP34）" },
+    "生命交響フレア":   { mp: 40, type: "magic", elem: "nova",    targetScope: "all", power: 640,  learnLv: 300,  stageReq: 35, cat: "攻撃", desc: "【第4星域奥義】生命の和音と星光で敵全員を包む大呪文（MP40）" },
+    "量子超新星":       { mp: 46, type: "magic", elem: "thunder", targetScope: "all", power: 920,  learnLv: 520,  stageReq: 45, cat: "攻撃", desc: "【第5星域奥義】量子演算で超新星を収束し敵全員を撃ち抜く（MP46）" },
+    "三代星域エクシード":{ mp: 52, type: "magic", elem: "nova",   targetScope: "all", power: 1280, learnLv: 800,  stageReq: 55, cat: "攻撃", desc: "【第6星域奥義】三代の知恵を束ね敵全員へ放つ終極星光（MP52）" },
+    "千星創世ノヴァ":   { mp: 60, type: "magic", elem: "nova",    targetScope: "all", power: 2200, learnLv: 1000, stageReq: 60, lv1000Only: true, cat: "究極", desc: "【Lv.1000限定究極呪文】千の星々の知恵で敵全員を貫き、同時に味方全員のHPも30%回復する伝説奥義（MP60）" },
+
     "ほしとび":         { mp: 0,  type: "zoom", elem: "flash", fieldOnly: true, learnLv: 1, stageReq: 1, cat: "移動", desc: "一度訪れた村・都・ダンジョンへ瞬時に移動（MP0）" }
   };
 
@@ -116,6 +122,11 @@
     "メタル封じのすず": { price: 480,   stageReq: 4,  type: "metal_seal",   power: 1,    usableField: false, usableBattle: true, desc: "【対メタル】メタル系の逃走を完全阻止＆ダメージ通りやすくする！" },
     "銀砕きの星砂":     { price: 680,   stageReq: 5,  type: "metal_damage", power: 35,   usableField: false, usableBattle: true, desc: "【対メタル】メタル系にも6〜10の確定貫通ダメージ！" },
     "ひらめきの種":     { price: 0,     stageReq: 1,  type: "buff_wis",     power: 2,    usableField: true,  usableBattle: false, desc: "主人公のちえを永久に+2上げる。" },
+    "星くずドロップS":  { price: 450,   stageReq: 1,  type: "exp_candy",    power: 150,  usableField: true,  usableBattle: true,  desc: "【経験値アイテム】味方1人の経験値を+150増やす星光のドロップ。" },
+    "星あかりドロップM":{ price: 2800,  stageReq: 6,  type: "exp_candy",    power: 1200, usableField: true,  usableBattle: true,  desc: "【経験値アイテム】味方1人の経験値を+1,200増やす澄んだ星あめ。" },
+    "銀河きらめきドロップL":{ price: 18000, stageReq: 15, type: "exp_candy", power: 12000, usableField: true, usableBattle: true, desc: "【経験値アイテム】味方1人の経験値を+12,000増やす大粒の星あめ。" },
+    "星雲ビッグドロップXL":{ price: 120000, stageReq: 30, type: "exp_candy", power: 120000, usableField: true, usableBattle: true, desc: "【経験値アイテム】味方1人の経験値を+120,000増やす極上の星雲あめ。" },
+    "みちびきの星粒":   { price: 250000, stageReq: 20, type: "level_up_candy", power: 1, usableField: true, usableBattle: true, desc: "【レベルアップ秘宝】味方1人のレベルを確実に+1上げる神秘の星粒（Lv.1000まで）。" },
 
     "ひのきの棒":       { price: 35,     stageReq: 1,  type: "weapon", atk: 4,   def: 0,  wis: 0,  desc: "【武器 S1】攻+4。旅立ちの素朴な木の棒。" },
     "こんぼう":         { price: 75,     stageReq: 1,  type: "weapon", atk: 7,   def: 0,  wis: 0,  desc: "【武器 S1】攻+7。ずっしり重い樫のこんぼう。" },
@@ -150,7 +161,15 @@
     "量子の光剣":       { price: 205000, stageReq: 18, type: "weapon", atk: 142, def: 26, wis: 84, desc: "【星域武器 S18】攻+142 守+26 知+84。S18ボスの暗号装甲を貫く。" },
     "銀河の審判剣":     { price: 265000, stageReq: 19, type: "weapon", atk: 150, def: 28, wis: 92, desc: "【星域武器 S19】攻+150 守+28 知+92。星審の裁きを下す大剣。" },
     "創星剣オメガ":     { price: 340000, stageReq: 20, type: "weapon", atk: 162, def: 32, wis: 108,desc: "【究極武器 S20】攻+162 守+32 知+108。S20真ボスの結界を破る。" },
-    "ロト星渡りの神剣": { price: 420000, stageReq: 20, type: "weapon", atk: 175, def: 36, wis: 116,desc: "【至高武器 S20】攻+175 守+36 知+116。全20ステージ最強の伝説神剣。" },
+    "ロト星渡りの神剣": { price: 420000, stageReq: 20, type: "weapon", atk: 175, def: 36, wis: 116,desc: "【至高武器 S20】攻+175 守+36 知+116。第2星域最強の伝説神剣。" },
+    "幾何結晶の星剣":   { price: 460000, stageReq: 22, type: "weapon", atk: 220, def: 45, wis: 140,desc: "【第3星域武器 S22】攻+220 守+45 知+140。多面体結界を断つ結晶剣。" },
+    "時空羅針の大剣":   { price: 620000, stageReq: 27, type: "weapon", atk: 310, def: 65, wis: 200,desc: "【第3星域武器 S27】攻+310 守+65 知+200。時空潮流を操る大剣。" },
+    "響鳴ハーモニー杖": { price: 860000, stageReq: 33, type: "weapon", atk: 390, def: 90, wis: 340,desc: "【第4星域武器 S33】攻+390 守+90 知+340。生命の和音が宿る聖杖。" },
+    "生命創律の神剣":   { price: 1180000,stageReq: 40, type: "weapon", atk: 510, def: 120,wis: 360,desc: "【第4星域武器 S40】攻+510 守+120 知+360。第4星域を征す生命剣。" },
+    "量子光波ブレイド": { price: 1480000,stageReq: 43, type: "weapon", atk: 660, def: 150,wis: 470,desc: "【第5星域武器 S43】攻+660 守+150 知+470。光速演算で装甲を貫く剣。" },
+    "星間演算の聖槍":   { price: 2050000,stageReq: 50, type: "weapon", atk: 840, def: 190,wis: 610,desc: "【第5星域武器 S50】攻+840 守+190 知+610。第5星域制覇の量子槍。" },
+    "天の川インフィニット剣":{ price: 2650000,stageReq: 54, type: "weapon", atk: 1040,def: 240,wis: 760,desc: "【第6星域武器 S54】攻+1040 守+240 知+760。銀河の光を束ねた神剣。" },
+    "創星終極剣インフィニティ":{ price: 3800000,stageReq: 60, type: "weapon", atk: 1360,def: 340,wis: 1020,desc: "【真・最終武器 S60】攻+1360 守+340 知+1020。全60ステージ最強の神剣。" },
 
     "ぬのの服":         { price: 30,     stageReq: 1,  type: "armor", atk: 0,  def: 4,   wis: 0,  desc: "【防具 S1】守+4。動きやすい布の服。" },
     "旅人の服":         { price: 110,    stageReq: 1,  type: "armor", atk: 0,  def: 8,   wis: 2,  desc: "【防具 S1】守+8 知+2。丈夫な旅装束。" },
@@ -178,7 +197,14 @@
     "電脳バリアスーツ": { price: 198000, stageReq: 18, type: "armor", atk: 34, def: 134, wis: 84, desc: "【星域防具 S18】攻+34 守+134 知+84。量子障壁を展開する鎧。" },
     "銀河の星衣":       { price: 255000, stageReq: 19, type: "armor", atk: 38, def: 142, wis: 92, desc: "【星域防具 S19】攻+38 守+142 知+92。S19ボスの裁きを防ぐ。" },
     "ひかりの創星鎧":   { price: 325000, stageReq: 20, type: "armor", atk: 44, def: 152, wis: 102,desc: "【究極防具 S20】攻+44 守+152 知+102。光り輝く創星の神鎧。" },
-    "終極の星冠鎧":     { price: 390000, stageReq: 20, type: "armor", atk: 50, def: 164, wis: 112,desc: "【至高防具 S20】攻+50 守+164 知+112。全20ステージ最強の星冠鎧。" },
+    "終極の星冠鎧":     { price: 390000, stageReq: 20, type: "armor", atk: 50, def: 164, wis: 112,desc: "【至高防具 S20】攻+50 守+164 知+112。第2星域最強の星冠鎧。" },
+    "鏡面反射の星鎧":   { price: 490000, stageReq: 24, type: "armor", atk: 60, def: 210, wis: 135,desc: "【第3星域防具 S24】攻+60 守+210 知+135。時空波を跳ね返す鏡面鎧。" },
+    "軌道環の守護鎧":   { price: 680000, stageReq: 30, type: "armor", atk: 85, def: 295, wis: 190,desc: "【第3星域防具 S30】攻+85 守+295 知+190。第3星域制覇の星環鎧。" },
+    "翠玉の古樹聖鎧":   { price: 940000, stageReq: 36, type: "armor", atk: 115,def: 390, wis: 260,desc: "【第4星域防具 S36】攻+115 守+390 知+260。大樹海の加護を纏う鎧。" },
+    "電脳イージス装甲": { price: 1620000,stageReq: 46, type: "armor", atk: 180,def: 640, wis: 440,desc: "【第5星域防具 S46】攻+180 守+640 知+440。論理障壁で重撃を防ぐ鎧。" },
+    "星雲クロニクル聖鎧":{ price: 2850000,stageReq: 57, type: "armor", atk: 280,def: 980, wis: 720,desc: "【第6星域防具 S57】攻+280 守+980 知+720。三代の記憶を刻む星雲鎧。" },
+    "真・三代継承の星帝鎧":{ price: 0,    stageReq: 60, type: "armor", atk: 420,def: 1320,wis: 980,desc: "【真・最終防具 S60】攻+420 守+1320 知+980。全60ステージ真ラスボス撃破の証。" },
+    "千星到達の王冠鎧": { price: 0,      stageReq: 61, type: "armor", atk: 620,def: 1680,wis: 1280,desc: "【Lv.1000限定 EX防具】攻+620 守+1680 知+1280。千穹の無限星殿制覇の究極鎧。" },
     "銀星王の鎧": { price: 290000, stageReq: 19, type: "armor", atk: 30, def: 158, wis: 80, desc: "【伝説防具 S19】攻+30 守+158 知+80。鉄壁の銀光鎧。" },
 
     "まなびの灯火":     { price: 1200,   costPt: 180,  stageReq: 4,  type: "key", usableBattle: false, desc: "【結界秘宝 S4】青の塔ボス『ハクシの幻影』の結界を破る。（ショップG／ゲーム内Pt／家庭学習Ptで購入可）" },
@@ -219,7 +245,8 @@
       star_altar: 7, demon_castle_1f: 7, demon_throne: 8,
       hidden_dungeon_1: 9, hidden_dungeon_2: 10, hidden_dungeon_3: 11
     };
-    for (var n = 12; n <= 20; n++) mapToNo["stage_" + n] = n;
+    for (var n = 12; n <= 60; n++) mapToNo["stage_" + n] = n;
+    mapToNo["stage_ex_1000"] = 61;
     function bump(m) { var no = mapToNo[m]; if (no && no > best) best = no; }
     bump(st.mapId);
     if (Array.isArray(st.visitedZooms)) {
@@ -235,14 +262,14 @@
     if (hc.d1) best = Math.max(best, 10);
     if (hc.d2) best = Math.max(best, 11);
     if (hc.d3) best = Math.max(best, 12);
-    for (var s = 12; s <= 19; s++) if (fl["v14_stage_" + s + "_clear"]) best = Math.max(best, s + 1);
-    if (fl.v14_stage_20_clear) best = 20;
+    for (var s = 12; s <= 59; s++) if (fl["v14_stage_" + s + "_clear"]) best = Math.max(best, s + 1);
+    if (fl.v14_stage_60_clear) best = Math.max(best, 60);
     var lv = (st.party && st.party[0]) ? Number(st.party[0].lv || 1) : 1;
     var stageList = SL.V14_STAGE_LIST || [];
     for (var j = 0; j < stageList.length; j++) {
       if (lv >= Number(stageList[j].reqLv || 99)) best = Math.max(best, Number(stageList[j].no || 1));
     }
-    return Math.max(1, Math.min(20, best));
+    return Math.max(1, Math.min(60, best));
   }
 
   function isItemUnlocked(itemName, st) {

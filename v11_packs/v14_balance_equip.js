@@ -3,6 +3,7 @@
   var SL=window.SL=window.SL||{};
   if(SL.V14Balance&&SL.V14Balance._ready)return;
   var EG=[0,0,0,15,24,32,44,60,82,98,115,130,150,170,190,210,235,260,290,325,365];
+  for(var _egN=21;_egN<=61;_egN++){EG[_egN]=Math.round(365+(_egN-20)*65+Math.pow(_egN-20,1.38)*14);}
   var SM={
     1:[1.38,1.28,1.22,1.00,1.00],2:[1.58,1.42,1.32,1.00,1.00],
     3:[1.76,1.54,1.44,1.00,1.00],4:[1.95,1.66,1.56,1.00,1.00],
@@ -42,17 +43,27 @@
     19:[31000,17000,220000,170000],
     20:[42000,22500,320000,250000]
   };
+  for(var _scN=21;_scN<=60;_scN++){
+    var _sk=_scN-20;
+    var _me=Math.round(42000+_sk*9200+Math.pow(_sk,1.65)*650);
+    var _mg=Math.round(22500+_sk*5500+Math.pow(_sk,1.55)*420);
+    DQ_STAGE_CURVE[_scN]=[_me,_mg,Math.round(_me*7.5),Math.round(_mg*8.5)];
+  }
+  DQ_STAGE_CURVE[61]=[1200000,650000,9000000,4500000];
   SL.DQ_STAGE_CURVE=DQ_STAGE_CURVE;
   function calcDqReward(sp,stageNo,isBoss,diffObj){
     var d=diffObj||(SL.State&&SL.State.getDifficulty?SL.State.getDifficulty():{expMult:1,goldMult:1});
     var synRw=(SL.StudySynergy&&SL.StudySynergy.getRpgRewardMult)?SL.StudySynergy.getRpgRewardMult():{expMult:1,goldMult:1};
     var eMul=(d.expMult||1)*(synRw.expMult||1),gMul=(d.goldMult||1)*(synRw.goldMult||1);
     if(sp&&sp.isMetal){
-      var me=sp.metalTier>=2?30010:10050;
-      var mg=sp.metalTier>=2?300:150;
+      var mt=Number(sp.metalTier||1);
+      var mTable=[0,10050,30010,75000,220000,560000,1300000,2800000,6000000];
+      var gTable=[0,150,300,1200,3200,6500,12000,24000,50000];
+      var me=mTable[Math.min(mTable.length-1,Math.max(1,mt))]||(sp.exp||30010);
+      var mg=gTable[Math.min(gTable.length-1,Math.max(1,mt))]||(sp.gold||300);
       return {exp:Math.max(1,Math.round(me*eMul)),gold:Math.max(1,Math.round(mg*gMul))};
     }
-    var sn=Math.max(1,Math.min(20,Math.floor(+stageNo||1)));
+    var sn=Math.max(1,Math.min(61,Math.floor(+stageNo||1)));
     var row=DQ_STAGE_CURVE[sn]||DQ_STAGE_CURVE[1];
     var hash=0,idStr=String((sp&&sp.id)||"");
     for(var i=0;i<idStr.length;i++)hash=((hash*31)+idStr.charCodeAt(i))&1023;
@@ -84,7 +95,7 @@
     return d?(Number(d.atk||0)+Number(d.def||0)+Number(d.wis||0)):0;
   }
   function gSc(u){return u?(iSc(u.weapon)+iSc(u.armor)):0;}
-  function expG(no){return EG[Math.max(1,Math.min(20,Math.floor(+no||1)))]||0;}
+  function expG(no){return EG[Math.max(1,Math.min(61,Math.floor(+no||1)))]||0;}
   function gRat(u,no){
     var ex=expG(no),ow=gSc(u);
     if(ex<=0)return ow>0?1.12:1.0;
@@ -119,6 +130,8 @@
     else if(gr<0.75){ml*=0.62;ns.push("そうびが弱く通りにくい");}
     else if(gr<1.00){ml*=0.84;}
     else if(gr>=1.25){ml*=1.22;}
+    if(m.no>=51&&m.no<=60){ml*=1.15;}
+    else if(m.no===61){ml*=1.20;}
     return {dmg:d>0?Math.max(1,Math.round(d*ml)):0,blocked:"",note:ns.length?"（※"+ns.join("／")+"）":""};
   }
   function guardEnemyHp(e){
@@ -146,6 +159,7 @@
     else if(!m.isBoss&&gap===3){ml*=2.20;mf=Math.ceil(mhp*0.72);ns.push("Lv不足で危険！");}
     else if(!m.isBoss&&gap===2){ml*=1.65;mf=Math.ceil(mhp*0.46);ns.push("Lv不足！");}
     else if(!m.isBoss&&gap===1){ml*=1.28;}
+    if(m.no>=51&&m.no<=60&&gap<=0){ml*=0.90;}
     return {dmg:Math.max(1,Math.round(d*ml),mf),note:ns.length?"【"+ns.join("・")+"】":""};
   }
   function battleBanner(e){
@@ -206,7 +220,7 @@
     if (sp.isMetal || sp.id === "metal_hagure" || sp.id === "metal_king") return 256;
     if (sp.rare) return 64;
     var m = getMeta(null, sp);
-    var sn = Math.max(1, Math.min(20, Math.floor(+(sp.stageNo || m.no || 1))));
+    var sn = Math.max(1, Math.min(61, Math.floor(+(sp.stageNo || m.no || 1))));
     var orig = Number(sp.recruitRate || 0);
     // ステージ帯＋個体の個性に応じて DQ5準拠の分母 (4/8/16/32/64/128) を割り当て
     if (sn <= 1) return orig >= 0.42 ? 4 : 8;

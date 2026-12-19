@@ -5292,9 +5292,13 @@ window.addEventListener("unhandledrejection", function(ev) {
     return true;
   }
 
+  var MAX_LV = 1000;
   function levelUpUnit(u) {
-    var msgs = [];
-    while (u.exp >= u.nextExp) {
+    var msgs = [], spellMsgs = [];
+    var cap = (window.SL && window.SL.V14Exp && window.SL.V14Exp.MAX_LV) || MAX_LV;
+    var startLv = Number(u.lv || 1);
+    var totHp = 0, totMp = 0, totAtk = 0;
+    while (u.lv < cap && u.exp >= u.nextExp) {
       u.lv++;
       var gHp = 6 + Math.floor(Math.random() * 4);
       var gMp = 3 + Math.floor(Math.random() * 3);
@@ -5310,18 +5314,39 @@ window.addEventListener("unhandledrejection", function(ev) {
       u.def += gDef;
       u.wis += gWis;
       u.spd += gSpd;
+      totHp += gHp; totMp += gMp; totAtk += gAtk;
       /*V14_EXPCURVE*/ u.prevExp = u.nextExp;
-      u.nextExp += (window.SL&&window.SL.V14Exp?window.SL.V14Exp.stepNeed(u.lv):Math.round(20+(u.lv-1)*18+Math.pow(u.lv-1,2)*5.5));
-
+      if (u.lv >= cap) {
+        u.lv = cap;
+        u.nextExp = u.exp;
+      } else {
+        u.nextExp += (window.SL && window.SL.V14Exp ? window.SL.V14Exp.stepNeed(u.lv) : Math.round(20 + (u.lv - 1) * 18 + Math.pow(u.lv - 1, 2) * 5.5));
+      }
       if (window.SL && window.SL.DQCatalog && window.SL.DQCatalog.syncHeroSpells) {
         var _unl = window.SL.DQCatalog.syncHeroSpells(u) || [];
         for (var _ui = 0; _ui < _unl.length; _ui++) {
-          msgs.push("✨ " + u.name + " は じゅもん「" + _unl[_ui] + "」を おぼえた！");
+          spellMsgs.push("✨ " + u.name + " は じゅもん「" + _unl[_ui] + "」を おぼえた！");
         }
       }
-      msgs.unshift(u.name + "は Lv." + u.lv + " にあがった！（HP+" + gHp + " MP+" + gMp + " 攻+" + gAtk + "）");
+      if (u.lv === cap && u.isHero) {
+        spellMsgs.push("👑 " + u.name + " は 伝説の Lv." + cap + " に到達！特別ステージ『千穹の無限星殿』の扉が開かれた！！");
+      }
+    }
+    var gained = u.lv - startLv;
+    if (gained > 0) {
+      msgs.push(u.name + "は Lv." + u.lv + " にあがった！" + (gained > 1 ? ("（+" + gained + "Lv／") : "（") + "HP+" + totHp + " MP+" + totMp + " 攻+" + totAtk + "）");
+      for (var _si = 0; _si < spellMsgs.length; _si++) msgs.push(spellMsgs[_si]);
     }
     return msgs;
+  }
+
+  function grantExpToUnit(u, expGain) {
+    if (!u) return [];
+    var cap = (window.SL && window.SL.V14Exp && window.SL.V14Exp.MAX_LV) || MAX_LV;
+    if (Number(u.lv || 1) >= cap) return [];
+    dirty = true;
+    u.exp = Math.max(0, Number(u.exp || 0)) + Math.max(0, Math.floor(Number(expGain) || 0));
+    return levelUpUnit(u);
   }
 
   function grantExpAll(expGain) {
@@ -5518,7 +5543,9 @@ window.addEventListener("unhandledrejection", function(ev) {
     isChestOpen: function(id) { return !!state.openedChests[id]; },
     openChest: function(id) { state.openedChests[id] = true; dirty = true; },
     healAll: healAll,
+    MAX_LV: MAX_LV,
     grantExpAll: grantExpAll,
+    grantExpToUnit: grantExpToUnit,
     addCustomAlly: addCustomAlly,
     recruitMonster: recruitMonster,
     moveToWagon: moveToWagon,
@@ -6896,6 +6923,17 @@ window.addEventListener("unhandledrejection", function(ev) {
             st.party[0].wis += def.power;
             window.SL.Audio.playSE("chest");
             showToast(st.party[0].name + " の『ちえ』が +" + def.power + " 上がった！");
+          } else if (def.type === "exp_candy" || def.type === "level_up_candy") {
+            var _maxC = (window.SL.V14Exp && window.SL.V14Exp.MAX_LV) || 1000;
+            if (Number(hero.lv || 1) >= _maxC) {
+              window.SL.State.addItem(name, 1);
+              showToast(hero.name + " は すでに Lv." + _maxC + " MAXだ！");
+            } else {
+              var _gExp = def.type === "level_up_candy" ? Math.max(1, Math.ceil(Number(hero.nextExp || 20) - Number(hero.exp || 0))) : Math.max(1, Number(def.power || 150));
+              var _uMsgs = window.SL.State.grantExpToUnit(hero, _gExp);
+              window.SL.Audio.playSE(_uMsgs.length ? "fanfare" : "heal");
+              showToast(_uMsgs.length ? _uMsgs[0] : (hero.name + " は 経験値 +" + _gExp + " を得た！"));
+            }
           }
           renderBagTab();
           updateHUD();
@@ -8883,7 +8921,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         }
       }
     }
-    if (/^stage_(1[2-9]|20)$/.test(String(zoneId || ""))) {
+    if (/^stage_(1[2-9]|[2-5][0-9]|60|ex_1000)$/.test(String(zoneId || ""))) {
       if (byId["metal_king"] && Math.random() < (byId["metal_king"].metalRate || 0.025)) return byId["metal_king"];
       if (byId["metal_hagure"] && Math.random() < (byId["metal_hagure"].metalRate || 0.045)) return byId["metal_hagure"];
     }
@@ -10715,7 +10753,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           }
         },
         {
-          id: "altar_dim_guide", name: "次元の番人（全20ステージ／S9〜S20）", role: "spirit", x: 11, y: 5, dir: "left",
+          id: "altar_dim_guide", name: "次元の番人（全60ステージ・6大星域）", role: "spirit", x: 11, y: 5, dir: "left",
           onInteract: function() { window.SL.Ach.openHiddenGateMenu(); }
         },
         {
@@ -11943,8 +11981,8 @@ window.addEventListener("unhandledrejection", function(ev) {
 })();
 </script>
   <script src="../v11_packs/v14_student_quiz.js?v=45"></script>
-  <script src="../v11_packs/v14_exp_ui.js?v=50"></script>
-  <script src="../v11_packs/v11_core_engine.js?v=77"></script>
+  <script src="../v11_packs/v14_exp_ui.js?v=110"></script>
+  <script src="../v11_packs/v11_core_engine.js?v=110"></script>
 
 <script src="../v11_packs/v12_adaptive_director.js?v=52"></script>
 
