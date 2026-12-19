@@ -535,8 +535,50 @@
       '  </div>' +
       '</div>';
 
-    if (lastNoticeResult) {
-      var r = lastNoticeResult;
+    function fmtP74DateTime(d) {
+      var dt = d instanceof Date ? d : new Date();
+      var y = dt.getFullYear();
+      var mo = ("0" + (dt.getMonth() + 1)).slice(-2);
+      var da = ("0" + dt.getDate()).slice(-2);
+      var hh = ("0" + dt.getHours()).slice(-2);
+      var mm = ("0" + dt.getMinutes()).slice(-2);
+      return y + "年" + mo + "月" + da + "日 " + hh + ":" + mm;
+    }
+
+    function buildP74MetaFields(r) {
+      var m = (r && r._p74Meta) || {};
+      var authorParts = [];
+      if (m.school) authorParts.push(m.school);
+      var classTag = [m.grade || r.gradeLabel || "", m.cls || "", m.num ? (m.num + "番") : ""].filter(Boolean).join(" ");
+      if (classTag) authorParts.push(classTag);
+      authorParts.push(m.name ? m.name : "氏名未入力");
+      var originSchools = [];
+      if (m.elemSchool) originSchools.push("出身小：" + m.elemSchool);
+      if (m.jrHighSchool) originSchools.push("出身中：" + m.jrHighSchool);
+      var authorText = authorParts.join(" ／ ") + (originSchools.length ? ("（" + originSchools.join("・") + "）") : "");
+
+      var studyParts = [];
+      studyParts.push("教科：" + (m.subject || r.subject || "未設定"));
+      if (m.submitModeLabel) studyParts.push("提出：" + m.submitModeLabel);
+      if (m.studyMinutes > 0) studyParts.push("学習時間：約" + m.studyMinutes + "分");
+      if (Array.isArray(m.effortTags) && m.effortTags.length) studyParts.push("工夫：" + m.effortTags.join("・"));
+      if (m.attachedFileName) studyParts.push("添付：" + m.attachedFileName + (m.attachedMeta ? ("（" + m.attachedMeta + "）") : ""));
+      var headLine = studyParts.join(" ／ ");
+      var detailLines = [];
+      if (m.bodySummary) detailLines.push("学習内容：" + m.bodySummary);
+      if (m.reflSummary) detailLines.push("振り返り：" + m.reflSummary);
+      var overviewText = headLine + (detailLines.length ? ("\n" + detailLines.join(" ／ ")) : "");
+
+      return {
+        createdAt: m.createdAt || fmtP74DateTime(new Date()),
+        printedAt: m.printedAt || "未印刷（印刷時に日時が入ります）",
+        authorText: authorText,
+        hasName: !!m.name,
+        overviewText: overviewText
+      };
+    }
+
+    function buildEvalResultBoxHtml(r) {
       var gBadges = Object.keys(r.gifts || {}).map(function (k) {
         return '<span class="v14-pk-pill">🎁 ' + esc(iq.toGradeReadableText(giftNames[k] || k, r.gradeNum)) + ' ×' + r.gifts[k] + '</span>';
       }).join(" ");
@@ -545,62 +587,67 @@
       var tAdv1 = iq.toGradeReadableText("もっとこうすればよい", r.gradeNum);
       var tAdv2 = iq.toGradeReadableText("次はこんなことにチャレンジしよう", r.gradeNum);
 
-      html +=
-        '<div class="v14-pk-ev-box">' +
+      var conv = (typeof window !== "undefined" && typeof window.__SL_TO_5DOMAIN_EVIDENCE__ === "function")
+        ? window.__SL_TO_5DOMAIN_EVIDENCE__
+        : null;
+      var items = conv ? conv(r) : (r.evidenceItems || []);
+
+      return '<div class="v14-pk-ev-box">' +
         '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">' +
         '    <div style="font-size:18px;font-weight:900;color:#fef08a;">🌟 ランク ' + r.rank + ' ／ 100（ステージ ' + r.stageNo + '：' + esc(r.stageTitleDisplay) + ' Lv.' + r.stageLv + '）</div>' +
         '    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
         '      <span style="font-size:16px;font-weight:800;color:#4ade80;">⭐ ' + esc(tPoints) + '：＋' + r.points + ' pt ' + gBadges + '</span>' +
-        '      <button type="button" id="v14-n-speak-res" class="v14-pk-btn" style="padding:5px 11px;font-size:12.5px;">🔊 評価を読み上げる</button>' +
+        '      <button type="button" class="v14-pk-btn v14-n-speak-res-btn" style="padding:5px 11px;font-size:12.5px;">🔊 評価を読み上げる</button>' +
         '    </div>' +
         '  </div>' +
         '  <div style="font-size:13px;font-weight:800;color:#bae6fd;margin:10px 0 6px;"><div>【' + esc(tEv) + '】</div>' + (r.domain5Total != null ? ('<div style="font-size:12px;color:#fde68a;font-weight:700;margin-top:2px;">5領域合計 ' + r.domain5Total + ' / 5000 ÷ 50 ＝ ランク ' + r.rank + ' / 100</div>') : '') + '</div>' +
         '  <div class="v14-pk-grid2">' +
-        (function () {
-          var conv = (typeof window !== "undefined" && typeof window.__SL_TO_5DOMAIN_EVIDENCE__ === "function")
-            ? window.__SL_TO_5DOMAIN_EVIDENCE__
-            : null;
-          var items = conv ? conv(r) : (r.evidenceItems || []);
-          return items.map(function (ev) {
-            var maxSc = Number(ev.maxScore || 1000);
-            var pct = Math.max(0, Math.min(100, Math.round((Number(ev.score || 0) / maxSc) * 100)));
-            return '<div style="background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.35);border-radius:9px;padding:10px;">' +
-              '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;font-size:13px;font-weight:800;"><span style="min-width:0;line-height:1.35;">' + esc(ev.area) + '</span><span style="white-space:nowrap;flex-shrink:0;">' + ev.score + ' / ' + maxSc + '</span></div>' +
-              '<div class="v14-pk-bar-bg"><div class="v14-pk-bar-fg" style="width:' + pct + '%;"></div></div>' +
-              (ev.criterionBody && ev.nextStepBody
-              ? ('<div style="margin-top:6px;"><span style="display:inline-block;padding:1px 8px;border-radius:999px;background:rgba(56,189,248,.18);border:1px solid rgba(56,189,248,.45);color:#bae6fd;font-size:11.5px;font-weight:800;">' + esc(ev.stepCode || ("Lv." + ev.score + " / " + maxSc)) + '</span></div>' +
-                 '<div style="font-size:12.5px;color:#f8fafc;margin-top:5px;line-height:1.55;font-weight:700;">' + esc(ev.criterionBody) + '</div>' +
-                 (ev.reflGuide
-                   ? ('<div style="font-size:12px;color:#cbd5e1;margin-top:5px;line-height:1.5;">' + esc(ev.reflGuide.invite) + '</div>' +
-                      '<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.32);font-size:11.8px;color:#e0f2fe;line-height:1.5;">' +
-                        '<div style="font-weight:800;color:#7dd3fc;">✏️ 今日の学習ならこう書けるよ</div>' +
-                        '<div style="margin-top:2px;">' + esc(ev.reflGuide.example) + '</div>' +
-                      '</div>' +
-                      '<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:rgba(52,211,153,.11);border:1px solid rgba(52,211,153,.32);font-size:11.8px;color:#d1fae5;line-height:1.5;">' +
-                        '<div style="font-weight:800;color:#6ee7b7;">✨ ふり返りを書くとこんなプラス！</div>' +
-                        '<div style="margin-top:2px;">' + esc(ev.reflGuide.benefit) + '</div>' +
-                      '</div>')
-                   : (((Array.isArray(ev.goodEvidences) && ev.goodEvidences.length) || (Array.isArray(ev.reflEvidences) && ev.reflEvidences.length))
-                       ? ('<div style="margin-top:6px;padding:7px 8px;border-radius:7px;background:rgba(52,211,153,.11);border:1px solid rgba(52,211,153,.34);font-size:11.8px;color:#d1fae5;line-height:1.5;">' +
-                            '<div style="font-weight:800;color:#6ee7b7;margin-bottom:4px;">👍 よかったところ（記述のこんきょ）</div>' +
-                            ((Array.isArray(ev.goodEvidences) && ev.goodEvidences.length) ? ev.goodEvidences : ev.reflEvidences).map(function (item) {
-                              return '<div style="margin-top:5px;">' +
-                                '<div style="border-left:3px solid #34d399;padding:3px 7px;background:rgba(15,23,42,.38);border-radius:0 5px 5px 0;color:#f8fafc;font-size:11.5px;line-height:1.45;">' +
-                                  (item.sourceLabel ? ('<span style="display:inline-block;margin-right:5px;padding:0 5px;border-radius:4px;background:rgba(56,189,248,.22);color:#bae6fd;font-size:10.5px;font-weight:800;">' + esc(item.sourceLabel) + '</span>') : '') +
-                                  '「' + esc(item.quote) + '」' +
-                                '</div>' +
-                                '<div style="margin-top:3px;color:#d1fae5;font-size:11.8px;">' + esc(item.comment) + '</div>' +
-                              '</div>';
-                            }).join('') +
-                          '</div>')
-                       : (ev.obs ? ('<div style="font-size:12px;color:#cbd5e1;margin-top:5px;line-height:1.5;">' + esc(ev.obs) + '</div>') : ''))) +
-                 '<div style="font-size:12px;color:#fde68a;margin-top:6px;padding-top:5px;border-top:1px dashed rgba(148,163,184,.3);line-height:1.45;">' +
-                   '<div style="font-weight:800;">▶ ' + esc(ev.nextStepLabel || "つぎの＋1点") + '</div>' +
-                   '<div style="margin-top:2px;">' + esc(ev.nextStepBody) + '</div>' +
-                 '</div>')
-              : ('<div style="font-size:13px;color:#f1f5f9;margin-top:6px;line-height:1.5;white-space:pre-line;">' + esc(ev.text) + '</div>')) + '</div>';
-          }).join("");
-        })() +
+        items.map(function (ev) {
+          var maxSc = Number(ev.maxScore || 1000);
+          var pct = Math.max(0, Math.min(100, Math.round((Number(ev.score || 0) / maxSc) * 100)));
+          var domainGuideHtml = (!ev.reflGuide && ev.domainGuide && ev.domainGuide.example)
+            ? ('<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.32);font-size:11.8px;color:#e0f2fe;line-height:1.5;">' +
+                 '<div style="font-weight:800;color:#7dd3fc;">✏️ 今日の学習ならこう書けるよ</div>' +
+                 '<div style="margin-top:2px;">' + esc(ev.domainGuide.example) + '</div>' +
+               '</div>')
+            : '';
+          return '<div style="background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.35);border-radius:9px;padding:10px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;font-size:13px;font-weight:800;"><span style="min-width:0;line-height:1.35;">' + esc(ev.area) + '</span><span style="white-space:nowrap;flex-shrink:0;">' + ev.score + ' / ' + maxSc + '</span></div>' +
+            '<div class="v14-pk-bar-bg"><div class="v14-pk-bar-fg" style="width:' + pct + '%;"></div></div>' +
+            (ev.criterionBody && ev.nextStepBody
+            ? ('<div style="margin-top:6px;"><span style="display:inline-block;padding:1px 8px;border-radius:999px;background:rgba(56,189,248,.18);border:1px solid rgba(56,189,248,.45);color:#bae6fd;font-size:11.5px;font-weight:800;">' + esc(ev.stepCode || ("Lv." + ev.score + " / " + maxSc)) + '</span></div>' +
+               '<div style="font-size:12.5px;color:#f8fafc;margin-top:5px;line-height:1.55;font-weight:700;">' + esc(ev.criterionBody) + '</div>' +
+               (ev.reflGuide
+                 ? ('<div style="font-size:12px;color:#cbd5e1;margin-top:5px;line-height:1.5;">' + esc(ev.reflGuide.invite) + '</div>' +
+                    '<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.32);font-size:11.8px;color:#e0f2fe;line-height:1.5;">' +
+                      '<div style="font-weight:800;color:#7dd3fc;">✏️ 今日の学習ならこう書けるよ</div>' +
+                      '<div style="margin-top:2px;">' + esc(ev.reflGuide.example) + '</div>' +
+                    '</div>' +
+                    '<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:rgba(52,211,153,.11);border:1px solid rgba(52,211,153,.32);font-size:11.8px;color:#d1fae5;line-height:1.5;">' +
+                      '<div style="font-weight:800;color:#6ee7b7;">✨ ふり返りを書くとこんなプラス！</div>' +
+                      '<div style="margin-top:2px;">' + esc(ev.reflGuide.benefit) + '</div>' +
+                    '</div>')
+                 : (((Array.isArray(ev.goodEvidences) && ev.goodEvidences.length) || (Array.isArray(ev.reflEvidences) && ev.reflEvidences.length))
+                     ? ('<div style="margin-top:6px;padding:7px 8px;border-radius:7px;background:rgba(52,211,153,.11);border:1px solid rgba(52,211,153,.34);font-size:11.8px;color:#d1fae5;line-height:1.5;">' +
+                          '<div style="font-weight:800;color:#6ee7b7;margin-bottom:4px;">👍 よかったところ（記述のこんきょ）</div>' +
+                          ((Array.isArray(ev.goodEvidences) && ev.goodEvidences.length) ? ev.goodEvidences : ev.reflEvidences).map(function (item) {
+                            return '<div style="margin-top:5px;">' +
+                              '<div style="border-left:3px solid #34d399;padding:3px 7px;background:rgba(15,23,42,.38);border-radius:0 5px 5px 0;color:#f8fafc;font-size:11.5px;line-height:1.45;">' +
+                                (item.sourceLabel ? ('<span style="display:inline-block;margin-right:5px;padding:0 5px;border-radius:4px;background:rgba(56,189,248,.22);color:#bae6fd;font-size:10.5px;font-weight:800;">' + esc(item.sourceLabel) + '</span>') : '') +
+                                '「' + esc(item.quote) + '」' +
+                              '</div>' +
+                              '<div style="margin-top:3px;color:#d1fae5;font-size:11.8px;">' + esc(item.comment) + '</div>' +
+                            '</div>';
+                          }).join('') +
+                        '</div>')
+                     : (ev.obs ? ('<div style="font-size:12px;color:#cbd5e1;margin-top:5px;line-height:1.5;">' + esc(ev.obs) + '</div>') : ''))) +
+               domainGuideHtml +
+               '<div style="font-size:12px;color:#fde68a;margin-top:6px;padding-top:5px;border-top:1px dashed rgba(148,163,184,.3);line-height:1.45;">' +
+                 '<div style="font-weight:800;">▶ ' + esc(ev.nextStepLabel || "つぎの＋1点") + '</div>' +
+                 '<div style="margin-top:2px;">' + esc(ev.nextStepBody) + '</div>' +
+               '</div>')
+            : ('<div style="font-size:13px;color:#f1f5f9;margin-top:6px;line-height:1.5;white-space:pre-line;">' + esc(ev.text) + '</div>')) + '</div>';
+        }).join("") +
         '  </div>' +
         '  <div class="v14-pk-adv-grid">' +
         '    <div class="v14-pk-adv1" style="font-size:13px;">🔧 <strong>' + esc(tAdv1) + '：</strong><br>' + esc(r.improveAdvice) + '</div>' +
@@ -612,7 +659,295 @@
         '</div>';
     }
 
+    function enhancePopupResultBox(evBox, r) {
+      if (!evBox || !r) return;
+      var proUi = null;
+      if (SL) {
+        var keys = Object.keys(SL);
+        for (var i = 0; i < keys.length; i++) {
+          var mod = SL[keys[i]];
+          if (mod && typeof mod.enhanceResultBox === "function") { proUi = mod; break; }
+        }
+      }
+      if (proUi) {
+        try { proUi.enhanceResultBox(evBox, r); } catch (_) {}
+      }
+    }
+
+    function buildPrintableEvalHtml(r, liveEvBox) {
+      var meta = buildP74MetaFields(r);
+      var conv = (typeof window !== "undefined" && typeof window.__SL_TO_5DOMAIN_EVIDENCE__ === "function")
+        ? window.__SL_TO_5DOMAIN_EVIDENCE__
+        : null;
+      var items = conv ? conv(r) : (r.evidenceItems || []);
+      var tAdv1 = iq.toGradeReadableText("もっとこうすればよい", r.gradeNum);
+      var tAdv2 = iq.toGradeReadableText("次はこんなことにチャレンジしよう", r.gradeNum);
+
+      // 拡張UI（1行ヒント・問いの種）があれば実テキストを取得
+      var oneLineHint = "";
+      var questionSeed = "";
+      if (liveEvBox) {
+        var hintEl = liveEvBox.querySelector(".v18-rp-copy-src, .v18-rp-hint-text");
+        if (hintEl && hintEl.textContent) oneLineHint = hintEl.textContent.trim();
+        var seedEl = liveEvBox.querySelector(".v18-rp-seed-text");
+        if (seedEl && seedEl.textContent) questionSeed = seedEl.textContent.trim();
+      }
+      if (!oneLineHint && r.improveAdvice) oneLineHint = r.improveAdvice;
+      if (!questionSeed && r.challengeAdvice) questionSeed = r.challengeAdvice;
+
+      var cardsHtml = items.map(function (ev) {
+        var maxSc = Number(ev.maxScore || 1000);
+        var pct = Math.max(0, Math.min(100, Math.round((Number(ev.score || 0) / maxSc) * 100)));
+        var evs = (Array.isArray(ev.goodEvidences) && ev.goodEvidences.length)
+          ? ev.goodEvidences
+          : (Array.isArray(ev.reflEvidences) ? ev.reflEvidences : []);
+        var bodyParts = [];
+        if (ev.criterionBody) {
+          bodyParts.push('<div class="p-crit">' + esc(ev.criterionBody) + '</div>');
+        }
+        if (ev.reflGuide) {
+          bodyParts.push('<div class="p-note">' + esc(ev.reflGuide.invite) + '</div>');
+          bodyParts.push('<div class="p-box p-blue"><div class="p-box-t">✏️ 今日の学習ならこう書けるよ</div><div>' + esc(ev.reflGuide.example) + '</div></div>');
+          bodyParts.push('<div class="p-box p-green"><div class="p-box-t">✨ ふり返りを書くとこんなプラス！</div><div>' + esc(ev.reflGuide.benefit) + '</div></div>');
+        } else {
+          if (evs.length) {
+            bodyParts.push('<div class="p-box p-green"><div class="p-box-t">👍 よかったところ（記述のこんきょ）</div>' +
+              evs.map(function (it) {
+                return '<div class="p-quote">' + (it.sourceLabel ? ('<b>[' + esc(it.sourceLabel) + ']</b> ') : '') + '「' + esc(it.quote) + '」</div><div class="p-qcom">' + esc(it.comment) + '</div>';
+              }).join("") + '</div>');
+          } else if (ev.obs) {
+            bodyParts.push('<div class="p-note">' + esc(ev.obs) + '</div>');
+          }
+          if (ev.domainGuide && ev.domainGuide.example) {
+            bodyParts.push('<div class="p-box p-blue"><div class="p-box-t">✏️ 今日の学習ならこう書けるよ</div><div>' + esc(ev.domainGuide.example) + '</div></div>');
+          }
+        }
+        if (ev.nextStepBody) {
+          bodyParts.push('<div class="p-next"><b>▶ ' + esc(ev.nextStepLabel || "つぎの＋1点") + '</b><div>' + esc(ev.nextStepBody) + '</div></div>');
+        }
+        return '<div class="p-card">' +
+          '<div class="p-card-hd"><span>' + esc(ev.area) + '</span><span>' + ev.score + ' / ' + maxSc + '</span></div>' +
+          '<div class="p-bar"><div class="p-bar-in" style="width:' + pct + '%;"></div></div>' +
+          '<div class="p-lv">' + esc(ev.stepCode || ("Lv." + ev.score + " / " + maxSc)) + '</div>' +
+          bodyParts.join("") +
+        '</div>';
+      }).join("");
+
+      return '<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>家庭学習 評価結果シート</title><style>' +
+        '@page{size:A4 landscape;margin:9mm;}' +
+        'body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;color:#0f172a;background:#fff;margin:0;padding:10px;font-size:10.5px;line-height:1.42;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+        '.p-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #1e3a8a;padding-bottom:6px;margin-bottom:8px;}' +
+        '.p-title{font-size:16px;font-weight:900;color:#1e3a8a;}' +
+        '.p-rank{font-size:14px;font-weight:900;color:#b45309;}' +
+        '.p-meta{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:10px;}' +
+        '.p-meta th,.p-meta td{border:1px solid #cbd5e1;padding:4px 7px;text-align:left;vertical-align:top;}' +
+        '.p-meta th{background:#f1f5f9;color:#1e293b;width:13%;white-space:nowrap;font-weight:800;}' +
+        '.p-meta td{white-space:pre-line;}' +
+        '.p-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px;}' +
+        '.p-card{border:1px solid #94a3b8;border-radius:6px;padding:6px;background:#fff;break-inside:avoid;}' +
+        '.p-card-hd{display:flex;justify-content:space-between;gap:4px;font-weight:800;font-size:10px;color:#0f172a;}' +
+        '.p-bar{height:5px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:4px 0;}' +
+        '.p-bar-in{height:100%;background:#0284c7;}' +
+        '.p-lv{display:inline-block;padding:1px 6px;border-radius:999px;background:#e0f2fe;border:1px solid #7dd3fc;color:#0369a1;font-weight:800;font-size:9.5px;margin-bottom:4px;}' +
+        '.p-crit{font-weight:700;font-size:10px;margin-bottom:4px;}' +
+        '.p-note{color:#334155;font-size:9.5px;margin-bottom:4px;}' +
+        '.p-box{border-radius:5px;padding:4px 5px;margin-top:4px;font-size:9.2px;}' +
+        '.p-blue{background:#f0f9ff;border:1px solid #7dd3fc;color:#0c4a6e;}' +
+        '.p-green{background:#ecfdf5;border:1px solid #6ee7b7;color:#064e3b;}' +
+        '.p-box-t{font-weight:800;margin-bottom:2px;}' +
+        '.p-quote{border-left:2.5px solid #10b981;padding-left:5px;margin:2px 0;background:#fff;font-size:9px;}' +
+        '.p-qcom{margin-bottom:2px;}' +
+        '.p-next{margin-top:5px;padding-top:4px;border-top:1px dashed #94a3b8;font-size:9.2px;color:#92400e;}' +
+        '.p-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;}' +
+        '.p-adv{border:1px solid #cbd5e1;border-radius:6px;padding:6px 8px;background:#f8fafc;font-size:10px;}' +
+        '</style></head><body>' +
+        '<div class="p-head">' +
+          '<div><div class="p-title">📓 家庭学習 評価結果シート</div><div style="font-size:10px;color:#475569;">5領域合計 ' + (r.domain5Total != null ? r.domain5Total : "-") + ' / 5000 ÷ 50 ＝ ランク ' + r.rank + ' / 100（到達度：' + esc(r.attainmentLevel || "L1") + '）</div></div>' +
+          '<div class="p-rank">🌟 ランク ' + r.rank + ' ／ 100（ステージ ' + r.stageNo + '：' + esc(r.stageTitleDisplay) + ' Lv.' + r.stageLv + '）</div>' +
+        '</div>' +
+        '<table class="p-meta">' +
+          '<tr><th>作成日時</th><td>' + esc(meta.createdAt) + '</td><th>印刷日時</th><td>' + esc(meta.printedAt) + '</td></tr>' +
+          '<tr><th>作成者</th><td colspan="3">' + esc(meta.authorText) + '</td></tr>' +
+          '<tr><th>家庭学習の内容<br>（概要）</th><td colspan="3">' + esc(meta.overviewText) + '</td></tr>' +
+        '</table>' +
+        '<div class="p-grid">' + cardsHtml + '</div>' +
+        '<div class="p-foot">' +
+          '<div class="p-adv"><b>✏️ ' + esc(tAdv1) + '・1行ヒント：</b><br>' + esc(oneLineHint) + '</div>' +
+          '<div class="p-adv"><b>🌱 ' + esc(tAdv2) + '・問いの種：</b><br>' + esc(questionSeed) + '</div>' +
+        '</div>' +
+      '<' + '/body><' + '/html>';
+    }
+
+    function printEvalResultSheet(r, liveEvBox) {
+      if (!r) return;
+      if (!r._p74Meta) r._p74Meta = {};
+      r._p74Meta.printedAt = fmtP74DateTime(new Date());
+      var pEl = document.getElementById("v14-p74-printed-at");
+      if (pEl) pEl.textContent = r._p74Meta.printedAt;
+
+      var printHtml = buildPrintableEvalHtml(r, liveEvBox);
+      var win = null;
+      try { win = window.open("", "_blank", "width=1120,height=780"); } catch (_) {}
+      if (win && win.document) {
+        win.document.open();
+        win.document.write(printHtml);
+        win.document.close();
+        try { win.focus(); } catch (_) {}
+        setTimeout(function () {
+          try { win.print(); } catch (_) {}
+        }, 180);
+        return;
+      }
+      // ポップアップブロック時のフォールバック（同一ウィンドウ印刷）
+      var oldStyle = document.getElementById("v14-p74-print-fb-style");
+      var oldArea = document.getElementById("v14-p74-print-fb-area");
+      if (oldStyle) oldStyle.remove();
+      if (oldArea) oldArea.remove();
+      var st = document.createElement("style");
+      st.id = "v14-p74-print-fb-style";
+      st.textContent = "@media print{body>*:not(#v14-p74-print-fb-area){display:none !important;}#v14-p74-print-fb-area{display:block !important;position:static !important;width:100% !important;background:#fff !important;color:#000 !important;}}@media screen{#v14-p74-print-fb-area{display:none;}}";
+      var dv = document.createElement("div");
+      dv.id = "v14-p74-print-fb-area";
+      var bodyStart = printHtml.indexOf("<body>");
+      var bodyEnd = printHtml.indexOf("<" + "/body>");
+      dv.innerHTML = (bodyStart >= 0 && bodyEnd > bodyStart) ? printHtml.slice(bodyStart + 6, bodyEnd) : printHtml;
+      document.head.appendChild(st);
+      document.body.appendChild(dv);
+      try { window.print(); } catch (_) {}
+      setTimeout(function () {
+        if (st.parentNode) st.parentNode.removeChild(st);
+        if (dv.parentNode) dv.parentNode.removeChild(dv);
+      }, 1500);
+    }
+
+    function openEvalResultPopup(r) {
+      if (!r || typeof document === "undefined" || !document.body) return;
+      var prev = document.getElementById("v14-p74-eval-popup");
+      if (prev) prev.remove();
+
+      var meta = buildP74MetaFields(r);
+      var ov = document.createElement("div");
+      ov.id = "v14-p74-eval-popup";
+      ov.setAttribute("role", "dialog");
+      ov.setAttribute("aria-modal", "true");
+      ov.style.cssText = "position:fixed;inset:0;z-index:100250;background:rgba(2,6,23,.82);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;";
+
+      var panel = document.createElement("div");
+      panel.style.cssText = "width:min(1280px,98vw);max-height:94vh;overflow:auto;background:linear-gradient(180deg,#0f172a,#1e293b);border:1.5px solid rgba(56,189,248,.55);border-radius:14px;padding:14px 16px;box-shadow:0 24px 64px rgba(0,0,0,.65);color:#f8fafc;box-sizing:border-box;";
+
+      panel.innerHTML =
+        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid rgba(148,163,184,.3);margin-bottom:10px;">' +
+          '<div style="font-size:16px;font-weight:900;color:#fef08a;">📋 家庭学習 評価結果レポート</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+            '<button type="button" id="v14-p74-print-btn" class="v14-pk-btn" style="padding:6px 14px;font-size:13px;font-weight:800;background:linear-gradient(135deg,#0284c7,#0369a1);border-color:#7dd3fc;">🖨️ 印刷する（A4）</button>' +
+            '<button type="button" id="v14-p74-close-btn" class="v14-pk-btn" style="padding:6px 13px;font-size:13px;font-weight:800;background:rgba(51,65,85,.9);border-color:rgba(148,163,184,.5);">✕ 閉じる</button>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin-bottom:10px;padding:9px 11px;border-radius:10px;background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.3);font-size:12px;line-height:1.5;">' +
+          '<div><span style="color:#7dd3fc;font-weight:800;">🗓 作成日時：</span><span>' + esc(meta.createdAt) + '</span></div>' +
+          '<div><span style="color:#7dd3fc;font-weight:800;">🖨 印刷日時：</span><span id="v14-p74-printed-at">' + esc(meta.printedAt) + '</span></div>' +
+          '<div style="grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+            '<span style="color:#7dd3fc;font-weight:800;">👤 作成者：</span>' +
+            '<span id="v14-p74-author-text">' + esc(meta.authorText) + '</span>' +
+            (!meta.hasName
+              ? '<input id="v14-p74-name-quick" type="text" placeholder="印刷用に氏名を入力（任意）" style="padding:2px 8px;border-radius:6px;border:1px solid rgba(125,211,252,.5);background:rgba(15,23,42,.9);color:#f8fafc;font-size:12px;width:190px;">'
+              : '') +
+          '</div>' +
+          '<div style="grid-column:1 / -1;white-space:pre-line;"><span style="color:#7dd3fc;font-weight:800;">📝 家庭学習の内容（概要）：</span>' + esc(meta.overviewText) + '</div>' +
+        '</div>' +
+        '<div id="v14-p74-popup-body">' + buildEvalResultBoxHtml(r) + '</div>';
+
+      ov.appendChild(panel);
+      document.body.appendChild(ov);
+
+      var evBoxEl = panel.querySelector(".v14-pk-ev-box");
+      enhancePopupResultBox(evBoxEl, r);
+
+      function stopTtsSafe() {
+        try {
+          if (SL.V18UniversalTTS && typeof SL.V18UniversalTTS.stop === "function") SL.V18UniversalTTS.stop();
+          if (typeof window !== "undefined" && window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") {
+            window.speechSynthesis.cancel();
+          }
+        } catch (_) {}
+      }
+
+      function closePopup() {
+        stopTtsSafe();
+        document.removeEventListener("keydown", onKeyDown, true);
+        if (ov.parentNode) ov.parentNode.removeChild(ov);
+      }
+
+      function onKeyDown(e) {
+        if (e && e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          closePopup();
+        }
+      }
+      document.addEventListener("keydown", onKeyDown, true);
+
+      ov.addEventListener("click", function (e) {
+        if (e.target === ov) closePopup();
+      });
+
+      var closeBtn = panel.querySelector("#v14-p74-close-btn");
+      if (closeBtn) closeBtn.addEventListener("click", closePopup);
+
+      var quickName = panel.querySelector("#v14-p74-name-quick");
+      if (quickName) {
+        quickName.addEventListener("input", function () {
+          if (!r._p74Meta) r._p74Meta = {};
+          r._p74Meta.name = quickName.value.trim();
+          profileCache.name = r._p74Meta.name;
+          var aEl = panel.querySelector("#v14-p74-author-text");
+          if (aEl) aEl.textContent = buildP74MetaFields(r).authorText;
+        });
+      }
+
+      var printBtn = panel.querySelector("#v14-p74-print-btn");
+      if (printBtn) {
+        printBtn.addEventListener("click", function () {
+          printEvalResultSheet(r, evBoxEl);
+        });
+      }
+
+      var speakBtnInPopup = panel.querySelector(".v14-n-speak-res-btn");
+      if (speakBtnInPopup) {
+        speakBtnInPopup.addEventListener("click", function () {
+          if (SL.V18UniversalTTS && SL.V18UniversalTTS.speakStudyEvaluation) {
+            SL.V18UniversalTTS.speakStudyEvaluation(r);
+          }
+        });
+      }
+    }
+
+    if (lastNoticeResult) {
+      var rLast = lastNoticeResult;
+      var mLast = buildP74MetaFields(rLast);
+      html +=
+        '<div style="margin-top:12px;padding:12px 14px;border-radius:11px;background:rgba(15,23,42,.82);border:1.5px solid rgba(56,189,248,.45);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">' +
+        '  <div>' +
+        '    <div style="font-size:15px;font-weight:900;color:#fef08a;">🌟 直近の評価結果：ランク ' + rLast.rank + ' ／ 100（5領域合計 ' + (rLast.domain5Total != null ? rLast.domain5Total : "-") + ' / 5000）</div>' +
+        '    <div style="font-size:12px;color:#cbd5e1;margin-top:3px;">作成：' + esc(mLast.createdAt) + ' ／ 作成者：' + esc(mLast.authorText) + '</div>' +
+        '  </div>' +
+        '  <div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+        '    <button type="button" id="v14-p74-reopen-btn" class="v14-pk-btn" style="padding:7px 14px;font-size:13px;font-weight:800;">📋 評価結果をポップアップで開く</button>' +
+        '    <button type="button" id="v14-p74-quick-print" class="v14-pk-btn" style="padding:7px 14px;font-size:13px;font-weight:800;background:linear-gradient(135deg,#0284c7,#0369a1);border-color:#7dd3fc;">🖨️ 印刷する（A4）</button>' +
+        '  </div>' +
+        '</div>';
+    }
+
     container.innerHTML = html;
+
+    var reopenBtn = container.querySelector("#v14-p74-reopen-btn");
+    if (reopenBtn && lastNoticeResult) {
+      reopenBtn.addEventListener("click", function () { openEvalResultPopup(lastNoticeResult); });
+    }
+    var quickPrintBtn = container.querySelector("#v14-p74-quick-print");
+    if (quickPrintBtn && lastNoticeResult) {
+      quickPrintBtn.addEventListener("click", function () { printEvalResultSheet(lastNoticeResult, null); });
+    }
 
     var subjEl = container.querySelector("#v14-n-subj");
     var gradeEl = container.querySelector("#v14-n-grade");
@@ -806,12 +1141,45 @@
           hash: res.hash
         }).then(function (sRes) {
           res._sheetSaved = !!(sRes && sRes.saved);
+          var submitModeLabel = noteSubmitMode === "attach"
+            ? "添付資料のみ"
+            : (noteSubmitMode === "text" ? "入力のみ" : "添付資料＋入力");
+          var rawBodyForSummary = bodyVal || ((showAttach && lastAttachment && lastAttachment.extractedText) ? lastAttachment.extractedText : "");
+          var cleanBodySum = String(rawBodyForSummary || "").replace(/\s+/g, " ").trim();
+          if (cleanBodySum.length > 90) cleanBodySum = cleanBodySum.slice(0, 89) + "…";
+          var cleanReflSum = String(rVal || "").replace(/\s+/g, " ").trim();
+          if (cleanReflSum.length > 70) cleanReflSum = cleanReflSum.slice(0, 69) + "…";
+          if (!cleanReflSum) {
+            cleanReflSum = (res.reflectionSource === "attachment_text" || res.reflectionSource === "attachment_photo")
+              ? "（添付資料内に記載）"
+              : "（未記入）";
+          }
+          res._p74Meta = {
+            createdAt: fmtP74DateTime(today),
+            printedAt: "",
+            school: profileCache.school || "",
+            elemSchool: profileCache.elemSchool || "",
+            jrHighSchool: profileCache.jrHighSchool || "",
+            grade: res.gradeLabel || profileCache.grade || "",
+            cls: profileCache.cls || "",
+            num: profileCache.num || "",
+            name: profileCache.name || "",
+            subject: res.subject || (subjEl ? subjEl.value : curSubj),
+            submitModeLabel: submitModeLabel,
+            studyMinutes: showText ? parseInt(noteDraft.mins || "30", 10) : 0,
+            effortTags: showText && Array.isArray(noteDraft.tags) ? noteDraft.tags.slice() : [],
+            attachedFileName: (showAttach && lastAttachment && lastAttachment.fileName) ? lastAttachment.fileName : "",
+            attachedMeta: (showAttach && lastAttachment && lastAttachment.metaText) ? lastAttachment.metaText : "",
+            bodySummary: cleanBodySum,
+            reflSummary: cleanReflSum
+          };
           lastNoticeResult = res;
           lastMetrics = null;
           lastAttachment = null;
           noteDraft.body = "";
           noteDraft.reflection = "";
           renderCurrentTab();
+          openEvalResultPopup(res);
           if (SL.V18UniversalTTS && SL.V18UniversalTTS.speakStudyEvaluation) {
             SL.V18UniversalTTS.speakStudyEvaluation(res);
           }

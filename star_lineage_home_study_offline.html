@@ -2384,7 +2384,7 @@ html, body {
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17099399,"compactedBytes":16776685,"savedBytes":322714,"savedPct":1.9,"inlinedCount":55,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17133656,"compactedBytes":16806663,"savedBytes":326993,"savedPct":1.9,"inlinedCount":55,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -29707,8 +29707,46 @@ subjects.map(function (sb) { return '<option value="' + esc(sb) + '"' + (sb === 
 '    <span id="v14-n-msg" style="font-size:13px;font-weight:700;color:#fca5a5;"></span>' +
 '  </div>' +
 '</div>';
-if (lastNoticeResult) {
-var r = lastNoticeResult;
+function fmtP74DateTime(d) {
+var dt = d instanceof Date ? d : new Date();
+var y = dt.getFullYear();
+var mo = ("0" + (dt.getMonth() + 1)).slice(-2);
+var da = ("0" + dt.getDate()).slice(-2);
+var hh = ("0" + dt.getHours()).slice(-2);
+var mm = ("0" + dt.getMinutes()).slice(-2);
+return y + "年" + mo + "月" + da + "日 " + hh + ":" + mm;
+}
+function buildP74MetaFields(r) {
+var m = (r && r._p74Meta) || {};
+var authorParts = [];
+if (m.school) authorParts.push(m.school);
+var classTag = [m.grade || r.gradeLabel || "", m.cls || "", m.num ? (m.num + "番") : ""].filter(Boolean).join(" ");
+if (classTag) authorParts.push(classTag);
+authorParts.push(m.name ? m.name : "氏名未入力");
+var originSchools = [];
+if (m.elemSchool) originSchools.push("出身小：" + m.elemSchool);
+if (m.jrHighSchool) originSchools.push("出身中：" + m.jrHighSchool);
+var authorText = authorParts.join(" ／ ") + (originSchools.length ? ("（" + originSchools.join("・") + "）") : "");
+var studyParts = [];
+studyParts.push("教科：" + (m.subject || r.subject || "未設定"));
+if (m.submitModeLabel) studyParts.push("提出：" + m.submitModeLabel);
+if (m.studyMinutes > 0) studyParts.push("学習時間：約" + m.studyMinutes + "分");
+if (Array.isArray(m.effortTags) && m.effortTags.length) studyParts.push("工夫：" + m.effortTags.join("・"));
+if (m.attachedFileName) studyParts.push("添付：" + m.attachedFileName + (m.attachedMeta ? ("（" + m.attachedMeta + "）") : ""));
+var headLine = studyParts.join(" ／ ");
+var detailLines = [];
+if (m.bodySummary) detailLines.push("学習内容：" + m.bodySummary);
+if (m.reflSummary) detailLines.push("振り返り：" + m.reflSummary);
+var overviewText = headLine + (detailLines.length ? ("\n" + detailLines.join(" ／ ")) : "");
+return {
+createdAt: m.createdAt || fmtP74DateTime(new Date()),
+printedAt: m.printedAt || "未印刷（印刷時に日時が入ります）",
+authorText: authorText,
+hasName: !!m.name,
+overviewText: overviewText
+};
+}
+function buildEvalResultBoxHtml(r) {
 var gBadges = Object.keys(r.gifts || {}).map(function (k) {
 return '<span class="v14-pk-pill">🎁 ' + esc(iq.toGradeReadableText(giftNames[k] || k, r.gradeNum)) + ' ×' + r.gifts[k] + '</span>';
 }).join(" ");
@@ -29716,25 +29754,29 @@ var tPoints = iq.toGradeReadableText("獲得ポイント", r.gradeNum);
 var tEv = iq.toGradeReadableText("このランクになった具体的な根拠", r.gradeNum);
 var tAdv1 = iq.toGradeReadableText("もっとこうすればよい", r.gradeNum);
 var tAdv2 = iq.toGradeReadableText("次はこんなことにチャレンジしよう", r.gradeNum);
-html +=
-'<div class="v14-pk-ev-box">' +
-'  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">' +
-'    <div style="font-size:18px;font-weight:900;color:#fef08a;">🌟 ランク ' + r.rank + ' ／ 100（ステージ ' + r.stageNo + '：' + esc(r.stageTitleDisplay) + ' Lv.' + r.stageLv + '）</div>' +
-'    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
-'      <span style="font-size:16px;font-weight:800;color:#4ade80;">⭐ ' + esc(tPoints) + '：＋' + r.points + ' pt ' + gBadges + '</span>' +
-'      <button type="button" id="v14-n-speak-res" class="v14-pk-btn" style="padding:5px 11px;font-size:12.5px;">🔊 評価を読み上げる</button>' +
-'    </div>' +
-'  </div>' +
-'  <div style="font-size:13px;font-weight:800;color:#bae6fd;margin:10px 0 6px;"><div>【' + esc(tEv) + '】</div>' + (r.domain5Total != null ? ('<div style="font-size:12px;color:#fde68a;font-weight:700;margin-top:2px;">5領域合計 ' + r.domain5Total + ' / 5000 ÷ 50 ＝ ランク ' + r.rank + ' / 100</div>') : '') + '</div>' +
-'  <div class="v14-pk-grid2">' +
-(function () {
 var conv = (typeof window !== "undefined" && typeof window.__SL_TO_5DOMAIN_EVIDENCE__ === "function")
 ? window.__SL_TO_5DOMAIN_EVIDENCE__
 : null;
 var items = conv ? conv(r) : (r.evidenceItems || []);
-return items.map(function (ev) {
+return '<div class="v14-pk-ev-box">' +
+'  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">' +
+'    <div style="font-size:18px;font-weight:900;color:#fef08a;">🌟 ランク ' + r.rank + ' ／ 100（ステージ ' + r.stageNo + '：' + esc(r.stageTitleDisplay) + ' Lv.' + r.stageLv + '）</div>' +
+'    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+'      <span style="font-size:16px;font-weight:800;color:#4ade80;">⭐ ' + esc(tPoints) + '：＋' + r.points + ' pt ' + gBadges + '</span>' +
+'      <button type="button" class="v14-pk-btn v14-n-speak-res-btn" style="padding:5px 11px;font-size:12.5px;">🔊 評価を読み上げる</button>' +
+'    </div>' +
+'  </div>' +
+'  <div style="font-size:13px;font-weight:800;color:#bae6fd;margin:10px 0 6px;"><div>【' + esc(tEv) + '】</div>' + (r.domain5Total != null ? ('<div style="font-size:12px;color:#fde68a;font-weight:700;margin-top:2px;">5領域合計 ' + r.domain5Total + ' / 5000 ÷ 50 ＝ ランク ' + r.rank + ' / 100</div>') : '') + '</div>' +
+'  <div class="v14-pk-grid2">' +
+items.map(function (ev) {
 var maxSc = Number(ev.maxScore || 1000);
 var pct = Math.max(0, Math.min(100, Math.round((Number(ev.score || 0) / maxSc) * 100)));
+var domainGuideHtml = (!ev.reflGuide && ev.domainGuide && ev.domainGuide.example)
+? ('<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.32);font-size:11.8px;color:#e0f2fe;line-height:1.5;">' +
+'<div style="font-weight:800;color:#7dd3fc;">✏️ 今日の学習ならこう書けるよ</div>' +
+'<div style="margin-top:2px;">' + esc(ev.domainGuide.example) + '</div>' +
+'</div>')
+: '';
 return '<div style="background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.35);border-radius:9px;padding:10px;">' +
 '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;font-size:13px;font-weight:800;"><span style="min-width:0;line-height:1.35;">' + esc(ev.area) + '</span><span style="white-space:nowrap;flex-shrink:0;">' + ev.score + ' / ' + maxSc + '</span></div>' +
 '<div class="v14-pk-bar-bg"><div class="v14-pk-bar-fg" style="width:' + pct + '%;"></div></div>' +
@@ -29765,13 +29807,13 @@ return '<div style="margin-top:5px;">' +
 }).join('') +
 '</div>')
 : (ev.obs ? ('<div style="font-size:12px;color:#cbd5e1;margin-top:5px;line-height:1.5;">' + esc(ev.obs) + '</div>') : ''))) +
+domainGuideHtml +
 '<div style="font-size:12px;color:#fde68a;margin-top:6px;padding-top:5px;border-top:1px dashed rgba(148,163,184,.3);line-height:1.45;">' +
 '<div style="font-weight:800;">▶ ' + esc(ev.nextStepLabel || "つぎの＋1点") + '</div>' +
 '<div style="margin-top:2px;">' + esc(ev.nextStepBody) + '</div>' +
 '</div>')
 : ('<div style="font-size:13px;color:#f1f5f9;margin-top:6px;line-height:1.5;white-space:pre-line;">' + esc(ev.text) + '</div>')) + '</div>';
-}).join("");
-})() +
+}).join("") +
 '  </div>' +
 '  <div class="v14-pk-adv-grid">' +
 '    <div class="v14-pk-adv1" style="font-size:13px;">🔧 <strong>' + esc(tAdv1) + '：</strong><br>' + esc(r.improveAdvice) + '</div>' +
@@ -29782,7 +29824,270 @@ return '<div style="margin-top:5px;">' +
 '  </div>' +
 '</div>';
 }
+function enhancePopupResultBox(evBox, r) {
+if (!evBox || !r) return;
+var proUi = null;
+if (SL) {
+var keys = Object.keys(SL);
+for (var i = 0; i < keys.length; i++) {
+var mod = SL[keys[i]];
+if (mod && typeof mod.enhanceResultBox === "function") { proUi = mod; break; }
+}
+}
+if (proUi) {
+try { proUi.enhanceResultBox(evBox, r); } catch (_) {}
+}
+}
+function buildPrintableEvalHtml(r, liveEvBox) {
+var meta = buildP74MetaFields(r);
+var conv = (typeof window !== "undefined" && typeof window.__SL_TO_5DOMAIN_EVIDENCE__ === "function")
+? window.__SL_TO_5DOMAIN_EVIDENCE__
+: null;
+var items = conv ? conv(r) : (r.evidenceItems || []);
+var tAdv1 = iq.toGradeReadableText("もっとこうすればよい", r.gradeNum);
+var tAdv2 = iq.toGradeReadableText("次はこんなことにチャレンジしよう", r.gradeNum);
+var oneLineHint = "";
+var questionSeed = "";
+if (liveEvBox) {
+var hintEl = liveEvBox.querySelector(".v18-rp-copy-src, .v18-rp-hint-text");
+if (hintEl && hintEl.textContent) oneLineHint = hintEl.textContent.trim();
+var seedEl = liveEvBox.querySelector(".v18-rp-seed-text");
+if (seedEl && seedEl.textContent) questionSeed = seedEl.textContent.trim();
+}
+if (!oneLineHint && r.improveAdvice) oneLineHint = r.improveAdvice;
+if (!questionSeed && r.challengeAdvice) questionSeed = r.challengeAdvice;
+var cardsHtml = items.map(function (ev) {
+var maxSc = Number(ev.maxScore || 1000);
+var pct = Math.max(0, Math.min(100, Math.round((Number(ev.score || 0) / maxSc) * 100)));
+var evs = (Array.isArray(ev.goodEvidences) && ev.goodEvidences.length)
+? ev.goodEvidences
+: (Array.isArray(ev.reflEvidences) ? ev.reflEvidences : []);
+var bodyParts = [];
+if (ev.criterionBody) {
+bodyParts.push('<div class="p-crit">' + esc(ev.criterionBody) + '</div>');
+}
+if (ev.reflGuide) {
+bodyParts.push('<div class="p-note">' + esc(ev.reflGuide.invite) + '</div>');
+bodyParts.push('<div class="p-box p-blue"><div class="p-box-t">✏️ 今日の学習ならこう書けるよ</div><div>' + esc(ev.reflGuide.example) + '</div></div>');
+bodyParts.push('<div class="p-box p-green"><div class="p-box-t">✨ ふり返りを書くとこんなプラス！</div><div>' + esc(ev.reflGuide.benefit) + '</div></div>');
+} else {
+if (evs.length) {
+bodyParts.push('<div class="p-box p-green"><div class="p-box-t">👍 よかったところ（記述のこんきょ）</div>' +
+evs.map(function (it) {
+return '<div class="p-quote">' + (it.sourceLabel ? ('<b>[' + esc(it.sourceLabel) + ']</b> ') : '') + '「' + esc(it.quote) + '」</div><div class="p-qcom">' + esc(it.comment) + '</div>';
+}).join("") + '</div>');
+} else if (ev.obs) {
+bodyParts.push('<div class="p-note">' + esc(ev.obs) + '</div>');
+}
+if (ev.domainGuide && ev.domainGuide.example) {
+bodyParts.push('<div class="p-box p-blue"><div class="p-box-t">✏️ 今日の学習ならこう書けるよ</div><div>' + esc(ev.domainGuide.example) + '</div></div>');
+}
+}
+if (ev.nextStepBody) {
+bodyParts.push('<div class="p-next"><b>▶ ' + esc(ev.nextStepLabel || "つぎの＋1点") + '</b><div>' + esc(ev.nextStepBody) + '</div></div>');
+}
+return '<div class="p-card">' +
+'<div class="p-card-hd"><span>' + esc(ev.area) + '</span><span>' + ev.score + ' / ' + maxSc + '</span></div>' +
+'<div class="p-bar"><div class="p-bar-in" style="width:' + pct + '%;"></div></div>' +
+'<div class="p-lv">' + esc(ev.stepCode || ("Lv." + ev.score + " / " + maxSc)) + '</div>' +
+bodyParts.join("") +
+'</div>';
+}).join("");
+return '<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>家庭学習 評価結果シート</title><style>' +
+'@page{size:A4 landscape;margin:9mm;}' +
+'body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;color:#0f172a;background:#fff;margin:0;padding:10px;font-size:10.5px;line-height:1.42;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+'.p-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #1e3a8a;padding-bottom:6px;margin-bottom:8px;}' +
+'.p-title{font-size:16px;font-weight:900;color:#1e3a8a;}' +
+'.p-rank{font-size:14px;font-weight:900;color:#b45309;}' +
+'.p-meta{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:10px;}' +
+'.p-meta th,.p-meta td{border:1px solid #cbd5e1;padding:4px 7px;text-align:left;vertical-align:top;}' +
+'.p-meta th{background:#f1f5f9;color:#1e293b;width:13%;white-space:nowrap;font-weight:800;}' +
+'.p-meta td{white-space:pre-line;}' +
+'.p-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px;}' +
+'.p-card{border:1px solid #94a3b8;border-radius:6px;padding:6px;background:#fff;break-inside:avoid;}' +
+'.p-card-hd{display:flex;justify-content:space-between;gap:4px;font-weight:800;font-size:10px;color:#0f172a;}' +
+'.p-bar{height:5px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:4px 0;}' +
+'.p-bar-in{height:100%;background:#0284c7;}' +
+'.p-lv{display:inline-block;padding:1px 6px;border-radius:999px;background:#e0f2fe;border:1px solid #7dd3fc;color:#0369a1;font-weight:800;font-size:9.5px;margin-bottom:4px;}' +
+'.p-crit{font-weight:700;font-size:10px;margin-bottom:4px;}' +
+'.p-note{color:#334155;font-size:9.5px;margin-bottom:4px;}' +
+'.p-box{border-radius:5px;padding:4px 5px;margin-top:4px;font-size:9.2px;}' +
+'.p-blue{background:#f0f9ff;border:1px solid #7dd3fc;color:#0c4a6e;}' +
+'.p-green{background:#ecfdf5;border:1px solid #6ee7b7;color:#064e3b;}' +
+'.p-box-t{font-weight:800;margin-bottom:2px;}' +
+'.p-quote{border-left:2.5px solid #10b981;padding-left:5px;margin:2px 0;background:#fff;font-size:9px;}' +
+'.p-qcom{margin-bottom:2px;}' +
+'.p-next{margin-top:5px;padding-top:4px;border-top:1px dashed #94a3b8;font-size:9.2px;color:#92400e;}' +
+'.p-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;}' +
+'.p-adv{border:1px solid #cbd5e1;border-radius:6px;padding:6px 8px;background:#f8fafc;font-size:10px;}' +
+'</style></head><body>' +
+'<div class="p-head">' +
+'<div><div class="p-title">📓 家庭学習 評価結果シート</div><div style="font-size:10px;color:#475569;">5領域合計 ' + (r.domain5Total != null ? r.domain5Total : "-") + ' / 5000 ÷ 50 ＝ ランク ' + r.rank + ' / 100（到達度：' + esc(r.attainmentLevel || "L1") + '）</div></div>' +
+'<div class="p-rank">🌟 ランク ' + r.rank + ' ／ 100（ステージ ' + r.stageNo + '：' + esc(r.stageTitleDisplay) + ' Lv.' + r.stageLv + '）</div>' +
+'</div>' +
+'<table class="p-meta">' +
+'<tr><th>作成日時</th><td>' + esc(meta.createdAt) + '</td><th>印刷日時</th><td>' + esc(meta.printedAt) + '</td></tr>' +
+'<tr><th>作成者</th><td colspan="3">' + esc(meta.authorText) + '</td></tr>' +
+'<tr><th>家庭学習の内容<br>（概要）</th><td colspan="3">' + esc(meta.overviewText) + '</td></tr>' +
+'</table>' +
+'<div class="p-grid">' + cardsHtml + '</div>' +
+'<div class="p-foot">' +
+'<div class="p-adv"><b>✏️ ' + esc(tAdv1) + '・1行ヒント：</b><br>' + esc(oneLineHint) + '</div>' +
+'<div class="p-adv"><b>🌱 ' + esc(tAdv2) + '・問いの種：</b><br>' + esc(questionSeed) + '</div>' +
+'</div>' +
+'<' + '/body><' + '/html>';
+}
+function printEvalResultSheet(r, liveEvBox) {
+if (!r) return;
+if (!r._p74Meta) r._p74Meta = {};
+r._p74Meta.printedAt = fmtP74DateTime(new Date());
+var pEl = document.getElementById("v14-p74-printed-at");
+if (pEl) pEl.textContent = r._p74Meta.printedAt;
+var printHtml = buildPrintableEvalHtml(r, liveEvBox);
+var win = null;
+try { win = window.open("", "_blank", "width=1120,height=780"); } catch (_) {}
+if (win && win.document) {
+win.document.open();
+win.document.write(printHtml);
+win.document.close();
+try { win.focus(); } catch (_) {}
+setTimeout(function () {
+try { win.print(); } catch (_) {}
+}, 180);
+return;
+}
+var oldStyle = document.getElementById("v14-p74-print-fb-style");
+var oldArea = document.getElementById("v14-p74-print-fb-area");
+if (oldStyle) oldStyle.remove();
+if (oldArea) oldArea.remove();
+var st = document.createElement("style");
+st.id = "v14-p74-print-fb-style";
+st.textContent = "@media print{body>*:not(#v14-p74-print-fb-area){display:none !important;}#v14-p74-print-fb-area{display:block !important;position:static !important;width:100% !important;background:#fff !important;color:#000 !important;}}@media screen{#v14-p74-print-fb-area{display:none;}}";
+var dv = document.createElement("div");
+dv.id = "v14-p74-print-fb-area";
+var bodyStart = printHtml.indexOf("<body>");
+var bodyEnd = printHtml.indexOf("<" + "/body>");
+dv.innerHTML = (bodyStart >= 0 && bodyEnd > bodyStart) ? printHtml.slice(bodyStart + 6, bodyEnd) : printHtml;
+document.head.appendChild(st);
+document.body.appendChild(dv);
+try { window.print(); } catch (_) {}
+setTimeout(function () {
+if (st.parentNode) st.parentNode.removeChild(st);
+if (dv.parentNode) dv.parentNode.removeChild(dv);
+}, 1500);
+}
+function openEvalResultPopup(r) {
+if (!r || typeof document === "undefined" || !document.body) return;
+var prev = document.getElementById("v14-p74-eval-popup");
+if (prev) prev.remove();
+var meta = buildP74MetaFields(r);
+var ov = document.createElement("div");
+ov.id = "v14-p74-eval-popup";
+ov.setAttribute("role", "dialog");
+ov.setAttribute("aria-modal", "true");
+ov.style.cssText = "position:fixed;inset:0;z-index:100250;background:rgba(2,6,23,.82);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;";
+var panel = document.createElement("div");
+panel.style.cssText = "width:min(1280px,98vw);max-height:94vh;overflow:auto;background:linear-gradient(180deg,#0f172a,#1e293b);border:1.5px solid rgba(56,189,248,.55);border-radius:14px;padding:14px 16px;box-shadow:0 24px 64px rgba(0,0,0,.65);color:#f8fafc;box-sizing:border-box;";
+panel.innerHTML =
+'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid rgba(148,163,184,.3);margin-bottom:10px;">' +
+'<div style="font-size:16px;font-weight:900;color:#fef08a;">📋 家庭学習 評価結果レポート</div>' +
+'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+'<button type="button" id="v14-p74-print-btn" class="v14-pk-btn" style="padding:6px 14px;font-size:13px;font-weight:800;background:linear-gradient(135deg,#0284c7,#0369a1);border-color:#7dd3fc;">🖨️ 印刷する（A4）</button>' +
+'<button type="button" id="v14-p74-close-btn" class="v14-pk-btn" style="padding:6px 13px;font-size:13px;font-weight:800;background:rgba(51,65,85,.9);border-color:rgba(148,163,184,.5);">✕ 閉じる</button>' +
+'</div>' +
+'</div>' +
+'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin-bottom:10px;padding:9px 11px;border-radius:10px;background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.3);font-size:12px;line-height:1.5;">' +
+'<div><span style="color:#7dd3fc;font-weight:800;">🗓 作成日時：</span><span>' + esc(meta.createdAt) + '</span></div>' +
+'<div><span style="color:#7dd3fc;font-weight:800;">🖨 印刷日時：</span><span id="v14-p74-printed-at">' + esc(meta.printedAt) + '</span></div>' +
+'<div style="grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+'<span style="color:#7dd3fc;font-weight:800;">👤 作成者：</span>' +
+'<span id="v14-p74-author-text">' + esc(meta.authorText) + '</span>' +
+(!meta.hasName
+? '<input id="v14-p74-name-quick" type="text" placeholder="印刷用に氏名を入力（任意）" style="padding:2px 8px;border-radius:6px;border:1px solid rgba(125,211,252,.5);background:rgba(15,23,42,.9);color:#f8fafc;font-size:12px;width:190px;">'
+: '') +
+'</div>' +
+'<div style="grid-column:1 / -1;white-space:pre-line;"><span style="color:#7dd3fc;font-weight:800;">📝 家庭学習の内容（概要）：</span>' + esc(meta.overviewText) + '</div>' +
+'</div>' +
+'<div id="v14-p74-popup-body">' + buildEvalResultBoxHtml(r) + '</div>';
+ov.appendChild(panel);
+document.body.appendChild(ov);
+var evBoxEl = panel.querySelector(".v14-pk-ev-box");
+enhancePopupResultBox(evBoxEl, r);
+function stopTtsSafe() {
+try {
+if (SL.V18UniversalTTS && typeof SL.V18UniversalTTS.stop === "function") SL.V18UniversalTTS.stop();
+if (typeof window !== "undefined" && window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") {
+window.speechSynthesis.cancel();
+}
+} catch (_) {}
+}
+function closePopup() {
+stopTtsSafe();
+document.removeEventListener("keydown", onKeyDown, true);
+if (ov.parentNode) ov.parentNode.removeChild(ov);
+}
+function onKeyDown(e) {
+if (e && e.key === "Escape") {
+e.preventDefault();
+e.stopPropagation();
+closePopup();
+}
+}
+document.addEventListener("keydown", onKeyDown, true);
+ov.addEventListener("click", function (e) {
+if (e.target === ov) closePopup();
+});
+var closeBtn = panel.querySelector("#v14-p74-close-btn");
+if (closeBtn) closeBtn.addEventListener("click", closePopup);
+var quickName = panel.querySelector("#v14-p74-name-quick");
+if (quickName) {
+quickName.addEventListener("input", function () {
+if (!r._p74Meta) r._p74Meta = {};
+r._p74Meta.name = quickName.value.trim();
+profileCache.name = r._p74Meta.name;
+var aEl = panel.querySelector("#v14-p74-author-text");
+if (aEl) aEl.textContent = buildP74MetaFields(r).authorText;
+});
+}
+var printBtn = panel.querySelector("#v14-p74-print-btn");
+if (printBtn) {
+printBtn.addEventListener("click", function () {
+printEvalResultSheet(r, evBoxEl);
+});
+}
+var speakBtnInPopup = panel.querySelector(".v14-n-speak-res-btn");
+if (speakBtnInPopup) {
+speakBtnInPopup.addEventListener("click", function () {
+if (SL.V18UniversalTTS && SL.V18UniversalTTS.speakStudyEvaluation) {
+SL.V18UniversalTTS.speakStudyEvaluation(r);
+}
+});
+}
+}
+if (lastNoticeResult) {
+var rLast = lastNoticeResult;
+var mLast = buildP74MetaFields(rLast);
+html +=
+'<div style="margin-top:12px;padding:12px 14px;border-radius:11px;background:rgba(15,23,42,.82);border:1.5px solid rgba(56,189,248,.45);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">' +
+'  <div>' +
+'    <div style="font-size:15px;font-weight:900;color:#fef08a;">🌟 直近の評価結果：ランク ' + rLast.rank + ' ／ 100（5領域合計 ' + (rLast.domain5Total != null ? rLast.domain5Total : "-") + ' / 5000）</div>' +
+'    <div style="font-size:12px;color:#cbd5e1;margin-top:3px;">作成：' + esc(mLast.createdAt) + ' ／ 作成者：' + esc(mLast.authorText) + '</div>' +
+'  </div>' +
+'  <div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+'    <button type="button" id="v14-p74-reopen-btn" class="v14-pk-btn" style="padding:7px 14px;font-size:13px;font-weight:800;">📋 評価結果をポップアップで開く</button>' +
+'    <button type="button" id="v14-p74-quick-print" class="v14-pk-btn" style="padding:7px 14px;font-size:13px;font-weight:800;background:linear-gradient(135deg,#0284c7,#0369a1);border-color:#7dd3fc;">🖨️ 印刷する（A4）</button>' +
+'  </div>' +
+'</div>';
+}
 container.innerHTML = html;
+var reopenBtn = container.querySelector("#v14-p74-reopen-btn");
+if (reopenBtn && lastNoticeResult) {
+reopenBtn.addEventListener("click", function () { openEvalResultPopup(lastNoticeResult); });
+}
+var quickPrintBtn = container.querySelector("#v14-p74-quick-print");
+if (quickPrintBtn && lastNoticeResult) {
+quickPrintBtn.addEventListener("click", function () { printEvalResultSheet(lastNoticeResult, null); });
+}
 var subjEl = container.querySelector("#v14-n-subj");
 var gradeEl = container.querySelector("#v14-n-grade");
 var clsEl = container.querySelector("#v14-n-cls");
@@ -29963,12 +30268,45 @@ imgMeta: res.imgMeta,
 hash: res.hash
 }).then(function (sRes) {
 res._sheetSaved = !!(sRes && sRes.saved);
+var submitModeLabel = noteSubmitMode === "attach"
+? "添付資料のみ"
+: (noteSubmitMode === "text" ? "入力のみ" : "添付資料＋入力");
+var rawBodyForSummary = bodyVal || ((showAttach && lastAttachment && lastAttachment.extractedText) ? lastAttachment.extractedText : "");
+var cleanBodySum = String(rawBodyForSummary || "").replace(/\s+/g, " ").trim();
+if (cleanBodySum.length > 90) cleanBodySum = cleanBodySum.slice(0, 89) + "…";
+var cleanReflSum = String(rVal || "").replace(/\s+/g, " ").trim();
+if (cleanReflSum.length > 70) cleanReflSum = cleanReflSum.slice(0, 69) + "…";
+if (!cleanReflSum) {
+cleanReflSum = (res.reflectionSource === "attachment_text" || res.reflectionSource === "attachment_photo")
+? "（添付資料内に記載）"
+: "（未記入）";
+}
+res._p74Meta = {
+createdAt: fmtP74DateTime(today),
+printedAt: "",
+school: profileCache.school || "",
+elemSchool: profileCache.elemSchool || "",
+jrHighSchool: profileCache.jrHighSchool || "",
+grade: res.gradeLabel || profileCache.grade || "",
+cls: profileCache.cls || "",
+num: profileCache.num || "",
+name: profileCache.name || "",
+subject: res.subject || (subjEl ? subjEl.value : curSubj),
+submitModeLabel: submitModeLabel,
+studyMinutes: showText ? parseInt(noteDraft.mins || "30", 10) : 0,
+effortTags: showText && Array.isArray(noteDraft.tags) ? noteDraft.tags.slice() : [],
+attachedFileName: (showAttach && lastAttachment && lastAttachment.fileName) ? lastAttachment.fileName : "",
+attachedMeta: (showAttach && lastAttachment && lastAttachment.metaText) ? lastAttachment.metaText : "",
+bodySummary: cleanBodySum,
+reflSummary: cleanReflSum
+};
 lastNoticeResult = res;
 lastMetrics = null;
 lastAttachment = null;
 noteDraft.body = "";
 noteDraft.reflection = "";
 renderCurrentTab();
+openEvalResultPopup(res);
 if (SL.V18UniversalTTS && SL.V18UniversalTTS.speakStudyEvaluation) {
 SL.V18UniversalTTS.speakStudyEvaluation(res);
 }
@@ -36962,6 +37300,212 @@ variantTotal: composed.variantTotal,
 variantId: subjKey + ":a" + angleIdx + ":v" + composed.variantNo + ":b" + benIdx + ":i" + invIdx
 };
 }
+var DOMAIN_GUIDE_STORE_KEY = "sl_p74_domain14_guide_343x4_v1";
+var DOMAIN14_EXAMPLE_BANKS = {
+d1: {
+angleName: "めあて・課題えらび",
+a: [
+"前回の授業で少しあいまいだった{T}を確かめたくて",
+"テストや小テストに向けて{T}の力を伸ばしたくて",
+"「どうしてそうなるんだろう？」と気になった{T}を調べたくて",
+"苦手な{T}を今のうちにスッキリさせておきたくて",
+"次の授業がもっと分かりやすくなるように{T}を予習したくて",
+"前に習った内容と今日の{T}のつながりを確かめたくて",
+"自分のペースでじっくり{T}の基本を固めたくて"
+],
+b: [
+"今日は教科書の基本問題から3問にしぼって選んだ",
+"今日はワークの間違えやすいページを重点的に選んだ",
+"今日は大事な言葉と例をノート1ページにまとめる課題にした",
+"今日は基礎の確認2問とチャレンジ問題1問のセットにした",
+"今日は時間を20分と決めて集中できる量にしぼった",
+"今日は前回のノートと見比べながら解き直す課題にした",
+"今日はまず自分で予想を立ててから確かめる課題にした"
+],
+c: [
+"終わるまでに「なぜそうなるか」を1文で言えるようにしたい",
+"見ないで自力で解けるようになることをめあてにする",
+"大事なポイントを自分の言葉で3行にまとめるのを目標にする",
+"つまずいた理由を見つけて次につなげることをめあてにする",
+"迷った所を1つハッキリさせて次の授業に持っていきたい",
+"スピードより「なるほど！」と納得することを大事にして取り組む",
+"昨日の自分より1つでも分かりやすく整理するのを目標にする"
+]
+},
+d2: {
+angleName: "学び方・ノートの工夫",
+a: [
+"{T}をまとめるとき、大事な言葉は赤・気づきは青のように色のルールを決めて",
+"{T}の流れが一目で分かるように、矢印やかこみ線を使って",
+"{T}の共通点とちがいが見やすいように、左右に並べる表を作って",
+"{T}で迷いやすい手順を①②③と番号つきで分けて",
+"{T}の途中の考え方や式も消さずに残しながら",
+"あとで見返しやすいように見出しと余白を広めにとって",
+"{T}を図や簡単なイラストと言葉をセットにして"
+],
+b: [
+"1ステップごとにチェックしながらていねいに整理した",
+"間違えた所は赤ペンで正しい理由まで書き込んで直した",
+"声に出して確かめながら大事な所をノートに書き出した",
+"つまずいた所に「？」マークをつけて見直せるようにした",
+"時間を計って集中タイムを作り、終わってから見直しをした",
+"例題と見比べながら同じ手順で解けるか試してみた",
+"大事なポイントだけを下の枠にギュッとまとめ直した"
+],
+c: [
+"こうするとテスト前にパッと見返せて思い出しやすい",
+"図と文章を並べることで、考えのすじ道がスッキリ見えた",
+"色のルールをそろえると、どこが一番大事かすぐ分かる",
+"途中の手順を残しておくと、ミスした場所をすぐ見つけられる",
+"余白をあけておくと、授業で気づいたことをあとから書き足せる",
+"番号順に整理すると、手順を忘れずに進められるようになった",
+"自分なりのまとめ方にすると、ただ写すより頭に入りやすい"
+]
+},
+d3: {
+angleName: "自分の言葉で説明・理解",
+a: [
+"{T}について教科書の言葉をそのまま写さず",
+"{T}の「なぜそうなるのか」をたしかめながら",
+"{T}の似ている所とちがう所を2つ並べて比べながら",
+"{T}に隠れているきまりやルールに注目して",
+"間違えてしまった{T}の本当の原因を探しながら",
+"{T}で条件を少し変えたらどうなるか考えながら",
+"{T}の一番大事な考え方を真ん中に置いて"
+],
+b: [
+"「〜だから、〜といえる」と理由と結論をセットにして書いた",
+"自分が思いついた具体例を1つそえて分かりやすく説明した",
+"図や式の下に「つまり〜ということ」と自分の言葉で言い換えた",
+"原因と結果のつながりを「→」でつないで筋道を整理した",
+"「もし〜なら、〜になる」と条件ごとの変化を言葉で表した",
+"つまずいた所と正しい考え方のちがいを並べて納得できた",
+"難しい言葉を友だちにも伝わるやさしい表現に言い直した"
+],
+c: [
+"自分の言葉で説明できたことで、意味までしっかりつかめた",
+"理由を1文そえると、別の問題でも迷わず使えそうだ",
+"具体例を足すことで、きまりのイメージがはっきり見えた",
+"比べたことを書くと、特徴のちがいが頭の中で整理できた",
+"「なぜ？」に答えられる形にすると、本当に分かったか確かめられる",
+"図と1文説明をセットにすると、あとで読んでもすぐ納得できる",
+"例外や注意点も書いておくと、ひっかけ問題にも強くなれる"
+]
+},
+d4: {
+angleName: "授業・仲間・生活とつなぐ",
+a: [
+"今日の{T}を学校の授業ノートや黒板のまとめと見比べて",
+"前の学年や前の単元で習った内容と今日の{T}をつなげて",
+"今日の{T}が普段のくらしや身近な出来事のどこで使われているか考えて",
+"授業中に友だちが出していた考え方や先生のヒントを思い出して",
+"家での学習中に出てきた{T}の「？」やモヤモヤをメモして",
+"ニュースや身の回りの道具・体験と今日の{T}を結びつけて",
+"ほかの教科で習った知識と今日の{T}の共通点を探して"
+],
+b: [
+"「授業で聞いたあの話とここでつながる！」とノートに書き足した",
+"次の授業で先生や仲間に聞いてみたい質問を1文メモしておいた",
+"友だちに説明するつもりで分かりやすい順番にまとめ直した",
+"身近な生活での具体例を1つ見つけてノートにそえてみた",
+"自分と友だちの考えのちがいを比べて良い所を取り入れた",
+"家族に今日分かったことを30秒だけ話して伝わるか試してみた",
+"授業のプリントの疑問を家で調べ直してスッキリ解決した"
+],
+c: [
+"家の学びを明日の授業へ持っていくのが楽しみになった",
+"授業と家庭学習をつなげると、大事な所がぐっと見えやすくなる",
+"生活と結びつけると「勉強が役に立つ！」と実感できた",
+"仲間の見方も意識すると、1人では気づけない発見がある",
+"次の話し合いで自分の考えを自信をもって伝えられそうだ",
+"前の学びとつながると、新しい単元もスッと理解しやすくなる",
+"モヤモヤをそのまま授業へ持っていけば、学びがもっと深まる"
+]
+}
+};
+function composeDomain14Comment(domainId, variantIdx, subjKey) {
+var bank = DOMAIN14_EXAMPLE_BANKS[domainId] || DOMAIN14_EXAMPLE_BANKS.d1;
+var total = bank.a.length * bank.b.length * bank.c.length; 
+var v = ((Number(variantIdx || 0) % total) + total) % total;
+var iA = Math.floor(v / (bank.b.length * bank.c.length));
+var iB = Math.floor((v % (bank.b.length * bank.c.length)) / bank.c.length);
+var iC = v % bank.c.length;
+var topicPhrase = REFL_SUBJECT_TOPICS[subjKey] || REFL_SUBJECT_TOPICS.other;
+var partA = bank.a[iA].replace(/\{T\}/g, topicPhrase);
+return {
+domainId: domainId,
+angleName: bank.angleName,
+variantNo: v + 1,
+variantTotal: total,
+quote: "「" + partA + "、" + bank.b[iB] + "。" + bank.c[iC] + "」"
+};
+}
+function listDomain14GuideComments(domainId, subject) {
+var bank = DOMAIN14_EXAMPLE_BANKS[domainId] || DOMAIN14_EXAMPLE_BANKS.d1;
+var total = bank.a.length * bank.b.length * bank.c.length;
+var subjKey = resolveReflSubjectKey(subject);
+var out = [];
+for (var i = 0; i < total; i++) out.push(composeDomain14Comment(domainId, i, subjKey));
+return out;
+}
+g.__SL_LIST_DOMAIN14_GUIDE_COMMENTS__ = listDomain14GuideComments;
+function loadDomain14Hist() {
+var mem = g.__SL_DOMAIN14_GUIDE_HIST__;
+if (mem && typeof mem === "object" && mem.cursors) return mem;
+var init = { cursors: { d1: 0, d2: 0, d3: 0, d4: 0 } };
+try {
+if (g.localStorage && typeof g.localStorage.getItem === "function") {
+var raw = g.localStorage.getItem(DOMAIN_GUIDE_STORE_KEY);
+if (raw) {
+var parsed = JSON.parse(raw);
+if (parsed && parsed.cursors) {
+["d1", "d2", "d3", "d4"].forEach(function (k) {
+init.cursors[k] = Math.max(0, Math.floor(Number(parsed.cursors[k] || 0)));
+});
+}
+}
+}
+} catch (_) {}
+g.__SL_DOMAIN14_GUIDE_HIST__ = init;
+return init;
+}
+function saveDomain14Hist(hist) {
+g.__SL_DOMAIN14_GUIDE_HIST__ = hist;
+try {
+if (g.localStorage && typeof g.localStorage.setItem === "function") {
+g.localStorage.setItem(DOMAIN_GUIDE_STORE_KEY, JSON.stringify({ cursors: hist.cursors }));
+}
+} catch (_) {}
+}
+function buildDomain14WritingGuides(inp, scored) {
+var subject = String((inp && inp.subject) || "").trim();
+var unit = String((inp && (inp.unit || inp.title)) || "").trim();
+var tags = Array.isArray(inp && inp.effortTags) ? inp.effortTags : [];
+var subjKey = resolveReflSubjectKey(subject);
+var hist = loadDomain14Hist();
+var topicLabel = unit ? ("「" + unit + "」") : (subject ? ("「" + subject + "」の学習") : "今日の家庭学習");
+var imgColors = Number((scored && scored.imgMeta && scored.imgMeta.colors) || 0);
+var imgStruct = Number((scored && scored.imgMeta && scored.imgMeta.struct) || 0);
+var featureHint = tags.length
+? ("（" + tags[0] + "）")
+: (imgColors >= 2 ? ("（" + imgColors + "色の色分けノート）") : (imgStruct >= 55 ? "（見やすく整理したノート）" : ""));
+var offsets = { d1: 11, d2: 73, d3: 149, d4: 227 };
+var out = {};
+["d1", "d2", "d3", "d4"].forEach(function (id) {
+var cur = hist.cursors[id] || 0;
+var vIdx = ((cur * 137) + offsets[id]) % 343;
+hist.cursors[id] = (cur + 1) % 343;
+var comp = composeDomain14Comment(id, vIdx, subjKey);
+out[id] = {
+angleName: comp.angleName,
+variantNo: comp.variantNo,
+variantTotal: comp.variantTotal,
+example: "今日の" + topicLabel + featureHint + "なら、たとえば" + comp.quote + "のように1文書くだけでOK！"
+};
+});
+saveDomain14Hist(hist);
+return out;
+}
 function scoreFiveDomainsDirect(res, input) {
 var r = res || {};
 var inp = input || {};
@@ -37340,7 +37884,7 @@ return [];
 function toFiveDomainEvidence(res, input) {
 if (!res || typeof res !== "object") return [];
 var cur = Array.isArray(res.evidenceItems) ? res.evidenceItems : [];
-if (cur.length === 5 && Number(cur[0] && cur[0].maxScore) === 1000 && Number(res.domain5Scale) === 1000 && cur[0].p73EvTagged) return cur;
+if (cur.length === 5 && Number(cur[0] && cur[0].maxScore) === 1000 && Number(res.domain5Scale) === 1000 && cur[0].p74GuideTagged) return cur;
 var scored = scoreFiveDomainsDirect(res, input);
 var vals = [scored.d1, scored.d2, scored.d3, scored.d4, scored.d5];
 var total = vals[0] + vals[1] + vals[2] + vals[3] + vals[4];
@@ -37349,6 +37893,7 @@ var t2 = cur[1] && cur[1].text ? toStudentText(cur[1].text) : "";
 var t3 = cur[2] && cur[2].text ? toStudentText(cur[2].text) : "";
 var noRefl = (scored.reflSource === "none" || scored.reflSource === "none_with_attach");
 var reflGuide = noRefl ? buildTodayReflectionGuide(input, scored) : null;
+var d14Guides = buildDomain14WritingGuides(input, scored);
 var d1Evs = extractDomainEvidences("d1", scored);
 var d2Evs = extractDomainEvidences("d2", scored);
 var d3Evs = extractDomainEvidences("d3", scored);
@@ -37393,13 +37938,14 @@ criterionBody: critBody,
 criterion: "【" + crit.stepCode + "】\n" + critBody,
 obs: obs[idx],
 reflGuide: id === "d5" ? reflGuide : null,
+domainGuide: id !== "d5" ? (d14Guides[id] || null) : null,
 goodEvidences: allEvs[idx],
 reflEvidences: id === "d5" ? d5Evs : null,
 nextStepLabel: nextLabel,
 nextStepBody: nextBody,
 nextStep: nextLabel + "\n" + nextBody,
 reflSource: id === "d5" ? scored.reflSource : undefined,
-p73EvTagged: true,
+p74GuideTagged: true,
 text: "【" + crit.stepCode + "】\n" + critBody + "\n" + obs[idx] + "\n" + nextLabel + "\n" + nextBody
 };
 });

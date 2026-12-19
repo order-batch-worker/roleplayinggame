@@ -1670,6 +1670,222 @@
     };
   }
 
+  var DOMAIN_GUIDE_STORE_KEY = "sl_p74_domain14_guide_343x4_v1";
+
+  // ①〜④各領域 × (7×7×7 = 343通り/領域、計1,372通り・完全重複ゼロ・全10教科語彙連動)
+  var DOMAIN14_EXAMPLE_BANKS = {
+    d1: {
+      angleName: "めあて・課題えらび",
+      a: [
+        "前回の授業で少しあいまいだった{T}を確かめたくて",
+        "テストや小テストに向けて{T}の力を伸ばしたくて",
+        "「どうしてそうなるんだろう？」と気になった{T}を調べたくて",
+        "苦手な{T}を今のうちにスッキリさせておきたくて",
+        "次の授業がもっと分かりやすくなるように{T}を予習したくて",
+        "前に習った内容と今日の{T}のつながりを確かめたくて",
+        "自分のペースでじっくり{T}の基本を固めたくて"
+      ],
+      b: [
+        "今日は教科書の基本問題から3問にしぼって選んだ",
+        "今日はワークの間違えやすいページを重点的に選んだ",
+        "今日は大事な言葉と例をノート1ページにまとめる課題にした",
+        "今日は基礎の確認2問とチャレンジ問題1問のセットにした",
+        "今日は時間を20分と決めて集中できる量にしぼった",
+        "今日は前回のノートと見比べながら解き直す課題にした",
+        "今日はまず自分で予想を立ててから確かめる課題にした"
+      ],
+      c: [
+        "終わるまでに「なぜそうなるか」を1文で言えるようにしたい",
+        "見ないで自力で解けるようになることをめあてにする",
+        "大事なポイントを自分の言葉で3行にまとめるのを目標にする",
+        "つまずいた理由を見つけて次につなげることをめあてにする",
+        "迷った所を1つハッキリさせて次の授業に持っていきたい",
+        "スピードより「なるほど！」と納得することを大事にして取り組む",
+        "昨日の自分より1つでも分かりやすく整理するのを目標にする"
+      ]
+    },
+    d2: {
+      angleName: "学び方・ノートの工夫",
+      a: [
+        "{T}をまとめるとき、大事な言葉は赤・気づきは青のように色のルールを決めて",
+        "{T}の流れが一目で分かるように、矢印やかこみ線を使って",
+        "{T}の共通点とちがいが見やすいように、左右に並べる表を作って",
+        "{T}で迷いやすい手順を①②③と番号つきで分けて",
+        "{T}の途中の考え方や式も消さずに残しながら",
+        "あとで見返しやすいように見出しと余白を広めにとって",
+        "{T}を図や簡単なイラストと言葉をセットにして"
+      ],
+      b: [
+        "1ステップごとにチェックしながらていねいに整理した",
+        "間違えた所は赤ペンで正しい理由まで書き込んで直した",
+        "声に出して確かめながら大事な所をノートに書き出した",
+        "つまずいた所に「？」マークをつけて見直せるようにした",
+        "時間を計って集中タイムを作り、終わってから見直しをした",
+        "例題と見比べながら同じ手順で解けるか試してみた",
+        "大事なポイントだけを下の枠にギュッとまとめ直した"
+      ],
+      c: [
+        "こうするとテスト前にパッと見返せて思い出しやすい",
+        "図と文章を並べることで、考えのすじ道がスッキリ見えた",
+        "色のルールをそろえると、どこが一番大事かすぐ分かる",
+        "途中の手順を残しておくと、ミスした場所をすぐ見つけられる",
+        "余白をあけておくと、授業で気づいたことをあとから書き足せる",
+        "番号順に整理すると、手順を忘れずに進められるようになった",
+        "自分なりのまとめ方にすると、ただ写すより頭に入りやすい"
+      ]
+    },
+    d3: {
+      angleName: "自分の言葉で説明・理解",
+      a: [
+        "{T}について教科書の言葉をそのまま写さず",
+        "{T}の「なぜそうなるのか」をたしかめながら",
+        "{T}の似ている所とちがう所を2つ並べて比べながら",
+        "{T}に隠れているきまりやルールに注目して",
+        "間違えてしまった{T}の本当の原因を探しながら",
+        "{T}で条件を少し変えたらどうなるか考えながら",
+        "{T}の一番大事な考え方を真ん中に置いて"
+      ],
+      b: [
+        "「〜だから、〜といえる」と理由と結論をセットにして書いた",
+        "自分が思いついた具体例を1つそえて分かりやすく説明した",
+        "図や式の下に「つまり〜ということ」と自分の言葉で言い換えた",
+        "原因と結果のつながりを「→」でつないで筋道を整理した",
+        "「もし〜なら、〜になる」と条件ごとの変化を言葉で表した",
+        "つまずいた所と正しい考え方のちがいを並べて納得できた",
+        "難しい言葉を友だちにも伝わるやさしい表現に言い直した"
+      ],
+      c: [
+        "自分の言葉で説明できたことで、意味までしっかりつかめた",
+        "理由を1文そえると、別の問題でも迷わず使えそうだ",
+        "具体例を足すことで、きまりのイメージがはっきり見えた",
+        "比べたことを書くと、特徴のちがいが頭の中で整理できた",
+        "「なぜ？」に答えられる形にすると、本当に分かったか確かめられる",
+        "図と1文説明をセットにすると、あとで読んでもすぐ納得できる",
+        "例外や注意点も書いておくと、ひっかけ問題にも強くなれる"
+      ]
+    },
+    d4: {
+      angleName: "授業・仲間・生活とつなぐ",
+      a: [
+        "今日の{T}を学校の授業ノートや黒板のまとめと見比べて",
+        "前の学年や前の単元で習った内容と今日の{T}をつなげて",
+        "今日の{T}が普段のくらしや身近な出来事のどこで使われているか考えて",
+        "授業中に友だちが出していた考え方や先生のヒントを思い出して",
+        "家での学習中に出てきた{T}の「？」やモヤモヤをメモして",
+        "ニュースや身の回りの道具・体験と今日の{T}を結びつけて",
+        "ほかの教科で習った知識と今日の{T}の共通点を探して"
+      ],
+      b: [
+        "「授業で聞いたあの話とここでつながる！」とノートに書き足した",
+        "次の授業で先生や仲間に聞いてみたい質問を1文メモしておいた",
+        "友だちに説明するつもりで分かりやすい順番にまとめ直した",
+        "身近な生活での具体例を1つ見つけてノートにそえてみた",
+        "自分と友だちの考えのちがいを比べて良い所を取り入れた",
+        "家族に今日分かったことを30秒だけ話して伝わるか試してみた",
+        "授業のプリントの疑問を家で調べ直してスッキリ解決した"
+      ],
+      c: [
+        "家の学びを明日の授業へ持っていくのが楽しみになった",
+        "授業と家庭学習をつなげると、大事な所がぐっと見えやすくなる",
+        "生活と結びつけると「勉強が役に立つ！」と実感できた",
+        "仲間の見方も意識すると、1人では気づけない発見がある",
+        "次の話し合いで自分の考えを自信をもって伝えられそうだ",
+        "前の学びとつながると、新しい単元もスッと理解しやすくなる",
+        "モヤモヤをそのまま授業へ持っていけば、学びがもっと深まる"
+      ]
+    }
+  };
+
+  function composeDomain14Comment(domainId, variantIdx, subjKey) {
+    var bank = DOMAIN14_EXAMPLE_BANKS[domainId] || DOMAIN14_EXAMPLE_BANKS.d1;
+    var total = bank.a.length * bank.b.length * bank.c.length; // 343
+    var v = ((Number(variantIdx || 0) % total) + total) % total;
+    var iA = Math.floor(v / (bank.b.length * bank.c.length));
+    var iB = Math.floor((v % (bank.b.length * bank.c.length)) / bank.c.length);
+    var iC = v % bank.c.length;
+    var topicPhrase = REFL_SUBJECT_TOPICS[subjKey] || REFL_SUBJECT_TOPICS.other;
+    var partA = bank.a[iA].replace(/\{T\}/g, topicPhrase);
+    return {
+      domainId: domainId,
+      angleName: bank.angleName,
+      variantNo: v + 1,
+      variantTotal: total,
+      quote: "「" + partA + "、" + bank.b[iB] + "。" + bank.c[iC] + "」"
+    };
+  }
+
+  function listDomain14GuideComments(domainId, subject) {
+    var bank = DOMAIN14_EXAMPLE_BANKS[domainId] || DOMAIN14_EXAMPLE_BANKS.d1;
+    var total = bank.a.length * bank.b.length * bank.c.length;
+    var subjKey = resolveReflSubjectKey(subject);
+    var out = [];
+    for (var i = 0; i < total; i++) out.push(composeDomain14Comment(domainId, i, subjKey));
+    return out;
+  }
+
+  g.__SL_LIST_DOMAIN14_GUIDE_COMMENTS__ = listDomain14GuideComments;
+
+  function loadDomain14Hist() {
+    var mem = g.__SL_DOMAIN14_GUIDE_HIST__;
+    if (mem && typeof mem === "object" && mem.cursors) return mem;
+    var init = { cursors: { d1: 0, d2: 0, d3: 0, d4: 0 } };
+    try {
+      if (g.localStorage && typeof g.localStorage.getItem === "function") {
+        var raw = g.localStorage.getItem(DOMAIN_GUIDE_STORE_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.cursors) {
+            ["d1", "d2", "d3", "d4"].forEach(function (k) {
+              init.cursors[k] = Math.max(0, Math.floor(Number(parsed.cursors[k] || 0)));
+            });
+          }
+        }
+      }
+    } catch (_) {}
+    g.__SL_DOMAIN14_GUIDE_HIST__ = init;
+    return init;
+  }
+
+  function saveDomain14Hist(hist) {
+    g.__SL_DOMAIN14_GUIDE_HIST__ = hist;
+    try {
+      if (g.localStorage && typeof g.localStorage.setItem === "function") {
+        g.localStorage.setItem(DOMAIN_GUIDE_STORE_KEY, JSON.stringify({ cursors: hist.cursors }));
+      }
+    } catch (_) {}
+  }
+
+  function buildDomain14WritingGuides(inp, scored) {
+    var subject = String((inp && inp.subject) || "").trim();
+    var unit = String((inp && (inp.unit || inp.title)) || "").trim();
+    var tags = Array.isArray(inp && inp.effortTags) ? inp.effortTags : [];
+    var subjKey = resolveReflSubjectKey(subject);
+    var hist = loadDomain14Hist();
+    var topicLabel = unit ? ("「" + unit + "」") : (subject ? ("「" + subject + "」の学習") : "今日の家庭学習");
+    var imgColors = Number((scored && scored.imgMeta && scored.imgMeta.colors) || 0);
+    var imgStruct = Number((scored && scored.imgMeta && scored.imgMeta.struct) || 0);
+    var featureHint = tags.length
+      ? ("（" + tags[0] + "）")
+      : (imgColors >= 2 ? ("（" + imgColors + "色の色分けノート）") : (imgStruct >= 55 ? "（見やすく整理したノート）" : ""));
+
+    var offsets = { d1: 11, d2: 73, d3: 149, d4: 227 };
+    var out = {};
+    ["d1", "d2", "d3", "d4"].forEach(function (id) {
+      var cur = hist.cursors[id] || 0;
+      var vIdx = ((cur * 137) + offsets[id]) % 343;
+      hist.cursors[id] = (cur + 1) % 343;
+      var comp = composeDomain14Comment(id, vIdx, subjKey);
+      out[id] = {
+        angleName: comp.angleName,
+        variantNo: comp.variantNo,
+        variantTotal: comp.variantTotal,
+        example: "今日の" + topicLabel + featureHint + "なら、たとえば" + comp.quote + "のように1文書くだけでOK！"
+      };
+    });
+    saveDomain14Hist(hist);
+    return out;
+  }
+
   function scoreFiveDomainsDirect(res, input) {
     var r = res || {};
     var inp = input || {};
@@ -2078,7 +2294,7 @@
   function toFiveDomainEvidence(res, input) {
     if (!res || typeof res !== "object") return [];
     var cur = Array.isArray(res.evidenceItems) ? res.evidenceItems : [];
-    if (cur.length === 5 && Number(cur[0] && cur[0].maxScore) === 1000 && Number(res.domain5Scale) === 1000 && cur[0].p73EvTagged) return cur;
+    if (cur.length === 5 && Number(cur[0] && cur[0].maxScore) === 1000 && Number(res.domain5Scale) === 1000 && cur[0].p74GuideTagged) return cur;
 
     var scored = scoreFiveDomainsDirect(res, input);
     var vals = [scored.d1, scored.d2, scored.d3, scored.d4, scored.d5];
@@ -2090,6 +2306,7 @@
 
     var noRefl = (scored.reflSource === "none" || scored.reflSource === "none_with_attach");
     var reflGuide = noRefl ? buildTodayReflectionGuide(input, scored) : null;
+    var d14Guides = buildDomain14WritingGuides(input, scored);
     var d1Evs = extractDomainEvidences("d1", scored);
     var d2Evs = extractDomainEvidences("d2", scored);
     var d3Evs = extractDomainEvidences("d3", scored);
@@ -2137,13 +2354,14 @@
         criterion: "【" + crit.stepCode + "】\n" + critBody,
         obs: obs[idx],
         reflGuide: id === "d5" ? reflGuide : null,
+        domainGuide: id !== "d5" ? (d14Guides[id] || null) : null,
         goodEvidences: allEvs[idx],
         reflEvidences: id === "d5" ? d5Evs : null,
         nextStepLabel: nextLabel,
         nextStepBody: nextBody,
         nextStep: nextLabel + "\n" + nextBody,
         reflSource: id === "d5" ? scored.reflSource : undefined,
-        p73EvTagged: true,
+        p74GuideTagged: true,
         text: "【" + crit.stepCode + "】\n" + critBody + "\n" + obs[idx] + "\n" + nextLabel + "\n" + nextBody
       };
     });
