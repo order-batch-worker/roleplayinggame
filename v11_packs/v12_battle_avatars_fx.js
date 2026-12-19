@@ -1264,7 +1264,7 @@
     var firstPt = getAllyCenter(targets[0] || 0);
     var lx = Math.max(-140, Math.min(140, Math.round((firstPt.x - ePt.x) * 0.62)));
     var ly = Math.max(48, Math.min(155, Math.round((firstPt.y - ePt.y) * 0.58)));
-    pulseEnemyClass("v13-enemy-lunge", 480, { "--v13-elx": lx + "px", "--v13-ely": ly + "px" });
+    /* v18-p88-enemy-aim */ pulseEnemyClass("v13-enemy-lunge", 520, { "--v13-elx": lx + "px", "--v13-ely": ly + "px" });
 
     setTimeout(function () {
       if (!isOverlayOpen()) return;

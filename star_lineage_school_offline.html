@@ -2383,7 +2383,7 @@ html, body {
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19189958,"compactedBytes":18598449,"savedBytes":591509,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19190168,"compactedBytes":18598611,"savedBytes":591557,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -36351,7 +36351,7 @@ var targets = opts.all ? getLivingAllyIndices() : [(targetIdx != null && targetI
 var firstPt = getAllyCenter(targets[0] || 0);
 var lx = Math.max(-140, Math.min(140, Math.round((firstPt.x - ePt.x) * 0.62)));
 var ly = Math.max(48, Math.min(155, Math.round((firstPt.y - ePt.y) * 0.58)));
-pulseEnemyClass("v13-enemy-lunge", 480, { "--v13-elx": lx + "px", "--v13-ely": ly + "px" });
+ pulseEnemyClass("v13-enemy-lunge", 520, { "--v13-elx": lx + "px", "--v13-ely": ly + "px" });
 setTimeout(function () {
 if (!isOverlayOpen()) return;
 for (var i = 0; i < targets.length; i++) {
@@ -72348,7 +72348,7 @@ var now = Date.now(); try{_ctx.setTransform(1,0,0,1,0,0);}catch(_){} _ctx.clearR
 _casts = _casts.filter(function (c) { return drawCastSequence(_ctx, c, now); });
 _anims = _anims.filter(function (a) { var ap = (now - a.t0) / a.dur; if (ap < 1) { drawSpellAnim(_ctx, a, Math.max(0, ap)); return true; } return false; });
 if (_dashes.length > 1) { var _lastD = _dashes[_dashes.length - 1]; _dashes = [_lastD]; }
-_dashes = _dashes.filter(function (d) { return drawDash(_ctx, d, now); });
+ if (_dashes.length > 1) { for (var _k = 0; _k < _dashes.length - 1; _k++) { setAllyHidden(_dashes[_k].idx, false); } _dashes = [_dashes[_dashes.length - 1]]; } _dashes = _dashes.filter(function (d) { return drawDash(_ctx, d, now); });
 _parts = _parts.filter(function (pt) {
 var pp = (now - pt.t0) / pt.dur; if (pp >= 1) return false;
 var sec = (now - pt.t0) / 1000, sz = Math.max(2, pt.size * (1 - pp * 0.4));
