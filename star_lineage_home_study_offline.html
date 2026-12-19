@@ -2384,7 +2384,7 @@ html, body {
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17138779,"compactedBytes":16811118,"savedBytes":327661,"savedPct":1.9,"inlinedCount":55,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17140012,"compactedBytes":16812295,"savedBytes":327717,"savedPct":1.9,"inlinedCount":55,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -29709,22 +29709,29 @@ subjects.map(function (sb) { return '<option value="' + esc(sb) + '"' + (sb === 
 '</div>';
 function ensureP75PopupStyles() {
 if (typeof document === "undefined" || !document.head) return;
-if (document.getElementById("v14-p75-popup-style")) return;
+var old = document.getElementById("v14-p75-popup-style");
+if (old && old.getAttribute("data-ver") === "76") return;
+if (old && old.parentNode) old.parentNode.removeChild(old);
 var st = document.createElement("style");
 st.id = "v14-p75-popup-style";
+st.setAttribute("data-ver", "76");
 st.textContent =
-"#v14-p74-eval-popup{position:fixed !important;inset:0 !important;z-index:2147483600 !important;background:rgba(2,6,23,.84) !important;backdrop-filter:blur(4px);display:flex !important;align-items:center !important;justify-content:center !important;padding:12px !important;box-sizing:border-box !important;pointer-events:auto !important;}" +
-"#v14-p74-eval-popup .v14-p75-panel{width:min(1320px,98vw);max-height:94vh;overflow:auto;background:linear-gradient(180deg,#0f172a,#1e293b);border:1.5px solid rgba(56,189,248,.62);border-radius:14px;padding:14px 16px;box-shadow:0 24px 64px rgba(0,0,0,.72);color:#f8fafc;box-sizing:border-box;font-family:'Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo',sans-serif;}" +
-"#v14-p74-eval-popup .v14-pk-ev-box{background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.35);border-radius:12px;padding:12px;margin-top:4px;}" +
-"#v14-p74-eval-popup .v14-pk-grid2{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:8px;}" +
-"@media (max-width:1040px){#v14-p74-eval-popup .v14-pk-grid2{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));}}" +
-"#v14-p74-eval-popup .v14-pk-bar-bg{height:7px;background:rgba(148,163,184,.25);border-radius:999px;overflow:hidden;margin-top:5px;}" +
-"#v14-p74-eval-popup .v14-pk-bar-fg{height:100%;background:linear-gradient(90deg,#38bdf8,#34d399);border-radius:999px;}" +
+"#v14-p74-eval-popup{position:fixed !important;inset:0 !important;z-index:2147483600 !important;background:rgba(2,6,23,.92) !important;backdrop-filter:blur(5px);display:flex !important;align-items:center !important;justify-content:center !important;padding:8px !important;box-sizing:border-box !important;pointer-events:auto !important;}" +
+"#v14-p74-eval-popup .v14-p75-panel{width:calc(100vw - 16px) !important;max-width:none !important;height:calc(100vh - 16px) !important;max-height:calc(100vh - 16px) !important;overflow:auto;background:linear-gradient(180deg,#0f172a,#1e293b);border:1.5px solid rgba(56,189,248,.68);border-radius:14px;padding:18px 22px;box-shadow:0 24px 64px rgba(0,0,0,.78);color:#f8fafc;box-sizing:border-box;font-family:'Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo',sans-serif;}" +
+"#v14-p74-eval-popup .v14-pk-ev-box,#v14-p75-inline-result-wrap .v14-pk-ev-box{background:rgba(15,23,42,.58);border:1px solid rgba(148,163,184,.38);border-radius:12px;padding:14px 16px;margin-top:6px;}" +
+"#v14-p74-eval-popup .v14-pk-grid2,#v14-p75-inline-result-wrap .v14-pk-grid2{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:10px;}" +
+"@media (max-width:1360px){#v14-p74-eval-popup .v14-pk-grid2,#v14-p75-inline-result-wrap .v14-pk-grid2{grid-template-columns:repeat(auto-fit,minmax(290px,1fr));}}" +
+"#v14-p74-eval-popup .v14-pk-bar-bg,#v14-p75-inline-result-wrap .v14-pk-bar-bg{height:8px;background:rgba(148,163,184,.25);border-radius:999px;overflow:hidden;margin-top:6px;}" +
+"#v14-p74-eval-popup .v14-pk-bar-fg,#v14-p75-inline-result-wrap .v14-pk-bar-fg{height:100%;background:linear-gradient(90deg,#38bdf8,#34d399);border-radius:999px;}" +
 "#v14-p74-eval-popup .v14-pk-btn{cursor:pointer;border-radius:8px;border:1px solid rgba(125,211,252,.55);background:rgba(30,41,59,.92);color:#f8fafc;font-weight:700;}" +
 "#v14-p74-eval-popup .v14-pk-btn:hover{filter:brightness(1.12);}" +
-"#v14-p74-eval-popup .v14-pk-pill{display:inline-block;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.18);border:1px solid rgba(56,189,248,.4);font-size:12px;color:#e0f2fe;}" +
-"#v14-p74-eval-popup .v14-pk-adv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:10px;}" +
-"#v14-p74-eval-popup .v14-pk-adv1,#v14-p74-eval-popup .v14-pk-adv2{padding:10px;border-radius:9px;background:rgba(15,23,42,.75);border:1px solid rgba(148,163,184,.35);line-height:1.5;}";
+"#v14-p74-eval-popup .v14-pk-pill{display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(56,189,248,.18);border:1px solid rgba(56,189,248,.4);font-size:13.5px;color:#e0f2fe;}" +
+"#v14-p74-eval-popup .v14-pk-adv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:12px;}" +
+"#v14-p74-eval-popup .v14-pk-adv1,#v14-p74-eval-popup .v14-pk-adv2{padding:12px;border-radius:10px;background:rgba(15,23,42,.75);border:1px solid rgba(148,163,184,.35);line-height:1.6;font-size:14.5px !important;}" +
+"#v14-p74-eval-popup .v18-p38-ribbon,#v14-p75-inline-result-wrap .v18-p38-ribbon{font-size:14px !important;}" +
+"#v14-p74-eval-popup .v18-p38-action-grid,#v14-p75-inline-result-wrap .v18-p38-action-grid{font-size:14.5px !important;line-height:1.6 !important;}" +
+"#v14-p74-eval-popup .v18-p38-action-grid *,#v14-p75-inline-result-wrap .v18-p38-action-grid *{font-size:max(14px,1em);}" +
+"#v14-p74-eval-popup .v18-p38-teacher-bar,#v14-p75-inline-result-wrap .v18-p38-teacher-bar{font-size:13.5px !important;}";
 document.head.appendChild(st);
 }
 function fmtP74DateTime(d) {
@@ -29767,14 +29774,14 @@ overviewText: overviewText
 };
 }
 function buildMetaCardHtml(meta, idPrefix) {
-return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin-bottom:10px;padding:9px 11px;border-radius:10px;background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.3);font-size:12px;line-height:1.5;">' +
+return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 16px;margin-bottom:12px;padding:12px 14px;border-radius:10px;background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.36);font-size:14.5px;line-height:1.6;">' +
 '<div><span style="color:#7dd3fc;font-weight:800;">🗓 作成日時：</span><span>' + esc(meta.createdAt) + '</span></div>' +
 '<div><span style="color:#7dd3fc;font-weight:800;">🖨 印刷日時：</span><span class="v14-p75-printed-at" id="' + idPrefix + '-printed-at">' + esc(meta.printedAt) + '</span></div>' +
-'<div style="grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+'<div style="grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;">' +
 '<span style="color:#7dd3fc;font-weight:800;">👤 作成者：</span>' +
 '<span class="v14-p75-author-text" id="' + idPrefix + '-author-text">' + esc(meta.authorText) + '</span>' +
 (!meta.hasName
-? '<input class="v14-p75-name-quick" id="' + idPrefix + '-name-quick" type="text" placeholder="印刷用に氏名を入力（任意）" style="padding:2px 8px;border-radius:6px;border:1px solid rgba(125,211,252,.5);background:rgba(15,23,42,.9);color:#f8fafc;font-size:12px;width:190px;">'
+? '<input class="v14-p75-name-quick" id="' + idPrefix + '-name-quick" type="text" placeholder="印刷用に氏名を入力（任意）" style="padding:4px 10px;border-radius:6px;border:1px solid rgba(125,211,252,.55);background:rgba(15,23,42,.92);color:#f8fafc;font-size:14px;width:230px;">'
 : '') +
 '</div>' +
 '<div style="grid-column:1 / -1;white-space:pre-line;"><span style="color:#7dd3fc;font-weight:800;">📝 家庭学習の内容（概要）：</span>' + esc(meta.overviewText) + '</div>' +
@@ -29802,72 +29809,72 @@ var conv = (typeof window !== "undefined" && typeof window.__SL_TO_5DOMAIN_EVIDE
 : null;
 var items = conv ? conv(r) : (r.evidenceItems || []);
 var extraBtns = o.inline
-? ('<button type="button" id="v14-p74-reopen-btn" class="v14-pk-btn" style="padding:5px 12px;font-size:12.5px;font-weight:800;">📋 ポップアップで開く</button>' +
-'<button type="button" id="v14-p75-inline-print-btn" class="v14-pk-btn" style="padding:5px 12px;font-size:12.5px;font-weight:800;background:linear-gradient(135deg,#0284c7,#0369a1);border-color:#7dd3fc;">🖨️ 印刷する（A4）</button>')
+? ('<button type="button" id="v14-p74-reopen-btn" class="v14-pk-btn" style="padding:7px 14px;font-size:14px;font-weight:800;">📋 ポップアップで開く</button>' +
+'<button type="button" id="v14-p75-inline-print-btn" class="v14-pk-btn" style="padding:7px 14px;font-size:14px;font-weight:800;background:linear-gradient(135deg,#0284c7,#0369a1);border-color:#7dd3fc;">🖨️ 印刷する（A4）</button>')
 : '';
 return '<div class="v14-pk-ev-box">' +
-'  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">' +
-'    <div style="font-size:18px;font-weight:900;color:#fef08a;">🌟 ランク ' + r.rank + ' ／ 100（ステージ ' + r.stageNo + '：' + esc(r.stageTitleDisplay) + ' Lv.' + r.stageLv + '）</div>' +
-'    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
-'      <span style="font-size:16px;font-weight:800;color:#4ade80;">⭐ ' + esc(tPoints) + '：＋' + r.points + ' pt ' + gBadges + '</span>' +
-'      <button type="button" class="v14-pk-btn v14-n-speak-res-btn" style="padding:5px 11px;font-size:12.5px;">🔊 評価を読み上げる</button>' +
+'  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">' +
+'    <div style="font-size:22px;font-weight:900;color:#fef08a;line-height:1.35;">🌟 ランク ' + r.rank + ' ／ 100（ステージ ' + r.stageNo + '：' + esc(r.stageTitleDisplay) + ' Lv.' + r.stageLv + '）</div>' +
+'    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">' +
+'      <span style="font-size:18px;font-weight:800;color:#4ade80;">⭐ ' + esc(tPoints) + '：＋' + r.points + ' pt ' + gBadges + '</span>' +
+'      <button type="button" class="v14-pk-btn v14-n-speak-res-btn" style="padding:7px 14px;font-size:14px;">🔊 評価を読み上げる</button>' +
 extraBtns +
 '    </div>' +
 '  </div>' +
-'  <div style="font-size:13px;font-weight:800;color:#bae6fd;margin:10px 0 6px;"><div>【' + esc(tEv) + '】</div>' + (r.domain5Total != null ? ('<div style="font-size:12px;color:#fde68a;font-weight:700;margin-top:2px;">5領域合計 ' + r.domain5Total + ' / 5000 ÷ 50 ＝ ランク ' + r.rank + ' / 100</div>') : '') + '</div>' +
+'  <div style="font-size:15.5px;font-weight:800;color:#bae6fd;margin:12px 0 8px;"><div>【' + esc(tEv) + '】</div>' + (r.domain5Total != null ? ('<div style="font-size:14.5px;color:#fde68a;font-weight:700;margin-top:3px;">5領域合計 ' + r.domain5Total + ' / 5000 ÷ 50 ＝ ランク ' + r.rank + ' / 100</div>') : '') + '</div>' +
 '  <div class="v14-pk-grid2">' +
 items.map(function (ev) {
 var maxSc = Number(ev.maxScore || 1000);
 var pct = Math.max(0, Math.min(100, Math.round((Number(ev.score || 0) / maxSc) * 100)));
 var domainGuideHtml = (!ev.reflGuide && ev.domainGuide && ev.domainGuide.example)
-? ('<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.32);font-size:11.8px;color:#e0f2fe;line-height:1.5;">' +
-'<div style="font-weight:800;color:#7dd3fc;">✏️ 今日の学習ならこう書けるよ</div>' +
-'<div style="margin-top:2px;">' + esc(ev.domainGuide.example) + '</div>' +
+? ('<div style="margin-top:9px;padding:8px 10px;border-radius:8px;background:rgba(56,189,248,.13);border:1px solid rgba(56,189,248,.36);font-size:13.8px;color:#e0f2fe;line-height:1.6;">' +
+'<div style="font-weight:800;color:#7dd3fc;font-size:14px;">✏️ 今日の学習ならこう書けるよ</div>' +
+'<div style="margin-top:3px;">' + esc(ev.domainGuide.example) + '</div>' +
 '</div>')
 : '';
-return '<div style="background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.35);border-radius:9px;padding:10px;">' +
-'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;font-size:13px;font-weight:800;"><span style="min-width:0;line-height:1.35;">' + esc(ev.area) + '</span><span style="white-space:nowrap;flex-shrink:0;">' + ev.score + ' / ' + maxSc + '</span></div>' +
+return '<div style="background:rgba(15,23,42,.8);border:1px solid rgba(148,163,184,.38);border-radius:10px;padding:12px 13px;">' +
+'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:15.5px;font-weight:800;"><span style="min-width:0;line-height:1.35;">' + esc(ev.area) + '</span><span style="white-space:nowrap;flex-shrink:0;">' + ev.score + ' / ' + maxSc + '</span></div>' +
 '<div class="v14-pk-bar-bg"><div class="v14-pk-bar-fg" style="width:' + pct + '%;"></div></div>' +
 (ev.criterionBody && ev.nextStepBody
-? ('<div style="margin-top:6px;"><span style="display:inline-block;padding:1px 8px;border-radius:999px;background:rgba(56,189,248,.18);border:1px solid rgba(56,189,248,.45);color:#bae6fd;font-size:11.5px;font-weight:800;">' + esc(ev.stepCode || ("Lv." + ev.score + " / " + maxSc)) + '</span></div>' +
-'<div style="font-size:12.5px;color:#f8fafc;margin-top:5px;line-height:1.55;font-weight:700;">' + esc(ev.criterionBody) + '</div>' +
+? ('<div style="margin-top:8px;"><span style="display:inline-block;padding:2px 10px;border-radius:999px;background:rgba(56,189,248,.2);border:1px solid rgba(56,189,248,.5);color:#bae6fd;font-size:13.5px;font-weight:800;">' + esc(ev.stepCode || ("Lv." + ev.score + " / " + maxSc)) + '</span></div>' +
+'<div style="font-size:15px;color:#f8fafc;margin-top:7px;line-height:1.6;font-weight:700;">' + esc(ev.criterionBody) + '</div>' +
 (ev.reflGuide
-? ('<div style="font-size:12px;color:#cbd5e1;margin-top:5px;line-height:1.5;">' + esc(ev.reflGuide.invite) + '</div>' +
-'<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.32);font-size:11.8px;color:#e0f2fe;line-height:1.5;">' +
-'<div style="font-weight:800;color:#7dd3fc;">✏️ 今日の学習ならこう書けるよ</div>' +
-'<div style="margin-top:2px;">' + esc(ev.reflGuide.example) + '</div>' +
+? ('<div style="font-size:14px;color:#cbd5e1;margin-top:7px;line-height:1.6;">' + esc(ev.reflGuide.invite) + '</div>' +
+'<div style="margin-top:9px;padding:8px 10px;border-radius:8px;background:rgba(56,189,248,.13);border:1px solid rgba(56,189,248,.36);font-size:13.8px;color:#e0f2fe;line-height:1.6;">' +
+'<div style="font-weight:800;color:#7dd3fc;font-size:14px;">✏️ 今日の学習ならこう書けるよ</div>' +
+'<div style="margin-top:3px;">' + esc(ev.reflGuide.example) + '</div>' +
 '</div>' +
-'<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:rgba(52,211,153,.11);border:1px solid rgba(52,211,153,.32);font-size:11.8px;color:#d1fae5;line-height:1.5;">' +
-'<div style="font-weight:800;color:#6ee7b7;">✨ ふり返りを書くとこんなプラス！</div>' +
-'<div style="margin-top:2px;">' + esc(ev.reflGuide.benefit) + '</div>' +
+'<div style="margin-top:9px;padding:8px 10px;border-radius:8px;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.36);font-size:13.8px;color:#d1fae5;line-height:1.6;">' +
+'<div style="font-weight:800;color:#6ee7b7;font-size:14px;">✨ ふり返りを書くとこんなプラス！</div>' +
+'<div style="margin-top:3px;">' + esc(ev.reflGuide.benefit) + '</div>' +
 '</div>')
 : (((Array.isArray(ev.goodEvidences) && ev.goodEvidences.length) || (Array.isArray(ev.reflEvidences) && ev.reflEvidences.length))
-? ('<div style="margin-top:6px;padding:7px 8px;border-radius:7px;background:rgba(52,211,153,.11);border:1px solid rgba(52,211,153,.34);font-size:11.8px;color:#d1fae5;line-height:1.5;">' +
-'<div style="font-weight:800;color:#6ee7b7;margin-bottom:4px;">👍 よかったところ（記述のこんきょ）</div>' +
+? ('<div style="margin-top:9px;padding:8px 10px;border-radius:8px;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.38);font-size:13.8px;color:#d1fae5;line-height:1.6;">' +
+'<div style="font-weight:800;color:#6ee7b7;font-size:14px;margin-bottom:5px;">👍 よかったところ（記述のこんきょ）</div>' +
 ((Array.isArray(ev.goodEvidences) && ev.goodEvidences.length) ? ev.goodEvidences : ev.reflEvidences).map(function (item) {
-return '<div style="margin-top:5px;">' +
-'<div style="border-left:3px solid #34d399;padding:3px 7px;background:rgba(15,23,42,.38);border-radius:0 5px 5px 0;color:#f8fafc;font-size:11.5px;line-height:1.45;">' +
-(item.sourceLabel ? ('<span style="display:inline-block;margin-right:5px;padding:0 5px;border-radius:4px;background:rgba(56,189,248,.22);color:#bae6fd;font-size:10.5px;font-weight:800;">' + esc(item.sourceLabel) + '</span>') : '') +
+return '<div style="margin-top:6px;">' +
+'<div style="border-left:3px solid #34d399;padding:4px 8px;background:rgba(15,23,42,.42);border-radius:0 6px 6px 0;color:#f8fafc;font-size:13.5px;line-height:1.55;">' +
+(item.sourceLabel ? ('<span style="display:inline-block;margin-right:6px;padding:1px 6px;border-radius:4px;background:rgba(56,189,248,.24);color:#bae6fd;font-size:12px;font-weight:800;">' + esc(item.sourceLabel) + '</span>') : '') +
 '「' + esc(item.quote) + '」' +
 '</div>' +
-'<div style="margin-top:3px;color:#d1fae5;font-size:11.8px;">' + esc(item.comment) + '</div>' +
+'<div style="margin-top:4px;color:#d1fae5;font-size:13.8px;">' + esc(item.comment) + '</div>' +
 '</div>';
 }).join('') +
 '</div>')
-: (ev.obs ? ('<div style="font-size:12px;color:#cbd5e1;margin-top:5px;line-height:1.5;">' + esc(ev.obs) + '</div>') : ''))) +
+: (ev.obs ? ('<div style="font-size:14px;color:#cbd5e1;margin-top:7px;line-height:1.6;">' + esc(ev.obs) + '</div>') : ''))) +
 domainGuideHtml +
-'<div style="font-size:12px;color:#fde68a;margin-top:6px;padding-top:5px;border-top:1px dashed rgba(148,163,184,.3);line-height:1.45;">' +
+'<div style="font-size:14px;color:#fde68a;margin-top:10px;padding-top:8px;border-top:1px dashed rgba(148,163,184,.35);line-height:1.55;">' +
 '<div style="font-weight:800;">▶ ' + esc(ev.nextStepLabel || "つぎの＋1点") + '</div>' +
-'<div style="margin-top:2px;">' + esc(ev.nextStepBody) + '</div>' +
+'<div style="margin-top:3px;">' + esc(ev.nextStepBody) + '</div>' +
 '</div>')
-: ('<div style="font-size:13px;color:#f1f5f9;margin-top:6px;line-height:1.5;white-space:pre-line;">' + esc(ev.text) + '</div>')) + '</div>';
+: ('<div style="font-size:14.5px;color:#f1f5f9;margin-top:7px;line-height:1.6;white-space:pre-line;">' + esc(ev.text) + '</div>')) + '</div>';
 }).join("") +
 '  </div>' +
 '  <div class="v14-pk-adv-grid">' +
-'    <div class="v14-pk-adv1" style="font-size:13px;">🔧 <strong>' + esc(tAdv1) + '：</strong><br>' + esc(r.improveAdvice) + '</div>' +
-'    <div class="v14-pk-adv2" style="font-size:13px;">🚀 <strong>' + esc(tAdv2) + '：</strong><br>' + esc(r.challengeAdvice) + '</div>' +
+'    <div class="v14-pk-adv1" style="font-size:14.5px;">🔧 <strong>' + esc(tAdv1) + '：</strong><br>' + esc(r.improveAdvice) + '</div>' +
+'    <div class="v14-pk-adv2" style="font-size:14.5px;">🚀 <strong>' + esc(tAdv2) + '：</strong><br>' + esc(r.challengeAdvice) + '</div>' +
 '  </div>' +
-'  <div style="margin-top:8px;font-size:12px;color:#cbd5e1;">' +
+'  <div style="margin-top:10px;font-size:13.5px;color:#cbd5e1;">' +
 (r._sheetSaved ? "📊 Googleスプレッドシートへテキスト評価記録を保存しました（写真データは破棄済み）。" : "🔒 Googleスプレッドシート未接続のため、学習記録は保存されていません（スターポイントはパークで使えます）。") +
 '  </div>' +
 '</div>';
@@ -29942,32 +29949,32 @@ bodyParts.join("") +
 '</div>';
 }).join("");
 var printCss =
-'@page{size:A4 landscape;margin:9mm;}' +
-'body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;color:#0f172a;background:#fff;margin:0;padding:10px;font-size:10.5px;line-height:1.42;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
-'.p-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #1e3a8a;padding-bottom:6px;margin-bottom:8px;}' +
-'.p-title{font-size:16px;font-weight:900;color:#1e3a8a;}' +
-'.p-rank{font-size:14px;font-weight:900;color:#b45309;}' +
-'.p-meta{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:10px;}' +
-'.p-meta th,.p-meta td{border:1px solid #cbd5e1;padding:4px 7px;text-align:left;vertical-align:top;}' +
-'.p-meta th{background:#f1f5f9;color:#1e293b;width:13%;white-space:nowrap;font-weight:800;}' +
+'@page{size:A4 landscape;margin:7mm;}' +
+'body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;color:#0f172a;background:#fff;margin:0;padding:4px;font-size:9.4px;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+'.p-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #1e3a8a;padding-bottom:4px;margin-bottom:6px;}' +
+'.p-title{font-size:14.5px;font-weight:900;color:#1e3a8a;}' +
+'.p-rank{font-size:13px;font-weight:900;color:#b45309;}' +
+'.p-meta{width:100%;border-collapse:collapse;margin-bottom:6px;font-size:9.2px;}' +
+'.p-meta th,.p-meta td{border:1px solid #cbd5e1;padding:3px 6px;text-align:left;vertical-align:top;}' +
+'.p-meta th{background:#f1f5f9;color:#1e293b;width:12%;white-space:nowrap;font-weight:800;}' +
 '.p-meta td{white-space:pre-line;}' +
-'.p-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px;}' +
-'.p-card{border:1px solid #94a3b8;border-radius:6px;padding:6px;background:#fff;break-inside:avoid;}' +
-'.p-card-hd{display:flex;justify-content:space-between;gap:4px;font-weight:800;font-size:10px;color:#0f172a;}' +
-'.p-bar{height:5px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:4px 0;}' +
+'.p-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:6px;}' +
+'.p-card{border:1px solid #94a3b8;border-radius:5px;padding:5px;background:#fff;break-inside:avoid;}' +
+'.p-card-hd{display:flex;justify-content:space-between;gap:3px;font-weight:800;font-size:9.3px;color:#0f172a;}' +
+'.p-bar{height:4px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:3px 0;}' +
 '.p-bar-in{height:100%;background:#0284c7;}' +
-'.p-lv{display:inline-block;padding:1px 6px;border-radius:999px;background:#e0f2fe;border:1px solid #7dd3fc;color:#0369a1;font-weight:800;font-size:9.5px;margin-bottom:4px;}' +
-'.p-crit{font-weight:700;font-size:10px;margin-bottom:4px;}' +
-'.p-note{color:#334155;font-size:9.5px;margin-bottom:4px;}' +
-'.p-box{border-radius:5px;padding:4px 5px;margin-top:4px;font-size:9.2px;}' +
+'.p-lv{display:inline-block;padding:1px 5px;border-radius:999px;background:#e0f2fe;border:1px solid #7dd3fc;color:#0369a1;font-weight:800;font-size:8.6px;margin-bottom:3px;}' +
+'.p-crit{font-weight:700;font-size:9.2px;margin-bottom:3px;}' +
+'.p-note{color:#334155;font-size:8.6px;margin-bottom:3px;}' +
+'.p-box{border-radius:4px;padding:3px 4px;margin-top:3px;font-size:8.4px;line-height:1.32;}' +
 '.p-blue{background:#f0f9ff;border:1px solid #7dd3fc;color:#0c4a6e;}' +
 '.p-green{background:#ecfdf5;border:1px solid #6ee7b7;color:#064e3b;}' +
-'.p-box-t{font-weight:800;margin-bottom:2px;}' +
-'.p-quote{border-left:2.5px solid #10b981;padding-left:5px;margin:2px 0;background:#fff;font-size:9px;}' +
-'.p-qcom{margin-bottom:2px;}' +
-'.p-next{margin-top:5px;padding-top:4px;border-top:1px dashed #94a3b8;font-size:9.2px;color:#92400e;}' +
-'.p-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;}' +
-'.p-adv{border:1px solid #cbd5e1;border-radius:6px;padding:6px 8px;background:#f8fafc;font-size:10px;}';
+'.p-box-t{font-weight:800;margin-bottom:1.5px;}' +
+'.p-quote{border-left:2px solid #10b981;padding-left:4px;margin:1.5px 0;background:#fff;font-size:8.3px;}' +
+'.p-qcom{margin-bottom:1.5px;}' +
+'.p-next{margin-top:4px;padding-top:3px;border-top:1px dashed #94a3b8;font-size:8.5px;color:#92400e;}' +
+'.p-foot{display:grid;grid-template-columns:1fr 1fr;gap:6px;}' +
+'.p-adv{border:1px solid #cbd5e1;border-radius:5px;padding:5px 7px;background:#f8fafc;font-size:9.2px;}';
 return '<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>家庭学習 評価結果シート</title><style>' + printCss + '</style></head><body>' +
 '<div class="p-head">' +
 '<div><div class="p-title">📓 家庭学習 評価結果シート</div><div style="font-size:10px;color:#475569;">5領域合計 ' + (r.domain5Total != null ? r.domain5Total : "-") + ' / 5000 ÷ 50 ＝ ランク ' + r.rank + ' / 100（到達度：' + esc(r.attainmentLevel || "L1") + '）</div></div>' +
@@ -30058,11 +30065,11 @@ ov.setAttribute("aria-modal", "true");
 var panel = document.createElement("div");
 panel.className = "v14-p75-panel";
 panel.innerHTML =
-'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid rgba(148,163,184,.3);margin-bottom:10px;">' +
-'<div style="font-size:16px;font-weight:900;color:#fef08a;">📋 家庭学習 評価結果レポート</div>' +
-'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
-'<button type="button" id="v14-p74-print-btn" class="v14-pk-btn" style="padding:6px 14px;font-size:13px;font-weight:800;background:linear-gradient(135deg,#0284c7,#0369a1);border-color:#7dd3fc;">🖨️ 印刷する（A4）</button>' +
-'<button type="button" id="v14-p74-close-btn" class="v14-pk-btn" style="padding:6px 13px;font-size:13px;font-weight:800;background:rgba(51,65,85,.9);border-color:rgba(148,163,184,.5);">✕ 閉じる</button>' +
+'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,.35);margin-bottom:12px;">' +
+'<div style="font-size:20px;font-weight:900;color:#fef08a;">📋 家庭学習 評価結果レポート</div>' +
+'<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
+'<button type="button" id="v14-p74-print-btn" class="v14-pk-btn" style="padding:8px 18px;font-size:15px;font-weight:800;background:linear-gradient(135deg,#0284c7,#0369a1);border-color:#7dd3fc;">🖨️ 印刷する（A4）</button>' +
+'<button type="button" id="v14-p74-close-btn" class="v14-pk-btn" style="padding:8px 16px;font-size:15px;font-weight:800;background:rgba(51,65,85,.92);border-color:rgba(148,163,184,.55);">✕ 閉じる</button>' +
 '</div>' +
 '</div>' +
 buildMetaCardHtml(meta, "v14-p74") +
@@ -30125,6 +30132,7 @@ SL.V18UniversalTTS.speakStudyEvaluation(r);
 }
 }
 if (lastNoticeResult) {
+ensureP75PopupStyles();
 var rLast = lastNoticeResult;
 var mLast = buildP74MetaFields(rLast);
 html +=
