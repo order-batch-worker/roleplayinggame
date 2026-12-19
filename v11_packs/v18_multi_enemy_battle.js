@@ -48,6 +48,7 @@
       ".v18-me-card.v18-me-hit-strong .v18-me-cv { animation: v18MeSpriteRecoil .48s ease-out both; }",
       ".v18-me-card.v18-me-acting { z-index: 7; animation: v18MeActLunge .46s ease-out both; }",
       ".v18-me-card.v18-me-acting .v18-me-cv { filter: drop-shadow(0 0 12px rgba(192,132,252,0.85)); }",
+      "/* v18-p85-me-lunge */ .v18-me-card.v18-me-acting .v18-me-cv { transform: translateY(84px) scale(1.16) !important; }",
       ".v18-me-card.v18-me-casting { z-index: 8; animation: v18MeCastGlow .82s ease-in-out both; }",
       ".v18-me-card.v18-me-acting, .v18-me-card.v18-me-casting { border-color: transparent !important; background: transparent !important; box-shadow: none !important; }",
       ".v18-me-card.v18-me-acting .v18-me-tgt-slot, .v18-me-card.v18-me-acting .v18-me-name, .v18-me-card.v18-me-acting .v18-me-attr, .v18-me-card.v18-me-acting .v18-me-hpbar, .v18-me-card.v18-me-acting .v18-me-hptxt, .v18-me-card.v18-me-casting .v18-me-tgt-slot, .v18-me-card.v18-me-casting .v18-me-name, .v18-me-card.v18-me-casting .v18-me-attr, .v18-me-card.v18-me-casting .v18-me-hpbar, .v18-me-card.v18-me-casting .v18-me-hptxt { opacity: 0 !important; visibility: hidden !important; }",
