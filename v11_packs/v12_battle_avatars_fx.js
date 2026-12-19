@@ -270,7 +270,7 @@
       ".v13-ally-cv{position:relative;z-index:2;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;animation:v13AllyIdle 2.1s ease-in-out infinite;animation-delay:var(--v13-delay,0s);transition:opacity 0.08s linear;}",
       ".v13-ally-slot.is-active .v13-ally-cv{animation:v13AllyActive 0.9s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(250,204,21,0.55));}",
       ".v13-ally-slot.is-dead .v13-ally-cv{animation:none!important;filter:grayscale(0.95) brightness(0.55)!important;transform:rotate(-14deg) translateY(5px);opacity:0.7;}",
-      ".v13-ally-slot.is-dashing .v13-ally-cv{opacity:0.06!important;animation:none!important;}",
+      ".v13-ally-slot.is-dashing .v13-ally-cv{opacity:0!important;visibility:hidden!important;animation:none!important;}",
       ".v13-ally-slot.anim-cast .v13-ally-cv{animation:v13AllyCast 0.56s ease-out both!important;}",
       ".v13-ally-slot.anim-hit .v13-ally-cv{animation:v13AllyHit 0.36s ease-out both!important;}",
       ".v13-ally-slot.anim-win .v13-ally-cv{animation:v13AllyWin 0.62s ease-out both!important;}",
