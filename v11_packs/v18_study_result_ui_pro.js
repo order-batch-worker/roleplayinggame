@@ -85,11 +85,11 @@
   /* P67_5DOMAIN_RESULT_UI */
   function axisLabel(axisKey, tier) {
     var k = String(axisKey || "");
-    if (k === "d1" || k === "s3") return "① 課題設定と自律的選択";
-    if (k === "d2" || k === "s1") return "② 学習方略の活用と自己調整";
-    if (k === "d3" || k === "s2") return "③ 意味理解と「外化」による定着";
-    if (k === "d4") return "④ 授業・他者・生活との往還";
-    return "⑤ 振り返りとメタ認知";
+    if (k === "d1" || k === "s3") return "① めあて・課題えらび";
+    if (k === "d2" || k === "s1") return "② 学び方・ノートの工夫";
+    if (k === "d3" || k === "s2") return "③ 自分の言葉で説明・理解";
+    if (k === "d4") return "④ 授業・仲間・生活とつなぐ";
+    return "⑤ ふり返り・次の一手";
   }
 
   function extractDom5FromRes(res) {

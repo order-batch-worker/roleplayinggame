@@ -549,7 +549,7 @@
         '      <button type="button" id="v14-n-speak-res" class="v14-pk-btn" style="padding:5px 11px;font-size:12.5px;">🔊 評価を読み上げる</button>' +
         '    </div>' +
         '  </div>' +
-        '  <div style="font-size:13px;font-weight:800;color:#bae6fd;margin:10px 0 6px;">【' + esc(tEv) + '】' + (r.domain5Total != null ? (' <span style="font-size:12px;color:#fde68a;font-weight:700;">（5領域合計 ' + r.domain5Total + ' / 5000 ÷ 50 ＝ ランク ' + r.rank + ' / 100）</span>') : '') + '</div>' +
+        '  <div style="font-size:13px;font-weight:800;color:#bae6fd;margin:10px 0 6px;"><div>【' + esc(tEv) + '】</div>' + (r.domain5Total != null ? ('<div style="font-size:12px;color:#fde68a;font-weight:700;margin-top:2px;">5領域合計 ' + r.domain5Total + ' / 5000 ÷ 50 ＝ ランク ' + r.rank + ' / 100</div>') : '') + '</div>' +
         '  <div class="v14-pk-grid2">' +
         (function () {
           var conv = (typeof window !== "undefined" && typeof window.__SL_TO_5DOMAIN_EVIDENCE__ === "function")
@@ -562,7 +562,15 @@
             return '<div style="background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.35);border-radius:9px;padding:10px;">' +
               '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;font-size:13px;font-weight:800;"><span style="min-width:0;line-height:1.35;">' + esc(ev.area) + '</span><span style="white-space:nowrap;flex-shrink:0;">' + ev.score + ' / ' + maxSc + '</span></div>' +
               '<div class="v14-pk-bar-bg"><div class="v14-pk-bar-fg" style="width:' + pct + '%;"></div></div>' +
-              '<div style="font-size:13px;color:#f1f5f9;margin-top:6px;line-height:1.5;">' + esc(ev.text) + '</div></div>';
+              (ev.criterionBody && ev.nextStepBody
+              ? ('<div style="margin-top:6px;"><span style="display:inline-block;padding:1px 8px;border-radius:999px;background:rgba(56,189,248,.18);border:1px solid rgba(56,189,248,.45);color:#bae6fd;font-size:11.5px;font-weight:800;">' + esc(ev.stepCode || ("Lv." + ev.score + " / " + maxSc)) + '</span></div>' +
+                 '<div style="font-size:12.5px;color:#f8fafc;margin-top:5px;line-height:1.55;font-weight:700;">' + esc(ev.criterionBody) + '</div>' +
+                 (ev.obs ? ('<div style="font-size:12px;color:#cbd5e1;margin-top:5px;line-height:1.5;">' + esc(ev.obs) + '</div>') : '') +
+                 '<div style="font-size:12px;color:#fde68a;margin-top:6px;padding-top:5px;border-top:1px dashed rgba(148,163,184,.3);line-height:1.45;">' +
+                   '<div style="font-weight:800;">▶ ' + esc(ev.nextStepLabel || "つぎの＋1点") + '</div>' +
+                   '<div style="margin-top:2px;">' + esc(ev.nextStepBody) + '</div>' +
+                 '</div>')
+              : ('<div style="font-size:13px;color:#f1f5f9;margin-top:6px;line-height:1.5;white-space:pre-line;">' + esc(ev.text) + '</div>')) + '</div>';
           }).join("");
         })() +
         '  </div>' +

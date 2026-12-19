@@ -2383,7 +2383,7 @@ html, body {
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19099059,"compactedBytes":18518176,"savedBytes":580883,"savedPct":3,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19099802,"compactedBytes":18519378,"savedBytes":580424,"savedPct":3,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -47766,7 +47766,7 @@ html +=
 '      <button type="button" id="v14-n-speak-res" class="v14-pk-btn" style="padding:5px 11px;font-size:12.5px;">🔊 評価を読み上げる</button>' +
 '    </div>' +
 '  </div>' +
-'  <div style="font-size:13px;font-weight:800;color:#bae6fd;margin:10px 0 6px;">【' + esc(tEv) + '】' + (r.domain5Total != null ? (' <span style="font-size:12px;color:#fde68a;font-weight:700;">（5領域合計 ' + r.domain5Total + ' / 5000 ÷ 50 ＝ ランク ' + r.rank + ' / 100）</span>') : '') + '</div>' +
+'  <div style="font-size:13px;font-weight:800;color:#bae6fd;margin:10px 0 6px;"><div>【' + esc(tEv) + '】</div>' + (r.domain5Total != null ? ('<div style="font-size:12px;color:#fde68a;font-weight:700;margin-top:2px;">5領域合計 ' + r.domain5Total + ' / 5000 ÷ 50 ＝ ランク ' + r.rank + ' / 100</div>') : '') + '</div>' +
 '  <div class="v14-pk-grid2">' +
 (function () {
 var conv = (typeof window !== "undefined" && typeof window.__SL_TO_5DOMAIN_EVIDENCE__ === "function")
@@ -47779,7 +47779,15 @@ var pct = Math.max(0, Math.min(100, Math.round((Number(ev.score || 0) / maxSc) *
 return '<div style="background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.35);border-radius:9px;padding:10px;">' +
 '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;font-size:13px;font-weight:800;"><span style="min-width:0;line-height:1.35;">' + esc(ev.area) + '</span><span style="white-space:nowrap;flex-shrink:0;">' + ev.score + ' / ' + maxSc + '</span></div>' +
 '<div class="v14-pk-bar-bg"><div class="v14-pk-bar-fg" style="width:' + pct + '%;"></div></div>' +
-'<div style="font-size:13px;color:#f1f5f9;margin-top:6px;line-height:1.5;">' + esc(ev.text) + '</div></div>';
+(ev.criterionBody && ev.nextStepBody
+? ('<div style="margin-top:6px;"><span style="display:inline-block;padding:1px 8px;border-radius:999px;background:rgba(56,189,248,.18);border:1px solid rgba(56,189,248,.45);color:#bae6fd;font-size:11.5px;font-weight:800;">' + esc(ev.stepCode || ("Lv." + ev.score + " / " + maxSc)) + '</span></div>' +
+'<div style="font-size:12.5px;color:#f8fafc;margin-top:5px;line-height:1.55;font-weight:700;">' + esc(ev.criterionBody) + '</div>' +
+(ev.obs ? ('<div style="font-size:12px;color:#cbd5e1;margin-top:5px;line-height:1.5;">' + esc(ev.obs) + '</div>') : '') +
+'<div style="font-size:12px;color:#fde68a;margin-top:6px;padding-top:5px;border-top:1px dashed rgba(148,163,184,.3);line-height:1.45;">' +
+'<div style="font-weight:800;">▶ ' + esc(ev.nextStepLabel || "つぎの＋1点") + '</div>' +
+'<div style="margin-top:2px;">' + esc(ev.nextStepBody) + '</div>' +
+'</div>')
+: ('<div style="font-size:13px;color:#f1f5f9;margin-top:6px;line-height:1.5;white-space:pre-line;">' + esc(ev.text) + '</div>')) + '</div>';
 }).join("");
 })() +
 '  </div>' +
@@ -72767,148 +72775,107 @@ clearGrowthHistory: clearGrowthHistory
 var g = (typeof window !== "undefined") ? window : globalThis;
 function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, Math.round(Number(n || 0)))); }
 function clamp1000(n) { return clamp(n, 0, 1000); }
+function toStudentText(txt) {
+return String(txt || "")
+.replace(/じこちょうせい力|自己調整力/g, "自分で学ぶ力")
+.replace(/メタ認知/g, "ふり返る力")
+.replace(/学習方略/g, "学び方の工夫")
+.replace(/こんきょ/g, "理由")
+.replace(/してん/g, "見方");
+}
+var DEPTHS = [
+"まずは一歩めとして",
+"ポイントを意識しながら",
+"自分なりに工夫しながら",
+"理由やつながりも考えながら",
+"次の学びにも活かせる形で"
+];
+var AUTOS = [
+"チャレンジできたよ",
+"コツをつかんできたよ",
+"しっかり取り組めているよ",
+"自信をもってできているよ",
+"バッチリ身についているよ"
+];
+var AUTO_GOALS = [
+"チャレンジするところ",
+"コツをつかむところ",
+"しっかり取り組めるところ",
+"自信をもってできるところ",
+"バッチリ身につくところ"
+];
 var DOMAIN_SPEC = {
 d1: {
-id: "d1", no: "①", area: "① 課題設定と自律的選択",
+id: "d1", no: "①", area: "① めあて・課題えらび", teacherArea: "① 課題設定と自律的選択",
 cores: [
-"学習の開始宣言", "教科の自己決定", "単元名の明記", "ページ・範囲の特定", "当日の課題量の設定",
-"所要時間の見積もり", "授業内容からの課題抽出", "既習範囲の点検選択", "基礎確認課題の設定", "反復定着課題の選択",
-"今日のめあての短文記述", "到達目標の具体化", "苦手分野の自覚と指定", "誤答箇所からの課題設定", "小テスト結果の課題化",
-"未定着語句の優先抽出", "課題選択理由の一文記述", "今の自分への難易度調整", "基礎と応用の配分設計", "予習課題の自律設定",
-"疑問点からの問いづくり", "予想・仮説の事前記述", "複数候補からの最適選択", "学習順序の戦略的配置", "前回記録との連続接続",
-"つまずき解消テーマの焦点化", "比較対象の意図的設定", "条件を変えた発展課題設定", "根拠検証を伴う課題設計", "複数単元を貫く課題選択",
-"教科の見方を意識した課題化", "実生活の疑問の課題化", "数日スパンの学習計画立案", "テストに向けた逆算設計", "自己弱点克服ロードマップ化",
-"協働・質問前提の課題設計", "別解・多角的視点の課題設定", "教科横断テーマの自主設定", "長期的探究課題の自律構築", "学びを創発する自律課題設計"
-],
-depths: [
-"取り組みの意図を示しながら",
-"単元や自分の実態と照合しながら",
-"選んだ理由や狙いを言語化しながら",
-"問いや見通しと結び付けながら",
-"単元全体・次時への接続を見据えながら"
-],
-autonomies: [
-"手がかりをもとに着手できている",
-"要点を押さえて自分で選び取れている",
-"迷いなく自律的に設定できている",
-"負荷と優先度を調整して最適化できている",
-"高い再現性で次の挑戦へ発展させている"
+"学習をスタートする", "やる教科を自分で決める", "単元やタイトルを書く", "やるページ・範囲を決める", "今日の量やペースを決める",
+"かかる時間を予想する", "授業でやった所から選ぶ", "前に習った所を見直す", "基礎をたしかめる課題を選ぶ", "くり返し練習する課題を選ぶ",
+"今日のめあてを短く書く", "できるようになりたいことを書く", "苦手な所を見つけて選ぶ", "間違えた問題から課題を作る", "小テストの結果から課題を選ぶ",
+"あいまいな言葉を優先して選ぶ", "課題を選んだ理由を1文で書く", "今の自分に合う難しさに調整する", "基礎と応用をバランスよく組む", "次の授業の予習を自分で組む",
+"疑問から自分の「問い」を立てる", "解く前に予想を立てて書く", "いくつかの候補からベストを選ぶ", "取り組みやすい順番を考える", "前回の記録とつなげて選ぶ",
+"つまずきを直すテーマをしぼる", "くらべる対象を決めて調べる", "条件を変えて発展問題に挑む", "予想をたしかめる課題を作る", "複数の単元をつなげて学ぶ",
+"教科のポイントを意識して選ぶ", "身の回りの疑問を課題にする", "数日分の学習計画を立てる", "テストから逆算して計画する", "弱点をこくふくする作戦を立てる",
+"友だちや先生に聞く前提で組む", "別の解き方や見方にも挑戦する", "他の教科とつなげたテーマを選ぶ", "長い目で追究するテーマを作る", "自分だけの探究テーマを広げる"
 ],
 kwBasic: ["めあて", "目標", "単元", "選んだ", "復習", "予習", "苦手", "テスト", "ワーク", "確認", "挑戦", "範囲", "できるように", "覚える", "直す"],
 kwAdv: ["理由", "なぜ", "どうして", "もし", "予想", "仮説", "比較", "優先", "逆算", "計画", "検証", "探究", "深め", "克服", "焦点", "見通し", "発展", "課題設定"]
 },
 d2: {
-id: "d2", no: "②", area: "② 学習方略の活用と自己調整",
+id: "d2", no: "②", area: "② 学び方・ノートの工夫", teacherArea: "② 学習方略の活用と自己調整",
 cores: [
-"丁寧な書き取りの実行", "余白と見出しの確保", "番号・行揃えの整理", "重要語句の下線強調", "2色以上の役割別色分け",
-"箇条書きによる要点分解", "手順の番号化と可視化", "計算・思考過程の途中記述", "赤ペンでの自己採点と修正", "誤答の解き直し実行",
-"見直しチェックの習慣化", "図・イラストの併用整理", "表・マトリクスでの比較整理", "矢印・囲みによる関係図示", "音読・暗唱など反復方略の選択",
-"問題演習と要約の往復", "教科特性に応じた方略選択", "つまずき箇所のマーキング", "ヒント・教科書の戦略的参照", "集中を保つ時間配分管理",
-"作業量と理解度のバランス調整", "途中経過の自己モニタリング", "うまくいかない方法の即座修正", "別解・別アプローチの試行", "複数方略の有機的併用",
-"記憶定着を意識した間隔復習", "例題と類題の対比演習", "要点カード・要約ブロック化", "図表と文章の相互変換整理", "ミスパターンの分類と対策化",
-"制限時間を意識した実戦調整", "難易度に合わせた処理手順切替", "構造図・樹形図による体系整理", "複数資料の照合・統合処理", "効率と深さを両立するペース制御",
-"自分専用のチェック手順運用", "状況変化に応じた柔軟な戦略転換", "他教科へ転用可能な方略の一般化", "学習環境と集中状態の自己制御", "最適方略を自在に編む自己調整"
-],
-depths: [
-"基本の手順を崩さず",
-"視覚的な見やすさと構造を保ちながら",
-"内容や教科の特性に合わせて",
-"つまずきを検知し軌道修正しながら",
-"複数の方略を組み合わせて最適化しながら"
-],
-autonomies: [
-"型に沿って実践できている",
-"必要な工夫を自分で選べている",
-"安定した精度で運用できている",
-"状況に応じて柔軟に切り替えられている",
-"再現性の高い自分流の方略に昇華している"
+"ていねいにノートに書く", "余白や見出しを作って書く", "番号や行をそろえて整理する", "大事な言葉に線を引く", "役割を決めて色分けする",
+"箇条書きでスッキリ分ける", "手順を番号順にまとめる", "途中の計算や考え方も書く", "赤ペンで丸つけと直しをする", "間違えた問題を解き直す",
+"終わったあとに見直しをする", "図やイラストをそえて整理する", "表にして見やすくくらべる", "矢印やかこみでつながりを表す", "音読や暗記など合う方法を選ぶ",
+"問題演習とまとめを往復する", "教科にぴったりの学び方を選ぶ", "つまずいた所に印をつける", "教科書やヒントをうまく使う", "集中できる時間配分を工夫する",
+"量とわかりやすさのバランスをとる", "途中で進み具合をチェックする", "合わないやり方を途中で直す", "別の解き方や整理法を試す", "いくつもの工夫を組み合わせる",
+"忘れる前にくり返し復習する", "例題と似た問題をくらべて解く", "大事なポイントをカード等にまとめる", "文章を図や表に言い換えて整理する", "ミスのくせを見つけて対策する",
+"時間を計って本番のように解く", "難しさに合わせてやり方を変える", "全体のつながりを図でまとめる", "複数の資料を見くらべて整理する", "スピードと深さの両方を意識する",
+"自分なりのチェック手順を使う", "状況に合わせて作戦を切り替える", "良いやり方を他の教科にも使う", "集中しやすい環境を自分で整える", "自分にベストな学び方を使いこなす"
 ],
 kwBasic: ["工夫", "色分け", "赤ペン", "図", "表", "グラフ", "箇条書き", "まとめ", "解き直し", "やり直し", "見直し", "手順", "音読", "暗記", "チェック", "整理", "時間", "見やすく"],
 kwAdv: ["別解", "切り替え", "構造", "対比", "分類", "ペース", "配分", "対策", "傾向", "効率", "手順化", "要約", "変換", "照合", "試行", "改善", "調整", "戦略"]
 },
 d3: {
-id: "d3", no: "③", area: "③ 意味理解と「外化」による定着",
+id: "d3", no: "③", area: "③ 自分の言葉で説明・理解", teacherArea: "③ 意味理解と「外化」による定着",
 cores: [
-"基本用語・記号の正確な記述", "公式・定義の正確な再現", "要点の抜け漏れのない記録", "手順の意味を添えた書き起こし", "丸写しを脱した自分の言葉化",
-"重要語句どうしの結び付け", "共通点の抽出と言語化", "相違点の対比と言語化", "順序・因果の矢印外化", "理由の一文添え（〜だから）",
-"具体例の自作と併記", "図・式と文章の対応付け", "誤答箇所の正確な特定", "間違いの原因の言語化", "正しい根拠への書き換え",
-"教科特有の基礎視点の適用", "きまり・規則性の発見と記述", "条件変化と結果の関連整理", "主張と事実根拠のセット記述", "データ・数値に基づく裏付け",
-"複数事実からの要点帰納", "原理・法則からの演繹説明", "反例・例外条件の吟味", "専門語を平易な言葉へ翻訳", "概念間の階層・構造化外化",
-"複数観点からの多面的解釈", "論証チェーンの一貫構築", "別解どうしの共通原理抽出", "中核概念を軸にした統合整理", "知識の網目状ネットワーク化",
-"誤概念の自覚と概念更新", "モデル図・模式図による本質表現", "抽象概念の具体場面への適用", "条件の一般化・定式化", "反論や別解釈を想定した検証",
-"既習と新知の再構成・統合", "根拠の妥当性・信頼性の吟味", "読み手を想定した論理構成", "未知課題へ応用できる原理化", "他者に明快に伝わる統合的外化"
-],
-depths: [
-"事実や手順を正確に押さえながら",
-"自分の言葉へ言い換えながら",
-"理由・比較・具体例を結び付けながら",
-"教科の見方・考え方を働かせながら",
-"中核概念と論証の筋道で統合しながら"
-],
-autonomies: [
-"部分的な外化が成立している",
-"要点の意味を正しく表せている",
-"根拠を伴い筋道立てて説明できている",
-"多面的な検証と精緻化ができている",
-"他者に伝わる完成度で定着させている"
+"大事な言葉や記号を正しく書く", "公式やルールを正確に確かめる", "ポイントをもれなく書き出す", "手順の意味を確かめながら書く", "丸写しせず自分の言葉で書く",
+"大事な言葉どうしをつなげる", "似ている点を見つけて書く", "ちがう点をくらべて書く", "順番や原因・結果を矢印で表す", "「〜だから」と理由を1文そえる",
+"自分で考えた具体例をそえる", "図や式と文章をセットで説明する", "どこで間違えたかをはっきりさせる", "なぜ間違えたのか原因を書く", "正しい理由に書き直して納得する",
+"教科ならではの視点で考える", "きまりやルールを見つけて書く", "条件が変わるとどうなるか考える", "自分の考えと理由をセットで書く", "データや数字をもとに説明する",
+"いくつかの事実から共通点をまとめる", "きまりを使って分かりやすく説明する", "当てはまらない例外も考える", "難しい言葉をやさしく言い換える", "全体と部分の関係を整理して書く",
+"いくつもの角度から見直す", "筋道を立てて最後まで説明し切る", "別の解き方との共通点を見つける", "一番大事な考え方を中心にまとめる", "学んだ知識をつなげて広げる",
+"思い込みに気づいて考えを直す", "しくみがわかる図やモデルで表す", "習ったルールを別の場面に使う", "いつでも使える形にまとめる", "別の意見も想定して確かめる",
+"前の知識と新しい知識を合体させる", "理由が本当に正しいか確かめる", "読む人に伝わる順番で説明する", "初めての問題にも応用して考える", "誰が読んでも納得できる説明を作る"
 ],
 kwBasic: ["なぜなら", "だから", "つまり", "たとえば", "理由", "根拠", "比べ", "共通", "違い", "きまり", "関係", "特徴", "しくみ", "意味", "要点", "間違い", "原因", "説明"],
 kwAdv: ["言い換え", "法則", "原理", "証明", "構造", "一般化", "因果", "対比", "検証", "反例", "統合", "概念", "本質", "妥当", "多面的", "根拠立て", "論理", "モデル"]
 },
 d4: {
-id: "d4", no: "④", area: "④ 授業・他者・生活との往還",
+id: "d4", no: "④", area: "④ 授業・仲間・生活とつなぐ", teacherArea: "④ 授業・他者・生活との往還",
 cores: [
-"授業で扱った内容の想起", "板書・ノート要点との照合", "教科書記述との確認接続", "配付プリント・資料との連動", "授業中のキーワード再活用",
-"前時までの学びとの接続", "前学年・既習単元との往還", "授業中の疑問の家庭持ち帰り", "わからなかった箇所の家庭解消", "小テスト・評価との往復改善",
-"次時授業に向けた予習接続", "次の授業で聞きたい点のメモ化", "モヤモヤの言語化と持ち込み", "先生の助言・視点の取り入れ", "友達の考え方の参照と記録",
-"自他の考えの共通点・差異比較", "グループ対話の学びの再整理", "他者へ説明する視点での記述", "家族・身近な人へのアウトプット", "家庭や日常の出来事との接続",
-"身近な道具・現象への当てはめ", "生活体験からの具体例創出", "地域・身の回り環境との関連付け", "ニュース・時事情報との照合", "他教科の学習内容との横断接続",
-"実測・観察・実験との往還", "複数情報源の比較と真偽確認", "AI・辞典等の批判的検証活用", "授業の発問を家庭で再考察", "家庭の発見を授業発言へ準備",
-"対話で深めたい論点の焦点化", "多様な立場・視点からの再解釈", "社会の課題と学習内容の接続", "実生活の意思決定への学び活用", "仲間と共有できる要約資料化",
-"授業→家庭→次時授業の循環定着", "学校知と生活知の双方向統合", "協働的探究への主体的な橋渡し", "社会・未来の課題解決への応用", "学びを世界と結ぶ自律的往還"
-],
-depths: [
-"学校の学びを思い起こしながら",
-"教科書・既習事項と照合しながら",
-"他者の視点や対話を意識しながら",
-"身近な生活や社会の事象と結びながら",
-"授業・家庭・社会を双方向に還流させながら"
-],
-autonomies: [
-"つながりの糸口を捉えている",
-"具体的な接点を1つ以上明示している",
-"学びの往還を意図的に設計している",
-"対話や実生活へ活かす形に整えている",
-"継続的な循環として学びを広げている"
+"授業でやった内容を思い出す", "黒板や授業ノートと見くらべる", "教科書の内容と確かめ合う", "配られたプリントと合わせて学ぶ", "授業で出たキーワードを使う",
+"前の時間の学びとつなげる", "前の学年や単元とつなげて考える", "授業の「？」を家で調べ直す", "分からなかった所を家でスッキリさせる", "小テストのミスを家で直す",
+"次の授業に向けて予習をする", "次の授業で聞きたいことをメモする", "モヤモヤを言葉にして授業へ持っていく", "先生のアドバイスを活かしてみる", "友だちの考え方を参考にして書く",
+"自分と友だちの考えをくらべる", "話し合いで出た意見を整理する", "友だちに説明するつもりで書く", "家族や身近な人に説明してみる", "普段の生活と結びつけて考える",
+"身近な道具や出来事に当てはめる", "自分の体験から具体例を挙げる", "地域や身の回りのこととつなげる", "ニュースや世の中の話とくらべる", "他の教科で習ったこととつなげる",
+"観察や実験・体験と結びつける", "複数の情報をくらべて確かめる", "調べた情報が正しいか見きわめる", "授業の問いを家で深く考え直す", "家での発見を授業で発表する準備をする",
+"話し合いで深めたいポイントをしぼる", "いろんな人の立場で考え直す", "社会の課題と学習をつなげて考える", "実生活の判断に学びを活かす", "仲間と共有できるまとめを作る",
+"授業と家庭学習のサイクルを回す", "学校の学びと生活の知恵を合わせる", "みんなとの話し合いを広げる種を作る", "社会や未来の課題に学びを活かす", "学びを世界や自分の未来とつなげる"
 ],
 kwBasic: ["授業", "学校", "黒板", "教科書", "プリント", "小テスト", "習った", "前の単元", "友達", "先生", "質問", "家族", "生活", "身近", "普段", "モヤモヤ"],
 kwAdv: ["グループ", "発表", "対話", "相談", "ニュース", "社会", "地域", "実際", "体験", "他教科", "横断", "還流", "共有", "視点", "将来", "議論", "検証", "活用"]
 },
 d5: {
-id: "d5", no: "⑤", area: "⑤ 振り返りとメタ認知",
+id: "d5", no: "⑤", area: "⑤ ふり返り・次の一手", teacherArea: "⑤ 振り返りとメタ認知",
 cores: [
-"取り組んだ事実の記録", "学習の手応え・感想の表出", "できた箇所の具体的特定", "理解できた用語・手順の確認", "難しかった点の素直な自覚",
-"あいまいな箇所の明確化", "理解度の自己見積もり", "集中度・ペースの自己点検", "つまずきポイントのピンポイント化", "つまずき原因の自己分析",
-"学習前後の考えの変容記述", "「最初は〜だが〜と分かった」化", "新たな気づき・発見の言語化", "自分の強み・得意方略の自覚", "使った学習方略の有効性評価",
-"時間対効果の冷静な振り返り", "工夫が効いた理由の分析", "うまくいかなかった要因の切り分け", "次回の改善行動の一文化", "明日すぐ試す次の一手の具体化",
-"残る疑問の次時課題への変換", "理解度と自信度のズレの自覚", "誤答傾向のパターン認識", "過去記録と比べた成長の実感", "伸びた要因の自己帰属分析",
-"次週の作戦への具体的反映", "他単元・他教科への転用計画", "目標と達成結果のギャップ分析", "学習プロセス全体の客観的俯瞰", "感情・意欲の波の自己モニタリング",
-"困難場面での立て直し手順化", "複数回の実践を通じた方略改善", "自分なりの学びの原則の抽出", "長期目標に対する現在地の把握", "自律的な軌道修正サイクルの確立",
-"他者フィードバックのメタ統合", "問いの質の自己評価と更新", "思考のクセ・バイアスの自覚", "学び方そのものの継続的アップデート", "高次メタ認知による自律的自己更新"
-],
-depths: [
-"素直な手応えを言葉にしながら",
-"できた点と課題を客観視しながら",
-"思考の変容や原因を分析しながら",
-"方略の有効性と次の一手を結びながら",
-"自分の学び全体を俯瞰・再設計しながら"
-],
-autonomies: [
-"振り返りの芽を言語化できている",
-"根拠ある自己評価ができている",
-"次の行動につながる具体策を描けている",
-"継続的な自己調整サイクルを回せている",
-"自律的に学び方を進化させ続けている"
+"今日やったことを記録する", "やってみた感想を素直に書く", "できた所を具体的に書く", "分かった言葉や手順を確かめる", "難しかった所を正直に書く",
+"まだあいまいな所をはっきりさせる", "どれくらい分かったか自己チェックする", "集中できたか・ペースをふり返る", "どこで止まったかピンポイントで書く", "なぜつまずいたか原因を考える",
+"学ぶ前と後の考えの変化を書く", "「最初は〜だったけど〜と分かった」と書く", "新しい気づきや発見を言葉にする", "自分の得意なやり方に気づく", "使ったやり方が合っていたか考える",
+"時間に対してうまく進んだかふり返る", "うまくいった理由を言葉にする", "うまくいかなかった理由を整理する", "次はどう直すか1文で書く", "明日すぐ試せる次の一手を決める",
+"残った疑問を次の課題に変える", "分かったつもりと実際のズレに気づく", "自分がしやすいミスのパターンを知る", "前のノートとくらべて成長を感じる", "伸びた理由を自分で分析する",
+"来週の作戦にふり返りを活かす", "他の単元や教科への活かし方を書く", "目標と結果をくらべて見直す", "勉強の流れ全体を落ち着いて見直す", "やる気や気分の変化にも目を向ける",
+"うまくいかない時の立て直し方を決める", "何回も試しながらやり方を磨く", "自分なりの「学びのコツ」を見つける", "大きな目標に対して今の位置を知る", "自分で計画を直すサイクルを作る",
+"先生や友だちの助言を取り入れる", "自分の問いが良かったか見直す", "自分の考え方のくせに気づく", "学び方そのものをどんどん進化させる", "自分の学びを自在にレベルアップさせる"
 ],
 kwBasic: ["分かった", "わかった", "できた", "難しかった", "あいまい", "気づいた", "反省", "次は", "つぎは", "明日", "今度", "振り返り", "ふり返り", "がんばった"],
 kwAdv: ["最初", "変わった", "変容", "原因", "要因", "分析", "効果", "有効", "活かす", "試したい", "見直したい", "成長", "伸び", "傾向", "作戦", "客観", "俯瞰", "更新"]
@@ -72919,46 +72886,55 @@ function getDomain1000Criterion(domainId, score) {
 var spec = DOMAIN_SPEC[domainId] || DOMAIN_SPEC.d1;
 var sc = clamp1000(score);
 if (sc === 0) {
+var zeroBody = "まだ記録がありません。まずは1行・1問から書いてみよう！";
+var zeroNextLabel = "つぎの＋1点（Lv.1）";
+var zeroNextBody = "「" + spec.cores[0] + "」からスタートしよう！";
 return {
 domainId: spec.id,
 area: spec.area,
+teacherArea: spec.teacherArea,
 score: 0,
 maxScore: 1000,
 levelNo: 0,
 stepCode: "Lv.0 / 1000",
-criterion: "【Lv.0/1000】記録待ちの状態です。まずは1行・1問から取り組んでみよう。",
-nextStep: "【＋1点（Lv.1）】「" + spec.cores[0] + "」から始めよう。"
+criterionBody: zeroBody,
+criterion: "【Lv.0 / 1000】\n" + zeroBody,
+nextStepLabel: zeroNextLabel,
+nextStepBody: zeroNextBody,
+nextStep: zeroNextLabel + "\n" + zeroNextBody
 };
 }
-var z = sc - 1;                         
-var coreIdx = Math.floor(z / 25);       
+var z = sc - 1;
+var coreIdx = Math.floor(z / 25);
 var depthIdx = Math.floor((z % 25) / 5);
-var autoIdx = z % 5;                    
+var autoIdx = z % 5;
 var core = spec.cores[coreIdx];
-var depth = spec.depths[depthIdx];
-var auto = spec.autonomies[autoIdx];
-var criterion = "【Lv." + sc + "/1000】" + core + "：" + depth + "、" + auto + "。";
-var nextStep = "";
+var depth = DEPTHS[depthIdx];
+var auto = AUTOS[autoIdx];
+var criterionBody = "「" + core + "」について、" + depth + "、" + auto + "！";
+var criterion = "【Lv." + sc + " / 1000】\n" + criterionBody;
+var nextStepLabel = "";
+var nextStepBody = "";
 if (sc < 1000) {
 var nz = sc;
 var nc = Math.floor(nz / 25);
 var nd = Math.floor((nz % 25) / 5);
 var na = nz % 5;
 var nCore = spec.cores[nc];
-var nDepth = spec.depths[nd];
-var nAuto = spec.autonomies[na];
-nextStep = "【＋1点（Lv." + (sc + 1) + "）】" +
-(nc !== coreIdx
-? ("次の到達「" + nCore + "」へ進み、" + nDepth + "取り組もう。")
+nextStepLabel = "つぎの＋1点（Lv." + (sc + 1) + "）";
+nextStepBody = nc !== coreIdx
+? ("次は「" + nCore + "」にチャレンジしてみよう！")
 : (nd !== depthIdx
-? ("「" + nCore + "」で" + nDepth + "質を一段深めよう。")
-: ("「" + nCore + "」で「" + nAuto + "」状態へもう1歩高めよう。")));
+? ("「" + nCore + "」を、" + DEPTHS[nd] + "やってみよう！")
+: ("「" + nCore + "」を、" + AUTO_GOALS[na] + "まで高めよう！"));
 } else {
-nextStep = "【最高到達 Lv.1000/1000】この領域の全1000段階を達成！他単元や仲間との対話にも広げよう。";
+nextStepLabel = "最高レベル（Lv.1000）達成！";
+nextStepBody = "この力を他の単元や友だちとの学びにも活かそう！";
 }
 return {
 domainId: spec.id,
 area: spec.area,
+teacherArea: spec.teacherArea,
 score: sc,
 maxScore: 1000,
 levelNo: sc,
@@ -72966,8 +72942,11 @@ coreIndex: coreIdx + 1,
 depthIndex: depthIdx + 1,
 autonomyIndex: autoIdx + 1,
 stepCode: "Lv." + sc + " / 1000",
+criterionBody: criterionBody,
 criterion: criterion,
-nextStep: nextStep
+nextStepLabel: nextStepLabel,
+nextStepBody: nextStepBody,
+nextStep: nextStepLabel + "\n" + nextStepBody
 };
 }
 function listDomain1000Criteria(domainId, fromStep, toStep) {
@@ -73080,48 +73059,47 @@ d1 = Math.min(d1, 45); d2 = Math.min(d2, 45); d3 = Math.min(d3, 35); d4 = Math.m
 }
 return {
 d1: d1, d2: d2, d3: d3, d4: d4, d5: d5,
-hits: {
-d1: a1.concat(b1),
-d2: a2.concat(b2),
-d3: a3.concat(b3),
-d4: a4.concat(b4),
-d5: a5.concat(b5)
-}
+hits: { d1: a1.concat(b1), d2: a2.concat(b2), d3: a3.concat(b3), d4: a4.concat(b4), d5: a5.concat(b5) }
 };
 }
 function toFiveDomainEvidence(res, input) {
 if (!res || typeof res !== "object") return [];
 var cur = Array.isArray(res.evidenceItems) ? res.evidenceItems : [];
-if (cur.length === 5 && Number(cur[0] && cur[0].maxScore) === 1000 && Number(res.domain5Scale) === 1000) return cur;
+if (cur.length === 5 && Number(cur[0] && cur[0].maxScore) === 1000 && Number(res.domain5Scale) === 1000 && cur[0].criterionBody != null) return cur;
 var scored = scoreFiveDomainsDirect(res, input);
 var vals = [scored.d1, scored.d2, scored.d3, scored.d4, scored.d5];
 var total = vals[0] + vals[1] + vals[2] + vals[3] + vals[4];
-var t1 = cur[0] && cur[0].text ? String(cur[0].text) : "";
-var t2 = cur[1] && cur[1].text ? String(cur[1].text) : "";
-var t3 = cur[2] && cur[2].text ? String(cur[2].text) : "";
-var t4 = cur[3] && cur[3].text ? String(cur[3].text) : "";
+var t1 = cur[0] && cur[0].text ? toStudentText(cur[0].text) : "";
+var t2 = cur[1] && cur[1].text ? toStudentText(cur[1].text) : "";
+var t3 = cur[2] && cur[2].text ? toStudentText(cur[2].text) : "";
+var t4 = cur[3] && cur[3].text ? toStudentText(cur[3].text) : "";
 var obs = [
 scored.hits.d1.length
-? ("「" + scored.hits.d1.slice(0, 3).join("」「") + "」の視点から課題設定に取り組めています。")
-: (vals[0] >= 500 ? "めあてや課題に合わせて自律的に取り組めています。" : "「今日これを選んだ理由」を1文添えると点が着実に上がります。"),
-t1 || (scored.hits.d2.length ? ("「" + scored.hits.d2.slice(0, 3).join("」「") + "」の工夫が見取れます。") : "色分け・図表・解き直しなど学び方の工夫を1つ加えてみよう。"),
-(t2 && t3) ? (t2 + " " + t3) : (t2 || t3 || "分かったことや根拠を自分の言葉・図・式で表すと定着が深まります。"),
+? ("「" + scored.hits.d1.slice(0, 3).join("」「") + "」を意識して課題を選べていてナイス！")
+: (vals[0] >= 500 ? "自分のめあてに合わせてしっかり取り組めているよ！" : "「今日これを選んだ理由」を1文たすと、グッと点が上がるよ！"),
+t1 || (scored.hits.d2.length ? ("「" + scored.hits.d2.slice(0, 3).join("」「") + "」の工夫が光っているよ！") : "色分け・図や表・解き直しなど、見やすい工夫を1つ足してみよう！"),
+(t2 && t3) ? (t2 + " " + t3) : (t2 || t3 || "分かったことや理由を自分の言葉・図・式で書くと、しっかり頭に入るよ！"),
 scored.hits.d4.length
-? ("「" + scored.hits.d4.slice(0, 3).join("」「") + "」で授業・他者・生活とつなげられています。")
-: (vals[3] >= 500 ? "授業や既習事項とつなげて考えられています。" : "授業の疑問や身近な生活とのつながりを1文添えると伸びます。"),
-t4 || (scored.hits.d5.length ? ("「" + scored.hits.d5.slice(0, 3).join("」「") + "」と振り返れています。") : "「できたこと」「まだあいまいなこと」「次の一手」を1文書いてみよう。")
+? ("「" + scored.hits.d4.slice(0, 3).join("」「") + "」を通して、授業や生活とつなげられているよ！")
+: (vals[3] >= 500 ? "授業で習ったことや前の単元とつなげて考えられているよ！" : "授業の疑問や身近な生活とのつながりを1文そえるとさらに伸びるよ！"),
+t4 || (scored.hits.d5.length ? ("「" + scored.hits.d5.slice(0, 3).join("」「") + "」と自分の学びをふり返れているよ！") : "「できたこと」「まだ不安なこと」「次にやること」を1文書いてみよう！")
 ];
 var items = DOMAIN_IDS.map(function (id, idx) {
 var crit = getDomain1000Criterion(id, vals[idx]);
 return {
 id: id,
 area: crit.area,
+teacherArea: crit.teacherArea,
 score: vals[idx],
 maxScore: 1000,
 stepCode: crit.stepCode,
+criterionBody: crit.criterionBody,
 criterion: crit.criterion,
+obs: obs[idx],
+nextStepLabel: crit.nextStepLabel,
+nextStepBody: crit.nextStepBody,
 nextStep: crit.nextStep,
-text: crit.criterion + " " + obs[idx] + " " + crit.nextStep
+text: crit.criterion + "\n" + obs[idx] + "\n" + crit.nextStep
 };
 });
 res.domain5Scale = 1000;
@@ -73156,9 +73134,9 @@ var sItem = five.reduce(function (a, b) { return b.score > a.score ? b : a; }, f
 res.weakestDomain5 = wItem.id;
 res.strongestDomain5 = sItem.id;
 if (typeof res.teacherMemo === "string" && res.teacherMemo.indexOf("伸びしろ:") >= 0) {
-res.teacherMemo = res.teacherMemo.replace(/伸びしろ:[^／｜\s]+/, "伸びしろ:" + wItem.area);
+res.teacherMemo = res.teacherMemo.replace(/伸びしろ:[^／｜\s]+/, "伸びしろ:" + wItem.teacherArea);
 }
-res.evidenceSummary = five.map(function (it) { return "【" + it.area + ":" + it.score + "/1000】" + it.text; }).join(" / ") +
+res.evidenceSummary = five.map(function (it) { return "【" + it.area + ":" + it.score + "/1000】" + it.criterionBody; }).join(" / ") +
 " ｜ 【5領域合計】" + domSum + "/5000（÷50＝ランク" + calcRank + "/100）" +
 (res.improveAdvice ? (" ｜ 【もっとこうすればよい】" + res.improveAdvice) : "") +
 (res.challengeAdvice ? (" ｜ 【次のチャレンジ】" + res.challengeAdvice) : "");
@@ -73181,13 +73159,13 @@ sl.V18Phase52.listDomain1000Criteria = listDomain1000Criteria;
 }
 var iq = sl && sl.V14StudyInquiry100;
 if (!iq || typeof iq.evaluateStudyNote !== "function") return;
-if (iq.evaluateStudyNote._p68Wrapped1pt1000) return;
+if (iq.evaluateStudyNote._p69WrappedStudent) return;
 var prev = iq.evaluateStudyNote;
 var wrapped = function (input) {
 var res = prev.call(this, input);
 return applyDom5ToResult(res, input);
 };
-wrapped._p68Wrapped1pt1000 = true;
+wrapped._p69WrappedStudent = true;
 iq.evaluateStudyNote = wrapped;
 }
 wrapEvaluate();
@@ -73281,11 +73259,11 @@ st.textContent =
 }
  function axisLabel(axisKey, tier) {
 var k = String(axisKey || "");
-if (k === "d1" || k === "s3") return "① 課題設定と自律的選択";
-if (k === "d2" || k === "s1") return "② 学習方略の活用と自己調整";
-if (k === "d3" || k === "s2") return "③ 意味理解と「外化」による定着";
-if (k === "d4") return "④ 授業・他者・生活との往還";
-return "⑤ 振り返りとメタ認知";
+if (k === "d1" || k === "s3") return "① めあて・課題えらび";
+if (k === "d2" || k === "s1") return "② 学び方・ノートの工夫";
+if (k === "d3" || k === "s2") return "③ 自分の言葉で説明・理解";
+if (k === "d4") return "④ 授業・仲間・生活とつなぐ";
+return "⑤ ふり返り・次の一手";
 }
 function extractDom5FromRes(res) {
 var r = res || {};
