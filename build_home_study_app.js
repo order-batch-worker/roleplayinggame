@@ -30,7 +30,7 @@ const EXCLUDED_FILES = new Set([
   "v18_island_rich_ext.js", "v18_island_3d_pro.js", "v18_island_cozy_ux.js", "v18_island_slowlife_pro.js",
   "v16_epilogue.js", "v16_group_gather_chat.js", "v18_party_coffin_ux.js",
   "v18_story_living_world.js", "v18_story_battle_town_pro.js",
-  "v15_3d_view.js", "v18_multi_enemy_battle.js", "v18_battle_cinematic_pro.js"
+  "v15_3d_view.js", "v18_multi_enemy_battle.js", "v18_battle_cinematic_pro.js", "v19_retro_minigames100.js"
 ]);
 
 function sha256File(absPath) {
