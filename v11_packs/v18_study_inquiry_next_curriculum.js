@@ -1709,6 +1709,11 @@
         reflSource: "legacy",
         reflInput: "",
         attachReflText: "",
+        bodyText: "",
+        attachText: "",
+        unitText: "",
+        effortTags: [],
+        isPhotoAttach: false,
         imgMeta: { struct: imgStruct, colors: imgColors, density: imgDensity, blocks: imgBlocks, ink: imgInk },
         hits: { d1: [], d2: [], d3: [], d4: [], d5: [] }
       };
@@ -1814,6 +1819,11 @@
       reflSource: reflSource,
       reflInput: reflInput,
       attachReflText: attachReflText,
+      bodyText: body,
+      attachText: attachText,
+      unitText: unit,
+      effortTags: effortTags,
+      isPhotoAttach: isPhotoAttach,
       imgMeta: { struct: imgStruct, colors: imgColors, density: imgDensity, blocks: imgBlocks, ink: imgInk },
       hits: { d1: a1.concat(b1), d2: a2.concat(b2), d3: a3.concat(b3), d4: a4.concat(b4), d5: a5.concat(b5) }
     };
@@ -1825,68 +1835,134 @@
     return clean;
   }
 
+  function splitQuotePools(sources) {
+    var pools = [];
+    for (var i = 0; i < sources.length; i++) {
+      var src = sources[i];
+      if (!src || !src.text) continue;
+      String(src.text).split(/[。！？!?\n]+/).forEach(function (part) {
+        var t = trimEvidenceQuote(part);
+        if (t.length >= 2) pools.push({ text: t, sourceLabel: src.label });
+      });
+    }
+    return pools;
+  }
+
+  function scoreSentenceByRules(text, rules) {
+    var total = 0;
+    for (var i = 0; i < rules.length; i++) {
+      if (rules[i].rx.test(text)) total += rules[i].w;
+    }
+    return total;
+  }
+
+  var REFL_CAT_DEFS = [
+    {
+      id: "next",
+      priority: 3,
+      rules: [
+        { rx: /(次は|つぎは|明日|今度|これから|次回)/, w: 6 },
+        { rx: /(てみたい|したい|しよう|挑戦|チャレンジ|活か|試そう|復習しよう|予習しよう)/, w: 5 },
+        { rx: /(作戦|計画|質問|復習|予習)/, w: 2 }
+      ],
+      comment: "「次にやること」まで具体的に書けているのがナイス！明日の学習が迷わずスムーズに始められるよ。"
+    },
+    {
+      id: "change",
+      priority: 2,
+      rules: [
+        { rx: /(最初は|前は|変わった|変容|成長|伸び)/, w: 5 },
+        { rx: /(納得|スッキリ|見えてきた|気づいた|気づけ|発見)/, w: 5 },
+        { rx: /(分かった|わかった|できた|理解|つかめた|覚え)/, w: 3 }
+      ],
+      comment: "分かった手ごたえや考えの変化を、自分の言葉ではっきり表せているところが素晴らしいよ！"
+    },
+    {
+      id: "cause",
+      priority: 1,
+      rules: [
+        { rx: /(原因|理由|なぜ|だから|ミス|間違い|まちがい|つまず|迷った|難しかった|あいまい)/, w: 5 },
+        { rx: /(工夫|やり方|解き直し|見直し|赤ペン|手順)/, w: 4 },
+        { rx: /(色分け|図|表|グラフ|整理|比べ|くらべ|効果|有効)/, w: 1.5 }
+      ],
+      comment: "うまくいった工夫やつまずいた理由に自分で気づけているね！この見直しが学力アップにつながるよ。"
+    }
+  ];
+
+  function classifyReflectionSentence(text) {
+    var best = null;
+    for (var i = 0; i < REFL_CAT_DEFS.length; i++) {
+      var def = REFL_CAT_DEFS[i];
+      var sc = scoreSentenceByRules(text, def.rules);
+      if (sc <= 0) continue;
+      if (!best || sc > best.score || (sc === best.score && def.priority > best.priority)) {
+        best = { def: def, score: sc, priority: def.priority };
+      }
+    }
+    return best;
+  }
+
   function extractReflectionEvidences(scored) {
     if (!scored) return [];
     var src = scored.reflSource;
     if (src === "none" || src === "none_with_attach" || src === "legacy") return [];
 
-    var pools = [];
-    if (scored.reflInput) {
-      String(scored.reflInput).split(/[。！？!?\n]+/).forEach(function (part) {
-        var t = trimEvidenceQuote(part);
-        if (t.length >= 2) pools.push({ text: t, sourceLabel: "STEP 4" });
-      });
-    }
-    if (scored.attachReflText) {
-      String(scored.attachReflText).split(/[。！？!?\n]+/).forEach(function (part) {
-        var t = trimEvidenceQuote(part);
-        if (t.length >= 2) pools.push({ text: t, sourceLabel: "添付資料" });
-      });
-    }
+    var pools = splitQuotePools([
+      { text: scored.reflInput, label: "STEP 4" },
+      { text: scored.attachReflText, label: "添付資料" }
+    ]);
 
-    var categories = [
-      {
-        id: "change",
-        kws: ["最初", "前は", "変わった", "変容", "納得", "気づいた", "発見", "成長", "伸び", "スッキリ", "分かった", "わかった", "できた", "理解"],
-        comment: "分かった手ごたえや考えの変化を、自分の言葉ではっきり表せているところが素晴らしいよ！"
-      },
-      {
-        id: "cause",
-        kws: ["原因", "理由", "なぜ", "だから", "工夫", "効果", "有効", "やり方", "色分け", "図", "表", "整理", "見直し", "解き直し", "間違い", "ミス", "難しかった", "あいまい", "つまず", "迷った", "比べ"],
-        comment: "うまくいった工夫やつまずいた理由に自分で気づけているね！この見直しが学力アップにつながるよ。"
-      },
-      {
-        id: "next",
-        kws: ["次は", "つぎは", "明日", "今度", "これから", "試したい", "挑戦", "チャレンジ", "活か", "見直したい", "作戦", "復習", "予習", "質問", "聞いてみたい", "やってみたい", "してみたい", "したい", "しよう"],
-        comment: "「次にやること」まで具体的に書けているのがナイス！明日の学習が迷わずスムーズに始められるよ。"
+    var classified = [];
+    for (var p = 0; p < pools.length; p++) {
+      var res = classifyReflectionSentence(pools[p].text);
+      if (res) {
+        classified.push({
+          idx: p,
+          sourceLabel: pools[p].sourceLabel,
+          quote: pools[p].text,
+          category: res.def.id,
+          comment: res.def.comment,
+          score: res.score,
+          priority: res.priority
+        });
       }
-    ];
+    }
 
     var evidences = [];
-    var usedQuotes = {};
-    for (var c = 0; c < categories.length && evidences.length < 2; c++) {
-      var cat = categories[c];
-      for (var p = 0; p < pools.length; p++) {
-        var cand = pools[p];
-        if (usedQuotes[cand.text]) continue;
-        var hit = false;
-        for (var k = 0; k < cat.kws.length; k++) {
-          if (cand.text.indexOf(cat.kws[k]) >= 0) { hit = true; break; }
-        }
-        if (hit) {
-          usedQuotes[cand.text] = true;
-          evidences.push({
-            category: cat.id,
-            sourceLabel: cand.sourceLabel,
-            quote: cand.text,
-            comment: cat.comment
-          });
-          break;
-        }
+    var usedCat = {};
+    var usedQuote = {};
+    // 観点が重複しないよう、各観点の最高スコア候補を優先（元の記述順を保つため選択後に idx 順へ整列）
+    var byScore = classified.slice().sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      if (b.priority !== a.priority) return b.priority - a.priority;
+      return a.idx - b.idx;
+    });
+    var picked = [];
+    for (var i = 0; i < byScore.length && picked.length < 2; i++) {
+      var item = byScore[i];
+      if (usedCat[item.category] || usedQuote[item.quote]) continue;
+      usedCat[item.category] = true;
+      usedQuote[item.quote] = true;
+      picked.push(item);
+    }
+    if (picked.length < 2) {
+      for (var j = 0; j < byScore.length && picked.length < 2; j++) {
+        var extra = byScore[j];
+        if (usedQuote[extra.quote]) continue;
+        usedQuote[extra.quote] = true;
+        picked.push(extra);
       }
     }
+    picked.sort(function (a, b) { return a.idx - b.idx; });
+    for (var k = 0; k < picked.length; k++) {
+      evidences.push({
+        category: picked[k].category,
+        sourceLabel: picked[k].sourceLabel,
+        quote: picked[k].quote,
+        comment: picked[k].comment
+      });
+    }
 
-    // キーワード外でも素直な記述がある場合、実際の1文をそのまま引用して褒める
     if (!evidences.length && pools.length) {
       evidences.push({
         category: "honest",
@@ -1896,7 +1972,6 @@
       });
     }
 
-    // ノート写真のみ（文字抽出なし＋資料内記載チェックON）の場合は写真の解析結果をエビデンス表示
     if (!evidences.length && src === "attachment_photo") {
       var m = scored.imgMeta || {};
       evidences.push({
@@ -1910,10 +1985,100 @@
     return evidences;
   }
 
+  var DOMAIN_EV_RULES = {
+    d1: {
+      rules: [
+        { rx: /(めあて|目標|選んだ|理由|なぜ|どうして|予想|仮説|計画|逆算|[？\?])/, w: 5 },
+        { rx: /(苦手|復習|予習|テスト|ワーク|挑戦|範囲|できるように|単元)/, w: 3 }
+      ],
+      comment: "自分でねらいや課題をはっきり決めて取り組めているところがナイス！"
+    },
+    d2: {
+      rules: [
+        { rx: /(色分け|赤ペン|図|表|グラフ|箇条書き|解き直し|やり直し|見直し|別解|矢印)/, w: 5 },
+        { rx: /(工夫|まとめ|整理|手順|音読|暗記|チェック|見やすく|分類)/, w: 3 }
+      ],
+      comment: "分かりやすく整理する学び方の工夫がしっかり表れているね！"
+    },
+    d3: {
+      rules: [
+        { rx: /(なぜなら|だから|つまり|たとえば|理由|根拠|きまり|しくみ|原因|法則|証明)/, w: 5 },
+        { rx: /(比べ|くらべ|共通|違い|ちがい|関係|特徴|意味|要点|説明|言い換え)/, w: 3 }
+      ],
+      comment: "自分の言葉で理由やしくみ・つながりまで表せていて素晴らしいよ！"
+    },
+    d4: {
+      rules: [
+        { rx: /(授業|黒板|教科書|プリント|小テスト|習った|前の単元|友だち|友達|先生|質問|家族|生活|身近|普段|ニュース|社会|地域|体験|他教科)/, w: 5 },
+        { rx: /(学校|モヤモヤ|グループ|発表|対話|共有)/, w: 3 }
+      ],
+      comment: "授業や仲間・身近な生活とつなげて考えられているのがとても良いよ！"
+    }
+  };
+
+  function extractDomainEvidences(domainId, scored) {
+    if (!scored) return [];
+    var ruleDef = DOMAIN_EV_RULES[domainId];
+    if (!ruleDef) return [];
+
+    var pools = splitQuotePools([
+      { text: scored.bodyText, label: "STEP 3" },
+      { text: scored.attachText, label: "添付資料" },
+      { text: scored.reflInput, label: "STEP 4" }
+    ]);
+
+    var best = null;
+    for (var i = 0; i < pools.length; i++) {
+      var sc = scoreSentenceByRules(pools[i].text, ruleDef.rules);
+      if (sc > 0 && (!best || sc > best.score)) {
+        best = { sourceLabel: pools[i].sourceLabel, quote: pools[i].text, score: sc };
+      }
+    }
+    if (best) {
+      return [{
+        category: domainId,
+        sourceLabel: best.sourceLabel,
+        quote: best.quote,
+        comment: ruleDef.comment
+      }];
+    }
+
+    if (domainId === "d1" && scored.unitText && scored.unitText.length >= 2) {
+      return [{
+        category: "d1_unit",
+        sourceLabel: "単元・めあて",
+        quote: trimEvidenceQuote(scored.unitText),
+        comment: "今日の学習テーマをはっきり決めてスタートできているよ！「選んだ理由」も1文そえるとさらに伸びるよ。"
+      }];
+    }
+
+    if (domainId === "d2") {
+      var m = scored.imgMeta || {};
+      if (scored.isPhotoAttach && ((m.struct || 0) >= 40 || (m.colors || 0) >= 2)) {
+        return [{
+          category: "d2_photo",
+          sourceLabel: "添付ノート写真",
+          quote: "色分け " + (m.colors || 0) + "色・レイアウト構造 " + (m.struct || 0) + "点・書き込み密度 " + (m.density || 0),
+          comment: "ノートの見やすさや整理の工夫が写真からしっかり伝わるよ！"
+        }];
+      }
+      if (Array.isArray(scored.effortTags) && scored.effortTags.length) {
+        return [{
+          category: "d2_tag",
+          sourceLabel: "工夫チェック",
+          quote: scored.effortTags.slice(0, 3).join("・"),
+          comment: "選んだ工夫を意識して学習を進められているよ！"
+        }];
+      }
+    }
+
+    return [];
+  }
+
   function toFiveDomainEvidence(res, input) {
     if (!res || typeof res !== "object") return [];
     var cur = Array.isArray(res.evidenceItems) ? res.evidenceItems : [];
-    if (cur.length === 5 && Number(cur[0] && cur[0].maxScore) === 1000 && Number(res.domain5Scale) === 1000 && cur[0].p72EvTagged) return cur;
+    if (cur.length === 5 && Number(cur[0] && cur[0].maxScore) === 1000 && Number(res.domain5Scale) === 1000 && cur[0].p73EvTagged) return cur;
 
     var scored = scoreFiveDomainsDirect(res, input);
     var vals = [scored.d1, scored.d2, scored.d3, scored.d4, scored.d5];
@@ -1925,27 +2090,30 @@
 
     var noRefl = (scored.reflSource === "none" || scored.reflSource === "none_with_attach");
     var reflGuide = noRefl ? buildTodayReflectionGuide(input, scored) : null;
-    var reflEvidences = noRefl ? [] : extractReflectionEvidences(scored);
+    var d1Evs = extractDomainEvidences("d1", scored);
+    var d2Evs = extractDomainEvidences("d2", scored);
+    var d3Evs = extractDomainEvidences("d3", scored);
+    var d4Evs = extractDomainEvidences("d4", scored);
+    var d5Evs = noRefl ? [] : extractReflectionEvidences(scored);
+    var allEvs = [d1Evs, d2Evs, d3Evs, d4Evs, d5Evs];
 
-    var d5Obs = "";
-    if (reflEvidences.length) {
-      d5Obs = reflEvidences.map(function (ev) {
-        return "【" + ev.sourceLabel + "の記述】「" + ev.quote + "」→ " + ev.comment;
-      }).join("\n");
-    } else if (reflGuide) {
-      d5Obs = reflGuide.invite + "\n【今日の学習ならこう書けるよ】" + reflGuide.example + "\n【ふり返りを書くとこんなプラス！】" + reflGuide.benefit;
+    function fmtEvObs(evs, fallback) {
+      if (Array.isArray(evs) && evs.length) {
+        return evs.map(function (ev) {
+          return "【" + ev.sourceLabel + "の記述】「" + ev.quote + "」→ " + ev.comment;
+        }).join("\n");
+      }
+      return fallback;
     }
 
     var obs = [
-      scored.hits.d1.length
-        ? ("「" + scored.hits.d1.slice(0, 3).join("」「") + "」を意識して課題を選べていてナイス！")
-        : (vals[0] >= 500 ? "自分のめあてに合わせてしっかり取り組めているよ！" : "「今日これを選んだ理由」を1文たすと、グッと点が上がるよ！"),
-      t1 || (scored.hits.d2.length ? ("「" + scored.hits.d2.slice(0, 3).join("」「") + "」の工夫が光っているよ！") : "色分け・図や表・解き直しなど、見やすい工夫を1つ足してみよう！"),
-      (t2 && t3) ? (t2 + " " + t3) : (t2 || t3 || "分かったことや理由を自分の言葉・図・式で書くと、しっかり頭に入るよ！"),
-      scored.hits.d4.length
-        ? ("「" + scored.hits.d4.slice(0, 3).join("」「") + "」を通して、授業や生活とつなげられているよ！")
-        : (vals[3] >= 500 ? "授業で習ったことや前の単元とつなげて考えられているよ！" : "授業の疑問や身近な生活とのつながりを1文そえるとさらに伸びるよ！"),
-      d5Obs
+      fmtEvObs(d1Evs, vals[0] >= 500 ? "自分のめあてに合わせてしっかり取り組めているよ！" : "「今日これを選んだ理由」を1文たすと、グッと点が上がるよ！"),
+      fmtEvObs(d2Evs, t1 || "色分け・図や表・解き直しなど、見やすい工夫を1つ足してみよう！"),
+      fmtEvObs(d3Evs, (t2 && t3) ? (t2 + " " + t3) : (t2 || t3 || "分かったことや理由を自分の言葉・図・式で書くと、しっかり頭に入るよ！")),
+      fmtEvObs(d4Evs, vals[3] >= 500 ? "授業で習ったことや前の単元とつなげて考えられているよ！" : "授業の疑問や身近な生活とのつながりを1文そえるとさらに伸びるよ！"),
+      d5Evs.length
+        ? fmtEvObs(d5Evs, "")
+        : (reflGuide ? (reflGuide.invite + "\n【今日の学習ならこう書けるよ】" + reflGuide.example + "\n【ふり返りを書くとこんなプラス！】" + reflGuide.benefit) : "")
     ];
 
     var items = DOMAIN_IDS.map(function (id, idx) {
@@ -1969,12 +2137,13 @@
         criterion: "【" + crit.stepCode + "】\n" + critBody,
         obs: obs[idx],
         reflGuide: id === "d5" ? reflGuide : null,
-        reflEvidences: id === "d5" ? reflEvidences : null,
+        goodEvidences: allEvs[idx],
+        reflEvidences: id === "d5" ? d5Evs : null,
         nextStepLabel: nextLabel,
         nextStepBody: nextBody,
         nextStep: nextLabel + "\n" + nextBody,
         reflSource: id === "d5" ? scored.reflSource : undefined,
-        p72EvTagged: true,
+        p73EvTagged: true,
         text: "【" + crit.stepCode + "】\n" + critBody + "\n" + obs[idx] + "\n" + nextLabel + "\n" + nextBody
       };
     });
@@ -1982,7 +2151,7 @@
     res.domain5Scale = 1000;
     res.domain5Total = total;
     res.reflectionSource = scored.reflSource;
-    res.reflectionEvidences = reflEvidences;
+    res.reflectionEvidences = d5Evs;
     res.domain5Scores = { d1: vals[0], d2: vals[1], d3: vals[2], d4: vals[3], d5: vals[4] };
     return items;
   }

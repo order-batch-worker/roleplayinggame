@@ -580,10 +580,10 @@
                         '<div style="font-weight:800;color:#6ee7b7;">✨ ふり返りを書くとこんなプラス！</div>' +
                         '<div style="margin-top:2px;">' + esc(ev.reflGuide.benefit) + '</div>' +
                       '</div>')
-                   : (Array.isArray(ev.reflEvidences) && ev.reflEvidences.length
+                   : (((Array.isArray(ev.goodEvidences) && ev.goodEvidences.length) || (Array.isArray(ev.reflEvidences) && ev.reflEvidences.length))
                        ? ('<div style="margin-top:6px;padding:7px 8px;border-radius:7px;background:rgba(52,211,153,.11);border:1px solid rgba(52,211,153,.34);font-size:11.8px;color:#d1fae5;line-height:1.5;">' +
                             '<div style="font-weight:800;color:#6ee7b7;margin-bottom:4px;">👍 よかったところ（記述のこんきょ）</div>' +
-                            ev.reflEvidences.map(function (item) {
+                            ((Array.isArray(ev.goodEvidences) && ev.goodEvidences.length) ? ev.goodEvidences : ev.reflEvidences).map(function (item) {
                               return '<div style="margin-top:5px;">' +
                                 '<div style="border-left:3px solid #34d399;padding:3px 7px;background:rgba(15,23,42,.38);border-radius:0 5px 5px 0;color:#f8fafc;font-size:11.5px;line-height:1.45;">' +
                                   (item.sourceLabel ? ('<span style="display:inline-block;margin-right:5px;padding:0 5px;border-radius:4px;background:rgba(56,189,248,.22);color:#bae6fd;font-size:10.5px;font-weight:800;">' + esc(item.sourceLabel) + '</span>') : '') +
