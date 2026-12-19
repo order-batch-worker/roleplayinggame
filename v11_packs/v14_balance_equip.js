@@ -4,13 +4,22 @@
   if(SL.V14Balance&&SL.V14Balance._ready)return;
   var EG=[0,0,0,15,24,32,44,60,82,98,115,130,150,170,190,210,235,260,290,325,365];
   var SM={
-    1:[1.00,1.00,1.00,1.00,1.00],2:[1.15,1.15,1.12,1.00,1.00],
-    3:[1.28,1.26,1.22,1.00,1.00],4:[1.42,1.36,1.32,1.00,1.00],
-    5:[1.55,1.45,1.40,1.00,1.00],6:[1.68,1.54,1.48,1.00,1.00],
-    7:[1.82,1.62,1.56,1.00,1.00],8:[1.98,1.70,1.65,1.00,1.00],
-    9:[2.12,1.78,1.74,1.00,1.00],10:[2.28,1.86,1.82,1.00,1.00],
-    11:[2.45,1.94,1.90,1.00,1.00]
+    1:[1.38,1.28,1.22,1.00,1.00],2:[1.58,1.42,1.32,1.00,1.00],
+    3:[1.76,1.54,1.44,1.00,1.00],4:[1.95,1.66,1.56,1.00,1.00],
+    5:[2.15,1.78,1.68,1.00,1.00],6:[2.35,1.90,1.78,1.00,1.00],
+    7:[2.58,2.02,1.90,1.00,1.00],8:[2.80,2.15,2.02,1.00,1.00],
+    9:[3.02,2.28,2.14,1.00,1.00],10:[3.24,2.40,2.26,1.00,1.00],
+    11:[3.48,2.52,2.38,1.00,1.00]
   };
+  function getHighStageMult(no){
+    var k=Math.max(1,Math.floor(+no||12)-11);
+    return [
+      Math.min(2.15, +(1.38 + k*0.06).toFixed(3)),
+      Math.min(1.85, +(1.28 + k*0.04).toFixed(3)),
+      Math.min(1.75, +(1.24 + k*0.035).toFixed(3)),
+      1.00,1.00
+    ];
+  }
   var DQ_STAGE_CURVE={
     1:[5,6,45,65],
     2:[16,18,120,160],
@@ -123,7 +132,9 @@
   }
   function adjustEnemyDmg(raw,tgt,e){
     var d=Math.max(1,Math.floor(+raw||1)),m=getMeta(e),gap=m.reqLv-hLv();
-    var mhp=Math.max(1,+(tgt&&tgt.maxHp||20)),ml=1.0,mf=0,ns=[];
+    var diffId=(SL.State&&SL.State.getDifficultyId)?SL.State.getDifficultyId():"normal";
+    var mhp=Math.max(1,+(tgt&&tgt.maxHp||20)),ml=(diffId==="easy"?1.00:1.18),mf=0,ns=[];
+    if(m.isBoss&&diffId!=="easy"&&!(tgt&&tgt._defending)&&gap>=-6){mf=Math.max(mf,Math.ceil(mhp*0.10));}
     var gr=gRat(tgt,m.no);
     if(gr<0.40){ml*=1.85;ns.push("防具不足");}
     else if(gr<0.75){ml*=1.42;ns.push("装備弱");}
@@ -152,10 +163,23 @@
     SL.Monsters.createEnemy=function(sp){
       var e=og.apply(this,arguments);if(!e||e._v14Sc)return e;
       e._v14Sc=true;var m=getMeta(e,sp);e.stageNo=m.no;e.reqLv=m.reqLv;e.reqEq=m.reqEq;
-      var sm=SM[m.no];
-      if(sm&&!(sp&&sp.stageNo>=12)){
-        if(!(sp&&sp.rare)){e.hp=Math.max(10,Math.round(e.hp*sm[0]));e.maxHp=e.hp;e.def=Math.max(2,Math.round(e.def*sm[2]));}
-        e.atk=Math.max(4,Math.round(e.atk*sm[1]));e.wis=Math.max(4,Math.round((e.wis||e.atk)*sm[1]));
+      var isExtStage=!!(sp&&sp.stageNo>=12);
+      var sm=isExtStage?getHighStageMult(m.no):SM[m.no];
+      var isSpecialMetal=!!(sp&&(sp.rare||sp.isMetal));
+      if(sm){
+        if(!isSpecialMetal){
+          e.hp=Math.max(12,Math.round(e.hp*sm[0]));e.maxHp=e.hp;
+          e.def=Math.max(3,Math.round(e.def*sm[2]));
+        }
+        e.atk=Math.max(5,Math.round(e.atk*sm[1]));
+        e.wis=Math.max(5,Math.round((e.wis||e.atk)*sm[1]));
+      }
+      if(m.isBoss&&!isSpecialMetal){
+        e.hp=Math.max(e.hp,Math.round(e.hp*1.32));e.maxHp=e.hp;
+        e.atk=Math.max(e.atk,Math.round(e.atk*1.16));
+        e.def=Math.max(e.def,Math.round(e.def*1.14));
+        e.wis=Math.max(e.wis||e.atk,Math.round((e.wis||e.atk)*1.16));
+        e.spd=Math.max(e.spd||8,Math.round((e.spd||8)*1.08));
       }
       var rw=calcDqReward(sp,m.no,m.isBoss);
       e.exp=rw.exp;e.gold=rw.gold;

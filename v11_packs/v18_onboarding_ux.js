@@ -481,9 +481,10 @@
     var menu = overlay ? overlay.querySelector(".title-menu") : null;
     if (!overlay || !menu) return false;
 
-    // 1. タイトル上部にコンパクトな「学年＋あそび方」バーを設置
-    if (!document.getElementById("v18-title-guide-bar")) {
-      var bar = document.createElement("div");
+    // 1. タイトル上部にコンパクトな「学年＋あそび方」バーを設置（初期直書きDOMにも対応）
+    var bar = document.getElementById("v18-title-guide-bar");
+    if (!bar) {
+      bar = document.createElement("div");
       bar.id = "v18-title-guide-bar";
       bar.className = "v18-onb-bar";
       bar.innerHTML =
@@ -493,16 +494,21 @@
         '  <button type="button" id="v18-tb-open-guide" class="v18-onb-chip gold">❓ あそび方</button>' +
         '</span>';
       overlay.insertBefore(bar, menu);
-      var cg = bar.querySelector("#v18-tb-chg-grade");
-      if (cg) cg.addEventListener("click", function () {
+    }
+    var gSpan = document.getElementById("v18-tb-grade");
+    if (gSpan) gSpan.textContent = getCurrentGradeLabel();
+    var cg = bar.querySelector("#v18-tb-chg-grade");
+    if (cg && !cg._v18OnbBound) {
+      cg._v18OnbBound = true;
+      cg.addEventListener("click", function () {
         var gb = document.getElementById("btn-grade");
         if (gb && typeof gb.click === "function") gb.click();
       });
-      var og = bar.querySelector("#v18-tb-open-guide");
-      if (og) og.addEventListener("click", function () { openGuide("start"); });
-    } else {
-      var gSpan = document.getElementById("v18-tb-grade");
-      if (gSpan) gSpan.textContent = getCurrentGradeLabel();
+    }
+    var og = bar.querySelector("#v18-tb-open-guide");
+    if (og && !og._v18OnbBound) {
+      og._v18OnbBound = true;
+      og.addEventListener("click", function () { openGuide("start"); });
     }
 
     // 2. 旧カテゴリ見出し・不要サブテキストを除去し 3x3 タッチパネル化
@@ -528,14 +534,14 @@
       if (!btn) return;
       var meta = "";
       if (spec.id === "btn-continue") {
-        var mCnt = String(btn.textContent || "").match(/(d+)s*件/);
+        var mCnt = String(btn.textContent || "").match(/(\d+)\s*件/);
         if (mCnt) meta = mCnt[1] + "件";
         else if (SL.State && typeof SL.State.countSavedSlots === "function") {
           var sc = SL.State.countSavedSlots();
           if (sc > 0) meta = sc + "件";
         }
       } else if (spec.id === "btn-title-gacha") {
-        var mGem = String(btn.textContent || "").match(/(d+)/);
+        var mGem = String(btn.textContent || "").match(/(\d+)/);
         if (mGem) meta = "かけら " + mGem[1];
       }
       btn.style.background = spec.bg;

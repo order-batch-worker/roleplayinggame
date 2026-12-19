@@ -354,6 +354,11 @@
   function mountButtons() {
     if (typeof document === "undefined" || !document.body) return;
     ensureStyles();
+    var exMhBtn = document.getElementById("btn-title-megahub");
+    if (exMhBtn && !exMhBtn._v18MegaHubTitleBound) {
+      exMhBtn._v18MegaHubTitleBound = true;
+      exMhBtn.addEventListener("click", function () { open(); });
+    }
     var titleMini = document.getElementById("btn-title-minigames");
     if (titleMini && titleMini.parentElement && !document.getElementById("btn-title-megahub")) {
       var b = document.createElement("button");

@@ -2862,6 +2862,11 @@
   function mountDirectButtons() {
     if (typeof document === "undefined" || !document.body) return;
     ensureStyles();
+    var exIslandBtn = document.getElementById("btn-title-island");
+    if (exIslandBtn && !exIslandBtn._v18IslandTitleBound) {
+      exIslandBtn._v18IslandTitleBound = true;
+      exIslandBtn.addEventListener("click", function () { open("out"); });
+    }
     var titleMini = document.getElementById("btn-title-minigames");
     if (titleMini && titleMini.parentElement && !document.getElementById("btn-title-island")) {
       var b = document.createElement("button");

@@ -236,6 +236,11 @@
       b.addEventListener("click", openModal);
       topbar.appendChild(b);
     }
+    var exTrBtn = document.getElementById("v18-title-transfer-btn");
+    if (exTrBtn && !exTrBtn._v18TransferTitleBound) {
+      exTrBtn._v18TransferTitleBound = true;
+      exTrBtn.addEventListener("click", openModal);
+    }
     var cont = document.getElementById("btn-continue");
     if (cont && cont.parentElement && !document.getElementById("v18-title-transfer-btn")) {
       var tb = document.createElement("button");

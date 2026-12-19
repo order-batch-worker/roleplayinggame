@@ -633,6 +633,9 @@
       btn.id = TITLE_BTN_ID;
       btn.className = "title-btn";
       btn.textContent = "📘 家庭学習ノート";
+    }
+    if (!btn._v18StudyTitleBound) {
+      btn._v18StudyTitleBound = true;
       btn.addEventListener("click", function () { openHomeStudy("note"); });
     }
 

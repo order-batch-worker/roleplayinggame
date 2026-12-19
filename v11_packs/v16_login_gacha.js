@@ -881,7 +881,13 @@
   function mountButtons() {
     if (typeof document === "undefined" || !document.body) return;
     ensureStyles();
-    // タイトル画面へ直行ボタン追加
+    // タイトル画面へ直行ボタン追加（初期直書きDOMにも対応）
+    var exGachaBtn = document.getElementById("btn-title-gacha");
+    if (exGachaBtn && !exGachaBtn._v18GachaTitleBound) {
+      exGachaBtn._v18GachaTitleBound = true;
+      exGachaBtn.addEventListener("click", function () { openGachaModal(); });
+      syncBadges();
+    }
     var titleMini = document.getElementById("btn-title-minigames");
     if (titleMini && titleMini.parentElement && !document.getElementById("btn-title-gacha")) {
       var b = document.createElement("button");

@@ -308,6 +308,35 @@ html, body {
   cursor: not-allowed;
 }
 
+/* === Phase 109: First-Paint 3x3 Title Panel & Zero-Flicker in-title === */
+body.in-title #gamepad, body.in-title .hud-bar { display: none !important; }
+body.in-title #title-overlay { justify-content: center !important; align-items: center !important; padding: 10px 10px 12px !important; overflow-y: auto !important; }
+body.in-title .title-badge, body.in-title .title-note { display: none !important; }
+body.in-title .title-main { font-size: clamp(22px, 4.4vw, 40px) !important; margin: 0 0 2px !important; line-height: 1.15 !important; }
+body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margin: 0 0 8px !important; }
+.v18-onb-bar { width: min(540px, 95vw); margin: 0 auto 8px; padding: 6px 10px; border-radius: 11px; background: rgba(15,23,42,.88); border: 1.5px solid rgba(56,189,248,.65); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: #e0f2fe; box-shadow: 0 4px 14px rgba(0,0,0,.35); box-sizing: border-box; }
+.v18-onb-chip { padding: 4px 10px; border-radius: 8px; border: 1.5px solid #facc15; background: linear-gradient(135deg,#0284c7,#2563eb); color: #fff; font-weight: 800; font-size: 11.5px; cursor: pointer; }
+.v18-onb-chip.gold { background: linear-gradient(135deg,#d97706,#eab308); color: #0f172a; border-color: #fef08a; }
+.title-menu.v18-title-grid-3x3 { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; width: min(540px, 95vw) !important; padding: 10px !important; box-sizing: border-box !important; }
+.title-menu.v18-title-grid-3x3 .title-btn { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 4px !important; width: 100% !important; min-width: 0 !important; min-height: clamp(74px, 13.5dvh, 104px) !important; margin: 0 !important; padding: 8px 6px !important; border-radius: 12px !important; text-align: center !important; line-height: 1.22 !important; font-size: clamp(11.5px, 1.7vw, 14px) !important; font-weight: 800 !important; word-break: keep-all !important; overflow-wrap: anywhere !important; box-sizing: border-box !important; color: #f8fafc; }
+.v18-tp-ico { display: block; font-size: clamp(21px, 3.2vw, 28px); line-height: 1.05; }
+.v18-tp-lbl { display: block; font-size: clamp(11px, 1.55vw, 13.5px); font-weight: 800; line-height: 1.2; }
+.v18-tp-meta { display: inline-block; margin-top: 1px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 800; background: rgba(15,23,42,.55); color: #fef08a; border: 1px solid rgba(250,204,21,.45); }
+@media (max-width: 768px), (max-height: 680px) {
+  body.in-title .topbar { padding: 3px 6px !important; min-height: 0 !important; }
+  body.in-title .topbar-title { display: none !important; }
+  body.in-title .topbar-controls { width: 100% !important; justify-content: flex-end !important; gap: 4px !important; }
+  body.in-title .topbar-controls > *:not(#btn-grade):not(#btn-tts-toggle):not(#v14-tts-top-btn):not([id*='tts']):not(#btn-sound) { display: none !important; }
+  body.in-title #title-overlay { padding: 6px 6px 8px !important; overflow: hidden !important; }
+  body.in-title .title-main { font-size: clamp(20px, 5.8vw, 28px) !important; margin: 0 0 1px !important; }
+  body.in-title .title-sub { font-size: 11px !important; margin: 0 0 6px !important; }
+  body.in-title .v18-onb-bar { padding: 4px 8px !important; margin: 0 auto 6px !important; font-size: 11px !important; }
+  .title-menu.v18-title-grid-3x3 { gap: 6px !important; padding: 7px !important; width: min(520px, 96vw) !important; }
+  .title-menu.v18-title-grid-3x3 .title-btn { min-height: clamp(66px, 15dvh, 88px) !important; padding: 6px 4px !important; border-radius: 10px !important; }
+  .v18-tp-ico { font-size: clamp(20px, 5.6vw, 25px); }
+  .v18-tp-lbl { font-size: clamp(10.5px, 3vw, 12.5px); }
+}
+
 .title-note {
   margin-top: 12px;
   font-size: 10.5px;
@@ -2390,7 +2419,7 @@ html, body {
 </style>
 <!-- V13_BATTLE_LAYOUT_FIX_END -->
 </head>
-<body>
+<body class="in-title">
 <noscript>
   <div class="noscript-box">
     <strong>⚠ ゲームを表示するには「ブラウザ」で開いてください</strong><br>
@@ -2433,11 +2462,23 @@ html, body {
     <div id="title-overlay">
       <h1 class="title-main">星渡りの系譜</h1>
       <p class="title-sub">～知恵を継ぐ三代の旅路～</p>
-      <div class="rpg-win title-menu">
-        <button type="button" id="btn-new-game" class="title-btn selected">▶ はじめから</button>
-        <button type="button" id="btn-continue" class="title-btn" disabled>📂 つづきから</button>
-        <button type="button" id="btn-title-ency" class="title-btn">📖 知恵の図鑑</button>
-        <button type="button" id="btn-title-minigames" class="title-btn" style="border-color:#38bdf8;color:#bae6fd;">🎡 ミニゲーム広場</button>
+      <div id="v18-title-guide-bar" class="v18-onb-bar">
+        <span id="v18-tb-grade" style="font-weight:800;color:#fde68a;">🎓 学年設定を確認中…</span>
+        <span style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button type="button" id="v18-tb-chg-grade" class="v18-onb-chip">🎓 学年えらび</button>
+          <button type="button" id="v18-tb-open-guide" class="v18-onb-chip gold">❓ あそび方</button>
+        </span>
+      </div>
+      <div class="rpg-win title-menu v18-title-grid-3x3">
+        <button type="button" id="btn-new-game" class="title-btn selected" style="background:linear-gradient(135deg,#1d4ed8,#2563eb);border-color:#93c5fd;color:#f8fafc;"><span class="v18-tp-ico">⚔️</span><span class="v18-tp-lbl">はじめから</span></button>
+        <button type="button" id="btn-continue" class="title-btn" disabled style="background:linear-gradient(135deg,#1e293b,#334155);border-color:#60a5fa;color:#f8fafc;"><span class="v18-tp-ico">📂</span><span class="v18-tp-lbl">つづきから</span></button>
+        <button type="button" id="btn-title-study" class="title-btn" style="background:linear-gradient(135deg,#0e7490,#1d4ed8);border-color:#38bdf8;color:#f8fafc;"><span class="v18-tp-ico">📘</span><span class="v18-tp-lbl">家庭学習ノート</span></button>
+        <button type="button" id="btn-title-island" class="title-btn" style="background:linear-gradient(135deg,#047857,#0f766e);border-color:#34d399;color:#f8fafc;"><span class="v18-tp-ico">🏝️</span><span class="v18-tp-lbl">ほしぞらアイランド</span></button>
+        <button type="button" id="btn-title-megahub" class="title-btn" style="background:linear-gradient(135deg,#92400e,#6d28d9);border-color:#fbbf24;color:#f8fafc;"><span class="v18-tp-ico">🎮</span><span class="v18-tp-lbl">学習ゲーム館</span></button>
+        <button type="button" id="btn-title-minigames" class="title-btn" style="background:linear-gradient(135deg,#0369a1,#1e40af);border-color:#38bdf8;color:#f8fafc;"><span class="v18-tp-ico">🎡</span><span class="v18-tp-lbl">ミニゲーム広場</span></button>
+        <button type="button" id="btn-title-ency" class="title-btn" style="background:linear-gradient(135deg,#334155,#1e293b);border-color:#94a3b8;color:#f8fafc;"><span class="v18-tp-ico">📖</span><span class="v18-tp-lbl">知恵の図鑑</span></button>
+        <button type="button" id="btn-title-gacha" class="title-btn" style="background:linear-gradient(135deg,#9d174d,#6b21a8);border-color:#f472b6;color:#f8fafc;"><span class="v18-tp-ico">💎</span><span class="v18-tp-lbl">星ガチャ</span></button>
+        <button type="button" id="v18-title-transfer-btn" class="title-btn" style="background:linear-gradient(135deg,#1e293b,#0f172a);border-color:#64748b;color:#f8fafc;"><span class="v18-tp-ico">💾</span><span class="v18-tp-lbl">データ引き継ぎ</span></button>
       </div>
     </div>
 
@@ -4517,31 +4558,31 @@ window.addEventListener("unhandledrejection", function(ev) {
       subtitle: "あんしんモード",
       desc: "敵が弱めで全滅してもお金が減らない。クイズはヒントつき2択で安心！",
       specs: "敵強さ 0.75x ｜ EXP・G 1.35x ｜ 勧誘 +15% ｜ クイズ2択＋ヒント",
-      hpMult: 0.75, atkMult: 0.75, defMult: 0.80,
+      hpMult: 0.80, atkMult: 0.80, defMult: 0.85,
       expMult: 1.35, goldMult: 1.35, recruitBonus: 0.15,
-      skillRateNormal: 0.15, skillRateBoss: 0.30,
+      skillRateNormal: 0.18, skillRateBoss: 0.34,
       sparkBonusMult: 1.10, defeatGoldLoss: 0.0,
       color: "#10b981"
     },
     normal: {
       id: "normal", rank: 2, name: "ふつう", shortName: "ふつう",
       subtitle: "おすすめ",
-      desc: "冒険とクイズのバランスがちょうどよい標準モード。まずはここから！",
-      specs: "敵強さ 1.00x ｜ EXP・G 1.00x ｜ 勧誘 標準 ｜ クイズ3択（異教科混在）",
+      desc: "手ごたえあるバトルとクイズを楽しめる標準モード。まずはここから！",
+      specs: "敵強さ 標準（手ごたえ強化） ｜ EXP・G 1.00x ｜ 勧誘 標準 ｜ クイズ3択（異教科混在）",
       hpMult: 1.00, atkMult: 1.00, defMult: 1.00,
       expMult: 1.00, goldMult: 1.00, recruitBonus: 0.0,
-      skillRateNormal: 0.25, skillRateBoss: 0.45,
+      skillRateNormal: 0.35, skillRateBoss: 0.58,
       sparkBonusMult: 1.00, defeatGoldLoss: 0.5,
       color: "#3b82f6"
     },
     hard: {
       id: "hard", rank: 3, name: "むずかしい", shortName: "むず",
       subtitle: "チャレンジ",
-      desc: "敵が強くなり手ごたえアップ。クイズは4択に挑戦！",
-      specs: "敵強さ 1.30x ｜ EXP・G 1.25x ｜ 勧誘 +5% ｜ クイズ4択（同教科優先）",
-      hpMult: 1.30, atkMult: 1.25, defMult: 1.15,
+      desc: "敵がぐっと強くなり本格バトル！クイズは4択に挑戦！",
+      specs: "敵強さ 1.38x ｜ EXP・G 1.25x ｜ 勧誘 +5% ｜ クイズ4択（同教科優先）",
+      hpMult: 1.38, atkMult: 1.32, defMult: 1.22,
       expMult: 1.25, goldMult: 1.25, recruitBonus: 0.05,
-      skillRateNormal: 0.38, skillRateBoss: 0.60,
+      skillRateNormal: 0.46, skillRateBoss: 0.72,
       sparkBonusMult: 1.08, defeatGoldLoss: 0.5,
       color: "#f97316"
     },
@@ -4549,10 +4590,10 @@ window.addEventListener("unhandledrejection", function(ev) {
       id: "master", rank: 4, name: "ちえの極み", shortName: "極み",
       subtitle: "マスター",
       desc: "手ごわい強敵と本格4択クイズ！仲間と作戦をフル活用しよう！",
-      specs: "敵強さ 1.65x ｜ EXP・G 1.50x ｜ 勧誘 +10% ｜ 本格同教科4択",
-      hpMult: 1.65, atkMult: 1.45, defMult: 1.30,
+      specs: "敵強さ 1.80x ｜ EXP・G 1.50x ｜ 勧誘 +10% ｜ 本格同教科4択",
+      hpMult: 1.80, atkMult: 1.58, defMult: 1.38,
       expMult: 1.50, goldMult: 1.50, recruitBonus: 0.10,
-      skillRateNormal: 0.50, skillRateBoss: 0.75,
+      skillRateNormal: 0.60, skillRateBoss: 0.85,
       sparkBonusMult: 1.15, defeatGoldLoss: 0.5,
       color: "#c084fc"
     }
@@ -11920,7 +11961,7 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v12_dialog_expand.js?v=44"></script>
 <script src="v11_packs/v14_stages20_data.js?v=51"></script>
   <script src="v11_packs/v14_stages20_builder.js?v=51"></script>
-  <script src="v11_packs/v14_balance_equip.js?v=52"></script>
+  <script src="v11_packs/v14_balance_equip.js?v=109"></script>
   <script src="v11_packs/v16_event_fx.js?v=1"></script>
 <script src="v11_packs/v16_dq_catalog.js?v=53"></script>
   <script src="v11_packs/v14_inventory.js?v=52"></script>
@@ -11932,7 +11973,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v14_monster_avatars.js?v=50"></script>
   <script src="v11_packs/v14_choice_pos_fix.js?v=44"></script>
   <script src="v11_packs/v14_boss_defeat_hint.js?v=44"></script>
-  <script src="v11_packs/v14_quiz_tts.js?v=77"></script>
+  <script src="v11_packs/v14_quiz_tts.js?v=109"></script>
   <script src="v11_packs/v14_quiz_bgm.js?v=49"></script>
   <script src="v11_packs/v14_tabdori_quiz.js?v=45"></script>
 <script src="v11_packs/v14_victory_fit.js?v=46"></script>
@@ -12050,26 +12091,26 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v14_park_games_b.js?v=46"></script>
 <script src="v11_packs/v16_park_games_c.js?v=2"></script>
 <script src="v11_packs/v17_park_100_engine.js?v=1"></script>
-<script src="v11_packs/v17_mega_hub.js?v=4"></script>
+<script src="v11_packs/v17_mega_hub.js?v=109"></script>
 <script src="v11_packs/v17_jump_action_suite.js?v=5"></script>
 <script src="v11_packs/v17_puzzle_drop_rpg.js?v=2"></script>
 <script src="v11_packs/v17_puzzle_jelly_vs.js?v=5"></script>
 <script src="v11_packs/v17_hoshimon_league.js?v=2"></script>
 <script src="v11_packs/v17_craft_verse.js?v=5"></script>
 <script src="v11_packs/v18_megahub_rich_ext.js?v=2"></script>
-<script src="v11_packs/v16_login_gacha.js?v=3"></script>
-<script src="v11_packs/v16_animal_island.js?v=17"></script>
+<script src="v11_packs/v16_login_gacha.js?v=109"></script>
+<script src="v11_packs/v16_animal_island.js?v=109"></script>
 <script src="v11_packs/v18_island_rich_ext.js?v=2"></script>
 <script src="v11_packs/v16_study_synergy.js?v=2"></script>
 <script src="v11_packs/v16_mobile_zoom.js?v=1"></script>
 <script src="v11_packs/v16_epilogue.js?v=2"></script>
 <script src="v11_packs/v16_group_gather_chat.js?v=3"></script>
 <script src="v11_packs/v18_quiz_diagrams.js?v=1"></script>
-<script src="v11_packs/v18_onboarding_ux.js?v=2"></script>
+<script src="v11_packs/v18_onboarding_ux.js?v=109"></script>
   <script src="v11_packs/v18_megahub_retro_fx.js?v=2"></script>
   <script src="v11_packs/v18_island_3d_pro.js?v=7"></script>
 <script src="v11_packs/v18_party_coffin_ux.js?v=1"></script>
-<script src="v11_packs/v18_full_save_transfer.js?v=1"></script>
+<script src="v11_packs/v18_full_save_transfer.js?v=109"></script>
 <script src="v11_packs/v18_island_cozy_ux.js?v=2"></script>
 <script src="v11_packs/v18_fullscreen_battle_megahub_pro.js?v=4"></script>
 <script src="v11_packs/v18_island_slowlife_pro.js?v=2"></script>
@@ -12080,7 +12121,7 @@ window.addEventListener("unhandledrejection", function(ev) {
 <!-- V15_3D_VIEW_START -->
 <script src="v11_packs/v15_3d_view.js?v=46"></script>
   <script src="v11_packs/v15_study_quick.js?v=45"></script>
-  <script src="v11_packs/v18_home_study_restore.js?v=7"></script>
+  <script src="v11_packs/v18_home_study_restore.js?v=109"></script>
 <script src="v11_packs/v18_multi_enemy_battle.js?v=108"></script>
 <script src="v11_packs/v18_universal_tts_guide.js?v=77"></script>
 <script src="v11_packs/v18_battle_cinematic_pro.js?v=108"></script>
