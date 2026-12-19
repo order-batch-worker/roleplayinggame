@@ -524,6 +524,14 @@
     return true;
   }
   function speakDialogue(text, speaker, opts){
+    var _p77Kind=(opts&&opts.kind)?String(opts.kind):"";
+    if(_p77Kind!=="quiz"&&_p77Kind!=="study_result"){
+      try{
+        var _bo77=(typeof document!=="undefined")?document.getElementById("battle-overlay"):null;
+        var _inBtl=(SL.Battle&&typeof SL.Battle.isActive==="function"&&SL.Battle.isActive())||!!(_bo77&&_bo77.classList&&_bo77.classList.contains("open"));
+        if(_inBtl)return false;
+      }catch(_){}
+    }
     if(!cfg.enabled||!hasSynth())return false;
     var raw=String(text||"").trim();
     if(!raw||!HAS_W.test(raw))return false;

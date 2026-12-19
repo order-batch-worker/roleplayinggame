@@ -2384,7 +2384,7 @@ html, body {
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17140012,"compactedBytes":16812295,"savedBytes":327717,"savedPct":1.9,"inlinedCount":55,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17142543,"compactedBytes":16814515,"savedBytes":328028,"savedPct":1.9,"inlinedCount":55,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -13126,6 +13126,7 @@ if (window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.onTu
 window.SL.MP.Bridge.onTurnShowCommands(actingIdx, st, enemy);
 }
 renderParty();
+try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, true); } catch (_) {}
 setLog("▶ " + u.name + " は どうする？");
 cmdBox.innerHTML =
 '<button type="button" class="bcmd-btn" data-act="attack">⚔ たたかう</button>' +
@@ -13189,6 +13190,7 @@ try { window.SL.V14BattleCmdKeyNav.resetToPrimary(true); } catch (_) {}
 }
 function hideCommands() {
 turnLocked = true;
+try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}
 if (cmdBox) {
 cmdBox.style.display = "none";
 try { cmdBox.querySelectorAll("button").forEach(function (b) { b.disabled = true; }); } catch (_) {}
@@ -13348,7 +13350,7 @@ wait(750, enemyTurn);
 }
 }
 }
-function openHiramekiSubjectSelect(u) {   try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
+function openHiramekiSubjectSelect(u) { try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}   try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
 if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
 cmdBox.style.display = "none";
 var st = window.SL.State.get();
@@ -13391,7 +13393,7 @@ openHiramekiTierSelect(u, btn.getAttribute("data-hsubj"));
 })(sBtns[j]);
 }
 }
-function openHiramekiTierSelect(u, chosenSubject) {   try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
+function openHiramekiTierSelect(u, chosenSubject) { try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}   try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
 if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
 var lv = u.lv || 1;
 var enemyAttr = enemy.attrSubject || enemy.subject;
@@ -13441,7 +13443,7 @@ openHiramekiQuiz(u, chosenSubject, tierObj);
 })(tBtns[m]);
 }
 }
-function openHiramekiQuiz(u, chosenSubject, tierObj, _swapPreset) {   try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizStart('hirameki');}catch(_){}
+function openHiramekiQuiz(u, chosenSubject, tierObj, _swapPreset) { try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}   try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizStart('hirameki');}catch(_){}
 if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
 var _mpQuizRecorded = false;
 var quiz = (_swapPreset && _swapPreset.quiz) ? _swapPreset.quiz : pickNextUnitQuiz(chosenSubject, tierObj);
@@ -13882,6 +13884,7 @@ if (window.console && console.error) console.error("[MP.QuizSync]", _mpQuizErr);
 }
 }
 function openSkillMenu(u) {
+try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, true); } catch (_) {}
 if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
 cmdBox.style.display = "none";
 if (window.SL && window.SL.DQCatalog && window.SL.DQCatalog.syncHeroSpells) window.SL.DQCatalog.syncHeroSpells(u);
@@ -14089,6 +14092,7 @@ wait(_skMs || 720, _commitExecuteSkill);
 } else { _commitExecuteSkill(); }
 }
 function openItemMenu(u) {
+try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, true); } catch (_) {}
 if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
 cmdBox.style.display = "none";
 var st = window.SL.State.get();
@@ -14521,6 +14525,7 @@ turnLocked = true;
 if (cmdBox) { cmdBox.style.display = "none"; cmdBox.innerHTML = ""; }
 overlay.classList.remove("open", "v14-btl-ended", "v14-btl-victory");
 if (window.SL.V18MultiBattle && window.SL.V18MultiBattle.clearArena) window.SL.V18MultiBattle.clearArena(overlay);
+try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}
 enemies = []; targetIdx = 0;
 subPanel.classList.remove("open", "hirameki-mode");
 subPanel.innerHTML = "";
@@ -14585,6 +14590,7 @@ if (window.SL.Audio.playBattleBGM) { window.SL.Audio.playBattleBGM(enemy); } els
 hideCommands();
  window.__slV14LogNote="";var _v14bn=(window.SL&&window.SL.V14Balance?window.SL.V14Balance.battleBanner(enemy):"");
 setLog((window.SL.V18MultiBattle && window.SL.V18MultiBattle.formatAppearanceLog) ? window.SL.V18MultiBattle.formatAppearanceLog(enemies, _v14bn) : ((enemy.isBoss ? "【ボス出現！】" : "") + enemy.name + "（属性：" + enemy.attrSubject + "）が あらわれた！" + (_v14bn ? "\n" + _v14bn : "")));
+try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}
 wait(850, showCommands);
 }
 setInterval(function() {
@@ -20271,6 +20277,14 @@ if(_initDelay<=0){next();}else{pTimer=setTimeout(next,_initDelay);}
 return true;
 }
 function speakDialogue(text, speaker, opts){
+var _p77Kind=(opts&&opts.kind)?String(opts.kind):"";
+if(_p77Kind!=="quiz"&&_p77Kind!=="study_result"){
+try{
+var _bo77=(typeof document!=="undefined")?document.getElementById("battle-overlay"):null;
+var _inBtl=(SL.Battle&&typeof SL.Battle.isActive==="function"&&SL.Battle.isActive())||!!(_bo77&&_bo77.classList&&_bo77.classList.contains("open"));
+if(_inBtl)return false;
+}catch(_){}
+}
 if(!cfg.enabled||!hasSynth())return false;
 var raw=String(text||"").trim();
 if(!raw||!HAS_W.test(raw))return false;
@@ -35518,8 +35532,19 @@ window.speechSynthesis.cancel();
 }
 } catch (_) {}
 }
+function isBattleActiveNow() {
+try {
+if (SL.Battle && typeof SL.Battle.isActive === "function" && SL.Battle.isActive()) return true;
+if (typeof document !== "undefined") {
+var bo = document.getElementById("battle-overlay");
+if (bo && bo.classList && bo.classList.contains("open")) return true;
+}
+} catch (_) {}
+return false;
+}
 function speak(text, opts) {
 opts = opts || {};
+if (isBattleActiveNow() && opts.kind !== "quiz" && opts.kind !== "study_result") return false;
 if (!opts.force && !isEnabled()) return false;
 if (!opts.allowDuringQuiz && isQuizSpeechActive()) return false;
 var cleaned = cleanForSpeech(text);
@@ -35635,8 +35660,7 @@ if (typeof SL.V18StoryPro.showBossIntro === "function") {
 var origBoss = SL.V18StoryPro.showBossIntro;
 SL.V18StoryPro.showBossIntro = function (name, stageNo) {
 var r = origBoss.apply(this, arguments);
-if (name) speak("ボス戦！" + name + "があらわれた！", { kind: "boss", dedupeMs: 2500 });
-return r;
+ return r;
 };
 }
 }
@@ -35717,6 +35741,11 @@ return origPkClose.apply(this, arguments);
 function scanUiTextChanges() {
 if (typeof document === "undefined" || !isEnabled() || isQuizSpeechActive()) return;
 ensureModeTtsButtons();
+if (isBattleActiveNow()) {
+if (speakDebounceTimer) { clearTimeout(speakDebounceTimer); speakDebounceTimer = null; }
+lastBattleLogTxt = "";
+return;
+}
 var dlgBox = document.getElementById("dialogue-box");
 if (dlgBox && dlgBox.classList && dlgBox.classList.contains("open")) {
 var dlgEl = document.getElementById("dlg-text");
@@ -35736,8 +35765,7 @@ var lb = document.getElementById("battle-log");
 var bt = lb ? (lb.textContent || "").trim() : "";
 if (bt && bt !== lastBattleLogTxt && !/どうする？$/.test(bt) && !/ようすを うかがっている/.test(bt)) {
 lastBattleLogTxt = bt;
-speakDebounced(bt, { kind: "battle_log", dedupeMs: 1200 }, 110);
-return;
+ return;
 }
 } else {
 lastBattleLogTxt = "";

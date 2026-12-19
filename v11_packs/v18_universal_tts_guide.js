@@ -83,8 +83,20 @@
     } catch (_) {}
   }
 
+  function isBattleActiveNow() {
+    try {
+      if (SL.Battle && typeof SL.Battle.isActive === "function" && SL.Battle.isActive()) return true;
+      if (typeof document !== "undefined") {
+        var bo = document.getElementById("battle-overlay");
+        if (bo && bo.classList && bo.classList.contains("open")) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   function speak(text, opts) {
     opts = opts || {};
+    if (isBattleActiveNow() && opts.kind !== "quiz" && opts.kind !== "study_result") return false;
     if (!opts.force && !isEnabled()) return false;
     if (!opts.allowDuringQuiz && isQuizSpeechActive()) return false;
     var cleaned = cleanForSpeech(text);
@@ -212,7 +224,7 @@
         var origBoss = SL.V18StoryPro.showBossIntro;
         SL.V18StoryPro.showBossIntro = function (name, stageNo) {
           var r = origBoss.apply(this, arguments);
-          if (name) speak("ボス戦！" + name + "があらわれた！", { kind: "boss", dedupeMs: 2500 });
+          /* Phase 77: 戦闘中のクイズ以外読み上げなし（ボス登場も無音） */
           return r;
         };
       }
@@ -301,6 +313,11 @@
   function scanUiTextChanges() {
     if (typeof document === "undefined" || !isEnabled() || isQuizSpeechActive()) return;
     ensureModeTtsButtons();
+    if (isBattleActiveNow()) {
+      if (speakDebounceTimer) { clearTimeout(speakDebounceTimer); speakDebounceTimer = null; }
+      lastBattleLogTxt = "";
+      return;
+    }
 
     // A) 本編RPG 会話ボックス
     var dlgBox = document.getElementById("dialogue-box");
@@ -324,7 +341,7 @@
       var bt = lb ? (lb.textContent || "").trim() : "";
       if (bt && bt !== lastBattleLogTxt && !/どうする？$/.test(bt) && !/ようすを うかがっている/.test(bt)) {
         lastBattleLogTxt = bt;
-        speakDebounced(bt, { kind: "battle_log", dedupeMs: 1200 }, 110);
+        /* Phase 77: 戦闘ログの自動読み上げは無効 */
         return;
       }
     } else {

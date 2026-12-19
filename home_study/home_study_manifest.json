@@ -2,20 +2,20 @@
   "schema": "SL_HOME_STUDY_MANIFEST_V2",
   "edition": "home-study-standalone",
   "shellVersion": 2,
-  "generatedAt": "2026-12-19T01:36:17.659Z",
-  "sourceIndexSha256": "5b5545164126c4f4884b43c11846c2d47776baef18d2c336de756948591263c5",
+  "generatedAt": "2026-12-19T01:55:02.639Z",
+  "sourceIndexSha256": "ff657f631e3a0f2154b9863fb11f168bdd81384f50555480e9da8d59056ee33e",
   "webHtml": "home_study/index.html",
-  "webHtmlSha256": "a76f925e285ce063070568b93b056cb5c8e2f1e9571bbe09bfa85b0f8f412422",
+  "webHtmlSha256": "1304c21c4aa53fb8c0775687136937a06ca94385e291c0a556e490380816d918",
   "offlineHtml": "star_lineage_home_study_offline.html",
-  "offlineHtmlSha256": "331b11ced5a96b58ba747be0c2898cff9e777810c4243fc0be5024af415e8f09",
+  "offlineHtmlSha256": "bbd1d07477aaab6fec72798348c5abc5fd61a10507703db23a89676bf6843c64",
   "keptCount": 55,
   "excludedCount": 55,
   "lazyPackCount": 35,
   "bundleStats": {
     "edition": "home-study-standalone-offline",
-    "rawBytes": 17140012,
-    "compactedBytes": 16812295,
-    "savedBytes": 327717,
+    "rawBytes": 17142543,
+    "compactedBytes": 16814515,
+    "savedBytes": 328028,
     "savedPct": 1.9,
     "inlinedCount": 55,
     "lazyPackCount": 35,
@@ -43,7 +43,7 @@
     ]
   },
   "sourceHashes": {
-    "v11_packs/v11_core_engine.js": "4a5b205cc7614feaee11e4438c6dc10ec55351bebdedbca59e2305291e8add35",
+    "v11_packs/v11_core_engine.js": "8fb762ef65e5fb2a31df7d6e8be1f2ae02e5ac3e4557584a9f186c5cf781a3b1",
     "v11_packs/v12_adaptive_director.js": "c5877e071427f81fb0a9b4848af55703a2cbd8540413269629ec9fec1fee0b9f",
     "v11_packs/v12_bgm_engine.js": "6ce355de93dc32654cb512f28378e5ff52d0762add0d4b112481d9c55e41baa5",
     "v11_packs/v12_bgm_tracks.js": "7b3e1212942aa73f9e3a16612b8ac979829e1869bd68240f2c23291f34c606e7",
@@ -54,7 +54,7 @@
     "v11_packs/v14_exp_ui.js": "c3a4a25bfdac0d8ea8f61f643976f2958efd53d35b6e5159a82855d1810d2d1d",
     "v11_packs/v14_park_core.js": "f0925e748722b2396dae70487f14dfbe350cde034ce49f2e5c83e5c13cff3afd",
     "v11_packs/v14_quiz_bgm.js": "c1bd3eb58b0ef19c584a96d05a818163ddc27868c1ca85d7599b7f18ed30bcbb",
-    "v11_packs/v14_quiz_tts.js": "ffd5eb0704dd3e101fd67675f9068855045261cbab4e60892f1c5b370cbafb4d",
+    "v11_packs/v14_quiz_tts.js": "94e254ca839ed2c1d2713140bbd22d27601b33eb4efe44d2f0de298f16eaab3c",
     "v11_packs/v14_student_quiz.js": "64e1adbd7b35afe264fce7b0871385d4216198b86914edce6bbc6208615b91fd",
     "v11_packs/v14_study_inquiry100.js": "f271dcb7a7da181b77ee7585e1129eb204e164584c3d33931cabb47782378423",
     "v11_packs/v14_tabdori_quiz.js": "4eabf52491cba5aa9aae7cfd16edc6b73b21854f83b9ce6c933dc1bbb403bbb7",
@@ -97,6 +97,6 @@
     "v11_packs/v18_study_print_karte_pro.js": "9f0d2e4c3d27e01cf14fb529d9c07105f70b7bf44d6589e6915af91fbb61333b",
     "v11_packs/v18_study_result_ui_pro.js": "68156860e77d3e99240aff597f902169cf0aea7b4af5a6b1503ad1bc62b7ea01",
     "v11_packs/v18_study_rpg_island_sync.js": "1fcdd2fdbde344c4d0c223555e74050f2aeb0cdf199715e39aaf51037abbdc1a",
-    "v11_packs/v18_universal_tts_guide.js": "554342dea7d95e7d8e836b8c31f057320bfe2c36b0634ca3ee4add481c88a48b"
+    "v11_packs/v18_universal_tts_guide.js": "99dc1707e7c34bf7df672526877ac37a4a5b9efe60ec7c7b86d4feefc0b79b51"
   }
 }

@@ -6,6 +6,7 @@
   if (SL.V18MultiBattle && SL.V18MultiBattle._ver >= 2) return;
 
   var STYLE_ID = "v18-p35-multi-enemy-style";
+  var targetSelectActive = false;
   var AOE_NAME_RE = /全体|オール|嵐|吹雪|メテオ|ノヴァ|閃光|星雨|流星|大爆発|イオ|ギガ|ベギラ|バギ|ヒャダ|デイン|クロス|バースト|サンダー|ブリザード|トルネード|スターライト|フレア|クエイク|ウェーブ|シャワー/;
 
   function ensureStyles() {
@@ -19,16 +20,16 @@
       "#v18-multi-enemy-row.active { display: flex; }",
       ".battle-arena.v18-multi-mode #enemy-canvas { display: none !important; }",
       ".battle-arena.v18-multi-mode > .enemy-hp-track, .battle-arena.v18-multi-mode > .v12-ehp-wrap, .battle-arena.v18-multi-mode .v12-ehp-wrap { display: none !important; }",
-      ".v18-me-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; min-width: 0; flex: 1 1 0; max-width: 210px; padding: 6px 8px 7px; border-radius: 12px; border: 2px solid rgba(148,163,184,0.45); background: linear-gradient(180deg, rgba(15,23,42,0.86), rgba(15,23,42,0.72)); color: #f8fafc; cursor: pointer; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease, opacity .25s ease; user-select: none; box-sizing: border-box; overflow: visible; }",
+      ".v18-me-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; min-width: 0; flex: 1 1 0; max-width: 210px; padding: 6px 8px 7px; border-radius: 12px; border: 2px solid transparent; background: transparent; box-shadow: none; color: #f8fafc; cursor: default; transition: transform .16s ease, border-color .16s ease, background .16s ease, box-shadow .16s ease, opacity .25s ease; user-select: none; box-sizing: border-box; overflow: visible; }",
       "#v18-multi-enemy-row[data-count='2'] .v18-me-card { max-width: 230px; }",
       "#v18-multi-enemy-row[data-count='3'] .v18-me-card { max-width: 196px; }",
       "#v18-multi-enemy-row[data-count='4'] .v18-me-card { max-width: 168px; padding: 5px 5px 6px; }",
-      ".v18-me-card:hover:not(.dead) { border-color: #7dd3fc; transform: translateY(-2px); }",
-      ".v18-me-card.selected:not(.dead) { border-color: #facc15; background: linear-gradient(180deg, rgba(30,41,59,0.96), rgba(15,23,42,0.9)); box-shadow: 0 0 18px rgba(250,204,21,0.48), inset 0 0 12px rgba(250,204,21,0.14); transform: translateY(-2px); }",
+      "#v18-multi-enemy-row.v18-me-targetable .v18-me-card:not(.dead) { cursor: pointer; }",
+      "#v18-multi-enemy-row.v18-me-targetable .v18-me-card:not(.dead):hover, #v18-multi-enemy-row.v18-me-targetable .v18-me-card:not(.dead):focus-visible { border-color: #facc15; background: linear-gradient(180deg, rgba(30,41,59,0.78), rgba(15,23,42,0.62)); box-shadow: 0 0 18px rgba(250,204,21,0.48), inset 0 0 12px rgba(250,204,21,0.14); transform: translateY(-2px); outline: none; }",
       ".v18-me-card.dead { opacity: 0.22; filter: grayscale(1); pointer-events: none; transform: scale(0.92); }",
       ".v18-me-tgt-slot { width: 100%; min-height: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }",
       ".v18-me-tgt { display: inline-flex; align-items: center; justify-content: center; gap: 2px; background: linear-gradient(90deg, #fde047, #facc15); color: #0f172a; font-size: 10.5px; font-weight: 900; line-height: 1.15; padding: 2px 9px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 8px rgba(250,204,21,0.45); visibility: hidden; opacity: 0; transition: opacity .14s ease; }",
-      ".v18-me-card.selected:not(.dead) .v18-me-tgt { visibility: visible; opacity: 1; }",
+      "#v18-multi-enemy-row.v18-me-targetable .v18-me-card:not(.dead):hover .v18-me-tgt, #v18-multi-enemy-row.v18-me-targetable .v18-me-card:not(.dead):focus-visible .v18-me-tgt { visibility: visible; opacity: 1; }",
       ".v18-me-cv-wrap { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; padding: 2px 0; }",
       ".v18-me-cv { width: clamp(78px, 14.5dvh, 136px); height: clamp(78px, 14.5dvh, 136px); image-rendering: pixelated; image-rendering: crisp-edges; transition: transform .16s ease, filter .16s ease; }",
       "#v18-multi-enemy-row[data-count='3'] .v18-me-cv { width: clamp(72px, 13.5dvh, 122px); height: clamp(72px, 13.5dvh, 122px); }",
@@ -38,10 +39,11 @@
       ".v18-me-hpbar { width: 100%; height: 8px; border-radius: 999px; background: rgba(15,23,42,0.95); border: 1px solid rgba(148,163,184,0.45); overflow: hidden; }",
       ".v18-me-hpfill { height: 100%; background: linear-gradient(90deg, #ef4444, #facc15, #22c55e); transition: width .24s ease; }",
       ".v18-me-hptxt { font-size: clamp(10px, 1.15vw, 11.5px); color: #e2e8f0; font-weight: 800; font-variant-numeric: tabular-nums; }",
-      ".v18-me-card.hit, .v18-me-card.v18-me-hit-strong { z-index: 6; border-color: #fb7185 !important; box-shadow: 0 0 26px rgba(244,63,94,0.85), inset 0 0 18px rgba(254,226,226,0.45) !important; animation: v18MeHitStrong .48s cubic-bezier(.22,.9,.32,1) both; }",
+      ".v18-me-card.hit, .v18-me-card.v18-me-hit-strong { z-index: 6; animation: v18MeHitStrong .48s cubic-bezier(.22,.9,.32,1) both; }",
       ".v18-me-card.v18-me-hit-strong .v18-me-cv { animation: v18MeSpriteRecoil .48s ease-out both; }",
-      ".v18-me-card.v18-me-acting { z-index: 7; border-color: #c084fc !important; box-shadow: 0 0 24px rgba(192,132,252,0.85) !important; animation: v18MeActLunge .46s ease-out both; }",
-      ".v18-me-card.v18-me-casting { z-index: 8; border-color: #38bdf8 !important; box-shadow: 0 0 28px rgba(56,189,248,0.92), inset 0 0 16px rgba(186,230,253,0.35) !important; animation: v18MeCastGlow .82s ease-in-out both; }",
+      ".v18-me-card.v18-me-acting { z-index: 7; animation: v18MeActLunge .46s ease-out both; }",
+      ".v18-me-card.v18-me-acting .v18-me-cv { filter: drop-shadow(0 0 12px rgba(192,132,252,0.85)); }",
+      ".v18-me-card.v18-me-casting { z-index: 8; animation: v18MeCastGlow .82s ease-in-out both; }",
       ".v18-me-card.v18-me-casting .v18-me-cv { animation: v18MeCastFloat .82s ease-in-out both; }",
       "@keyframes v18MeHitStrong { 0%{transform:translate(0,0) scale(1)} 14%{transform:translate(-10px,-8px) scale(0.93) rotate(-3deg);filter:brightness(2.2)} 32%{transform:translate(11px,-5px) scale(0.95) rotate(3deg);filter:brightness(1.75)} 52%{transform:translate(-7px,-2px) scale(0.97) rotate(-2deg);filter:brightness(1.35)} 74%{transform:translate(5px,0) scale(0.99)} 100%{transform:translate(0,0) scale(1);filter:none} }",
       "@keyframes v18MeSpriteRecoil { 0%{transform:scale(1);filter:brightness(2.8) saturate(0.2)} 25%{transform:translateY(-10px) scale(1.08,0.86);filter:brightness(2.1) drop-shadow(0 0 14px #fb7185)} 60%{transform:translateY(-4px) scale(0.95,1.05)} 100%{transform:scale(1);filter:none} }",
@@ -152,6 +154,17 @@
     var names = enemies.map(function (x) { return x.name; }).join("・");
     return "敵が " + enemies.length + "体 あらわれた！\n【" + names + "】" + (bannerNote ? "\n" + bannerNote : "\n（敵をタップすると狙う相手を切り替えられます）");
   }
+  function setTargetSelectMode(overlay, enabled) {
+    targetSelectActive = !!enabled;
+    if (typeof document === "undefined") return;
+    var root = overlay || document.getElementById("battle-overlay");
+    if (!root || !root.querySelector) return;
+    var row = root.querySelector("#v18-multi-enemy-row");
+    if (!row || !row.classList) return;
+    if (targetSelectActive) row.classList.add("v18-me-targetable");
+    else row.classList.remove("v18-me-targetable");
+  }
+  function isTargetSelectMode() { return !!targetSelectActive; }
   function renderArena(overlay, enemies, targetIdx, onSelect) {
     ensureStyles();
     if (typeof document === "undefined" || !overlay) return;
@@ -167,13 +180,15 @@
     }
     if (!enemies || enemies.length <= 1) {
       arena.classList.remove("v18-multi-mode");
-      row.classList.remove("active");
+      row.classList.remove("active", "v18-me-targetable");
       row.removeAttribute("data-count");
       row.innerHTML = "";
       return;
     }
     arena.classList.add("v18-multi-mode");
     row.classList.add("active");
+    if (targetSelectActive) row.classList.add("v18-me-targetable");
+    else row.classList.remove("v18-me-targetable");
     row.setAttribute("data-count", String(enemies.length));
     row.innerHTML = "";
     var subjCols = (SL.DB && SL.DB.SUBJECT_COLORS) || {};
@@ -199,7 +214,7 @@
         var hpt = document.createElement("div"); hpt.className = "v18-me-hptxt";
         hpt.textContent = dead ? "撃破！" : ("HP " + Math.max(0, en.hp) + "/" + en.maxHp);
         card.appendChild(hpt);
-        if (!dead && typeof onSelect === "function") card.addEventListener("click", function () { onSelect(idx); });
+        if (!dead && typeof onSelect === "function") card.addEventListener("click", function () { if (!targetSelectActive) return; onSelect(idx); });
         row.appendChild(card);
       })(i, enemies[i]);
     }
@@ -238,6 +253,6 @@
   SL.V18MultiBattle = {
     _ver: 2, isBossLike: isBossLike, isAoeSkill: isAoeSkill, isAoeItem: isAoeItem,
     decideGroupSize: decideGroupSize, buildGroup: buildGroup, formatAppearanceLog: formatAppearanceLog,
-    renderArena: renderArena, flashTarget: flashTarget, pulseEnemyActor: pulseEnemyActor, clearArena: clearArena
+    renderArena: renderArena, setTargetSelectMode: setTargetSelectMode, isTargetSelectMode: isTargetSelectMode, flashTarget: flashTarget, pulseEnemyActor: pulseEnemyActor, clearArena: clearArena
   };
 })();

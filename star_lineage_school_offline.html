@@ -2383,7 +2383,7 @@ html, body {
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19182622,"compactedBytes":18591942,"savedBytes":590680,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19185970,"compactedBytes":18594925,"savedBytes":591045,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -13125,6 +13125,7 @@ if (window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.onTu
 window.SL.MP.Bridge.onTurnShowCommands(actingIdx, st, enemy);
 }
 renderParty();
+try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, true); } catch (_) {}
 setLog("▶ " + u.name + " は どうする？");
 cmdBox.innerHTML =
 '<button type="button" class="bcmd-btn" data-act="attack">⚔ たたかう</button>' +
@@ -13188,6 +13189,7 @@ try { window.SL.V14BattleCmdKeyNav.resetToPrimary(true); } catch (_) {}
 }
 function hideCommands() {
 turnLocked = true;
+try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}
 if (cmdBox) {
 cmdBox.style.display = "none";
 try { cmdBox.querySelectorAll("button").forEach(function (b) { b.disabled = true; }); } catch (_) {}
@@ -13347,7 +13349,7 @@ wait(750, enemyTurn);
 }
 }
 }
-function openHiramekiSubjectSelect(u) {   try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
+function openHiramekiSubjectSelect(u) { try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}   try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
 if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
 cmdBox.style.display = "none";
 var st = window.SL.State.get();
@@ -13390,7 +13392,7 @@ openHiramekiTierSelect(u, btn.getAttribute("data-hsubj"));
 })(sBtns[j]);
 }
 }
-function openHiramekiTierSelect(u, chosenSubject) {   try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
+function openHiramekiTierSelect(u, chosenSubject) { try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}   try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
 if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
 var lv = u.lv || 1;
 var enemyAttr = enemy.attrSubject || enemy.subject;
@@ -13440,7 +13442,7 @@ openHiramekiQuiz(u, chosenSubject, tierObj);
 })(tBtns[m]);
 }
 }
-function openHiramekiQuiz(u, chosenSubject, tierObj, _swapPreset) {   try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizStart('hirameki');}catch(_){}
+function openHiramekiQuiz(u, chosenSubject, tierObj, _swapPreset) { try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}   try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizStart('hirameki');}catch(_){}
 if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
 var _mpQuizRecorded = false;
 var quiz = (_swapPreset && _swapPreset.quiz) ? _swapPreset.quiz : pickNextUnitQuiz(chosenSubject, tierObj);
@@ -13881,6 +13883,7 @@ if (window.console && console.error) console.error("[MP.QuizSync]", _mpQuizErr);
 }
 }
 function openSkillMenu(u) {
+try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, true); } catch (_) {}
 if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
 cmdBox.style.display = "none";
 if (window.SL && window.SL.DQCatalog && window.SL.DQCatalog.syncHeroSpells) window.SL.DQCatalog.syncHeroSpells(u);
@@ -14088,6 +14091,7 @@ wait(_skMs || 720, _commitExecuteSkill);
 } else { _commitExecuteSkill(); }
 }
 function openItemMenu(u) {
+try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, true); } catch (_) {}
 if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
 cmdBox.style.display = "none";
 var st = window.SL.State.get();
@@ -14520,6 +14524,7 @@ turnLocked = true;
 if (cmdBox) { cmdBox.style.display = "none"; cmdBox.innerHTML = ""; }
 overlay.classList.remove("open", "v14-btl-ended", "v14-btl-victory");
 if (window.SL.V18MultiBattle && window.SL.V18MultiBattle.clearArena) window.SL.V18MultiBattle.clearArena(overlay);
+try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}
 enemies = []; targetIdx = 0;
 subPanel.classList.remove("open", "hirameki-mode");
 subPanel.innerHTML = "";
@@ -14584,6 +14589,7 @@ if (window.SL.Audio.playBattleBGM) { window.SL.Audio.playBattleBGM(enemy); } els
 hideCommands();
  window.__slV14LogNote="";var _v14bn=(window.SL&&window.SL.V14Balance?window.SL.V14Balance.battleBanner(enemy):"");
 setLog((window.SL.V18MultiBattle && window.SL.V18MultiBattle.formatAppearanceLog) ? window.SL.V18MultiBattle.formatAppearanceLog(enemies, _v14bn) : ((enemy.isBoss ? "【ボス出現！】" : "") + enemy.name + "（属性：" + enemy.attrSubject + "）が あらわれた！" + (_v14bn ? "\n" + _v14bn : "")));
+try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}
 wait(850, showCommands);
 }
 setInterval(function() {
@@ -38317,6 +38323,14 @@ if(_initDelay<=0){next();}else{pTimer=setTimeout(next,_initDelay);}
 return true;
 }
 function speakDialogue(text, speaker, opts){
+var _p77Kind=(opts&&opts.kind)?String(opts.kind):"";
+if(_p77Kind!=="quiz"&&_p77Kind!=="study_result"){
+try{
+var _bo77=(typeof document!=="undefined")?document.getElementById("battle-overlay"):null;
+var _inBtl=(SL.Battle&&typeof SL.Battle.isActive==="function"&&SL.Battle.isActive())||!!(_bo77&&_bo77.classList&&_bo77.classList.contains("open"));
+if(_inBtl)return false;
+}catch(_){}
+}
 if(!cfg.enabled||!hasSynth())return false;
 var raw=String(text||"").trim();
 if(!raw||!HAS_W.test(raw))return false;
@@ -70863,6 +70877,7 @@ if (typeof window === "undefined") return;
 var SL = (window.SL = window.SL || {});
 if (SL.V18MultiBattle && SL.V18MultiBattle._ver >= 2) return;
 var STYLE_ID = "v18-p35-multi-enemy-style";
+var targetSelectActive = false;
 var AOE_NAME_RE = /全体|オール|嵐|吹雪|メテオ|ノヴァ|閃光|星雨|流星|大爆発|イオ|ギガ|ベギラ|バギ|ヒャダ|デイン|クロス|バースト|サンダー|ブリザード|トルネード|スターライト|フレア|クエイク|ウェーブ|シャワー/;
 function ensureStyles() {
 if (typeof document === "undefined") return;
@@ -70875,16 +70890,16 @@ st.textContent = [
 "#v18-multi-enemy-row.active { display: flex; }",
 ".battle-arena.v18-multi-mode #enemy-canvas { display: none !important; }",
 ".battle-arena.v18-multi-mode > .enemy-hp-track, .battle-arena.v18-multi-mode > .v12-ehp-wrap, .battle-arena.v18-multi-mode .v12-ehp-wrap { display: none !important; }",
-".v18-me-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; min-width: 0; flex: 1 1 0; max-width: 210px; padding: 6px 8px 7px; border-radius: 12px; border: 2px solid rgba(148,163,184,0.45); background: linear-gradient(180deg, rgba(15,23,42,0.86), rgba(15,23,42,0.72)); color: #f8fafc; cursor: pointer; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease, opacity .25s ease; user-select: none; box-sizing: border-box; overflow: visible; }",
+".v18-me-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; min-width: 0; flex: 1 1 0; max-width: 210px; padding: 6px 8px 7px; border-radius: 12px; border: 2px solid transparent; background: transparent; box-shadow: none; color: #f8fafc; cursor: default; transition: transform .16s ease, border-color .16s ease, background .16s ease, box-shadow .16s ease, opacity .25s ease; user-select: none; box-sizing: border-box; overflow: visible; }",
 "#v18-multi-enemy-row[data-count='2'] .v18-me-card { max-width: 230px; }",
 "#v18-multi-enemy-row[data-count='3'] .v18-me-card { max-width: 196px; }",
 "#v18-multi-enemy-row[data-count='4'] .v18-me-card { max-width: 168px; padding: 5px 5px 6px; }",
-".v18-me-card:hover:not(.dead) { border-color: #7dd3fc; transform: translateY(-2px); }",
-".v18-me-card.selected:not(.dead) { border-color: #facc15; background: linear-gradient(180deg, rgba(30,41,59,0.96), rgba(15,23,42,0.9)); box-shadow: 0 0 18px rgba(250,204,21,0.48), inset 0 0 12px rgba(250,204,21,0.14); transform: translateY(-2px); }",
+"#v18-multi-enemy-row.v18-me-targetable .v18-me-card:not(.dead) { cursor: pointer; }",
+"#v18-multi-enemy-row.v18-me-targetable .v18-me-card:not(.dead):hover, #v18-multi-enemy-row.v18-me-targetable .v18-me-card:not(.dead):focus-visible { border-color: #facc15; background: linear-gradient(180deg, rgba(30,41,59,0.78), rgba(15,23,42,0.62)); box-shadow: 0 0 18px rgba(250,204,21,0.48), inset 0 0 12px rgba(250,204,21,0.14); transform: translateY(-2px); outline: none; }",
 ".v18-me-card.dead { opacity: 0.22; filter: grayscale(1); pointer-events: none; transform: scale(0.92); }",
 ".v18-me-tgt-slot { width: 100%; min-height: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }",
 ".v18-me-tgt { display: inline-flex; align-items: center; justify-content: center; gap: 2px; background: linear-gradient(90deg, #fde047, #facc15); color: #0f172a; font-size: 10.5px; font-weight: 900; line-height: 1.15; padding: 2px 9px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 8px rgba(250,204,21,0.45); visibility: hidden; opacity: 0; transition: opacity .14s ease; }",
-".v18-me-card.selected:not(.dead) .v18-me-tgt { visibility: visible; opacity: 1; }",
+"#v18-multi-enemy-row.v18-me-targetable .v18-me-card:not(.dead):hover .v18-me-tgt, #v18-multi-enemy-row.v18-me-targetable .v18-me-card:not(.dead):focus-visible .v18-me-tgt { visibility: visible; opacity: 1; }",
 ".v18-me-cv-wrap { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; padding: 2px 0; }",
 ".v18-me-cv { width: clamp(78px, 14.5dvh, 136px); height: clamp(78px, 14.5dvh, 136px); image-rendering: pixelated; image-rendering: crisp-edges; transition: transform .16s ease, filter .16s ease; }",
 "#v18-multi-enemy-row[data-count='3'] .v18-me-cv { width: clamp(72px, 13.5dvh, 122px); height: clamp(72px, 13.5dvh, 122px); }",
@@ -70894,10 +70909,11 @@ st.textContent = [
 ".v18-me-hpbar { width: 100%; height: 8px; border-radius: 999px; background: rgba(15,23,42,0.95); border: 1px solid rgba(148,163,184,0.45); overflow: hidden; }",
 ".v18-me-hpfill { height: 100%; background: linear-gradient(90deg, #ef4444, #facc15, #22c55e); transition: width .24s ease; }",
 ".v18-me-hptxt { font-size: clamp(10px, 1.15vw, 11.5px); color: #e2e8f0; font-weight: 800; font-variant-numeric: tabular-nums; }",
-".v18-me-card.hit, .v18-me-card.v18-me-hit-strong { z-index: 6; border-color: #fb7185 !important; box-shadow: 0 0 26px rgba(244,63,94,0.85), inset 0 0 18px rgba(254,226,226,0.45) !important; animation: v18MeHitStrong .48s cubic-bezier(.22,.9,.32,1) both; }",
+".v18-me-card.hit, .v18-me-card.v18-me-hit-strong { z-index: 6; animation: v18MeHitStrong .48s cubic-bezier(.22,.9,.32,1) both; }",
 ".v18-me-card.v18-me-hit-strong .v18-me-cv { animation: v18MeSpriteRecoil .48s ease-out both; }",
-".v18-me-card.v18-me-acting { z-index: 7; border-color: #c084fc !important; box-shadow: 0 0 24px rgba(192,132,252,0.85) !important; animation: v18MeActLunge .46s ease-out both; }",
-".v18-me-card.v18-me-casting { z-index: 8; border-color: #38bdf8 !important; box-shadow: 0 0 28px rgba(56,189,248,0.92), inset 0 0 16px rgba(186,230,253,0.35) !important; animation: v18MeCastGlow .82s ease-in-out both; }",
+".v18-me-card.v18-me-acting { z-index: 7; animation: v18MeActLunge .46s ease-out both; }",
+".v18-me-card.v18-me-acting .v18-me-cv { filter: drop-shadow(0 0 12px rgba(192,132,252,0.85)); }",
+".v18-me-card.v18-me-casting { z-index: 8; animation: v18MeCastGlow .82s ease-in-out both; }",
 ".v18-me-card.v18-me-casting .v18-me-cv { animation: v18MeCastFloat .82s ease-in-out both; }",
 "@keyframes v18MeHitStrong { 0%{transform:translate(0,0) scale(1)} 14%{transform:translate(-10px,-8px) scale(0.93) rotate(-3deg);filter:brightness(2.2)} 32%{transform:translate(11px,-5px) scale(0.95) rotate(3deg);filter:brightness(1.75)} 52%{transform:translate(-7px,-2px) scale(0.97) rotate(-2deg);filter:brightness(1.35)} 74%{transform:translate(5px,0) scale(0.99)} 100%{transform:translate(0,0) scale(1);filter:none} }",
 "@keyframes v18MeSpriteRecoil { 0%{transform:scale(1);filter:brightness(2.8) saturate(0.2)} 25%{transform:translateY(-10px) scale(1.08,0.86);filter:brightness(2.1) drop-shadow(0 0 14px #fb7185)} 60%{transform:translateY(-4px) scale(0.95,1.05)} 100%{transform:scale(1);filter:none} }",
@@ -71007,6 +71023,17 @@ return (e.isBoss ? "【ボス出現！】" : "") + e.name + "（属性：" + e.a
 var names = enemies.map(function (x) { return x.name; }).join("・");
 return "敵が " + enemies.length + "体 あらわれた！\n【" + names + "】" + (bannerNote ? "\n" + bannerNote : "\n（敵をタップすると狙う相手を切り替えられます）");
 }
+function setTargetSelectMode(overlay, enabled) {
+targetSelectActive = !!enabled;
+if (typeof document === "undefined") return;
+var root = overlay || document.getElementById("battle-overlay");
+if (!root || !root.querySelector) return;
+var row = root.querySelector("#v18-multi-enemy-row");
+if (!row || !row.classList) return;
+if (targetSelectActive) row.classList.add("v18-me-targetable");
+else row.classList.remove("v18-me-targetable");
+}
+function isTargetSelectMode() { return !!targetSelectActive; }
 function renderArena(overlay, enemies, targetIdx, onSelect) {
 ensureStyles();
 if (typeof document === "undefined" || !overlay) return;
@@ -71022,13 +71049,15 @@ else arena.appendChild(row);
 }
 if (!enemies || enemies.length <= 1) {
 arena.classList.remove("v18-multi-mode");
-row.classList.remove("active");
+row.classList.remove("active", "v18-me-targetable");
 row.removeAttribute("data-count");
 row.innerHTML = "";
 return;
 }
 arena.classList.add("v18-multi-mode");
 row.classList.add("active");
+if (targetSelectActive) row.classList.add("v18-me-targetable");
+else row.classList.remove("v18-me-targetable");
 row.setAttribute("data-count", String(enemies.length));
 row.innerHTML = "";
 var subjCols = (SL.DB && SL.DB.SUBJECT_COLORS) || {};
@@ -71054,7 +71083,7 @@ bar.appendChild(fill); card.appendChild(bar);
 var hpt = document.createElement("div"); hpt.className = "v18-me-hptxt";
 hpt.textContent = dead ? "撃破！" : ("HP " + Math.max(0, en.hp) + "/" + en.maxHp);
 card.appendChild(hpt);
-if (!dead && typeof onSelect === "function") card.addEventListener("click", function () { onSelect(idx); });
+if (!dead && typeof onSelect === "function") card.addEventListener("click", function () { if (!targetSelectActive) return; onSelect(idx); });
 row.appendChild(card);
 })(i, enemies[i]);
 }
@@ -71092,7 +71121,7 @@ if (row) { row.classList.remove("active"); row.removeAttribute("data-count"); ro
 SL.V18MultiBattle = {
 _ver: 2, isBossLike: isBossLike, isAoeSkill: isAoeSkill, isAoeItem: isAoeItem,
 decideGroupSize: decideGroupSize, buildGroup: buildGroup, formatAppearanceLog: formatAppearanceLog,
-renderArena: renderArena, flashTarget: flashTarget, pulseEnemyActor: pulseEnemyActor, clearArena: clearArena
+renderArena: renderArena, setTargetSelectMode: setTargetSelectMode, isTargetSelectMode: isTargetSelectMode, flashTarget: flashTarget, pulseEnemyActor: pulseEnemyActor, clearArena: clearArena
 };
 })();
 
@@ -71173,8 +71202,19 @@ window.speechSynthesis.cancel();
 }
 } catch (_) {}
 }
+function isBattleActiveNow() {
+try {
+if (SL.Battle && typeof SL.Battle.isActive === "function" && SL.Battle.isActive()) return true;
+if (typeof document !== "undefined") {
+var bo = document.getElementById("battle-overlay");
+if (bo && bo.classList && bo.classList.contains("open")) return true;
+}
+} catch (_) {}
+return false;
+}
 function speak(text, opts) {
 opts = opts || {};
+if (isBattleActiveNow() && opts.kind !== "quiz" && opts.kind !== "study_result") return false;
 if (!opts.force && !isEnabled()) return false;
 if (!opts.allowDuringQuiz && isQuizSpeechActive()) return false;
 var cleaned = cleanForSpeech(text);
@@ -71290,8 +71330,7 @@ if (typeof SL.V18StoryPro.showBossIntro === "function") {
 var origBoss = SL.V18StoryPro.showBossIntro;
 SL.V18StoryPro.showBossIntro = function (name, stageNo) {
 var r = origBoss.apply(this, arguments);
-if (name) speak("ボス戦！" + name + "があらわれた！", { kind: "boss", dedupeMs: 2500 });
-return r;
+ return r;
 };
 }
 }
@@ -71372,6 +71411,11 @@ return origPkClose.apply(this, arguments);
 function scanUiTextChanges() {
 if (typeof document === "undefined" || !isEnabled() || isQuizSpeechActive()) return;
 ensureModeTtsButtons();
+if (isBattleActiveNow()) {
+if (speakDebounceTimer) { clearTimeout(speakDebounceTimer); speakDebounceTimer = null; }
+lastBattleLogTxt = "";
+return;
+}
 var dlgBox = document.getElementById("dialogue-box");
 if (dlgBox && dlgBox.classList && dlgBox.classList.contains("open")) {
 var dlgEl = document.getElementById("dlg-text");
@@ -71391,8 +71435,7 @@ var lb = document.getElementById("battle-log");
 var bt = lb ? (lb.textContent || "").trim() : "";
 if (bt && bt !== lastBattleLogTxt && !/どうする？$/.test(bt) && !/ようすを うかがっている/.test(bt)) {
 lastBattleLogTxt = bt;
-speakDebounced(bt, { kind: "battle_log", dedupeMs: 1200 }, 110);
-return;
+ return;
 }
 } else {
 lastBattleLogTxt = "";

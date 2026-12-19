@@ -1124,6 +1124,7 @@ function rebuildQuizIndex(force) {
         window.SL.MP.Bridge.onTurnShowCommands(actingIdx, st, enemy);
       }
       renderParty();
+      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, true); } catch (_) {}
       setLog("▶ " + u.name + " は どうする？");
 
       cmdBox.innerHTML =
@@ -1190,6 +1191,7 @@ function rebuildQuizIndex(force) {
 
     function hideCommands() {
       turnLocked = true;
+      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}
       if (cmdBox) {
         cmdBox.style.display = "none";
         try { cmdBox.querySelectorAll("button").forEach(function (b) { b.disabled = true; }); } catch (_) {}
@@ -1353,7 +1355,7 @@ function rebuildQuizIndex(force) {
     }
 
     // Step 1: 教科選択（選択学年の全単元数＆済カウンターを表示）
-    function openHiramekiSubjectSelect(u) { /*V14_QBGM_SUBJ*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
+    function openHiramekiSubjectSelect(u) { try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {} /*V14_QBGM_SUBJ*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
       if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       cmdBox.style.display = "none";
       var st = window.SL.State.get();
@@ -1402,7 +1404,7 @@ function rebuildQuizIndex(force) {
     }
 
     // Step 2: レベル解放済みの ひらめき段階（①〜④）選択
-    function openHiramekiTierSelect(u, chosenSubject) { /*V14_QBGM_TIER*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
+    function openHiramekiTierSelect(u, chosenSubject) { try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {} /*V14_QBGM_TIER*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
       if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       var lv = u.lv || 1;
       var enemyAttr = enemy.attrSubject || enemy.subject;
@@ -1458,7 +1460,7 @@ function rebuildQuizIndex(force) {
     }
 
     // Step 3: 学年・教科・単元・節を明示した4択クイズ出題
-    function openHiramekiQuiz(u, chosenSubject, tierObj, _swapPreset) { /*V14_QBGM_HIRA*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizStart('hirameki');}catch(_){}
+    function openHiramekiQuiz(u, chosenSubject, tierObj, _swapPreset) { try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {} /*V14_QBGM_HIRA*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizStart('hirameki');}catch(_){}
       if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       var _mpQuizRecorded = false;
       var quiz = (_swapPreset && _swapPreset.quiz) ? _swapPreset.quiz : pickNextUnitQuiz(chosenSubject, tierObj);
@@ -1932,6 +1934,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
 }
 
     function openSkillMenu(u) {
+      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, true); } catch (_) {}
       if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       cmdBox.style.display = "none";
       if (window.SL && window.SL.DQCatalog && window.SL.DQCatalog.syncHeroSpells) window.SL.DQCatalog.syncHeroSpells(u);
@@ -2141,6 +2144,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
     }
 
     function openItemMenu(u) {
+      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, true); } catch (_) {}
       if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       cmdBox.style.display = "none";
       var st = window.SL.State.get();
@@ -2590,6 +2594,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
       if (cmdBox) { cmdBox.style.display = "none"; cmdBox.innerHTML = ""; }
       overlay.classList.remove("open", "v14-btl-ended", "v14-btl-victory");
       if (window.SL.V18MultiBattle && window.SL.V18MultiBattle.clearArena) window.SL.V18MultiBattle.clearArena(overlay);
+      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}
       enemies = []; targetIdx = 0;
       subPanel.classList.remove("open", "hirameki-mode");
       subPanel.innerHTML = "";
@@ -2658,6 +2663,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
       hideCommands();
       /*V14_BAL_ST*/ window.__slV14LogNote="";var _v14bn=(window.SL&&window.SL.V14Balance?window.SL.V14Balance.battleBanner(enemy):"");
       setLog((window.SL.V18MultiBattle && window.SL.V18MultiBattle.formatAppearanceLog) ? window.SL.V18MultiBattle.formatAppearanceLog(enemies, _v14bn) : ((enemy.isBoss ? "【ボス出現！】" : "") + enemy.name + "（属性：" + enemy.attrSubject + "）が あらわれた！" + (_v14bn ? "\n" + _v14bn : "")));
+      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}
       wait(850, showCommands);
     }
 
