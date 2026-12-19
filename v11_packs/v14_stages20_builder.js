@@ -452,9 +452,9 @@
     for(var mi=0;mi<metalSpecs.length;mi++){
       var ms=metalSpecs[mi];
       var mm=mkMob(ms[0],ms[1],"理科","並列パターン",mi%2===0?"metal_king":"metal_hagure","#e2e8f0","#94a3b8","#38bdf8",
-        ms[3],200,R(ms[4]*0.55),ms[4],R(ms[4]*0.6),R(ms[4]*0.5),
-        ms[5],ms[6],0.01,ms[2],ms[3],8,["銀星の波動","きらめき体当たり"],ms[7],
-        {isMetal:true,metalTier:ms[8],metalRate:0.032,fleeRate:0.50,role:"trickster",parts:{crown:"gold",ring:"orbit",aura:"star",crest:"star",horn:"none",wing:"none",staff:"none",shield:"none"}});
+        ms[4],200,R(ms[5]*0.55),ms[5],R(ms[5]*0.6),R(ms[5]*0.5),
+        ms[6],ms[7],0.01,ms[2],ms[3],8,["銀星の波動","きらめき体当たり"],ms[8],
+        {isMetal:true,metalTier:ms[9],metalRate:0.032,fleeRate:0.50,role:"trickster",parts:{crown:"gold",ring:"orbit",aura:"star",crest:"star",horn:"none",wing:"none",staff:"none",shield:"none"}});
       cMon[mm.id]=mm;
       SL.Monsters.SPECIES.push(mm);
     }

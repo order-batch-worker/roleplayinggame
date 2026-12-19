@@ -7467,7 +7467,9 @@ window.addEventListener("unhandledrejection", function(ev) {
   var walkFrame = 0;
   var animTick = 0;
   var fadeAlpha = 0;
-  var safeSteps = 5;
+  var safeSteps = 4;
+  var encGauge = 0;
+  var encThreshold = 68 + Math.floor(Math.random() * 64);
 
   var heldDir = null;
   var keyDirs = {};
@@ -7512,7 +7514,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     heldDir = null;
     keyDirs = {};
     fadeAlpha = 1.0;
-    safeSteps = 5;
+    resetEncounterCounter(4);
     window.SL.State.registerZoom(mapId);
     var nm = window.SL.Maps.get(mapId);
     if (window.SL.PartyTrail && window.SL.PartyTrail.reset) window.SL.PartyTrail.reset(mapId, tx, ty, st.dir, nm);
@@ -7551,17 +7553,49 @@ window.addEventListener("unhandledrejection", function(ev) {
     return false;
   }
 
+  function resetEncounterCounter(minSafe) {
+    safeSteps = (typeof minSafe === "number") ? minSafe : 4;
+    encGauge = 0;
+    encThreshold = 68 + Math.floor(Math.random() * 64);
+  }
+
+  function getDqStepWeight(mapObj, x, y) {
+    var ch = (mapObj && mapObj.grid && mapObj.grid[y]) ? mapObj.grid[y].charAt(x) : "";
+    var tl = (window.SL.Maps && window.SL.Maps.TILE_LEGEND) ? window.SL.Maps.TILE_LEGEND[ch] : null;
+    var tName = (tl && tl.name) ? String(tl.name) : "";
+    var z = String((mapObj && mapObj.encounterZone) || "");
+    var isOverworld = (z === "field_start" || z === "continent_main");
+    if (ch === "P" || ch === "B" || ch === "R" || ch === "=" || ch === "p" || ch === "b" || /道|橋|石畳|舗装|街道/.test(tName)) {
+      return isOverworld ? 7 : 9;
+    }
+    if (ch === "F" || ch === "T" || ch === "S" || ch === "M" || ch === "f" || ch === "s" || /森|林|砂|沼|毒|山|荒|雪|溶岩/.test(tName)) {
+      return 13;
+    }
+    if (!isOverworld) return 11;
+    return 10;
+  }
+
   function checkEncounter(mapObj) {
-    if (!mapObj.encounterZone) return false;
+    if (!mapObj || !mapObj.encounterZone) return false;
     if (safeSteps > 0) { safeSteps--; return false; }
-    var rate = mapObj.encounterRate || 0.12;
-    if (Math.random() < rate) {
+    var stNow = (window.SL.State && window.SL.State.get) ? window.SL.State.get() : { x: 0, y: 0 };
+    var w = getDqStepWeight(mapObj, stNow.x, stNow.y);
+    var mapRate = Number(mapObj.encounterRate || 0.13);
+    var scale = Math.max(0.75, Math.min(1.35, mapRate / 0.13));
+    encGauge += w * scale;
+    if (encGauge >= encThreshold) {
       heldDir = null;
       keyDirs = {};
-      safeSteps = 6;
-      var sp = window.SL.Monsters.pickForZone(mapObj.encounterZone);
-      window.SL.Battle.start(sp, mapObj.encounterZone);
-      return true;
+      resetEncounterCounter(4);
+      try {
+        var sp = window.SL.Monsters.pickForZone(mapObj.encounterZone);
+        if (sp) {
+          window.SL.Battle.start(sp, mapObj.encounterZone);
+          return true;
+        }
+      } catch (e) {
+        if (window.console && console.error) console.error("[SL.Encounter]", e);
+      }
     }
     return false;
   }
@@ -8912,7 +8946,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     var pool = [];
     for (var i = 0; i < SPECIES.length; i++) {
       var sp = SPECIES[i];
-      if (sp.zones && sp.zones.indexOf(zoneId) !== -1) {
+      if (Array.isArray(sp.zones) && sp.zones.indexOf(zoneId) !== -1) {
         if (sp.isMetal) {
           if (Math.random() < (sp.metalRate || 0.08)) return sp;
         } else if (sp.rare) {
