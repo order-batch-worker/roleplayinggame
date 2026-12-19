@@ -160,7 +160,7 @@
     if (_raf && typeof window !== "undefined" && window.cancelAnimationFrame) { try { window.cancelAnimationFrame(_raf); } catch (_) {} }
     _raf = 0;
     if (_ctx && _cv) {
-      try { _ctx.clearRect(0, 0, _canvas.width || (window.innerWidth || 1280), _canvas.height || (window.innerHeight || 720)); } catch (_) {}
+      try { try{_ctx.setTransform(1,0,0,1,0,0);}catch(_){} _ctx.clearRect(0,0,(_cv&&_cv.width)||4096,(_cv&&_cv.height)||4096); try{var _dpr=Math.min(window.devicePixelRatio||1,2);_ctx.setTransform(_dpr,0,0,_dpr,0,0);}catch(_){}; } catch (_) {}
       _cv.classList.remove("open");
     }
     setAllyHidden(-1, false); setEnemyHidden(-1, false);
@@ -780,7 +780,7 @@
   }
   function tick() {
     if (!_ctx || !_cv || !isBattleVisible()) { clearFx(); return; }
-    var now = Date.now(); _ctx.clearRect(0, 0, _canvas.width || (window.innerWidth || 1280), _canvas.height || (window.innerHeight || 720));
+    var now = Date.now(); try{_ctx.setTransform(1,0,0,1,0,0);}catch(_){} _ctx.clearRect(0,0,(_cv&&_cv.width)||4096,(_cv&&_cv.height)||4096); try{var _dpr=Math.min(window.devicePixelRatio||1,2);_ctx.setTransform(_dpr,0,0,_dpr,0,0);}catch(_){};
     _casts = _casts.filter(function (c) { return drawCastSequence(_ctx, c, now); });
     _anims = _anims.filter(function (a) { var ap = (now - a.t0) / a.dur; if (ap < 1) { drawSpellAnim(_ctx, a, Math.max(0, ap)); return true; } return false; });
     if (_dashes.length > 1) { var _lastD = _dashes[_dashes.length - 1]; _dashes = [_lastD]; }
