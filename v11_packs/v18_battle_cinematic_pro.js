@@ -160,7 +160,7 @@
     if (_raf && typeof window !== "undefined" && window.cancelAnimationFrame) { try { window.cancelAnimationFrame(_raf); } catch (_) {} }
     _raf = 0;
     if (_ctx && _cv) {
-      try { _ctx.clearRect(0, 0, window.innerWidth || 1280, window.innerHeight || 720); } catch (_) {}
+      try { _ctx.clearRect(0, 0, _canvas.width || (window.innerWidth || 1280), _canvas.height || (window.innerHeight || 720)); } catch (_) {}
       _cv.classList.remove("open");
     }
     setAllyHidden(-1, false); setEnemyHidden(-1, false);
@@ -780,9 +780,10 @@
   }
   function tick() {
     if (!_ctx || !_cv || !isBattleVisible()) { clearFx(); return; }
-    var now = Date.now(); _ctx.clearRect(0, 0, window.innerWidth || 1280, window.innerHeight || 720);
+    var now = Date.now(); _ctx.clearRect(0, 0, _canvas.width || (window.innerWidth || 1280), _canvas.height || (window.innerHeight || 720));
     _casts = _casts.filter(function (c) { return drawCastSequence(_ctx, c, now); });
     _anims = _anims.filter(function (a) { var ap = (now - a.t0) / a.dur; if (ap < 1) { drawSpellAnim(_ctx, a, Math.max(0, ap)); return true; } return false; });
+    if (_dashes.length > 1) { var _lastD = _dashes[_dashes.length - 1]; _dashes = [_lastD]; }
     _dashes = _dashes.filter(function (d) { return drawDash(_ctx, d, now); });
     _parts = _parts.filter(function (pt) {
       var pp = (now - pt.t0) / pt.dur; if (pp >= 1) return false;
