@@ -1707,7 +1707,9 @@
         d4: clamp1000(((s2 * 0.55 + s4 * 0.45) / 25) * 1000),
         d5: clamp1000((s4 / 25) * 1000),
         reflSource: "legacy",
-        imgMeta: { struct: imgStruct, colors: imgColors, density: imgDensity, blocks: imgBlocks },
+        reflInput: "",
+        attachReflText: "",
+        imgMeta: { struct: imgStruct, colors: imgColors, density: imgDensity, blocks: imgBlocks, ink: imgInk },
         hits: { d1: [], d2: [], d3: [], d4: [], d5: [] }
       };
     }
@@ -1810,15 +1812,108 @@
     return {
       d1: d1, d2: d2, d3: d3, d4: d4, d5: d5,
       reflSource: reflSource,
-      imgMeta: { struct: imgStruct, colors: imgColors, density: imgDensity, blocks: imgBlocks },
+      reflInput: reflInput,
+      attachReflText: attachReflText,
+      imgMeta: { struct: imgStruct, colors: imgColors, density: imgDensity, blocks: imgBlocks, ink: imgInk },
       hits: { d1: a1.concat(b1), d2: a2.concat(b2), d3: a3.concat(b3), d4: a4.concat(b4), d5: a5.concat(b5) }
     };
+  }
+
+  function trimEvidenceQuote(sent) {
+    var clean = String(sent || "").replace(/\s+/g, " ").trim().replace(/^[「『"']+|[」』"']+$/g, "");
+    if (clean.length > 44) return clean.slice(0, 43) + "…";
+    return clean;
+  }
+
+  function extractReflectionEvidences(scored) {
+    if (!scored) return [];
+    var src = scored.reflSource;
+    if (src === "none" || src === "none_with_attach" || src === "legacy") return [];
+
+    var pools = [];
+    if (scored.reflInput) {
+      String(scored.reflInput).split(/[。！？!?\n]+/).forEach(function (part) {
+        var t = trimEvidenceQuote(part);
+        if (t.length >= 2) pools.push({ text: t, sourceLabel: "STEP 4" });
+      });
+    }
+    if (scored.attachReflText) {
+      String(scored.attachReflText).split(/[。！？!?\n]+/).forEach(function (part) {
+        var t = trimEvidenceQuote(part);
+        if (t.length >= 2) pools.push({ text: t, sourceLabel: "添付資料" });
+      });
+    }
+
+    var categories = [
+      {
+        id: "change",
+        kws: ["最初", "前は", "変わった", "変容", "納得", "気づいた", "発見", "成長", "伸び", "スッキリ", "分かった", "わかった", "できた", "理解"],
+        comment: "分かった手ごたえや考えの変化を、自分の言葉ではっきり表せているところが素晴らしいよ！"
+      },
+      {
+        id: "cause",
+        kws: ["原因", "理由", "なぜ", "だから", "工夫", "効果", "有効", "やり方", "色分け", "図", "表", "整理", "見直し", "解き直し", "間違い", "ミス", "難しかった", "あいまい", "つまず", "迷った", "比べ"],
+        comment: "うまくいった工夫やつまずいた理由に自分で気づけているね！この見直しが学力アップにつながるよ。"
+      },
+      {
+        id: "next",
+        kws: ["次は", "つぎは", "明日", "今度", "これから", "試したい", "挑戦", "チャレンジ", "活か", "見直したい", "作戦", "復習", "予習", "質問", "聞いてみたい", "やってみたい", "してみたい", "したい", "しよう"],
+        comment: "「次にやること」まで具体的に書けているのがナイス！明日の学習が迷わずスムーズに始められるよ。"
+      }
+    ];
+
+    var evidences = [];
+    var usedQuotes = {};
+    for (var c = 0; c < categories.length && evidences.length < 2; c++) {
+      var cat = categories[c];
+      for (var p = 0; p < pools.length; p++) {
+        var cand = pools[p];
+        if (usedQuotes[cand.text]) continue;
+        var hit = false;
+        for (var k = 0; k < cat.kws.length; k++) {
+          if (cand.text.indexOf(cat.kws[k]) >= 0) { hit = true; break; }
+        }
+        if (hit) {
+          usedQuotes[cand.text] = true;
+          evidences.push({
+            category: cat.id,
+            sourceLabel: cand.sourceLabel,
+            quote: cand.text,
+            comment: cat.comment
+          });
+          break;
+        }
+      }
+    }
+
+    // キーワード外でも素直な記述がある場合、実際の1文をそのまま引用して褒める
+    if (!evidences.length && pools.length) {
+      evidences.push({
+        category: "honest",
+        sourceLabel: pools[0].sourceLabel,
+        quote: pools[0].text,
+        comment: "今日取り組んだ手ごたえを自分の言葉で素直に書き残せているね！「次はこうしたい」を1文たすとさらに伸びるよ。"
+      });
+    }
+
+    // ノート写真のみ（文字抽出なし＋資料内記載チェックON）の場合は写真の解析結果をエビデンス表示
+    if (!evidences.length && src === "attachment_photo") {
+      var m = scored.imgMeta || {};
+      evidences.push({
+        category: "photo",
+        sourceLabel: "添付ノート写真",
+        quote: "レイアウト構造 " + (m.struct || 0) + "点・書き込み密度 " + (m.density || 0) + "・色分け " + (m.colors || 0) + "色・活用エリア " + (m.blocks || 0) + "/16",
+        comment: "添付したノート写真の中にふり返りまで丁寧にまとめられているね！この書き込みの充実度をもとに評価したよ。"
+      });
+    }
+
+    return evidences;
   }
 
   function toFiveDomainEvidence(res, input) {
     if (!res || typeof res !== "object") return [];
     var cur = Array.isArray(res.evidenceItems) ? res.evidenceItems : [];
-    if (cur.length === 5 && Number(cur[0] && cur[0].maxScore) === 1000 && Number(res.domain5Scale) === 1000 && cur[0].p70GuideTagged) return cur;
+    if (cur.length === 5 && Number(cur[0] && cur[0].maxScore) === 1000 && Number(res.domain5Scale) === 1000 && cur[0].p72EvTagged) return cur;
 
     var scored = scoreFiveDomainsDirect(res, input);
     var vals = [scored.d1, scored.d2, scored.d3, scored.d4, scored.d5];
@@ -1827,26 +1922,16 @@
     var t1 = cur[0] && cur[0].text ? toStudentText(cur[0].text) : "";
     var t2 = cur[1] && cur[1].text ? toStudentText(cur[1].text) : "";
     var t3 = cur[2] && cur[2].text ? toStudentText(cur[2].text) : "";
-    var t4 = cur[3] && cur[3].text ? toStudentText(cur[3].text) : "";
 
     var noRefl = (scored.reflSource === "none" || scored.reflSource === "none_with_attach");
     var reflGuide = noRefl ? buildTodayReflectionGuide(input, scored) : null;
+    var reflEvidences = noRefl ? [] : extractReflectionEvidences(scored);
 
     var d5Obs = "";
-    if (scored.reflSource === "attachment_text") {
-      d5Obs = scored.hits.d5.length
-        ? ("添付した資料の「" + scored.hits.d5.slice(0, 3).join("」「") + "」のふり返りをもとに評価したよ！")
-        : "添付した資料に書かれたふり返り・次の一手をもとに評価したよ！";
-    } else if (scored.reflSource === "attachment_photo") {
-      d5Obs = "添付した資料（ノート写真・構造" + scored.imgMeta.struct + "／" + scored.imgMeta.colors + "色）のふり返りをもとに評価したよ！";
-    } else if (scored.reflSource === "both") {
-      d5Obs = scored.hits.d5.length
-        ? ("添付した資料と STEP 4 の「" + scored.hits.d5.slice(0, 3).join("」「") + "」の両方をもとに評価したよ！")
-        : "添付した資料と STEP 4 の両方のふり返りをもとに評価したよ！";
-    } else if (scored.reflSource === "input") {
-      d5Obs = scored.hits.d5.length
-        ? ("「" + scored.hits.d5.slice(0, 3).join("」「") + "」と自分の学びをしっかりふり返れているよ！")
-        : (t4 || "STEP 4 のふり返りをもとに評価したよ！「次にやること」も1文たすとさらに伸びるよ！");
+    if (reflEvidences.length) {
+      d5Obs = reflEvidences.map(function (ev) {
+        return "【" + ev.sourceLabel + "の記述】「" + ev.quote + "」→ " + ev.comment;
+      }).join("\n");
     } else if (reflGuide) {
       d5Obs = reflGuide.invite + "\n【今日の学習ならこう書けるよ】" + reflGuide.example + "\n【ふり返りを書くとこんなプラス！】" + reflGuide.benefit;
     }
@@ -1884,11 +1969,12 @@
         criterion: "【" + crit.stepCode + "】\n" + critBody,
         obs: obs[idx],
         reflGuide: id === "d5" ? reflGuide : null,
+        reflEvidences: id === "d5" ? reflEvidences : null,
         nextStepLabel: nextLabel,
         nextStepBody: nextBody,
         nextStep: nextLabel + "\n" + nextBody,
         reflSource: id === "d5" ? scored.reflSource : undefined,
-        p70GuideTagged: true,
+        p72EvTagged: true,
         text: "【" + crit.stepCode + "】\n" + critBody + "\n" + obs[idx] + "\n" + nextLabel + "\n" + nextBody
       };
     });
@@ -1896,6 +1982,7 @@
     res.domain5Scale = 1000;
     res.domain5Total = total;
     res.reflectionSource = scored.reflSource;
+    res.reflectionEvidences = reflEvidences;
     res.domain5Scores = { d1: vals[0], d2: vals[1], d3: vals[2], d4: vals[3], d5: vals[4] };
     return items;
   }
