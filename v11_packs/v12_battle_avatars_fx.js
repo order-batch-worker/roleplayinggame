@@ -1015,7 +1015,7 @@
     var img = spInfo && spInfo.img;
     if (!img) return true;
 
-    d.trail.push({ x: x, y: y, sc: sc });
+    
     if (d.trail.length > 5) d.trail.shift();
 
     g.save();
@@ -1023,12 +1023,7 @@
     var baseSize = d.size || 52;
 
     // 残像
-    for (var ti = 0; ti < d.trail.length - 1; ti++) {
-      var tr = d.trail[ti];
-      var tw = baseSize * tr.sc;
-      g.globalAlpha = (ti + 1) / (d.trail.length * 3.2);
-      g.drawImage(img, tr.x - tw / 2, tr.y - tw / 2, tw, tw);
-    }
+    /* p87 trail removed */
 
     // 影
     g.globalAlpha = 0.45;

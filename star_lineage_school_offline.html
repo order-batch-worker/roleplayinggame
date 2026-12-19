@@ -2383,7 +2383,7 @@ html, body {
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19190207,"compactedBytes":18598694,"savedBytes":591513,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19189958,"compactedBytes":18598449,"savedBytes":591509,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -36130,18 +36130,11 @@ dir = config.idleDir || "down";
 var spInfo = getAllySprite(d.unit, d.idx, dir, step);
 var img = spInfo && spInfo.img;
 if (!img) return true;
-d.trail.push({ x: x, y: y, sc: sc });
 if (d.trail.length > 5) d.trail.shift();
 g.save();
 g.imageSmoothingEnabled = false;
 var baseSize = d.size || 52;
-for (var ti = 0; ti < d.trail.length - 1; ti++) {
-var tr = d.trail[ti];
-var tw = baseSize * tr.sc;
-g.globalAlpha = (ti + 1) / (d.trail.length * 3.2);
-g.drawImage(img, tr.x - tw / 2, tr.y - tw / 2, tw, tw);
-}
-g.globalAlpha = 0.45;
+ g.globalAlpha = 0.45;
 g.fillStyle = "#000000";
 g.beginPath();
 g.ellipse(x, y + baseSize * sc * 0.44, baseSize * sc * 0.32, 6, 0, 0, Math.PI * 2);
