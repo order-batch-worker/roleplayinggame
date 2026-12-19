@@ -5272,7 +5272,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       /*V14_EXPCURVE*/ u.prevExp = u.nextExp;
       u.nextExp += (window.SL&&window.SL.V14Exp?window.SL.V14Exp.stepNeed(u.lv):Math.round(20+(u.lv-1)*18+Math.pow(u.lv-1,2)*5.5));
 
-      if (u.isHero && window.SL && window.SL.DQCatalog && window.SL.DQCatalog.syncHeroSpells) {
+      if (window.SL && window.SL.DQCatalog && window.SL.DQCatalog.syncHeroSpells) {
         var _unl = window.SL.DQCatalog.syncHeroSpells(u) || [];
         for (var _ui = 0; _ui < _unl.length; _ui++) {
           msgs.push("✨ " + u.name + " は じゅもん「" + _unl[_ui] + "」を おぼえた！");

@@ -65,9 +65,139 @@
   }
 
   function isBossLike(sp) { return !!(sp && (sp.isBoss || sp.isSuperBoss || sp.isLastBoss)); }
+  var SCOPE_RANK = { single: 0, same_species: 1, same_attr: 2, multi_attr: 3, all: 4 };
+  var SCOPE_LABELS = {
+    single: "単体",
+    same_species: "同種全員",
+    same_attr: "同属性全員",
+    multi_attr: "複数属性全員",
+    all: "全員"
+  };
+
+  function getSpellScope(skillName, sk) {
+    var s = sk && sk.targetScope ? String(sk.targetScope) : "";
+    if (!s) {
+      if (sk && (sk.aoe || sk.all || sk.allEnemies || sk.target === "all")) s = "all";
+      else if (sk && sk.type === "magic") {
+        var lv = Number(sk.learnLv || 1);
+        if (lv >= 42) s = "all";
+        else if (lv >= 33) s = "multi_attr";
+        else if (lv >= 21) s = "same_attr";
+        else if (lv >= 11) s = "same_species";
+        else s = "single";
+      } else {
+        s = AOE_NAME_RE.test(String(skillName || "")) && !(sk && Number(sk.learnLv || 99) < 11) ? "all" : "single";
+      }
+    }
+    if (!Object.prototype.hasOwnProperty.call(SCOPE_RANK, s)) s = "single";
+    return {
+      scope: s,
+      rank: SCOPE_RANK[s],
+      label: SCOPE_LABELS[s] || "単体",
+      multiAttrs: (sk && Array.isArray(sk.multiAttrs)) ? sk.multiAttrs.slice() : null
+    };
+  }
+
+  function clampScope(scope, maxScope) {
+    var r = SCOPE_RANK[scope] || 0;
+    var mr = (maxScope && Object.prototype.hasOwnProperty.call(SCOPE_RANK, maxScope)) ? SCOPE_RANK[maxScope] : 4;
+    if (r <= mr) return scope;
+    return maxScope;
+  }
+
+  function getEnemySpeciesKey(e) {
+    if (!e) return "";
+    if (e.species && e.species.id) return String(e.species.id);
+    if (e.id) return String(e.id);
+    return String(e._baseName || e.name || "").replace(/[A-D]$/, "");
+  }
+
+  function getAllySpeciesKey(u) {
+    if (!u) return "";
+    if (u.isHero) return "hero";
+    return String(u.speciesId || u.monsterId || u.pattern || u.title || u.name || "");
+  }
+
+  function resolveTargetsGeneric(list, primaryIdx, scope, multiAttrs, getSpeciesFn, getAttrFn) {
+    var alive = [];
+    for (var i = 0; i < (list || []).length; i++) {
+      if (list[i] && Number(list[i].hp || 0) > 0) alive.push({ idx: i, unit: list[i] });
+    }
+    if (!alive.length) return { scope: "single", label: SCOPE_LABELS.single, targets: [], indices: [], matchedAttrs: [] };
+    var primary = null;
+    for (var p = 0; p < alive.length; p++) {
+      if (alive[p].idx === primaryIdx) { primary = alive[p]; break; }
+    }
+    if (!primary) primary = alive[0];
+    var pSp = getSpeciesFn(primary.unit);
+    var pAttr = getAttrFn(primary.unit);
+    var picked = [];
+    var matchedAttrs = [];
+
+    if (scope === "all") {
+      picked = alive.slice();
+    } else if (scope === "same_species") {
+      for (var s = 0; s < alive.length; s++) {
+        if (alive[s].idx === primary.idx || (pSp && getSpeciesFn(alive[s].unit) === pSp)) picked.push(alive[s]);
+      }
+    } else if (scope === "same_attr") {
+      for (var a = 0; a < alive.length; a++) {
+        if (alive[a].idx === primary.idx || (pAttr && getAttrFn(alive[a].unit) === pAttr)) picked.push(alive[a]);
+      }
+      if (pAttr) matchedAttrs.push(pAttr);
+    } else if (scope === "multi_attr") {
+      var attrSet = {};
+      if (pAttr) attrSet[pAttr] = true;
+      if (Array.isArray(multiAttrs) && multiAttrs.length > 0 && multiAttrs[0] !== "auto2") {
+        for (var m = 0; m < multiAttrs.length; m++) attrSet[multiAttrs[m]] = true;
+      } else {
+        for (var a2 = 0; a2 < alive.length; a2++) {
+          var candAttr = getAttrFn(alive[a2].unit);
+          if (candAttr && !attrSet[candAttr]) { attrSet[candAttr] = true; break; }
+        }
+      }
+      for (var k = 0; k < alive.length; k++) {
+        var ua = getAttrFn(alive[k].unit);
+        if (alive[k].idx === primary.idx || (ua && attrSet[ua])) {
+          picked.push(alive[k]);
+          if (ua && matchedAttrs.indexOf(ua) === -1) matchedAttrs.push(ua);
+        }
+      }
+    } else {
+      picked = [primary];
+    }
+    if (!picked.length) picked = [primary];
+    return {
+      scope: scope,
+      label: SCOPE_LABELS[scope] || "単体",
+      targets: picked.map(function (x) { return x.unit; }),
+      indices: picked.map(function (x) { return x.idx; }),
+      matchedAttrs: matchedAttrs
+    };
+  }
+
+  function resolveEnemyTargets(enemies, targetIdx, skillName, sk, maxScope) {
+    var info = getSpellScope(skillName, sk);
+    var effScope = clampScope(info.scope, maxScope);
+    return resolveTargetsGeneric(
+      enemies, targetIdx, effScope, info.multiAttrs,
+      getEnemySpeciesKey,
+      function (e) { return String((e && (e.attrSubject || e.subject)) || ""); }
+    );
+  }
+
+  function resolveAllyTargets(party, targetIdx, skillName, sk, maxScope) {
+    var info = getSpellScope(skillName, sk);
+    var effScope = clampScope(info.scope, maxScope);
+    return resolveTargetsGeneric(
+      party, targetIdx, effScope, info.multiAttrs,
+      getAllySpeciesKey,
+      function (u) { return String((u && u.subject) || "国語"); }
+    );
+  }
+
   function isAoeSkill(skillName, sk) {
-    if (sk && (sk.aoe || sk.all || sk.allEnemies || sk.target === "all")) return true;
-    return AOE_NAME_RE.test(String(skillName || ""));
+    return getSpellScope(skillName, sk).scope !== "single";
   }
   function isAoeItem(itemName, def) {
     if (def && (def.aoe || def.all || def.allEnemies)) return true;
@@ -260,9 +390,11 @@
   function flashTarget(overlay, targetIdx, allHit) {
     if (!overlay || !overlay.querySelectorAll) return;
     var cards = overlay.querySelectorAll(".v18-me-card");
+    var idxList = Array.isArray(allHit) ? allHit : null;
     for (var i = 0; i < cards.length; i++) {
       var c = cards[i], idx = parseInt(c.getAttribute("data-me-idx"), 10);
-      if ((allHit || idx === targetIdx) && !c.classList.contains("dead")) {
+      var hitOk = idxList ? (idxList.indexOf(idx) !== -1) : (allHit || idx === targetIdx);
+      if (hitOk && !c.classList.contains("dead")) {
         c.classList.remove("hit", "v18-me-hit-strong");
         try { void c.offsetWidth; } catch (_) {}
         c.classList.add("v18-me-hit-strong");
@@ -290,6 +422,7 @@
 
   SL.V18MultiBattle = {
     _ver: 2, isBossLike: isBossLike, isAoeSkill: isAoeSkill, isAoeItem: isAoeItem,
+    getSpellScope: getSpellScope, resolveEnemyTargets: resolveEnemyTargets, resolveAllyTargets: resolveAllyTargets, SCOPE_LABELS: SCOPE_LABELS,
     decideGroupSize: decideGroupSize, buildGroup: buildGroup, formatAppearanceLog: formatAppearanceLog,
     renderArena: renderArena, setTargetSelectMode: setTargetSelectMode, isTargetSelectMode: isTargetSelectMode, flashTargetLock: flashTargetLock, flashTarget: flashTarget, pulseEnemyActor: pulseEnemyActor, clearArena: clearArena
   };

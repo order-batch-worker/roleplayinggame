@@ -6,43 +6,47 @@
   if (SL.DQCatalog && SL.DQCatalog._ver === 1) return;
 
   var EXTRA_SKILLS = {
-    // 王道RPG準拠バランス（初級MP2〜4 / 中級MP5〜8 / 上級MP10〜14 / 極大MP16〜22 / 最終MP24〜30）
-    "ひばな":           { mp: 2,  type: "magic", elem: "fire",    power: 18,  learnLv: 1,  stageReq: 1,  cat: "攻撃", desc: "小さな火の玉を放つ初級炎呪文（MP2）" },
-    "ほのお":           { mp: 4,  type: "magic", elem: "fire",    power: 45,  learnLv: 12,  stageReq: 3,  cat: "攻撃", desc: "激しい炎で敵を焼き払う中級炎呪文（MP4）" },
-    "紅蓮炎":           { mp: 8,  type: "magic", elem: "fire",    power: 88,  learnLv: 22, stageReq: 7,  cat: "攻撃", desc: "紅蓮の火柱で敵を貫く上級炎呪文（MP8）" },
-    "灼熱閃":           { mp: 12, type: "magic", elem: "fire",    power: 135, learnLv: 35, stageReq: 11, cat: "攻撃", desc: "超高熱の炎球を叩き込む極大炎呪文（MP12）" },
-    "れんごく火球":     { mp: 18, type: "magic", elem: "fire",    power: 195, learnLv: 41, stageReq: 15, cat: "攻撃", desc: "極限の炎球で敵を圧倒する神域炎呪文（MP18）" },
-    "しゃくねつ太陽":   { mp: 26, type: "magic", elem: "fire",    power: 260, learnLv: 48, stageReq: 18, cat: "攻撃", desc: "小さな太陽を落とす究極の灼熱呪文（MP26）" },
+    // Phase 108: 単体(Lv1-10) -> 同種全員(Lv11-20) -> 同属性全員(Lv21-32) -> 複数属性全員(Lv33-41) -> 全員(Lv42+)
+    "ひばな":           { mp: 2,  type: "magic", elem: "fire",    targetScope: "single",       power: 18,  learnLv: 1,  stageReq: 1,  cat: "攻撃", desc: "敵1体に小さな火の玉を放つ初級炎呪文（MP2）" },
+    "同種共鳴波":       { mp: 4,  type: "magic", elem: "flash",   targetScope: "same_species", power: 38,  learnLv: 11, stageReq: 3,  cat: "攻撃", desc: "同じ種類の敵全員に共鳴波を放つ呪文（MP4）" },
+    "ほのお":           { mp: 5,  type: "magic", elem: "fire",    targetScope: "same_species", power: 45,  learnLv: 12, stageReq: 3,  cat: "攻撃", desc: "同じ種類の敵全員を激しい炎で焼き払う中級炎呪文（MP5）" },
+    "属性共鳴波":       { mp: 7,  type: "magic", elem: "prism",   targetScope: "same_attr",    power: 72,  learnLv: 21, stageReq: 6,  cat: "攻撃", desc: "選んだ相手と同じ属性の敵全員を貫く共鳴呪文（MP7）" },
+    "紅蓮炎":           { mp: 8,  type: "magic", elem: "fire",    targetScope: "same_attr",    power: 88,  learnLv: 22, stageReq: 7,  cat: "攻撃", desc: "同じ属性の敵全員を紅蓮の火柱で貫く上級炎呪文（MP8）" },
+    "クロス属性波":     { mp: 11, type: "magic", elem: "prism",   targetScope: "multi_attr",   multiAttrs: ["auto2"], power: 118, learnLv: 33, stageReq: 10, cat: "攻撃", desc: "選んだ属性と別の属性（計2属性）の敵全員を貫く呪文（MP11）" },
+    "灼熱閃":           { mp: 12, type: "magic", elem: "fire",    targetScope: "multi_attr",   multiAttrs: ["算数・数学", "理科", "情報・技術"], power: 135, learnLv: 35, stageReq: 11, cat: "攻撃", desc: "理数・技術系＋選択属性の敵全員を焼く極大炎呪文（MP12）" },
+    "れんごく火球":     { mp: 18, type: "magic", elem: "fire",    targetScope: "multi_attr",   multiAttrs: ["理科", "社会", "体育・保健体育", "家庭", "生活"], power: 195, learnLv: 41, stageReq: 15, cat: "攻撃", desc: "自然・社会・生活系＋選択属性の敵全員を包む神域炎呪文（MP18）" },
+    "オールスター波":   { mp: 17, type: "magic", elem: "nova",    targetScope: "all",          power: 175, learnLv: 42, stageReq: 15, cat: "攻撃", desc: "星々の輝きで敵全員をまとめて貫く全体呪文（MP17）" },
+    "しゃくねつ太陽":   { mp: 26, type: "magic", elem: "fire",    targetScope: "all",          power: 260, learnLv: 48, stageReq: 18, cat: "攻撃", desc: "小さな太陽を落とし敵全員を焼き尽くす究極呪文（MP26）" },
 
-    "こおりつぶ":       { mp: 3,  type: "magic", elem: "ice",     power: 24,  learnLv: 5,  stageReq: 2,  cat: "攻撃", desc: "鋭い氷の礫で敵を貫く初級氷呪文（MP3）" },
-    "氷柱の槍":         { mp: 6,  type: "magic", elem: "ice",     power: 56,  learnLv: 15, stageReq: 4,  cat: "攻撃", desc: "巨大な氷柱を落とす中級氷呪文（MP6）" },
-    "吹雪の舞":         { mp: 11, type: "magic", elem: "ice",     power: 108, learnLv: 27, stageReq: 9,  cat: "攻撃", desc: "極寒の猛吹雪で敵を凍らせる上級氷呪文（MP11）" },
-    "絶対零度":         { mp: 20, type: "magic", elem: "ice",     power: 205, learnLv: 42, stageReq: 16, cat: "攻撃", desc: "あらゆる動きを凍てつかせる神域氷呪文（MP20）" },
+    "こおりつぶ":       { mp: 3,  type: "magic", elem: "ice",     targetScope: "single",       power: 24,  learnLv: 5,  stageReq: 2,  cat: "攻撃", desc: "敵1体を鋭い氷の礫で貫く初級氷呪文（MP3）" },
+    "氷柱の槍":         { mp: 6,  type: "magic", elem: "ice",     targetScope: "same_species", power: 56,  learnLv: 15, stageReq: 4,  cat: "攻撃", desc: "同じ種類の敵全員に巨大な氷柱を落とす中級氷呪文（MP6）" },
+    "吹雪の舞":         { mp: 11, type: "magic", elem: "ice",     targetScope: "same_attr",    power: 108, learnLv: 27, stageReq: 9,  cat: "攻撃", desc: "同じ属性の敵全員を極寒の吹雪で凍らせる上級氷呪文（MP11）" },
+    "絶対零度":         { mp: 20, type: "magic", elem: "ice",     targetScope: "all",          power: 205, learnLv: 42, stageReq: 16, cat: "攻撃", desc: "敵全員を凍てつかせる神域氷呪文（MP20）" },
 
-    "そよかぜ刃":       { mp: 3,  type: "magic", elem: "wind",    power: 26,  learnLv: 7,  stageReq: 2,  cat: "攻撃", desc: "鋭い風の刃で切り裂く初級風呪文（MP3）" },
-    "つむじ風":         { mp: 6,  type: "magic", elem: "wind",    power: 60,  learnLv: 17, stageReq: 5,  cat: "攻撃", desc: "激しい竜巻で敵を巻き上げる中級風呪文（MP6）" },
-    "暴風嵐":           { mp: 12, type: "magic", elem: "wind",    power: 116, learnLv: 30, stageReq: 10, cat: "攻撃", desc: "荒れ狂う嵐で敵を切り刻む上級風呪文（MP12）" },
-    "真空竜巻":         { mp: 22, type: "magic", elem: "wind",    power: 215, learnLv: 43, stageReq: 16, cat: "攻撃", desc: "空間ごと切り裂く神域風呪文（MP22）" },
+    "そよかぜ刃":       { mp: 3,  type: "magic", elem: "wind",    targetScope: "single",       power: 26,  learnLv: 7,  stageReq: 2,  cat: "攻撃", desc: "敵1体を鋭い風の刃で切り裂く初級風呪文（MP3）" },
+    "つむじ風":         { mp: 6,  type: "magic", elem: "wind",    targetScope: "same_species", power: 60,  learnLv: 17, stageReq: 5,  cat: "攻撃", desc: "同じ種類の敵全員を竜巻で巻き上げる中級風呪文（MP6）" },
+    "暴風嵐":           { mp: 12, type: "magic", elem: "wind",    targetScope: "same_attr",    power: 116, learnLv: 30, stageReq: 10, cat: "攻撃", desc: "同じ属性の敵全員を嵐で切り刻む上級風呪文（MP12）" },
+    "真空竜巻":         { mp: 22, type: "magic", elem: "wind",    targetScope: "all",          power: 215, learnLv: 43, stageReq: 16, cat: "攻撃", desc: "敵全員を空間ごと切り裂く神域風呪文（MP22）" },
 
-    "せんこう":         { mp: 3,  type: "magic", elem: "flash",   power: 30,  learnLv: 4,  stageReq: 1,  cat: "攻撃", desc: "まばゆい閃光を放つ初級光呪文（MP3）" },
-    "いろどり閃光":     { mp: 5,  type: "magic", elem: "prism",   power: 48,  learnLv: 13,  stageReq: 3,  cat: "攻撃", desc: "七色の光波で貫く中級光呪文（MP5）" },
-    "閃光波":           { mp: 8,  type: "magic", elem: "flash",   power: 78,  learnLv: 24, stageReq: 6,  cat: "攻撃", desc: "強力な光の衝撃波を浴びせる中級光呪文（MP8）" },
-    "光輪ノヴァ":       { mp: 14, type: "magic", elem: "nova",    power: 145, learnLv: 36, stageReq: 12, cat: "攻撃", desc: "まばゆい光の輪が弾ける上級光呪文（MP14）" },
-    "ビッグバン光":     { mp: 24, type: "magic", elem: "nova",    power: 235, learnLv: 47, stageReq: 18, cat: "攻撃", desc: "星誕生の閃光を呼ぶ神域光呪文（MP24）" },
+    "せんこう":         { mp: 3,  type: "magic", elem: "flash",   targetScope: "single",       power: 30,  learnLv: 4,  stageReq: 1,  cat: "攻撃", desc: "敵1体にまばゆい閃光を放つ初級光呪文（MP3）" },
+    "いろどり閃光":     { mp: 5,  type: "magic", elem: "prism",   targetScope: "same_species", power: 48,  learnLv: 13, stageReq: 3,  cat: "攻撃", desc: "同じ種類の敵全員を七色の光波で貫く中級光呪文（MP5）" },
+    "閃光波":           { mp: 8,  type: "magic", elem: "flash",   targetScope: "same_attr",    power: 78,  learnLv: 24, stageReq: 6,  cat: "攻撃", desc: "同じ属性の敵全員に光の衝撃波を浴びせる呪文（MP8）" },
+    "光輪ノヴァ":       { mp: 14, type: "magic", elem: "nova",    targetScope: "multi_attr",   multiAttrs: ["音楽", "図画工作・美術", "体育・保健体育", "家庭"], power: 145, learnLv: 36, stageReq: 12, cat: "攻撃", desc: "表現・実技系＋選択属性の敵全員に光輪を放つ上級呪文（MP14）" },
+    "ビッグバン光":     { mp: 24, type: "magic", elem: "nova",    targetScope: "all",          power: 235, learnLv: 47, stageReq: 18, cat: "攻撃", desc: "星誕生の閃光で敵全員を照らし貫く神域光呪文（MP24）" },
 
-    "でんりゅう":       { mp: 4,  type: "magic", elem: "thunder", power: 38,  learnLv: 9,  stageReq: 3,  cat: "攻撃", desc: "鋭い電撃を放つ初級雷呪文（MP4）" },
-    "ほしづち":         { mp: 7,  type: "magic", elem: "thunder", power: 68,  learnLv: 18, stageReq: 5,  cat: "攻撃", desc: "星渡りの雷撃を落とす中級雷呪文（MP7）" },
-    "らいめい閃":       { mp: 12, type: "magic", elem: "thunder", power: 112, learnLv: 26, stageReq: 8,  cat: "攻撃", desc: "天を裂く大雷鳴を落とす上級雷呪文（MP12）" },
-    "星雷の極み":       { mp: 16, type: "magic", elem: "thunder", power: 160, learnLv: 38, stageReq: 13, cat: "攻撃", desc: "三代の絆が呼ぶ究極雷撃（MP16）" },
-    "ギガ星雷":         { mp: 28, type: "magic", elem: "thunder", power: 275, learnLv: 50, stageReq: 19, cat: "攻撃", desc: "銀河の雷を束ねる最終雷呪文（MP28）" },
+    "でんりゅう":       { mp: 4,  type: "magic", elem: "thunder", targetScope: "single",       power: 38,  learnLv: 9,  stageReq: 3,  cat: "攻撃", desc: "敵1体に鋭い電撃を放つ初級雷呪文（MP4）" },
+    "ほしづち":         { mp: 7,  type: "magic", elem: "thunder", targetScope: "same_species", power: 68,  learnLv: 18, stageReq: 5,  cat: "攻撃", desc: "同じ種類の敵全員に星渡りの雷撃を落とす中級雷呪文（MP7）" },
+    "らいめい閃":       { mp: 12, type: "magic", elem: "thunder", targetScope: "same_attr",    power: 112, learnLv: 26, stageReq: 8,  cat: "攻撃", desc: "同じ属性の敵全員に大雷鳴を落とす上級雷呪文（MP12）" },
+    "星雷の極み":       { mp: 16, type: "magic", elem: "thunder", targetScope: "multi_attr",   multiAttrs: ["算数・数学", "理科", "情報・技術", "外国語・英語"], power: 160, learnLv: 38, stageReq: 13, cat: "攻撃", desc: "理数・英語・情報系＋選択属性の敵全員を貫く究極雷撃（MP16）" },
+    "ギガ星雷":         { mp: 28, type: "magic", elem: "thunder", targetScope: "all",          power: 275, learnLv: 50, stageReq: 19, cat: "攻撃", desc: "銀河の雷を束ね敵全員を撃ち抜く最終雷呪文（MP28）" },
 
-    "ことだま":         { mp: 3,  type: "magic", elem: "sonic",   power: 28,  learnLv: 6,  stageReq: 2,  cat: "攻撃", desc: "言葉の波動で貫く呪文（MP3）" },
-    "スピーチ波":       { mp: 5,  type: "magic", elem: "sonic",   power: 48,  learnLv: 20,  stageReq: 4,  cat: "攻撃", desc: "響き渡る音声衝撃波（MP5）" },
-    "統合の光":         { mp: 10, type: "magic", elem: "nova",    power: 92,  learnLv: 29, stageReq: 7,  cat: "攻撃", desc: "全12教科領域の知恵を束ねた光線（MP10）" },
-    "重力波":           { mp: 14, type: "magic", elem: "nova",    power: 135, learnLv: 36, stageReq: 11, cat: "攻撃", desc: "強大な重力で敵を押し潰す呪文（MP14）" },
-    "星渡りの極光":     { mp: 18, type: "magic", elem: "prism",   power: 180, learnLv: 40, stageReq: 14, cat: "攻撃", desc: "極光の奔流を放つ星域奥義（MP18）" },
-    "アストラルノヴァ": { mp: 24, type: "magic", elem: "nova",    power: 230, learnLv: 45, stageReq: 17, cat: "攻撃", desc: "星海の極限エネルギーで敵を貫く神域魔法（MP24）" },
-    "ブラックホール":   { mp: 30, type: "magic", elem: "nova",    power: 295, learnLv: 52, stageReq: 20, cat: "攻撃", desc: "全てを呑み込む終極の重力魔法（MP30）" },
+    "ことだま":         { mp: 3,  type: "magic", elem: "sonic",   targetScope: "single",       power: 28,  learnLv: 6,  stageReq: 2,  cat: "攻撃", desc: "敵1体を言葉の波動で貫く呪文（MP3）" },
+    "スピーチ波":       { mp: 5,  type: "magic", elem: "sonic",   targetScope: "same_species", power: 48,  learnLv: 20, stageReq: 4,  cat: "攻撃", desc: "同じ種類の敵全員に響く音声衝撃波（MP5）" },
+    "統合の光":         { mp: 10, type: "magic", elem: "nova",    targetScope: "same_attr",    power: 92,  learnLv: 29, stageReq: 7,  cat: "攻撃", desc: "同じ属性の敵全員を知恵の光線で貫く呪文（MP10）" },
+    "重力波":           { mp: 14, type: "magic", elem: "nova",    targetScope: "multi_attr",   multiAttrs: ["国語", "社会", "外国語・英語", "生活"], power: 135, learnLv: 36, stageReq: 11, cat: "攻撃", desc: "文系・英語・生活系＋選択属性の敵全員を押し潰す呪文（MP14）" },
+    "星渡りの極光":     { mp: 18, type: "magic", elem: "prism",   targetScope: "multi_attr",   multiAttrs: ["国語", "算数・数学", "理科", "社会", "外国語・英語"], power: 180, learnLv: 40, stageReq: 14, cat: "攻撃", desc: "5教科属性＋選択属性の敵全員に放つ極光奥義（MP18）" },
+    "アストラルノヴァ": { mp: 24, type: "magic", elem: "nova",    targetScope: "all",          power: 230, learnLv: 45, stageReq: 17, cat: "攻撃", desc: "星海の極限エネルギーで敵全員を貫く神域魔法（MP24）" },
+    "ブラックホール":   { mp: 30, type: "magic", elem: "nova",    targetScope: "all",          power: 295, learnLv: 52, stageReq: 20, cat: "攻撃", desc: "敵全員を呑み込む終極の重力魔法（MP30）" },
 
     "いやし":           { mp: 3,  type: "heal_one",      elem: "heal", power: 35,  learnLv: 1,  stageReq: 1,  cat: "回復", desc: "味方1人のHPを約35以上回復（MP3）" },
     "中いやし":         { mp: 5,  type: "heal_one",      elem: "heal", power: 85,  learnLv: 14,  stageReq: 3,  cat: "回復", desc: "味方1人のHPを約85以上回復（MP5）" },
@@ -261,6 +265,14 @@
           if (unit.skills.indexOf(nm) === -1) { unit.skills.push(nm); newly.push(nm); }
         }
       }
+    } else {
+      var compLearn = ["同種共鳴波", "中いやし", "ほしづち", "めざめの光", "属性共鳴波", "大いやし", "閃光波", "クロス属性波", "いのちの星光", "光輪ノヴァ", "オールスター波", "星海の祈り"];
+      for (var ci = 0; ci < compLearn.length; ci++) {
+        var cn = compLearn[ci], csk = EXTRA_SKILLS[cn];
+        if (csk && lv >= (csk.learnLv || 10)) {
+          if (unit.skills.indexOf(cn) === -1) { unit.skills.push(cn); newly.push(cn); }
+        }
+      }
     }
     return newly;
   }
@@ -286,7 +298,7 @@
         seen[sn] = true;
         list.push({ name: sn, def: sd, unlocked: true, learnLv: sd.learnLv || 1, stageReq: sd.stageReq || 1 });
       }
-      var companionPreview = ["中いやし", "大いやし", "めざめの光", "いのちの星光", "ちからアップ", "まもりアップ", "よろい砕き", "ほしづち", "光輪ノヴァ", "星海の祈り"];
+      var companionPreview = ["同種共鳴波", "中いやし", "ほしづち", "めざめの光", "属性共鳴波", "大いやし", "閃光波", "クロス属性波", "いのちの星光", "光輪ノヴァ", "オールスター波", "星海の祈り", "ちからアップ", "まもりアップ", "よろい砕き"];
       for (var k = 0; k < companionPreview.length; k++) {
         var cn = companionPreview[k], cd = allDefs[cn] || EXTRA_SKILLS[cn];
         if (!cd || seen[cn]) continue;

@@ -476,7 +476,8 @@
     var ov = document.getElementById("battle-overlay");
     var multiActive = !!(ov && ov.querySelector && ov.querySelector("#v18-multi-enemy-row.active"));
     if (multiActive) {
-      if (SL.V18MultiBattle && SL.V18MultiBattle.flashTarget) SL.V18MultiBattle.flashTarget(ov, targetIdx, !!isAoe);
+      var _hitFlashArg = (isAoe && Array.isArray(dmgOrList)) ? dmgOrList.map(function (it) { return it.idx; }) : !!isAoe;
+      if (SL.V18MultiBattle && SL.V18MultiBattle.flashTarget) SL.V18MultiBattle.flashTarget(ov, targetIdx, _hitFlashArg);
       if (isAoe && Array.isArray(dmgOrList)) {
         for (var i = 0; i < dmgOrList.length; i++) {
           var item = dmgOrList[i], ptA = getEnemyTargetPoint(item.idx);
@@ -520,7 +521,11 @@
     if (info.isBeneficial || /^heal_|^buff_|^revive|^regen_/.test(String(sk.type || ""))) {
       targetPts = (/_all$|buff_/.test(String(sk.type || ""))) ? getAllAliveAllyPoints() : [fromPt];
     } else {
-      targetPts = opts.allEnemies ? getAllAliveEnemyPoints() : [getEnemyTargetPoint(opts.targetEnemyIdx)];
+      if (Array.isArray(opts.targetEnemyIndices) && opts.targetEnemyIndices.length > 0) {
+        targetPts = opts.targetEnemyIndices.map(function (ei) { return getEnemyTargetPoint(ei); });
+      } else {
+        targetPts = opts.allEnemies ? getAllAliveEnemyPoints() : [getEnemyTargetPoint(opts.targetEnemyIdx)];
+      }
     }
     var castDur = scaleMs(castBaseMs, spd), totalDur = scaleMs(castBaseMs + 520, spd);
     setAllyHidden(opts.actorIdx || 0, true);
@@ -571,7 +576,10 @@
     var info = classifyElement(opts.skillName || "魔力波", null), castBaseMs = 740 + Math.min(3, info.lv) * 60;
     suppressLegacy(scaleMs(castBaseMs + 750, spd));
     if (typeof document === "undefined" || !isBattleVisible()) return castBaseMs;
-    var fromPt = getEnemyTargetPoint(enemyIdx), targetPts = [getAllyPoint(opts.targetAllyIdx || 0)];
+    var fromPt = getEnemyTargetPoint(enemyIdx);
+    var targetPts = (Array.isArray(opts.targetAllyIndices) && opts.targetAllyIndices.length > 0)
+      ? opts.targetAllyIndices.map(function (ai) { return getAllyPoint(ai); })
+      : [getAllyPoint(opts.targetAllyIdx || 0)];
     var castDur = scaleMs(castBaseMs, spd), totalDur = scaleMs(castBaseMs + 480, spd);
     if (ov && ov.querySelector && ov.querySelector("#v18-multi-enemy-row.active")) {
       if (SL.V18MultiBattle && SL.V18MultiBattle.pulseEnemyActor) SL.V18MultiBattle.pulseEnemyActor(ov, enemyIdx, "cast", castDur + 120);
