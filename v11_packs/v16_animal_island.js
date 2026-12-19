@@ -2554,7 +2554,7 @@
         });
       }
       var v3d = container.querySelector("#v16-ex-view3d");
-      var vRen = modal.querySelector("#v16-ex-rename");
+      var vRen = container.querySelector("#v16-ex-rename");
     if (vRen) vRen.addEventListener("click", function () { promptIslandHeroName(); });
     if (v3d) v3d.addEventListener("click", function () { ui.viewMode = ui.viewMode === "3d" ? "2d" : "3d"; se("cursor"); renderInto(container, isStandalone); });
       var rotL = container.querySelector("#v16-ex-rotl");

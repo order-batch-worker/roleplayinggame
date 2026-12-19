@@ -1870,9 +1870,22 @@
     // 3. ほしぞらアイランド モーダルへのショートカットボタン非破壊注入
     if (typeof document !== "undefined" && document.body && !window._v19DomObserver) {
       try {
+        var _v19ObsBusy = false;
+        var _v19ObsTimer = null;
         var obs = new MutationObserver(function () {
-          injectParkTab();
-          injectIslandButton();
+          if (_v19ObsBusy || _v19ObsTimer) return;
+          _v19ObsTimer = setTimeout(function () {
+            _v19ObsTimer = null;
+            if (_v19ObsBusy) return;
+            _v19ObsBusy = true;
+            try {
+              injectParkTab();
+              injectIslandButton();
+            } finally {
+              try { if (typeof obs.takeRecords === "function") obs.takeRecords(); } catch (_) {}
+              _v19ObsBusy = false;
+            }
+          }, 40);
         });
         obs.observe(document.body, { childList: true, subtree: true });
         window._v19DomObserver = obs;

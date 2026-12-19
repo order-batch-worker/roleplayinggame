@@ -2423,7 +2423,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19470727,"compactedBytes":18843604,"savedBytes":627123,"savedPct":3.2,"inlinedCount":112,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19471214,"compactedBytes":18843937,"savedBytes":627277,"savedPct":3.2,"inlinedCount":112,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -59983,7 +59983,7 @@ ui.px = (tx + 0.5) * TILE_SZ; ui.py = (ty + 0.5) * TILE_SZ;
 });
 }
 var v3d = container.querySelector("#v16-ex-view3d");
-var vRen = modal.querySelector("#v16-ex-rename");
+var vRen = container.querySelector("#v16-ex-rename");
 if (vRen) vRen.addEventListener("click", function () { promptIslandHeroName(); });
 if (v3d) v3d.addEventListener("click", function () { ui.viewMode = ui.viewMode === "3d" ? "2d" : "3d"; se("cursor"); renderInto(container, isStandalone); });
 var rotL = container.querySelector("#v16-ex-rotl");
@@ -100095,9 +100095,22 @@ return res;
 } catch (_) {}
 if (typeof document !== "undefined" && document.body && !window._v19DomObserver) {
 try {
+var _v19ObsBusy = false;
+var _v19ObsTimer = null;
 var obs = new MutationObserver(function () {
+if (_v19ObsBusy || _v19ObsTimer) return;
+_v19ObsTimer = setTimeout(function () {
+_v19ObsTimer = null;
+if (_v19ObsBusy) return;
+_v19ObsBusy = true;
+try {
 injectParkTab();
 injectIslandButton();
+} finally {
+try { if (typeof obs.takeRecords === "function") obs.takeRecords(); } catch (_) {}
+_v19ObsBusy = false;
+}
+}, 40);
 });
 obs.observe(document.body, { childList: true, subtree: true });
 window._v19DomObserver = obs;
