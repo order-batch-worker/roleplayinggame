@@ -2383,7 +2383,7 @@ html, body {
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19190168,"compactedBytes":18598611,"savedBytes":591557,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19191515,"compactedBytes":18599952,"savedBytes":591563,"savedPct":3.1,"inlinedCount":109,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -35425,7 +35425,7 @@ st.textContent = [
 "@keyframes v13EnemyDefeat{0%{transform:scale(1);opacity:1;filter:brightness(2.6);}45%{transform:scale(1.12,0.86);opacity:0.7;filter:brightness(3.2) contrast(1.4);}100%{transform:scale(0.65,0.2);opacity:0;filter:brightness(4);}}",
 "#battle-overlay .battle-arena{position:relative!important;}",
 "#enemy-canvas.v13-enemy-hit{animation:v13EnemyHit 0.34s ease-out both!important;}",
-"#enemy-canvas.v13-enemy-lunge{animation:v13EnemyLunge 0.44s cubic-bezier(0.25,0.9,0.35,1) both!important;}",
+"#enemy-canvas.v13-enemy-lunge{animation:v13EnemyLunge 0.44s cubic-bezier(0.25,0.9,0.35,1) both!important;}/* v18-p89-enemy-lunge */#battle-overlay.open #enemy-canvas.v13-enemy-lunge{transform:translate3d(var(--v13-elx,0px),var(--v13-ely,96px),0) scale(1.22)!important;}",
 "#enemy-canvas.v13-enemy-cast{animation:v13EnemyCast 0.56s ease-out both!important;}",
 "#enemy-canvas.v13-enemy-defeat{animation:v13EnemyDefeat 0.52s ease-in forwards!important;}",
 "#v13-ally-stage{width:100%;max-width:680px;margin:8px auto 0;padding:4px 10px 2px;display:flex;align-items:flex-end;justify-content:center;gap:clamp(10px,3.2vw,30px);pointer-events:none;box-sizing:border-box;position:relative;z-index:4;flex-shrink:0;}",
@@ -71156,6 +71156,7 @@ _ver: 2, isBossLike: isBossLike, isAoeSkill: isAoeSkill, isAoeItem: isAoeItem,
 decideGroupSize: decideGroupSize, buildGroup: buildGroup, formatAppearanceLog: formatAppearanceLog,
 renderArena: renderArena, setTargetSelectMode: setTargetSelectMode, isTargetSelectMode: isTargetSelectMode, flashTargetLock: flashTargetLock, flashTarget: flashTarget, pulseEnemyActor: pulseEnemyActor, clearArena: clearArena
 };
+try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p89-me-hide-style")) { var _st = document.createElement("style"); _st.id = "v18-p89-me-hide-style"; _st.textContent = "/* v18-p89-me-hide */ .v18-me-card.v18-me-acting .v18-me-name,.v18-me-card.v18-me-acting .v18-me-attr,.v18-me-card.v18-me-acting .v18-me-hpbar,.v18-me-card.v18-me-acting .v18-me-hptxt,.v18-me-card.v18-me-acting .v18-me-tgt-slot{opacity:0!important;visibility:hidden!important;}"; document.head.appendChild(_st); } } catch (_) {}
 })();
 
 </script>
@@ -72348,7 +72349,7 @@ var now = Date.now(); try{_ctx.setTransform(1,0,0,1,0,0);}catch(_){} _ctx.clearR
 _casts = _casts.filter(function (c) { return drawCastSequence(_ctx, c, now); });
 _anims = _anims.filter(function (a) { var ap = (now - a.t0) / a.dur; if (ap < 1) { drawSpellAnim(_ctx, a, Math.max(0, ap)); return true; } return false; });
 if (_dashes.length > 1) { var _lastD = _dashes[_dashes.length - 1]; _dashes = [_lastD]; }
- if (_dashes.length > 1) { for (var _k = 0; _k < _dashes.length - 1; _k++) { setAllyHidden(_dashes[_k].idx, false); } _dashes = [_dashes[_dashes.length - 1]]; } _dashes = _dashes.filter(function (d) { return drawDash(_ctx, d, now); });
+ if (_dashes.length > 1) { for (var _k = 0; _k < _dashes.length - 1; _k++) { setAllyHidden(_dashes[_k].idx, false); } _dashes = [_dashes[_dashes.length - 1]]; } if (_dashes.length > 1) { _dashes = [_dashes[_dashes.length - 1]]; } _dashes = _dashes.filter(function (d) { return drawDash(_ctx, d, now); });
 _parts = _parts.filter(function (pt) {
 var pp = (now - pt.t0) / pt.dur; if (pp >= 1) return false;
 var sec = (now - pt.t0) / 1000, sz = Math.max(2, pt.size * (1 - pp * 0.4));
@@ -72389,6 +72390,7 @@ triggerAllyHit: triggerAllyHit, suppressLegacy: suppressLegacy, isLegacySuppress
 toggleBattleFold: toggleBattleFold, clearFx: clearFx, syncAll: syncAll
 };
 if (typeof document !== "undefined") { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
+try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p89-ally-hide-style")) { var _st = document.createElement("style"); _st.id = "v18-p89-ally-hide-style"; _st.textContent = "/* v18-p89-hard-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-cv,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-shadow{opacity:0!important;visibility:hidden!important;animation:none!important;}"; document.head.appendChild(_st); } } catch (_) {}
 })();
 
 </script>

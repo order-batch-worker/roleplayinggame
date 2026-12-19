@@ -787,7 +787,7 @@
     _casts = _casts.filter(function (c) { return drawCastSequence(_ctx, c, now); });
     _anims = _anims.filter(function (a) { var ap = (now - a.t0) / a.dur; if (ap < 1) { drawSpellAnim(_ctx, a, Math.max(0, ap)); return true; } return false; });
     if (_dashes.length > 1) { var _lastD = _dashes[_dashes.length - 1]; _dashes = [_lastD]; }
-    /* v18-p88-dash-single */ if (_dashes.length > 1) { for (var _k = 0; _k < _dashes.length - 1; _k++) { setAllyHidden(_dashes[_k].idx, false); } _dashes = [_dashes[_dashes.length - 1]]; } _dashes = _dashes.filter(function (d) { return drawDash(_ctx, d, now); });
+    /* v18-p88-dash-single */ if (_dashes.length > 1) { for (var _k = 0; _k < _dashes.length - 1; _k++) { setAllyHidden(_dashes[_k].idx, false); } _dashes = [_dashes[_dashes.length - 1]]; } if (_dashes.length > 1) { _dashes = [_dashes[_dashes.length - 1]]; } _dashes = _dashes.filter(function (d) { return drawDash(_ctx, d, now); });
     _parts = _parts.filter(function (pt) {
       var pp = (now - pt.t0) / pt.dur; if (pp >= 1) return false;
       var sec = (now - pt.t0) / 1000, sz = Math.max(2, pt.size * (1 - pp * 0.4));
@@ -828,4 +828,6 @@
     toggleBattleFold: toggleBattleFold, clearFx: clearFx, syncAll: syncAll
   };
   if (typeof document !== "undefined") { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
+
+  try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p89-ally-hide-style")) { var _st = document.createElement("style"); _st.id = "v18-p89-ally-hide-style"; _st.textContent = "/* v18-p89-hard-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-cv,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing .v13-ally-shadow{opacity:0!important;visibility:hidden!important;animation:none!important;}"; document.head.appendChild(_st); } } catch (_) {}
 })();

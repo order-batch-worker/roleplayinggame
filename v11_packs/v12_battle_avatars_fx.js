@@ -254,7 +254,7 @@
 
       "#battle-overlay .battle-arena{position:relative!important;}",
       "#enemy-canvas.v13-enemy-hit{animation:v13EnemyHit 0.34s ease-out both!important;}",
-      "#enemy-canvas.v13-enemy-lunge{animation:v13EnemyLunge 0.44s cubic-bezier(0.25,0.9,0.35,1) both!important;}",
+      "#enemy-canvas.v13-enemy-lunge{animation:v13EnemyLunge 0.44s cubic-bezier(0.25,0.9,0.35,1) both!important;}/* v18-p89-enemy-lunge */#battle-overlay.open #enemy-canvas.v13-enemy-lunge{transform:translate3d(var(--v13-elx,0px),var(--v13-ely,96px),0) scale(1.22)!important;}",
       "#enemy-canvas.v13-enemy-cast{animation:v13EnemyCast 0.56s ease-out both!important;}",
       "#enemy-canvas.v13-enemy-defeat{animation:v13EnemyDefeat 0.52s ease-in forwards!important;}",
 

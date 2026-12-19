@@ -294,4 +294,6 @@
     decideGroupSize: decideGroupSize, buildGroup: buildGroup, formatAppearanceLog: formatAppearanceLog,
     renderArena: renderArena, setTargetSelectMode: setTargetSelectMode, isTargetSelectMode: isTargetSelectMode, flashTargetLock: flashTargetLock, flashTarget: flashTarget, pulseEnemyActor: pulseEnemyActor, clearArena: clearArena
   };
+
+  try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p89-me-hide-style")) { var _st = document.createElement("style"); _st.id = "v18-p89-me-hide-style"; _st.textContent = "/* v18-p89-me-hide */ .v18-me-card.v18-me-acting .v18-me-name,.v18-me-card.v18-me-acting .v18-me-attr,.v18-me-card.v18-me-acting .v18-me-hpbar,.v18-me-card.v18-me-acting .v18-me-hptxt,.v18-me-card.v18-me-acting .v18-me-tgt-slot{opacity:0!important;visibility:hidden!important;}"; document.head.appendChild(_st); } } catch (_) {}
 })();
