@@ -518,10 +518,15 @@
       '  </div>' +
 
       '  <div class="v18-hs-step">' +
-      '    <div class="v18-hs-step-title"><span class="v18-hs-step-badge">STEP 4</span> 振り返り</div>' +
-      '    <label class="v18-hs-lbl" for="v14-n-r">今日の学習で分かったこと・気づいたこと・次にやってみたいことを自由に書こう</label>' +
-      '    <textarea id="v14-n-r" rows="6" class="v18-hs-textarea" style="min-height:155px;" placeholder="例：最初は難しいと思ったけれど、図をかいて比べたら理由まで納得できた。次は別の解き方や似た問題にもチャレンジしてみたい！">' + esc(noteDraft.reflection) + '</textarea>' +
-      '    <div id="v14-n-rstat" style="font-size:12.5px;color:#bae6fd;margin-top:5px;">振り返り文字数：' + noteDraft.reflection.trim().length + '文字（具体的に書くほど探究ランクが上がります！）</div>' +
+      '    <div class="v18-hs-step-title"><span class="v18-hs-step-badge">STEP 4</span> 振り返り・次の一手</div>' +
+      '    <label class="v18-hs-lbl" for="v14-n-r">添付した資料（ノート写真など）に書いてある場合は空欄のままでOK！まだ書いていないときは、1文だけ書いてみると今日の学びがぐっと頭に残るよ</label>' +
+      (showAttach ? (
+        '    <label style="display:flex;align-items:center;gap:6px;margin:4px 0 8px;padding:7px 10px;border-radius:8px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);font-size:12.5px;color:#e0f2fe;cursor:pointer;">' +
+        '      <input type="checkbox" id="v14-n-att-refl"' + (noteDraft.attHasRefl ? ' checked' : '') + '> 📎 添付した資料（写真・ファイル）の中に「振り返り・次の一手」を書いている（資料の内容をもとに評価します）' +
+        '    </label>'
+      ) : '') +
+      '    <textarea id="v14-n-r" rows="6" class="v18-hs-textarea" style="min-height:155px;" placeholder="資料に書いていないとき、書けそうなら1文からためしてみよう！ 例：最初は難しいと思ったけれど、図をかいて比べたら理由まで納得できた。次は別の解き方や似た問題にもチャレンジしてみたい！">' + esc(noteDraft.reflection) + '</textarea>' +
+      '    <div id="v14-n-rstat" style="font-size:12.5px;color:#bae6fd;margin-top:5px;">振り返り文字数：' + noteDraft.reflection.trim().length + '文字（資料に書いてある場合は資料をもとに評価／1文あると次の勉強やテスト前の見直しがぐっとラクになるよ！）</div>' +
       '  </div>' +
 
       '  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
@@ -565,7 +570,17 @@
               (ev.criterionBody && ev.nextStepBody
               ? ('<div style="margin-top:6px;"><span style="display:inline-block;padding:1px 8px;border-radius:999px;background:rgba(56,189,248,.18);border:1px solid rgba(56,189,248,.45);color:#bae6fd;font-size:11.5px;font-weight:800;">' + esc(ev.stepCode || ("Lv." + ev.score + " / " + maxSc)) + '</span></div>' +
                  '<div style="font-size:12.5px;color:#f8fafc;margin-top:5px;line-height:1.55;font-weight:700;">' + esc(ev.criterionBody) + '</div>' +
-                 (ev.obs ? ('<div style="font-size:12px;color:#cbd5e1;margin-top:5px;line-height:1.5;">' + esc(ev.obs) + '</div>') : '') +
+                 (ev.reflGuide
+                   ? ('<div style="font-size:12px;color:#cbd5e1;margin-top:5px;line-height:1.5;">' + esc(ev.reflGuide.invite) + '</div>' +
+                      '<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.32);font-size:11.8px;color:#e0f2fe;line-height:1.5;">' +
+                        '<div style="font-weight:800;color:#7dd3fc;">✏️ 今日の学習ならこう書けるよ</div>' +
+                        '<div style="margin-top:2px;">' + esc(ev.reflGuide.example) + '</div>' +
+                      '</div>' +
+                      '<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:rgba(52,211,153,.11);border:1px solid rgba(52,211,153,.32);font-size:11.8px;color:#d1fae5;line-height:1.5;">' +
+                        '<div style="font-weight:800;color:#6ee7b7;">✨ ふり返りを書くとこんなプラス！</div>' +
+                        '<div style="margin-top:2px;">' + esc(ev.reflGuide.benefit) + '</div>' +
+                      '</div>')
+                   : (ev.obs ? ('<div style="font-size:12px;color:#cbd5e1;margin-top:5px;line-height:1.5;">' + esc(ev.obs) + '</div>') : '')) +
                  '<div style="font-size:12px;color:#fde68a;margin-top:6px;padding-top:5px;border-top:1px dashed rgba(148,163,184,.3);line-height:1.45;">' +
                    '<div style="font-weight:800;">▶ ' + esc(ev.nextStepLabel || "つぎの＋1点") + '</div>' +
                    '<div style="margin-top:2px;">' + esc(ev.nextStepBody) + '</div>' +
@@ -721,12 +736,16 @@
           }
         }
 
+        var attReflEl = document.getElementById("v14-n-att-refl");
+        if (attReflEl) noteDraft.attHasRefl = !!attReflEl.checked;
         var res = iq.evaluateStudyNote({
           submitMode: noteSubmitMode,
           subject: subjEl ? subjEl.value : curSubj,
           grade: gradeEl ? gradeEl.value : defaultGrade,
           studyBody: bodyVal,
           attachedText: (showAttach && lastAttachment && lastAttachment.extractedText) ? lastAttachment.extractedText : "",
+          attachmentKind: (showAttach && lastAttachment && lastAttachment.kind) ? lastAttachment.kind : "",
+          attachmentHasReflection: !!(showAttach && ((attReflEl && attReflEl.checked) || noteDraft.attHasRefl)),
           studyMinutes: showText ? parseInt(noteDraft.mins || "30", 10) : 0,
           effortTags: showText ? noteDraft.tags : [],
           question: "",

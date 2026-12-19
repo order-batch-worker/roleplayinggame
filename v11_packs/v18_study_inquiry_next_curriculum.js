@@ -658,7 +658,7 @@
       var condRes = spamFlag ? emptyRes : matchGroups(combinedText, CROSS_CORE.conditionChange, false);
       var multiRes = spamFlag ? emptyRes : matchGroups(combinedText, CROSS_CORE.multiPerspective, false);
 
-      var srlText = rText + " " + dText + " " + bodyText + " " + qText;
+      var srlText = rText + " " + attachText + " " + dText + " " + bodyText + " " + qText;
       var srl1Res = spamFlag ? emptyRes : matchGroups(srlText, CROSS_CORE.srlLayer1, false);
       var srl2Res = spamFlag ? emptyRes : matchGroups(srlText, CROSS_CORE.srlLayer2Select, false);
       var srl3Res = spamFlag ? emptyRes : matchGroups(srlText, CROSS_CORE.srlLayer3Strategy, false);
@@ -1246,6 +1246,68 @@
     return m ? m.length : 0;
   }
 
+  function extractReflectionFromAttachment(attachText) {
+    if (!attachText) return "";
+    var raw = String(attachText).trim();
+    if (!raw) return "";
+    var headMatch = raw.match(/(?:振り返り|ふり返り|次の一手|つぎの一手|反省と改善|感想・まとめ|感想|まとめ)[:：\s\n]+([\s\S]{6,600})/);
+    if (headMatch && headMatch[1]) {
+      return headMatch[1].trim().slice(0, 400);
+    }
+    var parts = raw.split(/[。！？!?\n]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var reflKws = DOMAIN_SPEC.d5.kwBasic.concat(DOMAIN_SPEC.d5.kwAdv);
+    var matched = parts.filter(function (sent) {
+      for (var i = 0; i < reflKws.length; i++) {
+        if (sent.indexOf(reflKws[i]) >= 0) return true;
+      }
+      return false;
+    });
+    return matched.join("。").slice(0, 400);
+  }
+
+  function buildTodayReflectionGuide(inp, scored) {
+    var subject = String((inp && inp.subject) || "").trim();
+    var unit = String((inp && (inp.unit || inp.title)) || "").trim();
+    var tags = Array.isArray(inp && inp.effortTags) ? inp.effortTags : [];
+    var topicLabel = unit ? ("「" + unit + "」") : (subject ? ("「" + subject + "」の学習") : "今日の家庭学習");
+
+    var subjEx = "「最初はあいまいだった所が、自分で整理したらスッキリ分かった。次は気づいた疑問を授業でも確かめてみたい」";
+    if (subject.indexOf("国語") >= 0) {
+      subjEx = "「文章のつながりを比べたら、筆者の言いたいことが見えてきた。次は別の段落でも同じ見方で読んでみたい」";
+    } else if (subject.indexOf("算") >= 0 || subject.indexOf("数") >= 0) {
+      subjEx = "「最初は途中の式で迷ったけれど、図や表をかいたら理由まで分かった。次は似た問題を自力で1問解いてみたい」";
+    } else if (subject.indexOf("理") >= 0) {
+      subjEx = "「予想と結果を比べたら、しくみがスッキリ分かった。次は条件を変えたらどうなるか調べてみたい」";
+    } else if (subject.indexOf("社") >= 0) {
+      subjEx = "「資料どうしを比べたら、出来事の理由がつながった。次はニュースや身近な生活とも比べてみたい」";
+    } else if (subject.indexOf("英") >= 0 || subject.indexOf("外国") >= 0) {
+      subjEx = "「声に出して読んだら、語順や表現が覚えやすかった。次は自分の言葉で1文作ってみたい」";
+    } else if (subject.indexOf("音") >= 0 || subject.indexOf("美") >= 0 || subject.indexOf("図工") >= 0) {
+      subjEx = "「色や音の工夫を意識したら、表したいイメージに近づいた。次は別の表現も試してみたい」";
+    } else if (subject.indexOf("体") >= 0 || subject.indexOf("保") >= 0) {
+      subjEx = "「コツを意識して動いたら、前よりうまくできた。次はポイントを確かめながら練習したい」";
+    } else if (subject.indexOf("技") >= 0 || subject.indexOf("家") >= 0) {
+      subjEx = "「手順や理由を考えながら進めたら、生活にも役立ちそうだと気づいた。次は家の場面でも試してみたい」";
+    }
+
+    var example = "";
+    if (tags.indexOf("まちがい直し") >= 0) {
+      example = "今日の" + topicLabel + "（まちがい直し）なら、たとえば「どこで間違えたかがはっきり分かった。次は同じミスをしないように途中の手順を確かめたい」のように1文書くだけでOK！";
+    } else if (scored && scored.imgMeta && scored.imgMeta.colors >= 2) {
+      example = "今日の" + topicLabel + "（色分けノート）なら、たとえば" + subjEx + "のように、工夫して分かりやすくなった所から1文書くだけでOK！";
+    } else {
+      example = "今日の" + topicLabel + "なら、たとえば" + subjEx + "のように、「分かったこと＋次にやること」を1文書くだけでOK！";
+    }
+
+    var invite = (scored && scored.reflSource === "none_with_attach")
+      ? "資料の中に書いているときは、STEP 4 の「資料の中に書いている」チェックを入れるとそのまま評価されるよ！まだ書いていないときは、次から1文だけためしてみよう。"
+      : "長く書かなくても大丈夫。まずは1文だけ書いてみるところから、気楽にためしてみよう！";
+
+    var benefit = "①「分かった所」と「まだ不安な所」がはっきりして、テスト前の見直しがぐっとラクになるよ。②自分の言葉で思い出すことで記憶に残りやすくなるよ。③「次にやること」が決まるから、明日の勉強のスタートが迷わず速くなるよ！";
+
+    return { invite: invite, example: example, benefit: benefit };
+  }
+
   function scoreFiveDomainsDirect(res, input) {
     var r = res || {};
     var inp = input || {};
@@ -1256,19 +1318,25 @@
     var s3 = Number(r.s3 != null ? r.s3 : (scObj.s3 != null ? scObj.s3 : (cur[2] ? cur[2].score : 0)));
     var s4 = Number(r.s4 != null ? r.s4 : (scObj.s4 != null ? scObj.s4 : (cur[3] ? cur[3].score : 0)));
 
-    var body = String(inp.body || inp.content || inp.noteText || r.body || "");
-    var refl = String(inp.reflection || inp.reflect || r.reflection || "");
-    var unit = String(inp.unit || inp.title || r.unit || "");
-    var combined = (unit + " " + body + " " + refl).trim();
-    var mins = Number(inp.minutes || r.minutes || 0);
+    var body = String(inp.studyBody || inp.body || inp.content || inp.noteText || r.body || "").trim();
+    var attachText = String(inp.attachedText || r.attachedText || "").trim();
+    var reflInput = String(inp.reflection || inp.reflect || r.reflection || "").trim();
+    var unit = String(inp.unit || inp.title || r.unit || "").trim();
+    var bodyWithAttach = [attachText, body].filter(Boolean).join(" ").trim();
+    var combined = [unit, attachText, body, reflInput].filter(Boolean).join(" ").trim();
+    var mins = Number(inp.studyMinutes != null ? inp.studyMinutes : (inp.minutes != null ? inp.minutes : (r.minutes || 0)));
     var effortTags = Array.isArray(inp.effortTags) ? inp.effortTags : [];
     var img = (inp.imageMetrics || r.imageMetrics || {});
     var imgColors = Number(img.colorTypes || 0);
     var imgStruct = Number(img.structScore || 0);
+    var imgDensity = Number(img.densityScore || 0);
+    var imgBlocks = Number(img.activeBlocks || 0);
     var imgInk = Number(img.inkRatio || 0);
+    var isPhotoAttach = !!(inp.imageMetrics && !img.isTextMode && !img.isBlank && !img.isNonNotePhoto);
+    var hasAttachAny = isPhotoAttach || attachText.length > 0;
     var photoAdj = !!r.photoFairnessAdjusted;
 
-    var hasSignals = combined.length > 0 || mins > 0 || effortTags.length > 0 || !!inp.hasImage || photoAdj || imgInk > 0 || imgStruct > 0;
+    var hasSignals = combined.length > 0 || mins > 0 || effortTags.length > 0 || !!inp.hasImage || isPhotoAttach || photoAdj || imgInk > 0 || imgStruct > 0;
     if (!hasSignals) {
       return {
         d1: clamp1000(((s1 * 0.55 + s3 * 0.45) / 25) * 1000),
@@ -1276,16 +1344,35 @@
         d3: clamp1000(((s2 * 0.50 + s3 * 0.50) / 25) * 1000),
         d4: clamp1000(((s2 * 0.55 + s4 * 0.45) / 25) * 1000),
         d5: clamp1000((s4 / 25) * 1000),
+        reflSource: "legacy",
+        imgMeta: { struct: imgStruct, colors: imgColors, density: imgDensity, blocks: imgBlocks },
         hits: { d1: [], d2: [], d3: [], d4: [], d5: [] }
       };
     }
 
-    var lenBody = body.length;
-    var lenRefl = refl.length;
+    var attachReflText = extractReflectionFromAttachment(attachText);
+    var attachHasReflFlag = !!inp.attachmentHasReflection;
+    var reflSource = "none";
+    if (reflInput && (attachReflText || (isPhotoAttach && attachHasReflFlag))) {
+      reflSource = "both";
+    } else if (attachReflText) {
+      reflSource = "attachment_text";
+    } else if (isPhotoAttach && attachHasReflFlag) {
+      reflSource = "attachment_photo";
+    } else if (reflInput) {
+      reflSource = "input";
+    } else if (hasAttachAny) {
+      reflSource = "none_with_attach";
+    }
+    var effectiveRefl = [reflInput, attachReflText].filter(Boolean).join(" ").trim();
+
+    var lenBody = bodyWithAttach.length;
+    var lenRefl = effectiveRefl.length;
     var lenUnit = unit.length;
     var lenAll = combined.length;
     var uniqChars = new Set(combined.replace(/\s+/g, "").split("")).size;
     var sentences = combined ? combined.split(/[。！？!?\n]+/).filter(function (x) { return x.trim().length > 0; }).length : 0;
+    var reflSentences = effectiveRefl ? effectiveRefl.split(/[。！？!?\n]+/).filter(function (x) { return x.trim().length > 0; }).length : 0;
     var structMarks = countRegex(combined, /[→⇒＝=・①-⑩●■▲▼【】「」（）\(\)？\?：:]/g);
     var numExprs = countRegex(combined, /[0-9０-９]+[+\-×÷=＝%％]/g);
     var t2Count = Array.isArray(r.tier2Hits) ? r.tier2Hits.length : 0;
@@ -1297,7 +1384,7 @@
     var b2 = findHits(combined, DOMAIN_SPEC.d2.kwBasic), a2 = findHits(combined, DOMAIN_SPEC.d2.kwAdv);
     var b3 = findHits(combined, DOMAIN_SPEC.d3.kwBasic), a3 = findHits(combined, DOMAIN_SPEC.d3.kwAdv);
     var b4 = findHits(combined, DOMAIN_SPEC.d4.kwBasic), a4 = findHits(combined, DOMAIN_SPEC.d4.kwAdv);
-    var b5 = findHits(refl || combined, DOMAIN_SPEC.d5.kwBasic), a5 = findHits(refl || combined, DOMAIN_SPEC.d5.kwAdv);
+    var b5 = findHits(effectiveRefl, DOMAIN_SPEC.d5.kwBasic), a5 = findHits(effectiveRefl, DOMAIN_SPEC.d5.kwAdv);
 
     var d1 = clamp1000(
       ((s1 * 0.42 + s3 * 0.58) / 25) * 380 +
@@ -1329,20 +1416,39 @@
       Math.min(140, Math.round(lenAll * 0.42) + uniqChars * 0.8) +
       Math.min(140, sentences * 12 + countRegex(combined, /[？\?]/g) * 19 + effortTags.length * 14)
     );
-    var d5 = clamp1000(
-      (s4 / 25) * 370 +
-      Math.min(210, b5.length * 21 + a5.length * 35) +
-      Math.min(190, Math.round(lenRefl * 1.9) + Math.round(lenAll * 0.18)) +
-      Math.min(120, growthBonus * 17 + sentences * 11) +
-      Math.min(110, uniqChars * 0.95 + effortTags.length * 13)
-    );
 
-    if (lenAll < 4 && !photoAdj && imgInk < 3 && (s1 + s2 + s3 + s4) <= 10) {
+    var d5 = 0;
+    if (reflSource === "attachment_photo") {
+      d5 = clamp1000(
+        (s4 / 25) * 260 +
+        Math.min(240, Math.round(imgStruct * 2.6)) +
+        Math.min(200, Math.round(imgDensity * 2.1)) +
+        Math.min(160, Math.round(imgBlocks * 10 + imgColors * 24)) +
+        Math.min(140, (photoAdj ? 65 : 25) + growthBonus * 15 + Math.round(imgInk * 1.1))
+      );
+    } else if (reflSource === "attachment_text" || reflSource === "both" || reflSource === "input") {
+      var photoReflAdd = (reflSource === "both" && isPhotoAttach && attachHasReflFlag)
+        ? Math.min(120, Math.round(imgStruct * 0.9 + imgDensity * 0.6))
+        : 0;
+      d5 = clamp1000(
+        (s4 / 25) * 360 +
+        Math.min(220, b5.length * 23 + a5.length * 37) +
+        Math.min(200, Math.round(lenRefl * 2.0) + reflSentences * 14) +
+        Math.min(110, growthBonus * 17 + sentences * 8) +
+        Math.min(110, uniqChars * 0.85 + effortTags.length * 13 + photoReflAdd)
+      );
+    } else {
+      d5 = 0;
+    }
+
+    if (lenAll < 4 && !isPhotoAttach && !photoAdj && imgInk < 3 && (s1 + s2 + s3 + s4) <= 10) {
       d1 = Math.min(d1, 45); d2 = Math.min(d2, 45); d3 = Math.min(d3, 35); d4 = Math.min(d4, 35); d5 = Math.min(d5, 35);
     }
 
     return {
       d1: d1, d2: d2, d3: d3, d4: d4, d5: d5,
+      reflSource: reflSource,
+      imgMeta: { struct: imgStruct, colors: imgColors, density: imgDensity, blocks: imgBlocks },
       hits: { d1: a1.concat(b1), d2: a2.concat(b2), d3: a3.concat(b3), d4: a4.concat(b4), d5: a5.concat(b5) }
     };
   }
@@ -1350,7 +1456,7 @@
   function toFiveDomainEvidence(res, input) {
     if (!res || typeof res !== "object") return [];
     var cur = Array.isArray(res.evidenceItems) ? res.evidenceItems : [];
-    if (cur.length === 5 && Number(cur[0] && cur[0].maxScore) === 1000 && Number(res.domain5Scale) === 1000 && cur[0].criterionBody != null) return cur;
+    if (cur.length === 5 && Number(cur[0] && cur[0].maxScore) === 1000 && Number(res.domain5Scale) === 1000 && cur[0].p70GuideTagged) return cur;
 
     var scored = scoreFiveDomainsDirect(res, input);
     var vals = [scored.d1, scored.d2, scored.d3, scored.d4, scored.d5];
@@ -1361,6 +1467,28 @@
     var t3 = cur[2] && cur[2].text ? toStudentText(cur[2].text) : "";
     var t4 = cur[3] && cur[3].text ? toStudentText(cur[3].text) : "";
 
+    var noRefl = (scored.reflSource === "none" || scored.reflSource === "none_with_attach");
+    var reflGuide = noRefl ? buildTodayReflectionGuide(input, scored) : null;
+
+    var d5Obs = "";
+    if (scored.reflSource === "attachment_text") {
+      d5Obs = scored.hits.d5.length
+        ? ("添付した資料の「" + scored.hits.d5.slice(0, 3).join("」「") + "」のふり返りをもとに評価したよ！")
+        : "添付した資料に書かれたふり返り・次の一手をもとに評価したよ！";
+    } else if (scored.reflSource === "attachment_photo") {
+      d5Obs = "添付した資料（ノート写真・構造" + scored.imgMeta.struct + "／" + scored.imgMeta.colors + "色）のふり返りをもとに評価したよ！";
+    } else if (scored.reflSource === "both") {
+      d5Obs = scored.hits.d5.length
+        ? ("添付した資料と STEP 4 の「" + scored.hits.d5.slice(0, 3).join("」「") + "」の両方をもとに評価したよ！")
+        : "添付した資料と STEP 4 の両方のふり返りをもとに評価したよ！";
+    } else if (scored.reflSource === "input") {
+      d5Obs = scored.hits.d5.length
+        ? ("「" + scored.hits.d5.slice(0, 3).join("」「") + "」と自分の学びをしっかりふり返れているよ！")
+        : (t4 || "STEP 4 のふり返りをもとに評価したよ！「次にやること」も1文たすとさらに伸びるよ！");
+    } else if (reflGuide) {
+      d5Obs = reflGuide.invite + "\n【今日の学習ならこう書けるよ】" + reflGuide.example + "\n【ふり返りを書くとこんなプラス！】" + reflGuide.benefit;
+    }
+
     var obs = [
       scored.hits.d1.length
         ? ("「" + scored.hits.d1.slice(0, 3).join("」「") + "」を意識して課題を選べていてナイス！")
@@ -1370,11 +1498,19 @@
       scored.hits.d4.length
         ? ("「" + scored.hits.d4.slice(0, 3).join("」「") + "」を通して、授業や生活とつなげられているよ！")
         : (vals[3] >= 500 ? "授業で習ったことや前の単元とつなげて考えられているよ！" : "授業の疑問や身近な生活とのつながりを1文そえるとさらに伸びるよ！"),
-      t4 || (scored.hits.d5.length ? ("「" + scored.hits.d5.slice(0, 3).join("」「") + "」と自分の学びをふり返れているよ！") : "「できたこと」「まだ不安なこと」「次にやること」を1文書いてみよう！")
+      d5Obs
     ];
 
     var items = DOMAIN_IDS.map(function (id, idx) {
       var crit = getDomain1000Criterion(id, vals[idx]);
+      var critBody = crit.criterionBody;
+      var nextLabel = crit.nextStepLabel;
+      var nextBody = crit.nextStepBody;
+      if (id === "d5" && noRefl) {
+        critBody = "今日もしっかり学習に取り組めたね！次は最後に1文だけ、ふり返りをそえてみよう。";
+        nextLabel = "つぎの＋1点（Lv.1）";
+        nextBody = "ノートや STEP 4 に「分かったこと」や「次にやること」を1文そえるだけで、すぐレベルアップするよ！";
+      }
       return {
         id: id,
         area: crit.area,
@@ -1382,18 +1518,22 @@
         score: vals[idx],
         maxScore: 1000,
         stepCode: crit.stepCode,
-        criterionBody: crit.criterionBody,
-        criterion: crit.criterion,
+        criterionBody: critBody,
+        criterion: "【" + crit.stepCode + "】\n" + critBody,
         obs: obs[idx],
-        nextStepLabel: crit.nextStepLabel,
-        nextStepBody: crit.nextStepBody,
-        nextStep: crit.nextStep,
-        text: crit.criterion + "\n" + obs[idx] + "\n" + crit.nextStep
+        reflGuide: id === "d5" ? reflGuide : null,
+        nextStepLabel: nextLabel,
+        nextStepBody: nextBody,
+        nextStep: nextLabel + "\n" + nextBody,
+        reflSource: id === "d5" ? scored.reflSource : undefined,
+        p70GuideTagged: true,
+        text: "【" + crit.stepCode + "】\n" + critBody + "\n" + obs[idx] + "\n" + nextLabel + "\n" + nextBody
       };
     });
 
     res.domain5Scale = 1000;
     res.domain5Total = total;
+    res.reflectionSource = scored.reflSource;
     res.domain5Scores = { d1: vals[0], d2: vals[1], d3: vals[2], d4: vals[3], d5: vals[4] };
     return items;
   }
