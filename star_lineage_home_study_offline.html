@@ -2424,7 +2424,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17190473,"compactedBytes":16856508,"savedBytes":333965,"savedPct":1.9,"inlinedCount":56,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17191195,"compactedBytes":16857099,"savedBytes":334096,"savedPct":1.9,"inlinedCount":56,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -35461,18 +35461,21 @@ openHomeStudy("park");
 }
 return true;
 }
-function ensureTitleStudyButton() {
+var _inOrganizeTitleMenu = false;
+function ensureTitleStudyButton(skipOrganize) {
 if (typeof document === "undefined") return false;
 var overlay = document.getElementById("title-overlay");
 var menu = overlay ? overlay.querySelector(".title-menu") : null;
 if (!overlay || !menu) return false;
 var btn = document.getElementById(TITLE_BTN_ID);
+var needsOrganize = false;
 if (!btn) {
 btn = document.createElement("button");
 btn.type = "button";
 btn.id = TITLE_BTN_ID;
 btn.className = "title-btn";
 btn.textContent = "📘 家庭学習ノート";
+needsOrganize = true;
 }
 if (!btn._v18StudyTitleBound) {
 btn._v18StudyTitleBound = true;
@@ -35483,13 +35486,23 @@ var secExtra = document.getElementById("v18-sec-extra");
 if (secWorld && secWorld.parentNode === menu) {
 if (btn.parentNode !== menu || btn.previousSibling !== secWorld) {
 menu.insertBefore(btn, secWorld.nextSibling);
+needsOrganize = true;
 }
 } else if (secExtra && secExtra.parentNode === menu) {
+if (btn.parentNode !== menu || btn.nextSibling !== secExtra) {
 menu.insertBefore(btn, secExtra);
-} else if (!btn.parentNode) {
-menu.appendChild(btn);
+needsOrganize = true;
 }
-if (SL.V18OnboardingUX && typeof SL.V18OnboardingUX.organizeTitleMenu === "function") SL.V18OnboardingUX.organizeTitleMenu();
+} else if (btn.parentNode !== menu) {
+menu.appendChild(btn);
+needsOrganize = true;
+}
+if (!needsOrganize && menu.classList && menu.classList.contains("v18-title-grid-3x3") && btn.querySelector && !btn.querySelector(".v18-tp-lbl")) {
+needsOrganize = true;
+}
+if (!skipOrganize && !_inOrganizeTitleMenu && needsOrganize && SL.V18OnboardingUX && typeof SL.V18OnboardingUX.organizeTitleMenu === "function") {
+SL.V18OnboardingUX.organizeTitleMenu();
+}
 return true;
 }
 function findIslandCloseButton(islModal) {
@@ -35663,10 +35676,16 @@ if (SL.V18OnboardingUX && typeof SL.V18OnboardingUX.organizeTitleMenu === "funct
 SL.V18OnboardingUX._v18StudyHooked = true;
 var origOrg = SL.V18OnboardingUX.organizeTitleMenu;
 SL.V18OnboardingUX.organizeTitleMenu = function () {
+if (_inOrganizeTitleMenu) return false;
+_inOrganizeTitleMenu = true;
+try {
+ensureTitleStudyButton(true);
 var r = origOrg.apply(this, arguments);
-ensureTitleStudyButton();
 ensureTitleSheetAdminButton();
 return r;
+} finally {
+_inOrganizeTitleMenu = false;
+}
 };
 }
 if (SL.V15StudyQuick && !SL.V15StudyQuick._v18StudyHooked) {

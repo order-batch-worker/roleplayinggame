@@ -620,19 +620,23 @@
     return true;
   }
 
-  function ensureTitleStudyButton() {
+  var _inOrganizeTitleMenu = false;
+
+  function ensureTitleStudyButton(skipOrganize) {
     if (typeof document === "undefined") return false;
     var overlay = document.getElementById("title-overlay");
     var menu = overlay ? overlay.querySelector(".title-menu") : null;
     if (!overlay || !menu) return false;
 
     var btn = document.getElementById(TITLE_BTN_ID);
+    var needsOrganize = false;
     if (!btn) {
       btn = document.createElement("button");
       btn.type = "button";
       btn.id = TITLE_BTN_ID;
       btn.className = "title-btn";
       btn.textContent = "📘 家庭学習ノート";
+      needsOrganize = true;
     }
     if (!btn._v18StudyTitleBound) {
       btn._v18StudyTitleBound = true;
@@ -644,13 +648,23 @@
     if (secWorld && secWorld.parentNode === menu) {
       if (btn.parentNode !== menu || btn.previousSibling !== secWorld) {
         menu.insertBefore(btn, secWorld.nextSibling);
+        needsOrganize = true;
       }
     } else if (secExtra && secExtra.parentNode === menu) {
-      menu.insertBefore(btn, secExtra);
-    } else if (!btn.parentNode) {
+      if (btn.parentNode !== menu || btn.nextSibling !== secExtra) {
+        menu.insertBefore(btn, secExtra);
+        needsOrganize = true;
+      }
+    } else if (btn.parentNode !== menu) {
       menu.appendChild(btn);
+      needsOrganize = true;
     }
-    if (SL.V18OnboardingUX && typeof SL.V18OnboardingUX.organizeTitleMenu === "function") SL.V18OnboardingUX.organizeTitleMenu();
+    if (!needsOrganize && menu.classList && menu.classList.contains("v18-title-grid-3x3") && btn.querySelector && !btn.querySelector(".v18-tp-lbl")) {
+      needsOrganize = true;
+    }
+    if (!skipOrganize && !_inOrganizeTitleMenu && needsOrganize && SL.V18OnboardingUX && typeof SL.V18OnboardingUX.organizeTitleMenu === "function") {
+      SL.V18OnboardingUX.organizeTitleMenu();
+    }
     return true;
   }
 
@@ -841,10 +855,16 @@
       SL.V18OnboardingUX._v18StudyHooked = true;
       var origOrg = SL.V18OnboardingUX.organizeTitleMenu;
       SL.V18OnboardingUX.organizeTitleMenu = function () {
-        var r = origOrg.apply(this, arguments);
-        ensureTitleStudyButton();
-        ensureTitleSheetAdminButton();
-        return r;
+        if (_inOrganizeTitleMenu) return false;
+        _inOrganizeTitleMenu = true;
+        try {
+          ensureTitleStudyButton(true);
+          var r = origOrg.apply(this, arguments);
+          ensureTitleSheetAdminButton();
+          return r;
+        } finally {
+          _inOrganizeTitleMenu = false;
+        }
       };
     }
 
