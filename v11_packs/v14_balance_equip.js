@@ -341,7 +341,13 @@
     { name: "知恵のタクト", type: "weapon", price: 140, score: 16 },
     { name: "学者のローブ", type: "armor", price: 160, score: 18 },
     { name: "鋼の剣", type: "weapon", price: 240, score: 16 },
-    { name: "鉄の胸当て", type: "armor", price: 260, score: 16 }
+    { name: "鉄の胸当て", type: "armor", price: 260, score: 16 },
+    { name: "目覚めの頭巾", type: "armor", price: 260, score: 15 },
+    { name: "フレイムエッジ", type: "weapon", price: 420, score: 23 },
+    { name: "絶縁の雷マント", type: "armor", price: 620, score: 24 },
+    { name: "サンダーランス", type: "weapon", price: 980, score: 38 },
+    { name: "浄星の聖衣", type: "armor", price: 1650, score: 40 },
+    { name: "星守護のティアラ鎧", type: "armor", price: 3600, score: 56 }
   ];
 
   function buildNextGoalHint(s, gainExp, gainGold) {
@@ -358,7 +364,7 @@
       }
     }
     var curG = Number(s.gold || 0);
-    if (Number(h.lv || 1) <= 8 && gainGold > 0) {
+    if (Number(h.lv || 1) <= 25 && gainGold > 0) {
       var curW = iSc(h.weapon), curA = iSc(h.armor);
       for (var gi = 0; gi < EARLY_SHOP_GOALS.length; gi++) {
         var g = EARLY_SHOP_GOALS[gi];
@@ -372,6 +378,12 @@
           parts.push("🛒 町で『" + g.name + "』が買えるぞ！");
           break;
         }
+      }
+    }
+    if (SL.V19ExploreGrowth && typeof SL.V19ExploreGrowth.getUpcomingSkills === "function" && SL.DQCatalog && SL.DQCatalog.EXTRA_SKILLS) {
+      var upSk = SL.V19ExploreGrowth.getUpcomingSkills(h, 1);
+      if (upSk && upSk[0] && upSk[0].remainLv <= 2) {
+        parts.push("✨ あと" + upSk[0].remainLv + "Lvで『" + upSk[0].name + "』習得！");
       }
     }
     return parts.join(" ／ ");
@@ -393,6 +405,11 @@
     var tags = [];
     var clutchHeal = 0;
 
+    if (s && Number(s._v123SpringBlessing || 0) > 0) {
+      expBonusRate += 0.25;
+      s._v123SpringBlessing = Math.max(0, Number(s._v123SpringBlessing) - 1);
+      tags.push("💧 泉の祝福（EXP+25%）");
+    }
     if (cs.wins >= 2) {
       tags.push((cb.tierName || "✨星火チェイン") + " " + cs.wins + "連勝（EXP+" + Math.round((cb.expMult - 1) * 100) + "%・会心+" + Math.round(cb.critBonus * 100) + "%）");
     }

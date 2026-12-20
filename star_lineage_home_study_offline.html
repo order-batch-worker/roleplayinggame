@@ -4010,6 +4010,12 @@ window.addEventListener("unhandledrejection", function(ev) {
       px(g, 1, 2, 6, 4, "#6b21a8"); px(g, 8, 9, 7, 5, "#581c87");
       px(g, 3, 3, 2, 2, "#e879f9"); px(g, 11, 10, 2, 2, "#c084fc");
       px(g, 2, 11, 3, 2, "#9333ea"); px(g, 10, 3, 3, 2, "#a855f7");
+    } else if (name === "healing_spring") {
+      px(g, 0, 0, 16, 16, "#22c55e");
+      px(g, 2, 2, 12, 12, "#0284c7");
+      px(g, 3, 3, 10, 10, "#38bdf8");
+      px(g, 5, 5, 6, 6, "#bae6fd");
+      px(g, 7, 6, 2, 4, "#ffffff"); px(g, 6, 7, 4, 2, "#ffffff");
     } else if (name === "portal_gold") {
       px(g, 0, 0, 16, 16, "#451a03");
       px(g, 2, 2, 12, 12, "#d97706");
@@ -4143,7 +4149,8 @@ window.addEventListener("unhandledrejection", function(ev) {
     "g": { name: "floor_gold", solid: false },
     "Y": { name: "wall_gold", solid: true },
     "J": { name: "portal_gold", solid: false },
-    "p": { name: "poison_swamp", solid: false }
+    "p": { name: "poison_swamp", solid: false },
+    "h": { name: "healing_spring", solid: false }
   };
 
   var MAPS = {
@@ -4386,7 +4393,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         "MT..,,.r..T..w......r.MM",
         "M......r.....w...T..r..M",
         "M..TT..rrrrrrBrrrrrrr..M",
-        "M......r.....w......,..M",
+        "M......r.....w..h...,..M",
         "M.,....r.S...w..TT.....M",
         "M......r.....w......,..M",
         "M..TT..r.....w...T.....M",
@@ -7786,6 +7793,9 @@ window.addEventListener("unhandledrejection", function(ev) {
         }
       }
     }
+    if (window.SL.V19ExploreGrowth && window.SL.V19ExploreGrowth.onInteract) {
+      if (window.SL.V19ExploreGrowth.onInteract(m, st, fx, fy, actionCtx)) return;
+    }
   }
 
   function handleBack() {
@@ -7832,6 +7842,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         window.SL.State.markDirty();
         if (window.SL.V12 && window.SL.V12.onFieldStep) window.SL.V12.onFieldStep(m);
         if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.onFieldStep) window.SL.V19PoisonChain.onFieldStep(m, st);
+        if (window.SL.V19ExploreGrowth && window.SL.V19ExploreGrowth.onFieldStep) window.SL.V19ExploreGrowth.onFieldStep(m, st);
         if (checkWarp(m, st.x, st.y)) {
           window.SL._moveRenderState = { moving: false, worldX: st.x, worldY: st.y, fromX: st.x, fromY: st.y, toX: st.x, toY: st.y, progress: 0, dir: st.dir, walkCycle: walkFrame };
           return;
@@ -7945,6 +7956,9 @@ window.addEventListener("unhandledrejection", function(ev) {
 
     if (window.SL && window.SL.V18StoryLiving && window.SL.V18StoryLiving.draw2D) {
       window.SL.V18StoryLiving.draw2D(ctx, VIEW_W, VIEW_H, st, m, camX, camY, TILE, animTick);
+    }
+    if (window.SL && window.SL.V19ExploreGrowth && window.SL.V19ExploreGrowth.draw2D) {
+      window.SL.V19ExploreGrowth.draw2D(ctx, VIEW_W, VIEW_H, st, m, camX, camY, TILE, animTick);
     }
 
     if (fadeAlpha > 0) {
@@ -9955,7 +9969,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         "M.....T....ww.r.ww....TT...M",
         "M..........ww.r.ww.........M",
         "M..TT...Prrrrrr.......,,...M",
-        "M.......r..ww.r..T.........M",
+        "M.......r..ww.rh.T.........M",
         "M.......r..ww.r............M",
         "M..,,,..r..ww.rrrrrrrrr....M",
         "M..ppp..r..ww...ppp...r..T.M",
@@ -36617,6 +36631,7 @@ scanUiTextChanges: scanUiTextChanges
 })();
 
 </script>
+
 
 
 
