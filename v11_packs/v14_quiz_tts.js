@@ -959,7 +959,7 @@
       if(_curMap)lastSceneMapId=_curMap;
       var _boEl=document.getElementById("battle-overlay");
       var _boOpen=!!(_boEl&&_boEl.classList&&_boEl.classList.contains("open"));
-      if(_boOpen!==lastBattleOpen){lastBattleOpen=_boOpen;var _bSynth=false;try{_bSynth=!!(hasSynth()&&(window.speechSynthesis.speaking||window.speechSynthesis.pending));}catch(_){}if(speaking||_bSynth)stopForSceneChange(_boOpen?"enter_battle":"leave_battle");}
+      if(_boOpen!==lastBattleOpen){lastBattleOpen=_boOpen;var _bSynth=false;try{_bSynth=!!(hasSynth()&&(window.speechSynthesis.speaking||window.speechSynthesis.pending));}catch(_){}if(speaking||_bSynth)stopForSceneChange(_boOpen?"enter_battle":"leave_battle");return;}
     }catch(_){}
     var qz=detectQuiz();
     if(!qz){

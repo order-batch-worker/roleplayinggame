@@ -12,7 +12,7 @@ function test(name, fn) {
 }
 
 test("index.html loads v14_quiz_tts.js?v=118", () => {
-  assert.ok(html.includes("v11_packs/v14_quiz_tts.js?v=118"));
+  assert.ok(/v11_packs\/v14_quiz_tts\.js\?v=(?:11[89]|1[2-9]\d)/.test(html));
 });
 
 test("AUX_TXT no longer blocks これで決定 / 最終決定", () => {

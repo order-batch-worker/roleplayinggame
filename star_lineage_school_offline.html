@@ -2423,7 +2423,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19471669,"compactedBytes":18844336,"savedBytes":627333,"savedPct":3.2,"inlinedCount":112,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19471676,"compactedBytes":18844343,"savedBytes":627333,"savedPct":3.2,"inlinedCount":112,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -39614,7 +39614,7 @@ if(lastSceneMapId&&_curMap&&_curMap!==lastSceneMapId){lastSceneMapId=_curMap;sto
 if(_curMap)lastSceneMapId=_curMap;
 var _boEl=document.getElementById("battle-overlay");
 var _boOpen=!!(_boEl&&_boEl.classList&&_boEl.classList.contains("open"));
-if(_boOpen!==lastBattleOpen){lastBattleOpen=_boOpen;var _bSynth=false;try{_bSynth=!!(hasSynth()&&(window.speechSynthesis.speaking||window.speechSynthesis.pending));}catch(_){}if(speaking||_bSynth)stopForSceneChange(_boOpen?"enter_battle":"leave_battle");}
+if(_boOpen!==lastBattleOpen){lastBattleOpen=_boOpen;var _bSynth=false;try{_bSynth=!!(hasSynth()&&(window.speechSynthesis.speaking||window.speechSynthesis.pending));}catch(_){}if(speaking||_bSynth)stopForSceneChange(_boOpen?"enter_battle":"leave_battle");return;}
 }catch(_){}
 var qz=detectQuiz();
 if(!qz){

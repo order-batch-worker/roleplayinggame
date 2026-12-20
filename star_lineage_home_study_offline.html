@@ -2424,7 +2424,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17161650,"compactedBytes":16831050,"savedBytes":330600,"savedPct":1.9,"inlinedCount":55,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17161657,"compactedBytes":16831057,"savedBytes":330600,"savedPct":1.9,"inlinedCount":55,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -20954,7 +20954,7 @@ if(lastSceneMapId&&_curMap&&_curMap!==lastSceneMapId){lastSceneMapId=_curMap;sto
 if(_curMap)lastSceneMapId=_curMap;
 var _boEl=document.getElementById("battle-overlay");
 var _boOpen=!!(_boEl&&_boEl.classList&&_boEl.classList.contains("open"));
-if(_boOpen!==lastBattleOpen){lastBattleOpen=_boOpen;var _bSynth=false;try{_bSynth=!!(hasSynth()&&(window.speechSynthesis.speaking||window.speechSynthesis.pending));}catch(_){}if(speaking||_bSynth)stopForSceneChange(_boOpen?"enter_battle":"leave_battle");}
+if(_boOpen!==lastBattleOpen){lastBattleOpen=_boOpen;var _bSynth=false;try{_bSynth=!!(hasSynth()&&(window.speechSynthesis.speaking||window.speechSynthesis.pending));}catch(_){}if(speaking||_bSynth)stopForSceneChange(_boOpen?"enter_battle":"leave_battle");return;}
 }catch(_){}
 var qz=detectQuiz();
 if(!qz){
