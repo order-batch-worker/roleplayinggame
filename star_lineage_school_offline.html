@@ -2423,7 +2423,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19643072,"compactedBytes":18994275,"savedBytes":648797,"savedPct":3.3,"inlinedCount":116,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19644385,"compactedBytes":18995423,"savedBytes":648962,"savedPct":3.3,"inlinedCount":116,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -74925,12 +74925,12 @@ if (!en) continue;
 cards[i].classList.toggle("v19-shiny-card", !!(en._isShiny && en.hp > 0));
 cards[i].classList.toggle("v19-poison-card", !!(Number(en._poisonTurns || 0) > 0 && en.hp > 0));
 }
-var pill = document.getElementById("enemy-pill");
+var pill = document.getElementById("enemy-info-pill") || document.getElementById("enemy-pill");
 if (pill && hasPoisonEnemy && pill.innerHTML.indexOf("v19-poison-tag") === -1) {
 pill.innerHTML += '<span class="v19-poison-tag">☠️どく</span>';
 }
 if (st && Array.isArray(st.party)) {
-var pCards = document.querySelectorAll("#party-row .bp-card");
+var pCards = document.querySelectorAll("#battle-party-row .bp-card, #party-row .bp-card");
 for (var p = 0; p < pCards.length; p++) {
 var u = st.party[p];
 var isP = !!(u && u.hp > 0 && u._poisoned);
@@ -75113,7 +75113,7 @@ st.textContent = [
 ".v19-st-tag-sleep{background:linear-gradient(135deg,#2563eb,#6366f1);}",
 ".v19-st-tag-paralyze{background:linear-gradient(135deg,#ca8a04,#eab308);color:#1e1b4b;}",
 ".v19-st-tag-burn{background:linear-gradient(135deg,#dc2626,#f97316);}",
-"#" + WARD_PILL_ID + "{padding:3px 9px;border-radius:999px;font-weight:800;font-size:11px;color:#fefce8;border:1.5px solid #fde047;background:linear-gradient(135deg,rgba(161,98,7,.92),rgba(202,138,4,.92));box-shadow:0 2px 10px rgba(234,179,8,.35);}"
+"#" + WARD_PILL_ID + "{position:fixed;top:clamp(76px,10dvh,96px);right:clamp(8px,1.6vw,18px);z-index:125;pointer-events:none;padding:3px 9px;border-radius:999px;font-weight:800;font-size:11px;color:#fefce8;border:1.5px solid #fde047;background:linear-gradient(135deg,rgba(161,98,7,.94),rgba(202,138,4,.94));box-shadow:0 2px 10px rgba(234,179,8,.38);}"
 ].join("\n");
 document.head.appendChild(st);
 }
@@ -75414,7 +75414,7 @@ ensureStyles();
 var st = state || getState();
 var i, k, keys = ["sleep", "paralyze", "burn"];
 if (st && Array.isArray(st.party)) {
-var pCards = document.querySelectorAll("#party-row .bp-card");
+var pCards = document.querySelectorAll("#battle-party-row .bp-card, #party-row .bp-card");
 for (i = 0; i < pCards.length; i++) {
 var u = st.party[i];
 var nmEl = pCards[i].querySelector(".bp-name");
@@ -75437,7 +75437,7 @@ oldT.remove();
 }
 }
 if (Array.isArray(enemies)) {
-var eNameEl = document.getElementById("enemy-name");
+var eNameEl = document.getElementById("enemy-info-pill") || document.getElementById("enemy-name");
 if (eNameEl && enemies[0]) {
 for (var eki = 0; eki < keys.length; eki++) {
 k = keys[eki];
@@ -75454,15 +75454,15 @@ oldET.remove();
 }
 }
 }
-var hud = document.getElementById("v19-p121-chain-hud");
-if (hud) {
+var host = document.getElementById("battle-overlay") || document.body;
+if (host) {
 var pill = document.getElementById(WARD_PILL_ID);
 var wt = st ? Number(st._v122StatusWardTurns || 0) : 0;
 if (wt > 0) {
 if (!pill) {
 pill = document.createElement("span");
 pill.id = WARD_PILL_ID;
-hud.appendChild(pill);
+host.appendChild(pill);
 }
 pill.textContent = "✨星護ベール " + wt + "T";
 } else if (pill) {
@@ -75482,6 +75482,10 @@ syncBattleVisuals(enemies, state);
 }
 function onBattleEnd(state) {
 clearPartyBattleStatuses(state);
+if (typeof document !== "undefined") {
+var pill = document.getElementById(WARD_PILL_ID);
+if (pill) pill.remove();
+}
 }
 function hookHealAll() {
 if (!SL.State || typeof SL.State.healAll !== "function" || SL.State._v122HealWrapped) return;
@@ -75653,8 +75657,8 @@ return !!(ov && ov.classList && ov.classList.contains("open"));
 function isInTitle() {
 try {
 if (SL.Engine && typeof SL.Engine.isInTitle === "function" && SL.Engine.isInTitle()) return true;
-var ts = typeof document !== "undefined" ? document.getElementById("title-screen") : null;
-return !!(ts && ts.style && ts.style.display !== "none" && !ts.classList.contains("hidden"));
+var ts = typeof document !== "undefined" ? document.getElementById("title-overlay") : null;
+return !!(ts && !ts.classList.contains("hidden"));
 } catch (_) { return false; }
 }
 function isChestOpened(id, st) {
@@ -76068,7 +76072,7 @@ if (typeof document === "undefined" || document.getElementById(STYLE_ID)) return
 var st = document.createElement("style");
 st.id = STYLE_ID;
 st.textContent = [
-"#" + BTN_ID + "{position:fixed;right:10px;top:54px;z-index:8800;padding:6px 11px;border-radius:999px;border:1.5px solid #38bdf8;background:linear-gradient(135deg,rgba(15,23,42,.92),rgba(30,58,138,.92));color:#f0f9ff;font-size:12px;font-weight:900;cursor:pointer;box-shadow:0 3px 12px rgba(14,165,233,.35);display:none;align-items:center;gap:5px;}",
+"#" + BTN_ID + "{position:fixed;right:10px;top:86px;z-index:8800;padding:6px 11px;border-radius:999px;border:1.5px solid #38bdf8;background:linear-gradient(135deg,rgba(15,23,42,.92),rgba(30,58,138,.92));color:#f0f9ff;font-size:12px;font-weight:900;cursor:pointer;box-shadow:0 3px 12px rgba(14,165,233,.35);display:none;align-items:center;gap:5px;}",
 "#" + BTN_ID + ":hover{filter:brightness(1.12);}",
 "#" + MODAL_ID + "{position:fixed;inset:0;z-index:9920;background:rgba(2,6,23,.76);display:flex;align-items:center;justify-content:center;padding:12px;}",
 ".v19-p123-card{width:min(540px,96vw);max-height:86vh;overflow-y:auto;background:linear-gradient(180deg,#0f172a,#1e293b);border:2px solid #38bdf8;border-radius:16px;padding:14px 16px;color:#f8fafc;box-shadow:0 12px 36px rgba(0,0,0,.6);font-family:inherit;}",
@@ -76177,6 +76181,23 @@ var st = getState();
 var sum = getMapExploreSummary(st.mapId, st);
 var remH = sum.hiddenTotal - sum.hiddenOpened;
 btn.textContent = "🧭 探索＆育成" + (remH > 0 ? (" ✨" + remH) : "");
+var safeTop = 86;
+var hudEl = document.querySelector(".hud-bar");
+if (hudEl && hudEl.getBoundingClientRect) {
+var hr = hudEl.getBoundingClientRect();
+if (hr.height > 0 && hr.bottom > 0 && hr.bottom < 140) safeTop = Math.max(safeTop, Math.ceil(hr.bottom + 8));
+}
+var pswap = document.getElementById("v13-pswap-btn");
+if (pswap && pswap.getBoundingClientRect) {
+var pcs = window.getComputedStyle ? window.getComputedStyle(pswap) : null;
+if (!pcs || (pcs.display !== "none" && pcs.visibility !== "hidden")) {
+var pr = pswap.getBoundingClientRect();
+if (pr.width > 0 && pr.height > 0 && pr.bottom > 0 && pr.bottom < 180 && pr.right > ((window.innerWidth || 1024) - 240)) {
+safeTop = Math.max(safeTop, Math.ceil(pr.bottom + 8));
+}
+}
+}
+btn.style.top = safeTop + "px";
 }
 }
 if (typeof document !== "undefined") {
@@ -76401,7 +76422,7 @@ document.head.appendChild(st);
 function syncBattleAffinityBadge(enemy) {
 if (typeof document === "undefined" || !enemy) return;
 ensureStyles();
-var pill = document.getElementById("enemy-pill");
+var pill = document.getElementById("enemy-info-pill") || document.getElementById("enemy-pill");
 if (!pill || !pill.parentNode) return;
 var bar = document.getElementById(AFF_BAR_ID);
 if (!bar) {

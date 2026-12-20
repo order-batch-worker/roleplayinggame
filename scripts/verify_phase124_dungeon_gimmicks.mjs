@@ -197,7 +197,7 @@ check(9, "index.html の各マップ行長が壊れておらず、全タイル�
 check(10, "index.html 氷床滑走フック＆?v=124 読込整合", () => {
   const html = fs.readFileSync("index.html", "utf8");
   assert(html.includes("V19ExploreGrowth.getIceSlideTarget"), "ice glide hook missing");
-  assert(html.includes('v11_packs/v19_explore_growth.js?v=124'), "script ver 124 missing");
+  assert(/v11_packs\/v19_explore_growth\.js\?v=12[4-9]/.test(html), "script ver 124+ missing");
   return "ice glide hook & ?v=124 OK";
 });
 

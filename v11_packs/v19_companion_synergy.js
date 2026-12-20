@@ -204,7 +204,7 @@
   function syncBattleAffinityBadge(enemy) {
     if (typeof document === "undefined" || !enemy) return;
     ensureStyles();
-    var pill = document.getElementById("enemy-pill");
+    var pill = document.getElementById("enemy-info-pill") || document.getElementById("enemy-pill");
     if (!pill || !pill.parentNode) return;
     var bar = document.getElementById(AFF_BAR_ID);
     if (!bar) {

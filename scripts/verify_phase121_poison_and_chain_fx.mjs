@@ -189,7 +189,7 @@ const buildHs = fs.readFileSync('build_home_study_app.js', 'utf8');
 check(
   'index.html(毒沼タイル/読込) / v11_core_engine / v18_battle_cinematic_pro(毒パレット) / build_home_study_app(除外) 整合',
   html.includes('"p": { name: "poison_swamp", solid: false }') &&
-  html.includes('v11_packs/v19_poison_chain_fx.js?v=121') &&
+  /v11_packs\/v19_poison_chain_fx\.js\?v=12[1-9]/.test(html) &&
   core.includes('V19PoisonChain.processBattlePoisonTick') &&
   core.includes('V19PoisonChain.onVictoryFx') &&
   cine.includes('poison:') &&

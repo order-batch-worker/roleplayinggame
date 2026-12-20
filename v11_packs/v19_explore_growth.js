@@ -132,8 +132,8 @@
   function isInTitle() {
     try {
       if (SL.Engine && typeof SL.Engine.isInTitle === "function" && SL.Engine.isInTitle()) return true;
-      var ts = typeof document !== "undefined" ? document.getElementById("title-screen") : null;
-      return !!(ts && ts.style && ts.style.display !== "none" && !ts.classList.contains("hidden"));
+      var ts = typeof document !== "undefined" ? document.getElementById("title-overlay") : null;
+      return !!(ts && !ts.classList.contains("hidden"));
     } catch (_) { return false; }
   }
   function isChestOpened(id, st) {
@@ -589,7 +589,7 @@
     var st = document.createElement("style");
     st.id = STYLE_ID;
     st.textContent = [
-      "#" + BTN_ID + "{position:fixed;right:10px;top:54px;z-index:8800;padding:6px 11px;border-radius:999px;border:1.5px solid #38bdf8;background:linear-gradient(135deg,rgba(15,23,42,.92),rgba(30,58,138,.92));color:#f0f9ff;font-size:12px;font-weight:900;cursor:pointer;box-shadow:0 3px 12px rgba(14,165,233,.35);display:none;align-items:center;gap:5px;}",
+      "#" + BTN_ID + "{position:fixed;right:10px;top:86px;z-index:8800;padding:6px 11px;border-radius:999px;border:1.5px solid #38bdf8;background:linear-gradient(135deg,rgba(15,23,42,.92),rgba(30,58,138,.92));color:#f0f9ff;font-size:12px;font-weight:900;cursor:pointer;box-shadow:0 3px 12px rgba(14,165,233,.35);display:none;align-items:center;gap:5px;}",
       "#" + BTN_ID + ":hover{filter:brightness(1.12);}",
       "#" + MODAL_ID + "{position:fixed;inset:0;z-index:9920;background:rgba(2,6,23,.76);display:flex;align-items:center;justify-content:center;padding:12px;}",
       ".v19-p123-card{width:min(540px,96vw);max-height:86vh;overflow-y:auto;background:linear-gradient(180deg,#0f172a,#1e293b);border:2px solid #38bdf8;border-radius:16px;padding:14px 16px;color:#f8fafc;box-shadow:0 12px 36px rgba(0,0,0,.6);font-family:inherit;}",
@@ -711,6 +711,23 @@
       var sum = getMapExploreSummary(st.mapId, st);
       var remH = sum.hiddenTotal - sum.hiddenOpened;
       btn.textContent = "🧭 探索＆育成" + (remH > 0 ? (" ✨" + remH) : "");
+      var safeTop = 86;
+      var hudEl = document.querySelector(".hud-bar");
+      if (hudEl && hudEl.getBoundingClientRect) {
+        var hr = hudEl.getBoundingClientRect();
+        if (hr.height > 0 && hr.bottom > 0 && hr.bottom < 140) safeTop = Math.max(safeTop, Math.ceil(hr.bottom + 8));
+      }
+      var pswap = document.getElementById("v13-pswap-btn");
+      if (pswap && pswap.getBoundingClientRect) {
+        var pcs = window.getComputedStyle ? window.getComputedStyle(pswap) : null;
+        if (!pcs || (pcs.display !== "none" && pcs.visibility !== "hidden")) {
+          var pr = pswap.getBoundingClientRect();
+          if (pr.width > 0 && pr.height > 0 && pr.bottom > 0 && pr.bottom < 180 && pr.right > ((window.innerWidth || 1024) - 240)) {
+            safeTop = Math.max(safeTop, Math.ceil(pr.bottom + 8));
+          }
+        }
+      }
+      btn.style.top = safeTop + "px";
     }
   }
 

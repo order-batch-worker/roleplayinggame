@@ -112,7 +112,7 @@
       ".v19-st-tag-sleep{background:linear-gradient(135deg,#2563eb,#6366f1);}",
       ".v19-st-tag-paralyze{background:linear-gradient(135deg,#ca8a04,#eab308);color:#1e1b4b;}",
       ".v19-st-tag-burn{background:linear-gradient(135deg,#dc2626,#f97316);}",
-      "#" + WARD_PILL_ID + "{padding:3px 9px;border-radius:999px;font-weight:800;font-size:11px;color:#fefce8;border:1.5px solid #fde047;background:linear-gradient(135deg,rgba(161,98,7,.92),rgba(202,138,4,.92));box-shadow:0 2px 10px rgba(234,179,8,.35);}"
+      "#" + WARD_PILL_ID + "{position:fixed;top:clamp(76px,10dvh,96px);right:clamp(8px,1.6vw,18px);z-index:125;pointer-events:none;padding:3px 9px;border-radius:999px;font-weight:800;font-size:11px;color:#fefce8;border:1.5px solid #fde047;background:linear-gradient(135deg,rgba(161,98,7,.94),rgba(202,138,4,.94));box-shadow:0 2px 10px rgba(234,179,8,.38);}"
     ].join("\n");
     document.head.appendChild(st);
   }
@@ -443,7 +443,7 @@
 
     // 味方カードのバッジ＆枠
     if (st && Array.isArray(st.party)) {
-      var pCards = document.querySelectorAll("#party-row .bp-card");
+      var pCards = document.querySelectorAll("#battle-party-row .bp-card, #party-row .bp-card");
       for (i = 0; i < pCards.length; i++) {
         var u = st.party[i];
         var nmEl = pCards[i].querySelector(".bp-name");
@@ -468,7 +468,7 @@
 
     // 敵側の状態異常バッジ（単体・複数両対応）
     if (Array.isArray(enemies)) {
-      var eNameEl = document.getElementById("enemy-name");
+      var eNameEl = document.getElementById("enemy-info-pill") || document.getElementById("enemy-name");
       if (eNameEl && enemies[0]) {
         for (var eki = 0; eki < keys.length; eki++) {
           k = keys[eki];
@@ -486,16 +486,16 @@
       }
     }
 
-    // 星護のベールHUDピル（Phase 121のチェインHUDに相乗り表示）
-    var hud = document.getElementById("v19-p121-chain-hud");
-    if (hud) {
+    // 星護のベールHUDピル（独立配置でチェインHUD再描画との競合を防止）
+    var host = document.getElementById("battle-overlay") || document.body;
+    if (host) {
       var pill = document.getElementById(WARD_PILL_ID);
       var wt = st ? Number(st._v122StatusWardTurns || 0) : 0;
       if (wt > 0) {
         if (!pill) {
           pill = document.createElement("span");
           pill.id = WARD_PILL_ID;
-          hud.appendChild(pill);
+          host.appendChild(pill);
         }
         pill.textContent = "✨星護ベール " + wt + "T";
       } else if (pill) {
@@ -517,6 +517,10 @@
 
   function onBattleEnd(state) {
     clearPartyBattleStatuses(state);
+    if (typeof document !== "undefined") {
+      var pill = document.getElementById(WARD_PILL_ID);
+      if (pill) pill.remove();
+    }
   }
 
   // SL.State.healAll ラップ（全回復時にねむり・まひ・やけども確実解除）

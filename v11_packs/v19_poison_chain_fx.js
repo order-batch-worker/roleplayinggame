@@ -681,14 +681,14 @@
       cards[i].classList.toggle("v19-shiny-card", !!(en._isShiny && en.hp > 0));
       cards[i].classList.toggle("v19-poison-card", !!(Number(en._poisonTurns || 0) > 0 && en.hp > 0));
     }
-    var pill = document.getElementById("enemy-pill");
+    var pill = document.getElementById("enemy-info-pill") || document.getElementById("enemy-pill");
     if (pill && hasPoisonEnemy && pill.innerHTML.indexOf("v19-poison-tag") === -1) {
       pill.innerHTML += '<span class="v19-poison-tag">☠️どく</span>';
     }
 
     // 味方の毒ビジュアル（パーティカード）
     if (st && Array.isArray(st.party)) {
-      var pCards = document.querySelectorAll("#party-row .bp-card");
+      var pCards = document.querySelectorAll("#battle-party-row .bp-card, #party-row .bp-card");
       for (var p = 0; p < pCards.length; p++) {
         var u = st.party[p];
         var isP = !!(u && u.hp > 0 && u._poisoned);

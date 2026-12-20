@@ -180,7 +180,7 @@ check(10, "index.html / v11_core_engine / v14_inventory / v18_battle_cinematic_p
   const inv = fs.readFileSync("v11_packs/v14_inventory.js", "utf8");
   const pro = fs.readFileSync("v11_packs/v18_battle_cinematic_pro.js", "utf8");
   const bhs = fs.readFileSync("build_home_study_app.js", "utf8");
-  assert(html.includes('v11_packs/v19_status_tactics.js?v=122'), "index.html script missing");
+  assert(/v11_packs\/v19_status_tactics\.js\?v=12[2-9]/.test(html), "index.html script missing");
   assert(core.includes("V19StatusTactics.checkActorBeforeTurn") && core.includes("V19StatusTactics.processBurnTick"), "core hooks missing");
   assert(inv.includes('d.type==="cure_status_all"'), "inventory hook missing");
   assert(pro.includes("paralyze:") && pro.includes("burn:") && pro.includes("sleep:"), "cinematic palettes missing");
