@@ -873,6 +873,8 @@ function rebuildQuizIndex(force) {
     var zoneType = "field";
     var roundCount = 0;
     var escapeAttempts = 0;
+    var battleTookDamage = false;
+    var battleUsedHirameki = false;
     var battleSessionId = 0;
     var pendingTimer = null;
     var lastBattleActionAt = 0;
@@ -1214,7 +1216,8 @@ function rebuildQuizIndex(force) {
         hideCommands();
         var baseDmg = Math.max(1, Math.floor((eff.atk * atkBuff * 1.18) - (enemy.def * enemyDefMult) * 0.45));
         var _synCrit = (window.SL && window.SL.StudySynergy && window.SL.StudySynergy.getRpgCritBonus) ? Number(window.SL.StudySynergy.getRpgCritBonus() || 0) : 0;
-        var _dqCrit = ((window.SL && typeof window.SL.DQ_CRIT_RATE === "number") ? window.SL.DQ_CRIT_RATE : (1 / 32)) + spdCritBonus + _synCrit;
+        var _chainCrit = (window.SL && window.SL.V14Balance && typeof window.SL.V14Balance.getChainBonus === "function") ? Number(window.SL.V14Balance.getChainBonus().critBonus || 0) : 0;
+        var _dqCrit = ((window.SL && typeof window.SL.DQ_CRIT_RATE === "number") ? window.SL.DQ_CRIT_RATE : (1 / 32)) + spdCritBonus + _synCrit + _chainCrit;
         var crit = Math.random() < _dqCrit;
         var dmg = crit ? Math.floor(baseDmg * 1.8) + 4 : Math.max(1, baseDmg + Math.floor(Math.random() * 5) - 2);
         var applyNormalAtk = function (finishBoost) {
@@ -1341,7 +1344,8 @@ function rebuildQuizIndex(force) {
           : { canRun: true, chance: escapeAttempts >= 4 ? 1.0 : (escapeAttempts === 3 ? 0.75 : 0.50), guaranteed: escapeAttempts >= 4 };
         if (escInfo.canRun && (escInfo.guaranteed || Math.random() < escInfo.chance)) {
           window.SL.Audio.playSE("run");
-          setLog("パーティは うまく にげきった！");
+          var _lostChainEsc = (window.SL.V14Balance && typeof window.SL.V14Balance.resetChain === "function") ? window.SL.V14Balance.resetChain(window.SL.State.get()) : 0;
+          setLog("パーティは うまく にげきった！" + (_lostChainEsc >= 2 ? "\n（🔥星火チェイン " + _lostChainEsc + "連勝が 途切れた）" : ""));
           wait(700, function() { endBattle("escaped"); });
         } else {
           window.SL.Audio.playSE("escape_fail");
@@ -1599,6 +1603,7 @@ var choicesHtml = "";
               }
 
               if (picked.correct) {
+                battleUsedHirameki = true;
                 st.subjCorrect[chosenSubject] = (st.subjCorrect[chosenSubject] || 0) + 1;
                 var compRes = acquireCompetency(quiz, tierObj);
                 sparkBonus = Math.min(0.45, sparkBonus + 0.35);
@@ -2520,12 +2525,12 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
                 if (window.SL.V18BattlePro && window.SL.V18BattlePro.triggerAllyHit) window.SL.V18BattlePro.triggerAllyHit(item.idx, dApply, !!blocked);
               }
               if (window.SL.Audio.playDamageSE) { window.SL.Audio.playDamageSE(Object.assign({ enemy: curE, target: tgt, dmg: blocked ? 0 : actualDmg, blocked: !!blocked, defending: wasDefending, skill: usedSkillName, ko: anyKo }, { _v12EnemyDmg:1, targetIdx:_tgtPartyIdx, skill:usedSkillName, isMagic:_isEnemyMagic })); } else { window.SL.Audio.playSE(blocked ? "spark" : "damage"); }
-              if (!blocked && anyDmg) triggerScreenShake();
+              if (!blocked && anyDmg) { battleTookDamage = true; triggerScreenShake(); }
             } else {
               tgt.hp = Math.max(0, tgt.hp - actualDmg);
               if (window.SL.Audio.playDamageSE) { window.SL.Audio.playDamageSE(Object.assign({ enemy: curE, target: tgt, dmg: actualDmg, blocked: !!blocked, defending: wasDefending, skill: usedSkillName, ko: (!blocked && tgt.hp <= 0) }, { _v12EnemyDmg:1, targetIdx:_tgtPartyIdx, skill:usedSkillName, isMagic:_isEnemyMagic })); } else { window.SL.Audio.playSE(blocked ? "spark" : "damage"); }
               if (window.SL.V18BattlePro && window.SL.V18BattlePro.triggerAllyHit) window.SL.V18BattlePro.triggerAllyHit(_tgtPartyIdx, actualDmg, !!blocked);
-              if (!blocked && actualDmg > 0) triggerScreenShake();
+              if (!blocked && actualDmg > 0) { battleTookDamage = true; triggerScreenShake(); }
               if (!blocked && tgt.hp <= 0) msg += "\n" + tgt.name + " は ちからつきた…！";
             }
             if (curE.allSubjects && roundCount % 2 === 0) { var nextAttr = pickValidEnemyAttr(null); curE.attrSubject = nextAttr; renderEnemy(); msg += "\n⚡ " + curE.name + " の教科属性が【" + nextAttr + "】に変化した！"; }
@@ -2570,21 +2575,49 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         }
       }
       if (killedCount === 0) { totalExp = Number(enemy.exp || 0); totalGold = Number(enemy.gold || 0); killedCount = 1; }
+      var _shinyCnt = 0;
+      for (var _scI = 0; _scI < enemies.length; _scI++) {
+        if (enemies[_scI] && !enemies[_scI]._fled && enemies[_scI]._isShiny) _shinyCnt++;
+      }
+      var _h0 = st.party && st.party[0];
+      var _hRatio = (_h0 && _h0.maxHp > 0) ? (_h0.hp / _h0.maxHp) : 1;
+      var _flowRes = (window.SL.V14Balance && typeof window.SL.V14Balance.calcVictoryFlowBonus === "function")
+        ? window.SL.V14Balance.calcVictoryFlowBonus(st, {
+            baseExp: totalExp,
+            baseGold: totalGold,
+            tookDamage: battleTookDamage,
+            usedHirameki: battleUsedHirameki,
+            shinyCount: _shinyCnt,
+            heroHpRatio: _hRatio,
+            isBoss: !!(enemy.isBoss || enemy.isSuperBoss || enemy.isLastBoss)
+          })
+        : null;
+      if (_flowRes) {
+        totalExp = _flowRes.exp;
+        totalGold = _flowRes.gold;
+      }
       window.SL.State.addGold(totalGold);
       var lvLogs = window.SL.State.grantExpAll(totalExp);
+      var _goalHintAfter = (window.SL.V14Balance && typeof window.SL.V14Balance.buildNextGoalHint === "function")
+        ? window.SL.V14Balance.buildNextGoalHint(st, totalExp, totalGold)
+        : "";
       var _synSn = (window.SL && window.SL.StudySynergy && window.SL.StudySynergy.getSnapshot) ? window.SL.StudySynergy.getSnapshot() : null;
       var _synTag = (_synSn && (_synSn.rpgExpMult > 1.005 || _synSn.rpgGoldMult > 1.005)) ? ("🌟 学び連動ボーナス発動中！（EXP×" + _synSn.rpgExpMult.toFixed(2) + "・G×" + _synSn.rpgGoldMult.toFixed(2) + "）") : "";
       var winTitle = killedCount > 1 ? (enemies[0]._baseName + "たち（全" + killedCount + "体）を やっつけた！") : (enemy.name + " を やっつけた！");
-      var lines = [winTitle, totalExp + " の けいけんち と " + totalGold + "G を てにいれた！"];
+      var bonusNote = (_flowRes && (_flowRes.bonusExp > 0 || _flowRes.bonusGold > 0)) ? ("（ボーナス +" + _flowRes.bonusExp + "EXP / +" + _flowRes.bonusGold + "G）") : "";
+      var lines = [winTitle, totalExp + " の けいけんち と " + totalGold + "G を てにいれた！" + bonusNote];
+      if (_flowRes && _flowRes.tags && _flowRes.tags.length) lines.push(_flowRes.tags.join(" ／ "));
       if (_synTag) lines.push(_synTag);
       for (var i = 0; i < lvLogs.length; i++) lines.push(lvLogs[i]);
+      if (_goalHintAfter) lines.push(_goalHintAfter);
       var _stNoDrop = Number(enemy.stageNo || (enemy.species && enemy.species.stageNo) || 1);
       if (_stNoDrop >= 31 && _stNoDrop <= 40) {
         for (var _h4 = 0; _h4 < st.party.length; _h4++) {
           if (st.party[_h4] && st.party[_h4].hp > 0) st.party[_h4].hp = Math.min(st.party[_h4].maxHp, st.party[_h4].hp + Math.max(15, Math.round(st.party[_h4].maxHp * 0.08)));
         }
       }
-      if (Math.random() < 0.28) {
+      var _dropRate = Math.min(0.85, 0.28 + (_flowRes ? Number(_flowRes.dropBonus || 0) : 0));
+      if (Math.random() < _dropRate) {
         var dropName = enemy.maxHp >= 60 ? "特上かいふく草" : "かいふく草";
         if (Math.random() < 0.35) {
           dropName = _stNoDrop >= 35 ? "星雲ビッグドロップXL" : (_stNoDrop >= 18 ? "銀河きらめきドロップL" : (_stNoDrop >= 8 ? "星あかりドロップM" : "星くずドロップS"));
@@ -2678,6 +2711,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
       hideCommands();
       if (window.SL.EventFX && window.SL.EventFX.playDefeatFade) window.SL.EventFX.playDefeatFade({ label: "パーティは ぜんめつしてしまった……" }); else window.SL.Audio.playSE("defeat");
       var st = window.SL.State.get();
+      if (window.SL.V14Balance && typeof window.SL.V14Balance.resetChain === "function") window.SL.V14Balance.resetChain(st);
       var homeToAltar = st.visitedZooms && st.visitedZooms.indexOf("star_altar") !== -1;
       var homeToTogo = st.visitedZooms && st.visitedZooms.indexOf("togo_city") !== -1;
       var dObjD = window.SL.State.getDifficulty();
@@ -2743,12 +2777,15 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         var single = window.SL.Monsters.createEnemy(species);
         single.attrSubject = pickValidEnemyAttr(single.subject);
         single._baseName = single.name;
+        if (window.SL.V14Balance && typeof window.SL.V14Balance.applyShinyVariant === "function") {
+          try { window.SL.V14Balance.applyShinyVariant(single); } catch (_) {}
+        }
         enemies = [single];
       }
       targetIdx = 0;
       enemy = enemies[0];
       onBattleEnd = callback || null;
-      atkBuff = 1.0; defBuff = 1.0; wisBuff = 1.0; mdefMult = 1.0; spdCritBonus = 0.0; enemyAtkMult = 1.0; enemyDefMult = 1.0; enemySleepTurns = 0; enemyBlindTurns = 0; enemySealTurns = 0; sparkBonus = 0; roundCount = 0; escapeAttempts = 0;
+      atkBuff = 1.0; defBuff = 1.0; wisBuff = 1.0; mdefMult = 1.0; spdCritBonus = 0.0; enemyAtkMult = 1.0; enemyDefMult = 1.0; enemySleepTurns = 0; enemyBlindTurns = 0; enemySealTurns = 0; sparkBonus = 0; roundCount = 0; escapeAttempts = 0; battleTookDamage = false; battleUsedHirameki = false;
 
       overlay.className = "open";
       if (enemy.isSuperBoss) overlay.classList.add("bg-superboss");

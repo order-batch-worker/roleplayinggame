@@ -5,11 +5,11 @@
   var EG=[0,0,0,15,24,32,44,60,82,98,115,130,150,170,190,210,235,260,290,325,365];
   for(var _egN=21;_egN<=61;_egN++){EG[_egN]=Math.round(365+(_egN-20)*65+Math.pow(_egN-20,1.38)*14);}
   var SM={
-    1:[1.38,1.28,1.22,1.00,1.00],2:[1.58,1.42,1.32,1.00,1.00],
-    3:[1.76,1.54,1.44,1.00,1.00],4:[1.95,1.66,1.56,1.00,1.00],
-    5:[2.15,1.78,1.68,1.00,1.00],6:[2.35,1.90,1.78,1.00,1.00],
-    7:[2.58,2.02,1.90,1.00,1.00],8:[2.80,2.15,2.02,1.00,1.00],
-    9:[3.02,2.28,2.14,1.00,1.00],10:[3.24,2.40,2.26,1.00,1.00],
+    1:[0.64,0.74,0.72,1.00,1.00],2:[0.84,0.86,0.86,1.00,1.00],
+    3:[1.08,1.02,1.00,1.00,1.00],4:[1.34,1.20,1.16,1.00,1.00],
+    5:[1.62,1.38,1.32,1.00,1.00],6:[1.92,1.56,1.50,1.00,1.00],
+    7:[2.25,1.76,1.68,1.00,1.00],8:[2.60,1.98,1.88,1.00,1.00],
+    9:[2.92,2.20,2.08,1.00,1.00],10:[3.20,2.38,2.24,1.00,1.00],
     11:[3.48,2.52,2.38,1.00,1.00]
   };
   function getHighStageMult(no){
@@ -22,13 +22,13 @@
     ];
   }
   var DQ_STAGE_CURVE={
-    1:[5,6,45,65],
-    2:[16,18,120,160],
-    3:[36,38,260,340],
-    4:[78,75,580,720],
-    5:[135,125,950,1150],
-    6:[220,195,1550,1800],
-    7:[380,320,2500,2800],
+    1:[3,7,32,70],
+    2:[10,20,90,170],
+    3:[24,42,205,360],
+    4:[56,80,460,740],
+    5:[105,130,820,1180],
+    6:[185,200,1400,1850],
+    7:[340,325,2350,2850],
     8:[560,460,4800,5200],
     9:[880,680,7200,7600],
     10:[1350,980,11000,11000],
@@ -146,7 +146,7 @@
   function adjustEnemyDmg(raw,tgt,e){
     var d=Math.max(1,Math.floor(+raw||1)),m=getMeta(e),gap=m.reqLv-hLv();
     var diffId=(SL.State&&SL.State.getDifficultyId)?SL.State.getDifficultyId():"normal";
-    var mhp=Math.max(1,+(tgt&&tgt.maxHp||20)),ml=(diffId==="easy"?1.00:1.18),mf=0,ns=[];
+    var mhp=Math.max(1,+(tgt&&tgt.maxHp||20)),_baseMl=(m.no<=1?0.90:(m.no===2?0.98:(m.no===3?1.04:(m.no===4?1.10:1.18)))),ml=(diffId==="easy"?Math.min(1.00,_baseMl):_baseMl),mf=0,ns=[];
     if(m.isBoss&&diffId!=="easy"&&!(tgt&&tgt._defending)&&gap>=-6){mf=Math.max(mf,Math.ceil(mhp*0.10));}
     var gr=gRat(tgt,m.no);
     if(gr<0.40){ml*=1.85;ns.push("防具不足");}
@@ -286,7 +286,160 @@
     return { canRun: true, chance: baseChance, guaranteed: false, reason: "dq_table", attempt: att };
   }
 
-  SL.V14Balance={_ready:true,DQ_STAGE_CURVE:DQ_STAGE_CURVE,DQ_ESCAPE_CURVE:DQ_ESCAPE_CURVE,calcDqReward:calcDqReward,calcRecruitRate:calcRecruitRate,getDqBaseRecruitDenom:getDqBaseRecruitDenom,calcEscapeResult:calcEscapeResult,getMeta:getMeta,heroLv:hLv,unitGearScore:gSc,expectedGear:expG,gearRatio:gRat,
+  // --- Phase 120: 星火チェイン（連勝フィーバー）・きらめく個体・戦術ボーナス・次目標ナビ ---
+  function getChainState(sArg) {
+    var s = sArg || st();
+    if (!s) return { wins: 0, bestWins: 0, feverCount: 0 };
+    if (!s.v120Chain || typeof s.v120Chain !== "object") {
+      s.v120Chain = { wins: 0, bestWins: 0, feverCount: 0 };
+    }
+    return s.v120Chain;
+  }
+
+  function getChainBonus(winsArg) {
+    var w = Math.max(0, Math.floor(Number(winsArg != null ? winsArg : getChainState().wins) || 0));
+    var capW = Math.min(10, w);
+    var expMult = +(1 + capW * 0.06).toFixed(2);
+    var goldMult = +(1 + capW * 0.05).toFixed(2);
+    var critBonus = +(capW * 0.012).toFixed(4);
+    var dropBonus = +(capW * 0.018).toFixed(4);
+    var tierName = w >= 10 ? "🌟極光フィーバー" : (w >= 5 ? "🔥星火フィーバー" : (w >= 2 ? "✨星火チェイン" : ""));
+    return { wins: w, expMult: expMult, goldMult: goldMult, critBonus: critBonus, dropBonus: dropBonus, tierName: tierName };
+  }
+
+  function resetChain(sArg) {
+    var cs = getChainState(sArg);
+    var prev = cs.wins || 0;
+    cs.wins = 0;
+    return prev;
+  }
+
+  function applyShinyVariant(e, opts) {
+    if (!e || e._v120ShinyChecked) return false;
+    e._v120ShinyChecked = true;
+    var sp = e.species || e;
+    if (e.isBoss || e.isSuperBoss || e.isLastBoss || (sp && (sp.isMetal || sp.rare))) return false;
+    var o = opts || {};
+    var chance = typeof o.chance === "number" ? o.chance : 0.12;
+    var hit = o.forceShiny === true ? true : (o.forceShiny === false ? false : (Math.random() < chance));
+    if (!hit) return false;
+    e._isShiny = true;
+    e._baseName = "✨きらめく" + (e._baseName || e.name || "モンスター");
+    e.name = e._baseName;
+    e.maxHp = Math.max(10, Math.round((e.maxHp || e.hp || 12) * 1.18));
+    e.hp = e.maxHp;
+    e.atk = Math.max(4, Math.round((e.atk || 5) * 1.05));
+    e.exp = Math.max(2, Math.round((e.exp || 3) * 2.0));
+    e.gold = Math.max(2, Math.round((e.gold || 5) * 2.2));
+    e._shinyDropBoost = 0.35;
+    return true;
+  }
+
+  var EARLY_SHOP_GOALS = [
+    { name: "旅人の服", type: "armor", price: 80, score: 7 },
+    { name: "青銅の剣", type: "weapon", price: 90, score: 8 },
+    { name: "知恵のタクト", type: "weapon", price: 140, score: 16 },
+    { name: "学者のローブ", type: "armor", price: 160, score: 18 },
+    { name: "鋼の剣", type: "weapon", price: 240, score: 16 },
+    { name: "鉄の胸当て", type: "armor", price: 260, score: 16 }
+  ];
+
+  function buildNextGoalHint(s, gainExp, gainGold) {
+    if (!s || !Array.isArray(s.party) || !s.party[0]) return "";
+    var h = s.party[0];
+    var parts = [];
+    var remExp = Math.max(0, Math.ceil(Number(h.nextExp || 20) - Number(h.exp || 0)));
+    if (remExp > 0 && Number(h.lv || 1) < ((SL.V14Exp && SL.V14Exp.MAX_LV) || 1000)) {
+      var estFights = Math.max(1, Math.ceil(remExp / Math.max(1, gainExp || 1)));
+      if (estFights <= 6) {
+        parts.push("🎯 次Lv." + (Number(h.lv || 1) + 1) + "まであと " + remExp + " EXP（約" + estFights + "戦！）");
+      } else {
+        parts.push("🎯 次Lv." + (Number(h.lv || 1) + 1) + "まであと " + remExp + " EXP");
+      }
+    }
+    var curG = Number(s.gold || 0);
+    if (Number(h.lv || 1) <= 8 && gainGold > 0) {
+      var curW = iSc(h.weapon), curA = iSc(h.armor);
+      for (var gi = 0; gi < EARLY_SHOP_GOALS.length; gi++) {
+        var g = EARLY_SHOP_GOALS[gi];
+        var ownedScore = g.type === "weapon" ? curW : curA;
+        if (ownedScore >= g.score || inBag(g.name)) continue;
+        var needG = g.price - curG;
+        if (needG > 0 && needG <= Math.max(45, gainGold * 4)) {
+          parts.push("🛒 あと" + needG + "Gで『" + g.name + "』が買える！");
+          break;
+        } else if (needG <= 0 && curG < g.price + 60) {
+          parts.push("🛒 町で『" + g.name + "』が買えるぞ！");
+          break;
+        }
+      }
+    }
+    return parts.join(" ／ ");
+  }
+
+  function calcVictoryFlowBonus(sArg, ctx) {
+    var s = sArg || st();
+    var c = ctx || {};
+    var baseExp = Math.max(1, Math.floor(Number(c.baseExp) || 1));
+    var baseGold = Math.max(0, Math.floor(Number(c.baseGold) || 0));
+    var cs = getChainState(s);
+    cs.wins = (cs.wins || 0) + 1;
+    if (cs.wins > (cs.bestWins || 0)) cs.bestWins = cs.wins;
+    if (cs.wins === 5 || cs.wins === 10) cs.feverCount = (cs.feverCount || 0) + 1;
+
+    var cb = getChainBonus(cs.wins);
+    var expBonusRate = cb.expMult - 1;
+    var goldBonusRate = cb.goldMult - 1;
+    var tags = [];
+    var clutchHeal = 0;
+
+    if (cs.wins >= 2) {
+      tags.push((cb.tierName || "✨星火チェイン") + " " + cs.wins + "連勝（EXP+" + Math.round((cb.expMult - 1) * 100) + "%・会心+" + Math.round(cb.critBonus * 100) + "%）");
+    }
+    if (!c.tookDamage && !c.isBoss) {
+      expBonusRate += 0.20;
+      goldBonusRate += 0.10;
+      tags.push("✨ ノーダメ完勝（EXP+20%）");
+    } else if (c.tookDamage && typeof c.heroHpRatio === "number" && c.heroHpRatio > 0 && c.heroHpRatio <= 0.30) {
+      expBonusRate += 0.25;
+      goldBonusRate += 0.20;
+      var h = s && s.party && s.party[0];
+      if (h && h.hp > 0) {
+        clutchHeal = Math.max(4, Math.round((h.maxHp || 38) * 0.15));
+        h.hp = Math.min(h.maxHp, h.hp + clutchHeal);
+      }
+      tags.push("⚡ ギリギリ大逆転！（EXP+25%" + (clutchHeal ? "・HP+" + clutchHeal + "回復" : "") + "）");
+    }
+    if (c.usedHirameki) {
+      expBonusRate += 0.15;
+      goldBonusRate += 0.10;
+      tags.push("💡 ひらめき決着（EXP+15%）");
+    }
+    if (Number(c.shinyCount || 0) > 0) {
+      tags.push("🌟 きらめく個体撃破！（報酬大幅UP）");
+    }
+
+    var totalExp = Math.max(baseExp, Math.round(baseExp * (1 + expBonusRate)));
+    var totalGold = Math.max(baseGold, Math.round(baseGold * (1 + goldBonusRate)));
+    var dropBonus = cb.dropBonus + (Number(c.shinyCount || 0) > 0 ? 0.35 : 0);
+    return {
+      exp: totalExp,
+      gold: totalGold,
+      bonusExp: totalExp - baseExp,
+      bonusGold: totalGold - baseGold,
+      chainWins: cs.wins,
+      bestWins: cs.bestWins,
+      critBonus: cb.critBonus,
+      dropBonus: Math.min(0.60, dropBonus),
+      clutchHeal: clutchHeal,
+      tags: tags,
+      nextGoalHint: buildNextGoalHint(s, totalExp, totalGold)
+    };
+  }
+
+  SL.V14Balance={_ready:true,SM:SM,DQ_STAGE_CURVE:DQ_STAGE_CURVE,DQ_ESCAPE_CURVE:DQ_ESCAPE_CURVE,calcDqReward:calcDqReward,calcRecruitRate:calcRecruitRate,getDqBaseRecruitDenom:getDqBaseRecruitDenom,calcEscapeResult:calcEscapeResult,getMeta:getMeta,heroLv:hLv,unitGearScore:gSc,expectedGear:expG,gearRatio:gRat,
     hasPartyEquip:hasEq,adjustPlayerDmg:adjustPlayerDmg,guardEnemyHp:guardEnemyHp,
-    adjustEnemyDmg:adjustEnemyDmg,battleBanner:battleBanner,wrapCreateEnemy:wrapCreateEnemy};
+    adjustEnemyDmg:adjustEnemyDmg,battleBanner:battleBanner,wrapCreateEnemy:wrapCreateEnemy,
+    getChainState:getChainState,getChainBonus:getChainBonus,resetChain:resetChain,
+    applyShinyVariant:applyShinyVariant,calcVictoryFlowBonus:calcVictoryFlowBonus,buildNextGoalHint:buildNextGoalHint};
 })();

@@ -217,7 +217,8 @@
     }
     var r = Math.random();
     var isLateZone = /demon_|hidden_|tower_|star_|stage_|s(9|1[0-9]|20)/i.test(String(zoneType || ""));
-    if (party.length <= 1 && avgLv < 3 && !isLateZone) return r < 0.52 ? 1 : 2;
+    if (party.length <= 1 && avgLv < 2 && !isLateZone) return 1;
+    if (party.length <= 1 && avgLv < 4 && !isLateZone) return r < 0.78 ? 1 : 2;
     if (isLateZone || avgLv >= 14) {
       if (r < 0.16) return 1;
       if (r < 0.52) return 2;
@@ -236,6 +237,9 @@
     if (typeof pickAttrFn === "function") en.attrSubject = pickAttrFn(en.subject);
     else en.attrSubject = en.attrSubject || en.subject || "国語";
     en._baseName = en.name;
+    if (SL.V14Balance && typeof SL.V14Balance.applyShinyVariant === "function") {
+      try { SL.V14Balance.applyShinyVariant(en); } catch (_) {}
+    }
     en._sleepTurns = 0; en._blindTurns = 0; en._sealTurns = 0; en._countedDead = false;
     return en;
   }
@@ -285,12 +289,14 @@
   }
   function formatAppearanceLog(enemies, bannerNote) {
     if (!enemies || !enemies.length) return "";
+    var hasShiny = enemies.some(function (x) { return !!(x && x._isShiny); });
+    var shinyTip = hasShiny ? "\n✨ きらめく個体が出現！倒すと経験値2倍＆ゴールド2.2倍の大チャンス！" : "";
     if (enemies.length === 1) {
       var e = enemies[0];
-      return (e.isBoss ? "【ボス出現！】" : "") + e.name + "（属性：" + e.attrSubject + "）が あらわれた！" + (bannerNote ? "\n" + bannerNote : "");
+      return (e.isBoss ? "【ボス出現！】" : "") + e.name + "（属性：" + e.attrSubject + "）が あらわれた！" + shinyTip + (bannerNote ? "\n" + bannerNote : "");
     }
     var names = enemies.map(function (x) { return x.name; }).join("・");
-    return "敵が " + enemies.length + "体 あらわれた！\n【" + names + "】" + (bannerNote ? "\n" + bannerNote : "\n（敵をタップすると狙う相手を切り替えられます）");
+    return "敵が " + enemies.length + "体 あらわれた！\n【" + names + "】" + shinyTip + (bannerNote ? "\n" + bannerNote : "\n（敵をタップすると狙う相手を切り替えられます）");
   }
   function clearTargetLockFlash(overlay) {
     lockFlashIdx = -1;
