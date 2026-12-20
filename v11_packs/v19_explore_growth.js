@@ -3,7 +3,7 @@
   if (typeof window === "undefined") return;
   window.SL = window.SL || {};
   var SL = window.SL;
-  if (SL.V19ExploreGrowth && SL.V19ExploreGrowth._ver >= 1) return;
+  if (SL.V19ExploreGrowth && SL.V19ExploreGrowth._ver >= 2) return;
 
   var STYLE_ID = "v19-p123-explore-style";
   var BTN_ID = "v19-p123-nav-btn";
@@ -23,13 +23,33 @@
       { id: "p123_hc_cont_nw",      x: 3,  y: 5,  hint: "北西の花畑",           item: "しびれ消し草",   gold: 200, text: "✨ 大陸北西の花畑から隠し宝箱を発見！「しびれ消し草」と 200G を手に入れた！" },
       { id: "p123_hc_cont_mid",     x: 15, y: 14, hint: "中央南・毒沼の東抜け道", item: "ちえのしずく", gold: 250, text: "✨ 毒沼の先に隠し宝箱を発見！「ちえのしずく」と 250G を手に入れた！" },
       { id: "p123_hc_cont_se",      x: 25, y: 16, hint: "南東・黄の塔のさらに奥", item: "星輝の万能薬", gold: 350, text: "✨ 大陸南東の果てに星箱を発見！「星輝の万能薬」と 350G を手に入れた！" }
+    ],
+    tower_parallel: [
+      { id: "p124_hc_tp_nw", x: 1,  y: 1,  hint: "青の塔・北西の氷角", item: "星輝の万能薬", gold: 280, text: "✨ 青の塔の北西に隠し星箱を発見！「星輝の万能薬」と 280G を手に入れた！" },
+      { id: "p124_hc_tp_se", x: 13, y: 11, hint: "青の塔・南東の壁際", item: "ちえのしずく", gold: 260, text: "✨ 青の塔の南東から隠し宝箱を発見！「ちえのしずく」と 260G を手に入れた！" }
+    ],
+    tower_serial: [
+      { id: "p124_hc_ts_nw", x: 1,  y: 1,  hint: "緑の塔・北西の隅",   item: "しびれ消し草", gold: 320, text: "✨ 緑の塔の北西に隠し星箱を発見！「しびれ消し草」と 320G を手に入れた！" },
+      { id: "p124_hc_ts_se", x: 13, y: 11, hint: "緑の塔・南東の隅",   item: "まほうの聖水", gold: 340, text: "✨ 緑の塔の南東から隠し宝箱を発見！「まほうの聖水」と 340G を手に入れた！" }
+    ],
+    tower_unique: [
+      { id: "p124_hc_tu_ne", x: 13, y: 1,  hint: "黄の塔・北東の隅",   item: "ひんやり軟膏", gold: 360, text: "✨ 黄の塔の北東に隠し星箱を発見！「ひんやり軟膏」と 360G を手に入れた！" },
+      { id: "p124_hc_tu_sw", x: 1,  y: 11, hint: "黄の塔・南西の隅",   item: "いやしの風草", gold: 380, text: "✨ 黄の塔の南西から隠し宝箱を発見！「いやしの風草」と 380G を手に入れた！" }
+    ],
+    demon_castle_1f: [
+      { id: "p124_hc_dc_sw", x: 1,  y: 12, hint: "魔城1F・南西の暗がり", item: "星輝の万能薬", gold: 550, text: "✨ 魔城南西の暗がりに隠し星箱を発見！「星輝の万能薬」と 550G を手に入れた！" },
+      { id: "p124_hc_dc_se", x: 15, y: 12, hint: "魔城1F・南東の暗がり", item: "星くずの霊薬", gold: 600, text: "✨ 魔城南東の暗がりから隠し星箱を発見！「星くずの霊薬」と 600G を手に入れた！" }
     ]
   };
 
   // 2. 回復の泉スポット（マップタイル "h" と座標同期）
   var HEALING_SPRINGS = {
-    field_start:    [{ id: "spring_field_east", x: 16, y: 6,  name: "草原の星露の泉",   hint: "東の橋を渡ってすぐ南" }],
-    continent_main: [{ id: "spring_cont_mid",   x: 15, y: 9,  name: "統合の癒やしの泉", hint: "中央街道の東わき" }]
+    field_start:     [{ id: "spring_field_east", x: 16, y: 6,  name: "草原の星露の泉",   hint: "東の橋を渡ってすぐ南" }],
+    continent_main:  [{ id: "spring_cont_mid",   x: 15, y: 9,  name: "統合の癒やしの泉", hint: "中央街道の東わき" }],
+    tower_parallel:  [{ id: "spring_tp_east",    x: 12, y: 7,  name: "青の塔・星氷の泉", hint: "中層・東回廊" }],
+    tower_serial:    [{ id: "spring_ts_west",    x: 3,  y: 7,  name: "緑の塔・探究の泉", hint: "中層・西回廊" }],
+    tower_unique:    [{ id: "spring_tu_east",    x: 12, y: 7,  name: "黄の塔・実践の泉", hint: "中層・東回廊" }],
+    demon_castle_1f: [{ id: "spring_dc_south",   x: 10, y: 11, name: "魔城・星光の癒やし泉", hint: "南側・中央回廊の東わき" }]
   };
 
   // 3. 強敵シンボル（任意挑戦・初回撃破で対策装備＋高額G）
@@ -59,6 +79,42 @@
         hpMult: 1.65, atkMult: 1.22, defMult: 1.18, expMult: 2.6, goldMult: 3.0,
         rewardItem: "フレイムエッジ", rewardGold: 520,
         intro: "大地を震わせる古の強敵『エルダードラゴン』が鋭い眼光でこちらを見据えた！"
+      }
+    ],
+    tower_parallel: [
+      {
+        id: "p124_elite_tp", flag: "p124_elite_tp_clear", x: 2, y: 7, recLv: 20, stageNo: 4,
+        name: "👹 氷彩の怪鳥・クロマロード", baseId: "chroma_phoenix", hint: "青の塔・西回廊",
+        hpMult: 1.65, atkMult: 1.20, defMult: 1.15, expMult: 2.6, goldMult: 3.0,
+        rewardItem: "絶縁の雷マント", rewardGold: 680,
+        intro: "氷晶の羽根を散らす青の塔の主『クロマロード』が舞い降りた！"
+      }
+    ],
+    tower_serial: [
+      {
+        id: "p124_elite_ts", flag: "p124_elite_ts_clear", x: 12, y: 7, recLv: 24, stageNo: 5,
+        name: "👹 雷鳴の巨像・クロニクルΩ", baseId: "chronicle_titan", hint: "緑の塔・東回廊",
+        hpMult: 1.65, atkMult: 1.20, defMult: 1.18, expMult: 2.6, goldMult: 3.0,
+        rewardItem: "サンダーランス", rewardGold: 850,
+        intro: "電撃を帯びた巨像『クロニクルΩ』が雷鳴とともに起動した！"
+      }
+    ],
+    tower_unique: [
+      {
+        id: "p124_elite_tu", flag: "p124_elite_tu_clear", x: 2, y: 7, recLv: 28, stageNo: 6,
+        name: "👹 灼熱機兵・サイバーカイザー", baseId: "cyber_golem", hint: "黄の塔・西回廊",
+        hpMult: 1.65, atkMult: 1.22, defMult: 1.20, expMult: 2.6, goldMult: 3.0,
+        rewardItem: "耐熱の氷織衣", rewardGold: 1050,
+        intro: "紅蓮の炉心を燃やす強敵『サイバーカイザー』が立ち塞がった！"
+      }
+    ],
+    demon_castle_1f: [
+      {
+        id: "p124_elite_dc", flag: "p124_elite_dc_clear", x: 14, y: 8, recLv: 34, stageNo: 7,
+        name: "👹 魔城の守護竜・シナジーレクス", baseId: "synergy_dragon", hint: "魔城1F・東回廊",
+        hpMult: 1.60, atkMult: 1.22, defMult: 1.18, expMult: 2.8, goldMult: 3.2,
+        rewardItem: "星守護のティアラ鎧", rewardGold: 1600,
+        intro: "魔城の深奥を守る古機竜『シナジーレクス』が轟音とともに咆哮した！"
       }
     ]
   };
@@ -130,6 +186,12 @@
       } else if (kind === "elite") {
         tone(196, 0, 0.16, "sawtooth", 0.11);
         tone(146.83, 0.14, 0.24, "sawtooth", 0.12);
+      } else if (kind === "ice") {
+        tone(1174.66, 0, 0.08, "sine", 0.08);
+        tone(1567.98, 0.05, 0.12, "triangle", 0.08);
+      } else if (kind === "ember" || kind === "spark") {
+        tone(kind === "spark" ? 880 : 280, 0, 0.09, "sawtooth", 0.09);
+        tone(kind === "spark" ? 520 : 180, 0.06, 0.11, "triangle", 0.08);
       }
     } catch (_) {}
   }
@@ -251,14 +313,83 @@
     return true;
   }
 
-  // 歩行ステップ時のフック（回復の泉タイル "h" を踏んだ時）
+  // 属性床の耐性・無効化判定（装備 または 浄化の歩み）
+  function hasFloorHazardImmunity(st, kind) {
+    if (!st) return false;
+    if (Number(st._v121PoisonFieldSteps || 0) > 0) return true;
+    var party = Array.isArray(st.party) ? st.party : [];
+    var fireImm = { "耐熱の氷織衣": 1, "水のはごろも": 1, "紅蓮の炎鎧": 1, "白銀の氷マント": 1, "星守護のティアラ鎧": 1 };
+    var sparkImm = { "絶縁の雷マント": 1, "紅蓮の炎鎧": 1, "天空の聖衣": 1, "星守護のティアラ鎧": 1 };
+    for (var i = 0; i < party.length; i++) {
+      var u = party[i];
+      if (!u || u.hp <= 0 || !u.armor) continue;
+      if (kind === "ember" && fireImm[u.armor]) return true;
+      if (kind === "spark" && sparkImm[u.armor]) return true;
+    }
+    return false;
+  }
+
+  function triggerFloorHazard(st, kind) {
+    if (!st || !Array.isArray(st.party)) return null;
+    var label = kind === "ember" ? "🔥 灼熱床" : "⚡ 帯電床";
+    if (hasFloorHazardImmunity(st, kind)) {
+      if (st._v124LastImmStep !== st.steps && SL.UI && SL.UI.showToast) {
+        st._v124LastImmStep = st.steps;
+        SL.UI.showToast("🛡️ 装備／浄化の歩みで " + label + " を完全無効化！", 1600);
+      }
+      return { hazard: kind, immune: true, totalDmg: 0 };
+    }
+    var totalDmg = 0;
+    for (var i = 0; i < st.party.length; i++) {
+      var u = st.party[i];
+      if (!u || u.hp <= 0) continue;
+      var dmg = Math.max(2, Math.round(Number(u.maxHp || 30) * 0.04));
+      var before = u.hp;
+      u.hp = Math.max(1, u.hp - dmg);
+      totalDmg += Math.max(0, before - u.hp);
+    }
+    playExploreSE(kind);
+    if (SL.UI && SL.UI.updateHUD) try { SL.UI.updateHUD(); } catch (_) {}
+    if (SL.UI && SL.UI.showToast) {
+      var tip = kind === "ember" ? "（耐熱の氷織衣・浄化の歩みで無効化）" : "（絶縁の雷マント・浄化の歩みで無効化）";
+      SL.UI.showToast(label + "の衝撃！ 味方に微ダメージ" + tip, 2000);
+    }
+    return { hazard: kind, immune: false, totalDmg: totalDmg };
+  }
+
+  function getIceSlideTarget(mapObj, st, isBlockedFn) {
+    if (!mapObj || !st || !Array.isArray(mapObj.grid)) return null;
+    var row = mapObj.grid[st.y];
+    if (!row || row[st.x] !== "i") return null;
+    var delta = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[st.dir || "down"];
+    if (!delta) return null;
+    var nx = st.x + delta[0], ny = st.y + delta[1];
+    if (typeof isBlockedFn === "function" && isBlockedFn(mapObj, nx, ny)) return null;
+    var nRow = mapObj.grid[ny];
+    if (!nRow || !nRow[nx]) return null;
+    // ワープ・宝箱・NPCへの強制突入は防止
+    if (Array.isArray(mapObj.warps) && mapObj.warps.some(function (w) { return w.x === nx && w.y === ny; })) return null;
+    if (Array.isArray(mapObj.npcs) && mapObj.npcs.some(function (n) { return n.x === nx && n.y === ny; })) return null;
+    if (Array.isArray(mapObj.chests) && mapObj.chests.some(function (c) { return c.x === nx && c.y === ny; })) return null;
+    playExploreSE("ice");
+    return { x: nx, y: ny };
+  }
+
+  // 歩行ステップ時のフック（回復の泉 "h" / 炎床 "m" / 帯電床 "k" / 氷床 "i"）
   function onFieldStep(mapObj, st) {
     if (!mapObj || !st || !Array.isArray(mapObj.grid)) return null;
     var row = mapObj.grid[st.y];
-    if (!row || row[st.x] !== "h") return null;
-    var list = HEALING_SPRINGS[mapObj.id] || [];
-    var sp = list.find(function (p) { return p.x === st.x && p.y === st.y; }) || { name: "回復の泉" };
-    return triggerHealingSpring(st, sp, { manual: false });
+    if (!row) return null;
+    var ch = row[st.x];
+    if (ch === "h") {
+      var list = HEALING_SPRINGS[mapObj.id] || [];
+      var sp = list.find(function (p) { return p.x === st.x && p.y === st.y; }) || { name: "回復の泉" };
+      return triggerHealingSpring(st, sp, { manual: false });
+    }
+    if (ch === "m") return triggerFloorHazard(st, "ember");
+    if (ch === "k") return triggerFloorHazard(st, "spark");
+    if (ch === "i") return { hazard: "ice", slippery: true };
+    return null;
   }
 
   // 調べる(interact)時のフック（目の前 or 足元の隠し宝箱・強敵・回復の泉）
@@ -592,7 +723,10 @@
   }
 
   SL.V19ExploreGrowth = {
-    _ver: 1,
+    _ver: 2,
+    hasFloorHazardImmunity: hasFloorHazardImmunity,
+    triggerFloorHazard: triggerFloorHazard,
+    getIceSlideTarget: getIceSlideTarget,
     HIDDEN_CHESTS: HIDDEN_CHESTS,
     HEALING_SPRINGS: HEALING_SPRINGS,
     ELITE_SYMBOLS: ELITE_SYMBOLS,

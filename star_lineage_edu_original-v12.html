@@ -4007,6 +4007,21 @@ window.addEventListener("unhandledrejection", function(ev) {
       px(g, 3, 3, 10, 10, "#38bdf8");
       px(g, 5, 5, 6, 6, "#bae6fd");
       px(g, 7, 6, 2, 4, "#ffffff"); px(g, 6, 7, 4, 2, "#ffffff");
+    } else if (name === "ice_floor") {
+      px(g, 0, 0, 16, 16, "#bae6fd");
+      px(g, 1, 1, 14, 14, "#7dd3fc");
+      px(g, 2, 3, 5, 2, "#e0f2fe"); px(g, 9, 10, 5, 2, "#e0f2fe");
+      px(g, 4, 11, 2, 2, "#ffffff"); px(g, 11, 4, 2, 2, "#ffffff");
+    } else if (name === "ember_floor") {
+      px(g, 0, 0, 16, 16, "#7f1d1d");
+      px(g, 1, 1, 14, 14, "#b91c1c");
+      px(g, 2, 3, 5, 3, "#f97316"); px(g, 9, 9, 5, 4, "#ea580c");
+      px(g, 4, 4, 2, 2, "#fde047"); px(g, 11, 10, 2, 2, "#fef08a");
+    } else if (name === "spark_floor") {
+      px(g, 0, 0, 16, 16, "#1e293b");
+      px(g, 1, 1, 14, 14, "#334155");
+      px(g, 3, 2, 2, 5, "#facc15"); px(g, 5, 6, 5, 2, "#fde047");
+      px(g, 9, 8, 2, 5, "#facc15"); px(g, 11, 3, 2, 2, "#38bdf8");
     } else if (name === "portal_gold") {
       px(g, 0, 0, 16, 16, "#451a03");
       px(g, 2, 2, 12, 12, "#d97706");
@@ -4141,7 +4156,10 @@ window.addEventListener("unhandledrejection", function(ev) {
     "Y": { name: "wall_gold", solid: true },
     "J": { name: "portal_gold", solid: false },
     "p": { name: "poison_swamp", solid: false },
-    "h": { name: "healing_spring", solid: false }
+    "h": { name: "healing_spring", solid: false },
+    "i": { name: "ice_floor", solid: false },
+    "m": { name: "ember_floor", solid: false },
+    "k": { name: "spark_floor", solid: false }
   };
 
   var MAPS = {
@@ -7842,6 +7860,12 @@ window.addEventListener("unhandledrejection", function(ev) {
           window.SL._moveRenderState = { moving: false, worldX: st.x, worldY: st.y, fromX: st.x, fromY: st.y, toX: st.x, toY: st.y, progress: 0, dir: st.dir, walkCycle: walkFrame };
           return;
         }
+        if (window.SL.V19ExploreGrowth && window.SL.V19ExploreGrowth.getIceSlideTarget) {
+          var _iceT = window.SL.V19ExploreGrowth.getIceSlideTarget(m, st, isBlocked);
+          if (_iceT) {
+            moving = true; moveFromX = st.x; moveFromY = st.y; moveToX = _iceT.x; moveToY = _iceT.y; moveProgress = 0;
+          }
+        }
       }
     }
 
@@ -10176,9 +10200,9 @@ window.addEventListener("unhandledrejection", function(ev) {
         "#a#aaaCCCaaa#a#",
         "#aaaaaCCCaaaaa#",
         "#aa1aaaCaaa1aa#",
-        "#aaaaaaCaaaaaa#",
+        "#aaiiaaCaaiiaa#",
         "#a##aaaCaaa##a#",
-        "#aaaaaaCaaaaaa#",
+        "#aaaaaaCaaaaha#",
         "#aa1aaa3aaa1aa#",
         "#aaaaaaCaaaaaa#",
         "#a#aaaaCaaaa#a#",
@@ -10227,9 +10251,9 @@ window.addEventListener("unhandledrejection", function(ev) {
         "#e#eeeCCCeee#e#",
         "#eeeeeCCCeeeee#",
         "#ee2eeeCeee2ee#",
-        "#eeeeeeCeeeeee#",
+        "#eekkeeCeekkee#",
         "#e##eeeCeee##e#",
-        "#eeeeeeCeeeeee#",
+        "#eeheeeCeeeeee#",
         "#ee2eee3eeeeee#",
         "#eeeeeeCeeeeee#",
         "#e#eeeeCeeee#e#",
@@ -10277,9 +10301,9 @@ window.addEventListener("unhandledrejection", function(ev) {
         "#y#yyyCCCyyy#y#",
         "#yyyyyCCCyyyyy#",
         "#yy3yyyCyyy3yy#",
-        "#yyyyyyCyyyyyy#",
+        "#yymmyyCyymmyy#",
         "#y##yyyCyyy##y#",
-        "#yyyyyyCyyyyyy#",
+        "#yyyyyyCyyyyhy#",
         "#yy3yyy1yyy3yy#",
         "#yyyyyyCyyyyyy#",
         "#y#yyyyCyyyy#y#",
@@ -10851,10 +10875,10 @@ window.addEventListener("unhandledrejection", function(ev) {
         "Zzz1zzzzCzzzz2zzZ",
         "ZzzzzzzzCzzzzzzzZ",
         "ZZZzzZZzCzZZzzZZZ",
-        "ZzzzzzzzCzzzzzzzZ",
+        "ZzzzmmzzCzzziizzZ",
         "Zzzzzzz3CzzzzzzzZ",
         "ZzzLLzzzCzzzLLzzZ",
-        "ZzzzzzzzCzzzzzzzZ",
+        "ZzzzzzzzCzhzzzzzZ",
         "ZzzzzzzzCzzzzzzzZ",
         "Zzzzzzzz^zzzzzzzZ",
         "ZZZZZZZZZZZZZZZZZ"
@@ -12223,7 +12247,7 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v18_battle_cinematic_pro.js?v=121"></script>
 <script src="v11_packs/v19_poison_chain_fx.js?v=121"></script>
 <script src="v11_packs/v19_status_tactics.js?v=122"></script>
-<script src="v11_packs/v19_explore_growth.js?v=123"></script>
+<script src="v11_packs/v19_explore_growth.js?v=124"></script>
 <script src="v11_packs/v18_study_inquiry_next_curriculum.js?v=74"></script>
 <script src="v11_packs/v18_study_result_ui_pro.js?v=69"></script>
 <script src="v11_packs/v18_study_portfolio_teacher_pro.js?v=68"></script>
