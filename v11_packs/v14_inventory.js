@@ -26,12 +26,13 @@
   function catOf(d){
     if(!d)return "buff";
     var t=d.type;
-    if(t==="heal_hp"||t==="heal_all_hp"||t==="heal_mp"||t==="revive"||t==="revive_all"||t==="elixir_all")return "heal";
+    if(t==="heal_hp"||t==="heal_all_hp"||t==="heal_mp"||t==="revive"||t==="revive_all"||t==="elixir_all"||t==="cure_poison"||t==="cure_poison_all")return "heal";
     if(t==="weapon"||t==="armor"||t==="key")return t;
     return "buff";
   }
   function iconOf(n,d){
     if(!d)return "🎒";
+    if(d.type==="cure_poison"||d.type==="cure_poison_all")return "🧪";
     if(d.type==="heal_hp")return "🌿";
     if(d.type==="heal_mp")return "💧";
     if(d.type==="revive"||d.type==="revive_all")return "🍃";
@@ -183,6 +184,20 @@
       var hpA=Number(d.power||85);
       st.party.forEach(function(m){if(m&&m.hp>0)m.hp=Math.min(m.maxHp,m.hp+hpA);});
       se("heal");toast("生きている味方全員のHPが回復した！");
+    }else if(d.type==="cure_poison"){
+      if(u.hp<=0){se("wrong");toast("たおれた仲間には めぶきの葉 を使おう！");return false;}
+      if(!u._poisoned&&u.hp>=u.maxHp){se("wrong");toast(u.name+" は 毒におかされていない！");return false;}
+      if(!SL.State.consumeItem(name))return false;
+      if(SL.V19PoisonChain&&SL.V19PoisonChain.cureUnitPoison)SL.V19PoisonChain.cureUnitPoison(u,Number(d.power||10));
+      else{u._poisoned=false;u._poisonHeavy=false;u.hp=Math.min(u.maxHp,u.hp+Number(d.power||10));se("heal");}
+      toast("🧪 "+u.name+" の毒がすっきり消えた！");
+    }else if(d.type==="cure_poison_all"){
+      var anyP=st.party.some(function(m){return m&&m.hp>0&&(m._poisoned||m.hp<m.maxHp);});
+      if(!anyP){se("wrong");toast("毒やダメージを受けている仲間はいない！");return false;}
+      if(!SL.State.consumeItem(name))return false;
+      if(SL.V19PoisonChain&&SL.V19PoisonChain.curePartyPoison)SL.V19PoisonChain.curePartyPoison(st,{healHp:Number(d.power||45)});
+      else{st.party.forEach(function(m){if(m&&m.hp>0){m._poisoned=false;m._poisonHeavy=false;m.hp=Math.min(m.maxHp,m.hp+Number(d.power||45));}});se("heal");}
+      toast("💧 味方全員の毒が浄化されHPも回復した！");
     }else if(d.type==="revive"){
       if(u.hp>0){se("wrong");toast(u.name+" は たおれていない！");return false;}
       if(!SL.State.consumeItem(name))return false;

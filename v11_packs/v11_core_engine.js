@@ -954,6 +954,7 @@ function rebuildQuizIndex(force) {
       var st = window.SL.State.get();
       if (window.SL.PartyUI && window.SL.PartyUI.renderRow) {
         window.SL.PartyUI.renderRow(partyRow, st, actingIdx, turnLocked, esc, ensureUnitIp);
+        if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.syncBattleVisuals) window.SL.V19PoisonChain.syncBattleVisuals(enemies, st);
         return;
       }
       var html = "";
@@ -1003,6 +1004,7 @@ function rebuildQuizIndex(force) {
       if (window.SL.V18MultiBattle && window.SL.V18MultiBattle.renderArena) {
         window.SL.V18MultiBattle.renderArena(overlay, enemies, targetIdx, selectEnemyTarget);
       }
+      if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.syncBattleVisuals) window.SL.V19PoisonChain.syncBattleVisuals(enemies, window.SL.State.get());
     }
 
     function flashEnemy(allHit) {
@@ -1246,9 +1248,20 @@ function rebuildQuizIndex(force) {
             if (_missReq) { finalDmg = 0; _metalNote = "\n🛡 絶対結界に阻まれた！『" + _missReq.item + "』（家庭学習" + _missReq.cost + "pt限定）がないと倒せない！"; }
           }
           /*V14_BAL_N*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(finalDmg,u,enemy);finalDmg=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
+          var _wDefP = (window.SL.State && window.SL.State.ITEM_DEFS && u.weapon) ? window.SL.State.ITEM_DEFS[u.weapon] : null;
+          var _wPoisonNote = "";
+          if (_wDefP && _wDefP.elem === "poison" && window.SL.V19PoisonChain && window.SL.V19PoisonChain.calcPoisonElemMult) {
+            var _wpm = window.SL.V19PoisonChain.calcPoisonElemMult(enemy, true);
+            if (_wpm.mult !== 1) finalDmg = Math.max(1, Math.round(finalDmg * _wpm.mult));
+            if (_wpm.note) _wPoisonNote += "\n" + _wpm.note;
+          }
           var _atkEnemy = enemy, _atkIdx = targetIdx, _atkActorIdx = actingIdx;
           var _commitNormalAtk = function () {
             _atkEnemy.hp = Math.max(0, _atkEnemy.hp - finalDmg);
+            if (_wDefP && _wDefP.poisonChance && _atkEnemy.hp > 0 && window.SL.V19PoisonChain && window.SL.V19PoisonChain.tryInflictPoison) {
+              var _wpr = window.SL.V19PoisonChain.tryInflictPoison(_atkEnemy, { isEnemy: true, chance: _wDefP.poisonChance });
+              if (_wpr.applied) _wPoisonNote += "\n" + _wpr.msg;
+            }
             if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(_atkEnemy);
             /*V14_BAL_FIN*/ if (finishBoost && _atkEnemy.hp <= 0) { _atkEnemy.gold = Math.floor((_atkEnemy.gold || 10) * 1.3); _atkEnemy.exp = Math.floor((_atkEnemy.exp || 10) * 1.25); }
             var gainedIp = (u.ip < u.maxIp) ? 1 : 0; u.ip = Math.min(u.maxIp, u.ip + (finishBoost ? 2 : 1));
@@ -1256,7 +1269,7 @@ function rebuildQuizIndex(force) {
             if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "normal", unit: u, enemy: _atkEnemy, crit: crit, finish: finishBoost, dmg: finalDmg }); } else { window.SL.Audio.playSE((crit || finishBoost) ? "crit" : "hit"); }
             if (window.SL.V18BattlePro && window.SL.V18BattlePro.triggerEnemyHit) window.SL.V18BattlePro.triggerEnemyHit(_atkIdx, finalDmg, !!(crit || finishBoost), false); else flashEnemy(false);
             renderEnemy(); renderParty();
-            setLog(u.name + " の こうげき！" + (finishBoost ? "\n⚔️ とどめの一撃クイズ炸裂！！" : (crit ? "\nこんしんの いちげき！！" : "")) + "\n" + _atkEnemy.name + " に " + finalDmg + " のダメージ！" + (_metalNote || "") + (gainedIp ? "（ひP+1）" : ""));
+            setLog(u.name + " の こうげき！" + (finishBoost ? "\n⚔️ とどめの一撃クイズ炸裂！！" : (crit ? "\nこんしんの いちげき！！" : "")) + "\n" + _atkEnemy.name + " に " + finalDmg + " のダメージ！" + (_metalNote || "") + (_wPoisonNote || "") + (gainedIp ? "（ひP+1）" : ""));
             wait(620, checkAfterPlayerAction);
           };
           if (window.SL.V18BattlePro && typeof window.SL.V18BattlePro.playAllyMelee === "function") {
@@ -1994,7 +2007,34 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
       function _commitExecuteSkill() {
       if (!active) return;
       if (window.SL.V18BattlePro && window.SL.V18BattlePro.suppressLegacy) window.SL.V18BattlePro.suppressLegacy(950);
-      if (sk.type === "heal_one") {
+      if (sk.type === "cure_poison_one") {
+        var cpTgt = party.find(function (m) { return m && m.hp > 0 && m._poisoned; }) || u;
+        var cpHeal = Number(sk.power || 22) + Math.floor(eff.wis * 0.35);
+        var cpRes = (window.SL.V19PoisonChain && window.SL.V19PoisonChain.cureUnitPoison)
+          ? window.SL.V19PoisonChain.cureUnitPoison(cpTgt, cpHeal)
+          : { cured: !!cpTgt._poisoned, healed: 0 };
+        if (window.SL.FX && window.SL.FX.playSpellFX) window.SL.FX.playSpellFX(sName, { side:"party", target:cpTgt, targetIdx:party.indexOf(cpTgt), all:false });
+        renderParty();
+        setLog(u.name + " は " + sName + " を となえた！\n" + cpTgt.name + " の毒が浄化され" + (cpRes.healed > 0 ? (" HPも " + cpRes.healed + " 回復した！") : "た！"));
+        wait(800, checkAfterPlayerAction);
+      } else if (sk.type === "cure_poison_all") {
+        var caHeal = Number(sk.power || 45) + Math.floor(eff.wis * 0.4);
+        var caRes = (window.SL.V19PoisonChain && window.SL.V19PoisonChain.curePartyPoison)
+          ? window.SL.V19PoisonChain.curePartyPoison(window.SL.State.get(), { healHp: caHeal, wardTurns: sk.poisonWardTurns || 4 })
+          : { curedCount: 0, wardTurns: 4 };
+        if (window.SL.FX && window.SL.FX.playSpellFX) window.SL.FX.playSpellFX(sName, { side:"party", all:true });
+        renderParty();
+        setLog(u.name + " は " + sName + " を となえた！\n味方全員の毒を浄化しHPを回復！さらに " + (caRes.wardTurns || 4) + "ターン 毒回避バリアを張った！");
+        wait(850, checkAfterPlayerAction);
+      } else if (sk.type === "poison_ward") {
+        var pwRes = (window.SL.V19PoisonChain && window.SL.V19PoisonChain.castPoisonWard)
+          ? window.SL.V19PoisonChain.castPoisonWard(window.SL.State.get(), { fieldSteps: sk.fieldSteps || 35, battleTurns: sk.poisonWardTurns || 5 })
+          : { battleTurns: 5 };
+        if (window.SL.FX && window.SL.FX.playSpellFX) window.SL.FX.playSpellFX(sName, { side:"party", all:true });
+        renderParty();
+        setLog(u.name + " は " + sName + " を となえた！\n🛡️ 味方全員に " + (pwRes.battleTurns || 5) + "ターン毒を完全回避する浄化バリアを張った！");
+        wait(800, checkAfterPlayerAction);
+      } else if (sk.type === "heal_one") {
         var target = u, minRatio = 2;
         for (var i = 0; i < party.length; i++) {
           if (party[i].hp > 0 && (party[i].hp / party[i].maxHp) < minRatio) { minRatio = party[i].hp / party[i].maxHp; target = party[i]; }
@@ -2100,15 +2140,24 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         var isMultiM = targetsM.length > 1;
         var scopeScaleM = resM.scope === "all" ? 0.84 : (resM.scope === "multi_attr" ? 0.87 : (resM.scope === "same_attr" ? 0.90 : (resM.scope === "same_species" ? 0.92 : 1.0)));
         if (!isMultiM) scopeScaleM = 1.0;
-        var mHits = [];
+        var mHits = [], mPoisonNotes = [];
         for (var mi = 0; mi < targetsM.length; mi++) {
           var teM = targetsM[mi];
           var dmgM = Math.max(5, Math.floor(((sk.power + eff.wis * 0.95) * wisBuff - (teM.def * enemyDefMult) * 0.2) * scopeScaleM));
+          if (sk.elem === "poison" && window.SL.V19PoisonChain && window.SL.V19PoisonChain.calcPoisonElemMult) {
+            var _pmM = window.SL.V19PoisonChain.calcPoisonElemMult(teM, true);
+            if (_pmM.mult !== 1) dmgM = Math.max(1, Math.round(dmgM * _pmM.mult));
+            if (_pmM.note && mPoisonNotes.indexOf(_pmM.note) === -1) mPoisonNotes.push(_pmM.note);
+          }
           /*V14_BAL_SM*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgM,u,teM);dmgM=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
           if (teM && teM.species && teM.species.isMetal) { dmgM = sk.lv1000Only ? Math.max(12, Math.floor(teM.maxHp * 0.5)) : (teM._metalSealed ? 2 : 0); }
           if (window.SL && window.SL.getMissingStudyItemForBoss && teM && teM.id && window.SL.getMissingStudyItemForBoss(teM.id)) { dmgM = 0; }
           teM.hp = Math.max(0, teM.hp - dmgM);
           if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(teM);
+          if (sk.poisonChance && teM.hp > 0 && window.SL.V19PoisonChain && window.SL.V19PoisonChain.tryInflictPoison) {
+            var _pInfM = window.SL.V19PoisonChain.tryInflictPoison(teM, { isEnemy: true, chance: sk.poisonChance, heavy: !!sk.poisonHeavy });
+            if (_pInfM.msg) mPoisonNotes.push(_pInfM.msg);
+          }
           mHits.push(teM.name + "に" + dmgM); teM._lastSkillDmg = dmgM;
         }
         if (sk.lv1000Only) {
@@ -2124,7 +2173,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
           : (resM.scope === "multi_attr" ? ("複数属性【" + (resM.matchedAttrs.join("・") || enemy.attrSubject || "") + "】の敵全員にヒット！")
           : "敵全員にヒット！"));
         if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "magic", skill: sName, power: sk.power, dmg: mHits.length, unit: u, enemy: enemy }); } else { window.SL.Audio.playSE("magic"); } if (window.SL.V18BattlePro && window.SL.V18BattlePro.triggerEnemyHit) { var _mList = []; for (var _mi2 = 0; _mi2 < targetsM.length; _mi2++) _mList.push({ idx: enemies.indexOf(targetsM[_mi2]), dmg: targetsM[_mi2]._lastSkillDmg || 0 }); window.SL.V18BattlePro.triggerEnemyHit(_skTargetIdx, isMultiM ? _mList : (_mList[0] ? _mList[0].dmg : 0), (sk.power || 0) >= 120, isMultiM); } else { flashEnemy(isMultiM); } renderEnemy();
-        setLog(u.name + " の " + sName + "！" + (isMultiM ? ("\n" + _mScopeHead + "（" + mHits.join(" / ") + " ダメージ！）") : ("\n" + targetsM[0].name + " に " + (targetsM[0]._lastSkillDmg || 0) + " のダメージ！")));
+        setLog(u.name + " の " + sName + "！" + (isMultiM ? ("\n" + _mScopeHead + "（" + mHits.join(" / ") + " ダメージ！）") : ("\n" + targetsM[0].name + " に " + (targetsM[0]._lastSkillDmg || 0) + " のダメージ！")) + (mPoisonNotes.length ? ("\n" + mPoisonNotes.slice(0, 2).join(" ")) : ""));
         wait(800, checkAfterPlayerAction);
       } else if (sk.type === "phys") {
         var resP = _skRes || { scope: "single", label: "単体", targets: [enemy], indices: [_skTargetIdx], matchedAttrs: [] };
@@ -2132,10 +2181,15 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         if (!targetsP.length && enemy && enemy.hp > 0) targetsP = [enemy];
         var isMultiP = targetsP.length > 1;
         var scopeScaleP = isMultiP ? 0.86 : 1.0;
-        var pHits = [];
+        var pHits = [], pPoisonNotes = [];
         for (var pi = 0; pi < targetsP.length; pi++) {
           var teP = targetsP[pi];
           var dmgP = Math.max(4, Math.floor(((eff.atk * atkBuff * sk.mult) - (teP.def * enemyDefMult) * 0.35) * scopeScaleP));
+          if (sk.elem === "poison" && window.SL.V19PoisonChain && window.SL.V19PoisonChain.calcPoisonElemMult) {
+            var _pmP = window.SL.V19PoisonChain.calcPoisonElemMult(teP, true);
+            if (_pmP.mult !== 1) dmgP = Math.max(1, Math.round(dmgP * _pmP.mult));
+            if (_pmP.note && pPoisonNotes.indexOf(_pmP.note) === -1) pPoisonNotes.push(_pmP.note);
+          }
           /*V14_BAL_SP*/ if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgP,u,teP);dmgP=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
           if (teP && teP.species && teP.species.isMetal) {
             if (sk.metalCrit && Math.random() < sk.metalCrit) { dmgP = Math.max(teP.hp, 24); }
@@ -2145,10 +2199,14 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
           if (window.SL && window.SL.getMissingStudyItemForBoss && teP && teP.id && window.SL.getMissingStudyItemForBoss(teP.id)) { dmgP = 0; }
           teP.hp = Math.max(0, teP.hp - dmgP);
           if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(teP);
+          if (sk.poisonChance && teP.hp > 0 && window.SL.V19PoisonChain && window.SL.V19PoisonChain.tryInflictPoison) {
+            var _pInfP = window.SL.V19PoisonChain.tryInflictPoison(teP, { isEnemy: true, chance: sk.poisonChance, heavy: !!sk.poisonHeavy });
+            if (_pInfP.msg) pPoisonNotes.push(_pInfP.msg);
+          }
           pHits.push(teP.name + "に" + dmgP); teP._lastSkillDmg = dmgP;
         }
         if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "phys", skill: sName, mult: sk.mult, dmg: pHits.length, unit: u, enemy: enemy }); } else { window.SL.Audio.playSE("crit"); } if (window.SL.V18BattlePro && window.SL.V18BattlePro.triggerEnemyHit) { var _pList = []; for (var _pi2 = 0; _pi2 < targetsP.length; _pi2++) _pList.push({ idx: enemies.indexOf(targetsP[_pi2]), dmg: targetsP[_pi2]._lastSkillDmg || 0 }); window.SL.V18BattlePro.triggerEnemyHit(_skTargetIdx, isMultiP ? _pList : (_pList[0] ? _pList[0].dmg : 0), (sk.mult || 1) >= 2.1, isMultiP); } else { flashEnemy(isMultiP); } renderEnemy();
-        setLog(u.name + " の とくぎ「" + sName + "」！" + (isMultiP ? ("\n" + resP.label + "にヒット！（" + pHits.join(" / ") + " ダメージ！）") : ("\n" + targetsP[0].name + " に " + (targetsP[0]._lastSkillDmg || 0) + " のダメージ！")));
+        setLog(u.name + " の とくぎ「" + sName + "」！" + (isMultiP ? ("\n" + resP.label + "にヒット！（" + pHits.join(" / ") + " ダメージ！）") : ("\n" + targetsP[0].name + " に " + (targetsP[0]._lastSkillDmg || 0) + " のダメージ！")) + (pPoisonNotes.length ? ("\n" + pPoisonNotes.slice(0, 2).join(" ")) : ""));
         wait(800, checkAfterPlayerAction);
       } else if (sk.type === "buff_atk") {
         atkBuff = Math.min(1.8, atkBuff * sk.power);
@@ -2250,6 +2308,17 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
               for (var ah = 0; ah < party.length; ah++) if (party[ah].hp > 0) party[ah].hp = Math.min(party[ah].maxHp, party[ah].hp + (def.power || 85));
               window.SL.Audio.playSE("heal"); renderParty();
               setLog(u.name + " は " + name + " を つかった！\n生きている味方全員のHPが " + (def.power >= 9000 ? "完全回復" : (def.power + " 回復")) + " した！（ひP+1）");
+            } else if (def.type === "cure_poison") {
+              var cpU = party.find(function (m) { return m && m.hp > 0 && m._poisoned; }) || u;
+              if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.cureUnitPoison) window.SL.V19PoisonChain.cureUnitPoison(cpU, Number(def.power || 10));
+              else { cpU._poisoned = false; cpU._poisonHeavy = false; cpU.hp = Math.min(cpU.maxHp, cpU.hp + Number(def.power || 10)); window.SL.Audio.playSE("heal"); }
+              renderParty();
+              setLog(u.name + " は " + name + " を つかった！\n🧪 " + cpU.name + " の毒がすっきり消えた！（HP+" + Number(def.power || 10) + "）");
+            } else if (def.type === "cure_poison_all") {
+              if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.curePartyPoison) window.SL.V19PoisonChain.curePartyPoison(st, { healHp: Number(def.power || 45), wardTurns: Number(def.wardTurns || 2) });
+              else { for (var pa = 0; pa < party.length; pa++) if (party[pa] && party[pa].hp > 0) { party[pa]._poisoned = false; party[pa].hp = Math.min(party[pa].maxHp, party[pa].hp + Number(def.power || 45)); } window.SL.Audio.playSE("heal"); }
+              renderParty();
+              setLog(u.name + " は " + name + " を つかった！\n💧 味方全員の毒が浄化されHP回復＆2ターン毒回避バリア展開！");
             } else if (def.type === "revive") {
               var deadA = null;
               for (var d = 0; d < party.length; d++) if (party[d].hp <= 0) { deadA = party[d]; break; }
@@ -2404,9 +2473,22 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
 
       function finishEnemyRound() {
         for (var k = 0; k < party.length; k++) party[k]._defending = false;
-        if (allPartyDead()) handleDefeat();
-        else if (getAliveEnemies().length === 0) handleVictory();
-        else { syncTargetEnemy(); renderEnemy(); actingIdx = findNextAlive(0); showCommands(); }
+        var _pTick = (window.SL.V19PoisonChain && window.SL.V19PoisonChain.processBattlePoisonTick)
+          ? window.SL.V19PoisonChain.processBattlePoisonTick(party, enemies, window.SL.State.get())
+          : { logs: [], anyHit: false };
+        var _proceedAfterPoison = function () {
+          if (!active) return;
+          if (allPartyDead()) handleDefeat();
+          else if (getAliveEnemies().length === 0) handleVictory();
+          else { syncTargetEnemy(); renderEnemy(); renderParty(); actingIdx = findNextAlive(0); showCommands(); }
+        };
+        if (_pTick.logs && _pTick.logs.length) {
+          renderEnemy(); renderParty();
+          setLog(_pTick.logs.slice(0, 3).join("\n"));
+          wait(850, _proceedAfterPoison);
+        } else {
+          _proceedAfterPoison();
+        }
       }
 
       function stepActor(actorIdx) {
@@ -2459,6 +2541,10 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         var useSkill = !sealThisRound && curE.skills && curE.skills.length > 0 && Math.random() < _baseSkRate;
         var dmg = 0, msg = "", usedSkillName = "", wasDefending = !!tgt._defending;
         var enemyHitPlan = null, enemyScopeRes = null;
+        var _enemyPoisonSpec = (!sealThisRound && window.SL.V19PoisonChain && window.SL.V19PoisonChain.maybePickEnemyPoisonSkill)
+          ? window.SL.V19PoisonChain.maybePickEnemyPoisonSkill(curE, curE.stageNo || 1)
+          : null;
+        if (_enemyPoisonSpec) useSkill = true;
         if (useSkill) {
           var ePool = curE.skills.slice();
           var progPool = [];
@@ -2466,13 +2552,19 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
           if (eLv >= 21) progPool.push("属性共鳴波");
           if (eLv >= 33) progPool.push("クロス属性波");
           if (eLv >= 42) progPool.push("オールスター波");
-          var sName = (progPool.length && Math.random() < 0.45)
-            ? progPool[Math.floor(Math.random() * progPool.length)]
-            : ePool[Math.floor(Math.random() * ePool.length)];
+          var sName = _enemyPoisonSpec
+            ? _enemyPoisonSpec.name
+            : ((progPool.length && Math.random() < 0.45)
+                ? progPool[Math.floor(Math.random() * progPool.length)]
+                : ePool[Math.floor(Math.random() * ePool.length)]);
           usedSkillName = sName;
           var eSkObj = (window.SL.Monsters && window.SL.Monsters.SKILLS && window.SL.Monsters.SKILLS[sName]) || null;
           var isOffMagic = !eSkObj || eSkObj.type === "magic" || eSkObj.type === "phys";
-          if (isOffMagic && aliveParty.length > 1 && window.SL.V18MultiBattle && typeof window.SL.V18MultiBattle.resolveAllyTargets === "function") {
+          if (_enemyPoisonSpec && _enemyPoisonSpec.scope === "all" && aliveParty.length > 1) {
+            var _allPIdx = [];
+            for (var _ap = 0; _ap < party.length; _ap++) if (party[_ap] && party[_ap].hp > 0) _allPIdx.push(_ap);
+            enemyScopeRes = { scope: "all", targets: aliveParty.slice(), indices: _allPIdx, matchedAttrs: [] };
+          } else if (isOffMagic && aliveParty.length > 1 && window.SL.V18MultiBattle && typeof window.SL.V18MultiBattle.resolveAllyTargets === "function") {
             enemyScopeRes = window.SL.V18MultiBattle.resolveAllyTargets(party, party.indexOf(tgt), sName, eSkObj, eMaxScope);
           }
           if (enemyScopeRes && enemyScopeRes.targets.length > 1) {
@@ -2526,12 +2618,27 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
               }
               if (window.SL.Audio.playDamageSE) { window.SL.Audio.playDamageSE(Object.assign({ enemy: curE, target: tgt, dmg: blocked ? 0 : actualDmg, blocked: !!blocked, defending: wasDefending, skill: usedSkillName, ko: anyKo }, { _v12EnemyDmg:1, targetIdx:_tgtPartyIdx, skill:usedSkillName, isMagic:_isEnemyMagic })); } else { window.SL.Audio.playSE(blocked ? "spark" : "damage"); }
               if (!blocked && anyDmg) { battleTookDamage = true; triggerScreenShake(); }
+              if (!blocked && _enemyPoisonSpec && window.SL.V19PoisonChain && window.SL.V19PoisonChain.tryInflictPoison) {
+                var _epNotes = [];
+                for (var _ep2 = 0; _ep2 < enemyHitPlan.length; _ep2++) {
+                  var _pu = enemyHitPlan[_ep2].unit;
+                  if (_pu && _pu.hp > 0) {
+                    var _prA = window.SL.V19PoisonChain.tryInflictPoison(_pu, { isEnemy: false, chance: _enemyPoisonSpec.poisonChance, heavy: _enemyPoisonSpec.heavy, state: window.SL.State.get() });
+                    if (_prA.msg) _epNotes.push(_prA.msg);
+                  }
+                }
+                if (_epNotes.length) msg += "\n" + _epNotes.slice(0, 2).join(" ");
+              }
             } else {
               tgt.hp = Math.max(0, tgt.hp - actualDmg);
               if (window.SL.Audio.playDamageSE) { window.SL.Audio.playDamageSE(Object.assign({ enemy: curE, target: tgt, dmg: actualDmg, blocked: !!blocked, defending: wasDefending, skill: usedSkillName, ko: (!blocked && tgt.hp <= 0) }, { _v12EnemyDmg:1, targetIdx:_tgtPartyIdx, skill:usedSkillName, isMagic:_isEnemyMagic })); } else { window.SL.Audio.playSE(blocked ? "spark" : "damage"); }
               if (window.SL.V18BattlePro && window.SL.V18BattlePro.triggerAllyHit) window.SL.V18BattlePro.triggerAllyHit(_tgtPartyIdx, actualDmg, !!blocked);
               if (!blocked && actualDmg > 0) { battleTookDamage = true; triggerScreenShake(); }
               if (!blocked && tgt.hp <= 0) msg += "\n" + tgt.name + " は ちからつきた…！";
+              else if (!blocked && _enemyPoisonSpec && window.SL.V19PoisonChain && window.SL.V19PoisonChain.tryInflictPoison) {
+                var _prS = window.SL.V19PoisonChain.tryInflictPoison(tgt, { isEnemy: false, chance: _enemyPoisonSpec.poisonChance, heavy: _enemyPoisonSpec.heavy, state: window.SL.State.get() });
+                if (_prS.msg) msg += "\n" + _prS.msg;
+              }
             }
             if (curE.allSubjects && roundCount % 2 === 0) { var nextAttr = pickValidEnemyAttr(null); curE.attrSubject = nextAttr; renderEnemy(); msg += "\n⚡ " + curE.name + " の教科属性が【" + nextAttr + "】に変化した！"; }
             renderParty(); setLog(msg);
@@ -2616,9 +2723,10 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
           if (st.party[_h4] && st.party[_h4].hp > 0) st.party[_h4].hp = Math.min(st.party[_h4].maxHp, st.party[_h4].hp + Math.max(15, Math.round(st.party[_h4].maxHp * 0.08)));
         }
       }
+      if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.onVictoryFx) window.SL.V19PoisonChain.onVictoryFx(_flowRes, enemies, st);
       var _dropRate = Math.min(0.85, 0.28 + (_flowRes ? Number(_flowRes.dropBonus || 0) : 0));
       if (Math.random() < _dropRate) {
-        var dropName = enemy.maxHp >= 60 ? "特上かいふく草" : "かいふく草";
+        var dropName = enemy.maxHp >= 60 ? "特上かいふく草" : (Math.random() < 0.30 ? "どくけし草" : "かいふく草");
         if (Math.random() < 0.35) {
           dropName = _stNoDrop >= 35 ? "星雲ビッグドロップXL" : (_stNoDrop >= 18 ? "銀河きらめきドロップL" : (_stNoDrop >= 8 ? "星あかりドロップM" : "星くずドロップS"));
         } else if (_stNoDrop >= 15) {
@@ -2747,6 +2855,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
       } catch (_) {}
       try { if (window.SL.V14QuizBGM && window.SL.V14QuizBGM.stopAllForField) window.SL.V14QuizBGM.stopAllForField(); } catch (_) {}
       try { if (window.SL.V14QuizTTS && window.SL.V14QuizTTS.stop) window.SL.V14QuizTTS.stop(); } catch (_) {}
+      try { if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.onBattleEnd) window.SL.V19PoisonChain.onBattleEnd(window.SL.State.get()); } catch (_) {}
       try { if (window.SL.V14BattleEndLock && window.SL.V14BattleEndLock.unlockAll) window.SL.V14BattleEndLock.unlockAll(); } catch (_) {}
       var st = window.SL.State.get();
       var m = window.SL.Maps.get(st.mapId);
@@ -2806,6 +2915,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
       if (window.SL.Audio.playBattleBGM) { window.SL.Audio.playBattleBGM(enemy); } else { window.SL.Audio.playBGM(enemy.isSuperBoss ? "superboss" : (enemy.isLastBoss ? "lastboss" : (enemy.isBoss ? "boss" : "battle"))); }
       hideCommands();
       /*V14_BAL_ST*/ window.__slV14LogNote="";var _v14bn=(window.SL&&window.SL.V14Balance?window.SL.V14Balance.battleBanner(enemy):"");
+      if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.onBattleStart) window.SL.V19PoisonChain.onBattleStart(enemies, window.SL.State.get());
       setLog((window.SL.V18MultiBattle && window.SL.V18MultiBattle.formatAppearanceLog) ? window.SL.V18MultiBattle.formatAppearanceLog(enemies, _v14bn) : ((enemy.isBoss ? "【ボス出現！】" : "") + enemy.name + "（属性：" + enemy.attrSubject + "）が あらわれた！" + (_v14bn ? "\n" + _v14bn : "")));
       try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}
       wait(850, showCommands);

@@ -152,7 +152,7 @@ const idxHtml = fs.readFileSync('index.html', 'utf8');
 check(
   'v11_core_engine.js連携フック＆index.html ?v=120 反映確認',
   coreSrc.includes('calcVictoryFlowBonus') && coreSrc.includes('resetChain') && coreSrc.includes('getChainBonus') &&
-  idxHtml.includes('v11_packs/v14_balance_equip.js?v=120') && idxHtml.includes('v11_packs/v11_core_engine.js?v=120') && idxHtml.includes('v11_packs/v18_multi_enemy_battle.js?v=120'),
+  idxHtml.includes('v11_packs/v14_balance_equip.js?v=120') && /v11_packs\/v11_core_engine\.js\?v=(?:12\d|1[3-9]\d)/.test(idxHtml) && idxHtml.includes('v11_packs/v18_multi_enemy_battle.js?v=120'),
   'hooks + ?v=120 OK'
 );
 

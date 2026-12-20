@@ -91,6 +91,17 @@
     "三代星域エクシード":{ mp: 52, type: "magic", elem: "nova",   targetScope: "all", power: 1280, learnLv: 800,  stageReq: 55, cat: "攻撃", desc: "【第6星域奥義】三代の知恵を束ね敵全員へ放つ終極星光（MP52）" },
     "千星創世ノヴァ":   { mp: 60, type: "magic", elem: "nova",    targetScope: "all", power: 2200, learnLv: 1000, stageReq: 60, lv1000Only: true, cat: "究極", desc: "【Lv.1000限定究極呪文】千の星々の知恵で敵全員を貫き、同時に味方全員のHPも30%回復する伝説奥義（MP60）" },
 
+    "どくのトゲ":       { mp: 3,  type: "phys", elem: "poison", targetScope: "single", mult: 1.38, poisonChance: 0.58, learnLv: 4, stageReq: 1, cat: "毒技", desc: "【毒単体攻撃】毒属性の鋭い一撃で敵1体を攻撃し高確率で毒にする（MP3）" },
+    "ポイズンボルト":   { mp: 4,  type: "magic", elem: "poison", targetScope: "single", power: 28, poisonChance: 0.68, learnLv: 6, stageReq: 2, cat: "毒呪", desc: "【毒単体呪文】敵1体に毒属性の光弾を放ち毒状態にする（毒中の敵に1.35倍・MP4）" },
+    "ヴェノムミスト":   { mp: 8,  type: "magic", elem: "poison", targetScope: "all", power: 54, poisonChance: 0.62, learnLv: 14, stageReq: 3, cat: "毒呪", desc: "【毒全体呪文】敵全員を紫の毒霧で包み、毒属性ダメージ＆毒状態にする（MP8）" },
+    "毒針乱舞":         { mp: 7,  type: "phys", elem: "poison", targetScope: "all", mult: 1.48, poisonChance: 0.52, learnLv: 15, stageReq: 3, cat: "毒技", desc: "【毒全体攻撃】無数の毒針で敵全員を切り裂き毒状態にする（MP7）" },
+    "星毒の嵐":         { mp: 16, type: "magic", elem: "poison", targetScope: "all", power: 148, poisonChance: 0.78, poisonHeavy: true, learnLv: 32, stageReq: 10, cat: "毒呪", desc: "【上級毒全体呪文】敵全員に猛毒の嵐を浴びせる毒属性奥義（MP16）" },
+    "きよめの光":       { mp: 2,  type: "cure_poison_one", elem: "heal", power: 22, learnLv: 3, stageReq: 1, fieldUsable: true, cat: "解毒", desc: "【毒回復呪文】味方1人の毒を浄化しHPも約22回復する（戦闘・フィールド両用・MP2）" },
+    "浄化の歩み":       { mp: 3,  type: "poison_ward", elem: "buff", fieldSteps: 35, poisonWardTurns: 5, learnLv: 5, stageReq: 1, fieldUsable: true, cat: "対毒", desc: "【毒回避呪文】戦闘中は5ターン味方全員の毒を完全回避！フィールドでは35歩の間 毒の沼地を無効化（MP3）" },
+    "聖域の浄化":       { mp: 6,  type: "cure_poison_all", elem: "heal", power: 45, poisonWardTurns: 4, learnLv: 12, stageReq: 3, fieldUsable: true, cat: "解毒", desc: "【全体毒回復呪文】味方全員の毒を浄化しHPを回復、さらに4ターン毒回避バリアを張る（MP6）" },
+    "もうどくの霧":     { mp: 6,  type: "magic", elem: "poison", targetScope: "all", power: 38, poisonChance: 0.52, poisonHeavy: true, enemyOnly: true, learnLv: 999, stageReq: 3, cat: "敵毒", desc: "敵専用の全体毒ブレス" },
+    "ヴェノムファング": { mp: 5,  type: "phys", elem: "poison", targetScope: "single", mult: 1.45, poisonChance: 0.65, poisonHeavy: true, enemyOnly: true, learnLv: 999, stageReq: 3, cat: "敵毒", desc: "敵専用の猛毒牙攻撃" },
+
     "ほしとび":         { mp: 0,  type: "zoom", elem: "flash", fieldOnly: true, learnLv: 1, stageReq: 1, cat: "移動", desc: "一度訪れた村・都・ダンジョンへ瞬時に移動（MP0）" }
   };
 
@@ -98,6 +109,8 @@
 
   var CATALOG_ITEMS = {
     "かいふく草":       { price: 10,    stageReq: 1,  type: "heal_hp",      power: 35,   usableField: true,  usableBattle: true, desc: "味方1人のHPを35回復（戦闘中はひP+1）" },
+    "どくけし草":       { price: 12,    stageReq: 1,  type: "cure_poison",  power: 10,   usableField: true,  usableBattle: true, desc: "【毒回復アイテム】味方1人の毒状態をすっきり治しHPも10回復する。" },
+    "星露の解毒薬":     { price: 75,    stageReq: 2,  type: "cure_poison_all", power: 45, wardTurns: 2, usableField: true, usableBattle: true, desc: "【全体毒回復アイテム】味方全員の毒を治しHPを45回復（戦闘中は2ターン毒回避バリア付）。" },
     "上かいふく草":     { price: 40,    stageReq: 3,  type: "heal_hp",      power: 90,   usableField: true,  usableBattle: true, desc: "味方1人のHPを90回復" },
     "特上かいふく草":   { price: 120,   stageReq: 6,  type: "heal_hp",      power: 180,  usableField: true,  usableBattle: true, desc: "味方1人のHPを180回復" },
     "極上いやし草":     { price: 360,   stageReq: 10, type: "heal_hp",      power: 400,  usableField: true,  usableBattle: true, desc: "味方1人のHPを400回復する最高級薬草" },
@@ -172,7 +185,10 @@
     "創星終極剣インフィニティ":{ price: 3800000,stageReq: 60, type: "weapon", atk: 1360,def: 340,wis: 1020,desc: "【真・最終武器 S60】攻+1360 守+340 知+1020。全60ステージ最強の神剣。" },
 
     "ぬのの服":         { price: 30,     stageReq: 1,  type: "armor", atk: 0,  def: 4,   wis: 0,  desc: "【防具 S1】守+4。動きやすい布の服。" },
+    "ヴェノムダガー":   { price: 210,    stageReq: 2,  type: "weapon", atk: 14, def: 0, wis: 4, elem: "poison", poisonChance: 0.35, desc: "【毒属性武器 S2】攻+14 知+4。通常攻撃が毒属性になり35%で敵を毒状態にする。" },
     "旅人の服":         { price: 110,    stageReq: 1,  type: "armor", atk: 0,  def: 8,   wis: 2,  desc: "【防具 S1】守+8 知+2。丈夫な旅装束。" },
+    "毒よけのマント":   { price: 180,    stageReq: 1,  type: "armor", atk: 0,  def: 10,  wis: 4,  poisonResist: 0.85, swampImmune: true, desc: "【毒対策防具 S1】守+10 知+4。毒回避率85%＆毒の沼地ダメージを完全無効化！" },
+    "浄星の聖衣":       { price: 1650,   stageReq: 4,  type: "armor", atk: 2,  def: 32,  wis: 18, poisonResist: 1.0,  swampImmune: true, desc: "【毒無効防具 S4】攻+2 守+32 知+18。すべての毒付与と毒の沼地を100%無効化する聖衣！" },
     "皮のよろい":       { price: 240,    stageReq: 2,  type: "armor", atk: 0,  def: 13,  wis: 0,  desc: "【防具 S2】守+13。祠の敵の攻撃を和らげる革鎧。" },
     "学者のローブ":     { price: 340,    stageReq: 2,  type: "armor", atk: 0,  def: 12,  wis: 12, desc: "【防具 S2】守+12 知+12。魔法使いに最適なローブ。" },
     "くさりかたびら":   { price: 540,    stageReq: 3,  type: "armor", atk: 0,  def: 19,  wis: 2,  desc: "【防具 S3】守+19 知+2。統合の大陸の定番防具。" },
@@ -288,12 +304,12 @@
     if (unit.isHero) {
       for (var i = 0; i < SPELL_ORDER.length; i++) {
         var nm = SPELL_ORDER[i], sk = EXTRA_SKILLS[nm];
-        if (sk && lv >= (sk.learnLv || 1)) {
+        if (sk && !sk.enemyOnly && lv >= (sk.learnLv || 1)) {
           if (unit.skills.indexOf(nm) === -1) { unit.skills.push(nm); newly.push(nm); }
         }
       }
     } else {
-      var compLearn = ["同種共鳴波", "中いやし", "ほしづち", "めざめの光", "属性共鳴波", "大いやし", "閃光波", "クロス属性波", "いのちの星光", "光輪ノヴァ", "オールスター波", "星海の祈り"];
+      var compLearn = ["きよめの光", "同種共鳴波", "聖域の浄化", "中いやし", "ほしづち", "めざめの光", "属性共鳴波", "大いやし", "閃光波", "クロス属性波", "いのちの星光", "光輪ノヴァ", "オールスター波", "星海の祈り"];
       for (var ci = 0; ci < compLearn.length; ci++) {
         var cn = compLearn[ci], csk = EXTRA_SKILLS[cn];
         if (csk && lv >= (csk.learnLv || 10)) {

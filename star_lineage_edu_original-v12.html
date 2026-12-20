@@ -3996,6 +3996,11 @@ window.addEventListener("unhandledrejection", function(ev) {
       px(g, 0, 0, 16, 16, "#291504");
       px(g, 1, 1, 14, 6, "#92400e"); px(g, 1, 9, 6, 6, "#92400e"); px(g, 9, 9, 6, 6, "#92400e");
       px(g, 2, 2, 12, 1, "#fbbf24");
+    } else if (name === "poison_swamp") {
+      px(g, 0, 0, 16, 16, "#3b0764");
+      px(g, 1, 2, 6, 4, "#6b21a8"); px(g, 8, 9, 7, 5, "#581c87");
+      px(g, 3, 3, 2, 2, "#e879f9"); px(g, 11, 10, 2, 2, "#c084fc");
+      px(g, 2, 11, 3, 2, "#9333ea"); px(g, 10, 3, 3, 2, "#a855f7");
     } else if (name === "portal_gold") {
       px(g, 0, 0, 16, 16, "#451a03");
       px(g, 2, 2, 12, 12, "#d97706");
@@ -4128,7 +4133,8 @@ window.addEventListener("unhandledrejection", function(ev) {
     "N": { name: "wall_abyss", solid: true },
     "g": { name: "floor_gold", solid: false },
     "Y": { name: "wall_gold", solid: true },
-    "J": { name: "portal_gold", solid: false }
+    "J": { name: "portal_gold", solid: false },
+    "p": { name: "poison_swamp", solid: false }
   };
 
   var MAPS = {
@@ -4377,8 +4383,8 @@ window.addEventListener("unhandledrejection", function(ev) {
         "M..TT..r.....w...T.....M",
         "M.....Er..T..w.........M",
         "M......r.....w..,,,..T.M",
-        "M..T...r.....w.........M",
-        "M......r.....w...TT....M",
+        "M..T...r.....w.pp......M",
+        "M......r.....w.ppTT....M",
         "M..,,,.......ww........M",
         "MT..........wwww......TM",
         "MMTTT......wwwwww...TTMM",
@@ -4656,6 +4662,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       wagon: [],
       items: [
         { name: "かいふく草", qty: 3, desc: ITEM_DEFS["かいふく草"].desc },
+        { name: "どくけし草", qty: 2, desc: "味方1人の毒状態を治しHPも10回復する。" },
         { name: "ちえのしずく", qty: 1, desc: ITEM_DEFS["ちえのしずく"].desc },
         { name: "学びの手帳", qty: 1, desc: ITEM_DEFS["学びの手帳"].desc }
       ],
@@ -7815,6 +7822,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         st.steps++;
         window.SL.State.markDirty();
         if (window.SL.V12 && window.SL.V12.onFieldStep) window.SL.V12.onFieldStep(m);
+        if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.onFieldStep) window.SL.V19PoisonChain.onFieldStep(m, st);
         if (checkWarp(m, st.x, st.y)) {
           window.SL._moveRenderState = { moving: false, worldX: st.x, worldY: st.y, fromX: st.x, fromY: st.y, toX: st.x, toY: st.y, progress: 0, dir: st.dir, walkCycle: walkFrame };
           return;
@@ -9941,8 +9949,8 @@ window.addEventListener("unhandledrejection", function(ev) {
         "M.......r..ww.r..T.........M",
         "M.......r..ww.r............M",
         "M..,,,..r..ww.rrrrrrrrr....M",
-        "M.......r..ww.........r..T.M",
-        "M..T....r..ww...TT....r....M",
+        "M..ppp..r..ww...ppp...r..T.M",
+        "M..Tpp..r..ww...TTp...r....M",
         "M......rS..ww.........r....M",
         "M......r...www........6....M",
         "M......r...wwww...TT.......M",
@@ -10318,6 +10326,8 @@ window.addEventListener("unhandledrejection", function(ev) {
 
   var ITEM_SHOP_LIST = [
     "かいふく草",
+    "どくけし草",
+    "星露の解毒薬",
     "特上かいふく草",
     "ちえのしずく",
     "めぶきの葉"
@@ -12008,7 +12018,7 @@ window.addEventListener("unhandledrejection", function(ev) {
 </script>
   <script src="v11_packs/v14_student_quiz.js?v=45"></script>
   <script src="v11_packs/v14_exp_ui.js?v=110"></script>
-  <script src="v11_packs/v11_core_engine.js?v=120"></script>
+  <script src="v11_packs/v11_core_engine.js?v=121"></script>
 
 <script src="v11_packs/v12_adaptive_director.js?v=52"></script>
 <script src="v11_packs/v12_battle_se_ux.js?v=45"></script>
@@ -12035,8 +12045,8 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v14_stages20_builder.js?v=115"></script>
   <script src="v11_packs/v14_balance_equip.js?v=120"></script>
   <script src="v11_packs/v16_event_fx.js?v=1"></script>
-<script src="v11_packs/v16_dq_catalog.js?v=110"></script>
-  <script src="v11_packs/v14_inventory.js?v=110"></script>
+<script src="v11_packs/v16_dq_catalog.js?v=121"></script>
+  <script src="v11_packs/v14_inventory.js?v=121"></script>
   <script src="v11_packs/v14_party_release.js?v=44"></script>
   <script src="v11_packs/v12_stage_hint.js?v=44"></script>
   <script src="v11_packs/v14_hint_warp_fix.js?v=110"></script>
@@ -12196,7 +12206,8 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v18_home_study_restore.js?v=116"></script>
 <script src="v11_packs/v18_multi_enemy_battle.js?v=120"></script>
 <script src="v11_packs/v18_universal_tts_guide.js?v=77"></script>
-<script src="v11_packs/v18_battle_cinematic_pro.js?v=108"></script>
+<script src="v11_packs/v18_battle_cinematic_pro.js?v=121"></script>
+<script src="v11_packs/v19_poison_chain_fx.js?v=121"></script>
 <script src="v11_packs/v18_study_inquiry_next_curriculum.js?v=74"></script>
 <script src="v11_packs/v18_study_result_ui_pro.js?v=69"></script>
 <script src="v11_packs/v18_study_portfolio_teacher_pro.js?v=68"></script>

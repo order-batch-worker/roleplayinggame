@@ -2423,7 +2423,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19481378,"compactedBytes":18852903,"savedBytes":628475,"savedPct":3.2,"inlinedCount":112,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19535729,"compactedBytes":18900791,"savedBytes":634938,"savedPct":3.3,"inlinedCount":113,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -4004,6 +4004,11 @@ window.addEventListener("unhandledrejection", function(ev) {
       px(g, 0, 0, 16, 16, "#291504");
       px(g, 1, 1, 14, 6, "#92400e"); px(g, 1, 9, 6, 6, "#92400e"); px(g, 9, 9, 6, 6, "#92400e");
       px(g, 2, 2, 12, 1, "#fbbf24");
+    } else if (name === "poison_swamp") {
+      px(g, 0, 0, 16, 16, "#3b0764");
+      px(g, 1, 2, 6, 4, "#6b21a8"); px(g, 8, 9, 7, 5, "#581c87");
+      px(g, 3, 3, 2, 2, "#e879f9"); px(g, 11, 10, 2, 2, "#c084fc");
+      px(g, 2, 11, 3, 2, "#9333ea"); px(g, 10, 3, 3, 2, "#a855f7");
     } else if (name === "portal_gold") {
       px(g, 0, 0, 16, 16, "#451a03");
       px(g, 2, 2, 12, 12, "#d97706");
@@ -4136,7 +4141,8 @@ window.addEventListener("unhandledrejection", function(ev) {
     "N": { name: "wall_abyss", solid: true },
     "g": { name: "floor_gold", solid: false },
     "Y": { name: "wall_gold", solid: true },
-    "J": { name: "portal_gold", solid: false }
+    "J": { name: "portal_gold", solid: false },
+    "p": { name: "poison_swamp", solid: false }
   };
 
   var MAPS = {
@@ -4385,8 +4391,8 @@ window.addEventListener("unhandledrejection", function(ev) {
         "M..TT..r.....w...T.....M",
         "M.....Er..T..w.........M",
         "M......r.....w..,,,..T.M",
-        "M..T...r.....w.........M",
-        "M......r.....w...TT....M",
+        "M..T...r.....w.pp......M",
+        "M......r.....w.ppTT....M",
         "M..,,,.......ww........M",
         "MT..........wwww......TM",
         "MMTTT......wwwwww...TTMM",
@@ -4664,6 +4670,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       wagon: [],
       items: [
         { name: "かいふく草", qty: 3, desc: ITEM_DEFS["かいふく草"].desc },
+        { name: "どくけし草", qty: 2, desc: "味方1人の毒状態を治しHPも10回復する。" },
         { name: "ちえのしずく", qty: 1, desc: ITEM_DEFS["ちえのしずく"].desc },
         { name: "学びの手帳", qty: 1, desc: ITEM_DEFS["学びの手帳"].desc }
       ],
@@ -7823,6 +7830,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         st.steps++;
         window.SL.State.markDirty();
         if (window.SL.V12 && window.SL.V12.onFieldStep) window.SL.V12.onFieldStep(m);
+        if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.onFieldStep) window.SL.V19PoisonChain.onFieldStep(m, st);
         if (checkWarp(m, st.x, st.y)) {
           window.SL._moveRenderState = { moving: false, worldX: st.x, worldY: st.y, fromX: st.x, fromY: st.y, toX: st.x, toY: st.y, progress: 0, dir: st.dir, walkCycle: walkFrame };
           return;
@@ -9949,8 +9957,8 @@ window.addEventListener("unhandledrejection", function(ev) {
         "M.......r..ww.r..T.........M",
         "M.......r..ww.r............M",
         "M..,,,..r..ww.rrrrrrrrr....M",
-        "M.......r..ww.........r..T.M",
-        "M..T....r..ww...TT....r....M",
+        "M..ppp..r..ww...ppp...r..T.M",
+        "M..Tpp..r..ww...TTp...r....M",
         "M......rS..ww.........r....M",
         "M......r...www........6....M",
         "M......r...wwww...TT.......M",
@@ -10326,6 +10334,8 @@ window.addEventListener("unhandledrejection", function(ev) {
 
   var ITEM_SHOP_LIST = [
     "かいふく草",
+    "どくけし草",
+    "星露の解毒薬",
     "特上かいふく草",
     "ちえのしずく",
     "めぶきの葉"
@@ -13106,6 +13116,7 @@ ensureStateV9();
 var st = window.SL.State.get();
 if (window.SL.PartyUI && window.SL.PartyUI.renderRow) {
 window.SL.PartyUI.renderRow(partyRow, st, actingIdx, turnLocked, esc, ensureUnitIp);
+if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.syncBattleVisuals) window.SL.V19PoisonChain.syncBattleVisuals(enemies, st);
 return;
 }
 var html = "";
@@ -13154,6 +13165,7 @@ if (window.SL.EnemyUI && window.SL.EnemyUI.update) window.SL.EnemyUI.update(enem
 if (window.SL.V18MultiBattle && window.SL.V18MultiBattle.renderArena) {
 window.SL.V18MultiBattle.renderArena(overlay, enemies, targetIdx, selectEnemyTarget);
 }
+if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.syncBattleVisuals) window.SL.V19PoisonChain.syncBattleVisuals(enemies, window.SL.State.get());
 }
 function flashEnemy(allHit) {
 if (enemyCanvas) {
@@ -13383,9 +13395,20 @@ var _missReq = window.SL.getMissingStudyItemForBoss(enemy.id);
 if (_missReq) { finalDmg = 0; _metalNote = "\n🛡 絶対結界に阻まれた！『" + _missReq.item + "』（家庭学習" + _missReq.cost + "pt限定）がないと倒せない！"; }
 }
  if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(finalDmg,u,enemy);finalDmg=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
+var _wDefP = (window.SL.State && window.SL.State.ITEM_DEFS && u.weapon) ? window.SL.State.ITEM_DEFS[u.weapon] : null;
+var _wPoisonNote = "";
+if (_wDefP && _wDefP.elem === "poison" && window.SL.V19PoisonChain && window.SL.V19PoisonChain.calcPoisonElemMult) {
+var _wpm = window.SL.V19PoisonChain.calcPoisonElemMult(enemy, true);
+if (_wpm.mult !== 1) finalDmg = Math.max(1, Math.round(finalDmg * _wpm.mult));
+if (_wpm.note) _wPoisonNote += "\n" + _wpm.note;
+}
 var _atkEnemy = enemy, _atkIdx = targetIdx, _atkActorIdx = actingIdx;
 var _commitNormalAtk = function () {
 _atkEnemy.hp = Math.max(0, _atkEnemy.hp - finalDmg);
+if (_wDefP && _wDefP.poisonChance && _atkEnemy.hp > 0 && window.SL.V19PoisonChain && window.SL.V19PoisonChain.tryInflictPoison) {
+var _wpr = window.SL.V19PoisonChain.tryInflictPoison(_atkEnemy, { isEnemy: true, chance: _wDefP.poisonChance });
+if (_wpr.applied) _wPoisonNote += "\n" + _wpr.msg;
+}
 if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(_atkEnemy);
  if (finishBoost && _atkEnemy.hp <= 0) { _atkEnemy.gold = Math.floor((_atkEnemy.gold || 10) * 1.3); _atkEnemy.exp = Math.floor((_atkEnemy.exp || 10) * 1.25); }
 var gainedIp = (u.ip < u.maxIp) ? 1 : 0; u.ip = Math.min(u.maxIp, u.ip + (finishBoost ? 2 : 1));
@@ -13393,7 +13416,7 @@ if (window.SL.V18BattlePro && window.SL.V18BattlePro.suppressLegacy) window.SL.V
 if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "normal", unit: u, enemy: _atkEnemy, crit: crit, finish: finishBoost, dmg: finalDmg }); } else { window.SL.Audio.playSE((crit || finishBoost) ? "crit" : "hit"); }
 if (window.SL.V18BattlePro && window.SL.V18BattlePro.triggerEnemyHit) window.SL.V18BattlePro.triggerEnemyHit(_atkIdx, finalDmg, !!(crit || finishBoost), false); else flashEnemy(false);
 renderEnemy(); renderParty();
-setLog(u.name + " の こうげき！" + (finishBoost ? "\n⚔️ とどめの一撃クイズ炸裂！！" : (crit ? "\nこんしんの いちげき！！" : "")) + "\n" + _atkEnemy.name + " に " + finalDmg + " のダメージ！" + (_metalNote || "") + (gainedIp ? "（ひP+1）" : ""));
+setLog(u.name + " の こうげき！" + (finishBoost ? "\n⚔️ とどめの一撃クイズ炸裂！！" : (crit ? "\nこんしんの いちげき！！" : "")) + "\n" + _atkEnemy.name + " に " + finalDmg + " のダメージ！" + (_metalNote || "") + (_wPoisonNote || "") + (gainedIp ? "（ひP+1）" : ""));
 wait(620, checkAfterPlayerAction);
 };
 if (window.SL.V18BattlePro && typeof window.SL.V18BattlePro.playAllyMelee === "function") {
@@ -14083,7 +14106,34 @@ var _skIsAoe = _skTargetIndices.length > 1;
 function _commitExecuteSkill() {
 if (!active) return;
 if (window.SL.V18BattlePro && window.SL.V18BattlePro.suppressLegacy) window.SL.V18BattlePro.suppressLegacy(950);
-if (sk.type === "heal_one") {
+if (sk.type === "cure_poison_one") {
+var cpTgt = party.find(function (m) { return m && m.hp > 0 && m._poisoned; }) || u;
+var cpHeal = Number(sk.power || 22) + Math.floor(eff.wis * 0.35);
+var cpRes = (window.SL.V19PoisonChain && window.SL.V19PoisonChain.cureUnitPoison)
+? window.SL.V19PoisonChain.cureUnitPoison(cpTgt, cpHeal)
+: { cured: !!cpTgt._poisoned, healed: 0 };
+if (window.SL.FX && window.SL.FX.playSpellFX) window.SL.FX.playSpellFX(sName, { side:"party", target:cpTgt, targetIdx:party.indexOf(cpTgt), all:false });
+renderParty();
+setLog(u.name + " は " + sName + " を となえた！\n" + cpTgt.name + " の毒が浄化され" + (cpRes.healed > 0 ? (" HPも " + cpRes.healed + " 回復した！") : "た！"));
+wait(800, checkAfterPlayerAction);
+} else if (sk.type === "cure_poison_all") {
+var caHeal = Number(sk.power || 45) + Math.floor(eff.wis * 0.4);
+var caRes = (window.SL.V19PoisonChain && window.SL.V19PoisonChain.curePartyPoison)
+? window.SL.V19PoisonChain.curePartyPoison(window.SL.State.get(), { healHp: caHeal, wardTurns: sk.poisonWardTurns || 4 })
+: { curedCount: 0, wardTurns: 4 };
+if (window.SL.FX && window.SL.FX.playSpellFX) window.SL.FX.playSpellFX(sName, { side:"party", all:true });
+renderParty();
+setLog(u.name + " は " + sName + " を となえた！\n味方全員の毒を浄化しHPを回復！さらに " + (caRes.wardTurns || 4) + "ターン 毒回避バリアを張った！");
+wait(850, checkAfterPlayerAction);
+} else if (sk.type === "poison_ward") {
+var pwRes = (window.SL.V19PoisonChain && window.SL.V19PoisonChain.castPoisonWard)
+? window.SL.V19PoisonChain.castPoisonWard(window.SL.State.get(), { fieldSteps: sk.fieldSteps || 35, battleTurns: sk.poisonWardTurns || 5 })
+: { battleTurns: 5 };
+if (window.SL.FX && window.SL.FX.playSpellFX) window.SL.FX.playSpellFX(sName, { side:"party", all:true });
+renderParty();
+setLog(u.name + " は " + sName + " を となえた！\n🛡️ 味方全員に " + (pwRes.battleTurns || 5) + "ターン毒を完全回避する浄化バリアを張った！");
+wait(800, checkAfterPlayerAction);
+} else if (sk.type === "heal_one") {
 var target = u, minRatio = 2;
 for (var i = 0; i < party.length; i++) {
 if (party[i].hp > 0 && (party[i].hp / party[i].maxHp) < minRatio) { minRatio = party[i].hp / party[i].maxHp; target = party[i]; }
@@ -14189,15 +14239,24 @@ if (!targetsM.length && enemy && enemy.hp > 0) targetsM = [enemy];
 var isMultiM = targetsM.length > 1;
 var scopeScaleM = resM.scope === "all" ? 0.84 : (resM.scope === "multi_attr" ? 0.87 : (resM.scope === "same_attr" ? 0.90 : (resM.scope === "same_species" ? 0.92 : 1.0)));
 if (!isMultiM) scopeScaleM = 1.0;
-var mHits = [];
+var mHits = [], mPoisonNotes = [];
 for (var mi = 0; mi < targetsM.length; mi++) {
 var teM = targetsM[mi];
 var dmgM = Math.max(5, Math.floor(((sk.power + eff.wis * 0.95) * wisBuff - (teM.def * enemyDefMult) * 0.2) * scopeScaleM));
+if (sk.elem === "poison" && window.SL.V19PoisonChain && window.SL.V19PoisonChain.calcPoisonElemMult) {
+var _pmM = window.SL.V19PoisonChain.calcPoisonElemMult(teM, true);
+if (_pmM.mult !== 1) dmgM = Math.max(1, Math.round(dmgM * _pmM.mult));
+if (_pmM.note && mPoisonNotes.indexOf(_pmM.note) === -1) mPoisonNotes.push(_pmM.note);
+}
  if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgM,u,teM);dmgM=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
 if (teM && teM.species && teM.species.isMetal) { dmgM = sk.lv1000Only ? Math.max(12, Math.floor(teM.maxHp * 0.5)) : (teM._metalSealed ? 2 : 0); }
 if (window.SL && window.SL.getMissingStudyItemForBoss && teM && teM.id && window.SL.getMissingStudyItemForBoss(teM.id)) { dmgM = 0; }
 teM.hp = Math.max(0, teM.hp - dmgM);
 if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(teM);
+if (sk.poisonChance && teM.hp > 0 && window.SL.V19PoisonChain && window.SL.V19PoisonChain.tryInflictPoison) {
+var _pInfM = window.SL.V19PoisonChain.tryInflictPoison(teM, { isEnemy: true, chance: sk.poisonChance, heavy: !!sk.poisonHeavy });
+if (_pInfM.msg) mPoisonNotes.push(_pInfM.msg);
+}
 mHits.push(teM.name + "に" + dmgM); teM._lastSkillDmg = dmgM;
 }
 if (sk.lv1000Only) {
@@ -14213,7 +14272,7 @@ var _mScopeHead = resM.scope === "same_species" ? "同じ種類の敵全員に�
 : (resM.scope === "multi_attr" ? ("複数属性【" + (resM.matchedAttrs.join("・") || enemy.attrSubject || "") + "】の敵全員にヒット！")
 : "敵全員にヒット！"));
 if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "magic", skill: sName, power: sk.power, dmg: mHits.length, unit: u, enemy: enemy }); } else { window.SL.Audio.playSE("magic"); } if (window.SL.V18BattlePro && window.SL.V18BattlePro.triggerEnemyHit) { var _mList = []; for (var _mi2 = 0; _mi2 < targetsM.length; _mi2++) _mList.push({ idx: enemies.indexOf(targetsM[_mi2]), dmg: targetsM[_mi2]._lastSkillDmg || 0 }); window.SL.V18BattlePro.triggerEnemyHit(_skTargetIdx, isMultiM ? _mList : (_mList[0] ? _mList[0].dmg : 0), (sk.power || 0) >= 120, isMultiM); } else { flashEnemy(isMultiM); } renderEnemy();
-setLog(u.name + " の " + sName + "！" + (isMultiM ? ("\n" + _mScopeHead + "（" + mHits.join(" / ") + " ダメージ！）") : ("\n" + targetsM[0].name + " に " + (targetsM[0]._lastSkillDmg || 0) + " のダメージ！")));
+setLog(u.name + " の " + sName + "！" + (isMultiM ? ("\n" + _mScopeHead + "（" + mHits.join(" / ") + " ダメージ！）") : ("\n" + targetsM[0].name + " に " + (targetsM[0]._lastSkillDmg || 0) + " のダメージ！")) + (mPoisonNotes.length ? ("\n" + mPoisonNotes.slice(0, 2).join(" ")) : ""));
 wait(800, checkAfterPlayerAction);
 } else if (sk.type === "phys") {
 var resP = _skRes || { scope: "single", label: "単体", targets: [enemy], indices: [_skTargetIdx], matchedAttrs: [] };
@@ -14221,10 +14280,15 @@ var targetsP = (resP.targets || []).filter(function (x) { return x && x.hp > 0; 
 if (!targetsP.length && enemy && enemy.hp > 0) targetsP = [enemy];
 var isMultiP = targetsP.length > 1;
 var scopeScaleP = isMultiP ? 0.86 : 1.0;
-var pHits = [];
+var pHits = [], pPoisonNotes = [];
 for (var pi = 0; pi < targetsP.length; pi++) {
 var teP = targetsP[pi];
 var dmgP = Math.max(4, Math.floor(((eff.atk * atkBuff * sk.mult) - (teP.def * enemyDefMult) * 0.35) * scopeScaleP));
+if (sk.elem === "poison" && window.SL.V19PoisonChain && window.SL.V19PoisonChain.calcPoisonElemMult) {
+var _pmP = window.SL.V19PoisonChain.calcPoisonElemMult(teP, true);
+if (_pmP.mult !== 1) dmgP = Math.max(1, Math.round(dmgP * _pmP.mult));
+if (_pmP.note && pPoisonNotes.indexOf(_pmP.note) === -1) pPoisonNotes.push(_pmP.note);
+}
  if(window.SL&&window.SL.V14Balance){var _vr=window.SL.V14Balance.adjustPlayerDmg(dmgP,u,teP);dmgP=_vr.dmg;window.__slV14LogNote=_vr.note||'';}
 if (teP && teP.species && teP.species.isMetal) {
 if (sk.metalCrit && Math.random() < sk.metalCrit) { dmgP = Math.max(teP.hp, 24); }
@@ -14234,10 +14298,14 @@ else { dmgP = (u.weapon === "メタルキラーの剣" || u.weapon === "星銀�
 if (window.SL && window.SL.getMissingStudyItemForBoss && teP && teP.id && window.SL.getMissingStudyItemForBoss(teP.id)) { dmgP = 0; }
 teP.hp = Math.max(0, teP.hp - dmgP);
 if(window.SL&&window.SL.V14Balance)window.SL.V14Balance.guardEnemyHp(teP);
+if (sk.poisonChance && teP.hp > 0 && window.SL.V19PoisonChain && window.SL.V19PoisonChain.tryInflictPoison) {
+var _pInfP = window.SL.V19PoisonChain.tryInflictPoison(teP, { isEnemy: true, chance: sk.poisonChance, heavy: !!sk.poisonHeavy });
+if (_pInfP.msg) pPoisonNotes.push(_pInfP.msg);
+}
 pHits.push(teP.name + "に" + dmgP); teP._lastSkillDmg = dmgP;
 }
 if (window.SL.Audio.playAttackSE) { window.SL.Audio.playAttackSE({ kind: "phys", skill: sName, mult: sk.mult, dmg: pHits.length, unit: u, enemy: enemy }); } else { window.SL.Audio.playSE("crit"); } if (window.SL.V18BattlePro && window.SL.V18BattlePro.triggerEnemyHit) { var _pList = []; for (var _pi2 = 0; _pi2 < targetsP.length; _pi2++) _pList.push({ idx: enemies.indexOf(targetsP[_pi2]), dmg: targetsP[_pi2]._lastSkillDmg || 0 }); window.SL.V18BattlePro.triggerEnemyHit(_skTargetIdx, isMultiP ? _pList : (_pList[0] ? _pList[0].dmg : 0), (sk.mult || 1) >= 2.1, isMultiP); } else { flashEnemy(isMultiP); } renderEnemy();
-setLog(u.name + " の とくぎ「" + sName + "」！" + (isMultiP ? ("\n" + resP.label + "にヒット！（" + pHits.join(" / ") + " ダメージ！）") : ("\n" + targetsP[0].name + " に " + (targetsP[0]._lastSkillDmg || 0) + " のダメージ！")));
+setLog(u.name + " の とくぎ「" + sName + "」！" + (isMultiP ? ("\n" + resP.label + "にヒット！（" + pHits.join(" / ") + " ダメージ！）") : ("\n" + targetsP[0].name + " に " + (targetsP[0]._lastSkillDmg || 0) + " のダメージ！")) + (pPoisonNotes.length ? ("\n" + pPoisonNotes.slice(0, 2).join(" ")) : ""));
 wait(800, checkAfterPlayerAction);
 } else if (sk.type === "buff_atk") {
 atkBuff = Math.min(1.8, atkBuff * sk.power);
@@ -14338,6 +14406,17 @@ setLog(u.name + " は " + name + " を 投げつけた！\n銀の星砂が装甲
 for (var ah = 0; ah < party.length; ah++) if (party[ah].hp > 0) party[ah].hp = Math.min(party[ah].maxHp, party[ah].hp + (def.power || 85));
 window.SL.Audio.playSE("heal"); renderParty();
 setLog(u.name + " は " + name + " を つかった！\n生きている味方全員のHPが " + (def.power >= 9000 ? "完全回復" : (def.power + " 回復")) + " した！（ひP+1）");
+} else if (def.type === "cure_poison") {
+var cpU = party.find(function (m) { return m && m.hp > 0 && m._poisoned; }) || u;
+if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.cureUnitPoison) window.SL.V19PoisonChain.cureUnitPoison(cpU, Number(def.power || 10));
+else { cpU._poisoned = false; cpU._poisonHeavy = false; cpU.hp = Math.min(cpU.maxHp, cpU.hp + Number(def.power || 10)); window.SL.Audio.playSE("heal"); }
+renderParty();
+setLog(u.name + " は " + name + " を つかった！\n🧪 " + cpU.name + " の毒がすっきり消えた！（HP+" + Number(def.power || 10) + "）");
+} else if (def.type === "cure_poison_all") {
+if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.curePartyPoison) window.SL.V19PoisonChain.curePartyPoison(st, { healHp: Number(def.power || 45), wardTurns: Number(def.wardTurns || 2) });
+else { for (var pa = 0; pa < party.length; pa++) if (party[pa] && party[pa].hp > 0) { party[pa]._poisoned = false; party[pa].hp = Math.min(party[pa].maxHp, party[pa].hp + Number(def.power || 45)); } window.SL.Audio.playSE("heal"); }
+renderParty();
+setLog(u.name + " は " + name + " を つかった！\n💧 味方全員の毒が浄化されHP回復＆2ターン毒回避バリア展開！");
 } else if (def.type === "revive") {
 var deadA = null;
 for (var d = 0; d < party.length; d++) if (party[d].hp <= 0) { deadA = party[d]; break; }
@@ -14488,9 +14567,22 @@ var sealThisRound = enemySealTurns > 0; if (sealThisRound) enemySealTurns--;
 var defQuizUsedThisRound = false;
 function finishEnemyRound() {
 for (var k = 0; k < party.length; k++) party[k]._defending = false;
+var _pTick = (window.SL.V19PoisonChain && window.SL.V19PoisonChain.processBattlePoisonTick)
+? window.SL.V19PoisonChain.processBattlePoisonTick(party, enemies, window.SL.State.get())
+: { logs: [], anyHit: false };
+var _proceedAfterPoison = function () {
+if (!active) return;
 if (allPartyDead()) handleDefeat();
 else if (getAliveEnemies().length === 0) handleVictory();
-else { syncTargetEnemy(); renderEnemy(); actingIdx = findNextAlive(0); showCommands(); }
+else { syncTargetEnemy(); renderEnemy(); renderParty(); actingIdx = findNextAlive(0); showCommands(); }
+};
+if (_pTick.logs && _pTick.logs.length) {
+renderEnemy(); renderParty();
+setLog(_pTick.logs.slice(0, 3).join("\n"));
+wait(850, _proceedAfterPoison);
+} else {
+_proceedAfterPoison();
+}
 }
 function stepActor(actorIdx) {
 if (!active) return;
@@ -14538,6 +14630,10 @@ else if (_eRole === "tank") _baseSkRate = Math.max(0.12, _baseSkRate - 0.08);
 var useSkill = !sealThisRound && curE.skills && curE.skills.length > 0 && Math.random() < _baseSkRate;
 var dmg = 0, msg = "", usedSkillName = "", wasDefending = !!tgt._defending;
 var enemyHitPlan = null, enemyScopeRes = null;
+var _enemyPoisonSpec = (!sealThisRound && window.SL.V19PoisonChain && window.SL.V19PoisonChain.maybePickEnemyPoisonSkill)
+? window.SL.V19PoisonChain.maybePickEnemyPoisonSkill(curE, curE.stageNo || 1)
+: null;
+if (_enemyPoisonSpec) useSkill = true;
 if (useSkill) {
 var ePool = curE.skills.slice();
 var progPool = [];
@@ -14545,13 +14641,19 @@ if (eLv >= 11) progPool.push("同種共鳴波");
 if (eLv >= 21) progPool.push("属性共鳴波");
 if (eLv >= 33) progPool.push("クロス属性波");
 if (eLv >= 42) progPool.push("オールスター波");
-var sName = (progPool.length && Math.random() < 0.45)
+var sName = _enemyPoisonSpec
+? _enemyPoisonSpec.name
+: ((progPool.length && Math.random() < 0.45)
 ? progPool[Math.floor(Math.random() * progPool.length)]
-: ePool[Math.floor(Math.random() * ePool.length)];
+: ePool[Math.floor(Math.random() * ePool.length)]);
 usedSkillName = sName;
 var eSkObj = (window.SL.Monsters && window.SL.Monsters.SKILLS && window.SL.Monsters.SKILLS[sName]) || null;
 var isOffMagic = !eSkObj || eSkObj.type === "magic" || eSkObj.type === "phys";
-if (isOffMagic && aliveParty.length > 1 && window.SL.V18MultiBattle && typeof window.SL.V18MultiBattle.resolveAllyTargets === "function") {
+if (_enemyPoisonSpec && _enemyPoisonSpec.scope === "all" && aliveParty.length > 1) {
+var _allPIdx = [];
+for (var _ap = 0; _ap < party.length; _ap++) if (party[_ap] && party[_ap].hp > 0) _allPIdx.push(_ap);
+enemyScopeRes = { scope: "all", targets: aliveParty.slice(), indices: _allPIdx, matchedAttrs: [] };
+} else if (isOffMagic && aliveParty.length > 1 && window.SL.V18MultiBattle && typeof window.SL.V18MultiBattle.resolveAllyTargets === "function") {
 enemyScopeRes = window.SL.V18MultiBattle.resolveAllyTargets(party, party.indexOf(tgt), sName, eSkObj, eMaxScope);
 }
 if (enemyScopeRes && enemyScopeRes.targets.length > 1) {
@@ -14604,12 +14706,27 @@ if (window.SL.V18BattlePro && window.SL.V18BattlePro.triggerAllyHit) window.SL.V
 }
 if (window.SL.Audio.playDamageSE) { window.SL.Audio.playDamageSE(Object.assign({ enemy: curE, target: tgt, dmg: blocked ? 0 : actualDmg, blocked: !!blocked, defending: wasDefending, skill: usedSkillName, ko: anyKo }, { _v12EnemyDmg:1, targetIdx:_tgtPartyIdx, skill:usedSkillName, isMagic:_isEnemyMagic })); } else { window.SL.Audio.playSE(blocked ? "spark" : "damage"); }
 if (!blocked && anyDmg) { battleTookDamage = true; triggerScreenShake(); }
+if (!blocked && _enemyPoisonSpec && window.SL.V19PoisonChain && window.SL.V19PoisonChain.tryInflictPoison) {
+var _epNotes = [];
+for (var _ep2 = 0; _ep2 < enemyHitPlan.length; _ep2++) {
+var _pu = enemyHitPlan[_ep2].unit;
+if (_pu && _pu.hp > 0) {
+var _prA = window.SL.V19PoisonChain.tryInflictPoison(_pu, { isEnemy: false, chance: _enemyPoisonSpec.poisonChance, heavy: _enemyPoisonSpec.heavy, state: window.SL.State.get() });
+if (_prA.msg) _epNotes.push(_prA.msg);
+}
+}
+if (_epNotes.length) msg += "\n" + _epNotes.slice(0, 2).join(" ");
+}
 } else {
 tgt.hp = Math.max(0, tgt.hp - actualDmg);
 if (window.SL.Audio.playDamageSE) { window.SL.Audio.playDamageSE(Object.assign({ enemy: curE, target: tgt, dmg: actualDmg, blocked: !!blocked, defending: wasDefending, skill: usedSkillName, ko: (!blocked && tgt.hp <= 0) }, { _v12EnemyDmg:1, targetIdx:_tgtPartyIdx, skill:usedSkillName, isMagic:_isEnemyMagic })); } else { window.SL.Audio.playSE(blocked ? "spark" : "damage"); }
 if (window.SL.V18BattlePro && window.SL.V18BattlePro.triggerAllyHit) window.SL.V18BattlePro.triggerAllyHit(_tgtPartyIdx, actualDmg, !!blocked);
 if (!blocked && actualDmg > 0) { battleTookDamage = true; triggerScreenShake(); }
 if (!blocked && tgt.hp <= 0) msg += "\n" + tgt.name + " は ちからつきた…！";
+else if (!blocked && _enemyPoisonSpec && window.SL.V19PoisonChain && window.SL.V19PoisonChain.tryInflictPoison) {
+var _prS = window.SL.V19PoisonChain.tryInflictPoison(tgt, { isEnemy: false, chance: _enemyPoisonSpec.poisonChance, heavy: _enemyPoisonSpec.heavy, state: window.SL.State.get() });
+if (_prS.msg) msg += "\n" + _prS.msg;
+}
 }
 if (curE.allSubjects && roundCount % 2 === 0) { var nextAttr = pickValidEnemyAttr(null); curE.attrSubject = nextAttr; renderEnemy(); msg += "\n⚡ " + curE.name + " の教科属性が【" + nextAttr + "】に変化した！"; }
 renderParty(); setLog(msg);
@@ -14691,9 +14808,10 @@ for (var _h4 = 0; _h4 < st.party.length; _h4++) {
 if (st.party[_h4] && st.party[_h4].hp > 0) st.party[_h4].hp = Math.min(st.party[_h4].maxHp, st.party[_h4].hp + Math.max(15, Math.round(st.party[_h4].maxHp * 0.08)));
 }
 }
+if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.onVictoryFx) window.SL.V19PoisonChain.onVictoryFx(_flowRes, enemies, st);
 var _dropRate = Math.min(0.85, 0.28 + (_flowRes ? Number(_flowRes.dropBonus || 0) : 0));
 if (Math.random() < _dropRate) {
-var dropName = enemy.maxHp >= 60 ? "特上かいふく草" : "かいふく草";
+var dropName = enemy.maxHp >= 60 ? "特上かいふく草" : (Math.random() < 0.30 ? "どくけし草" : "かいふく草");
 if (Math.random() < 0.35) {
 dropName = _stNoDrop >= 35 ? "星雲ビッグドロップXL" : (_stNoDrop >= 18 ? "銀河きらめきドロップL" : (_stNoDrop >= 8 ? "星あかりドロップM" : "星くずドロップS"));
 } else if (_stNoDrop >= 15) {
@@ -14818,6 +14936,7 @@ else if (typeof window.SL.Audio.stopBGM === "function") window.SL.Audio.stopBGM(
 } catch (_) {}
 try { if (window.SL.V14QuizBGM && window.SL.V14QuizBGM.stopAllForField) window.SL.V14QuizBGM.stopAllForField(); } catch (_) {}
 try { if (window.SL.V14QuizTTS && window.SL.V14QuizTTS.stop) window.SL.V14QuizTTS.stop(); } catch (_) {}
+try { if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.onBattleEnd) window.SL.V19PoisonChain.onBattleEnd(window.SL.State.get()); } catch (_) {}
 try { if (window.SL.V14BattleEndLock && window.SL.V14BattleEndLock.unlockAll) window.SL.V14BattleEndLock.unlockAll(); } catch (_) {}
 var st = window.SL.State.get();
 var m = window.SL.Maps.get(st.mapId);
@@ -14873,6 +14992,7 @@ renderParty();
 if (window.SL.Audio.playBattleBGM) { window.SL.Audio.playBattleBGM(enemy); } else { window.SL.Audio.playBGM(enemy.isSuperBoss ? "superboss" : (enemy.isLastBoss ? "lastboss" : (enemy.isBoss ? "boss" : "battle"))); }
 hideCommands();
  window.__slV14LogNote="";var _v14bn=(window.SL&&window.SL.V14Balance?window.SL.V14Balance.battleBanner(enemy):"");
+if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.onBattleStart) window.SL.V19PoisonChain.onBattleStart(enemies, window.SL.State.get());
 setLog((window.SL.V18MultiBattle && window.SL.V18MultiBattle.formatAppearanceLog) ? window.SL.V18MultiBattle.formatAppearanceLog(enemies, _v14bn) : ((enemy.isBoss ? "【ボス出現！】" : "") + enemy.name + "（属性：" + enemy.attrSubject + "）が あらわれた！" + (_v14bn ? "\n" + _v14bn : "")));
 try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}
 wait(850, showCommands);
@@ -33580,11 +33700,23 @@ var EXTRA_SKILLS = {
 "量子超新星":       { mp: 46, type: "magic", elem: "thunder", targetScope: "all", power: 920,  learnLv: 520,  stageReq: 45, cat: "攻撃", desc: "【第5星域奥義】量子演算で超新星を収束し敵全員を撃ち抜く（MP46）" },
 "三代星域エクシード":{ mp: 52, type: "magic", elem: "nova",   targetScope: "all", power: 1280, learnLv: 800,  stageReq: 55, cat: "攻撃", desc: "【第6星域奥義】三代の知恵を束ね敵全員へ放つ終極星光（MP52）" },
 "千星創世ノヴァ":   { mp: 60, type: "magic", elem: "nova",    targetScope: "all", power: 2200, learnLv: 1000, stageReq: 60, lv1000Only: true, cat: "究極", desc: "【Lv.1000限定究極呪文】千の星々の知恵で敵全員を貫き、同時に味方全員のHPも30%回復する伝説奥義（MP60）" },
+"どくのトゲ":       { mp: 3,  type: "phys", elem: "poison", targetScope: "single", mult: 1.38, poisonChance: 0.58, learnLv: 4, stageReq: 1, cat: "毒技", desc: "【毒単体攻撃】毒属性の鋭い一撃で敵1体を攻撃し高確率で毒にする（MP3）" },
+"ポイズンボルト":   { mp: 4,  type: "magic", elem: "poison", targetScope: "single", power: 28, poisonChance: 0.68, learnLv: 6, stageReq: 2, cat: "毒呪", desc: "【毒単体呪文】敵1体に毒属性の光弾を放ち毒状態にする（毒中の敵に1.35倍・MP4）" },
+"ヴェノムミスト":   { mp: 8,  type: "magic", elem: "poison", targetScope: "all", power: 54, poisonChance: 0.62, learnLv: 14, stageReq: 3, cat: "毒呪", desc: "【毒全体呪文】敵全員を紫の毒霧で包み、毒属性ダメージ＆毒状態にする（MP8）" },
+"毒針乱舞":         { mp: 7,  type: "phys", elem: "poison", targetScope: "all", mult: 1.48, poisonChance: 0.52, learnLv: 15, stageReq: 3, cat: "毒技", desc: "【毒全体攻撃】無数の毒針で敵全員を切り裂き毒状態にする（MP7）" },
+"星毒の嵐":         { mp: 16, type: "magic", elem: "poison", targetScope: "all", power: 148, poisonChance: 0.78, poisonHeavy: true, learnLv: 32, stageReq: 10, cat: "毒呪", desc: "【上級毒全体呪文】敵全員に猛毒の嵐を浴びせる毒属性奥義（MP16）" },
+"きよめの光":       { mp: 2,  type: "cure_poison_one", elem: "heal", power: 22, learnLv: 3, stageReq: 1, fieldUsable: true, cat: "解毒", desc: "【毒回復呪文】味方1人の毒を浄化しHPも約22回復する（戦闘・フィールド両用・MP2）" },
+"浄化の歩み":       { mp: 3,  type: "poison_ward", elem: "buff", fieldSteps: 35, poisonWardTurns: 5, learnLv: 5, stageReq: 1, fieldUsable: true, cat: "対毒", desc: "【毒回避呪文】戦闘中は5ターン味方全員の毒を完全回避！フィールドでは35歩の間 毒の沼地を無効化（MP3）" },
+"聖域の浄化":       { mp: 6,  type: "cure_poison_all", elem: "heal", power: 45, poisonWardTurns: 4, learnLv: 12, stageReq: 3, fieldUsable: true, cat: "解毒", desc: "【全体毒回復呪文】味方全員の毒を浄化しHPを回復、さらに4ターン毒回避バリアを張る（MP6）" },
+"もうどくの霧":     { mp: 6,  type: "magic", elem: "poison", targetScope: "all", power: 38, poisonChance: 0.52, poisonHeavy: true, enemyOnly: true, learnLv: 999, stageReq: 3, cat: "敵毒", desc: "敵専用の全体毒ブレス" },
+"ヴェノムファング": { mp: 5,  type: "phys", elem: "poison", targetScope: "single", mult: 1.45, poisonChance: 0.65, poisonHeavy: true, enemyOnly: true, learnLv: 999, stageReq: 3, cat: "敵毒", desc: "敵専用の猛毒牙攻撃" },
 "ほしとび":         { mp: 0,  type: "zoom", elem: "flash", fieldOnly: true, learnLv: 1, stageReq: 1, cat: "移動", desc: "一度訪れた村・都・ダンジョンへ瞬時に移動（MP0）" }
 };
 var SPELL_ORDER = Object.keys(EXTRA_SKILLS);
 var CATALOG_ITEMS = {
 "かいふく草":       { price: 10,    stageReq: 1,  type: "heal_hp",      power: 35,   usableField: true,  usableBattle: true, desc: "味方1人のHPを35回復（戦闘中はひP+1）" },
+"どくけし草":       { price: 12,    stageReq: 1,  type: "cure_poison",  power: 10,   usableField: true,  usableBattle: true, desc: "【毒回復アイテム】味方1人の毒状態をすっきり治しHPも10回復する。" },
+"星露の解毒薬":     { price: 75,    stageReq: 2,  type: "cure_poison_all", power: 45, wardTurns: 2, usableField: true, usableBattle: true, desc: "【全体毒回復アイテム】味方全員の毒を治しHPを45回復（戦闘中は2ターン毒回避バリア付）。" },
 "上かいふく草":     { price: 40,    stageReq: 3,  type: "heal_hp",      power: 90,   usableField: true,  usableBattle: true, desc: "味方1人のHPを90回復" },
 "特上かいふく草":   { price: 120,   stageReq: 6,  type: "heal_hp",      power: 180,  usableField: true,  usableBattle: true, desc: "味方1人のHPを180回復" },
 "極上いやし草":     { price: 360,   stageReq: 10, type: "heal_hp",      power: 400,  usableField: true,  usableBattle: true, desc: "味方1人のHPを400回復する最高級薬草" },
@@ -33657,7 +33789,10 @@ var CATALOG_ITEMS = {
 "天の川インフィニット剣":{ price: 2650000,stageReq: 54, type: "weapon", atk: 1040,def: 240,wis: 760,desc: "【第6星域武器 S54】攻+1040 守+240 知+760。銀河の光を束ねた神剣。" },
 "創星終極剣インフィニティ":{ price: 3800000,stageReq: 60, type: "weapon", atk: 1360,def: 340,wis: 1020,desc: "【真・最終武器 S60】攻+1360 守+340 知+1020。全60ステージ最強の神剣。" },
 "ぬのの服":         { price: 30,     stageReq: 1,  type: "armor", atk: 0,  def: 4,   wis: 0,  desc: "【防具 S1】守+4。動きやすい布の服。" },
+"ヴェノムダガー":   { price: 210,    stageReq: 2,  type: "weapon", atk: 14, def: 0, wis: 4, elem: "poison", poisonChance: 0.35, desc: "【毒属性武器 S2】攻+14 知+4。通常攻撃が毒属性になり35%で敵を毒状態にする。" },
 "旅人の服":         { price: 110,    stageReq: 1,  type: "armor", atk: 0,  def: 8,   wis: 2,  desc: "【防具 S1】守+8 知+2。丈夫な旅装束。" },
+"毒よけのマント":   { price: 180,    stageReq: 1,  type: "armor", atk: 0,  def: 10,  wis: 4,  poisonResist: 0.85, swampImmune: true, desc: "【毒対策防具 S1】守+10 知+4。毒回避率85%＆毒の沼地ダメージを完全無効化！" },
+"浄星の聖衣":       { price: 1650,   stageReq: 4,  type: "armor", atk: 2,  def: 32,  wis: 18, poisonResist: 1.0,  swampImmune: true, desc: "【毒無効防具 S4】攻+2 守+32 知+18。すべての毒付与と毒の沼地を100%無効化する聖衣！" },
 "皮のよろい":       { price: 240,    stageReq: 2,  type: "armor", atk: 0,  def: 13,  wis: 0,  desc: "【防具 S2】守+13。祠の敵の攻撃を和らげる革鎧。" },
 "学者のローブ":     { price: 340,    stageReq: 2,  type: "armor", atk: 0,  def: 12,  wis: 12, desc: "【防具 S2】守+12 知+12。魔法使いに最適なローブ。" },
 "くさりかたびら":   { price: 540,    stageReq: 3,  type: "armor", atk: 0,  def: 19,  wis: 2,  desc: "【防具 S3】守+19 知+2。統合の大陸の定番防具。" },
@@ -33767,12 +33902,12 @@ var newly = [];
 if (unit.isHero) {
 for (var i = 0; i < SPELL_ORDER.length; i++) {
 var nm = SPELL_ORDER[i], sk = EXTRA_SKILLS[nm];
-if (sk && lv >= (sk.learnLv || 1)) {
+if (sk && !sk.enemyOnly && lv >= (sk.learnLv || 1)) {
 if (unit.skills.indexOf(nm) === -1) { unit.skills.push(nm); newly.push(nm); }
 }
 }
 } else {
-var compLearn = ["同種共鳴波", "中いやし", "ほしづち", "めざめの光", "属性共鳴波", "大いやし", "閃光波", "クロス属性波", "いのちの星光", "光輪ノヴァ", "オールスター波", "星海の祈り"];
+var compLearn = ["きよめの光", "同種共鳴波", "聖域の浄化", "中いやし", "ほしづち", "めざめの光", "属性共鳴波", "大いやし", "閃光波", "クロス属性波", "いのちの星光", "光輪ノヴァ", "オールスター波", "星海の祈り"];
 for (var ci = 0; ci < compLearn.length; ci++) {
 var cn = compLearn[ci], csk = EXTRA_SKILLS[cn];
 if (csk && lv >= (csk.learnLv || 10)) {
@@ -33988,12 +34123,13 @@ function toast(m){try{SL.UI&&SL.UI.showToast&&SL.UI.showToast(m);}catch(_){}}
 function catOf(d){
 if(!d)return "buff";
 var t=d.type;
-if(t==="heal_hp"||t==="heal_all_hp"||t==="heal_mp"||t==="revive"||t==="revive_all"||t==="elixir_all")return "heal";
+if(t==="heal_hp"||t==="heal_all_hp"||t==="heal_mp"||t==="revive"||t==="revive_all"||t==="elixir_all"||t==="cure_poison"||t==="cure_poison_all")return "heal";
 if(t==="weapon"||t==="armor"||t==="key")return t;
 return "buff";
 }
 function iconOf(n,d){
 if(!d)return "🎒";
+if(d.type==="cure_poison"||d.type==="cure_poison_all")return "🧪";
 if(d.type==="heal_hp")return "🌿";
 if(d.type==="heal_mp")return "💧";
 if(d.type==="revive"||d.type==="revive_all")return "🍃";
@@ -34145,6 +34281,20 @@ if(!SL.State.consumeItem(name))return false;
 var hpA=Number(d.power||85);
 st.party.forEach(function(m){if(m&&m.hp>0)m.hp=Math.min(m.maxHp,m.hp+hpA);});
 se("heal");toast("生きている味方全員のHPが回復した！");
+}else if(d.type==="cure_poison"){
+if(u.hp<=0){se("wrong");toast("たおれた仲間には めぶきの葉 を使おう！");return false;}
+if(!u._poisoned&&u.hp>=u.maxHp){se("wrong");toast(u.name+" は 毒におかされていない！");return false;}
+if(!SL.State.consumeItem(name))return false;
+if(SL.V19PoisonChain&&SL.V19PoisonChain.cureUnitPoison)SL.V19PoisonChain.cureUnitPoison(u,Number(d.power||10));
+else{u._poisoned=false;u._poisonHeavy=false;u.hp=Math.min(u.maxHp,u.hp+Number(d.power||10));se("heal");}
+toast("🧪 "+u.name+" の毒がすっきり消えた！");
+}else if(d.type==="cure_poison_all"){
+var anyP=st.party.some(function(m){return m&&m.hp>0&&(m._poisoned||m.hp<m.maxHp);});
+if(!anyP){se("wrong");toast("毒やダメージを受けている仲間はいない！");return false;}
+if(!SL.State.consumeItem(name))return false;
+if(SL.V19PoisonChain&&SL.V19PoisonChain.curePartyPoison)SL.V19PoisonChain.curePartyPoison(st,{healHp:Number(d.power||45)});
+else{st.party.forEach(function(m){if(m&&m.hp>0){m._poisoned=false;m._poisonHeavy=false;m.hp=Math.min(m.maxHp,m.hp+Number(d.power||45));}});se("heal");}
+toast("💧 味方全員の毒が浄化されHPも回復した！");
 }else if(d.type==="revive"){
 if(u.hp>0){se("wrong");toast(u.name+" は たおれていない！");return false;}
 if(!SL.State.consumeItem(name))return false;
@@ -72984,7 +73134,8 @@ slash:   { c1: "#ffffff", c2: "#bae6fd", c3: "#2563eb", glow: "#38bdf8", bg: "rg
 heal:    { c1: "#ffffff", c2: "#4ade80", c3: "#15803d", glow: "#86efac", bg: "rgba(20,83,45,0.28)",  icon: "💚" },
 revive:  { c1: "#ffffff", c2: "#fde047", c3: "#22c55e", glow: "#fef08a", bg: "rgba(30,64,45,0.34)",  icon: "🌟" },
 buff:    { c1: "#e0f2fe", c2: "#38bdf8", c3: "#facc15", glow: "#7dd3fc", bg: "rgba(12,74,110,0.28)", icon: "🛡️" },
-debuff:  { c1: "#fae8ff", c2: "#e879f9", c3: "#7e22ce", glow: "#d946ef", bg: "rgba(74,4,78,0.34)",   icon: "🔮" }
+debuff:  { c1: "#fae8ff", c2: "#e879f9", c3: "#7e22ce", glow: "#d946ef", bg: "rgba(74,4,78,0.34)",   icon: "🔮" },
+poison:  { c1: "#f5d0fe", c2: "#c084fc", c3: "#581c87", glow: "#a855f7", bg: "rgba(59,7,100,0.44)",  icon: "☠️" }
 };
 function getSpeed(optSpd) {
 var s = Number(optSpd || (SL.State && SL.State.get && SL.State.get().battleSpeed) || 1);
@@ -73009,7 +73160,9 @@ else if (rawElem === "combo") elem = "slash";
 else if (rawType === "revive" || rawType === "heal_revive_all" || /蘇生|めざめ|いのちの星光|星海の祈り|復活/.test(s)) elem = "revive";
 else if (/^heal_|^regen_/.test(rawType) || /いやし|回復|かいふく|えいよう|泉|ヒール|キュア/.test(s)) elem = "heal";
 else if (/^buff_/.test(rawType) || /アップ|覚醒|防壁|集中|はやて|バリア|守り|鉄壁|結界/.test(s)) elem = "buff";
-else if (/^debuff_|^status_/.test(rawType) || /砕き|崩壊|封じ|まどろみ|幻影|眠|毒|呪い/.test(s)) elem = "debuff";
+else if (rawElem === "poison" || /どく|毒|ヴェノム|ポイズン|星毒/.test(s)) elem = "poison";
+else if (/^cure_poison|^poison_ward/.test(rawType) || /きよめ|浄化/.test(s)) elem = "heal";
+else if (/^debuff_|^status_/.test(rawType) || /砕き|崩壊|封じ|まどろみ|幻影|眠|呪い/.test(s)) elem = "debuff";
 else if (/炎|ほのお|火|ひばな|紅蓮|灼熱|れんごく|太陽|フレア|マグマ|ブレス|業火|爆/.test(s)) elem = "fire";
 else if (/氷|こおり|吹雪|零度|雪|凍|ブリザ|水|波|アクア/.test(s)) elem = "ice";
 else if (/雷|でんりゅう|ほしづち|らいめい|サンダー|電|稲妻|スパーク|ギガ星雷/.test(s)) elem = "thunder";
@@ -73884,6 +74037,728 @@ toggleBattleFold: toggleBattleFold, clearFx: clearFx, syncAll: syncAll
 };
 if (typeof document !== "undefined") { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
 try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p106-ally-hide-style")) { var _p106 = document.createElement("style"); _p106.id = "v18-p106-ally-hide-style"; _p106.textContent = "/* v18-p106-ally-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing *{opacity:0!important;visibility:hidden!important;animation:none!important;filter:none!important;}"; document.head.appendChild(_p106); } } catch (_) {}
+})();
+
+</script>
+<script data-bundled-file="v11_packs/v19_poison_chain_fx.js">
+ (function () {
+"use strict";
+if (typeof window === "undefined") return;
+var SL = (window.SL = window.SL || {});
+if (SL.V19PoisonChain && SL.V19PoisonChain._ver >= 1) return;
+var STYLE_ID = "v19-p121-poison-chain-style";
+var CHAIN_HUD_ID = "v19-p121-chain-hud";
+var CUTIN_ID = "v19-p121-cutin";
+var FIELD_BAR_ID = "v19-p121-field-poison-bar";
+var FLASH_ID = "v19-p121-poison-flash";
+function getState() {
+try { return SL.State && typeof SL.State.get === "function" ? SL.State.get() : null; } catch (_) { return null; }
+}
+function getItemDef(name) {
+try { return (SL.State && SL.State.ITEM_DEFS && name) ? SL.State.ITEM_DEFS[name] : null; } catch (_) { return null; }
+}
+function isInBattle() {
+try {
+if (SL.Battle && typeof SL.Battle.isActive === "function" && SL.Battle.isActive()) return true;
+var ov = typeof document !== "undefined" ? document.getElementById("battle-overlay") : null;
+return !!(ov && ov.classList && ov.classList.contains("open"));
+} catch (_) { return false; }
+}
+function isInTitle() {
+try {
+if (SL.Engine && typeof SL.Engine.isInTitle === "function" && SL.Engine.isInTitle()) return true;
+var t = typeof document !== "undefined" ? document.getElementById("title-overlay") : null;
+return !!(t && !t.classList.contains("hidden"));
+} catch (_) { return false; }
+}
+function playSynthSE(kind) {
+try {
+if (SL.Audio && typeof SL.Audio.isMuted === "function" && SL.Audio.isMuted()) return;
+var AC = window.AudioContext || window.webkitAudioContext;
+if (!AC) return;
+var ctx = (SL._getSharedAudioCtx && SL._getSharedAudioCtx()) || (SL._p121AudioCtx || (SL._p121AudioCtx = new AC()));
+if (!ctx) return;
+if (ctx.state === "suspended" && typeof ctx.resume === "function") ctx.resume().catch(function () {});
+var now = ctx.currentTime + 0.01;
+function tone(freq, start, dur, type, gainVal, endFreq) {
+var o = ctx.createOscillator();
+var g = ctx.createGain();
+o.type = type || "triangle";
+o.frequency.setValueAtTime(freq, now + start);
+if (endFreq) o.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), now + start + dur);
+g.gain.setValueAtTime(0.0001, now + start);
+g.gain.linearRampToValueAtTime(gainVal || 0.16, now + start + 0.015);
+g.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+o.connect(g); g.connect(ctx.destination);
+o.start(now + start); o.stop(now + start + dur + 0.03);
+}
+if (kind === "shiny") {
+[[1046.5, 0], [1318.5, 0.06], [1567.98, 0.12], [2093, 0.18], [2637, 0.25]].forEach(function (n) {
+tone(n[0], n[1], 0.24, "sine", 0.16);
+tone(n[0] * 1.5, n[1] + 0.02, 0.14, "triangle", 0.08);
+});
+} else if (kind === "chain_fever") {
+[[523.25, 0], [659.25, 0.05], [783.99, 0.10], [1046.5, 0.16], [1318.5, 0.23], [1567.98, 0.31]].forEach(function (n) {
+tone(n[0], n[1], 0.26, "sawtooth", 0.11);
+tone(n[0] * 2, n[1], 0.22, "triangle", 0.09);
+});
+} else if (kind === "chain_up") {
+tone(659.25, 0, 0.14, "triangle", 0.13);
+tone(880, 0.07, 0.18, "triangle", 0.14);
+tone(1174.66, 0.14, 0.22, "sine", 0.14);
+} else if (kind === "poison") {
+tone(220, 0, 0.16, "sawtooth", 0.13, 130);
+tone(175, 0.09, 0.18, "triangle", 0.12, 95);
+tone(310, 0.16, 0.12, "sine", 0.09, 180);
+} else if (kind === "poison_evade") {
+tone(740, 0, 0.09, "sine", 0.12, 1180);
+tone(987, 0.06, 0.12, "triangle", 0.12, 1480);
+} else if (kind === "antidote") {
+[[587.33, 0], [783.99, 0.06], [987.77, 0.12], [1174.66, 0.18]].forEach(function (n) {
+tone(n[0], n[1], 0.20, "sine", 0.13);
+});
+} else if (kind === "swamp") {
+tone(150, 0, 0.15, "sawtooth", 0.13, 82);
+tone(112, 0.07, 0.16, "square", 0.07, 68);
+}
+} catch (_) {}
+}
+function ensureStyles() {
+if (typeof document === "undefined" || !document.head || document.getElementById(STYLE_ID)) return;
+var s = document.createElement("style");
+s.id = STYLE_ID;
+s.textContent = [
+"@keyframes v19ChainFlame { 0%,100%{transform:scale(1);box-shadow:0 0 12px rgba(249,115,22,.65),inset 0 0 10px rgba(254,240,138,.22);} 50%{transform:scale(1.03);box-shadow:0 0 24px rgba(250,204,21,.95),inset 0 0 16px rgba(254,240,138,.42);} }",
+"@keyframes v19AuroraPulse { 0%{filter:hue-rotate(0deg);box-shadow:0 0 18px #f472b6,0 0 32px #38bdf8;} 50%{filter:hue-rotate(90deg);box-shadow:0 0 28px #facc15,0 0 42px #a855f7;} 100%{filter:hue-rotate(360deg);box-shadow:0 0 18px #f472b6,0 0 32px #38bdf8;} }",
+"@keyframes v19ShinyAura { 0%{filter:drop-shadow(0 0 8px #fde047) drop-shadow(0 0 16px #38bdf8) brightness(1.08);} 33%{filter:drop-shadow(0 0 14px #f472b6) drop-shadow(0 0 22px #facc15) brightness(1.22);} 66%{filter:drop-shadow(0 0 14px #34d399) drop-shadow(0 0 22px #c084fc) brightness(1.16);} 100%{filter:drop-shadow(0 0 8px #fde047) drop-shadow(0 0 16px #38bdf8) brightness(1.08);} }",
+"@keyframes v19PoisonPulse { 0%,100%{box-shadow:0 0 0 1px rgba(192,132,252,.7),0 0 12px rgba(147,51,234,.55);} 50%{box-shadow:0 0 0 2px rgba(232,121,249,.95),0 0 20px rgba(168,85,247,.88);} }",
+"@keyframes v19CutinSlide { 0%{opacity:0;transform:translate(-50%,-50%) scale(.72) skewX(-10deg);} 16%{opacity:1;transform:translate(-50%,-50%) scale(1.06) skewX(-6deg);} 82%{opacity:1;transform:translate(-50%,-50%) scale(1.0) skewX(-4deg);} 100%{opacity:0;transform:translate(-50%,-58%) scale(1.12) skewX(0deg);} }",
+"@keyframes v19SparkFall { 0%{opacity:1;transform:translate(0,0) scale(1) rotate(0deg);} 100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(.2) rotate(320deg);} }",
+"@keyframes v19PoisonFlashAnim { 0%{opacity:.68;} 100%{opacity:0;} }",
+"#" + CHAIN_HUD_ID + "{position:fixed;top:clamp(42px,5.6dvh,56px);right:clamp(8px,1.6vw,18px);z-index:120;display:none;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none;}",
+"#" + CHAIN_HUD_ID + ".show{display:flex;}",
+".v19-chain-pill{padding:4px 11px;border-radius:999px;font-weight:900;font-size:clamp(11px,1.25vw,13px);letter-spacing:.03em;color:#fff;border:2px solid #fbbf24;background:linear-gradient(135deg,rgba(194,65,12,.94),rgba(234,88,12,.92),rgba(202,138,4,.92));text-shadow:0 1px 3px rgba(0,0,0,.75);animation:v19ChainFlame 1.35s ease-in-out infinite;}",
+".v19-chain-pill.fever{border-color:#fde047;background:linear-gradient(135deg,#dc2626,#ea580c,#f59e0b,#eab308);font-size:clamp(12px,1.35vw,14px);}",
+".v19-chain-pill.aurora{border-color:#fff;background:linear-gradient(120deg,#ec4899,#8b5cf6,#06b6d4,#facc15);animation:v19AuroraPulse 2.6s linear infinite;}",
+".v19-ward-pill{padding:3px 9px;border-radius:999px;font-weight:800;font-size:11px;color:#ecfeff;border:1.5px solid #67e8f9;background:linear-gradient(135deg,rgba(14,116,144,.9),rgba(107,33,168,.85));box-shadow:0 0 10px rgba(34,211,238,.55);}",
+"#" + CUTIN_ID + "{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%);z-index:9995;pointer-events:none;min-width:min(88vw,460px);padding:12px 24px;border-radius:16px;text-align:center;color:#fff;font-weight:900;border:2.5px solid #fde047;box-shadow:0 12px 40px rgba(0,0,0,.65),0 0 32px rgba(250,204,21,.75);display:none;}",
+"#" + CUTIN_ID + ".play{display:block;animation:v19CutinSlide 1.75s cubic-bezier(.16,1,.3,1) forwards;}",
+"#" + CUTIN_ID + ".shiny{background:linear-gradient(125deg,rgba(14,165,233,.94),rgba(168,85,247,.94),rgba(236,72,153,.94),rgba(234,179,8,.94));border-color:#fff;}",
+"#" + CUTIN_ID + ".fever{background:linear-gradient(125deg,rgba(185,28,28,.95),rgba(234,88,12,.95),rgba(217,119,6,.95));border-color:#fef08a;}",
+"#" + CUTIN_ID + ".poison{background:linear-gradient(125deg,rgba(59,7,100,.95),rgba(126,34,206,.95),rgba(88,28,135,.95));border-color:#e879f9;}",
+".v19-cutin-title{font-size:clamp(16px,2.5vw,24px);text-shadow:0 2px 8px rgba(0,0,0,.75);letter-spacing:.05em;}",
+".v19-cutin-sub{font-size:clamp(11px,1.4vw,14px);color:#fef9c3;margin-top:2px;font-weight:800;}",
+".v19-spark-dot{position:fixed;z-index:9996;pointer-events:none;font-size:16px;animation:v19SparkFall .95s ease-out forwards;}",
+".v19-shiny-glow{animation:v19ShinyAura 1.5s ease-in-out infinite!important;}",
+".v19-shiny-card{border-color:#fde047!important;background:linear-gradient(160deg,rgba(250,204,21,.22),rgba(168,85,247,.20),rgba(56,189,248,.18))!important;box-shadow:0 0 18px rgba(250,204,21,.65),inset 0 0 12px rgba(244,114,182,.25)!important;}",
+".v19-poison-card{animation:v19PoisonPulse 1.4s ease-in-out infinite!important;background:linear-gradient(180deg,rgba(88,28,135,.48),rgba(30,27,75,.72))!important;}",
+".v19-poison-tag{display:inline-flex;align-items:center;gap:2px;padding:1px 6px;border-radius:999px;background:linear-gradient(135deg,#9333ea,#6b21a8);border:1px solid #f0abfc;color:#fdf4ff;font-size:9.5px;font-weight:900;margin-left:4px;vertical-align:middle;}",
+"#" + FLASH_ID + "{position:fixed;inset:0;z-index:9990;pointer-events:none;background:radial-gradient(circle,rgba(192,132,252,.35),rgba(88,28,135,.72));display:none;}",
+"#" + FLASH_ID + ".flash{display:block;animation:v19PoisonFlashAnim .48s ease-out forwards;}",
+"#" + FIELD_BAR_ID + "{position:fixed;left:50%;bottom:clamp(58px,9dvh,84px);transform:translateX(-50%);z-index:115;display:none;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;padding:5px 10px;border-radius:14px;background:rgba(24,10,46,.92);border:1.5px solid #c084fc;box-shadow:0 6px 22px rgba(88,28,135,.55);max-width:94vw;}",
+"#" + FIELD_BAR_ID + ".show{display:flex;}",
+".v19-fbtn{appearance:none;border:1.5px solid #e879f9;background:linear-gradient(180deg,#6b21a8,#3b0764);color:#fff;font-weight:800;font-size:11.5px;padding:4px 9px;border-radius:9px;cursor:pointer;white-space:nowrap;}",
+".v19-fbtn.safe{border-color:#67e8f9;background:linear-gradient(180deg,#0e7490,#164e63);}"
+].join("\n");
+document.head.appendChild(s);
+}
+function spawnSparkBurst(count, paletteIcons) {
+if (typeof document === "undefined" || !document.body) return;
+ensureStyles();
+var icons = paletteIcons || ["✨", "🌟", "⭐", "💎", "🔥"];
+var n = Math.min(28, Math.max(8, count || 16));
+var cx = window.innerWidth * 0.5;
+var cy = window.innerHeight * 0.36;
+for (var i = 0; i < n; i++) {
+var dot = document.createElement("div");
+dot.className = "v19-spark-dot";
+dot.textContent = icons[i % icons.length];
+var ang = (Math.PI * 2 * i) / n + (Math.random() * 0.35);
+var dist = 75 + Math.random() * 145;
+dot.style.left = (cx + (Math.random() - 0.5) * 90) + "px";
+dot.style.top = (cy + (Math.random() - 0.5) * 40) + "px";
+dot.style.setProperty("--tx", Math.round(Math.cos(ang) * dist) + "px");
+dot.style.setProperty("--ty", Math.round(Math.sin(ang) * dist - 20) + "px");
+document.body.appendChild(dot);
+(function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 980); })(dot);
+}
+}
+function showCutin(title, sub, theme, burstIcons) {
+if (typeof document === "undefined" || !document.body) return;
+ensureStyles();
+var el = document.getElementById(CUTIN_ID);
+if (!el) {
+el = document.createElement("div");
+el.id = CUTIN_ID;
+document.body.appendChild(el);
+}
+el.className = "";
+el.innerHTML = '<div class="v19-cutin-title">' + title + '</div>' + (sub ? '<div class="v19-cutin-sub">' + sub + '</div>' : '');
+void el.offsetWidth;
+el.className = "play " + (theme || "fever");
+if (burstIcons) spawnSparkBurst(18, burstIcons);
+clearTimeout(el._tid);
+el._tid = setTimeout(function () { el.className = ""; }, 1800);
+}
+function flashPoisonScreen() {
+if (typeof document === "undefined" || !document.body) return;
+ensureStyles();
+var fl = document.getElementById(FLASH_ID);
+if (!fl) {
+fl = document.createElement("div");
+fl.id = FLASH_ID;
+document.body.appendChild(fl);
+}
+fl.className = "";
+void fl.offsetWidth;
+fl.className = "flash";
+clearTimeout(fl._tid);
+fl._tid = setTimeout(function () { fl.className = ""; }, 520);
+}
+function updateChainHud(stArg) {
+if (typeof document === "undefined" || !document.body) return;
+ensureStyles();
+var hud = document.getElementById(CHAIN_HUD_ID);
+if (!hud) {
+hud = document.createElement("div");
+hud.id = CHAIN_HUD_ID;
+document.body.appendChild(hud);
+}
+if (!isInBattle()) {
+hud.classList.remove("show");
+return;
+}
+var st = stArg || getState();
+var cb = (SL.V14Balance && SL.V14Balance.getChainBonus) ? SL.V14Balance.getChainBonus() : { wins: 0, expMult: 1, critBonus: 0, dropBonus: 0, tierName: "" };
+var wardT = st ? Math.max(0, Math.floor(Number(st._v121BattlePoisonWard || 0))) : 0;
+var html = "";
+if (cb.wins >= 1) {
+var cls = cb.wins >= 10 ? "aurora" : (cb.wins >= 5 ? "fever" : "");
+var lbl = cb.wins >= 10 ? "🌟 極光フィーバーMAX" : (cb.wins >= 5 ? "🔥 星火フィーバー" : "✨ 星火チェイン");
+html += '<div class="v19-chain-pill ' + cls + '">' + lbl + ' ' + cb.wins + '連勝！ EXP+' + Math.round((cb.expMult - 1) * 100) + '%・会心+' + Math.round(cb.critBonus * 100) + '%</div>';
+}
+if (wardT > 0) {
+html += '<div class="v19-ward-pill">🛡️ 毒回避バリア 残' + wardT + 'ターン</div>';
+}
+hud.innerHTML = html;
+hud.classList.toggle("show", html.length > 0);
+}
+function getUnitPoisonResist(u, stArg) {
+if (!u) return 0;
+var st = stArg || getState();
+if (st && Number(st._v121BattlePoisonWard || 0) > 0) return 1.0;
+var res = 0;
+var aDef = getItemDef(u.armor);
+var wDef = getItemDef(u.weapon);
+if (aDef && typeof aDef.poisonResist === "number") res = Math.max(res, aDef.poisonResist);
+if (wDef && typeof wDef.poisonResist === "number") res = Math.max(res, wDef.poisonResist);
+if (u.armor === "古樹の聖盾鎧" || u.armor === "翠玉の古樹聖鎧") res = Math.max(res, 1.0);
+var spd = Number(u.spd || 8);
+var chainEvade = (SL.V14Balance && SL.V14Balance.getChainBonus) ? Math.min(0.10, Number(SL.V14Balance.getChainBonus().wins || 0) * 0.01) : 0;
+var natural = Math.min(0.38, 0.14 + Math.min(0.16, spd * 0.004) + chainEvade);
+return Math.min(1.0, Math.max(res, natural));
+}
+function hasSwampImmunity(stArg) {
+var st = stArg || getState();
+if (!st) return false;
+if (Number(st.v121PoisonWardSteps || 0) > 0) return true;
+var party = Array.isArray(st.party) ? st.party : [];
+for (var i = 0; i < party.length; i++) {
+var u = party[i];
+if (!u || u.hp <= 0) continue;
+var aDef = getItemDef(u.armor);
+if ((aDef && aDef.swampImmune) || u.armor === "毒よけのマント" || u.armor === "浄星の聖衣" || u.armor === "古樹の聖盾鎧") {
+return true;
+}
+}
+return false;
+}
+function calcPoisonElemMult(target, isEnemyTarget) {
+if (!target) return { mult: 1.0, note: "" };
+var sp = target.species || target;
+if (isEnemyTarget && sp && sp.isMetal) return { mult: 1.0, note: "" };
+var mult = 1.0;
+var notes = [];
+var subj = String(target.attrSubject || target.subject || "");
+var shape = String((sp && sp.shape) || "");
+if (isEnemyTarget) {
+if (shape === "golem" || shape === "knight" || shape === "clockwork" || subj === "情報・技術") {
+mult *= 0.65;
+notes.push("🛡️毒耐性");
+} else if (shape === "wolf" || shape === "bird" || shape === "sprout" || shape === "dragon" || subj === "理科" || subj === "生活" || subj === "体育・保健体育") {
+mult *= 1.35;
+notes.push("⚡毒属性弱点！");
+}
+if (Number(target._poisonTurns || 0) > 0) {
+mult *= 1.35;
+notes.push("☣️毒追撃1.35倍！");
+}
+} else {
+var aDef = getItemDef(target.armor);
+if (aDef && typeof aDef.poisonResist === "number" && aDef.poisonResist > 0) {
+mult *= Math.max(0.35, 1 - aDef.poisonResist * 0.55);
+notes.push("🛡️毒属性軽減");
+}
+}
+return { mult: +mult.toFixed(2), note: notes.join(" ") };
+}
+function tryInflictPoison(target, opts) {
+var o = opts || {};
+if (!target || Number(target.hp || 0) <= 0) return { applied: false, evaded: false, msg: "" };
+var isEnemyTarget = !!o.isEnemy;
+var heavy = !!o.heavy;
+var baseChance = typeof o.chance === "number" ? o.chance : 0.55;
+var rng = typeof o.rng === "function" ? o.rng : Math.random;
+if (isEnemyTarget) {
+var sp = target.species || target;
+if (sp && sp.isMetal) return { applied: false, evaded: true, msg: target.name + " は 銀の装甲で 毒をはね返した！" };
+var effChance = target.isBoss ? Math.min(0.45, baseChance * 0.55) : baseChance;
+if (rng() >= effChance) {
+return { applied: false, evaded: true, msg: target.name + " は 毒を かわした！" };
+}
+var turns = heavy ? 5 : 4;
+target._poisonTurns = Math.max(Number(target._poisonTurns || 0), turns);
+target._poisonHeavy = !!(target._poisonHeavy || heavy);
+playSynthSE("poison");
+return {
+applied: true,
+evaded: false,
+msg: "☠️ " + target.name + " は " + (heavy ? "もうどく" : "どく") + "状態になった！（毎ターン毒ダメージ）"
+};
+}
+var st = o.state || getState();
+var resist = getUnitPoisonResist(target, st);
+var wardActive = !!(st && Number(st._v121BattlePoisonWard || 0) > 0);
+if (resist >= 1.0) {
+playSynthSE("poison_evade");
+return {
+applied: false,
+evaded: true,
+msg: "🛡️ " + target.name + " は " + (wardActive ? "浄化バリアで 毒を完全回避した！" : "防具の加護で 毒を完全に防いだ！")
+};
+}
+var finalChance = Math.max(0.05, baseChance * (1 - resist));
+if (rng() >= finalChance) {
+playSynthSE("poison_evade");
+return { applied: false, evaded: true, msg: "💨 " + target.name + " は 毒を ひらりとかわした！（毒回避！）" };
+}
+target._poisoned = true;
+target._poisonHeavy = !!(target._poisonHeavy || heavy);
+playSynthSE("poison");
+flashPoisonScreen();
+return {
+applied: true,
+evaded: false,
+msg: "☠️ " + target.name + " は " + (heavy ? "もうどく" : "どく") + "に おかされた！"
+};
+}
+function cureUnitPoison(u, healHp) {
+if (!u) return { cured: false, healed: 0 };
+var was = !!u._poisoned;
+u._poisoned = false;
+u._poisonHeavy = false;
+var healed = 0;
+if (healHp > 0 && u.hp > 0) {
+var prev = u.hp;
+u.hp = Math.min(u.maxHp, u.hp + healHp);
+healed = u.hp - prev;
+}
+if (was || healed > 0) playSynthSE("antidote");
+return { cured: was, healed: healed };
+}
+function curePartyPoison(stArg, opts) {
+var st = stArg || getState();
+var o = opts || {};
+if (!st || !Array.isArray(st.party)) return { curedCount: 0, healedCount: 0, wardTurns: 0 };
+var curedCount = 0, healedCount = 0;
+var healAmt = Math.max(0, Math.floor(Number(o.healHp || 0)));
+for (var i = 0; i < st.party.length; i++) {
+var u = st.party[i];
+if (!u || u.hp <= 0) continue;
+if (u._poisoned) { u._poisoned = false; u._poisonHeavy = false; curedCount++; }
+if (healAmt > 0 && u.hp < u.maxHp) {
+u.hp = Math.min(u.maxHp, u.hp + healAmt);
+healedCount++;
+}
+}
+var wt = Math.max(0, Math.floor(Number(o.wardTurns || 0)));
+if (wt > 0) st._v121BattlePoisonWard = Math.max(Number(st._v121BattlePoisonWard || 0), wt);
+playSynthSE("antidote");
+updateChainHud(st);
+syncFieldPoisonBar(st);
+return { curedCount: curedCount, healedCount: healedCount, wardTurns: wt };
+}
+function castPoisonWard(stArg, opts) {
+var st = stArg || getState();
+var o = opts || {};
+if (!st) return { fieldSteps: 0, battleTurns: 0 };
+var steps = Math.max(0, Math.floor(Number(o.fieldSteps || 35)));
+var turns = Math.max(0, Math.floor(Number(o.battleTurns || 5)));
+if (steps > 0) st.v121PoisonWardSteps = Math.max(Number(st.v121PoisonWardSteps || 0), steps);
+if (turns > 0) st._v121BattlePoisonWard = Math.max(Number(st._v121BattlePoisonWard || 0), turns);
+playSynthSE("antidote");
+updateChainHud(st);
+syncFieldPoisonBar(st);
+return { fieldSteps: st.v121PoisonWardSteps || 0, battleTurns: st._v121BattlePoisonWard || 0 };
+}
+function processBattlePoisonTick(party, enemies, stArg) {
+var logs = [];
+var st = stArg || getState();
+var anyHit = false;
+if (Array.isArray(enemies)) {
+for (var i = 0; i < enemies.length; i++) {
+var e = enemies[i];
+if (!e || e.hp <= 0 || Number(e._poisonTurns || 0) <= 0) continue;
+var ratio = e._poisonHeavy ? 0.12 : 0.08;
+var eDmg = Math.max(2, Math.round((e.maxHp || 20) * ratio));
+if (e.isBoss) eDmg = Math.min(eDmg, Math.max(12, Math.round((e.maxHp || 100) * 0.06)));
+e.hp = Math.max(0, e.hp - eDmg);
+if (SL.V14Balance && typeof SL.V14Balance.guardEnemyHp === "function") SL.V14Balance.guardEnemyHp(e);
+e._poisonTurns = Math.max(0, Number(e._poisonTurns || 1) - 1);
+if (e._poisonTurns === 0) e._poisonHeavy = false;
+anyHit = true;
+logs.push("☠️ " + e.name + " は 毒で " + eDmg + " のダメージ！" + (e.hp <= 0 ? "（毒でたおれた！）" : (e._poisonTurns === 0 ? "（毒が消えた）" : "")));
+}
+}
+if (Array.isArray(party)) {
+for (var p = 0; p < party.length; p++) {
+var u = party[p];
+if (!u || u.hp <= 0 || !u._poisoned) continue;
+var uRatio = u._poisonHeavy ? 0.10 : 0.07;
+var uDmg = Math.max(2, Math.round((u.maxHp || 30) * uRatio));
+u.hp = Math.max(0, u.hp - uDmg);
+anyHit = true;
+logs.push("☠️ " + u.name + " は 毒で " + uDmg + " のダメージ！" + (u.hp <= 0 ? "\n" + u.name + " は 毒にたおれた…！" : ""));
+}
+}
+if (st && Number(st._v121BattlePoisonWard || 0) > 0) {
+st._v121BattlePoisonWard = Math.max(0, Number(st._v121BattlePoisonWard) - 1);
+if (st._v121BattlePoisonWard === 0) logs.push("🛡️ 毒回避バリアの 効果が切れた。");
+}
+if (anyHit) {
+playSynthSE("poison");
+flashPoisonScreen();
+}
+updateChainHud(st);
+return { logs: logs, anyHit: anyHit };
+}
+var ENEMY_POISON_SINGLE = "どくのトゲ";
+var ENEMY_POISON_SPELL = "ポイズンボルト";
+var ENEMY_POISON_ALL = "もうどくの霧";
+function maybePickEnemyPoisonSkill(curE, stageNo, rng) {
+if (!curE || (curE.species && curE.species.isMetal)) return null;
+var r = typeof rng === "function" ? rng : Math.random;
+var sp = curE.species || {};
+var id = String(curE.id || sp.id || "");
+var subj = String(curE.attrSubject || curE.subject || "");
+var sn = Math.max(1, Number(stageNo || curE.stageNo || 1));
+var isToxicArch = /bat|koro|flask|spirit|slime|spider|snake|shroom|ven|poison|bog|swamp|dark|abyss|boss/i.test(id) || subj === "理科" || subj === "生活";
+var chance = sn <= 1 ? (isToxicArch ? 0.14 : 0.05) : (isToxicArch ? 0.28 : 0.12);
+if (r() >= chance) return null;
+if (sn >= 3 && r() < 0.35) {
+return { name: ENEMY_POISON_ALL, type: "magic", elem: "poison", scope: "all", poisonChance: 0.48, heavy: sn >= 6 };
+}
+if (r() < 0.5) {
+return { name: ENEMY_POISON_SPELL, type: "magic", elem: "poison", scope: "single", poisonChance: sn <= 1 ? 0.42 : 0.58, heavy: false };
+}
+return { name: ENEMY_POISON_SINGLE, type: "phys", elem: "poison", scope: "single", poisonChance: sn <= 1 ? 0.38 : 0.55, heavy: false };
+}
+function onFieldStep(mapObj, stArg, opts) {
+var st = stArg || getState();
+if (!st || !Array.isArray(st.party) || !st.party.length) return { swampHit: false, poisonedWalkHit: false, avoidedSwamp: false, msg: "" };
+var o = opts || {};
+var rng = typeof o.rng === "function" ? o.rng : Math.random;
+var ch = (mapObj && mapObj.grid && mapObj.grid[st.y]) ? mapObj.grid[st.y].charAt(st.x) : "";
+var isSwamp = (ch === "p");
+var msgList = [];
+var swampHit = false, avoidedSwamp = false, poisonedWalkHit = false;
+if (Number(st.v121PoisonWardSteps || 0) > 0) {
+st.v121PoisonWardSteps = Math.max(0, Number(st.v121PoisonWardSteps) - 1);
+if (isSwamp) {
+avoidedSwamp = true;
+msgList.push("✨ 浄化の歩みが 毒の沼地を無効化した！（残" + st.v121PoisonWardSteps + "歩）");
+} else if (st.v121PoisonWardSteps === 0) {
+msgList.push("🛡️ 浄化の歩みの 効果が切れた。");
+}
+} else if (isSwamp) {
+if (hasSwampImmunity(st)) {
+avoidedSwamp = true;
+playSynthSE("poison_evade");
+msgList.push("🛡️ 毒対策防具の加護で 毒の沼地をやりすごした！");
+} else {
+swampHit = true;
+playSynthSE("swamp");
+flashPoisonScreen();
+var newly = [];
+for (var i = 0; i < st.party.length; i++) {
+var u = st.party[i];
+if (!u || u.hp <= 0) continue;
+var sDmg = Math.max(1, Math.min(4, Math.round((u.maxHp || 30) * 0.06)));
+u.hp = Math.max(1, u.hp - sDmg); 
+if (!u._poisoned) {
+var pr = tryInflictPoison(u, { isEnemy: false, chance: 0.35, state: st, rng: rng });
+if (pr.applied) newly.push(u.name);
+}
+}
+msgList.push("🟣 毒の沼地をふんだ！" + (newly.length ? (" " + newly.join("・") + " が毒にかかった！") : "（HPに軽いダメージ）"));
+}
+}
+var hasPoisoned = st.party.some(function (u) { return u && u.hp > 0 && u._poisoned; });
+if (hasPoisoned && !isSwamp) {
+st._v121PoisonStepCnt = (Number(st._v121PoisonStepCnt || 0) + 1);
+if (st._v121PoisonStepCnt >= 4) {
+st._v121PoisonStepCnt = 0;
+poisonedWalkHit = true;
+playSynthSE("poison");
+flashPoisonScreen();
+var names = [];
+for (var j = 0; j < st.party.length; j++) {
+var pu = st.party[j];
+if (!pu || pu.hp <= 0 || !pu._poisoned) continue;
+var pDmg = Math.max(1, Math.min(3, Math.round((pu.maxHp || 30) * 0.05)));
+pu.hp = Math.max(1, pu.hp - pDmg);
+names.push(pu.name);
+}
+msgList.push("☠️ " + names.join("・") + " は 毒で体力を奪われた！（どくけし草・きよめの光で治そう）");
+}
+} else if (!hasPoisoned) {
+st._v121PoisonStepCnt = 0;
+}
+var finalMsg = msgList.join(" ");
+if (finalMsg && SL.UI && typeof SL.UI.showToast === "function") {
+try { SL.UI.showToast(finalMsg); } catch (_) {}
+}
+if ((swampHit || poisonedWalkHit) && SL.UI && typeof SL.UI.updateHUD === "function") {
+try { SL.UI.updateHUD(); } catch (_) {}
+}
+syncFieldPoisonBar(st, mapObj);
+return { swampHit: swampHit, avoidedSwamp: avoidedSwamp, poisonedWalkHit: poisonedWalkHit, msg: finalMsg };
+}
+function syncFieldPoisonBar(stArg, mapObjArg) {
+if (typeof document === "undefined" || !document.body) return;
+ensureStyles();
+var bar = document.getElementById(FIELD_BAR_ID);
+if (!bar) {
+bar = document.createElement("div");
+bar.id = FIELD_BAR_ID;
+document.body.appendChild(bar);
+}
+var st = stArg || getState();
+if (!st || isInBattle() || isInTitle()) {
+bar.classList.remove("show");
+return;
+}
+var m = mapObjArg || (SL.Maps && SL.Maps.get ? SL.Maps.get(st.mapId) : null);
+var mapHasSwamp = !!(m && Array.isArray(m.grid) && m.grid.some(function (row) { return String(row).indexOf("p") !== -1; }));
+var poisoned = (st.party || []).filter(function (u) { return u && u.hp > 0 && u._poisoned; });
+var wardSteps = Math.max(0, Math.floor(Number(st.v121PoisonWardSteps || 0)));
+if (!poisoned.length && !mapHasSwamp && wardSteps <= 0) {
+bar.classList.remove("show");
+return;
+}
+var html = "";
+if (poisoned.length) {
+html += '<span style="color:#f5d0fe;font-size:11px;font-weight:900;">☠️毒:' + poisoned.map(function (u) { return u.name; }).join("・") + '</span>';
+var hasHerb = (st.items || []).some(function (it) { return it && it.name === "どくけし草" && it.qty > 0; });
+var hasElix = (st.items || []).some(function (it) { return it && it.name === "星露の解毒薬" && it.qty > 0; });
+var hero = st.party[0];
+var hasCureSpell = hero && Array.isArray(hero.skills) && (hero.skills.indexOf("きよめの光") !== -1 || hero.skills.indexOf("聖域の浄化") !== -1);
+if (hasHerb) html += '<button type="button" class="v19-fbtn" data-p121-act="herb">🌿どくけし草</button>';
+if (hasElix) html += '<button type="button" class="v19-fbtn" data-p121-act="elix">💧星露の解毒薬</button>';
+if (hasCureSpell) html += '<button type="button" class="v19-fbtn" data-p121-act="cure_spell">✨きよめの光</button>';
+}
+if (wardSteps > 0) {
+html += '<span style="color:#67e8f9;font-size:11px;font-weight:800;">🛡️毒沼無効 残' + wardSteps + '歩</span>';
+} else if (mapHasSwamp) {
+var h0 = st.party[0];
+if (h0 && Array.isArray(h0.skills) && h0.skills.indexOf("浄化の歩み") !== -1) {
+html += '<button type="button" class="v19-fbtn safe" data-p121-act="ward_spell">🛡️浄化の歩み(MP3)</button>';
+}
+}
+bar.innerHTML = html;
+bar.classList.toggle("show", html.length > 0);
+bar.querySelectorAll("[data-p121-act]").forEach(function (btn) {
+btn.onclick = function () {
+var act = btn.getAttribute("data-p121-act");
+var sNow = getState();
+if (!sNow || !sNow.party || !sNow.party[0]) return;
+var toast = (SL.UI && SL.UI.showToast) ? SL.UI.showToast : function () {};
+if (act === "herb") {
+var t = sNow.party.find(function (u) { return u && u.hp > 0 && u._poisoned; });
+if (t && SL.State.consumeItem("どくけし草")) {
+cureUnitPoison(t, 0);
+toast("🌿 どくけし草で " + t.name + " の毒がきれいに消えた！");
+}
+} else if (act === "elix") {
+if (SL.State.consumeItem("星露の解毒薬")) {
+curePartyPoison(sNow, { healHp: 45 });
+toast("💧 星露の解毒薬で 全員の毒が消えHPが回復した！");
+}
+} else if (act === "cure_spell") {
+var caster = sNow.party[0];
+var useAll = caster.skills.indexOf("聖域の浄化") !== -1 && poisoned.length > 1 && caster.mp >= 6;
+if (useAll) {
+caster.mp -= 6;
+curePartyPoison(sNow, { healHp: 45 });
+toast("✨ 聖域の浄化！全員の毒が消えHPが回復した！");
+} else if (caster.mp >= 2) {
+caster.mp -= 2;
+var tp = sNow.party.find(function (u) { return u && u.hp > 0 && u._poisoned; });
+if (tp) { cureUnitPoison(tp, 22); toast("✨ きよめの光！ " + tp.name + " の毒が消えHPも回復！"); }
+} else {
+toast("MPが足りない！（必要MP2）");
+}
+} else if (act === "ward_spell") {
+var c2 = sNow.party[0];
+if (c2.mp >= 3) {
+c2.mp -= 3;
+castPoisonWard(sNow, { fieldSteps: 35, battleTurns: 0 });
+toast("🛡️ 浄化の歩み！35歩の間、毒の沼地を完全に無効化する！");
+} else {
+toast("MPが足りない！（必要MP3）");
+}
+}
+if (SL.UI && SL.UI.updateHUD) SL.UI.updateHUD();
+syncFieldPoisonBar(sNow);
+};
+});
+}
+function onBattleStart(enemies, stArg) {
+var st = stArg || getState();
+if (st) st._v121BattlePoisonWard = 0;
+updateChainHud(st);
+syncFieldPoisonBar(st);
+var hasShiny = Array.isArray(enemies) && enemies.some(function (e) { return !!(e && e._isShiny); });
+if (hasShiny) {
+playSynthSE("shiny");
+showCutin("✨ SHINY ENCOUNTER!! ✨", "きらめく個体が出現！ EXP 2倍 ＆ ゴールド 2.2倍の大チャンス！", "shiny", ["✨", "🌟", "💎", "🌈", "⭐"]);
+}
+setTimeout(function () { syncBattleVisuals(enemies, st); }, 80);
+}
+function onVictoryFx(flowRes, enemies, stArg) {
+var st = stArg || getState();
+if (st) st._v121BattlePoisonWard = 0;
+updateChainHud(st);
+if (!flowRes) return;
+var hasShiny = Array.isArray(enemies) && enemies.some(function (e) { return !!(e && e._isShiny); });
+if (hasShiny) {
+playSynthSE("shiny");
+showCutin("💎 SHINY JACKPOT!! 💎", "きらめく個体を撃破！ 報酬ドーンと大幅アップ！！", "shiny", ["💎", "🌟", "✨", "🪙", "🎉"]);
+} else if (flowRes.chainWins === 10) {
+playSynthSE("chain_fever");
+showCutin("🌟 極光フィーバー 10連勝MAX!! 🌟", "EXP+60% / G+50% / 会心+12% / ドロップ+18% 絶好調！！", "shiny", ["🌟", "🔥", "⚡", "✨", "👑"]);
+} else if (flowRes.chainWins === 5) {
+playSynthSE("chain_fever");
+showCutin("🔥 星火フィーバー 5連勝突入!! 🔥", "EXP+30% / G+25% / 会心+6% 燃えてきたぞ！！", "fever", ["🔥", "⚡", "✨", "🌟"]);
+} else if (flowRes.chainWins >= 2 && (flowRes.chainWins === 2 || flowRes.chainWins % 3 === 0)) {
+playSynthSE("chain_up");
+spawnSparkBurst(12, ["🔥", "✨", "⭐"]);
+}
+}
+function onBattleEnd(stArg) {
+var st = stArg || getState();
+if (st) st._v121BattlePoisonWard = 0;
+updateChainHud(st);
+syncFieldPoisonBar(st);
+}
+function syncBattleVisuals(enemies, stArg) {
+if (typeof document === "undefined") return;
+ensureStyles();
+var st = stArg || getState();
+updateChainHud(st);
+var enemyList = Array.isArray(enemies) ? enemies : [];
+var hasShiny = enemyList.some(function (e) { return !!(e && e._isShiny && e.hp > 0); });
+var hasPoisonEnemy = enemyList.some(function (e) { return !!(e && Number(e._poisonTurns || 0) > 0 && e.hp > 0); });
+var eCv = document.getElementById("enemy-canvas");
+if (eCv) {
+eCv.classList.toggle("v19-shiny-glow", hasShiny);
+eCv.style.filter = (!hasShiny && hasPoisonEnemy) ? "drop-shadow(0 0 10px #a855f7)" : "";
+}
+var cards = document.querySelectorAll("#v18-multi-enemy-row .v18-me-card");
+for (var i = 0; i < cards.length; i++) {
+var en = enemyList[i];
+if (!en) continue;
+cards[i].classList.toggle("v19-shiny-card", !!(en._isShiny && en.hp > 0));
+cards[i].classList.toggle("v19-poison-card", !!(Number(en._poisonTurns || 0) > 0 && en.hp > 0));
+}
+var pill = document.getElementById("enemy-pill");
+if (pill && hasPoisonEnemy && pill.innerHTML.indexOf("v19-poison-tag") === -1) {
+pill.innerHTML += '<span class="v19-poison-tag">☠️どく</span>';
+}
+if (st && Array.isArray(st.party)) {
+var pCards = document.querySelectorAll("#party-row .bp-card");
+for (var p = 0; p < pCards.length; p++) {
+var u = st.party[p];
+var isP = !!(u && u.hp > 0 && u._poisoned);
+pCards[p].classList.toggle("v19-poison-card", isP);
+var nmEl = pCards[p].querySelector(".bp-name");
+if (nmEl) {
+var oldTag = nmEl.querySelector(".v19-poison-tag");
+if (isP && !oldTag) {
+var tg = document.createElement("span");
+tg.className = "v19-poison-tag";
+tg.textContent = u._poisonHeavy ? "☠️猛毒" : "☠️どく";
+nmEl.appendChild(tg);
+} else if (!isP && oldTag) {
+oldTag.remove();
+}
+}
+}
+}
+}
+function hookHealAll() {
+if (!SL.State || typeof SL.State.healAll !== "function" || SL.State._v121HealWrapped) return;
+var orig = SL.State.healAll;
+SL.State._v121HealWrapped = true;
+SL.State.healAll = function () {
+var res = orig.apply(this, arguments);
+var st = getState();
+if (st && Array.isArray(st.party)) {
+for (var i = 0; i < st.party.length; i++) {
+if (st.party[i]) { st.party[i]._poisoned = false; st.party[i]._poisonHeavy = false; }
+}
+st._v121PoisonStepCnt = 0;
+}
+syncFieldPoisonBar(st);
+return res;
+};
+}
+hookHealAll();
+if (typeof document !== "undefined") {
+var bootSync = function () {
+ensureStyles();
+hookHealAll();
+syncFieldPoisonBar();
+};
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootSync);
+else bootSync();
+setInterval(function () {
+hookHealAll();
+if (!isInBattle()) syncFieldPoisonBar();
+else updateChainHud();
+}, 1200);
+}
+SL.V19PoisonChain = {
+_ver: 1,
+getUnitPoisonResist: getUnitPoisonResist,
+hasSwampImmunity: hasSwampImmunity,
+calcPoisonElemMult: calcPoisonElemMult,
+tryInflictPoison: tryInflictPoison,
+cureUnitPoison: cureUnitPoison,
+curePartyPoison: curePartyPoison,
+castPoisonWard: castPoisonWard,
+processBattlePoisonTick: processBattlePoisonTick,
+maybePickEnemyPoisonSkill: maybePickEnemyPoisonSkill,
+onFieldStep: onFieldStep,
+onBattleStart: onBattleStart,
+onVictoryFx: onVictoryFx,
+onBattleEnd: onBattleEnd,
+syncBattleVisuals: syncBattleVisuals,
+syncFieldPoisonBar: syncFieldPoisonBar,
+showCutin: showCutin,
+flashPoisonScreen: flashPoisonScreen,
+playSynthSE: playSynthSE
+};
 })();
 
 </script>

@@ -28,7 +28,8 @@
     heal:    { c1: "#ffffff", c2: "#4ade80", c3: "#15803d", glow: "#86efac", bg: "rgba(20,83,45,0.28)",  icon: "💚" },
     revive:  { c1: "#ffffff", c2: "#fde047", c3: "#22c55e", glow: "#fef08a", bg: "rgba(30,64,45,0.34)",  icon: "🌟" },
     buff:    { c1: "#e0f2fe", c2: "#38bdf8", c3: "#facc15", glow: "#7dd3fc", bg: "rgba(12,74,110,0.28)", icon: "🛡️" },
-    debuff:  { c1: "#fae8ff", c2: "#e879f9", c3: "#7e22ce", glow: "#d946ef", bg: "rgba(74,4,78,0.34)",   icon: "🔮" }
+    debuff:  { c1: "#fae8ff", c2: "#e879f9", c3: "#7e22ce", glow: "#d946ef", bg: "rgba(74,4,78,0.34)",   icon: "🔮" },
+    poison:  { c1: "#f5d0fe", c2: "#c084fc", c3: "#581c87", glow: "#a855f7", bg: "rgba(59,7,100,0.44)",  icon: "☠️" }
   };
 
   function getSpeed(optSpd) {
@@ -54,7 +55,9 @@
     else if (rawType === "revive" || rawType === "heal_revive_all" || /蘇生|めざめ|いのちの星光|星海の祈り|復活/.test(s)) elem = "revive";
     else if (/^heal_|^regen_/.test(rawType) || /いやし|回復|かいふく|えいよう|泉|ヒール|キュア/.test(s)) elem = "heal";
     else if (/^buff_/.test(rawType) || /アップ|覚醒|防壁|集中|はやて|バリア|守り|鉄壁|結界/.test(s)) elem = "buff";
-    else if (/^debuff_|^status_/.test(rawType) || /砕き|崩壊|封じ|まどろみ|幻影|眠|毒|呪い/.test(s)) elem = "debuff";
+    else if (rawElem === "poison" || /どく|毒|ヴェノム|ポイズン|星毒/.test(s)) elem = "poison";
+    else if (/^cure_poison|^poison_ward/.test(rawType) || /きよめ|浄化/.test(s)) elem = "heal";
+    else if (/^debuff_|^status_/.test(rawType) || /砕き|崩壊|封じ|まどろみ|幻影|眠|呪い/.test(s)) elem = "debuff";
     else if (/炎|ほのお|火|ひばな|紅蓮|灼熱|れんごく|太陽|フレア|マグマ|ブレス|業火|爆/.test(s)) elem = "fire";
     else if (/氷|こおり|吹雪|零度|雪|凍|ブリザ|水|波|アクア/.test(s)) elem = "ice";
     else if (/雷|でんりゅう|ほしづち|らいめい|サンダー|電|稲妻|スパーク|ギガ星雷/.test(s)) elem = "thunder";
