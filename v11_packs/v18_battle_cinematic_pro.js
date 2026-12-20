@@ -29,7 +29,10 @@
     revive:  { c1: "#ffffff", c2: "#fde047", c3: "#22c55e", glow: "#fef08a", bg: "rgba(30,64,45,0.34)",  icon: "🌟" },
     buff:    { c1: "#e0f2fe", c2: "#38bdf8", c3: "#facc15", glow: "#7dd3fc", bg: "rgba(12,74,110,0.28)", icon: "🛡️" },
     debuff:  { c1: "#fae8ff", c2: "#e879f9", c3: "#7e22ce", glow: "#d946ef", bg: "rgba(74,4,78,0.34)",   icon: "🔮" },
-    poison:  { c1: "#f5d0fe", c2: "#c084fc", c3: "#581c87", glow: "#a855f7", bg: "rgba(59,7,100,0.44)",  icon: "☠️" }
+    poison:  { c1: "#f5d0fe", c2: "#c084fc", c3: "#581c87", glow: "#a855f7", bg: "rgba(59,7,100,0.44)",  icon: "☠️" },
+    sleep:   { c1: "#dbeafe", c2: "#818cf8", c3: "#1e3a8a", glow: "#6366f1", bg: "rgba(30,27,75,0.42)",  icon: "💤" },
+    paralyze:{ c1: "#fef9c3", c2: "#facc15", c3: "#854d0e", glow: "#eab308", bg: "rgba(113,63,18,0.42)", icon: "⚡" },
+    burn:    { c1: "#ffedd5", c2: "#fb923c", c3: "#991b1b", glow: "#f97316", bg: "rgba(124,45,18,0.44)", icon: "🔥" }
   };
 
   function getSpeed(optSpd) {
@@ -56,7 +59,10 @@
     else if (/^heal_|^regen_/.test(rawType) || /いやし|回復|かいふく|えいよう|泉|ヒール|キュア/.test(s)) elem = "heal";
     else if (/^buff_/.test(rawType) || /アップ|覚醒|防壁|集中|はやて|バリア|守り|鉄壁|結界/.test(s)) elem = "buff";
     else if (rawElem === "poison" || /どく|毒|ヴェノム|ポイズン|星毒/.test(s)) elem = "poison";
-    else if (/^cure_poison|^poison_ward/.test(rawType) || /きよめ|浄化/.test(s)) elem = "heal";
+    else if (/^cure_poison|^poison_ward|^cure_status|^status_ward/.test(rawType) || /きよめ|浄化|めざめ|星護/.test(s)) elem = "heal";
+    else if (/ねむり|星眠|まどろみ/.test(s)) elem = "sleep";
+    else if (/しびれ|スパーク|放電/.test(s)) elem = "paralyze";
+    else if (/かえん|紅蓮|しゃくねつ|やけど/.test(s)) elem = "burn";
     else if (/^debuff_|^status_/.test(rawType) || /砕き|崩壊|封じ|まどろみ|幻影|眠|呪い/.test(s)) elem = "debuff";
     else if (/炎|ほのお|火|ひばな|紅蓮|灼熱|れんごく|太陽|フレア|マグマ|ブレス|業火|爆/.test(s)) elem = "fire";
     else if (/氷|こおり|吹雪|零度|雪|凍|ブリザ|水|波|アクア/.test(s)) elem = "ice";
