@@ -2424,7 +2424,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17186015,"compactedBytes":16852153,"savedBytes":333862,"savedPct":1.9,"inlinedCount":55,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17186175,"compactedBytes":16852307,"savedBytes":333868,"savedPct":1.9,"inlinedCount":55,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -13207,6 +13207,7 @@ window.SL.V18MultiBattle.renderArena(overlay, enemies, targetIdx, selectEnemyTar
 }
 if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.syncBattleVisuals) window.SL.V19PoisonChain.syncBattleVisuals(enemies, window.SL.State.get());
 if (window.SL.V19StatusTactics && window.SL.V19StatusTactics.syncBattleVisuals) window.SL.V19StatusTactics.syncBattleVisuals(enemies, window.SL.State.get());
+if (window.SL.V19CompanionSynergy && window.SL.V19CompanionSynergy.syncBattleAffinityBadge) window.SL.V19CompanionSynergy.syncBattleAffinityBadge(enemy);
 }
 function flashEnemy(allHit) {
 if (enemyCanvas) {
@@ -36655,6 +36656,7 @@ scanUiTextChanges: scanUiTextChanges
 })();
 
 </script>
+
 
 
 

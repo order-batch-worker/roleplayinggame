@@ -1007,6 +1007,7 @@ function rebuildQuizIndex(force) {
       }
       if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.syncBattleVisuals) window.SL.V19PoisonChain.syncBattleVisuals(enemies, window.SL.State.get());
       if (window.SL.V19StatusTactics && window.SL.V19StatusTactics.syncBattleVisuals) window.SL.V19StatusTactics.syncBattleVisuals(enemies, window.SL.State.get());
+      if (window.SL.V19CompanionSynergy && window.SL.V19CompanionSynergy.syncBattleAffinityBadge) window.SL.V19CompanionSynergy.syncBattleAffinityBadge(enemy);
     }
 
     function flashEnemy(allHit) {

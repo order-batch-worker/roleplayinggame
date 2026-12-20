@@ -678,6 +678,9 @@
       });
     }
     html.push('</div>');
+    if (SL.V19CompanionSynergy && typeof SL.V19CompanionSynergy.buildNavSectionHtml === "function") {
+      html.push(SL.V19CompanionSynergy.buildNavSectionHtml(st));
+    }
     html.push('</div>');
     ov.innerHTML = html.join("");
 
@@ -685,6 +688,9 @@
     document.body.appendChild(ov);
     var cBtn = ov.querySelector("#v19-p123-close");
     if (cBtn) cBtn.addEventListener("click", closeNavModal);
+    if (SL.V19CompanionSynergy && typeof SL.V19CompanionSynergy.bindNavSectionEvents === "function") {
+      SL.V19CompanionSynergy.bindNavSectionEvents(ov, openNavModal);
+    }
   }
 
   function syncNavButton() {
