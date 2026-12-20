@@ -959,7 +959,7 @@
       if(_curMap)lastSceneMapId=_curMap;
       var _boEl=document.getElementById("battle-overlay");
       var _boOpen=!!(_boEl&&_boEl.classList&&_boEl.classList.contains("open"));
-      if(_boOpen!==lastBattleOpen){lastBattleOpen=_boOpen;if(speaking)stopForSceneChange(_boOpen?"enter_battle":"leave_battle");}
+      if(_boOpen!==lastBattleOpen){lastBattleOpen=_boOpen;var _bSynth=false;try{_bSynth=!!(hasSynth()&&(window.speechSynthesis.speaking||window.speechSynthesis.pending));}catch(_){}if(speaking||_bSynth)stopForSceneChange(_boOpen?"enter_battle":"leave_battle");}
     }catch(_){}
     var qz=detectQuiz();
     if(!qz){
@@ -1624,7 +1624,7 @@
   var SWAP_BTN_RE = /^(?:まだ習ってない|小1・4月の別の問題)/;
   var NORMAL_ATK_PASS_RE = /(?:通常攻撃で決める|通常攻撃にする|通常攻撃でいく|通常こうげきで決める|ふつうのこうげきで決める|見送って通常攻撃)/;
   var CLOSE_TXT = /^(?:とじる|閉じる|OK|次へ|つぎへ|つぎへすすむ|次へすすむ|次へ進む|つづきをよむ|つづける|今回は見送る|見送る|みおくる|スキップ|やめる|通常攻撃で決める|フィールドへ(?:戻る|もどる)?|[×xX✕✖])(?:[（(][^）)]{1,20}[）)])?$/i;
-  var AUX_TXT = /^(?:まだ習ってない|小1・4月の別の問題|2択にしぼる|ヒント|みんなの予想|観客|仲間|なかま|仲間に相談|電話|ドロップアウト|これで決定|最終決定|もどる|戻る|キャンセル|たたかう|こうげき|攻撃|じゅもん|呪文|とくぎ|特技|まほう|魔法|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|ひらめき|挑戦|ちょうせん|はい|いいえ|セーブ|きろく|編成|ほしとび|そうび|装備|読み上げ|よみあげ|ゆっくり|もう一度|もういちど|メモ|声|[①②③④]\s*(?:個別|統合|総合|知識|知技|思考|判断|表現)|段階\s*[1-4])/;
+  var AUX_TXT = /^(?:まだ習ってない|小1・4月の別の問題|2択にしぼる|ヒント|みんなの予想|観客|仲間|なかま|仲間に相談|電話|ドロップアウト|もどる|戻る|キャンセル|たたかう|こうげき|攻撃|じゅもん|呪文|とくぎ|特技|まほう|魔法|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|ひらめき|挑戦|ちょうせん|はい|いいえ|セーブ|きろく|編成|ほしとび|そうび|装備|読み上げ|よみあげ|ゆっくり|もう一度|もういちど|メモ|声|[①②③④]\s*(?:個別|統合|総合|知識|知技|思考|判断|表現)|段階\s*[1-4])/;
   var INTRO_ONLY_RE = /^(?:もんだい|問題|とどめの一撃(?:クイズ)?|とどめのいちげき(?:クイズ)?|フィニッシュ|ひらめき(?:クイズ)?)$/;
 
   var rawOrigSpeak = null;
@@ -2044,6 +2044,7 @@
   // -------------------------------------------------------
   function rawCancelNow() {
     clearSpeakDelay();
+    clearExpReadTimer();
     clearTimerList(guardTimers);
     isUtteranceAlive = false;
     activeUtt = null;
@@ -3105,6 +3106,16 @@
       return;
     }
 
+    if (btn.id === "v12-fa-yes" || /^(?:これで決定|最終決定)[！!]?$/.test(cleanCompact)) {
+      stopAll(1200, true);
+      stopEventBgm(1200);
+      return;
+    }
+    if (btn.matches && btn.matches("[data-hq],button.choice-btn[data-v12c]")) {
+      stopAll(1200, true);
+      stopEventBgm(1200);
+      return;
+    }
     var qRoot = findVisibleQuizRoot();
     if (!qRoot || !isInside(btn, qRoot)) return;
 
