@@ -1348,7 +1348,8 @@
           var submitModeLabel = noteSubmitMode === "attach"
             ? "添付資料のみ"
             : (noteSubmitMode === "text" ? "入力のみ" : "添付資料＋入力");
-          var rawBodyForSummary = bodyVal || ((showAttach && lastAttachment && lastAttachment.extractedText) ? lastAttachment.extractedText : "");
+          var _attClean = (showAttach && lastAttachment && lastAttachment.extractedText) ? ((iq && typeof iq.sanitizeExtractedText === "function") ? iq.sanitizeExtractedText(lastAttachment.extractedText) : lastAttachment.extractedText) : "";
+          var rawBodyForSummary = bodyVal || _attClean || (showAttach ? "（手書きノート画像から解析）" : "");
           var cleanBodySum = String(rawBodyForSummary || "").replace(/\s+/g, " ").trim();
           if (cleanBodySum.length > 90) cleanBodySum = cleanBodySum.slice(0, 89) + "…";
           var cleanReflSum = String(rVal || "").replace(/\s+/g, " ").trim();

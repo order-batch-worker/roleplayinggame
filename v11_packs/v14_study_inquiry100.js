@@ -533,6 +533,62 @@
     return t.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, " ").replace(/\s+/g, " ").trim();
   }
 
+  function isLikelyMojibakeText(raw) {
+    var t = String(raw || "").trim();
+    if (!t) return false;
+    var len = t.length;
+    var badCtrl = (t.match(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\uFFFD]/g) || []).length;
+    if (badCtrl >= 2 || (badCtrl >= 1 && len < 24)) return true;
+    // Latin-1拡張・記号ゴミ（JPEG/FlateバイナリのLatin-1解釈で頻出する文字群。±×÷°は除外）
+    var latinExt = (t.match(/[\u0080-\u00AF\u00B2-\u00B6\u00B8-\u00D6\u00D8-\u00F6\u00F8-\u00FF]/g) || []).length;
+    if (latinExt >= 2 || (latinExt >= 1 && latinExt / len >= 0.04)) return true;
+    var jpCnt = (t.match(/[ぁ-んァ-ヶ一-龥々ー]/g) || []).length;
+    var asciiWordChars = (t.match(/[A-Za-z0-9]/g) || []).length;
+    var symCnt = (t.match(/[^\sぁ-んァ-ヶ一-龥々ーA-Za-z0-9０-９、。，．・（）「」『』【】！？!?：:；;＋+\-×÷＝=／/%.,()\[\]]/g) || []).length;
+    if (jpCnt === 0) {
+      if (symCnt >= 3 && symCnt / len >= 0.12) return true;
+      var realWords = (t.match(/\b[A-Za-z]{3,}\b/g) || []).length;
+      if (len >= 12 && realWords === 0 && asciiWordChars / len < 0.72) return true;
+    } else if (latinExt >= 1 && jpCnt < 4) {
+      return true;
+    }
+    return false;
+  }
+
+  function sanitizeExtractedText(raw) {
+    var t = stripPdfSyntaxNoise(raw);
+    if (!t) return "";
+    var lines = t.split(/[\r\n]+/);
+    var kept = [];
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\uFFFD]/g, "").trim();
+      if (!line || line.length < 2) continue;
+      if (isLikelyMojibakeText(line)) continue;
+      kept.push(line);
+    }
+    var joined = kept.join("\n").trim();
+    if (!joined || isLikelyMojibakeText(joined)) return "";
+    return joined;
+  }
+
+  function stripPdfBinaryStreams(latin) {
+    if (!latin) return "";
+    return latin.replace(/stream\r?\n([\s\S]*?)\r?\n?endstream/g, function (full, body, offset) {
+      var head = latin.slice(Math.max(0, offset - 360), offset);
+      if (/\/(?:DCTDecode|FlateDecode|JBIG2Decode|JPXDecode|CCITTFaxDecode|LZWDecode|RunLengthDecode|Image)\b/i.test(head)) {
+        return " ";
+      }
+      var sampleLen = Math.min(body.length, 512);
+      var nonPrint = 0;
+      for (var k = 0; k < sampleLen; k++) {
+        var c = body.charCodeAt(k);
+        if ((c < 32 && c !== 9 && c !== 10 && c !== 13) || c >= 127) nonPrint++;
+      }
+      if (sampleLen > 0 && nonPrint / sampleLen > 0.08) return " ";
+      return full;
+    });
+  }
+
   function extractReadableTextFromPdf(ab) {
     if (!ab || !ab.byteLength) return "";
     var u8 = new Uint8Array(ab);
@@ -541,32 +597,35 @@
     for (var i = 0; i < scanLen; i += 16384) {
       latin += String.fromCharCode.apply(null, u8.subarray(i, Math.min(scanLen, i + 16384)));
     }
+    var cleanLatin = stripPdfBinaryStreams(latin);
     var parts = [];
     var btRe = /BT[\s\S]{1,8000}?ET/g, bm;
-    while ((bm = btRe.exec(latin)) !== null && parts.length < 300) {
+    while ((bm = btRe.exec(cleanLatin)) !== null && parts.length < 300) {
       var seg = bm[0];
       var litRe = /\(([^()\\]{2,200})\)/g, lm;
       while ((lm = litRe.exec(seg)) !== null) {
         var val = lm[1].trim();
-        if (val && !/^[0-9.\s-]+$/.test(val)) parts.push(val);
+        if (!val || /^[0-9.\s-]+$/.test(val)) continue;
+        if (isLikelyMojibakeText(val)) continue;
+        parts.push(val);
       }
     }
     if (parts.join(" ").length < 20) {
-      var utf8 = decodeBytesSmart(u8.subarray(0, Math.min(u8.length, 262144)));
-      var stripped = stripPdfSyntaxNoise(utf8);
+      // 圧縮/画像ストリームを除外した非バイナリ領域のみから日本語テキストを抽出
+      var stripped = stripPdfSyntaxNoise(cleanLatin);
       var jpRuns = stripped.match(/[ぁ-んァ-ヶ一-龥々ー][ぁ-んァ-ヶ一-龥々ー0-9０-９、。・（）「」＝=＋+×÷\s]{4,160}/g) || [];
       jpRuns.forEach(function (r) {
         var c = r.trim();
-        if (c.length >= 5) parts.push(c);
+        if (c.length >= 5 && !isLikelyMojibakeText(c)) parts.push(c);
       });
     }
-    var out = stripPdfSyntaxNoise(parts.join("\n"));
+    var out = sanitizeExtractedText(parts.join("\n"));
     return out.slice(0, 12000);
   }
 
   function detectSubjectFromText(rawText, fileName, availableList) {
     var list = Array.isArray(availableList) && availableList.length ? availableList : (typeof SUBJECTS !== "undefined" ? SUBJECTS : ["国語", "算数・数学", "理科", "社会", "英語・外国語", "情報・総合・その他"]);
-    var text = stripPdfSyntaxNoise(rawText);
+    var text = sanitizeExtractedText(rawText);
     var fn = String(fileName || "").replace(/\.[^.]+$/, "");
     var combined = (text + "\n" + fn).trim();
     if (!combined) return "";
@@ -609,8 +668,8 @@
         var uniqFn = Object.keys(fnHits).length;
         if (uniqFn >= 4) sc += Math.min(10, uniqFn * 2);
       }
-      if (b === 1 && text.length >= 10) {
-        var mathExprs = (text.match(/[0-9]+\s*[+\-×÷=＝]\s*[0-9xya-z]/gi) || []).length;
+      if (b === 1 && text.length >= 10 && !isLikelyMojibakeText(text)) {
+        var mathExprs = (text.match(/(?:^|[\s、。（(])[0-9]+\s*[+＋\-×÷=＝]\s*[0-9xy](?:[\s、。）)=＝]|$)/gi) || []).length;
         if (mathExprs >= 2) sc += Math.min(10, mathExprs * 2);
       }
       if (sc > bestScore) { bestScore = sc; bestBucket = buckets[b]; }
@@ -1085,6 +1144,8 @@
     analyzeImageDataUrl: analyzeImageDataUrl,
     extractProfileFromText: extractProfileFromText,
     detectSubjectFromText: detectSubjectFromText,
+    isLikelyMojibakeText: isLikelyMojibakeText,
+    sanitizeExtractedText: sanitizeExtractedText,
     stripPdfSyntaxNoise: stripPdfSyntaxNoise,
     extractReadableTextFromPdf: extractReadableTextFromPdf,
     mapSubjectToOption: mapSubjectToOption,

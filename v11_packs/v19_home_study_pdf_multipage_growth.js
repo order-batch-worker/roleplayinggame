@@ -421,18 +421,34 @@
           var comp=quad[0],att=quad[1],pageCount=Math.max(1,quad[2]||1),pdfAb=quad[3];
           var pdfImgs=(isPdf&&pdfAb)?extractPdfPageImagesFromBuffer(pdfAb,pageCount):[];
           var m=(att&&att.imageMetrics)||{isTextMode:false,colorTypes:1,densityScore:55,structScore:60,hash:"f_"+Date.now(),metaText:f.name};
-          var fullTxt=(att&&att.extractedText)||"";
+          var rawFullTxt=(att&&att.extractedText)||"";
+          var fullTxt=(iq&&typeof iq.sanitizeExtractedText==="function")?iq.sanitizeExtractedText(rawFullTxt):rawFullTxt;
           var added=[];
           if(isPdf&&pageCount>1){
-            var byFf=fullTxt.split("\f");
-            var step=Math.max(1,Math.ceil(fullTxt.length/pageCount));
+            var byFf=fullTxt?fullTxt.split("\f"):[];
+            var step=fullTxt?Math.max(1,Math.ceil(fullTxt.length/pageCount)):0;
             for(var pg=1;pg<=pageCount;pg++){
-              var seg=(byFf.length>=pageCount)?(byFf[pg-1]||""):fullTxt.slice((pg-1)*step,pg*step);
+              var segRaw=!fullTxt?"":((byFf.length>=pageCount)?(byFf[pg-1]||""):fullTxt.slice((pg-1)*step,pg*step));
+              var seg=(iq&&typeof iq.sanitizeExtractedText==="function")?iq.sanitizeExtractedText(segRaw):segRaw;
               var pm=Object.assign({},m,{pageNo:pg,pageCount:pageCount,hash:(m.hash||("pdf_"+Date.now()))+"_p"+pg,metaText:f.name+" (P"+pg+"/"+pageCount+")"});
               var rec={pageNo:state.stagedPages.length+1,fileName:f.name+" (P"+pg+"/"+pageCount+")",sourceFileName:f.name,pdfPageNo:pg,pdfTotalPages:pageCount,kind:"pdf",dataUrl:pdfImgs[pg-1]||"",width:comp.width,height:comp.height,approxBytes:Math.round((f.size||0)/pageCount),extractedText:seg,imageMetrics:pm,selected:true};
               state.stagedPages.push(rec);
               added.push(rec);
             }
+            // ファイル名・テキストから単一教科が特定できない複数ページPDF（例: 自主学習.pdf）は自動で「複数教科」を選択
+            try{
+              var fnSubj=(iq&&typeof iq.detectSubjectFromText==="function")?iq.detectSubjectFromText(fullTxt,f.name||""):"";
+              if(!fnSubj&&typeof document!=="undefined"){
+                var subjSel=document.getElementById("v14-n-subj");
+                if(subjSel&&subjSel.value!=="複数教科"){
+                  var hasMulti=Array.prototype.some.call(subjSel.options||[],function(op){return op.value==="複数教科";});
+                  if(hasMulti){
+                    subjSel.value="複数教科";
+                    subjSel.dispatchEvent(new Event("change",{bubbles:true}));
+                  }
+                }
+              }
+            }catch(_){}
           }else{
             var oneImg=isImg?comp.dataUrl:(pdfImgs[0]||"");
             var oneRec={pageNo:state.stagedPages.length+1,fileName:f.name,kind:isImg?"image":(isPdf?"pdf":"doc"),dataUrl:oneImg,width:comp.width,height:comp.height,approxBytes:comp.approxBytes,extractedText:fullTxt,imageMetrics:m,selected:true};

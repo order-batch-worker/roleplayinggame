@@ -110,15 +110,24 @@
     return ["国語", "算数・数学", "理科", "社会", "英語・外国語", "情報・総合・その他"];
   }
 
+  function cleanTextSafe(raw) {
+    var iq = SL.V14StudyInquiry100;
+    var t = String(raw || "");
+    if (!t.trim()) return "";
+    if (iq && typeof iq.sanitizeExtractedText === "function") return iq.sanitizeExtractedText(t);
+    return t.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\uFFFD]/g, "").trim();
+  }
+
   function resolvePageSubject(selectedSubj, pg, prevDetected) {
     if (selectedSubj !== "複数教科") {
       return { subject: selectedSubj || "情報・総合・その他", autoDetected: false, needsSubjectConfirm: false };
     }
     var iq = SL.V14StudyInquiry100;
     var avail = getAvailableSubjects();
+    var cleanPgTxt = cleanTextSafe((pg && pg.extractedText) || "");
     var det = "";
     if (iq && typeof iq.detectSubjectFromText === "function") {
-      det = iq.detectSubjectFromText(String((pg && pg.extractedText) || ""), String((pg && pg.fileName) || ""), avail);
+      det = iq.detectSubjectFromText(cleanPgTxt, String((pg && pg.fileName) || ""), avail);
     }
     if (!det && pg && pg.detectedSubject && pg.detectedSubject !== "複数教科") {
       det = pg.detectedSubject;
@@ -248,9 +257,11 @@
     var r = entry.evalResult || {};
     var pm = (parentRes && parentRes._p74Meta) || (bundle && bundle.meta) || {};
     var dom = readDomProfileFallback();
-    var bodyRaw = String(entry.extractedText || "").replace(/\s+/g, " ").trim();
+    var bodyRaw = cleanTextSafe(entry.extractedText || "").replace(/\s+/g, " ").trim();
     var bodySum = bodyRaw.length > 90 ? (bodyRaw.slice(0, 89) + "…") : bodyRaw;
     var existing = r._p74Meta || {};
+    var cleanExistingBody = cleanTextSafe(existing.bodySummary || "");
+    var cleanPmBody = cleanTextSafe(pm.bodySummary || "");
     var effSubj = entry.subject || r.subject || existing.subject || pm.subject || "情報・総合・その他";
     r._p74Meta = {
       createdAt: existing.createdAt || pm.createdAt || fmtDateTime(new Date()),
@@ -266,7 +277,7 @@
       effortTags: Array.isArray(pm.effortTags) ? pm.effortTags.slice() : (existing.effortTags || []),
       attachedFileName: entry.fileName || existing.attachedFileName || "",
       attachedMeta: entry.autoDetected ? "教科自動判別：" + effSubj : (existing.attachedMeta || ""),
-      bodySummary: bodySum || existing.bodySummary || pm.bodySummary || "",
+      bodySummary: bodySum || cleanExistingBody || cleanPmBody || (entry.dataUrl ? "（手書きノート画像から解析）" : ""),
       reflSummary: existing.reflSummary || pm.reflSummary || "（未記入）"
     };
     return r._p74Meta;
