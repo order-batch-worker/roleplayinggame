@@ -66,7 +66,14 @@
     }catch(_){}
   }
   function purgeScreenshots(reason, opts){
-    var o=opts||{}, had=state.activeEvalShots.length>0||(o.includeStaged&&state.stagedPages.length>0);
+    var o=opts||{};
+    var arcOnNow=!!(SL.V23HomeStudyMultiPageReportPdf && typeof SL.V23HomeStudyMultiPageReportPdf.isArchiveEnabled==="function" && SL.V23HomeStudyMultiPageReportPdf.isArchiveEnabled());
+    if(arcOnNow && !o.force){
+      state.lastPurgeNotice="💾 ノート画像は保持中です（端末アルバムに自動保存・移動や閉鎖でも消えません）";
+      refreshBars();
+      return false;
+    }
+    var had=state.activeEvalShots.length>0||(o.includeStaged&&state.stagedPages.length>0);
     if(typeof o.onlyPageIndex==="number"){
       var sh=state.activeEvalShots[o.onlyPageIndex]; if(sh&&sh.dataUrl){sh.dataUrl="";sh.downloaded=true;had=true;}
       if(!state.activeEvalShots.some(function(s){return s&&s.dataUrl;})) clearList(state.activeEvalShots);
@@ -289,8 +296,8 @@
     var idx=0;
     function nextBatch(){
       if(idx>=targets.length) return Promise.resolve();
-      var slice=targets.slice(idx, idx+4);
-      idx+=4;
+      var slice=targets.slice(idx, idx+2);
+      idx+=2;
       return Promise.all(slice.map(function(pg){
         return iq.analyzeImageDataUrl(pg.dataUrl, pg.fileName).then(function(im){
           if(im){
@@ -302,14 +309,14 @@
         }).catch(function(){});
       })).then(function(){
         if(idx>=targets.length) return;
-        return new Promise(function(res){ setTimeout(res, 0); }).then(nextBatch);
+        return new Promise(function(res){ setTimeout(res, 35); }).then(nextBatch);
       });
     }
     return nextBatch();
   }
   function ingestFiles(fileList, append){
     var files=Array.prototype.slice.call(fileList||[]); if(!files.length)return Promise.resolve([]);
-    if(!append)clearList(state.stagedPages);
+    if(!append){clearList(state.stagedPages); if(!state._userPickedEvalMode) state.evalMode="per_page";}
     var prof=computeCompressionProfile(state.stagedPages.length+files.length), iq=SL.V14StudyInquiry100, chain=Promise.resolve();
     files.forEach(function(f){
       chain=chain.then(function(){
@@ -496,7 +503,7 @@
       body.innerHTML='📑 '+n+'ページ検出：<button type="button" data-m="per_page" style="'+btnStyle("per_page")+'">1ページずつ評価</button><button type="button" data-m="combined" style="'+btnStyle("combined")+'">まとめて評価</button><button type="button" data-m="selected" style="'+btnStyle("selected")+'">指定ページのみ</button>'+rangeHtml;
     }
     if(!panel.parentNode)fi.parentNode.insertBefore(panel,fi.nextSibling);
-    body.querySelectorAll("[data-m]").forEach(function(b){b.onclick=function(){state.evalMode=b.getAttribute("data-m");renderMultiPagePanel();};});
+    body.querySelectorAll("[data-m]").forEach(function(b){b.onclick=function(){state._userPickedEvalMode=true;state.evalMode=b.getAttribute("data-m");renderMultiPagePanel();};});
     var ri=body.querySelector("#v19-p127-range-input");
     if(ri){
       ri.onchange=function(){
@@ -532,7 +539,7 @@
       setTimeout(inject,50);
     },true);
     if(typeof window!=="undefined"){window.addEventListener("pagehide",function(){purgeScreenshots("離脱",{includeStaged:true});});}
-    var iv=setInterval(inject,400);if(iv&&iv.unref)iv.unref();
+    var iv=setInterval(inject,1400);if(iv&&iv.unref)iv.unref();
   }
   SL.V19HomeStudyPdfMultiGrowth={_ver:1,state:state,parsePageSelection:parsePageSelection,computeCompressionProfile:computeCompressionProfile,buildPdfFromJpegPages:buildPdfFromJpegPages,mergePageMetrics:mergePageMetrics,purgeScreenshots:purgeScreenshots,downloadEvaluationPdf:downloadEvaluationPdf,buildSubjectGrowthAnalysis:buildSubjectGrowthAnalysis,groupPortfolioBySubject:groupPortfolioBySubject,buildSubjectsPrintDocument:buildSubjectsPrintDocument,openSubjectGrowthModal:openSubjectGrowthModal,countPdfPages:countPdfPages,countPdfPagesFromBuffer:countPdfPagesFromBuffer,extractPdfPageImagesFromBuffer:extractPdfPageImagesFromBuffer,ingestFiles:ingestFiles,injectButtonsIntoExistingUI:inject};
 })();

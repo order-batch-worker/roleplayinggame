@@ -2423,7 +2423,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19878491,"compactedBytes":19204787,"savedBytes":673704,"savedPct":3.4,"inlinedCount":121,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19882576,"compactedBytes":19208258,"savedBytes":674318,"savedPct":3.4,"inlinedCount":121,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -49601,8 +49601,8 @@ var st = document.createElement("style");
 st.id = "v14-p75-popup-style";
 st.setAttribute("data-ver", "76");
 st.textContent =
-"#v14-p74-eval-popup{position:fixed !important;inset:0 !important;z-index:2147483600 !important;background:rgba(2,6,23,.92) !important;backdrop-filter:blur(5px);display:flex !important;align-items:center !important;justify-content:center !important;padding:8px !important;box-sizing:border-box !important;pointer-events:auto !important;}" +
-"#v14-p74-eval-popup .v14-p75-panel{width:calc(100vw - 16px) !important;max-width:none !important;height:calc(100vh - 16px) !important;max-height:calc(100vh - 16px) !important;overflow:auto;background:linear-gradient(180deg,#0f172a,#1e293b);border:1.5px solid rgba(56,189,248,.68);border-radius:14px;padding:18px 22px;box-shadow:0 24px 64px rgba(0,0,0,.78);color:#f8fafc;box-sizing:border-box;font-family:'Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo',sans-serif;}" +
+"#v14-p74-eval-popup{position:fixed !important;inset:0 !important;z-index:2147483600 !important;background:rgba(2,6,23,.95) !important;backdrop-filter:none !important;display:flex !important;align-items:center !important;justify-content:center !important;padding:8px !important;box-sizing:border-box !important;pointer-events:auto !important;}" +
+"#v14-p74-eval-popup .v14-p75-panel{width:calc(100vw - 16px) !important;max-width:none !important;height:calc(100vh - 16px) !important;max-height:calc(100vh - 16px) !important;overflow:auto;background:#0f172a;border:1.5px solid rgba(56,189,248,.68);border-radius:14px;padding:18px 22px;box-shadow:none;contain:layout style;color:#f8fafc;box-sizing:border-box;font-family:'Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo',sans-serif;}" +
 "#v14-p74-eval-popup .v14-pk-ev-box,#v14-p75-inline-result-wrap .v14-pk-ev-box{background:rgba(15,23,42,.58);border:1px solid rgba(148,163,184,.38);border-radius:12px;padding:14px 16px;margin-top:6px;}" +
 "#v14-p74-eval-popup .v14-pk-grid2,#v14-p75-inline-result-wrap .v14-pk-grid2{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:10px;}" +
 "@media (max-width:1360px){#v14-p74-eval-popup .v14-pk-grid2,#v14-p75-inline-result-wrap .v14-pk-grid2{grid-template-columns:repeat(auto-fit,minmax(290px,1fr));}}" +
@@ -49930,6 +49930,9 @@ var purgedAfterPrint = false;
 function triggerPurgeAfterPrint() {
 if (purgedAfterPrint) return;
 purgedAfterPrint = true;
+if (SL.V23HomeStudyMultiPageReportPdf && typeof SL.V23HomeStudyMultiPageReportPdf.isArchiveEnabled === "function" && SL.V23HomeStudyMultiPageReportPdf.isArchiveEnabled()) {
+return;
+}
 if (r && r._p132ShotDataUrl) r._p132ShotDataUrl = "";
 if (SL.V19HomeStudyPdfMultiGrowth && typeof SL.V19HomeStudyPdfMultiGrowth.purgeScreenshots === "function") {
 SL.V19HomeStudyPdfMultiGrowth.purgeScreenshots("印刷完了", { includeStaged: true });
@@ -50000,7 +50003,7 @@ panel.innerHTML =
 '</div>' +
 buildMetaCardHtml(meta, "v14-p74") +
 (r._p132ShotDataUrl && !(r._v23MultiPage && r._v23MultiPage.pages && r._v23MultiPage.pages.length >= 2)
-? '<div class="v23-p132-thumb" data-p132-shot-wrap="1" style="margin:0 0 12px;padding:10px;border-radius:10px;background:rgba(2,6,23,.55);border:1px solid rgba(148,163,184,.4);text-align:center;"><div style="font-size:13.5px;font-weight:800;color:#bae6fd;margin-bottom:6px;">📎 添付資料（印刷・PDF保存・画面を閉じると自動削除されます）</div><img data-p132-shot-img="1" src="' + esc(r._p132ShotDataUrl) + '" alt="添付資料" style="max-width:100%;max-height:320px;border-radius:6px;object-fit:contain;"></div>'
+? '<div class="v23-p132-thumb" data-p132-shot-wrap="1" style="margin:0 0 12px;padding:10px;border-radius:10px;background:rgba(2,6,23,.55);border:1px solid rgba(148,163,184,.4);text-align:center;"><div style="font-size:13.5px;font-weight:800;color:#bae6fd;margin-bottom:6px;">📎 添付資料（' + ((SL.V23HomeStudyMultiPageReportPdf && typeof SL.V23HomeStudyMultiPageReportPdf.isArchiveEnabled === "function" && SL.V23HomeStudyMultiPageReportPdf.isArchiveEnabled()) ? '端末アルバムに自動保存・画面を閉じても残ります' : '印刷・PDF保存・画面を閉じると自動削除されます') + '）</div><img data-p132-shot-img="1" src="' + esc(r._p132ShotDataUrl) + '" alt="添付資料" style="max-width:100%;max-height:320px;border-radius:6px;object-fit:contain;"></div>'
 : '') +
 '<div id="v14-p74-popup-body">' + buildEvalResultBoxHtml(r, { inline: false }) + '</div>';
 ov.appendChild(panel);
@@ -50644,7 +50647,7 @@ b.classList.toggle("v14-battle-hidden", inBattle);
 b.classList.remove("v14-locked");
 }
 syncParkBtnVis();
-var iv = setInterval(syncParkBtnVis, 250);
+var iv = setInterval(syncParkBtnVis, 800);
 if (iv && iv.unref) iv.unref();
 }
 loadParkData();
@@ -101348,7 +101351,14 @@ if(fi&&fi.value) fi.value="";
 }catch(_){}
 }
 function purgeScreenshots(reason, opts){
-var o=opts||{}, had=state.activeEvalShots.length>0||(o.includeStaged&&state.stagedPages.length>0);
+var o=opts||{};
+var arcOnNow=!!(SL.V23HomeStudyMultiPageReportPdf && typeof SL.V23HomeStudyMultiPageReportPdf.isArchiveEnabled==="function" && SL.V23HomeStudyMultiPageReportPdf.isArchiveEnabled());
+if(arcOnNow && !o.force){
+state.lastPurgeNotice="💾 ノート画像は保持中です（端末アルバムに自動保存・移動や閉鎖でも消えません）";
+refreshBars();
+return false;
+}
+var had=state.activeEvalShots.length>0||(o.includeStaged&&state.stagedPages.length>0);
 if(typeof o.onlyPageIndex==="number"){
 var sh=state.activeEvalShots[o.onlyPageIndex]; if(sh&&sh.dataUrl){sh.dataUrl="";sh.downloaded=true;had=true;}
 if(!state.activeEvalShots.some(function(s){return s&&s.dataUrl;})) clearList(state.activeEvalShots);
@@ -101570,8 +101580,8 @@ if(!targets.length) return Promise.resolve();
 var idx=0;
 function nextBatch(){
 if(idx>=targets.length) return Promise.resolve();
-var slice=targets.slice(idx, idx+4);
-idx+=4;
+var slice=targets.slice(idx, idx+2);
+idx+=2;
 return Promise.all(slice.map(function(pg){
 return iq.analyzeImageDataUrl(pg.dataUrl, pg.fileName).then(function(im){
 if(im){
@@ -101583,14 +101593,14 @@ pg.imageMetrics=im;
 }).catch(function(){});
 })).then(function(){
 if(idx>=targets.length) return;
-return new Promise(function(res){ setTimeout(res, 0); }).then(nextBatch);
+return new Promise(function(res){ setTimeout(res, 35); }).then(nextBatch);
 });
 }
 return nextBatch();
 }
 function ingestFiles(fileList, append){
 var files=Array.prototype.slice.call(fileList||[]); if(!files.length)return Promise.resolve([]);
-if(!append)clearList(state.stagedPages);
+if(!append){clearList(state.stagedPages); if(!state._userPickedEvalMode) state.evalMode="per_page";}
 var prof=computeCompressionProfile(state.stagedPages.length+files.length), iq=SL.V14StudyInquiry100, chain=Promise.resolve();
 files.forEach(function(f){
 chain=chain.then(function(){
@@ -101777,7 +101787,7 @@ var rangeHtml=cur==="selected"?('<div style="margin-top:6px;display:flex;align-i
 body.innerHTML='📑 '+n+'ページ検出：<button type="button" data-m="per_page" style="'+btnStyle("per_page")+'">1ページずつ評価</button><button type="button" data-m="combined" style="'+btnStyle("combined")+'">まとめて評価</button><button type="button" data-m="selected" style="'+btnStyle("selected")+'">指定ページのみ</button>'+rangeHtml;
 }
 if(!panel.parentNode)fi.parentNode.insertBefore(panel,fi.nextSibling);
-body.querySelectorAll("[data-m]").forEach(function(b){b.onclick=function(){state.evalMode=b.getAttribute("data-m");renderMultiPagePanel();};});
+body.querySelectorAll("[data-m]").forEach(function(b){b.onclick=function(){state._userPickedEvalMode=true;state.evalMode=b.getAttribute("data-m");renderMultiPagePanel();};});
 var ri=body.querySelector("#v19-p127-range-input");
 if(ri){
 ri.onchange=function(){
@@ -101813,7 +101823,7 @@ if(t.closest("#v14-p74-close-btn")||t.closest("#v14-pk-close")||t.closest(".v14-
 setTimeout(inject,50);
 },true);
 if(typeof window!=="undefined"){window.addEventListener("pagehide",function(){purgeScreenshots("離脱",{includeStaged:true});});}
-var iv=setInterval(inject,400);if(iv&&iv.unref)iv.unref();
+var iv=setInterval(inject,1400);if(iv&&iv.unref)iv.unref();
 }
 SL.V19HomeStudyPdfMultiGrowth={_ver:1,state:state,parsePageSelection:parsePageSelection,computeCompressionProfile:computeCompressionProfile,buildPdfFromJpegPages:buildPdfFromJpegPages,mergePageMetrics:mergePageMetrics,purgeScreenshots:purgeScreenshots,downloadEvaluationPdf:downloadEvaluationPdf,buildSubjectGrowthAnalysis:buildSubjectGrowthAnalysis,groupPortfolioBySubject:groupPortfolioBySubject,buildSubjectsPrintDocument:buildSubjectsPrintDocument,openSubjectGrowthModal:openSubjectGrowthModal,countPdfPages:countPdfPages,countPdfPagesFromBuffer:countPdfPagesFromBuffer,extractPdfPageImagesFromBuffer:extractPdfPageImagesFromBuffer,ingestFiles:ingestFiles,injectButtonsIntoExistingUI:inject};
 })();
@@ -102716,7 +102726,7 @@ injectPanelNextStepStrip();
 }
 attachV19V20Hooks();
 if (typeof document !== "undefined") {
-var iv = setInterval(injectUI, 600);
+var iv = setInterval(injectUI, 1600);
 if (iv && iv.unref) iv.unref();
 }
 SL.V21HomeStudyPortfolioNextStepAudit = {
@@ -103220,6 +103230,8 @@ lastBundle: null,
 isGeneratingPdf: false,
 inMultiEval: false,
 tickBusy: false,
+isScrolling: false,
+scrollTimer: null,
 blobUrls: []
 };
 function dataUrlToBlobUrl(entry) {
@@ -103818,29 +103830,92 @@ tx.onerror = function () { resolve({ ok: false }); };
 });
 });
 }
+function scheduleIdleWork(fn, delayMs) {
+var wait = Math.max(80, delayMs || 200);
+if (typeof requestIdleCallback === "function") {
+setTimeout(function () {
+requestIdleCallback(function () { fn(); }, { timeout: 900 });
+}, wait);
+} else {
+setTimeout(fn, wait);
+}
+}
+function downsizeEntryMemoryFromBlob(entry, blob) {
+if (!entry || !blob || !entry.dataUrl || entry.dataUrl.length <= 180000) return;
+try {
+if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+var compactUrl = URL.createObjectURL(blob);
+var oldUrl = entry._blobUrl;
+entry._blobUrl = compactUrl;
+state.blobUrls.push(compactUrl);
+if (typeof document !== "undefined") {
+document.querySelectorAll("[data-p132-shot-img='" + entry.pageNo + "']").forEach(function (im) {
+if (im.getAttribute("src") !== compactUrl) im.setAttribute("src", compactUrl);
+});
+}
+if (oldUrl && oldUrl !== compactUrl && typeof URL.revokeObjectURL === "function") {
+setTimeout(function () { try { URL.revokeObjectURL(oldUrl); } catch (_) {} }, 1000);
+}
+}
+if (typeof FileReader === "function") {
+var fr = new FileReader();
+fr.onload = function () {
+if (typeof fr.result === "string" && fr.result.length > 0 && fr.result.length < entry.dataUrl.length) {
+entry.dataUrl = fr.result;
+}
+};
+fr.readAsDataURL(blob);
+}
+} catch (_) {}
+}
 function archiveBundlePagesAsync(bundle) {
 if (!isArchiveEnabled() || !bundle || !Array.isArray(bundle.pages)) return;
 var domProf = readDomProfileFallback();
 var idx = 0;
 function step() {
 if (idx >= bundle.pages.length) { refreshArchiveButtonCount(); return; }
+if (state.isScrolling) {
+setTimeout(step, 380);
+return;
+}
 var e = bundle.pages[idx++];
-if (!e || !e.dataUrl || e._archiveId) { step(); return; }
+if (!e || !e.dataUrl || e._archiveId) { scheduleIdleWork(step, 60); return; }
 var r = e.evalResult || {};
-saveImageToArchive({
-subject: e.subject || r.subject || "情報・総合・その他",
-rank: r.rank || 0,
-attainmentLevel: r.attainmentLevel || "L1",
-pageNo: e.pageNo || idx,
-fileName: e.fileName || ("P" + idx),
-name: domProf.name || (bundle.meta && bundle.meta.name) || "",
-grade: domProf.grade || r.gradeLabel || ""
-}, e.dataUrl).then(function (saved) {
-if (saved && saved.id) e._archiveId = saved.id;
-setTimeout(step, 30);
+Promise.all([openArchiveDb(), compressDataUrlToArchiveBlob(e.dataUrl)]).then(function (pair) {
+var db = pair[0], blob = pair[1];
+if (!db || !blob) { scheduleIdleWork(step, 220); return; }
+var now = new Date();
+var ymd = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2);
+var id = "arc_" + now.getTime() + "_" + Math.floor(Math.random() * 100000);
+var rec = {
+id: id,
+createdAt: now.toISOString(),
+date: ymd,
+subject: String(e.subject || r.subject || "情報・総合・その他"),
+rank: Number(r.rank || 0),
+attainmentLevel: String(r.attainmentLevel || "L1"),
+pageNo: Number(e.pageNo || idx),
+fileName: String(e.fileName || ("P" + idx)),
+name: String(domProf.name || (bundle.meta && bundle.meta.name) || ""),
+grade: String(domProf.grade || r.gradeLabel || ""),
+bytes: blob.size || 0,
+blob: blob
+};
+try {
+var tx = db.transaction(ARCHIVE_STORE, "readwrite");
+tx.objectStore(ARCHIVE_STORE).put(rec);
+tx.oncomplete = function () {
+e._archiveId = id;
+downsizeEntryMemoryFromBlob(e, blob);
+scheduleIdleWork(step, 240);
+};
+tx.onerror = function () { scheduleIdleWork(step, 240); };
+} catch (_) {
+scheduleIdleWork(step, 240);
+}
 });
 }
-setTimeout(step, 60);
+scheduleIdleWork(step, 700);
 }
 function refreshArchiveButtonCount() {
 if (typeof document === "undefined" || typeof indexedDB === "undefined") return;
@@ -103985,18 +104060,19 @@ if (document.getElementById("v23-p132-style")) return;
 var st = document.createElement("style");
 st.id = "v23-p132-style";
 st.textContent =
-"#v14-p74-eval-popup .v14-p75-panel{padding:20px 24px !important;font-size:16px !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch;}" +
+"#v14-p74-eval-popup{backdrop-filter:none !important;}" +
+"#v14-p74-eval-popup .v14-p75-panel{padding:20px 24px !important;font-size:16px !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch;will-change:scroll-position;box-shadow:none !important;background:#0f172a !important;}" +
 "#v14-p74-eval-popup .v14-pk-ev-box,#v14-p75-inline-result-wrap .v14-pk-ev-box{font-size:15.5px !important;line-height:1.65 !important;}" +
 ".v23-p131-multipage-report{font-size:16px;line-height:1.6;}" +
 ".v23-p131-scroll-list{overflow:visible !important;max-height:none !important;}" +
-".v23-p132-page-sheet{margin-top:18px;padding:16px 18px;border-radius:14px;background:linear-gradient(180deg,rgba(15,23,42,.95),rgba(30,41,59,.92));border:2px solid rgba(56,189,248,.58);box-shadow:0 8px 24px rgba(0,0,0,.35);}" +
+".v23-p132-page-sheet{margin-top:18px;padding:16px 18px;border-radius:14px;background:#111827;border:2px solid rgba(56,189,248,.58);box-shadow:none;contain:layout style paint;content-visibility:auto;contain-intrinsic-size:auto 640px;}" +
 ".v23-p132-page-hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;margin-bottom:12px;border-bottom:1.5px solid rgba(148,163,184,.35);}" +
 ".v23-p132-chip{padding:6px 12px;border-radius:999px;border:1.5px solid #38bdf8;background:#1e293b;color:#f8fafc;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;}" +
 ".v23-p132-chip:hover{background:#0284c7;}" +
 ".v23-p132-mini-btn{padding:7px 14px;border-radius:8px;font-size:14px;font-weight:800;cursor:pointer;border:1.5px solid;}" +
 ".v23-p132-subj-badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#312e81;border:1px solid #818cf8;color:#e0e7ff;font-size:13.5px;font-weight:800;}" +
 ".v23-p132-thumb{margin:0;text-align:center;background:rgba(2,6,23,.55);border-radius:10px;padding:10px;border:1px solid rgba(148,163,184,.38);}" +
-".v23-p132-thumb img{max-width:100%;max-height:540px;border-radius:6px;border:1px solid rgba(148,163,184,.4);object-fit:contain;}" +
+".v23-p132-thumb img{max-width:100%;max-height:460px;border-radius:6px;border:1px solid rgba(148,163,184,.4);object-fit:contain;}" +
 ".v23-p132-split-view{display:grid;grid-template-columns:minmax(240px,34%) 1fr;gap:14px;align-items:start;}" +
 "@media (max-width:960px){.v23-p132-split-view{grid-template-columns:1fr;}}" +
 ".v23-p132-purged-banner{margin:8px 0;padding:8px 12px;border-radius:8px;background:rgba(20,83,45,.55);border:1.5px solid #4ade80;color:#dcfce7;font-size:14.5px;font-weight:700;}" +
@@ -104550,8 +104626,8 @@ var o = opts || {};
 if (isArchiveEnabled() && !o.force) {
 if (o.keepDomIfArchived) {
 setProgressText("💾 ノート画像は端末アルバム（IndexedDB・3年保存対応）に保存済みです。");
-return false;
 }
+return false;
 }
 var had = false;
 var onlyPno = (typeof o.onlyPageNo === "number") ? o.onlyPageNo : null;
@@ -104866,7 +104942,7 @@ b.textContent = "📄 全" + bundle.evaluatedCount + "ページ統合PDF保存";
 });
 }
 function tickInject() {
-if (typeof document === "undefined" || state.tickBusy) return;
+if (typeof document === "undefined" || state.tickBusy || state.isScrolling) return;
 state.tickBusy = true;
 try {
 ensureP132Styles();
@@ -104936,6 +105012,11 @@ tickInject();
 function bindV23AutoPurgeGuards() {
 if (typeof document === "undefined" || G.__slV23PurgeBound) return;
 G.__slV23PurgeBound = true;
+document.addEventListener("scroll", function () {
+state.isScrolling = true;
+if (state.scrollTimer) clearTimeout(state.scrollTimer);
+state.scrollTimer = setTimeout(function () { state.isScrolling = false; }, 380);
+}, { capture: true, passive: true });
 document.addEventListener("click", function (ev) {
 var t = ev && ev.target;
 if (!t) return;
@@ -104963,7 +105044,7 @@ window.addEventListener("popstate", function () { purgeBundleAttachments("ブラ
 if (typeof document !== "undefined") {
 initHooks();
 bindV23AutoPurgeGuards();
-var iv = setInterval(initHooks, 800);
+var iv = setInterval(initHooks, 1800);
 if (iv && iv.unref) iv.unref();
 } else {
 initHooks();

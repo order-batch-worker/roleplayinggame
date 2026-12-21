@@ -17,6 +17,8 @@
     isGeneratingPdf: false,
     inMultiEval: false,
     tickBusy: false,
+    isScrolling: false,
+    scrollTimer: null,
     blobUrls: []
   };
 
@@ -658,29 +660,94 @@
     });
   }
 
+  function scheduleIdleWork(fn, delayMs) {
+    var wait = Math.max(80, delayMs || 200);
+    if (typeof requestIdleCallback === "function") {
+      setTimeout(function () {
+        requestIdleCallback(function () { fn(); }, { timeout: 900 });
+      }, wait);
+    } else {
+      setTimeout(fn, wait);
+    }
+  }
+
+  function downsizeEntryMemoryFromBlob(entry, blob) {
+    if (!entry || !blob || !entry.dataUrl || entry.dataUrl.length <= 180000) return;
+    try {
+      if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+        var compactUrl = URL.createObjectURL(blob);
+        var oldUrl = entry._blobUrl;
+        entry._blobUrl = compactUrl;
+        state.blobUrls.push(compactUrl);
+        if (typeof document !== "undefined") {
+          document.querySelectorAll("[data-p132-shot-img='" + entry.pageNo + "']").forEach(function (im) {
+            if (im.getAttribute("src") !== compactUrl) im.setAttribute("src", compactUrl);
+          });
+        }
+        if (oldUrl && oldUrl !== compactUrl && typeof URL.revokeObjectURL === "function") {
+          setTimeout(function () { try { URL.revokeObjectURL(oldUrl); } catch (_) {} }, 1000);
+        }
+      }
+      if (typeof FileReader === "function") {
+        var fr = new FileReader();
+        fr.onload = function () {
+          if (typeof fr.result === "string" && fr.result.length > 0 && fr.result.length < entry.dataUrl.length) {
+            entry.dataUrl = fr.result;
+          }
+        };
+        fr.readAsDataURL(blob);
+      }
+    } catch (_) {}
+  }
+
   function archiveBundlePagesAsync(bundle) {
     if (!isArchiveEnabled() || !bundle || !Array.isArray(bundle.pages)) return;
     var domProf = readDomProfileFallback();
     var idx = 0;
     function step() {
       if (idx >= bundle.pages.length) { refreshArchiveButtonCount(); return; }
+      if (state.isScrolling) {
+        setTimeout(step, 380);
+        return;
+      }
       var e = bundle.pages[idx++];
-      if (!e || !e.dataUrl || e._archiveId) { step(); return; }
+      if (!e || !e.dataUrl || e._archiveId) { scheduleIdleWork(step, 60); return; }
       var r = e.evalResult || {};
-      saveImageToArchive({
-        subject: e.subject || r.subject || "情報・総合・その他",
-        rank: r.rank || 0,
-        attainmentLevel: r.attainmentLevel || "L1",
-        pageNo: e.pageNo || idx,
-        fileName: e.fileName || ("P" + idx),
-        name: domProf.name || (bundle.meta && bundle.meta.name) || "",
-        grade: domProf.grade || r.gradeLabel || ""
-      }, e.dataUrl).then(function (saved) {
-        if (saved && saved.id) e._archiveId = saved.id;
-        setTimeout(step, 30);
+      Promise.all([openArchiveDb(), compressDataUrlToArchiveBlob(e.dataUrl)]).then(function (pair) {
+        var db = pair[0], blob = pair[1];
+        if (!db || !blob) { scheduleIdleWork(step, 220); return; }
+        var now = new Date();
+        var ymd = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2);
+        var id = "arc_" + now.getTime() + "_" + Math.floor(Math.random() * 100000);
+        var rec = {
+          id: id,
+          createdAt: now.toISOString(),
+          date: ymd,
+          subject: String(e.subject || r.subject || "情報・総合・その他"),
+          rank: Number(r.rank || 0),
+          attainmentLevel: String(r.attainmentLevel || "L1"),
+          pageNo: Number(e.pageNo || idx),
+          fileName: String(e.fileName || ("P" + idx)),
+          name: String(domProf.name || (bundle.meta && bundle.meta.name) || ""),
+          grade: String(domProf.grade || r.gradeLabel || ""),
+          bytes: blob.size || 0,
+          blob: blob
+        };
+        try {
+          var tx = db.transaction(ARCHIVE_STORE, "readwrite");
+          tx.objectStore(ARCHIVE_STORE).put(rec);
+          tx.oncomplete = function () {
+            e._archiveId = id;
+            downsizeEntryMemoryFromBlob(e, blob);
+            scheduleIdleWork(step, 240);
+          };
+          tx.onerror = function () { scheduleIdleWork(step, 240); };
+        } catch (_) {
+          scheduleIdleWork(step, 240);
+        }
       });
     }
-    setTimeout(step, 60);
+    scheduleIdleWork(step, 700);
   }
 
   function refreshArchiveButtonCount() {
@@ -832,18 +899,19 @@
     var st = document.createElement("style");
     st.id = "v23-p132-style";
     st.textContent =
-      "#v14-p74-eval-popup .v14-p75-panel{padding:20px 24px !important;font-size:16px !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch;}" +
+      "#v14-p74-eval-popup{backdrop-filter:none !important;}" +
+      "#v14-p74-eval-popup .v14-p75-panel{padding:20px 24px !important;font-size:16px !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch;will-change:scroll-position;box-shadow:none !important;background:#0f172a !important;}" +
       "#v14-p74-eval-popup .v14-pk-ev-box,#v14-p75-inline-result-wrap .v14-pk-ev-box{font-size:15.5px !important;line-height:1.65 !important;}" +
       ".v23-p131-multipage-report{font-size:16px;line-height:1.6;}" +
       ".v23-p131-scroll-list{overflow:visible !important;max-height:none !important;}" +
-      ".v23-p132-page-sheet{margin-top:18px;padding:16px 18px;border-radius:14px;background:linear-gradient(180deg,rgba(15,23,42,.95),rgba(30,41,59,.92));border:2px solid rgba(56,189,248,.58);box-shadow:0 8px 24px rgba(0,0,0,.35);}" +
+      ".v23-p132-page-sheet{margin-top:18px;padding:16px 18px;border-radius:14px;background:#111827;border:2px solid rgba(56,189,248,.58);box-shadow:none;contain:layout style paint;content-visibility:auto;contain-intrinsic-size:auto 640px;}" +
       ".v23-p132-page-hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;margin-bottom:12px;border-bottom:1.5px solid rgba(148,163,184,.35);}" +
       ".v23-p132-chip{padding:6px 12px;border-radius:999px;border:1.5px solid #38bdf8;background:#1e293b;color:#f8fafc;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;}" +
       ".v23-p132-chip:hover{background:#0284c7;}" +
       ".v23-p132-mini-btn{padding:7px 14px;border-radius:8px;font-size:14px;font-weight:800;cursor:pointer;border:1.5px solid;}" +
       ".v23-p132-subj-badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#312e81;border:1px solid #818cf8;color:#e0e7ff;font-size:13.5px;font-weight:800;}" +
       ".v23-p132-thumb{margin:0;text-align:center;background:rgba(2,6,23,.55);border-radius:10px;padding:10px;border:1px solid rgba(148,163,184,.38);}" +
-      ".v23-p132-thumb img{max-width:100%;max-height:540px;border-radius:6px;border:1px solid rgba(148,163,184,.4);object-fit:contain;}" +
+      ".v23-p132-thumb img{max-width:100%;max-height:460px;border-radius:6px;border:1px solid rgba(148,163,184,.4);object-fit:contain;}" +
       ".v23-p132-split-view{display:grid;grid-template-columns:minmax(240px,34%) 1fr;gap:14px;align-items:start;}" +
       "@media (max-width:960px){.v23-p132-split-view{grid-template-columns:1fr;}}" +
       ".v23-p132-purged-banner{margin:8px 0;padding:8px 12px;border-radius:8px;background:rgba(20,83,45,.55);border:1.5px solid #4ade80;color:#dcfce7;font-size:14.5px;font-weight:700;}" +
@@ -1455,8 +1523,8 @@
     if (isArchiveEnabled() && !o.force) {
       if (o.keepDomIfArchived) {
         setProgressText("💾 ノート画像は端末アルバム（IndexedDB・3年保存対応）に保存済みです。");
-        return false;
       }
+      return false;
     }
     var had = false;
     var onlyPno = (typeof o.onlyPageNo === "number") ? o.onlyPageNo : null;
@@ -1790,7 +1858,7 @@
   }
 
   function tickInject() {
-    if (typeof document === "undefined" || state.tickBusy) return;
+    if (typeof document === "undefined" || state.tickBusy || state.isScrolling) return;
     state.tickBusy = true;
     try {
       ensureP132Styles();
@@ -1864,6 +1932,11 @@
   function bindV23AutoPurgeGuards() {
     if (typeof document === "undefined" || G.__slV23PurgeBound) return;
     G.__slV23PurgeBound = true;
+    document.addEventListener("scroll", function () {
+      state.isScrolling = true;
+      if (state.scrollTimer) clearTimeout(state.scrollTimer);
+      state.scrollTimer = setTimeout(function () { state.isScrolling = false; }, 380);
+    }, { capture: true, passive: true });
     document.addEventListener("click", function (ev) {
       var t = ev && ev.target;
       if (!t) return;
@@ -1892,7 +1965,7 @@
   if (typeof document !== "undefined") {
     initHooks();
     bindV23AutoPurgeGuards();
-    var iv = setInterval(initHooks, 800);
+    var iv = setInterval(initHooks, 1800);
     if (iv && iv.unref) iv.unref();
   } else {
     initHooks();

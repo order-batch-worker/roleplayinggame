@@ -729,7 +729,7 @@
   }
   attachV19V20Hooks();
   if (typeof document !== "undefined") {
-    var iv = setInterval(injectUI, 600);
+    var iv = setInterval(injectUI, 1600);
     if (iv && iv.unref) iv.unref();
   }
 
