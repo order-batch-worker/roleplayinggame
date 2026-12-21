@@ -390,7 +390,30 @@
       var slice=targets.slice(idx, idx+2);
       idx+=2;
       return Promise.all(slice.map(function(pg){
-        return iq.analyzeImageDataUrl(pg.dataUrl, pg.fileName).then(function(im){
+        var ocrP = Promise.resolve("");
+        if (!pg.extractedText && typeof TextDetector === "function" && typeof Image !== "undefined") {
+          ocrP = new Promise(function(resOcr){
+            try {
+              var imEl = new Image();
+              imEl.onload = function(){
+                try {
+                  var td = new TextDetector();
+                  td.detect(imEl).then(function(blocks){
+                    var txt = (blocks || []).map(function(b){ return b && b.rawValue ? b.rawValue : ""; }).join(" ").trim();
+                    resOcr(txt);
+                  }).catch(function(){ resOcr(""); });
+                } catch(_) { resOcr(""); }
+              };
+              imEl.onerror = function(){ resOcr(""); };
+              imEl.src = pg.dataUrl;
+            } catch(_) { resOcr(""); }
+          });
+        }
+        return Promise.all([iq.analyzeImageDataUrl(pg.dataUrl, pg.fileName), ocrP]).then(function(pair){
+          var im = pair[0], ocrTxt = pair[1] || "";
+          if (ocrTxt) {
+            pg.ocrText = (iq && typeof iq.sanitizeExtractedText === "function") ? iq.sanitizeExtractedText(ocrTxt) : ocrTxt;
+          }
           if(im){
             im.pageNo=pg.pdfPageNo||pg.pageNo;
             im.pageCount=pg.pdfTotalPages||1;

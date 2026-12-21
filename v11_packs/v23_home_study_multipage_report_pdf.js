@@ -119,24 +119,42 @@
   }
 
   function resolvePageSubject(selectedSubj, pg, prevDetected) {
-    if (selectedSubj !== "複数教科") {
-      return { subject: selectedSubj || "情報・総合・その他", autoDetected: false, needsSubjectConfirm: false };
-    }
     var iq = SL.V14StudyInquiry100;
     var avail = getAvailableSubjects();
     var cleanPgTxt = cleanTextSafe((pg && pg.extractedText) || "");
-    var det = "";
-    if (iq && typeof iq.detectSubjectFromText === "function") {
-      det = iq.detectSubjectFromText(cleanPgTxt, String((pg && pg.fileName) || ""), avail);
+    var cleanOcrTxt = cleanTextSafe((pg && pg.ocrText) || "");
+    var comp = null;
+
+    if (iq && typeof iq.detectSubjectComprehensive === "function") {
+      comp = iq.detectSubjectComprehensive({
+        extractedText: cleanPgTxt,
+        ocrText: cleanOcrTxt,
+        fileName: String((pg && pg.fileName) || ""),
+        imageMetrics: (pg && pg.imageMetrics) || null,
+        availableSubjects: avail,
+        fallbackSubject: selectedSubj !== "複数教科" ? selectedSubj : (avail[avail.length - 1] || "情報・総合・その他")
+      });
+    } else if (iq && typeof iq.detectSubjectFromText === "function") {
+      var detFallback = iq.detectSubjectFromText((cleanPgTxt + "\n" + cleanOcrTxt).trim(), String((pg && pg.fileName) || ""), avail);
+      if (detFallback) comp = { subject: detFallback, autoDetected: true, needsSubjectConfirm: false };
     }
-    if (!det && pg && pg.detectedSubject && pg.detectedSubject !== "複数教科") {
-      det = pg.detectedSubject;
+
+    // ページ内容から明確に教科が判定できた場合は、フォーム側の初期教科よりページ内容を優先
+    if (comp && comp.autoDetected && comp.subject) {
+      return { subject: comp.subject, autoDetected: true, needsSubjectConfirm: false };
     }
-    if (det) {
-      return { subject: det, autoDetected: true, needsSubjectConfirm: false };
+    if (pg && pg.detectedSubject && pg.detectedSubject !== "複数教科") {
+      return { subject: pg.detectedSubject, autoDetected: true, needsSubjectConfirm: false };
+    }
+    if (selectedSubj && selectedSubj !== "複数教科") {
+      return { subject: selectedSubj, autoDetected: false, needsSubjectConfirm: !!(comp && comp.needsSubjectConfirm) };
     }
     // 複数教科モードでテキスト判別できない手書きページへ前ページ教科を勝手に伝染させない
-    return { subject: avail[avail.length - 1] || "情報・総合・その他", autoDetected: false, needsSubjectConfirm: true };
+    return {
+      subject: (comp && comp.subject) || avail[avail.length - 1] || "情報・総合・その他",
+      autoDetected: false,
+      needsSubjectConfirm: true
+    };
   }
 
   function syncRangeFromInput() {
@@ -341,9 +359,10 @@
         lastDetSubj = sInfo.subject;
         pg.detectedSubject = sInfo.subject;
       }
+      var mergedPgText = [cleanTextSafe(pg.extractedText || ""), cleanTextSafe(pg.ocrText || "")].filter(Boolean).join("\n");
       var pParams = Object.assign({}, params, {
         subject: sInfo.subject,
-        attachedText: String(pg.extractedText || ""),
+        attachedText: mergedPgText,
         attachmentKind: pg.kind || params.attachmentKind || "pdf",
         imageMetrics: pg.imageMetrics || params.imageMetrics || null
       });
@@ -357,7 +376,8 @@
         fileName: pg.fileName || ("ページ " + (pg.pageNo || (i + 1))),
         kind: pg.kind || "pdf",
         dataUrl: pg.dataUrl || "",
-        extractedText: String(pg.extractedText || "").trim(),
+        extractedText: cleanTextSafe(pg.extractedText || ""),
+        ocrText: cleanTextSafe(pg.ocrText || ""),
         subject: sInfo.subject,
         autoDetected: sInfo.autoDetected,
         needsSubjectConfirm: !!sInfo.needsSubjectConfirm,
@@ -988,10 +1008,14 @@
     }).join("");
     var badgeLabel = entry.autoDetected
       ? ("自動判別：" + esc(subj))
-      : (entry.needsSubjectConfirm ? "手書き（教科を選択可）" : ("教科：" + esc(subj)));
+      : (entry.needsSubjectConfirm ? "⚠️ 教科要確認・手書き（教科を選択可）" : ("教科：" + esc(subj)));
+    var selBorder = entry.needsSubjectConfirm ? "#facc15" : "#818cf8";
     var subjBadge =
       '<span class="v23-p132-subj-badge">' + badgeLabel + '</span>' +
-      '<select data-v23-page-subj="' + entry.pageNo + '" title="このページの教科を変更して再評価" style="padding:4px 8px;border-radius:8px;border:1.5px solid #818cf8;background:#1e1b4b;color:#f8fafc;font-size:13.5px;font-weight:800;cursor:pointer;">' + subjOptsHtml + '</select>';
+      '<label style="display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:#e0e7ff;">' +
+        '<span>教科変更：</span>' +
+        '<select data-v23-page-subj="' + entry.pageNo + '" title="リストから教科を選び直すと自動で再評価します" style="padding:4px 9px;border-radius:8px;border:2px solid ' + selBorder + ';background:#1e1b4b;color:#f8fafc;font-size:13.5px;font-weight:800;cursor:pointer;">' + subjOptsHtml + '</select>' +
+      '</label>';
 
     var metaHtml = "";
     var evBoxHtml = "";
@@ -1036,7 +1060,7 @@
     var limit = (typeof o.initialLimit === "number" && o.initialLimit > 0) ? Math.min(bundle.pages.length, o.initialLimit) : bundle.pages.length;
     var bd = bundle.subjectBreakdown || computeBreakdown(bundle.pages);
     var bdHtml = bd.length
-      ? ('<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14.5px;color:#e0f2fe;">' +
+      ? ('<div data-v23-breakdown="1" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14.5px;color:#e0f2fe;">' +
           '<span><strong>教科内訳：</strong></span>' +
           bd.map(function (b) {
             return '<span class="v23-p132-subj-badge">' + esc(b.subject) + '：' + b.count + 'P</span>';
@@ -1751,7 +1775,7 @@
             submitMode: "attach",
             subject: newSubj,
             grade: (ent.evalResult && ent.evalResult.gradeLabel) || (bundle.meta && bundle.meta.grade) || "小5",
-            attachedText: ent.extractedText || "",
+            attachedText: [ent.extractedText || "", ent.ocrText || ""].filter(Boolean).join("\n"),
             attachmentKind: ent.kind || "pdf",
             imageMetrics: ent.imageMetrics || (ent.evalResult && ent.evalResult._metrics) || null
           });
@@ -1779,7 +1803,31 @@
         if (sec) {
           var chip = sec.querySelector("[data-v23-jump-pno='" + pno + "']");
           if (chip) chip.textContent = "P" + pno + "・" + newSubj.replace(/・.*/, "") + "（R" + (ent.evalResult.rank || 0) + "）";
+          var ranksNow = bundle.pages.map(function (p) { return Number(p && p.evalResult && p.evalResult.rank) || 0; });
+          if (ranksNow.length) {
+            bundle.avgRank = Math.round(ranksNow.reduce(function (a, b) { return a + b; }, 0) / ranksNow.length);
+            bundle.maxRank = Math.max.apply(null, ranksNow);
+            bundle.minRank = Math.min.apply(null, ranksNow);
+          }
+          var bdEl = sec.querySelector("[data-v23-breakdown='1']");
+          if (bdEl && Array.isArray(bundle.subjectBreakdown)) {
+            bdEl.innerHTML = '<span><strong>教科内訳：</strong></span>' + bundle.subjectBreakdown.map(function (b) {
+              return '<span class="v23-p132-subj-badge">' + esc(b.subject) + '：' + b.count + 'P</span>';
+            }).join("");
+          }
+          var newCard = sec.querySelector("[data-v23-page-card='" + pno + "']");
+          if (newCard) {
+            var badge = newCard.querySelector(".v23-p132-subj-badge");
+            if (badge) badge.textContent = "✅ " + newSubj + " で再評価済み";
+          }
         }
+        try {
+          var v19 = getV19();
+          if (v19 && v19.state && Array.isArray(v19.state.activeEvalResults)) {
+            var rIdx = bundle.pages.indexOf(ent);
+            if (rIdx >= 0) v19.state.activeEvalResults[rIdx] = ent.evalResult;
+          }
+        } catch (_) {}
       };
     });
     rootEl.querySelectorAll(".v14-n-speak-res-btn").forEach(function (b) {

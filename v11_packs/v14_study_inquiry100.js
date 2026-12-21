@@ -1249,6 +1249,58 @@
       .catch(function (err) { return { saved: false, skipped: false, error: String(err && err.message ? err.message : err) }; });
   }
 
+  function detectSubjectComprehensive(opts) {
+    var o = opts || {};
+    var baseSubjs = (SL.V14StudyInquiry100 && Array.isArray(SL.V14StudyInquiry100.SUBJECTS))
+      ? SL.V14StudyInquiry100.SUBJECTS
+      : ["国語", "算数・数学", "理科", "社会", "英語・外国語", "音楽", "図画工作・美術", "保健体育", "技術", "家庭", "情報・総合・その他"];
+    var avail = Array.isArray(o.availableSubjects) && o.availableSubjects.length
+      ? o.availableSubjects
+      : baseSubjs.filter(function (s) { return s && s !== "複数教科"; });
+    var parts = [
+      sanitizeExtractedText(o.extractedText || ""),
+      sanitizeExtractedText(o.ocrText || ""),
+      sanitizeExtractedText(o.studyBody || ""),
+      sanitizeExtractedText(o.noteSummary || "")
+    ].filter(Boolean);
+    var combinedText = parts.join("\n");
+    var fileName = String(o.fileName || "");
+
+    // 1. テキスト＋OCR＋ファイル名からの総合判定（最優先）
+    var det = detectSubjectFromText(combinedText, fileName, avail);
+    if (det) {
+      return {
+        subject: det,
+        autoDetected: true,
+        needsSubjectConfirm: false,
+        source: o.ocrText && !o.extractedText ? "ocr" : "text"
+      };
+    }
+
+    // 2. テキストが空の手書き画像：視覚メトリクスがある場合は補助判定（要確認フラグ付き）
+    var im = o.imageMetrics || null;
+    if (im && !im.isBlank) {
+      var col = Number(im.colorTypes) || 1;
+      var dens = Number(im.densityScore) || 0;
+      var strc = Number(im.structScore) || 0;
+      // 多色かつ構造スコアが低いスケッチ・図画系
+      if (col >= 4 && dens >= 35 && strc < 45 && avail.indexOf("図画工作・美術") >= 0) {
+        return { subject: "図画工作・美術", autoDetected: false, needsSubjectConfirm: true, source: "visual_hint" };
+      }
+    }
+
+    // 3. 判定不能時は他ページへ伝染させず「要確認」として返す
+    var fallback = o.fallbackSubject && o.fallbackSubject !== "複数教科"
+      ? o.fallbackSubject
+      : (avail[avail.length - 1] || "情報・総合・その他");
+    return {
+      subject: fallback,
+      autoDetected: false,
+      needsSubjectConfirm: true,
+      source: "fallback"
+    };
+  }
+
   SL.V14StudyInquiry100 = {
     _ver: 3,
     STAGES: STAGES,
@@ -1265,6 +1317,7 @@
     analyzeImageDataUrl: analyzeImageDataUrl,
     extractProfileFromText: extractProfileFromText,
     detectSubjectFromText: detectSubjectFromText,
+    detectSubjectComprehensive: detectSubjectComprehensive,
     isLikelyMojibakeText: isLikelyMojibakeText,
     sanitizeExtractedText: sanitizeExtractedText,
     stripPdfSyntaxNoise: stripPdfSyntaxNoise,
