@@ -58,14 +58,28 @@
     return{maxDim:1280,quality:0.72};
   }
   function clearList(arr){ if(!Array.isArray(arr))return; for(var i=0;i<arr.length;i++)if(arr[i]){arr[i].dataUrl="";arr[i].rawFile=null;} arr.length=0; }
+  function clearFileInputDom(){
+    if(typeof document==="undefined")return;
+    try{
+      var fi=document.getElementById("v14-n-file");
+      if(fi&&fi.value) fi.value="";
+    }catch(_){}
+  }
   function purgeScreenshots(reason, opts){
     var o=opts||{}, had=state.activeEvalShots.length>0||(o.includeStaged&&state.stagedPages.length>0);
     if(typeof o.onlyPageIndex==="number"){
       var sh=state.activeEvalShots[o.onlyPageIndex]; if(sh&&sh.dataUrl){sh.dataUrl="";sh.downloaded=true;had=true;}
       if(!state.activeEvalShots.some(function(s){return s&&s.dataUrl;})) clearList(state.activeEvalShots);
-    } else { clearList(state.activeEvalShots); if(o.includeStaged) clearList(state.stagedPages); }
+    } else {
+      clearList(state.activeEvalShots);
+      if(o.includeStaged){ clearList(state.stagedPages); clearFileInputDom(); }
+    }
     while(tempUrls.length){ var u=tempUrls.pop(); try{if(typeof URL!=="undefined"&&URL.revokeObjectURL)URL.revokeObjectURL(u);}catch(_){} }
-    if(had){ state.lastPurgeNotice="🗑️ 提出スクショを自動削除しました（"+String(reason||"保護")+"）"; refreshBars(); }
+    if(!o._fromV23 && SL.V23HomeStudyMultiPageReportPdf && typeof SL.V23HomeStudyMultiPageReportPdf.purgeBundleAttachments==="function"){
+      var v23Had=SL.V23HomeStudyMultiPageReportPdf.purgeBundleAttachments(reason, Object.assign({}, o, { _fromV19: true }));
+      if(v23Had) had=true;
+    }
+    if(had){ state.lastPurgeNotice="🔒 プライバシー保護のため、添付ファイルデータを自動削除しました（"+String(reason||"保護")+"）"; refreshBars(); }
     return had;
   }
   function refreshBars(){
@@ -75,7 +89,7 @@
     document.querySelectorAll(".v19-p127-purge-status").forEach(function(el){el.textContent=msg;});
     var cur=state.activeEvalMode==="per_page"?state.activeEvalShots[state.activePageIdx]:state.activeEvalShots[0];
     document.querySelectorAll("[data-p127-pdf-btn='1']").forEach(function(b){
-      b.textContent=state.activeEvalMode==="per_page"?((cur&&cur.dataUrl)?("📄 P"+(state.activePageIdx+1)+" PDF保存（資料＋評価）"):("📄 P"+(state.activePageIdx+1)+" PDF保存（評価のみ）")):((rem>0)?"📄 PDF保存（1P資料＋2P評価）":"📄 PDF保存（評価レポート）");
+      b.textContent=state.activeEvalMode==="per_page"?((cur&&cur.dataUrl)?("📄 P"+(state.activePageIdx+1)+" PDF保存（資料＋評価）"):("📄 P"+(state.activePageIdx+1)+" PDF保存（評価のみ）")):((rem>0)?"📄 PDF保存（添付資料＋評価 1枚）":"📄 PDF保存（評価レポート）");
     });
   }
   function b64ToBytes(url){
@@ -196,6 +210,89 @@
       return Math.max(1,Math.min(500,acc.pagesCount||acc.linearized||acc.pageObjs||1));
     });
   }
+
+  function u8ToBase64(u8){
+    if(typeof Buffer!=="undefined"&&typeof Buffer.from==="function") return Buffer.from(u8).toString("base64");
+    var bin="", step=8192;
+    for(var i=0;i<u8.length;i+=step){
+      bin+=String.fromCharCode.apply(null,u8.subarray(i,Math.min(u8.length,i+step)));
+    }
+    return typeof btoa==="function"?btoa(bin):"";
+  }
+  function extractPdfPageImagesFromBuffer(ab, maxPages){
+    if(!ab||!ab.byteLength) return [];
+    var u8=new Uint8Array(ab), len=u8.length, limit=Math.max(1,Math.min(200,maxPages||100));
+    var out=[], raw=len<=40*1024*1024?decodeLatin1(u8):"";
+    function findJpegEnd(start){
+      var i=start+2;
+      while(i<len-1){
+        if(u8[i]===0xFF){
+          var mk=u8[i+1];
+          if(mk===0xD9) return i+2;
+          if(mk===0x00||mk===0x01||(mk>=0xD0&&mk<=0xD7)||mk===0xFF){ i+=2; continue; }
+          if(mk===0xDA){
+            i+=2;
+            while(i<len-1){
+              if(u8[i]===0xFF&&u8[i+1]===0xD9) return i+2;
+              i++;
+            }
+            return -1;
+          }
+          if(i+3<len){
+            var segLen=(u8[i+2]<<8)|u8[i+3];
+            if(segLen>=2){ i+=2+segLen; continue; }
+          }
+        }
+        i++;
+      }
+      return -1;
+    }
+    if(raw){
+      var reDct=/\/DCTDecode\b/g, dm;
+      while((dm=reDct.exec(raw))!==null&&out.length<limit){
+        var sIdx=raw.indexOf("stream",dm.index);
+        if(sIdx<0||sIdx-dm.index>1500) continue;
+        var dStart=sIdx+6;
+        if(raw[dStart]==="\r"&&raw[dStart+1]==="\n") dStart+=2;
+        else if(raw[dStart]==="\n"||raw[dStart]==="\r") dStart+=1;
+        var eIdx=raw.indexOf("endstream",dStart);
+        if(eIdx<0) continue;
+        var soi=-1;
+        for(var k=dStart;k<Math.min(eIdx-2,dStart+32);k++){
+          if(u8[k]===0xFF&&u8[k+1]===0xD8&&u8[k+2]===0xFF){ soi=k; break; }
+        }
+        if(soi<0) continue;
+        var eoi=eIdx;
+        while(eoi>soi+2&&!(u8[eoi-2]===0xFF&&u8[eoi-1]===0xD9)) eoi--;
+        if(eoi-soi>=512){
+          out.push("data:image/jpeg;base64,"+u8ToBase64(u8.subarray(soi,eoi)));
+        }
+      }
+    }
+    if(!out.length){
+      var pos=0;
+      while(pos<len-3&&out.length<limit){
+        if(u8[pos]===0xFF&&u8[pos+1]===0xD8&&u8[pos+2]===0xFF){
+          var end=findJpegEnd(pos);
+          if(end>pos+1024){
+            out.push("data:image/jpeg;base64,"+u8ToBase64(u8.subarray(pos,end)));
+            pos=end; continue;
+          }
+        }
+        pos++;
+      }
+    }
+    return out;
+  }
+  function readFileArrayBuffer(file){
+    if(!file) return Promise.resolve(null);
+    if(typeof file.arrayBuffer==="function") return file.arrayBuffer().catch(function(){return null;});
+    return new Promise(function(res){
+      if(typeof FileReader!=="function"){res(null);return;}
+      var fr=new FileReader(); fr.onload=function(ev){res(ev.target.result||null);}; fr.onerror=function(){res(null);};
+      try{fr.readAsArrayBuffer(file);}catch(_){res(null);}
+    });
+  }
   function countPdfPages(file){
     if(!file) return Promise.resolve(1);
     var p=typeof file.arrayBuffer==="function"?file.arrayBuffer():new Promise(function(res){
@@ -215,9 +312,11 @@
         var isPdf=(f.type||"").toLowerCase()==="application/pdf"||/\.pdf$/i.test(f.name||"");
         var p=isImg?compressFile(f,prof):Promise.resolve({dataUrl:"",width:900,height:1273,approxBytes:f.size||0});
         var a=(iq&&iq.analyzeAttachedFile)?iq.analyzeAttachedFile(f).catch(function(){return null;}):Promise.resolve(null);
-        var pc=isPdf?countPdfPages(f):Promise.resolve(1);
-        return Promise.all([p,a,pc]).then(function(tri){
-          var comp=tri[0],att=tri[1],pageCount=Math.max(1,tri[2]||1);
+        var pdfBufP=isPdf?readFileArrayBuffer(f):Promise.resolve(null);
+        var pc=pdfBufP.then(function(ab){return isPdf?countPdfPagesFromBuffer(ab):1;});
+        return Promise.all([p,a,pc,pdfBufP]).then(function(quad){
+          var comp=quad[0],att=quad[1],pageCount=Math.max(1,quad[2]||1),pdfAb=quad[3];
+          var pdfImgs=(isPdf&&pdfAb)?extractPdfPageImagesFromBuffer(pdfAb,pageCount):[];
           var m=(att&&att.imageMetrics)||{isTextMode:false,colorTypes:1,densityScore:55,structScore:60,hash:"f_"+Date.now(),metaText:f.name};
           var fullTxt=(att&&att.extractedText)||"";
           if(isPdf&&pageCount>1){
@@ -226,10 +325,11 @@
             for(var pg=1;pg<=pageCount;pg++){
               var seg=(byFf.length>=pageCount)?(byFf[pg-1]||""):fullTxt.slice((pg-1)*step,pg*step);
               var pm=Object.assign({},m,{pageNo:pg,pageCount:pageCount,hash:(m.hash||("pdf_"+Date.now()))+"_p"+pg,metaText:f.name+" (P"+pg+"/"+pageCount+")"});
-              state.stagedPages.push({pageNo:state.stagedPages.length+1,fileName:f.name+" (P"+pg+"/"+pageCount+")",sourceFileName:f.name,pdfPageNo:pg,pdfTotalPages:pageCount,kind:"pdf",dataUrl:"",width:comp.width,height:comp.height,approxBytes:Math.round((f.size||0)/pageCount),extractedText:seg,imageMetrics:pm,selected:true});
+              state.stagedPages.push({pageNo:state.stagedPages.length+1,fileName:f.name+" (P"+pg+"/"+pageCount+")",sourceFileName:f.name,pdfPageNo:pg,pdfTotalPages:pageCount,kind:"pdf",dataUrl:pdfImgs[pg-1]||"",width:comp.width,height:comp.height,approxBytes:Math.round((f.size||0)/pageCount),extractedText:seg,imageMetrics:pm,selected:true});
             }
           }else{
-            state.stagedPages.push({pageNo:state.stagedPages.length+1,fileName:f.name,kind:isImg?"image":(isPdf?"pdf":"doc"),dataUrl:comp.dataUrl,width:comp.width,height:comp.height,approxBytes:comp.approxBytes,extractedText:fullTxt,imageMetrics:m,selected:true});
+            var oneImg=isImg?comp.dataUrl:(pdfImgs[0]||"");
+            state.stagedPages.push({pageNo:state.stagedPages.length+1,fileName:f.name,kind:isImg?"image":(isPdf?"pdf":"doc"),dataUrl:oneImg,width:comp.width,height:comp.height,approxBytes:comp.approxBytes,extractedText:fullTxt,imageMetrics:m,selected:true});
           }
         });
       });
@@ -259,12 +359,24 @@
     var r=evalObj||(state.activeEvalResults[state.activePageIdx])||(SL.V18StudyInquiryNextCurriculum&&SL.V18StudyInquiryNextCurriculum.getLastEvaluation&&SL.V18StudyInquiryNextCurriculum.getLastEvaluation());
     if(!r)return Promise.resolve({ok:false});
     var shots=state.activeEvalMode==="per_page"?[state.activeEvalShots[state.activePageIdx]].filter(Boolean):state.activeEvalShots.filter(function(s){return s&&s.dataUrl;});
+    if(!shots.length&&r._p132ShotDataUrl) shots=[{dataUrl:r._p132ShotDataUrl,fileName:(r._p74Meta&&r._p74Meta.attachedFileName)||"提出資料",pageNo:1}];
+    if(!shots.length&&state.stagedPages[0]&&state.stagedPages[0].dataUrl) shots=[state.stagedPages[0]];
     var subj=(r._p74Meta&&r._p74Meta.subject)||r.subject||"家庭学習";
+    if(SL.V23HomeStudyMultiPageReportPdf&&typeof SL.V23HomeStudyMultiPageReportPdf.renderCombinedSingleA4Page==="function"){
+      var entry={pageNo:1,totalPages:1,fileName:(shots[0]&&shots[0].fileName)||(r._p74Meta&&r._p74Meta.attachedFileName)||"提出資料",dataUrl:(shots[0]&&shots[0].dataUrl)||"",subject:subj,autoDetected:!!r._v23AutoSubject,evalResult:r};
+      return SL.V23HomeStudyMultiPageReportPdf.renderCombinedSingleA4Page(entry,null).then(function(pg){
+        var bytes=buildPdfFromJpegPages([pg]);
+        var fn="家庭学習_"+safeName(subj)+"_ランク"+(r.rank||0)+".pdf";
+        savePdf(bytes,fn);
+        purgeScreenshots("PDF保存完了",{includeStaged:true});
+        return{ok:true,pages:1,filename:fn,bytesLength:bytes.length};
+      });
+    }
     return Promise.all(shots.map(function(s){return renderShotA4(s,subj);})).then(function(ps){
       var bytes=buildPdfFromJpegPages(ps.concat([renderReportA4(r)]));
       var fn="家庭学習_"+safeName(subj)+"_ランク"+(r.rank||0)+".pdf";
       savePdf(bytes,fn);
-      purgeScreenshots("PDF保存完了",state.activeEvalMode==="per_page"?{onlyPageIndex:state.activePageIdx}:{});
+      purgeScreenshots("PDF保存完了",{includeStaged:true});
       return{ok:true,pages:ps.length+1,filename:fn};
     });
   }
@@ -396,7 +508,7 @@
     }
     var pr=document.getElementById("v14-p74-print-btn")||document.getElementById("v14-p75-inline-print-btn");
     if(pr&&pr.parentNode&&!document.getElementById("v19-p127-pdf-btn")){
-      var pb=document.createElement("button");pb.type="button";pb.id="v19-p127-pdf-btn";pb.setAttribute("data-p127-pdf-btn","1");pb.textContent="📄 PDF保存（1P資料＋2P評価）";pb.style.cssText="padding:8px 14px;border-radius:8px;background:#059669;color:#fff;font-weight:800;cursor:pointer;";
+      var pb=document.createElement("button");pb.type="button";pb.id="v19-p127-pdf-btn";pb.setAttribute("data-p127-pdf-btn","1");pb.textContent="📄 PDF保存（添付資料＋評価 1枚）";pb.style.cssText="padding:8px 14px;border-radius:8px;background:#059669;color:#fff;font-weight:800;cursor:pointer;";
       pb.onclick=function(){downloadEvaluationPdf();};pr.parentNode.insertBefore(pb,pr);
       var st=document.createElement("div");st.className="v19-p127-purge-status";st.style.cssText="font-size:12px;color:#a7f3d0;margin:6px 0;";pr.parentNode.parentNode.insertBefore(st,pr.parentNode.nextSibling);
       refreshBars();
@@ -405,11 +517,11 @@
   if(typeof document!=="undefined"){
     document.addEventListener("click",function(e){
       var t=e&&e.target;if(!t||!t.closest)return;
-      if(t.closest("#v14-p74-close-btn")||t.closest("#v14-pk-close")||t.closest(".v14-pk-tab"))purgeScreenshots("画面移動/終了",{includeStaged:true});
+      if(t.closest("#v14-p74-close-btn")||t.closest("#v14-pk-close")||t.closest(".v14-pk-tab")||t.closest("[id^=hs-go-]")||t.closest("#v14-n-mode-text"))purgeScreenshots("画面移動/終了",{includeStaged:true});
       setTimeout(inject,50);
     },true);
     if(typeof window!=="undefined"){window.addEventListener("pagehide",function(){purgeScreenshots("離脱",{includeStaged:true});});}
     var iv=setInterval(inject,400);if(iv&&iv.unref)iv.unref();
   }
-  SL.V19HomeStudyPdfMultiGrowth={_ver:1,state:state,parsePageSelection:parsePageSelection,computeCompressionProfile:computeCompressionProfile,buildPdfFromJpegPages:buildPdfFromJpegPages,mergePageMetrics:mergePageMetrics,purgeScreenshots:purgeScreenshots,downloadEvaluationPdf:downloadEvaluationPdf,buildSubjectGrowthAnalysis:buildSubjectGrowthAnalysis,groupPortfolioBySubject:groupPortfolioBySubject,buildSubjectsPrintDocument:buildSubjectsPrintDocument,openSubjectGrowthModal:openSubjectGrowthModal,countPdfPages:countPdfPages,countPdfPagesFromBuffer:countPdfPagesFromBuffer,ingestFiles:ingestFiles,injectButtonsIntoExistingUI:inject};
+  SL.V19HomeStudyPdfMultiGrowth={_ver:1,state:state,parsePageSelection:parsePageSelection,computeCompressionProfile:computeCompressionProfile,buildPdfFromJpegPages:buildPdfFromJpegPages,mergePageMetrics:mergePageMetrics,purgeScreenshots:purgeScreenshots,downloadEvaluationPdf:downloadEvaluationPdf,buildSubjectGrowthAnalysis:buildSubjectGrowthAnalysis,groupPortfolioBySubject:groupPortfolioBySubject,buildSubjectsPrintDocument:buildSubjectsPrintDocument,openSubjectGrowthModal:openSubjectGrowthModal,countPdfPages:countPdfPages,countPdfPagesFromBuffer:countPdfPagesFromBuffer,extractPdfPageImagesFromBuffer:extractPdfPageImagesFromBuffer,ingestFiles:ingestFiles,injectButtonsIntoExistingUI:inject};
 })();

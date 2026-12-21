@@ -804,8 +804,15 @@
         '</div>';
       }).join("");
 
+      var shotUrl = (r && r._p132ShotDataUrl) || "";
+      if (!shotUrl && SL.V19HomeStudyPdfMultiGrowth && SL.V19HomeStudyPdfMultiGrowth.state) {
+        var v19s = SL.V19HomeStudyPdfMultiGrowth.state;
+        if (v19s.activeEvalShots && v19s.activeEvalShots[0] && v19s.activeEvalShots[0].dataUrl) shotUrl = v19s.activeEvalShots[0].dataUrl;
+        else if (v19s.stagedPages && v19s.stagedPages[0] && v19s.stagedPages[0].dataUrl) shotUrl = v19s.stagedPages[0].dataUrl;
+      }
+      var hasShot = !!shotUrl;
       var printCss =
-        '@page{size:A4 landscape;margin:7mm;}' +
+        '@page{size:A4 landscape;margin:6mm;}' +
         'body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;color:#0f172a;background:#fff;margin:0;padding:4px;font-size:9.4px;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
         '.p-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #1e3a8a;padding-bottom:4px;margin-bottom:6px;}' +
         '.p-title{font-size:14.5px;font-weight:900;color:#1e3a8a;}' +
@@ -830,11 +837,23 @@
         '.p-qcom{margin-bottom:1.5px;}' +
         '.p-next{margin-top:4px;padding-top:3px;border-top:1px dashed #94a3b8;font-size:8.5px;color:#92400e;}' +
         '.p-foot{display:grid;grid-template-columns:1fr 1fr;gap:6px;}' +
-        '.p-adv{border:1px solid #cbd5e1;border-radius:5px;padding:5px 7px;background:#f8fafc;font-size:9.2px;}';
+        '.p-adv{border:1px solid #cbd5e1;border-radius:5px;padding:5px 7px;background:#f8fafc;font-size:9.2px;}' +
+        '.p-onepage-split{display:grid;grid-template-columns:34% 66%;gap:6px;align-items:start;height:192mm;overflow:hidden;}' +
+        '.p-shot-pane{border:1px solid #94a3b8;border-radius:5px;padding:4px;background:#f8fafc;height:190mm;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;}' +
+        '.p-shot-cap{width:100%;font-size:8.5px;font-weight:800;color:#1e3a8a;border-bottom:1px solid #cbd5e1;padding-bottom:2px;margin-bottom:4px;text-align:left;}' +
+        '.p-shot-pane img{max-width:100%;max-height:180mm;width:auto;height:auto;object-fit:contain;margin:auto;}' +
+        '.p-eval-pane{min-width:0;}' +
+        '.p-eval-pane .p-grid{grid-template-columns:repeat(5,1fr);gap:3px;margin-bottom:4px;}' +
+        '.p-eval-pane .p-card{padding:3.5px;font-size:7.6px;line-height:1.25;}' +
+        '.p-eval-pane .p-card-hd{font-size:7.8px;}' +
+        '.p-eval-pane .p-crit{font-size:7.6px;}' +
+        '.p-eval-pane .p-box,.p-eval-pane .p-quote,.p-eval-pane .p-next,.p-eval-pane .p-note{font-size:7.2px;line-height:1.22;}' +
+        '.p-eval-pane .p-meta{font-size:8.2px;margin-bottom:4px;}' +
+        '.p-eval-pane .p-adv{font-size:8.2px;padding:4px 5px;}';
 
-      return '<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>家庭学習 評価結果シート</title><style>' + printCss + '</style></head><body>' +
+      var evalCoreHtml =
         '<div class="p-head">' +
-          '<div><div class="p-title">📓 家庭学習 評価結果シート</div><div style="font-size:10px;color:#475569;">5領域合計 ' + (r.domain5Total != null ? r.domain5Total : "-") + ' / 5000 ÷ 50 ＝ ランク ' + r.rank + ' / 100（到達度：' + esc(r.attainmentLevel || "L1") + '）</div></div>' +
+          '<div><div class="p-title">📓 家庭学習 評価結果シート</div><div style="font-size:9.5px;color:#475569;">5領域合計 ' + (r.domain5Total != null ? r.domain5Total : "-") + ' / 5000 ÷ 50 ＝ ランク ' + r.rank + ' / 100（到達度：' + esc(r.attainmentLevel || "L1") + '）</div></div>' +
           '<div class="p-rank">🌟 ランク ' + r.rank + ' ／ 100（ステージ ' + r.stageNo + '：' + esc(r.stageTitleDisplay) + ' Lv.' + r.stageLv + '）</div>' +
         '</div>' +
         '<table class="p-meta">' +
@@ -846,7 +865,17 @@
         '<div class="p-foot">' +
           '<div class="p-adv"><b>✏️ ' + esc(tAdv1) + '・1行ヒント：</b><br>' + esc(oneLineHint) + '</div>' +
           '<div class="p-adv"><b>🌱 ' + esc(tAdv2) + '・問いの種：</b><br>' + esc(questionSeed) + '</div>' +
-        '</div>' +
+        '</div>';
+
+      var bodyInner = hasShot
+        ? ('<div class="p-onepage-split">' +
+             '<div class="p-shot-pane"><div class="p-shot-cap">📎 提出資料（スキャン・写真）</div><img src="' + esc(shotUrl) + '" alt="提出資料"></div>' +
+             '<div class="p-eval-pane">' + evalCoreHtml + '</div>' +
+           '</div>')
+        : evalCoreHtml;
+
+      return '<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>家庭学習 評価結果シート</title><style>' + printCss + '</style></head><body>' +
+        bodyInner +
       '<' + '/body><' + '/html>';
     }
 
@@ -878,8 +907,19 @@
           idoc.open();
           idoc.write(printHtml);
           idoc.close();
+          var purgedAfterPrint = false;
+          function triggerPurgeAfterPrint() {
+            if (purgedAfterPrint) return;
+            purgedAfterPrint = true;
+            if (r && r._p132ShotDataUrl) r._p132ShotDataUrl = "";
+            if (SL.V19HomeStudyPdfMultiGrowth && typeof SL.V19HomeStudyPdfMultiGrowth.purgeScreenshots === "function") {
+              SL.V19HomeStudyPdfMultiGrowth.purgeScreenshots("印刷完了", { includeStaged: true });
+            }
+          }
+          try { iframe.contentWindow.onafterprint = triggerPurgeAfterPrint; } catch (_) {}
           try { iframe.contentWindow.focus(); } catch (_) {}
           iframe.contentWindow.print();
+          setTimeout(triggerPurgeAfterPrint, 1200);
           setTimeout(function () {
             if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
           }, 60000);
@@ -948,6 +988,9 @@
           '</div>' +
         '</div>' +
         buildMetaCardHtml(meta, "v14-p74") +
+        (r._p132ShotDataUrl && !(r._v23MultiPage && r._v23MultiPage.pages && r._v23MultiPage.pages.length >= 2)
+          ? '<div class="v23-p132-thumb" data-p132-shot-wrap="1" style="margin:0 0 12px;padding:10px;border-radius:10px;background:rgba(2,6,23,.55);border:1px solid rgba(148,163,184,.4);text-align:center;"><div style="font-size:13.5px;font-weight:800;color:#bae6fd;margin-bottom:6px;">📎 添付資料（印刷・PDF保存・画面を閉じると自動削除されます）</div><img data-p132-shot-img="1" src="' + esc(r._p132ShotDataUrl) + '" alt="添付資料" style="max-width:100%;max-height:320px;border-radius:6px;object-fit:contain;"></div>'
+          : '') +
         '<div id="v14-p74-popup-body">' + buildEvalResultBoxHtml(r, { inline: false }) + '</div>';
 
       ov.appendChild(panel);
@@ -1328,6 +1371,12 @@
             bodySummary: cleanBodySum,
             reflSummary: cleanReflSum
           };
+          if (showAttach && SL.V19HomeStudyPdfMultiGrowth && SL.V19HomeStudyPdfMultiGrowth.state) {
+            var st19 = SL.V19HomeStudyPdfMultiGrowth.state;
+            if (st19.stagedPages && st19.stagedPages[0] && st19.stagedPages[0].dataUrl) {
+              res._p132ShotDataUrl = st19.stagedPages[0].dataUrl;
+            }
+          }
           lastNoticeResult = res;
           lastMetrics = null;
           lastAttachment = null;
