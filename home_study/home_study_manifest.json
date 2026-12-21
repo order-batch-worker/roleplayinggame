@@ -2,22 +2,22 @@
   "schema": "SL_HOME_STUDY_MANIFEST_V2",
   "edition": "home-study-standalone",
   "shellVersion": 2,
-  "generatedAt": "2026-12-21T01:08:55.420Z",
-  "sourceIndexSha256": "2a77645086be8ba9dd9168a06c7f0f98e8743a2c2060dd802605f3562af69306",
+  "generatedAt": "2026-12-21T03:30:09.783Z",
+  "sourceIndexSha256": "47f458fe6b650b3ee12fea0bf3c15ce97274e7bed987abf03e9de03e15f8ee3b",
   "webHtml": "home_study/index.html",
-  "webHtmlSha256": "04501cbb965ae11d13fd9c10f2c61e53d09deb953b99e26a7b9da9e30ce60953",
+  "webHtmlSha256": "cba510c2f7d64912040cdcad030ba4250b98149ab3c772d299da0f529efe8e9d",
   "offlineHtml": "star_lineage_home_study_offline.html",
-  "offlineHtmlSha256": "001dd8bd6d4a179b678cdce5c11a9ecfde7cdd77299a649717840463615e2421",
-  "keptCount": 56,
+  "offlineHtmlSha256": "aa5c3b0132b03f09746e9db07dc896a978fc0aa1ee22f683fb61bc1bf58e5df7",
+  "keptCount": 57,
   "excludedCount": 62,
   "lazyPackCount": 35,
   "bundleStats": {
     "edition": "home-study-standalone-offline",
-    "rawBytes": 17209320,
-    "compactedBytes": 16874386,
-    "savedBytes": 334934,
+    "rawBytes": 17220063,
+    "compactedBytes": 16884383,
+    "savedBytes": 335680,
     "savedPct": 1.9,
-    "inlinedCount": 56,
+    "inlinedCount": 57,
     "lazyPackCount": 35,
     "topPacks": [
       {
@@ -98,6 +98,7 @@
     "v11_packs/v18_study_result_ui_pro.js": "68156860e77d3e99240aff597f902169cf0aea7b4af5a6b1503ad1bc62b7ea01",
     "v11_packs/v18_study_rpg_island_sync.js": "1fcdd2fdbde344c4d0c223555e74050f2aeb0cdf199715e39aaf51037abbdc1a",
     "v11_packs/v18_universal_tts_guide.js": "99dc1707e7c34bf7df672526877ac37a4a5b9efe60ec7c7b86d4feefc0b79b51",
-    "v11_packs/v19_home_study_pdf_multipage_growth.js": "bf55b54096fe025551f051490629c853339a1131b836c8dab0abf58aada95c5f"
+    "v11_packs/v19_home_study_pdf_multipage_growth.js": "bf55b54096fe025551f051490629c853339a1131b836c8dab0abf58aada95c5f",
+    "v11_packs/v20_home_study_growth_loop_dedup.js": "07e129cd8b4f1c26906c17f9be88367fb8d156f0d446027da9c5599801fe314c"
   }
 }
