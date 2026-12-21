@@ -233,7 +233,6 @@
   function extractPdfPageImagesFromBuffer(ab, maxPages){
     if(!ab||!ab.byteLength) return [];
     var u8=new Uint8Array(ab), len=u8.length, limit=Math.max(1,Math.min(200,maxPages||100));
-    var out=[], pos=0;
     function findJpegEnd(start){
       var i=start+2, maxScan=Math.min(len-1, start+8*1024*1024);
       while(i<maxScan){
@@ -258,17 +257,109 @@
       }
       return -1;
     }
-    while(pos<len-3&&out.length<limit){
+    var rawJpegs=[];
+    var pos=0;
+    while(pos<len-3&&rawJpegs.length<limit*3){
       if(u8[pos]===0xFF&&u8[pos+1]===0xD8&&u8[pos+2]===0xFF){
         var end=findJpegEnd(pos);
         if(end>pos+512){
-          out.push("data:image/jpeg;base64,"+u8ToBase64(u8.subarray(pos,end)));
+          rawJpegs.push({ start:pos, end:end, size:end-pos });
           pos=end; continue;
         }
       }
       pos++;
     }
-    return out;
+    if(!rawJpegs.length) return [];
+
+    // PDFオブジェクト表と /Pages -> /Kids のページ順を解決して1対1マッピング
+    var latin=len<=24*1024*1024?decodeLatin1(u8):"";
+    var objMap=Object.create(null);
+    if(latin){
+      var objRe=/(\d+)\s+\d+\s+obj\b([\s\S]{0,4000}?)endobj/g, om;
+      while((om=objRe.exec(latin))!==null){
+        objMap[om[1]]=om[2];
+      }
+      var pageObjIds=[];
+      var pagesRe=/\/Type\s*\/Pages\b[\s\S]{0,4000}?\/Kids\s*\[([^\]]+)\]/g, pm;
+      var kidsRefs=[];
+      while((pm=pagesRe.exec(latin))!==null){
+        var refRe=/(\d+)\s+\d+\s+R/g, rm;
+        while((rm=refRe.exec(pm[1]))!==null) kidsRefs.push(rm[1]);
+      }
+      function collectPages(refId, depth){
+        if(!refId||depth>8||pageObjIds.length>=limit) return;
+        var body=objMap[refId]||"";
+        if(/\/Type\s*\/Pages\b/.test(body)){
+          var kr=/\/Kids\s*\[([^\]]+)\]/.exec(body);
+          if(kr){
+            var r2=/(\d+)\s+\d+\s+R/g, m2;
+            while((m2=r2.exec(kr[1]))!==null) collectPages(m2[1],depth+1);
+          }
+        } else if(/\/Type\s*\/Page(?![sA-Za-z0-9_])/.test(body)){
+          pageObjIds.push(refId);
+        }
+      }
+      for(var k=0;k<kidsRefs.length;k++) collectPages(kidsRefs[k],0);
+
+      if(pageObjIds.length>=2){
+        var xobjToObj=Object.create(null);
+        for(var oid in objMap){
+          var obody=objMap[oid];
+          if(/\/Subtype\s*\/Image\b/.test(obody)&&/\/DCTDecode\b/.test(obody)){
+            xobjToObj[oid]=oid;
+          }
+        }
+        var streamObjOffsets=[];
+        var stRe=/(\d+)\s+\d+\s+obj\b[\s\S]{0,600}?stream\r?\n/g, sm;
+        while((sm=stRe.exec(latin))!==null){
+          var sPos=sm.index+sm[0].length;
+          var matched=null;
+          for(var j=0;j<rawJpegs.length;j++){
+            if(Math.abs(rawJpegs[j].start-sPos)<=64){ matched=rawJpegs[j]; break; }
+          }
+          if(matched) streamObjOffsets.push({ oid:sm[1], jpeg:matched });
+        }
+        var oidToJpeg=Object.create(null);
+        for(var so=0;so<streamObjOffsets.length;so++){
+          oidToJpeg[streamObjOffsets[so].oid]=streamObjOffsets[so].jpeg;
+        }
+        var ordered=[];
+        var used=Object.create(null);
+        for(var p=0;p<pageObjIds.length&&ordered.length<limit;p++){
+          var pBody=objMap[pageObjIds[p]]||"";
+          var resRef=/\/Resources\s+(\d+)\s+\d+\s+R/.exec(pBody);
+          var resBody=resRef?(objMap[resRef[1]]||pBody):pBody;
+          var xRef=/\/XObject\s+(\d+)\s+\d+\s+R/.exec(resBody);
+          var xoBody=xRef?(objMap[xRef[1]]||resBody):resBody;
+          var candidates=[];
+          var xr=/(\d+)\s+\d+\s+R/g, xm;
+          while((xm=xr.exec(xoBody))!==null){
+            if(oidToJpeg[xm[1]]) candidates.push(oidToJpeg[xm[1]]);
+          }
+          candidates.sort(function(a,b){return b.size-a.size;});
+          var picked=candidates[0]||null;
+          if(picked&&!used[picked.start]){
+            used[picked.start]=true;
+            ordered.push(picked);
+          }
+        }
+        if(ordered.length===pageObjIds.length){
+          return ordered.map(function(it){
+            return "data:image/jpeg;base64,"+u8ToBase64(u8.subarray(it.start,it.end));
+          });
+        }
+      }
+    }
+
+    // フォールバック：極小サムネイル（元JPEGの15%未満かつ4KB未満）を除外して順番保持
+    var medianSize=rawJpegs.slice().sort(function(a,b){return a.size-b.size;})[Math.floor(rawJpegs.length/2)].size;
+    var filtered=rawJpegs.filter(function(it){
+      if(rawJpegs.length<=limit) return true;
+      return !(it.size<4096 && it.size<medianSize*0.15);
+    });
+    return (filtered.length>=limit?filtered:rawJpegs).slice(0,limit).map(function(it){
+      return "data:image/jpeg;base64,"+u8ToBase64(u8.subarray(it.start,it.end));
+    });
   }
   function readFileArrayBuffer(file){
     if(!file) return Promise.resolve(null);
