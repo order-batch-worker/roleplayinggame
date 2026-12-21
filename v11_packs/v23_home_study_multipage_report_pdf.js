@@ -273,7 +273,7 @@
         '</div>' +
         '<div data-v23-pdf-progress="1" style="display:none;margin-top:8px;padding:6px 10px;border-radius:6px;background:rgba(14,116,144,.35);color:#bae6fd;font-size:12px;"></div>' +
         '<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;max-height:84px;overflow-y:auto;padding-bottom:4px;">' + navChips + '</div>' +
-        '<div class="v23-p131-scroll-list" style="margin-top:8px;max-height:62vh;overflow-y:auto;padding-right:4px;">' + cards + '</div>' +
+        '<div class="v23-p131-scroll-list" style="margin-top:8px;max-height:72vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:4px;">' + cards + '</div>' +
       '</section>'
     );
   }
@@ -486,15 +486,28 @@
     return nextStep();
   }
 
+  function ensureBundleFallback() {
+    if (state.lastBundle && Array.isArray(state.lastBundle.pages) && state.lastBundle.pages.length) return state.lastBundle;
+    var v19 = getV19(), st = (v19 && v19.state) || {};
+    var arr = Array.isArray(st.activeEvalResults) ? st.activeEvalResults : [];
+    if (!arr.length) return null;
+    var pages = arr.map(function (r, i) {
+      var sh = (st.activeEvalShots && st.activeEvalShots[i]) || {};
+      return { order: i + 1, pageNo: Number(sh.pageNo) || (i + 1), totalPages: arr.length, fileName: sh.fileName || ("ページ " + (i + 1)), kind: sh.kind || "pdf", dataUrl: sh.dataUrl || "", extractedText: "", evalResult: r };
+    });
+    state.lastBundle = buildAggregateSummary(pages, arr[0], st.evalMode || "per_page", arr.length, st.rangeText || "");
+    return state.lastBundle;
+  }
   function injectScrollReportIntoContainer(host, scopeId) {
-    if (!host || !state.lastBundle || !state.lastBundle.pages || state.lastBundle.pages.length < 2) return;
-    var stamp = state.lastBundle.createdAt + "_" + state.lastBundle.evaluatedCount;
+    var bundle = ensureBundleFallback();
+    if (!host || !bundle || !Array.isArray(bundle.pages) || !bundle.pages.length) return;
+    var stamp = bundle.createdAt + "_" + bundle.evaluatedCount;
     var existing = host.querySelector(".v23-p131-multipage-report");
     if (existing && existing.getAttribute("data-v23-stamp") === stamp) return;
     if (existing) existing.remove();
 
     var wrap = document.createElement("div");
-    wrap.innerHTML = buildScrollReportHtml(state.lastBundle, scopeId);
+    wrap.innerHTML = buildScrollReportHtml(bundle, scopeId);
     var sec = wrap.firstElementChild;
     if (!sec) return;
     sec.setAttribute("data-v23-stamp", stamp);
@@ -511,14 +524,16 @@
     });
     var pdfBtn = sec.querySelector("[data-v23-pdf-all='1']");
     if (pdfBtn) {
-      pdfBtn.onclick = function () { downloadCombinedMultiPagePdf(state.lastBundle); };
+      pdfBtn.onclick = function () { downloadCombinedMultiPagePdf(bundle); };
     }
   }
 
   function updatePdfButtonLabels() {
-    if (typeof document === "undefined" || !state.lastBundle || state.lastBundle.pages.length < 2) return;
+    if (typeof document === "undefined") return;
+    var bundle = ensureBundleFallback();
+    if (!bundle || !Array.isArray(bundle.pages) || !bundle.pages.length) return;
     document.querySelectorAll("[data-p127-pdf-btn='1']").forEach(function (b) {
-      b.textContent = "📄 全" + state.lastBundle.evaluatedCount + "ページ統合PDF保存";
+      b.textContent = "📄 全" + bundle.evaluatedCount + "ページ統合PDF保存";
     });
   }
 

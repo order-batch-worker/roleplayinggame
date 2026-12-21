@@ -2424,7 +2424,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17307136,"compactedBytes":16962069,"savedBytes":345067,"savedPct":2,"inlinedCount":60,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17308035,"compactedBytes":16962908,"savedBytes":345127,"savedPct":2,"inlinedCount":60,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -63058,7 +63058,7 @@ return (
 '</div>' +
 '<div data-v23-pdf-progress="1" style="display:none;margin-top:8px;padding:6px 10px;border-radius:6px;background:rgba(14,116,144,.35);color:#bae6fd;font-size:12px;"></div>' +
 '<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;max-height:84px;overflow-y:auto;padding-bottom:4px;">' + navChips + '</div>' +
-'<div class="v23-p131-scroll-list" style="margin-top:8px;max-height:62vh;overflow-y:auto;padding-right:4px;">' + cards + '</div>' +
+'<div class="v23-p131-scroll-list" style="margin-top:8px;max-height:72vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:4px;">' + cards + '</div>' +
 '</section>'
 );
 }
@@ -63254,14 +63254,27 @@ return new Promise(function (res) { setTimeout(res, 0); }).then(nextStep);
 }
 return nextStep();
 }
+function ensureBundleFallback() {
+if (state.lastBundle && Array.isArray(state.lastBundle.pages) && state.lastBundle.pages.length) return state.lastBundle;
+var v19 = getV19(), st = (v19 && v19.state) || {};
+var arr = Array.isArray(st.activeEvalResults) ? st.activeEvalResults : [];
+if (!arr.length) return null;
+var pages = arr.map(function (r, i) {
+var sh = (st.activeEvalShots && st.activeEvalShots[i]) || {};
+return { order: i + 1, pageNo: Number(sh.pageNo) || (i + 1), totalPages: arr.length, fileName: sh.fileName || ("ページ " + (i + 1)), kind: sh.kind || "pdf", dataUrl: sh.dataUrl || "", extractedText: "", evalResult: r };
+});
+state.lastBundle = buildAggregateSummary(pages, arr[0], st.evalMode || "per_page", arr.length, st.rangeText || "");
+return state.lastBundle;
+}
 function injectScrollReportIntoContainer(host, scopeId) {
-if (!host || !state.lastBundle || !state.lastBundle.pages || state.lastBundle.pages.length < 2) return;
-var stamp = state.lastBundle.createdAt + "_" + state.lastBundle.evaluatedCount;
+var bundle = ensureBundleFallback();
+if (!host || !bundle || !Array.isArray(bundle.pages) || !bundle.pages.length) return;
+var stamp = bundle.createdAt + "_" + bundle.evaluatedCount;
 var existing = host.querySelector(".v23-p131-multipage-report");
 if (existing && existing.getAttribute("data-v23-stamp") === stamp) return;
 if (existing) existing.remove();
 var wrap = document.createElement("div");
-wrap.innerHTML = buildScrollReportHtml(state.lastBundle, scopeId);
+wrap.innerHTML = buildScrollReportHtml(bundle, scopeId);
 var sec = wrap.firstElementChild;
 if (!sec) return;
 sec.setAttribute("data-v23-stamp", stamp);
@@ -63277,13 +63290,15 @@ el.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 var pdfBtn = sec.querySelector("[data-v23-pdf-all='1']");
 if (pdfBtn) {
-pdfBtn.onclick = function () { downloadCombinedMultiPagePdf(state.lastBundle); };
+pdfBtn.onclick = function () { downloadCombinedMultiPagePdf(bundle); };
 }
 }
 function updatePdfButtonLabels() {
-if (typeof document === "undefined" || !state.lastBundle || state.lastBundle.pages.length < 2) return;
+if (typeof document === "undefined") return;
+var bundle = ensureBundleFallback();
+if (!bundle || !Array.isArray(bundle.pages) || !bundle.pages.length) return;
 document.querySelectorAll("[data-p127-pdf-btn='1']").forEach(function (b) {
-b.textContent = "📄 全" + state.lastBundle.evaluatedCount + "ページ統合PDF保存";
+b.textContent = "📄 全" + bundle.evaluatedCount + "ページ統合PDF保存";
 });
 }
 function tickInject() {
