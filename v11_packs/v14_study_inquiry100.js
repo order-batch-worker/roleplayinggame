@@ -242,6 +242,122 @@
     return ("00000000" + (h2 >>> 0).toString(16)).slice(-8) + ("00000000" + (h1 >>> 0).toString(16)).slice(-8);
   }
 
+
+  function estimateMetricsFromDataUrlFallback(dataUrl, label) {
+    var b64 = String(dataUrl || "").split(",")[1] || "";
+    var approxBytes = Math.round(b64.length * 0.75);
+    var sample = b64.slice(0, 2048);
+    var uniq = {};
+    var sum = 0;
+    for (var i = 0; i < sample.length; i++) {
+      var c = sample.charCodeAt(i);
+      uniq[c] = true;
+      sum += (c * ((i % 7) + 1));
+    }
+    var entropyRatio = Math.min(1, Object.keys(uniq).length / 64);
+    var sizeFactor = Math.min(1, Math.max(0.08, Math.log(Math.max(512, approxBytes)) / Math.log(260000)));
+    var inkRatio = Math.round((8 + sizeFactor * 26 + entropyRatio * 10 + (sum % 7)) * 10) / 10;
+    var colorTypes = Math.max(1, Math.min(4, 1 + Math.floor(entropyRatio * 2.5) + (approxBytes > 95000 ? 1 : 0)));
+    var activeBlocks = Math.max(4, Math.min(16, Math.round(4 + sizeFactor * 9 + entropyRatio * 3)));
+    var densityScore = Math.max(18, Math.min(100, Math.round(inkRatio * 2.4)));
+    var structScore = Math.max(24, Math.min(100, Math.round(activeBlocks * 4.5 + entropyRatio * 22 + colorTypes * 7)));
+    var hash = "pgimg_" + simpleHashString(String(label || "") + "|" + approxBytes + "|" + sample.slice(0, 180) + "|" + b64.slice(-180));
+    return {
+      isTextMode: false,
+      inkRatio: inkRatio,
+      colorTypes: colorTypes,
+      activeBlocks: activeBlocks,
+      densityScore: densityScore,
+      structScore: structScore,
+      isBlank: approxBytes < 200,
+      isNonNotePhoto: false,
+      hash: hash,
+      metaText: "密度:" + Math.round(inkRatio) + "% / 色:" + colorTypes + "色 / 構造:" + structScore
+    };
+  }
+
+  function analyzeImageDataUrl(dataUrl, label) {
+    return new Promise(function (resolve) {
+      if (!dataUrl || String(dataUrl).indexOf("data:image/") !== 0) {
+        resolve(null);
+        return;
+      }
+      if (typeof document === "undefined" || typeof Image === "undefined") {
+        resolve(estimateMetricsFromDataUrlFallback(dataUrl, label));
+        return;
+      }
+      var img = new Image();
+      img.onload = function () {
+        var cvs = null;
+        try {
+          var w = Math.max(16, img.naturalWidth || img.width || 160);
+          var h = Math.max(16, img.naturalHeight || img.height || 160);
+          var scale = Math.min(1, 160 / Math.max(w, h));
+          var cw = Math.max(16, Math.round(w * scale)), ch = Math.max(16, Math.round(h * scale));
+          cvs = document.createElement("canvas");
+          cvs.width = cw; cvs.height = ch;
+          var ctx = cvs.getContext("2d");
+          ctx.drawImage(img, 0, 0, cw, ch);
+          var data = ctx.getImageData(0, 0, cw, ch).data;
+          var total = cw * ch, brightPx = 0, inkPx = 0, edgePx = 0;
+          var cb = { r: 0, b: 0, g: 0, y: 0 }, grid = new Array(16).fill(0), sig = [];
+          for (var y = 0; y < ch; y++) {
+            for (var x = 0; x < cw; x++) {
+              var idx = (y * cw + x) * 4;
+              var r = data[idx], gr = data[idx + 1], b = data[idx + 2];
+              var lum = 0.299 * r + 0.587 * gr + 0.114 * b;
+              var maxC = Math.max(r, gr, b), minC = Math.min(r, gr, b);
+              var sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+              if (lum >= 175 && sat < 0.22) brightPx++;
+              if (lum < 162 || (sat > 0.28 && lum < 225)) {
+                inkPx++;
+                grid[Math.min(3, Math.floor((y / ch) * 4)) * 4 + Math.min(3, Math.floor((x / cw) * 4))]++;
+              }
+              if (sat > 0.30 && lum > 35 && lum < 235) {
+                if (r > gr + 35 && r > b + 35) cb.r++;
+                else if (b > r + 28 && b > gr + 15) cb.b++;
+                else if (gr > r + 22 && gr > b + 20) cb.g++;
+                else if (r > 165 && gr > 145 && b < 110) cb.y++;
+              }
+              if (x + 1 < cw) {
+                var nLum = 0.299 * data[idx + 4] + 0.587 * data[idx + 5] + 0.114 * data[idx + 6];
+                if (Math.abs(lum - nLum) > 36) edgePx++;
+              }
+              if ((x % Math.max(1, Math.floor(cw / 8)) === 0) && (y % Math.max(1, Math.floor(ch / 8)) === 0)) sig.push(lum < 150 ? "1" : "0");
+            }
+          }
+          var inkRatio = inkPx / total, brightRatio = brightPx / total, edgeRatio = edgePx / total;
+          var minCpx = total * 0.003;
+          var colorTypes = (cb.r >= minCpx ? 1 : 0) + (cb.b >= minCpx ? 1 : 0) + (cb.g >= minCpx ? 1 : 0) + (cb.y >= minCpx ? 1 : 0);
+          var activeBlocks = grid.filter(function (v) { return v >= (total / 16) * 0.05; }).length;
+          var densityScore = inkRatio < 0.03 ? 12 : (inkRatio > 0.72 ? 30 : Math.min(100, Math.round(inkRatio * 260)));
+          var structScore = Math.min(100, Math.round(activeBlocks * 4.5 + Math.min(35, edgeRatio * 220) + colorTypes * 8));
+          var hash = "img_" + simpleHashString(String(label || "") + "|" + dataUrl.length + "|" + w + "x" + h + "|" + sig.join(""));
+          try { cvs.width = 0; cvs.height = 0; } catch (_) {}
+          resolve({
+            isTextMode: false,
+            inkRatio: Math.round(inkRatio * 1000) / 10,
+            colorTypes: colorTypes,
+            activeBlocks: activeBlocks,
+            densityScore: densityScore,
+            structScore: structScore,
+            isBlank: inkRatio < 0.02,
+            isNonNotePhoto: brightRatio < 0.12 && inkRatio > 0.68,
+            hash: hash,
+            metaText: "密度:" + Math.round(inkRatio * 100) + "% / 色:" + colorTypes + "色 / 構造:" + structScore
+          });
+        } catch (_) {
+          try { if (cvs) { cvs.width = 0; cvs.height = 0; } } catch (__) {}
+          resolve(estimateMetricsFromDataUrlFallback(dataUrl, label));
+        }
+      };
+      img.onerror = function () {
+        resolve(estimateMetricsFromDataUrlFallback(dataUrl, label));
+      };
+      img.src = dataUrl;
+    });
+  }
+
   function analyzeImageFile(file) {
     return new Promise(function (resolve, reject) {
       if (!file) { reject(new Error("ノートの写真を選んでください。")); return; }
@@ -966,6 +1082,7 @@
     getStageInfo: getStageInfo,
     analyzeImageFile: analyzeImageFile,
     analyzeAttachedFile: analyzeAttachedFile,
+    analyzeImageDataUrl: analyzeImageDataUrl,
     extractProfileFromText: extractProfileFromText,
     detectSubjectFromText: detectSubjectFromText,
     stripPdfSyntaxNoise: stripPdfSyntaxNoise,

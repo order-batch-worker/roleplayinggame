@@ -285,7 +285,7 @@
     var v19 = getV19();
     var st = (v19 && v19.state) || {};
     var staged = Array.isArray(st.stagedPages) ? st.stagedPages : [];
-    var mode = st.evalMode || "combined";
+    var mode = st.evalMode || "per_page";
     var attachMode = !params || params.submitMode !== "text";
     var selectedSubj = String((params && params.subject) || "情報・総合・その他");
 
@@ -293,6 +293,9 @@
     if (!attachMode || staged.length < 2) {
       state.lastBundle = null;
       var effParams = params;
+      if (attachMode && staged[0] && staged[0].imageMetrics && !staged[0].imageMetrics.isDocumentAttachment) {
+        effParams = Object.assign({}, params, { imageMetrics: staged[0].imageMetrics });
+      }
       if (selectedSubj === "複数教科") {
         var oneTxt = String((params && (params.attachedText || params.studyBody)) || "");
         var oneDet = resolvePageSubject("複数教科", { extractedText: oneTxt, fileName: (staged[0] && staged[0].fileName) || "" }, "");
@@ -347,6 +350,7 @@
         subject: sInfo.subject,
         autoDetected: sInfo.autoDetected,
         needsSubjectConfirm: !!sInfo.needsSubjectConfirm,
+        imageMetrics: pg.imageMetrics || null,
         evalResult: pgRes
       });
     }
@@ -1642,7 +1646,7 @@
             grade: (ent.evalResult && ent.evalResult.gradeLabel) || (bundle.meta && bundle.meta.grade) || "小5",
             attachedText: ent.extractedText || "",
             attachmentKind: ent.kind || "pdf",
-            imageMetrics: (ent.evalResult && ent.evalResult._metrics) || null
+            imageMetrics: ent.imageMetrics || (ent.evalResult && ent.evalResult._metrics) || null
           });
           newRes.subject = newSubj;
           ent.evalResult = newRes;
