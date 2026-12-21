@@ -371,9 +371,98 @@
     return "";
   }
 
+
+  function mapSubjectToOption(rawSubj, availableList) {
+    var list = Array.isArray(availableList) && availableList.length ? availableList : (typeof SUBJECTS !== "undefined" ? SUBJECTS : ["国語", "算数・数学", "理科", "社会", "英語・外国語", "情報・総合・その他"]);
+    var t = String(rawSubj || "").replace(/[\s ]/g, "");
+    if (!t) return "";
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] === t) return list[i];
+    }
+    var rules = [
+      { re: /国語|漢字|古文|漢文|現代文|作文|読書|文法|説明文|物語文|俳句|短歌/, keys: ["国語"] },
+      { re: /算数|数学|方程式|関数|図形|証明|確率|分数|小数|割合|面積|体積|計算|因数分解|連立|一次|二次|合同|相似|平方根/, keys: ["算数・数学", "数学", "算数"] },
+      { re: /理科|実験|観察|化学|物理|生物|地学|電気|電流|磁界|光合成|細胞|天気|気象|地層|水溶液|イオン|酸|アルカリ|中和|運動とエネルギー|天体/, keys: ["理科"] },
+      { re: /社会|歴史|地理|公民|憲法|国会|内閣|裁判所|経済|幕府|時代|戦国|江戸|明治|大正|昭和|気候|産業|地図|都道府県|世界地図/, keys: ["社会"] },
+      { re: /英語|外国語|English|英単語|英文|不定詞|動名詞|受動態|現在完了|関係代名詞|過去形|比較級|英作文/i, keys: ["英語・外国語", "英語"] },
+      { re: /音楽|楽譜|和音|合唱|鑑賞|リコーダー|旋律/, keys: ["音楽", "情報・総合・その他"] },
+      { re: /美術|図工|図画工作|デッサン|スケッチ|彫刻|色彩|ポスター/, keys: ["美術", "図画工作", "情報・総合・その他"] },
+      { re: /保健体育|体育|保健|運動|スポーツ|健康|応急手当|感染症/, keys: ["保健体育", "体育", "情報・総合・その他"] },
+      { re: /技術|家庭科|技術・家庭|調理|裁縫|栄養|プログラミング|木材加工|電気回路|情報モラル/, keys: ["技術・家庭", "技術", "家庭", "情報・総合・その他"] },
+      { re: /総合|探究|情報/, keys: ["情報・総合・その他", "総合"] }
+    ];
+    for (var r = 0; r < rules.length; r++) {
+      if (rules[r].re.test(t)) {
+        for (var k = 0; k < rules[r].keys.length; k++) {
+          var hit = list.find(function (x) { return x === rules[r].keys[k] || x.indexOf(rules[r].keys[k]) >= 0; });
+          if (hit) return hit;
+        }
+        return rules[r].keys[0];
+      }
+    }
+    return "";
+  }
+
+  function detectSubjectFromText(rawText, fileName, availableList) {
+    var list = Array.isArray(availableList) && availableList.length ? availableList : (typeof SUBJECTS !== "undefined" ? SUBJECTS : ["国語", "算数・数学", "理科", "社会", "英語・外国語", "情報・総合・その他"]);
+    var text = String(rawText || "");
+    var fn = String(fileName || "");
+    var combined = text + "\n" + fn;
+    if (!combined.trim()) return "";
+
+    var explicit = combined.match(/(?:教科|科目|学習教科)\s*[:：=＝\t ]+\s*([^\r\n,、。|｜\/]{1,18})/);
+    if (explicit) {
+      var mapped = mapSubjectToOption(explicit[1], list);
+      if (mapped) return mapped;
+    }
+
+    var buckets = [
+      { keys: ["国語"], kw: ["国語", "漢字", "熟語", "文法", "主語", "述語", "段落", "要旨", "筆者", "登場人物", "心情", "古文", "漢文", "俳句", "短歌", "敬語", "説明文", "物語", "感想文", "ことわざ", "慣用句", "比喩", "音読み", "訓読み"] },
+      { keys: ["算数・数学", "数学", "算数"], kw: ["数学", "算数", "方程式", "連立方程式", "一次関数", "二次関数", "比例", "反比例", "因数分解", "展開", "平方根", "証明", "合同", "相似", "三平方", "確率", "中央値", "四分位", "面積", "体積", "割合", "速さ", "分数", "小数", "約数", "倍数", "円周角", "多角形", "内角", "外角", "不等式", "x=", "y=", "cm2", "㎤", "∠", "△"] },
+      { keys: ["理科"], kw: ["理科", "実験", "観察", "仮説", "対照実験", "光合成", "蒸散", "細胞", "消化", "呼吸", "血液", "神経", "遺伝", "水溶液", "酸性", "アルカリ性", "中性", "中和", "イオン", "酸化", "還元", "化学反応式", "電流", "電圧", "抵抗", "オーム", "磁界", "電磁誘導", "力", "圧力", "仕事", "エネルギー", "地震", "火山", "地層", "前線", "低気圧", "高気圧", "湿度", "飽和水蒸気", "天体", "日周運動", "年周運動"] },
+      { keys: ["社会"], kw: ["社会", "歴史", "地理", "公民", "日本国憲法", "三権分立", "国会", "内閣", "裁判所", "選挙", "地方自治", "基本的人権", "需要", "供給", "株式会社", "日銀", "税金", "縄文", "弥生", "古墳", "飛鳥", "奈良", "平安", "鎌倉", "室町", "安土桃山", "江戸", "明治", "大正", "昭和", "幕府", "条約", "維新", "革命", "気候", "雨温図", "扇状地", "三角州", "時差", "緯度", "経度", "都道府県", "輸出", "輸入", "人口ピラミッド"] },
+      { keys: ["英語・外国語", "英語"], kw: ["英語", "外国語", "english", "英単語", "英文", "英作文", "不定詞", "動名詞", "受動態", "現在完了", "関係代名詞", "比較級", "最上級", "助動詞", "過去分詞", "be動詞", "一般動詞", "疑問詞", "because", "although", "however", "would", "should", "have been", "which", "where"] },
+      { keys: ["音楽", "情報・総合・その他"], kw: ["音楽", "音符", "休符", "拍子", "和音", "旋律", "合唱", "鑑賞", "リコーダー", "ソナタ", "交響曲", "強弱記号"] },
+      { keys: ["美術", "図画工作", "情報・総合・その他"], kw: ["美術", "図工", "デッサン", "遠近法", "一点透視", "補色", "明度", "彩度", "彫刻", "版画", "ポスター", "構図"] },
+      { keys: ["保健体育", "体育", "情報・総合・その他"], kw: ["保健体育", "体育", "保健", "持久走", "マット運動", "跳び箱", "バレーボール", "バスケットボール", "サッカー", "柔道", "剣道", "感染症", "生活習慣病", "応急手当", "心肺蘇生", "薬物乱用"] },
+      { keys: ["技術・家庭", "情報・総合・その他"], kw: ["技術", "家庭科", "栄養素", "五大栄養素", "調理実習", "ミシン", "被服", "住居", "消費生活", "木材加工", "けがき", "エネルギー変換", "プログラミング", "アルゴリズム", "ネットワーク", "情報モラル"] }
+    ];
+
+    var lower = combined.toLowerCase();
+    var bestScore = 0, bestBucket = null;
+    for (var b = 0; b < buckets.length; b++) {
+      var sc = 0;
+      for (var j = 0; j < buckets[b].kw.length; j++) {
+        var kw = buckets[b].kw[j].toLowerCase();
+        var pos = lower.indexOf(kw);
+        while (pos >= 0) {
+          sc += (j < 2 ? 3 : 2);
+          pos = lower.indexOf(kw, pos + kw.length);
+        }
+      }
+      if (b === 4) {
+        var engWords = (text.match(/\b[A-Za-z]{4,}\b/g) || []).length;
+        if (engWords >= 6) sc += Math.min(12, Math.floor(engWords / 2));
+      }
+      if (b === 1) {
+        var mathExprs = (text.match(/[0-9]+\s*[+\-×÷=＝]\s*[0-9xya-z]/gi) || []).length;
+        if (mathExprs >= 2) sc += Math.min(10, mathExprs * 2);
+      }
+      if (sc > bestScore) { bestScore = sc; bestBucket = buckets[b]; }
+    }
+    if (bestBucket && bestScore >= 2) {
+      for (var k = 0; k < bestBucket.keys.length; k++) {
+        var hit = list.find(function (x) { return x === bestBucket.keys[k] || x.indexOf(bestBucket.keys[k]) >= 0; });
+        if (hit) return hit;
+      }
+      return bestBucket.keys[0];
+    }
+    return "";
+  }
+
   function extractProfileFromText(rawText, fileName) {
     var src = toHalfWidthNum(String(rawText || "")) + "\n" + toHalfWidthNum(String(fileName || "").replace(/\.[^.]+$/, ""));
-    var out = { grade: "", cls: "", num: "", name: "", elemSchool: "", jrHighSchool: "" };
+    var out = { subject: "", grade: "", cls: "", num: "", name: "", school: "", elemSchool: "", jrHighSchool: "" };
     if (!src.trim()) return out;
 
     // 1) 学年
@@ -399,9 +488,25 @@
     var em = src.match(/(?:出身小学校|出身小)\s*[:：=＝\t ]\s*([^\r\n,、。|｜\/]{1,34})/);
     if (em) out.elemSchool = cleanExtractedField(em[1]);
 
-    // 6) 出身中学校
+    // 6) 出身中学校（互換保持）
     var jm = src.match(/(?:出身中学校|出身中)\s*[:：=＝\t ]\s*([^\r\n,、。|｜\/]{1,34})/);
     if (jm) out.jrHighSchool = cleanExtractedField(jm[1]);
+
+    // 7) 教科（明示ラベルまたは本文から判別）
+    var subLab = src.match(/(?:教科|科目|学習教科)\s*[:：=＝\t ]+\s*([^\r\n,、。|｜\/]{1,20})/);
+    if (subLab) out.subject = mapSubjectToOption(subLab[1]);
+    if (!out.subject) out.subject = detectSubjectFromText(rawText, fileName);
+
+    // 8) 現在の学校名（出身学校名表記も含む）
+    var schM = src.match(/(?:現在の学校名|現在の出身学校名|所属学校名|所属校|学校名|学校)\s*[:：=＝\t ]+\s*([^\r\n,、。|｜\/]{2,34})/);
+    if (schM) {
+      out.school = cleanExtractedField(schM[1]);
+    } else {
+      var schDirect = src.match(/([一-龥ぁ-んァ-ヶー]{1,14}(?:市立|町立|村立|県立|都立|府立|道立|国立|私立)?[一-龥ぁ-んァ-ヶー]{1,14}(?:小学校|中学校|義務教育学校|中等教育学校|高等学校))/);
+      if (schDirect) out.school = cleanExtractedField(schDirect[1]);
+      else if (out.jrHighSchool) out.school = out.jrHighSchool;
+      else if (out.elemSchool) out.school = out.elemSchool;
+    }
 
     return out;
   }
@@ -812,6 +917,8 @@
     analyzeImageFile: analyzeImageFile,
     analyzeAttachedFile: analyzeAttachedFile,
     extractProfileFromText: extractProfileFromText,
+    detectSubjectFromText: detectSubjectFromText,
+    mapSubjectToOption: mapSubjectToOption,
     evaluateStudyNote: evaluateStudyNote,
     setSheetEndpoint: setSheetEndpoint,
     getSheetEndpoint: function () { return sheetConfig.url; },

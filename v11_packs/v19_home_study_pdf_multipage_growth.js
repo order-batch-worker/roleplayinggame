@@ -302,22 +302,69 @@
     var list=groupPortfolioBySubject("ALL");
     var ov=document.getElementById(GROWTH_MODAL_ID)||document.createElement("div");
     ov.id=GROWTH_MODAL_ID;
-    ov.style.cssText="position:fixed;inset:0;z-index:2147483610;background:rgba(2,6,23,.92);display:flex;align-items:center;justify-content:center;padding:12px;";
+    ov.style.cssText="position:fixed;inset:0;z-index:2147483610;background:rgba(2,6,23,.92);display:flex;align-items:center;justify-content:center;padding:10px;";
     var cur=(list.filter(function(a){return a.subject===initSubj;})[0])||list[0];
-    ov.innerHTML='<div style="width:min(920px,95vw);max-height:90vh;overflow:auto;background:#0f172a;color:#f8fafc;border:1.5px solid #38bdf8;border-radius:12px;padding:16px;"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>📈 教科別・時系列 変容レポート（A4・1枚）</strong><button type="button" id="v19-p127-gm-close">✕</button></div><div style="margin-top:10px;background:#fff;color:#0f172a;padding:12px;border-radius:8px;">'+(cur?buildSubjectsPrintDocument([cur]):"履歴なし")+'</div></div>';
+    function renderBody(targetAn){
+      if(!targetAn)return '<p style="font-size:17px;padding:16px;">履歴なし</p>';
+      var rows=targetAn.records.slice(-15).map(function(r,idx){
+        return '<tr><td style="padding:8px 10px;border:1px solid #cbd5e1;text-align:center;font-weight:700;">'+(idx+1)+'</td>'
+          +'<td style="padding:8px 10px;border:1px solid #cbd5e1;white-space:nowrap;">'+esc(r.date||fmtShort(r))+'</td>'
+          +'<td style="padding:8px 10px;border:1px solid #cbd5e1;text-align:center;font-weight:800;color:#1d4ed8;">'+(r.rank||0)+'</td>'
+          +'<td style="padding:8px 10px;border:1px solid #cbd5e1;text-align:center;font-weight:700;">'+esc(r.attainmentLevel||"L1")+'</td>'
+          +'<td style="padding:8px 10px;border:1px solid #cbd5e1;line-height:1.65;">'+esc(r.evidence||"記録済")+'</td></tr>';
+      }).join("");
+      return '<h2 style="font-size:22px;margin:0 0 8px;color:#0f172a;">'+esc(targetAn.subject)+' 変容レポート（A4・1枚）</h2>'
+        +'<p style="font-size:16px;color:#334155;margin:0 0 12px;font-weight:700;">'+esc(targetAn.studentName)+'｜'+targetAn.count+'回｜ランク '+targetAn.first.rank+' → '+targetAn.latest.rank+'</p>'
+        +'<table style="width:100%;border-collapse:collapse;font-size:15.5px;"><thead><tr style="background:#e2e8f0;"><th style="padding:8px;border:1px solid #cbd5e1;">回</th><th style="padding:8px;border:1px solid #cbd5e1;">日付</th><th style="padding:8px;border:1px solid #cbd5e1;">ランク</th><th style="padding:8px;border:1px solid #cbd5e1;">到達度</th><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">評価の根拠・変容</th></tr></thead><tbody>'+rows+'</tbody></table>'
+        +'<p style="font-size:16px;margin-top:14px;padding:12px 14px;background:#f1f5f9;border-left:4px solid #2563eb;border-radius:6px;line-height:1.65;">'+esc(targetAn.narrative.trend)+' '+esc(targetAn.narrative.growth)+'</p>';
+    }
+    var tabsHtml=list.length>1?('<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">'+list.map(function(a){
+      var act=(cur&&a.subject===cur.subject);
+      return '<button type="button" data-v19-gm-tab="'+esc(a.subject)+'" style="padding:7px 14px;border-radius:8px;border:1.5px solid #38bdf8;font-size:15px;font-weight:800;cursor:pointer;'+(act?'background:#0284c7;color:#fff;':'background:#1e293b;color:#e2e8f0;')+'">'+esc(a.subject)+'（'+a.count+'件）</button>';
+    }).join("")+'</div>'):"";
+    var closeBtnStyle="padding:10px 22px;border-radius:10px;border:2px solid #fca5a5;background:#dc2626;color:#fff;font-size:16px;font-weight:900;cursor:pointer;white-space:nowrap;";
+    ov.innerHTML='<div class="v19-modal-body" style="width:96vw;max-width:1600px;height:94vh;max-height:94vh;display:flex;flex-direction:column;background:#0f172a;color:#f8fafc;border:2px solid #38bdf8;border-radius:14px;padding:18px 22px;box-sizing:border-box;font-size:16px;">'
+      +'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1.5px solid rgba(148,163,184,.35);flex-shrink:0;">'
+        +'<strong style="font-size:21px;color:#fef08a;">📈 教科別・時系列 変容レポート（A4・1枚）</strong>'
+        +'<button type="button" id="v19-p127-gm-close" style="'+closeBtnStyle+'">✕ 画面を閉じる</button>'
+      +'</div>'
+      +tabsHtml
+      +'<div id="v19-p127-gm-sheet" style="margin-top:12px;background:#fff;color:#0f172a;padding:18px 20px;border-radius:10px;flex:1;overflow:auto;font-size:16px;">'+renderBody(cur)+'</div>'
+      +'<div style="display:flex;justify-content:flex-end;margin-top:12px;flex-shrink:0;">'
+        +'<button type="button" data-v19-gm-close-bottom="1" style="'+closeBtnStyle+'">✕ 画面を閉じる</button>'
+      +'</div>'
+    +'</div>';
     document.body.appendChild(ov);
-    var cl=ov.querySelector("#v19-p127-gm-close"); if(cl)cl.onclick=function(){ov.remove();};
+    function closeModal(){ ov.remove(); document.removeEventListener("keydown", onEsc); }
+    function onEsc(ev){ if(ev.key==="Escape") closeModal(); }
+    document.addEventListener("keydown", onEsc);
+    ov.addEventListener("click", function(ev){ if(ev.target===ov) closeModal(); });
+    var cl=ov.querySelector("#v19-p127-gm-close"); if(cl)cl.onclick=closeModal;
+    var cl2=ov.querySelector("[data-v19-gm-close-bottom='1']"); if(cl2)cl2.onclick=closeModal;
+    ov.querySelectorAll("[data-v19-gm-tab]").forEach(function(tb){
+      tb.onclick=function(){
+        var sj=tb.getAttribute("data-v19-gm-tab");
+        var hit=list.filter(function(a){return a.subject===sj;})[0];
+        var sh=ov.querySelector("#v19-p127-gm-sheet");
+        if(sh&&hit)sh.innerHTML=renderBody(hit);
+        ov.querySelectorAll("[data-v19-gm-tab]").forEach(function(b){
+          var isA=b.getAttribute("data-v19-gm-tab")===sj;
+          b.style.background=isA?"#0284c7":"#1e293b";
+          b.style.color=isA?"#fff":"#e2e8f0";
+        });
+      };
+    });
   }
   function renderMultiPagePanel(){
     if(typeof document==="undefined")return;
     var fi=document.getElementById("v14-n-file"); if(!fi||!fi.parentNode)return;
     try{fi.multiple=true;}catch(_){}
     var panel=document.getElementById(PANEL_ID)||document.createElement("div");
-    panel.id=PANEL_ID; panel.style.cssText="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(15,23,42,.82);border:1px solid #38bdf8;color:#f8fafc;font-size:12px;";
+    panel.id=PANEL_ID; panel.style.cssText="margin-top:10px;padding:12px 14px;border-radius:10px;background:rgba(15,23,42,.88);border:1.5px solid #38bdf8;color:#f8fafc;font-size:15px;line-height:1.55;";
     var body=panel.querySelector("#v19-p127-mp-body");
     if(!body){body=document.createElement("div");body.id="v19-p127-mp-body";panel.insertBefore(body,panel.firstChild);}
     var n=state.stagedPages.length, cur=state.evalMode||"combined";
-    function btnStyle(m){return "margin-left:4px;padding:3px 8px;border-radius:6px;cursor:pointer;font-size:12px;border:1px solid #38bdf8;"+(cur===m?"background:#0284c7;color:#fff;font-weight:700;":"background:#1e293b;color:#e2e8f0;");}
+    function btnStyle(m){return "margin-left:6px;padding:6px 13px;border-radius:8px;cursor:pointer;font-size:14.5px;border:1.5px solid #38bdf8;"+(cur===m?"background:#0284c7;color:#fff;font-weight:800;":"background:#1e293b;color:#e2e8f0;");}
     if(n<2){
       body.innerHTML='📑 複数画像・PDF対応（現在 '+n+' ページ）';
     }else{
@@ -344,7 +391,7 @@
     if(fi&&!fi.getAttribute("data-p127")){fi.setAttribute("data-p127","1");fi.addEventListener("change",function(){if(fi.files&&fi.files.length)ingestFiles(fi.files,false);});renderMultiPagePanel();}
     var sub=document.getElementById("v14-n-submit");
     if(sub&&sub.parentNode&&!document.getElementById("v19-p127-growth-btn")){
-      var gb=document.createElement("button");gb.type="button";gb.id="v19-p127-growth-btn";gb.textContent="📈 教科別 変容レポート（A4）";gb.style.cssText="padding:8px 12px;border-radius:8px;background:#7c3aed;color:#fff;font-weight:800;cursor:pointer;";
+      var gb=document.createElement("button");gb.type="button";gb.id="v19-p127-growth-btn";gb.textContent="📈 教科別 変容レポート（A4）";gb.style.cssText="padding:12px 18px;border-radius:10px;background:#7c3aed;color:#fff;font-size:16px;font-weight:800;cursor:pointer;border:1.5px solid #c4b5fd;";
       gb.onclick=function(){openSubjectGrowthModal("");};sub.parentNode.appendChild(gb);
     }
     var pr=document.getElementById("v14-p74-print-btn")||document.getElementById("v14-p75-inline-print-btn");

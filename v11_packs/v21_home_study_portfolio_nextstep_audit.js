@@ -319,10 +319,11 @@
       try {
         var modal = document.getElementById("v19-p127-growth-modal");
         if (modal) modal.style.display = "none";
-        var subjSel = document.querySelector("select[id*='subj'], select[name*='subject'], #v14-pk-subject");
+        var subjSel = document.querySelector("#v14-n-subj, select[id*='subj'], select[name*='subject'], #v14-pk-subject");
         if (subjSel && subjSel.options) {
           for (var i = 0; i < subjSel.options.length; i++) {
-            if (String(subjSel.options[i].textContent || "").indexOf(rec.subject) >= 0) {
+            var optTxt = String(subjSel.options[i].textContent || "");
+            if (optTxt === rec.subject || optTxt.indexOf(rec.subject) >= 0 || (rec.subject === "数学" && optTxt.indexOf("数学") >= 0) || (rec.subject === "算数" && optTxt.indexOf("算数") >= 0) || (rec.subject === "英語" && optTxt.indexOf("英語") >= 0)) {
               subjSel.selectedIndex = i;
               subjSel.dispatchEvent(new Event("change", { bubbles: true }));
               break;
@@ -333,6 +334,57 @@
         if (unitInp) {
           unitInp.value = rec.unit;
           unitInp.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        // 目に見える「次の一歩」ミッションガイドを表示し、入力・振り返り欄へ誘導する
+        var host = document.querySelector(".v18-hs-wrap") || document.getElementById("v19-p127-multipage-panel") || document.body;
+        if (host) {
+          var guide = document.getElementById("v21-p129-active-mission");
+          if (!guide) {
+            guide = document.createElement("div");
+            guide.id = "v21-p129-active-mission";
+            host.insertBefore(guide, host.firstChild);
+          }
+          guide.style.cssText = "margin:0 0 14px;padding:14px 16px;border-radius:12px;border:2px solid #38bdf8;background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#f8fafc;font-size:15.5px;line-height:1.65;box-shadow:0 8px 24px rgba(2,6,23,.45);";
+          guide.innerHTML = ""
+            + "<div style=\"display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;\">"
+            + "  <strong style=\"font-size:17px;color:#fef08a;\">🎯 今日の「次の一歩」ミッションをセットしました！</strong>"
+            + "  <button type=\"button\" data-v21-mission-close style=\"padding:6px 14px;border-radius:8px;border:1px solid #94a3b8;background:#334155;color:#fff;font-size:14px;font-weight:800;cursor:pointer;\">✕ 閉じる</button>"
+            + "</div>"
+            + "<div><strong>教科：</strong>" + esc(rec.subject) + " ／ <strong>目標：</strong>" + esc(rec.missionTitle) + "</div>"
+            + "<div style=\"margin-top:4px;color:#e0f2fe;\">💡 " + esc(rec.reason) + "</div>"
+            + "<div style=\"margin-top:4px;color:#fde68a;\">▶ ヒント：" + esc(rec.perspectiveHint) + "</div>"
+            + "<div style=\"display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;\">"
+            + "  <button type=\"button\" data-v21-fill-refl style=\"padding:8px 14px;border-radius:8px;border:1px solid #7dd3fc;background:#0284c7;color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;\">✏️ 振り返り欄に書き出しを入れる</button>"
+            + "  <button type=\"button\" data-v21-go-input style=\"padding:8px 14px;border-radius:8px;border:1px solid #6ee7b7;background:#059669;color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;\">⌨️ 入力モードで取り組む</button>"
+            + "</div>";
+          var closeB = guide.querySelector("[data-v21-mission-close]");
+          if (closeB) closeB.onclick = function () { guide.remove(); };
+          var fillB = guide.querySelector("[data-v21-fill-refl]");
+          if (fillB) fillB.onclick = function () {
+            var rf = document.getElementById("v14-n-r");
+            if (rf) {
+              var starter = "【次の一歩：" + rec.subject + "】" + rec.perspectiveHint + " ";
+              if (String(rf.value || "").indexOf(rec.perspectiveHint) < 0) {
+                rf.value = (rf.value ? (rf.value.trim() + "\n") : "") + starter;
+                rf.dispatchEvent(new Event("input", { bubbles: true }));
+              }
+              if (typeof rf.scrollIntoView === "function") rf.scrollIntoView({ behavior: "smooth", block: "center" });
+              rf.focus();
+            }
+          };
+          var goInpB = guide.querySelector("[data-v21-go-input]");
+          if (goInpB) goInpB.onclick = function () {
+            var mb = document.getElementById("v14-n-mode-text");
+            if (mb) mb.click();
+            setTimeout(function () {
+              var bd = document.getElementById("v14-n-body");
+              if (bd) {
+                if (typeof bd.scrollIntoView === "function") bd.scrollIntoView({ behavior: "smooth", block: "center" });
+                bd.focus();
+              }
+            }, 60);
+          };
+          if (typeof guide.scrollIntoView === "function") guide.scrollIntoView({ behavior: "smooth", block: "start" });
         }
       } catch (_) {}
     }
@@ -580,7 +632,7 @@
     if (!modal || modal.querySelector("#v21-p129-toolbar")) return;
     var box = document.createElement("div");
     box.id = "v21-p129-toolbar";
-    box.style.cssText = "margin:8px 0;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;font-size:12px;";
+    box.style.cssText = "margin:10px 0 4px;padding:12px 14px;border:1.5px solid #94a3b8;border-radius:10px;background:#f8fafc;color:#0f172a;font-size:15px;flex-shrink:0;";
     var subjects = ["all", "国語", "算数", "数学", "理科", "社会", "英語"];
     var subjOpts = subjects.map(function (s) {
       return "<option value=\"" + esc(s) + "\">" + (s === "all" ? "全教科" : esc(s)) + "</option>";
@@ -595,13 +647,15 @@
       + "<button type=\"button\" data-v21-prune style=\"padding:4px 8px;background:#b45309;color:#fff;border:none;border-radius:4px;cursor:pointer;\">安全整理</button>"
       + "</div>"
       + "<div data-v21-stat style=\"color:#334155;margin-bottom:6px;\"></div>"
-      + "<div style=\"display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;background:#eff6ff;border-left:4px solid #2563eb;border-radius:4px;margin-bottom:6px;\">"
+      + "<div style=\"display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;background:#eff6ff;color:#0f172a;border-left:4px solid #2563eb;border-radius:6px;margin-bottom:8px;font-size:15px;\">"
       + "<div data-v21-next></div>"
-      + "<button type=\"button\" data-v21-launch style=\"padding:4px 10px;background:#1d4ed8;color:#fff;border:none;border-radius:4px;cursor:pointer;\">復習へ進む</button>"
+      + "<button type=\"button\" data-v21-launch style=\"padding:7px 14px;background:#1d4ed8;color:#fff;border:none;border-radius:6px;font-size:14.5px;font-weight:800;cursor:pointer;\">復習へ進む</button>"
       + "</div>"
       + "<details><summary style=\"cursor:pointer;color:#475569;\">記録の個別削除（誤保存メンテナンス）</summary><div data-v21-list style=\"margin-top:6px;\"></div></details>";
     var host = modal.querySelector(".v19-modal-body") || modal.firstElementChild || modal;
-    host.insertBefore(box, host.firstChild);
+    var sheet = modal.querySelector("#v19-p127-gm-sheet");
+    if (sheet && sheet.parentNode === host) host.insertBefore(box, sheet);
+    else host.insertBefore(box, host.firstChild);
     box.addEventListener("change", function (ev) {
       var t = ev.target;
       if (t.matches("[data-v21-subj]")) { uiState.subject = t.value; refreshModalToolbar(box); }
@@ -649,9 +703,9 @@
     var audit = auditStorageUsage();
     var strip = document.createElement("div");
     strip.id = "v21-p129-nextstep-strip";
-    strip.style.cssText = "margin-top:8px;padding:8px 10px;border:1px solid #38bdf8;border-radius:8px;background:rgba(30,41,59,0.92);color:#f8fafc;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font-size:12px;";
+    strip.style.cssText = "margin-top:10px;padding:10px 14px;border:1.5px solid #38bdf8;border-radius:10px;background:rgba(30,41,59,0.92);color:#f8fafc;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:15px;";
     strip.innerHTML = "<div><strong>次の一歩：</strong>" + esc(next.missionTitle) + " <span style=\"color:#cbd5e1;\">（容量 " + audit.totalKB + "KB / 画像混入" + audit.base64Leaks.length + "件）</span></div>"
-      + "<button type=\"button\" data-v21-strip-go style=\"padding:4px 10px;background:#2563eb;color:#fff;border:none;border-radius:4px;cursor:pointer;\">" + esc(next.actionLabel) + "</button>";
+      + "<button type=\"button\" data-v21-strip-go style=\"padding:8px 16px;background:#2563eb;color:#fff;border:1px solid #93c5fd;border-radius:8px;font-size:15px;font-weight:800;cursor:pointer;\">" + esc(next.actionLabel) + "</button>";
     strip.addEventListener("click", function (ev) {
       if (ev.target && ev.target.matches("[data-v21-strip-go]")) launchNextStepPractice(next);
     });

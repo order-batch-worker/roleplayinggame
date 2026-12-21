@@ -328,7 +328,7 @@
 
   var modalEl = null, currentTab = "note", currentGameId = "slide";
   var lastMetrics = null, lastAttachment = null, lastNoticeResult = null, noteSubmitMode = "attach", parkCatFilter = "all", parkSearchKw = "", parkOnlyUncleared = false;
-  var profileCache = { grade: "", school: "", cls: "", num: "", name: "", elemSchool: "", jrHighSchool: "" };
+  var profileCache = { grade: "", school: "", cls: "", num: "", name: "", elemSchool: "", jrHighSchool: "", _manualSubject: false, _manualGrade: false };
   var noteDraft = { subject: "", body: "", reflection: "", mins: "30", tags: [] };
 
   function esc(s) {
@@ -388,7 +388,25 @@
       ".v18-hs-drop{padding:12px;border-radius:10px;border:2px dashed #38bdf8;background:rgba(14,165,233,.14);}" +
       ".v18-hs-auto-box{margin-top:8px;padding:9px 11px;border-radius:9px;background:rgba(20,83,45,.62);border:1.5px solid #4ade80;color:#dcfce7;font-size:12.5px;line-height:1.55;}" +
       ".v18-hs-submit-btn{padding:12px 22px;border-radius:10px;border:2px solid #fde047;background:linear-gradient(135deg,#0284c7,#16a34a);color:#fff;font-size:15.5px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);}" +
-      ".v18-hs-submit-btn:hover{filter:brightness(1.08);}";
+      ".v18-hs-submit-btn:hover{filter:brightness(1.08);}" +
+      ".v18-hs-wrap{font-size:16px !important;line-height:1.6;}" +
+      ".v18-hs-step{padding:16px 18px !important;}" +
+      ".v18-hs-step-title{font-size:18px !important;margin-bottom:12px !important;}" +
+      ".v18-hs-step-badge{font-size:13.5px !important;padding:3px 11px !important;}" +
+      ".v18-hs-mode-btn{font-size:16px !important;padding:13px 14px !important;}" +
+      ".v18-hs-mode-btn small{font-size:13.5px !important;margin-top:4px !important;}" +
+      ".v18-hs-basic-row{display:grid;grid-template-columns:1.15fr 0.8fr 0.85fr 0.8fr 1.15fr 1.45fr;gap:10px;align-items:end;}" +
+      "@media (max-width:860px){.v18-hs-basic-row{grid-template-columns:repeat(2,minmax(0,1fr));}}" +
+      ".v18-hs-lbl{font-size:15px !important;margin-bottom:5px !important;}" +
+      ".v18-hs-field{font-size:16px !important;min-height:46px !important;padding:9px 11px !important;}" +
+      ".v18-hs-textarea{font-size:16.5px !important;line-height:1.65 !important;}" +
+      ".v18-hs-auto-box{font-size:15px !important;padding:11px 13px !important;}" +
+      ".v18-hs-submit-btn{font-size:18px !important;padding:14px 26px !important;}" +
+      "#v14-n-imgstat,#v14-n-charstat,#v14-n-rstat,#v14-n-msg{font-size:15px !important;}" +
+      "#v14-p74-eval-popup .v14-pk-ev-box,#v14-p75-inline-result-wrap .v14-pk-ev-box{font-size:15.5px !important;}" +
+      "#v14-p74-eval-popup .v18-p38-ribbon,#v14-p75-inline-result-wrap .v18-p38-ribbon{font-size:15.5px !important;}" +
+      "#v14-p74-eval-popup .v18-p38-action-grid,#v14-p75-inline-result-wrap .v18-p38-action-grid{font-size:16px !important;line-height:1.65 !important;}" +
+      "#v14-p74-eval-popup .v18-p38-teacher-bar,#v14-p75-inline-result-wrap .v18-p38-teacher-bar{font-size:15px !important;}";
     (document.head || document.documentElement || document.body).appendChild(st);
   }
 
@@ -413,7 +431,9 @@
     var defaultGrade = profileCache.grade || (iq ? iq.gradeNumToLabel(iq.parseGradeNum("")) : "小5");
     var connected = iq && iq.isSheetConnected();
     var giftNames = { hintTicket: "ひらめきヒント券", starSeed: "星のお庭のたね", goldenBadge: "星王のあかし" };
-    var subjects = (iq && iq.SUBJECTS) ? iq.SUBJECTS : ["国語", "算数・数学", "理科", "社会", "英語・外国語", "情報・総合・その他"];
+    var baseSubjects = (iq && iq.SUBJECTS) ? iq.SUBJECTS.slice() : ["国語", "算数・数学", "理科", "社会", "英語・外国語", "情報・総合・その他"];
+    if (baseSubjects.indexOf("複数教科") < 0) baseSubjects.push("複数教科");
+    var subjects = baseSubjects;
     var curSubj = noteDraft.subject || subjects[0];
 
     var classOpts = ['<option value="">クラスを選択（任意）</option>'];
@@ -434,21 +454,21 @@
       if (!att || !att.profile) return "";
       var p = att.profile;
       var items = [];
+      if (p.subject) items.push("教科：" + p.subject);
       if (p.grade) items.push("学年：" + p.grade);
       if (p.cls) items.push("クラス：" + p.cls);
       if (p.num) items.push("番号：" + p.num + "番");
       if (p.name) items.push("氏名：" + p.name);
-      if (p.elemSchool) items.push("出身小学校：" + p.elemSchool);
-      if (p.jrHighSchool) items.push("出身中学校：" + p.jrHighSchool);
+      if (p.school) items.push("現在の学校名：" + p.school);
       if (!items.length) return "";
-      return '<div class="v18-hs-auto-box">📄 <strong>添付資料から自動読み込みして反映しました：</strong><br>' + esc(items.join(" ／ ")) + '</div>';
+      return '<div class="v18-hs-auto-box">📄 <strong>添付資料から自動読み込みしました（入力済みの項目は手入力を優先）：</strong><br>' + esc(items.join(" ／ ")) + '</div>';
     }
 
     var html =
       '<div class="v18-hs-wrap">' +
       '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">' +
-      '    <strong style="font-size:17px;color:#fef08a;">📓 家庭学習ノート</strong>' +
-      '    <span class="v14-pk-pill" style="font-size:12px;">' + (connected ? "📊 スプレッドシート保存: ON" : "🔒 スプレッドシート未接続（記録は保存しません）") + '</span>' +
+      '    <strong style="font-size:21px;color:#fef08a;">📓 家庭学習ノート</strong>' +
+      '    <span class="v14-pk-pill" style="font-size:14px;padding:5px 12px;">' + (connected ? "📊 スプレッドシート保存: ON" : "🔒 スプレッドシート未接続（記録は保存しません）") + '</span>' +
       '  </div>' +
 
       '  <div class="v18-hs-step">' +
@@ -461,22 +481,18 @@
       '  </div>' +
 
       '  <div class="v18-hs-step">' +
-      '    <div class="v18-hs-step-title"><span class="v18-hs-step-badge">STEP 2</span> 基本情報（添付資料に書かれていれば自動反映されます）</div>' +
-      '    <div class="v18-hs-grid" style="margin-bottom:10px;">' +
+      '    <div class="v18-hs-step-title"><span class="v18-hs-step-badge">STEP 2</span> 基本情報（添付資料に書かれていれば自動反映・事前入力を優先）</div>' +
+      '    <div class="v18-hs-basic-row">' +
       '      <div><label class="v18-hs-lbl" for="v14-n-subj">教科</label><select id="v14-n-subj" class="v18-hs-field">' +
       subjects.map(function (sb) { return '<option value="' + esc(sb) + '"' + (sb === curSubj ? " selected" : "") + '>' + esc(sb) + '</option>'; }).join("") +
       '      </select></div>' +
-      '      <div><label class="v18-hs-lbl" for="v14-n-grade">学年（既習漢字に連動）</label><select id="v14-n-grade" class="v18-hs-field">' +
+      '      <div><label class="v18-hs-lbl" for="v14-n-grade">学年</label><select id="v14-n-grade" class="v18-hs-field">' +
       ["小1", "小2", "小3", "小4", "小5", "小6", "中1", "中2", "中3"].map(function (g) { return '<option value="' + g + '"' + (g === defaultGrade ? " selected" : "") + '>' + g + '</option>'; }).join("") +
       '      </select></div>' +
-      '      <div><label class="v18-hs-lbl" for="v14-n-cls">クラス（1組〜12組）</label><select id="v14-n-cls" class="v18-hs-field">' + classOpts.join("") + '</select></div>' +
-      '      <div><label class="v18-hs-lbl" for="v14-n-num">番号（1〜45）</label><select id="v14-n-num" class="v18-hs-field">' + numOpts.join("") + '</select></div>' +
-      '    </div>' +
-      '    <div class="v18-hs-grid">' +
+      '      <div><label class="v18-hs-lbl" for="v14-n-cls">クラス</label><select id="v14-n-cls" class="v18-hs-field">' + classOpts.join("") + '</select></div>' +
+      '      <div><label class="v18-hs-lbl" for="v14-n-num">番号</label><select id="v14-n-num" class="v18-hs-field">' + numOpts.join("") + '</select></div>' +
       '      <div><label class="v18-hs-lbl" for="v14-n-name">氏名</label><input id="v14-n-name" class="v18-hs-field" value="' + esc(profileCache.name) + '" placeholder="例：星渡 太郎"></div>' +
-      '      <div><label class="v18-hs-lbl" for="v14-n-elem-school">出身小学校</label><input id="v14-n-elem-school" class="v18-hs-field" value="' + esc(profileCache.elemSchool) + '" placeholder="例：〇〇小学校"></div>' +
-      '      <div><label class="v18-hs-lbl" for="v14-n-jr-school">出身中学校</label><input id="v14-n-jr-school" class="v18-hs-field" value="' + esc(profileCache.jrHighSchool) + '" placeholder="例：△△中学校"></div>' +
-      '      <div><label class="v18-hs-lbl" for="v14-n-school">現在の学校名（任意）</label><input id="v14-n-school" class="v18-hs-field" value="' + esc(profileCache.school) + '" placeholder="例：〇〇中学校"></div>' +
+      '      <div><label class="v18-hs-lbl" for="v14-n-school">現在の学校名</label><input id="v14-n-school" class="v18-hs-field" value="' + esc(profileCache.school) + '" placeholder="例：〇〇中学校"></div>' +
       '    </div>' +
       '  </div>' +
 
@@ -490,7 +506,7 @@
           '      <label class="v18-hs-lbl" for="v14-n-file" style="color:#fef08a;">📎 添付資料（写真・Word .docx・Excel .xlsx・PowerPoint .pptx・テキスト・CSV・HTML・PDF）</label>' +
           '      <input type="file" id="v14-n-file" accept="image/*,.txt,.csv,.tsv,.md,.json,.html,.htm,.xml,.docx,.xlsx,.pptx,.pdf" class="v18-hs-field" style="padding:7px;">' +
           '      <div id="v14-n-imgstat" style="font-size:12.5px;color:#e0f2fe;margin-top:6px;line-height:1.5;">' +
-          (lastAttachment ? ("✅ 読み込み済み：" + esc(lastAttachment.metaText)) : "資料に「学年・クラス・番号・氏名・出身小学校・出身中学校」が書かれていると、自動で読み込んで上の欄に反映します（写真データは解析後すぐ破棄されます）。") +
+          (lastAttachment ? ("✅ 読み込み済み：" + esc(lastAttachment.metaText)) : "資料に「教科・学年・クラス・番号・氏名・現在の学校名」が書かれていると、未入力の欄へ自動で反映します（先に手入力した項目は入力値が優先されます）。") +
           '      </div>' +
           '      <div id="v14-n-autoprof">' + buildLoadedProfileSummary(lastAttachment) + '</div>' +
           '    </div>'
@@ -580,10 +596,7 @@
       var classTag = [m.grade || r.gradeLabel || "", m.cls || "", m.num ? (m.num + "番") : ""].filter(Boolean).join(" ");
       if (classTag) authorParts.push(classTag);
       authorParts.push(m.name ? m.name : "氏名未入力");
-      var originSchools = [];
-      if (m.elemSchool) originSchools.push("出身小：" + m.elemSchool);
-      if (m.jrHighSchool) originSchools.push("出身中：" + m.jrHighSchool);
-      var authorText = authorParts.join(" ／ ") + (originSchools.length ? ("（" + originSchools.join("・") + "）") : "");
+      var authorText = authorParts.join(" ／ ");
 
       var studyParts = [];
       studyParts.push("教科：" + (m.subject || r.subject || "未設定"));
@@ -607,7 +620,7 @@
     }
 
     function buildMetaCardHtml(meta, idPrefix) {
-      return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 16px;margin-bottom:12px;padding:12px 14px;border-radius:10px;background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.36);font-size:14.5px;line-height:1.6;">' +
+      return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 16px;margin-bottom:12px;padding:12px 14px;border-radius:10px;background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.36);font-size:16px;line-height:1.65;">' +
         '<div><span style="color:#7dd3fc;font-weight:800;">🗓 作成日時：</span><span>' + esc(meta.createdAt) + '</span></div>' +
         '<div><span style="color:#7dd3fc;font-weight:800;">🖨 印刷日時：</span><span class="v14-p75-printed-at" id="' + idPrefix + '-printed-at">' + esc(meta.printedAt) + '</span></div>' +
         '<div style="grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;">' +
@@ -842,6 +855,12 @@
       if (!r._p74Meta) r._p74Meta = {};
       r._p74Meta.printedAt = fmtP74DateTime(new Date());
       syncAllMetaDisplays(r);
+      if (SL.V23HomeStudyMultiPageReportPdf && typeof SL.V23HomeStudyMultiPageReportPdf.printMultiPageSheets === "function") {
+        var mp = r._v23MultiPage || (SL.V23HomeStudyMultiPageReportPdf.state && SL.V23HomeStudyMultiPageReportPdf.state.lastBundle);
+        if (mp && Array.isArray(mp.pages) && mp.pages.length >= 2 && (!liveEvBox || !liveEvBox.getAttribute || !liveEvBox.getAttribute("data-v23-single-print"))) {
+          if (SL.V23HomeStudyMultiPageReportPdf.printMultiPageSheets(mp, r)) return;
+        }
+      }
 
       var printHtml = buildPrintableEvalHtml(r, liveEvBox);
 
@@ -1054,8 +1073,6 @@
     var clsEl = container.querySelector("#v14-n-cls");
     var numEl = container.querySelector("#v14-n-num");
     var nameEl = container.querySelector("#v14-n-name");
-    var elemEl = container.querySelector("#v14-n-elem-school");
-    var jrEl = container.querySelector("#v14-n-jr-school");
     var schoolEl = container.querySelector("#v14-n-school");
     var bodyEl = container.querySelector("#v14-n-body");
     var minsEl = container.querySelector("#v14-n-mins");
@@ -1071,8 +1088,6 @@
       if (clsEl) profileCache.cls = clsEl.value;
       if (numEl) profileCache.num = numEl.value;
       if (nameEl) profileCache.name = (nameEl.value || "").trim();
-      if (elemEl) profileCache.elemSchool = (elemEl.value || "").trim();
-      if (jrEl) profileCache.jrHighSchool = (jrEl.value || "").trim();
       if (schoolEl) profileCache.school = (schoolEl.value || "").trim();
       if (bodyEl) noteDraft.body = bodyEl.value || "";
       if (minsEl) noteDraft.mins = minsEl.value || "30";
@@ -1086,13 +1101,53 @@
 
     function applyExtractedProfile(prof) {
       if (!prof) return;
-      if (prof.grade && gradeEl) { gradeEl.value = prof.grade; profileCache.grade = prof.grade; }
-      if (prof.cls && clsEl) { clsEl.value = prof.cls; profileCache.cls = prof.cls; }
-      if (prof.num && numEl) { numEl.value = prof.num; profileCache.num = prof.num; }
-      if (prof.name && nameEl) { nameEl.value = prof.name; profileCache.name = prof.name; }
-      if (prof.elemSchool && elemEl) { elemEl.value = prof.elemSchool; profileCache.elemSchool = prof.elemSchool; }
-      if (prof.jrHighSchool && jrEl) { jrEl.value = prof.jrHighSchool; profileCache.jrHighSchool = prof.jrHighSchool; }
+      if (prof.subject && subjEl && !profileCache._manualSubject && subjEl.value !== "複数教科") {
+        var mappedSubj = (iq && typeof iq.mapSubjectToOption === "function") ? iq.mapSubjectToOption(prof.subject, subjects) : prof.subject;
+        if (mappedSubj && subjects.indexOf(mappedSubj) >= 0) {
+          subjEl.value = mappedSubj;
+          noteDraft.subject = mappedSubj;
+        }
+      }
+      if (prof.grade && gradeEl && !profileCache._manualGrade) {
+        gradeEl.value = prof.grade;
+        profileCache.grade = prof.grade;
+      }
+      if (prof.cls && clsEl && !(clsEl.value || "").trim()) {
+        clsEl.value = prof.cls;
+        profileCache.cls = prof.cls;
+      }
+      if (prof.num && numEl && !(numEl.value || "").trim()) {
+        numEl.value = prof.num;
+        profileCache.num = prof.num;
+      }
+      if (prof.name && nameEl && !(nameEl.value || "").trim()) {
+        nameEl.value = prof.name;
+        profileCache.name = prof.name;
+      }
+      var extractedSchool = prof.school || prof.jrHighSchool || prof.elemSchool || "";
+      if (extractedSchool && schoolEl && !(schoolEl.value || "").trim()) {
+        schoolEl.value = extractedSchool;
+        profileCache.school = extractedSchool;
+      }
     }
+    if (subjEl) subjEl.addEventListener("change", function () { profileCache._manualSubject = true; noteDraft.subject = subjEl.value; });
+    if (gradeEl) gradeEl.addEventListener("change", function () { profileCache._manualGrade = true; profileCache.grade = gradeEl.value; });
+    if (clsEl) clsEl.addEventListener("change", function () { profileCache.cls = clsEl.value; });
+    if (numEl) numEl.addEventListener("change", function () { profileCache.num = numEl.value; });
+    if (nameEl) nameEl.addEventListener("input", function () { profileCache.name = (nameEl.value || "").trim(); });
+    if (schoolEl) schoolEl.addEventListener("input", function () { profileCache.school = (schoolEl.value || "").trim(); });
+
+    SL.V14ParkEvalBridge = {
+      buildP74MetaFields: buildP74MetaFields,
+      buildMetaCardHtml: buildMetaCardHtml,
+      buildEvalResultBoxHtml: buildEvalResultBoxHtml,
+      enhancePopupResultBox: enhancePopupResultBox,
+      buildPrintableEvalHtml: buildPrintableEvalHtml,
+      printEvalResultSheet: printEvalResultSheet,
+      fmtP74DateTime: fmtP74DateTime,
+      applyExtractedProfile: applyExtractedProfile,
+      getSubjects: function () { return subjects.slice(); }
+    };
 
     var btnAttach = container.querySelector("#v14-n-mode-attach");
     var btnText = container.querySelector("#v14-n-mode-text");
@@ -1137,7 +1192,7 @@
           if (msgEl) msgEl.textContent = "";
           if (SL.V18UniversalTTS && SL.V18UniversalTTS.speak) {
             var p = lastAttachment.profile || {};
-            var loadedCnt = [p.grade, p.cls, p.num, p.name, p.elemSchool, p.jrHighSchool].filter(Boolean).length;
+            var loadedCnt = [p.subject, p.grade, p.cls, p.num, p.name, p.school].filter(Boolean).length;
             SL.V18UniversalTTS.speak("添付資料を読み込みました。" + (loadedCnt ? "資料内の基本情報を自動で反映しました。" : ""), { kind: "study_attach" });
           }
         }).catch(function (err) {
@@ -1219,8 +1274,8 @@
         iq.sendRecordToSheetIfConnected({
           date: ymd,
           school: profileCache.school || "未設定",
-          elemSchool: profileCache.elemSchool || "",
-          jrHighSchool: profileCache.jrHighSchool || "",
+          elemSchool: "",
+          jrHighSchool: "",
           grade: res.gradeLabel,
           cls: profileCache.cls,
           num: profileCache.num,
@@ -1258,8 +1313,8 @@
             createdAt: fmtP74DateTime(today),
             printedAt: "",
             school: profileCache.school || "",
-            elemSchool: profileCache.elemSchool || "",
-            jrHighSchool: profileCache.jrHighSchool || "",
+            elemSchool: "",
+            jrHighSchool: "",
             grade: res.gradeLabel || profileCache.grade || "",
             cls: profileCache.cls || "",
             num: profileCache.num || "",
