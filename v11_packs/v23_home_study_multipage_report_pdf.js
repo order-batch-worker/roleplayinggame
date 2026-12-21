@@ -107,7 +107,7 @@
     if (iq && Array.isArray(iq.SUBJECTS)) {
       return iq.SUBJECTS.filter(function (s) { return s && s !== "複数教科"; });
     }
-    return ["国語", "算数・数学", "理科", "社会", "英語・外国語", "音楽", "図画工作・美術", "保健体育", "技術", "家庭", "情報・総合・その他"];
+    return ["国語", "算数", "数学", "理科", "社会", "英語", "音楽", "図画工作", "美術", "保健体育", "技術", "家庭", "情報", "総合", "その他"];
   }
 
   function cleanTextSafe(raw) {
@@ -125,6 +125,7 @@
     var cleanOcrTxt = cleanTextSafe((pg && pg.ocrText) || "");
     var comp = null;
 
+    var isUnfixedMode = (!selectedSubj || selectedSubj === "複数教科");
     if (iq && typeof iq.detectSubjectComprehensive === "function") {
       comp = iq.detectSubjectComprehensive({
         extractedText: cleanPgTxt,
@@ -132,26 +133,26 @@
         fileName: String((pg && pg.fileName) || ""),
         imageMetrics: (pg && pg.imageMetrics) || null,
         availableSubjects: avail,
-        fallbackSubject: selectedSubj !== "複数教科" ? selectedSubj : (avail[avail.length - 1] || "情報・総合・その他")
+        fallbackSubject: isUnfixedMode ? "" : selectedSubj
       });
     } else if (iq && typeof iq.detectSubjectFromText === "function") {
       var detFallback = iq.detectSubjectFromText((cleanPgTxt + "\n" + cleanOcrTxt).trim(), String((pg && pg.fileName) || ""), avail);
       if (detFallback) comp = { subject: detFallback, autoDetected: true, needsSubjectConfirm: false };
     }
 
-    // ページ内容から明確に教科が判定できた場合は、フォーム側の初期教科よりページ内容を優先
+    // ページ内容から明確に教科が判定できた場合は、フォーム側の教科よりページ内容を優先
     if (comp && comp.autoDetected && comp.subject) {
       return { subject: comp.subject, autoDetected: true, needsSubjectConfirm: false };
     }
     if (pg && pg.detectedSubject && pg.detectedSubject !== "複数教科") {
       return { subject: pg.detectedSubject, autoDetected: true, needsSubjectConfirm: false };
     }
-    if (selectedSubj && selectedSubj !== "複数教科") {
+    if (!isUnfixedMode) {
       return { subject: selectedSubj, autoDetected: false, needsSubjectConfirm: !!(comp && comp.needsSubjectConfirm) };
     }
-    // 複数教科モードでテキスト判別できない手書きページへ前ページ教科を勝手に伝染させない
+    // 未選択・複数教科モードでテキスト判別できない手書きページへ前ページ教科や勝手な教科を伝染させない（空欄維持）
     return {
-      subject: (comp && comp.subject) || avail[avail.length - 1] || "情報・総合・その他",
+      subject: (comp && comp.subject) ? comp.subject : "",
       autoDetected: false,
       needsSubjectConfirm: true
     };
@@ -397,13 +398,13 @@
       var mergedMetrics = (v19 && typeof v19.mergePageMetrics === "function")
         ? v19.mergePageMetrics(targets)
         : params.imageMetrics;
-      var mainSubj = selectedSubj === "複数教科" ? (bd.length === 1 ? bd[0].subject : "情報・総合・その他") : selectedSubj;
+      var mainSubj = (!selectedSubj || selectedSubj === "複数教科") ? (bd.length === 1 && bd[0].subject !== "未選択" ? bd[0].subject : "") : selectedSubj;
       mainRes = prevEval(Object.assign({}, params, {
         subject: mainSubj,
         attachedText: mergedTxt || params.attachedText || "",
         imageMetrics: mergedMetrics || params.imageMetrics || null
       }));
-      if (selectedSubj === "複数教科") mainRes.subject = "複数教科（" + bdText + "）";
+      if (!selectedSubj || selectedSubj === "複数教科") mainRes.subject = (bd.length === 1 && bd[0].subject === "未選択") ? "" : ("複数教科（" + bdText + "）");
     } else if (pageEntries.length === 1) {
       mainRes = pageEntries[0].evalResult;
     } else {
@@ -415,7 +416,7 @@
       var sumDom = pageEntries.reduce(function (a, e) { return a + (Number(e.evalResult.domain5Total) || 0); }, 0);
       mainRes.rank = Math.round(sumRank / pageEntries.length);
       if (best.domain5Total != null) mainRes.domain5Total = Math.round(sumDom / pageEntries.length);
-      if (selectedSubj === "複数教科") mainRes.subject = "複数教科（" + bdText + "）";
+      if (!selectedSubj || selectedSubj === "複数教科") mainRes.subject = (bd.length === 1 && bd[0].subject === "未選択") ? "" : ("複数教科（" + bdText + "）");
       mainRes.imgMeta = modeLabel(mode) + "：" + pageEntries.length + "ページ評価済" + (selectedSubj === "複数教科" ? ("（" + bdText + "）") : "");
     }
 
@@ -858,7 +859,7 @@
                 '<label style="font-size:15px;font-weight:700;">教科で絞り込み：</label>' +
                 '<select id="v23-arc-subj-filter" style="padding:7px 12px;border-radius:8px;border:1.5px solid #38bdf8;background:#1e293b;color:#f8fafc;font-size:15px;font-weight:700;">' +
                   '<option value="ALL"' + (filterSubj === "ALL" ? " selected" : "") + '>すべての教科（' + all.length + '枚）</option>' +
-                  subjs.map(function (sj) { return '<option value="' + esc(sj) + '"' + (filterSubj === sj ? " selected" : "") + '>' + esc(sj) + '</option>'; }).join("") +
+                  subjs.map(function (sj) { return '<option value="' + esc(sj) + '"' + (filterSubj === sj ? " selected" : "") + '>' + esc(sj) + '</option>'; }).join("") + '<option value=""' + (!entry.subject ? ' selected' : '') + '></option>' +
                 '</select>' +
                 '<label style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;background:#1e293b;border:1px solid #475569;font-size:14.5px;cursor:pointer;">' +
                   '<input type="checkbox" id="v23-arc-toggle"' + (enabled ? " checked" : "") + '> 提出ノート画像を端末に残す（OFF切替はパスワード必須）' +
@@ -1005,7 +1006,7 @@
     var availSubjs = getAvailableSubjects();
     var subjOptsHtml = availSubjs.map(function (sj) {
       return '<option value="' + esc(sj) + '"' + (sj === subj ? ' selected' : '') + '>' + esc(sj) + '</option>';
-    }).join("");
+    }).join("") + '<option value=""' + (!entry.subject ? ' selected' : '') + '></option>';
     var badgeLabel = entry.autoDetected
       ? ("自動判別：" + esc(subj))
       : (entry.needsSubjectConfirm ? "⚠️ 教科要確認・手書き（教科を選択可）" : ("教科：" + esc(subj)));

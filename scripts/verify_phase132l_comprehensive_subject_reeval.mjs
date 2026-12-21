@@ -53,7 +53,7 @@ const r1 = v23.resolvePageSubject("算数・数学", {
   ocrText: "English grammar past tense irregular verbs 英単語の復習",
   fileName: "自主学習.pdf (P1/5)"
 }, "");
-assert(r1.subject === "英語・外国語" && r1.autoDetected === true, "フォーム固定教科よりページ内容(OCR)の英語判定を優先");
+assert(r1.subject === "英語" && r1.autoDetected === true, "フォーム固定教科よりページ内容(OCR)の英語判定を優先");
 
 // 2. ページごとに独立して別教科が判定され、前ページ教科が伝染しない
 const r2 = v23.resolvePageSubject("複数教科", {
@@ -76,7 +76,7 @@ const r4 = iq.detectSubjectComprehensive({
   fileName: "自主学習.pdf (P4/5)",
   imageMetrics: { isBlank: false, colorTypes: 4, densityScore: 55, structScore: 38 }
 });
-assert(r4.subject === "図画工作・美術" && r4.needsSubjectConfirm === true, "多色低構造画像は図画工作・美術候補(要確認)として補助判定");
+assert(r4.subject === "美術" && r4.needsSubjectConfirm === true, "多色低構造画像は図画工作・美術候補(要確認)として補助判定");
 
 // 4. buildScrollReportHtml に教科内訳ターゲットとプルダウンが含まれる
 const dummyBundle = {
@@ -89,10 +89,10 @@ const dummyBundle = {
   avgRank: 50,
   maxRank: 60,
   minRank: 40,
-  subjectBreakdown: [{ subject: "英語・外国語", count: 1 }, { subject: "社会", count: 1 }],
+  subjectBreakdown: [{ subject: "英語", count: 1 }, { subject: "社会", count: 1 }],
   meta: { subject: "複数教科" },
   pages: [
-    { pageNo: 1, subject: "英語・外国語", autoDetected: true, needsSubjectConfirm: false, evalResult: { subject: "英語・外国語", rank: 60, attainmentLevel: "L2" } },
+    { pageNo: 1, subject: "英語", autoDetected: true, needsSubjectConfirm: false, evalResult: { subject: "英語", rank: 60, attainmentLevel: "L2" } },
     { pageNo: 2, subject: "情報・総合・その他", autoDetected: false, needsSubjectConfirm: true, evalResult: { subject: "情報・総合・その他", rank: 40, attainmentLevel: "L1" } }
   ]
 };

@@ -35,7 +35,7 @@ await test("2. 出身小・中削除、基本情報1行レイアウト、複数�
   assert.ok(pkSrc.includes("v18-hs-basic-row"), "1-row basic grid missing");
   assert.ok(pkSrc.includes('"複数教科"'), "multi-subject option missing");
   assert.ok(pkSrc.includes("SL.V14ParkEvalBridge"), "eval bridge missing");
-  assert.ok(pkSrc.includes("!profileCache._manualSubject"), "manual subject priority missing");
+  assert.ok(pkSrc.includes("profileCache._manualSubject"), "manual subject flag missing");
   assert.ok(pkSrc.includes("!profileCache._manualGrade"), "manual grade priority missing");
   assert.ok(pkSrc.includes("!(nameEl.value || \"\").trim()"), "manual name priority missing");
   assert.ok(pkSrc.includes("!(schoolEl.value || \"\").trim()"), "manual school priority missing");

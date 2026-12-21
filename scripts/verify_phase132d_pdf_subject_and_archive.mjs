@@ -56,8 +56,8 @@ await test("2. 手書きスキャンPDFの内部英語構文(/DCTDecode, /MediaB
 });
 
 await test("3. 実英文・英単語学習テキストは引き続き正しく英語・外国語と判別される", () => {
-  assert.strictEqual(iq.detectSubjectFromText("I went to the park with my friends because we had a school event there.", "note.pdf"), "英語・外国語");
-  assert.strictEqual(iq.detectSubjectFromText("不定詞と動名詞の使い分けを例文で整理した。", "eigo.pdf"), "英語・外国語");
+  assert.strictEqual(iq.detectSubjectFromText("I went to the park with my friends because we had a school event there.", "note.pdf"), "英語");
+  assert.strictEqual(iq.detectSubjectFromText("不定詞と動名詞の使い分けを例文で整理した。", "eigo.pdf"), "英語");
 });
 
 await test("4. 複数教科＋手書きスキャンPDFで英語誤判定されず、各ページに教科切替セレクトが出る", () => {
@@ -68,7 +68,7 @@ await test("4. 複数教科＋手書きスキャンPDFで英語誤判定され�
   v19.state.evalMode = "per_page";
   const res = iq.evaluateStudyNote({ submitMode: "attach", subject: "複数教科", grade: "中2" });
   const pages = res._v23MultiPage.pages;
-  assert.ok(pages.every(p => p.subject !== "英語・外国語"));
+  assert.ok(pages.every(p => p.subject !== "英語"));
   assert.ok(pages.every(p => p.needsSubjectConfirm === true));
   const html = v23.buildScrollReportHtml(res._v23MultiPage, "pop");
   assert.ok(html.includes("手書き（教科を選択可）"));

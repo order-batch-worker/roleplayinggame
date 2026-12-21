@@ -555,6 +555,9 @@
     var origSetEn = A.setEnabled ? A.setEnabled.bind(A) : function() {};
     var origSetVol = A.setVolume ? A.setVolume.bind(A) : function() {};
     var origUnlock = A.unlock ? A.unlock.bind(A) : function() {};
+    var origSetSup = A.setBGMSuppressed ? A.setBGMSuppressed.bind(A) : null;
+    var origIsSup = A.isBGMSuppressed ? A.isBGMSuppressed.bind(A) : function() { return false; };
+    var _v14P132nSuppressed = null;
 
     enabled = A.isEnabled ? !!A.isEnabled() : true;
     masterVol = A.getVolume ? Number(A.getVolume()) : 0.88;
@@ -577,6 +580,14 @@
       origStop();
     };
     A.playBGM = function(name) {
+      if (origIsSup()) {
+        var rSup = resolveTrack(name);
+        _v14P132nSuppressed = { k: rSup.k, tr: rSup.tr, raw: name };
+        clearLoop();
+        stopVictoryFanfare();
+        origStop();
+        return;
+      }
       origStop();
       stopVictoryFanfare();
       var r = resolveTrack(name);
@@ -952,7 +963,39 @@
   _v14FnQM._v14Tag_main = true;
   A.setQuizBgmMute = _v14FnQM;
   A._v14QGateInfo_main = function() { return { muted: _v14QMuted, hasGate: !!_v14QGate, gain: _v14QGate ? +_v14QGate.gain.value.toFixed(4) : null }; };
-  A.unlock = function() { origUnlock(); ensureCtx(); };
+  A.setBGMSuppressed = function(flag, reason) {
+    var wasSup = origIsSup();
+    var nowSup = origSetSup ? !!origSetSup(flag, reason) : !!flag;
+    if (nowSup) {
+      if (!wasSup && timerId !== null && currentKey) {
+        _v14P132nSuppressed = { k: currentKey, tr: currentShift || 0 };
+      }
+      clearLoop();
+      stopVictoryFanfare();
+      try {
+        if (master && ctx) {
+          master.gain.cancelScheduledValues(ctx.currentTime);
+          master.gain.setTargetAtTime(0.0, ctx.currentTime, 0.015);
+        }
+      } catch (_) {}
+    } else if (wasSup) {
+      try {
+        if (master && ctx) {
+          master.gain.cancelScheduledValues(ctx.currentTime);
+          master.gain.setTargetAtTime(enabled ? masterVol : 0.0, ctx.currentTime, 0.03);
+        }
+      } catch (_) {}
+      var toRes = _v14P132nSuppressed;
+      _v14P132nSuppressed = null;
+      if (enabled && toRes) {
+        origStop();
+        if (toRes.raw) A.playBGM(toRes.raw);
+        else if (toRes.k) startLoop(toRes.k, toRes.tr || 0, false);
+      }
+    }
+    return nowSup;
+  };
+  A.unlock = function() { origUnlock(); if (!origIsSup()) ensureCtx(); };
   }
 
   ["pointerdown","touchstart","keydown"].forEach(function(ev) {

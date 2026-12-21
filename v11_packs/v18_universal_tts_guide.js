@@ -393,9 +393,12 @@
       lastMhMsg = "";
     }
 
-    // F) ミニゲーム広場 結果・ガイド
+    // F) ミニゲーム広場 結果・ガイド（家庭学習ノート／評価レポート画面では自動読み上げしない）
+    var evalPopupOpen = !!document.getElementById("v14-p74-eval-popup");
     var pkModal = document.getElementById("v14-study-park-modal");
-    if (pkModal && pkModal.classList && pkModal.classList.contains("open")) {
+    var activeTabBtn = pkModal ? pkModal.querySelector(".v14-pk-tabs .v14-pk-tab.active") : null;
+    var isHomeNoteTab = !!(activeTabBtn && activeTabBtn.getAttribute("data-tab") === "note");
+    if (!evalPopupOpen && !isHomeNoteTab && pkModal && pkModal.classList && pkModal.classList.contains("open")) {
       var pkNodes = pkModal.querySelectorAll(".v17-p100-msg, .v14-pk-result, [data-tts-guide]");
       for (var k = 0; k < pkNodes.length; k++) {
         var pt = (pkNodes[k].textContent || "").trim();
@@ -416,7 +419,7 @@
       (res.stageTitleDisplay || "") + "。スターポイントを" + res.points + "ポイント獲得しました。" +
       (res.improveAdvice ? "アドバイス。" + res.improveAdvice + "。" : "") +
       (res.challengeAdvice ? "次のチャレンジ。" + res.challengeAdvice : "");
-    return speak(text, { kind: "study_result", force: isEnabled(), dedupeMs: 1200 });
+    return speak(text, { kind: "study_result", force: true, dedupeMs: 1200 });
   }
 
   function boot() {

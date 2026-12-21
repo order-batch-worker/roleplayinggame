@@ -463,7 +463,7 @@
               var fnSubj=(iq&&typeof iq.detectSubjectFromText==="function")?iq.detectSubjectFromText(fullTxt,f.name||""):"";
               if(!fnSubj&&typeof document!=="undefined"){
                 var subjSel=document.getElementById("v14-n-subj");
-                if(subjSel&&subjSel.value!=="複数教科"){
+                if(subjSel&&subjSel.value&&subjSel.value!=="複数教科"){
                   var hasMulti=Array.prototype.some.call(subjSel.options||[],function(op){return op.value==="複数教科";});
                   if(hasMulti){
                     subjSel.value="複数教科";

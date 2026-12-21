@@ -3462,6 +3462,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   var BGM_POLL_MS = 40;
 
   var bgmSuppressReasons = {};
+  var wasPlayingBeforeSuppress = false;
   function isBGMSuppressed() {
     for (var k in bgmSuppressReasons) {
       if (Object.prototype.hasOwnProperty.call(bgmSuppressReasons, k) && bgmSuppressReasons[k]) return true;
@@ -3475,11 +3476,12 @@ window.addEventListener("unhandledrejection", function(ev) {
     else delete bgmSuppressReasons[rKey];
     var nowSuppressed = isBGMSuppressed();
     if (nowSuppressed) {
+      if (!wasSuppressed) wasPlayingBeforeSuppress = (timerId !== null);
       stopBGM();
       try {
         if (bgmBus && ctx) {
           bgmBus.gain.cancelScheduledValues(ctx.currentTime);
-          bgmBus.gain.setTargetAtTime(0.0, ctx.currentTime, 0.02);
+          bgmBus.gain.setTargetAtTime(0.0, ctx.currentTime, 0.015);
         }
       } catch (e) {}
     } else if (wasSuppressed) {
@@ -3489,7 +3491,9 @@ window.addEventListener("unhandledrejection", function(ev) {
           bgmBus.gain.setTargetAtTime(bgmVolume, ctx.currentTime, 0.03);
         }
       } catch (e) {}
-      if (enabled && currentTrack && !timerId) {
+      var shouldResume = wasPlayingBeforeSuppress;
+      wasPlayingBeforeSuppress = false;
+      if (shouldResume && enabled && currentTrack && !timerId) {
         var resumeTr = currentTrack;
         currentTrack = null;
         playBGM(resumeTr);
@@ -3570,6 +3574,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     var key = resolveTrackName(name);
     if (isBGMSuppressed()) {
       currentTrack = key;
+      wasPlayingBeforeSuppress = true;
       stopBGM();
       return;
     }
@@ -12125,11 +12130,11 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v12_battle_se_ux.js?v=45"></script>
 <script src="v11_packs/v12_party_save_zoom.js?v=52"></script>
 <script src="v11_packs/v12_bgm_tracks.js?v=44"></script>
-<script src="v11_packs/v12_bgm_engine.js?v=45"></script>
+<script src="v11_packs/v12_bgm_engine.js?v=45&p=132n"></script>
 <script src="v11_packs/v12_spell_crit_fx.js?v=51"></script>
 <script src="v11_packs/v12_party_ui.js?v=45"></script>
 <script src="v11_packs/v12_virtual_joystick.js?v=49"></script>
-<script src="v11_packs/v12_epic_field_bgm.js?v=44"></script>
+<script src="v11_packs/v12_epic_field_bgm.js?v=44&p=132n"></script>
 <script src="v11_packs/v12_enemy_hp_ui.js?v=44"></script>
 <script src="v11_packs/v12_curriculum_schedule.js?v=44"></script>
 <script src="v11_packs/v12_learned_quiz_swap.js?v=44"></script>
@@ -12268,8 +12273,8 @@ window.addEventListener("unhandledrejection", function(ev) {
 </style>
 
 <!-- V14_STUDY_PARK_START -->
-<script src="v11_packs/v14_study_inquiry100.js?v=68&p=132g"></script>
-<script src="v11_packs/v14_park_core.js?v=76&p=132g"></script>
+<script src="v11_packs/v14_study_inquiry100.js?v=68&p=132n"></script>
+<script src="v11_packs/v14_park_core.js?v=76&p=132n"></script>
 <script src="v11_packs/v14_park_games_a.js?v=46"></script>
 <script src="v11_packs/v14_park_games_b.js?v=46"></script>
 <script src="v11_packs/v16_park_games_c.js?v=2"></script>
@@ -12306,7 +12311,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v15_study_quick.js?v=45"></script>
   <script src="v11_packs/v18_home_study_restore.js?v=116"></script>
 <script src="v11_packs/v18_multi_enemy_battle.js?v=120"></script>
-<script src="v11_packs/v18_universal_tts_guide.js?v=77"></script>
+<script src="v11_packs/v18_universal_tts_guide.js?v=77&p=132n"></script>
 <script src="v11_packs/v18_battle_cinematic_pro.js?v=121"></script>
 <script src="v11_packs/v19_poison_chain_fx.js?v=126"></script>
 <script src="v11_packs/v19_status_tactics.js?v=126"></script>
@@ -12333,7 +12338,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v18_phase50_raid_perf_ops_pro.js?v=1"></script>
   <script src="v11_packs/v18_phase51_home_ux_portfolio_pro.js?v=1"></script>
   <script src="v11_packs/v18_phase51_perf_audit_ops_pro.js?v=1"></script>
-  <script src="v11_packs/v18_phase52_home_eval_feedback_pro.js?v=68"></script>
+  <script src="v11_packs/v18_phase52_home_eval_feedback_pro.js?v=52&p=132n"></script>
 <script src="v11_packs/v18_phase53_parent_summary_note_tags.js?v=1"></script>
   <script src="v11_packs/v18_phase54_growth_gallery_rollover.js?v=1"></script>
   <script src="v11_packs/v18_phase55_demo_archive_classhub.js?v=1"></script>
@@ -12341,11 +12346,11 @@ window.addEventListener("unhandledrejection", function(ev) {
   <script src="v11_packs/v18_phase57_srl_cycle_lesson_core_v2.js?v=1"></script>
   <script src="v11_packs/v18_phase58_srl_zukan_unit_synthesis.js?v=1"></script>
 <script src="v11_packs/v18_phase59_home_review_guardian_a4.js?v=67"></script>
-<script src="v11_packs/v19_home_study_pdf_multipage_growth.js?v=127&p=132g"></script>
+<script src="v11_packs/v19_home_study_pdf_multipage_growth.js?v=127&p=132n"></script>
 <script src="v11_packs/v20_home_study_growth_loop_dedup.js?v=128"></script>
 <script src="v11_packs/v21_home_study_portfolio_nextstep_audit.js?v=129&p=132g"></script>
 <script src="v11_packs/v22_home_study_review_loop_backup_guard.js?v=130"></script>
-<script src="v11_packs/v23_home_study_multipage_report_pdf.js?v=131&p=132g"></script>
+<script src="v11_packs/v23_home_study_multipage_report_pdf.js?v=131&p=132n"></script>
 <script src="v11_packs/v18_hero_skins_bonuses.js?v=111"></script>
 <script src="v11_packs/v19_retro_minigames100.js?v=117"></script>
 <script src="v11_packs/v19_retro100_ext_bgm_trophy.js?v=113"></script>

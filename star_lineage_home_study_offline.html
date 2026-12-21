@@ -2424,7 +2424,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17464962,"compactedBytes":17098453,"savedBytes":366509,"savedPct":2.1,"inlinedCount":60,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17479251,"compactedBytes":17110697,"savedBytes":368554,"savedPct":2.1,"inlinedCount":60,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -3471,6 +3471,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   var BGM_POLL_MS = 40;
 
   var bgmSuppressReasons = {};
+  var wasPlayingBeforeSuppress = false;
   function isBGMSuppressed() {
     for (var k in bgmSuppressReasons) {
       if (Object.prototype.hasOwnProperty.call(bgmSuppressReasons, k) && bgmSuppressReasons[k]) return true;
@@ -3484,11 +3485,12 @@ window.addEventListener("unhandledrejection", function(ev) {
     else delete bgmSuppressReasons[rKey];
     var nowSuppressed = isBGMSuppressed();
     if (nowSuppressed) {
+      if (!wasSuppressed) wasPlayingBeforeSuppress = (timerId !== null);
       stopBGM();
       try {
         if (bgmBus && ctx) {
           bgmBus.gain.cancelScheduledValues(ctx.currentTime);
-          bgmBus.gain.setTargetAtTime(0.0, ctx.currentTime, 0.02);
+          bgmBus.gain.setTargetAtTime(0.0, ctx.currentTime, 0.015);
         }
       } catch (e) {}
     } else if (wasSuppressed) {
@@ -3498,7 +3500,9 @@ window.addEventListener("unhandledrejection", function(ev) {
           bgmBus.gain.setTargetAtTime(bgmVolume, ctx.currentTime, 0.03);
         }
       } catch (e) {}
-      if (enabled && currentTrack && !timerId) {
+      var shouldResume = wasPlayingBeforeSuppress;
+      wasPlayingBeforeSuppress = false;
+      if (shouldResume && enabled && currentTrack && !timerId) {
         var resumeTr = currentTrack;
         currentTrack = null;
         playBGM(resumeTr);
@@ -3579,6 +3583,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     var key = resolveTrackName(name);
     if (isBGMSuppressed()) {
       currentTrack = key;
+      wasPlayingBeforeSuppress = true;
       stopBGM();
       return;
     }
@@ -18157,6 +18162,9 @@ var origPlay = A.playBGM ? A.playBGM.bind(A) : function() {};
 var origSetEn = A.setEnabled ? A.setEnabled.bind(A) : function() {};
 var origSetVol = A.setVolume ? A.setVolume.bind(A) : function() {};
 var origUnlock = A.unlock ? A.unlock.bind(A) : function() {};
+var origSetSup = A.setBGMSuppressed ? A.setBGMSuppressed.bind(A) : null;
+var origIsSup = A.isBGMSuppressed ? A.isBGMSuppressed.bind(A) : function() { return false; };
+var _v14P132nSuppressed = null;
 enabled = A.isEnabled ? !!A.isEnabled() : true;
 masterVol = A.getVolume ? Number(A.getVolume()) : 0.88;
 if (isNaN(masterVol)) masterVol = 0.88;
@@ -18177,6 +18185,14 @@ currentKey = null; currentSig = null;
 origStop();
 };
 A.playBGM = function(name) {
+if (origIsSup()) {
+var rSup = resolveTrack(name);
+_v14P132nSuppressed = { k: rSup.k, tr: rSup.tr, raw: name };
+clearLoop();
+stopVictoryFanfare();
+origStop();
+return;
+}
 origStop();
 stopVictoryFanfare();
 var r = resolveTrack(name);
@@ -18529,7 +18545,39 @@ if (_v14PrevQM) { try { _v14PrevQM(nm, rampSec); } catch(_) {} }
 _v14FnQM._v14Tag_main = true;
 A.setQuizBgmMute = _v14FnQM;
 A._v14QGateInfo_main = function() { return { muted: _v14QMuted, hasGate: !!_v14QGate, gain: _v14QGate ? +_v14QGate.gain.value.toFixed(4) : null }; };
-A.unlock = function() { origUnlock(); ensureCtx(); };
+A.setBGMSuppressed = function(flag, reason) {
+var wasSup = origIsSup();
+var nowSup = origSetSup ? !!origSetSup(flag, reason) : !!flag;
+if (nowSup) {
+if (!wasSup && timerId !== null && currentKey) {
+_v14P132nSuppressed = { k: currentKey, tr: currentShift || 0 };
+}
+clearLoop();
+stopVictoryFanfare();
+try {
+if (master && ctx) {
+master.gain.cancelScheduledValues(ctx.currentTime);
+master.gain.setTargetAtTime(0.0, ctx.currentTime, 0.015);
+}
+} catch (_) {}
+} else if (wasSup) {
+try {
+if (master && ctx) {
+master.gain.cancelScheduledValues(ctx.currentTime);
+master.gain.setTargetAtTime(enabled ? masterVol : 0.0, ctx.currentTime, 0.03);
+}
+} catch (_) {}
+var toRes = _v14P132nSuppressed;
+_v14P132nSuppressed = null;
+if (enabled && toRes) {
+origStop();
+if (toRes.raw) A.playBGM(toRes.raw);
+else if (toRes.k) startLoop(toRes.k, toRes.tr || 0, false);
+}
+}
+return nowSup;
+};
+A.unlock = function() { origUnlock(); if (!origIsSup()) ensureCtx(); };
 }
 ["pointerdown","touchstart","keydown"].forEach(function(ev) {
 window.addEventListener(ev, function() { if (enabled) ensureCtx(); }, { passive:true });
@@ -29425,16 +29473,20 @@ var NEXT_CHALLENGES = [
 ];
 var SUBJECT_LEXICON = {
 "国語": ["言葉", "ことば", "働き", "はたらき", "構成", "表現", "効果", "視点", "根拠", "要約", "まとめ", "対比", "くらべ", "比べる", "主張", "理由", "わけ", "推敲", "書き直", "気持ち", "きもち", "場面", "作者", "筆者", "引用"],
-"算数・数学": ["関係", "きまり", "規則", "変化", "対応", "場合分け", "一般化", "別解", "べつのやり方", "もう一つ", "図", "表", "グラフ", "式", "証明", "説明", "面積", "割合", "比例", "逆数", "単位", "予想", "たしかめ", "パターン"],
+"算数": ["関係", "きまり", "計算", "筆算", "九九", "分数", "小数", "図", "表", "グラフ", "面積", "割合", "比例", "単位", "予想", "たしかめ", "べつのやり方", "もう一つ", "式", "説明"],
+"数学": ["関係", "きまり", "規則", "変化", "対応", "場合分け", "一般化", "別解", "図", "表", "グラフ", "式", "方程式", "関数", "証明", "説明", "面積", "割合", "比例", "確率", "因数分解", "平方根", "パターン"],
 "理科": ["比較", "くらべ", "関係", "条件", "同じ条件", "変える", "仮説", "予想", "検証", "実験", "観察", "結果", "考察", "要因", "原因", "エネルギー", "粒子", "生命", "地球", "温度", "重さ", "体積", "光", "電気", "はたらき"],
 "社会": ["位置", "場所", "広がり", "地図", "推移", "移り変わり", "変化", "昔", "今", "多面的", "多角的", "因果", "理由", "背景", "資料", "グラフ", "くらし", "持続", "工夫", "歴史", "産業", "地域", "つながり"],
-"英語・外国語": ["場面", "目的", "状況", "伝え", "相手", "語順", "文の形", "文化", "ちがい", "言い換え", "意見", "理由", "because", "think", "why", "発音", "表現", "会話", "まとめ"],
+"英語": ["場面", "目的", "状況", "伝え", "相手", "語順", "文の形", "文化", "ちがい", "言い換え", "意見", "理由", "because", "think", "why", "発音", "表現", "会話", "まとめ"],
 "音楽": ["音色", "旋律", "リズム", "強弱", "速度", "和音", "構成", "合唱", "合奏", "演奏", "表現", "響き", "イメージ", "雰囲気", "曲想", "拍子"],
-"図画工作・美術": ["形", "色彩", "配色", "構図", "光と影", "遠近法", "立体", "質感", "主題", "デッサン", "スケッチ", "表現", "工夫", "イメージ", "鑑賞"],
+"図画工作": ["形", "色", "配色", "工作", "立体", "材料", "道具", "くふう", "イメージ", "表現", "かんしょう", "絵", "デザイン"],
+"美術": ["形", "色彩", "配色", "構図", "光と影", "遠近法", "立体", "質感", "主題", "デッサン", "スケッチ", "表現", "工夫", "イメージ", "鑑賞"],
 "保健体育": ["フォーム", "動き", "体力", "記録", "作戦", "チーム", "健康", "安全", "習慣", "生活", "姿勢", "ペース", "応急手当", "予防", "振り返り"],
 "技術": ["設計", "製作", "安全", "強度", "環境負荷", "コスト", "最適化", "トレードオフ", "仕組み", "回路", "プログラミング", "アルゴリズム", "手順", "改善", "工夫"],
 "家庭": ["栄養", "献立", "調理", "衣食住", "被服", "洗濯", "収納", "予算", "消費", "環境", "食品ロス", "省エネ", "家族", "健康", "自立", "工夫"],
-"情報・総合・その他": ["情報", "整理", "分析", "モデル", "手順", "課題", "調べ", "協働", "みんな", "生活", "くらし", "活用", "工夫", "デザイン", "改善", "振り返", "まとめ", "計画"]
+"情報": ["情報", "データ", "整理", "分析", "モデル", "手順", "モラル", "セキュリティ", "検索", "表計算", "活用", "ネットワーク", "デザイン"],
+"総合": ["課題", "探究", "調べ", "協働", "地域", "生活", "くらし", "発表", "提案", "インタビュー", "まとめ", "計画", "振り返り"],
+"その他": ["整理", "分析", "手順", "課題", "調べ", "活用", "工夫", "改善", "振り返", "まとめ", "計画"]
 };
 var QUESTION_WORDS = ["なぜ", "どうして", "なにが", "何が", "どうすれば", "もし", "だろう", "疑問", "問い", "不思議", "ふしぎ", "ちがいは", "違いは", "かな", "？", "?"];
 var EVIDENCE_WORDS = ["だから", "ため", "なぜなら", "理由は", "わけは", "比べると", "くらべると", "一方で", "に対して", "例えば", "たとえば", "結果から", "データ", "図から", "表から", "共通点", "相違点", "ちがい", "似ている", "にている", "証拠", "根拠", "別解", "別の方法"];
@@ -29472,6 +29524,7 @@ for (var i = 0; i < clean.length; i++) uniq[clean[i]] = true;
 return clean.length >= 12 && Object.keys(uniq).length <= 3;
 }
 function findMatchedKeywords(text, list) {
+if (!Array.isArray(list) || !list.length) return [];
 var hits = [], src = String(text || "");
 for (var i = 0; i < list.length; i++) {
 if (src.indexOf(list[i]) !== -1 && hits.indexOf(list[i]) === -1) hits.push(list[i]);
@@ -29732,17 +29785,21 @@ for (var i = 0; i < list.length; i++) {
 if (list[i] === t) return list[i];
 }
 var rules = [
-{ re: /英語|外国語|英文|英単語|英作文|英文法|english/i, keys: ["英語・外国語", "外国語", "英語"] },
+{ re: /英語|外国語|英文|英単語|英作文|英文法|english/i, keys: ["英語", "英語・外国語", "外国語"] },
 { re: /国語|漢字|古文|漢文|現代文|作文|読書|説明文|物語文|俳句|短歌/, keys: ["国語"] },
-{ re: /算数|数学|方程式|関数|図形|証明|確率|分数|小数|計算|因数分解|連立|一次関数|二次関数|合同|相似|平方根/, keys: ["算数・数学", "数学", "算数"] },
+{ re: /算数|九九|筆算|わり算|かけ算|たし算|ひき算|帯分数|通分|約分/, keys: ["算数", "算数・数学", "数学"] },
+{ re: /数学|方程式|関数|図形|証明|確率|分数|小数|計算|因数分解|連立|一次関数|二次関数|合同|相似|平方根/, keys: ["数学", "算数", "算数・数学"] },
 { re: /理科|実験|観察|化学|物理|生物|地学|電気|電流|磁界|光合成|細胞|天気|気象|地層|水溶液|イオン|中和|天体/, keys: ["理科"] },
 { re: /社会|歴史|地理|公民|憲法|国会|内閣|裁判所|経済|幕府|時代|戦国|江戸|明治|大正|昭和|気候|産業|地図|都道府県/, keys: ["社会"] },
-{ re: /音楽|楽譜|和音|合唱|リコーダー|旋律|強弱記号/, keys: ["音楽", "情報・総合・その他"] },
-{ re: /美術|図画工作|図工|デッサン|スケッチ|彫刻|色彩|ポスター|絵画|版画|遠近法/, keys: ["図画工作・美術", "美術", "図画工作", "情報・総合・その他"] },
-{ re: /保健体育|体育|保健|運動|スポーツ|応急手当|感染症|持久走|バスケットボール|バレーボール|サッカー/, keys: ["保健体育", "体育", "情報・総合・その他"] },
-{ re: /技術|木材加工|けがき|プログラミング|アルゴリズム|電気回路|エネルギー変換|CAD|情報モラル/, keys: ["技術", "技術・家庭", "情報・総合・その他"] },
-{ re: /家庭科|家庭(?!学習)|調理|裁縫|栄養|五大栄養素|献立|ミシン|被服|住居|消費生活|食品ロス/, keys: ["家庭", "技術・家庭", "情報・総合・その他"] },
-{ re: /総合|探究|情報/, keys: ["情報・総合・その他", "総合"] }
+{ re: /音楽|楽譜|和音|合唱|リコーダー|旋律|強弱記号/, keys: ["音楽", "その他"] },
+{ re: /図画工作|図工|工作|ねんど|おりがみ|クレヨン/, keys: ["図画工作", "美術", "図画工作・美術"] },
+{ re: /美術|デッサン|スケッチ|彫刻|色彩|ポスター|絵画|版画|遠近法/, keys: ["美術", "図画工作", "図画工作・美術"] },
+{ re: /保健体育|体育|保健|運動|スポーツ|応急手当|感染症|持久走|バスケットボール|バレーボール|サッカー/, keys: ["保健体育", "体育"] },
+{ re: /技術|木材加工|けがき|プログラミング|アルゴリズム|電気回路|エネルギー変換|CAD/, keys: ["技術", "情報", "その他"] },
+{ re: /家庭科|家庭(?!学習)|調理|裁縫|栄養|五大栄養素|献立|ミシン|被服|住居|消費生活|食品ロス/, keys: ["家庭", "その他"] },
+{ re: /情報モラル|情報活用|情報科|情報|タイピング|データ活用|ICT/i, keys: ["情報", "総合", "その他"] },
+{ re: /総合的な学習|総合|探究|調べ学習|SDGs/i, keys: ["総合", "その他"] },
+{ re: /その他/, keys: ["その他"] }
 ];
 for (var r = 0; r < rules.length; r++) {
 if (rules[r].re.test(t)) {
@@ -29870,12 +29927,14 @@ var fnMapped = mapSubjectToOption(fnClean, list);
 if (fnMapped) return fnMapped;
 var fnRomaji = [
 { re: /(?:^|[_\-\s])(kokugo)(?:$|[_\-\s0-9])/i, keys: ["国語"] },
-{ re: /(?:^|[_\-\s])(sansu|sugaku|math)(?:$|[_\-\s0-9])/i, keys: ["算数・数学", "数学", "算数"] },
+{ re: /(?:^|[_\-\s])(sansu)(?:$|[_\-\s0-9])/i, keys: ["算数", "算数・数学", "数学"] },
+{ re: /(?:^|[_\-\s])(sugaku|math)(?:$|[_\-\s0-9])/i, keys: ["数学", "算数・数学", "算数"] },
 { re: /(?:^|[_\-\s])(rika|science)(?:$|[_\-\s0-9])/i, keys: ["理科"] },
 { re: /(?:^|[_\-\s])(shakai|social)(?:$|[_\-\s0-9])/i, keys: ["社会"] },
-{ re: /(?:^|[_\-\s])(eigo|english)(?:$|[_\-\s0-9])/i, keys: ["英語・外国語", "外国語", "英語"] },
+{ re: /(?:^|[_\-\s])(eigo|english)(?:$|[_\-\s0-9])/i, keys: ["英語", "英語・外国語", "外国語"] },
 { re: /(?:^|[_\-\s])(ongaku|music)(?:$|[_\-\s0-9])/i, keys: ["音楽"] },
-{ re: /(?:^|[_\-\s])(bijutsu|zuko|art)(?:$|[_\-\s0-9])/i, keys: ["図画工作・美術", "美術", "図画工作"] },
+{ re: /(?:^|[_\-\s])(zuko)(?:$|[_\-\s0-9])/i, keys: ["図画工作", "図画工作・美術", "美術"] },
+{ re: /(?:^|[_\-\s])(bijutsu|art)(?:$|[_\-\s0-9])/i, keys: ["美術", "図画工作・美術", "図画工作"] },
 { re: /(?:^|[_\-\s])(taiiku|hoken|pe)(?:$|[_\-\s0-9])/i, keys: ["保健体育", "体育"] },
 { re: /(?:^|[_\-\s])(gijutsu|tech)(?:$|[_\-\s0-9])/i, keys: ["技術", "技術・家庭"] },
 { re: /(?:^|[_\-\s])(katei|kateika|homeec)(?:$|[_\-\s0-9])/i, keys: ["家庭", "技術・家庭"] }
@@ -29899,10 +29958,17 @@ normal: ["段落", "要旨", "筆者", "作者", "物語", "読書", "作文"],
 weak: ["文法"]
 },
 {
+id: "sansu",
+keys: ["算数", "算数・数学", "数学"],
+strong: ["算数", "九九", "筆算", "わり算", "かけ算", "たし算", "ひき算", "帯分数", "仮分数", "公約数", "公倍数", "通分", "約分", "小数のわり算", "小数のかけ算", "台形の面積", "ひし形の面積"],
+normal: ["分数", "小数", "約数", "倍数", "面積", "計算ドリル", "文章題", "比の値", "拡大図", "縮図"],
+weak: ["割合", "速さ", "体積", "比例"]
+},
+{
 id: "math",
-keys: ["算数・数学", "数学", "算数"],
-strong: ["数学", "算数", "方程式", "連立方程式", "一次関数", "二次関数", "反比例", "因数分解", "平方根", "三平方", "四分位", "中央値", "円周角", "多角形", "内角", "外角", "不等式", "素因数", "約数", "倍数", "通分", "約分", "一次式", "連立", "平行四辺形", "証明問題", "cm2", "cm3", "㎤", "㎠", "∠"],
-normal: ["比例", "確率", "面積", "分数", "小数", "図形", "証明", "関数", "計算問題", "文章題", "交点", "グラフと交点"],
+keys: ["数学", "算数・数学", "算数"],
+strong: ["数学", "方程式", "連立方程式", "一次関数", "二次関数", "反比例", "因数分解", "平方根", "三平方", "四分位", "中央値", "円周角", "多角形", "内角", "外角", "不等式", "素因数", "一次式", "連立", "平行四辺形", "証明問題", "cm2", "cm3", "㎤", "㎠", "∠"],
+normal: ["比例", "確率", "図形", "証明", "関数", "計算問題", "交点", "グラフと交点"],
 weak: ["割合", "速さ", "体積", "展開", "合同", "相似"]
 },
 {
@@ -29921,45 +29987,66 @@ weak: ["地域", "産業", "仕事"]
 },
 {
 id: "en",
-keys: ["英語・外国語", "外国語", "英語"],
+keys: ["英語", "英語・外国語", "外国語"],
 strong: ["英語", "外国語", "english", "英文法", "英単語", "英文", "英作文", "不定詞", "動名詞", "受動態", "現在完了", "関係代名詞", "比較級", "最上級", "助動詞", "過去分詞", "be動詞", "一般動詞", "疑問詞", "三単現", "過去進行形", "現在進行形", "シャドーイング", "英会話"],
 normal: ["過去形", "未来形", "前置詞", "代名詞", "発音記号", "スペル", "和訳", "英訳"],
 weak: []
 },
 {
 id: "music",
-keys: ["音楽", "情報・総合・その他"],
+keys: ["音楽", "その他"],
 strong: ["音楽", "音符", "休符", "拍子", "和音", "旋律", "合唱", "合奏", "リコーダー", "ソナタ", "交響曲", "強弱記号", "楽譜", "楽典", "五線譜", "フォルテ", "ピアノ記号", "音階", "アルトリコーダー", "歌唱"],
 normal: ["曲想", "音色", "声部", "ハーモニー", "作曲"],
 weak: ["鑑賞"]
 },
 {
+id: "zuko",
+keys: ["図画工作", "図画工作・美術", "美術"],
+strong: ["図画工作", "図工", "段ボール工作", "工作", "ねんど", "粘土", "粘土細工", "おりがみ", "クレヨン", "紙はんが"],
+normal: ["絵の具", "ちぎり絵", "立体作品"],
+weak: ["立体", "配色"]
+},
+{
 id: "art",
-keys: ["図画工作・美術", "美術", "図画工作", "情報・総合・その他"],
-strong: ["美術", "図工", "図画工作", "デッサン", "遠近法", "一点透視", "二点透視", "補色", "明度", "彩度", "彫刻", "版画", "水彩", "油絵", "絵画", "印象派", "スケッチ", "クロッキー", "色彩", "造形", "粘土細工", "美術鑑賞"],
-normal: ["構図", "配色", "色使い", "ポスター", "光の効果", "立体作品", "デザイン画"],
+keys: ["美術", "図画工作", "図画工作・美術"],
+strong: ["美術", "デッサン", "遠近法", "一点透視", "二点透視", "補色", "明度", "彩度", "彫刻", "版画", "水彩", "油絵", "絵画", "印象派", "スケッチ", "クロッキー", "色彩", "造形", "美術鑑賞"],
+normal: ["構図", "配色", "色使い", "ポスター", "光の効果", "デザイン画"],
 weak: ["鑑賞"]
 },
 {
 id: "pe",
-keys: ["保健体育", "体育", "情報・総合・その他"],
+keys: ["保健体育", "体育", "その他"],
 strong: ["保健体育", "体育", "保健", "持久走", "マット運動", "跳び箱", "バレーボール", "バスケットボール", "サッカー", "柔道", "剣道", "感染症", "生活習慣病", "応急手当", "心肺蘇生", "薬物乱用", "ストレッチ", "ウォーミングアップ", "パス練習", "シュート", "フォーム分析", "体力テスト"],
 normal: ["運動時", "ペース配分", "スポーツ", "筋肉", "心拍数", "熱中症予防", "競技", "試合"],
 weak: ["呼吸", "血液", "健康"]
 },
 {
 id: "tech",
-keys: ["技術", "技術・家庭", "情報・総合・その他"],
-strong: ["技術科", "木材加工", "けがき", "のこぎり", "かんな", "ほぞ継ぎ", "第三角法", "キャビネット図", "板取り", "金属加工", "鋳造", "はんだ付け", "電気回路", "エネルギー変換", "プログラミング", "アルゴリズム", "フローチャート", "情報モラル", "ネットワーク", "水耕栽培", "双方向性", "計測・制御", "cad"],
+keys: ["技術", "技術・家庭", "その他"],
+strong: ["技術科", "木材加工", "けがき", "のこぎり", "かんな", "ほぞ継ぎ", "第三角法", "キャビネット図", "板取り", "金属加工", "鋳造", "はんだ付け", "電気回路", "エネルギー変換", "プログラミング", "アルゴリズム", "フローチャート", "水耕栽培", "双方向性", "計測・制御", "cad"],
 normal: ["技術", "製図", "製作", "工具", "プラスチック加工", "栽培管理"],
 weak: ["設計", "安全"]
 },
 {
 id: "home",
-keys: ["家庭", "技術・家庭", "情報・総合・その他"],
+keys: ["家庭", "技術・家庭", "その他"],
 strong: ["家庭科", "栄養素", "五大栄養素", "六つの基礎食品", "調理実習", "献立", "ミシン", "並縫い", "玉結び", "玉どめ", "被服", "洗濯表示", "住居", "消費生活", "食品ロス", "クーリングオフ", "食生活", "裁縫", "幼児の発達", "保育"],
 normal: ["栄養", "調理", "衣食住", "家計", "買い物", "収納", "掃除", "省エネ"],
 weak: ["家族", "健康"]
+},
+{
+id: "info",
+keys: ["情報", "総合", "その他"],
+strong: ["情報モラル", "情報活用", "情報科", "タイピング", "表計算", "情報セキュリティ", "データ分析", "情報検索", "ict"],
+normal: ["情報", "ネットワーク", "スライド作成"],
+weak: ["データ", "整理"]
+},
+{
+id: "sogo",
+keys: ["総合", "その他"],
+strong: ["総合的な学習", "探究学習", "職場体験", "地域調べ", "sdgs", "調べ学習", "修学旅行まとめ"],
+normal: ["総合", "探究", "インタビュー", "発表資料"],
+weak: ["課題", "提案"]
 }
 ];
 function countMatches(src, arr, weight) {
@@ -30400,7 +30487,7 @@ function detectSubjectComprehensive(opts) {
 var o = opts || {};
 var baseSubjs = (SL.V14StudyInquiry100 && Array.isArray(SL.V14StudyInquiry100.SUBJECTS))
 ? SL.V14StudyInquiry100.SUBJECTS
-: ["国語", "算数・数学", "理科", "社会", "英語・外国語", "音楽", "図画工作・美術", "保健体育", "技術", "家庭", "情報・総合・その他"];
+: ["国語", "算数", "数学", "理科", "社会", "英語", "音楽", "図画工作", "美術", "保健体育", "技術", "家庭", "情報", "総合", "その他"];
 var avail = Array.isArray(o.availableSubjects) && o.availableSubjects.length
 ? o.availableSubjects
 : baseSubjs.filter(function (s) { return s && s !== "複数教科"; });
@@ -30426,18 +30513,24 @@ if (im && !im.isBlank) {
 var col = Number(im.colorTypes) || 1;
 var dens = Number(im.densityScore) || 0;
 var strc = Number(im.structScore) || 0;
-if (col >= 4 && dens >= 35 && strc < 45 && avail.indexOf("図画工作・美術") >= 0) {
-return { subject: "図画工作・美術", autoDetected: false, needsSubjectConfirm: true, source: "visual_hint" };
+var artCandidate = avail.indexOf("美術") >= 0
+? "美術"
+: (avail.indexOf("図画工作") >= 0 ? "図画工作" : (avail.indexOf("図画工作・美術") >= 0 ? "図画工作・美術" : ""));
+if (col >= 4 && dens >= 35 && strc < 45 && artCandidate) {
+return {
+subject: artCandidate,
+autoDetected: false,
+needsSubjectConfirm: true,
+source: "image_metrics"
+};
 }
 }
-var fallback = o.fallbackSubject && o.fallbackSubject !== "複数教科"
-? o.fallbackSubject
-: (avail[avail.length - 1] || "情報・総合・その他");
+var fallback = (o.fallbackSubject && o.fallbackSubject !== "複数教科") ? o.fallbackSubject : "";
 return {
 subject: fallback,
 autoDetected: false,
 needsSubjectConfirm: true,
-source: "fallback"
+source: fallback ? "fallback" : "unselected"
 };
 }
 SL.V14StudyInquiry100 = {
@@ -30463,6 +30556,7 @@ stripPdfSyntaxNoise: stripPdfSyntaxNoise,
 extractReadableTextFromPdf: extractReadableTextFromPdf,
 mapSubjectToOption: mapSubjectToOption,
 evaluateStudyNote: evaluateStudyNote,
+_v23OrigEvaluateStudyNote: evaluateStudyNote,
 setSheetEndpoint: setSheetEndpoint,
 getSheetEndpoint: function () { return sheetConfig.url; },
 isSheetConnected: isSheetConnected,
@@ -30777,8 +30871,43 @@ var registeredGames = {};
 function registerGame(id, def) { registeredGames[id] = def; }
 var modalEl = null, currentTab = "note", currentGameId = "slide";
 var lastMetrics = null, lastAttachment = null, lastNoticeResult = null, noteSubmitMode = "attach", parkCatFilter = "all", parkSearchKw = "", parkOnlyUncleared = false;
-var profileCache = { grade: "", school: "", cls: "", num: "", name: "", elemSchool: "", jrHighSchool: "", _manualSubject: false, _manualGrade: false };
+var HOME_STUDY_PREFS_KEY = "sl_v14_home_study_select_prefs_v1";
+var profileCache = { grade: "", school: "", cls: "", num: "", name: "", elemSchool: "", jrHighSchool: "", _manualSubject: false, _manualGrade: false, _prefsLoaded: false };
 var noteDraft = { subject: "", body: "", reflection: "", mins: "30", tags: [] };
+function loadHomeStudyPrefs() {
+if (profileCache._prefsLoaded) return;
+profileCache._prefsLoaded = true;
+try {
+if (typeof localStorage === "undefined") return;
+var raw = localStorage.getItem(HOME_STUDY_PREFS_KEY);
+if (!raw) return;
+var obj = JSON.parse(raw);
+if (!obj || typeof obj !== "object") return;
+if (Object.prototype.hasOwnProperty.call(obj, "grade")) { profileCache.grade = String(obj.grade || ""); profileCache._hasSavedGrade = true; }
+if (Object.prototype.hasOwnProperty.call(obj, "cls")) { profileCache.cls = String(obj.cls || ""); profileCache._hasSavedCls = true; }
+if (Object.prototype.hasOwnProperty.call(obj, "num")) { profileCache.num = String(obj.num || ""); profileCache._hasSavedNum = true; }
+if (Object.prototype.hasOwnProperty.call(obj, "name")) profileCache.name = String(obj.name || "");
+if (Object.prototype.hasOwnProperty.call(obj, "school")) profileCache.school = String(obj.school || "");
+if (Object.prototype.hasOwnProperty.call(obj, "mins")) { noteDraft.mins = String(obj.mins == null ? "" : obj.mins); profileCache._hasSavedMins = true; }
+if (obj.submitMode === "attach" || obj.submitMode === "text" || obj.submitMode === "both") noteSubmitMode = obj.submitMode;
+} catch (_) {}
+noteDraft.subject = "";
+profileCache._manualSubject = false;
+}
+function saveHomeStudyPrefs() {
+try {
+if (typeof localStorage === "undefined") return;
+localStorage.setItem(HOME_STUDY_PREFS_KEY, JSON.stringify({
+grade: profileCache.grade,
+cls: profileCache.cls,
+num: profileCache.num,
+name: profileCache.name,
+school: profileCache.school,
+mins: noteDraft.mins,
+submitMode: noteSubmitMode
+}));
+} catch (_) {}
+}
 function esc(s) {
 return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
@@ -30871,24 +31000,33 @@ if (ptEl) ptEl.textContent = "⭐ " + parkData.points.toLocaleString() + " pt";
 if (lvEl) lvEl.textContent = "パーク Lv." + getParkLevel() + " (" + getCurrentArea().name + ")";
 }
 function renderNoteTab(container) {
+loadHomeStudyPrefs();
 var iq = SL.V14StudyInquiry100;
-var defaultGrade = profileCache.grade || (iq ? iq.gradeNumToLabel(iq.parseGradeNum("")) : "小5");
+var defaultGrade = profileCache._hasSavedGrade ? profileCache.grade : (profileCache.grade || (iq ? iq.gradeNumToLabel(iq.parseGradeNum("")) : "小5"));
 var connected = iq && iq.isSheetConnected();
 var giftNames = { hintTicket: "ひらめきヒント券", starSeed: "星のお庭のたね", goldenBadge: "星王のあかし" };
-var baseSubjects = (iq && iq.SUBJECTS) ? iq.SUBJECTS.slice() : ["国語", "算数・数学", "理科", "社会", "英語・外国語", "情報・総合・その他"];
+var defaultSubjList = ["国語", "算数", "数学", "理科", "社会", "英語", "音楽", "図画工作", "美術", "保健体育", "技術", "家庭", "情報", "総合", "その他"];
+var baseSubjects = (iq && iq.SUBJECTS) ? iq.SUBJECTS.slice() : defaultSubjList.slice();
 if (baseSubjects.indexOf("複数教科") < 0) baseSubjects.push("複数教科");
 var subjects = baseSubjects;
-var curSubj = noteDraft.subject || subjects[0];
-var classOpts = ['<option value="">クラスを選択（任意）</option>'];
+var curSubj = (noteDraft.subject && subjects.indexOf(noteDraft.subject) >= 0) ? noteDraft.subject : "";
+var gradeList = ["小1", "小2", "小3", "小4", "小5", "小6", "中1", "中2", "中3"];
+var gradeOpts = gradeList.map(function (g) {
+return '<option value="' + g + '"' + (g === defaultGrade ? " selected" : "") + '>' + g + '</option>';
+});
+gradeOpts.push('<option value=""' + (defaultGrade === "" ? " selected" : "") + '></option>');
+var classOpts = [];
 for (var ci = 1; ci <= 12; ci++) {
 var cl = ci + "組";
 classOpts.push('<option value="' + cl + '"' + (profileCache.cls === cl ? " selected" : "") + '>' + cl + '</option>');
 }
-var numOpts = ['<option value="">番号を選択（任意）</option>'];
+classOpts.push('<option value=""' + (!profileCache.cls ? " selected" : "") + '></option>');
+var numOpts = [];
 for (var ni = 1; ni <= 45; ni++) {
 var ns = String(ni);
 numOpts.push('<option value="' + ns + '"' + (String(profileCache.num) === ns ? " selected" : "") + '>' + ns + '番</option>');
 }
+numOpts.push('<option value=""' + (!profileCache.num ? " selected" : "") + '></option>');
 var showAttach = (noteSubmitMode === "attach" || noteSubmitMode === "both");
 var showText = (noteSubmitMode === "text" || noteSubmitMode === "both");
 function buildLoadedProfileSummary(att) {
@@ -30923,9 +31061,10 @@ var html =
 '    <div class="v18-hs-basic-row">' +
 '      <div><label class="v18-hs-lbl" for="v14-n-subj">教科</label><select id="v14-n-subj" class="v18-hs-field">' +
 subjects.map(function (sb) { return '<option value="' + esc(sb) + '"' + (sb === curSubj ? " selected" : "") + '>' + esc(sb) + '</option>'; }).join("") +
+'<option value=""' + (curSubj === "" ? " selected" : "") + '></option>' +
 '      </select></div>' +
 '      <div><label class="v18-hs-lbl" for="v14-n-grade">学年</label><select id="v14-n-grade" class="v18-hs-field">' +
-["小1", "小2", "小3", "小4", "小5", "小6", "中1", "中2", "中3"].map(function (g) { return '<option value="' + g + '"' + (g === defaultGrade ? " selected" : "") + '>' + g + '</option>'; }).join("") +
+gradeOpts.join("") +
 '      </select></div>' +
 '      <div><label class="v18-hs-lbl" for="v14-n-cls">クラス</label><select id="v14-n-cls" class="v18-hs-field">' + classOpts.join("") + '</select></div>' +
 '      <div><label class="v18-hs-lbl" for="v14-n-num">番号</label><select id="v14-n-num" class="v18-hs-field">' + numOpts.join("") + '</select></div>' +
@@ -30960,6 +31099,7 @@ subjects.map(function (sb) { return '<option value="' + esc(sb) + '"' + (sb === 
 '          <option value="30"' + (noteDraft.mins === "30" ? " selected" : "") + '>約30分</option>' +
 '          <option value="45"' + (noteDraft.mins === "45" ? " selected" : "") + '>約45分</option>' +
 '          <option value="60"' + (noteDraft.mins === "60" ? " selected" : "") + '>60分以上</option>' +
+'          <option value=""' + (noteDraft.mins === "" ? " selected" : "") + '></option>' +
 '        </select>' +
 '        <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" class="v14-n-tag" value="自分の言葉で要約"' + (noteDraft.tags.indexOf("自分の言葉で要約") >= 0 ? " checked" : "") + '> 自分の言葉で要約</label>' +
 '        <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" class="v14-n-tag" value="例・式・図で整理"' + (noteDraft.tags.indexOf("例・式・図で整理") >= 0 ? " checked" : "") + '> 例・式・図で整理</label>' +
@@ -31029,8 +31169,9 @@ var classTag = [m.grade || r.gradeLabel || "", m.cls || "", m.num ? (m.num + "�
 if (classTag) authorParts.push(classTag);
 authorParts.push(m.name ? m.name : "氏名未入力");
 var authorText = authorParts.join(" ／ ");
+var resolvedSubjRaw = (m.subject !== undefined && m.subject !== null) ? String(m.subject) : String(r.subject || "");
 var studyParts = [];
-studyParts.push("教科：" + (m.subject || r.subject || "未設定"));
+studyParts.push("教科：" + (resolvedSubjRaw || "未選択（下のリストから選択可）"));
 if (m.submitModeLabel) studyParts.push("提出：" + m.submitModeLabel);
 if (m.studyMinutes > 0) studyParts.push("学習時間：約" + m.studyMinutes + "分");
 if (Array.isArray(m.effortTags) && m.effortTags.length) studyParts.push("工夫：" + m.effortTags.join("・"));
@@ -31047,6 +31188,7 @@ return {
 createdAt: m.createdAt || fmtP74DateTime(new Date()),
 printedAt: effectivePrintedAt,
 printCount: phList.length,
+subject: resolvedSubjRaw,
 authorText: authorText,
 hasName: !!m.name,
 overviewText: overviewText
@@ -31190,7 +31332,17 @@ return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(28
 ? '<input class="v14-p75-name-quick" id="' + idPrefix + '-name-quick" type="text" placeholder="印刷用に氏名を入力（任意）" style="padding:4px 10px;border-radius:6px;border:1px solid rgba(125,211,252,.55);background:rgba(15,23,42,.92);color:#f8fafc;font-size:14px;width:230px;">'
 : '') +
 '</div>' +
-'<div style="grid-column:1 / -1;white-space:pre-line;"><span style="color:#7dd3fc;font-weight:800;">📝 家庭学習の内容（概要）：</span>' + esc(meta.overviewText) + '</div>' +
+'<div style="grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:rgba(30,41,59,.78);border:1px solid ' + (meta.subject ? 'rgba(56,189,248,.45)' : 'rgba(250,204,21,.85)') + ';">' +
+'<label for="' + idPrefix + '-subj-select" style="color:#fef08a;font-weight:800;">📚 教科を選択：</label>' +
+'<select class="v14-p132n-main-subj-select" id="' + idPrefix + '-subj-select" style="padding:4px 10px;border-radius:6px;border:1.5px solid ' + (meta.subject ? '#38bdf8' : '#facc15') + ';background:#0f172a;color:#f8fafc;font-size:15px;font-weight:800;min-width:150px;">' +
+subjects.filter(function (sb) { return sb && sb !== "複数教科"; }).map(function (sb) {
+return '<option value="' + esc(sb) + '"' + (meta.subject === sb ? ' selected' : '') + '>' + esc(sb) + '</option>';
+}).join("") +
+'<option value=""' + (!meta.subject || subjects.indexOf(meta.subject) < 0 || meta.subject === "複数教科" ? ' selected' : '') + '></option>' +
+'</select>' +
+'<span class="v14-p132n-subj-note" style="font-size:13.5px;color:' + (meta.subject ? '#bae6fd' : '#fde047') + ';font-weight:700;">' + (meta.subject ? '※ 教科を変更すると自動で再評価します' : '⚠️ 教科が未選択です（リストから選ぶと自動で再評価します）') + '</span>' +
+'</div>' +
+'<div style="grid-column:1 / -1;white-space:pre-line;"><span style="color:#7dd3fc;font-weight:800;">📝 家庭学習の内容（概要）：</span><span class="v14-p132n-overview-text">' + esc(meta.overviewText) + '</span></div>' +
 '</div>';
 }
 function syncAllMetaDisplays(r) {
@@ -31199,6 +31351,77 @@ var meta = buildP74MetaFields(r);
 refreshPrintHistoryDom(meta.printedAt, meta.printCount);
 var aNodes = document.querySelectorAll(".v14-p75-author-text");
 for (var j = 0; j < aNodes.length; j++) aNodes[j].textContent = meta.authorText;
+var oNodes = document.querySelectorAll(".v14-p132n-overview-text");
+for (var o = 0; o < oNodes.length; o++) oNodes[o].textContent = meta.overviewText;
+var sNodes = document.querySelectorAll(".v14-p132n-main-subj-select");
+for (var s = 0; s < sNodes.length; s++) {
+var targetVal = (meta.subject && subjects.indexOf(meta.subject) >= 0 && meta.subject !== "複数教科") ? meta.subject : "";
+if (sNodes[s].value !== targetVal) sNodes[s].value = targetVal;
+}
+var nNodes = document.querySelectorAll(".v14-p132n-subj-note");
+for (var n = 0; n < nNodes.length; n++) {
+nNodes[n].textContent = meta.subject ? "※ 教科を変更すると自動で再評価します" : "⚠️ 教科が未選択です（リストから選ぶと自動で再評価します）";
+nNodes[n].style.color = meta.subject ? "#bae6fd" : "#fde047";
+}
+}
+function reevaluateMainResultBySubject(r, newSubject) {
+if (!r || !iq || typeof iq.evaluateStudyNote !== "function") return r;
+var nextSubj = String(newSubject || "");
+var baseParams = r._p132nEvalParams ? Object.assign({}, r._p132nEvalParams) : {
+submitMode: (r._p74Meta && r._p74Meta.submitMode) || noteSubmitMode || "attach",
+grade: (r._p74Meta && r._p74Meta.grade) || r.grade || defaultGrade || "小5",
+studyBody: (r._p74Meta && r._p74Meta.bodySummary) || "",
+attachedText: "",
+attachmentKind: "",
+attachmentHasReflection: false,
+studyMinutes: (r._p74Meta && r._p74Meta.studyMinutes) || 0,
+effortTags: (r._p74Meta && r._p74Meta.effortTags) || [],
+question: "",
+discovery: "",
+reflection: (r._p74Meta && r._p74Meta.reflSummary) || "",
+imageMetrics: r.imageMetrics || null
+};
+baseParams.subject = nextSubj;
+var rawEval = iq._v23OrigEvaluateStudyNote || iq.evaluateStudyNote;
+var updated = rawEval(baseParams);
+var keepMeta = Object.assign({}, r._p74Meta || {}, { subject: nextSubj });
+var keepShot = r._p132ShotDataUrl;
+var keepMp = r._v23MultiPage;
+var keepParams = baseParams;
+Object.keys(updated).forEach(function (k) { r[k] = updated[k]; });
+r.subject = nextSubj;
+r._p74Meta = keepMeta;
+r._p132ShotDataUrl = keepShot;
+r._v23MultiPage = keepMp;
+r._p132nEvalParams = keepParams;
+syncAllMetaDisplays(r);
+var popBody = document.getElementById("v14-p74-popup-body");
+if (popBody) {
+popBody.innerHTML = buildEvalResultBoxHtml(r, { inline: false });
+var eb = popBody.querySelector(".v14-pk-ev-box");
+enhancePopupResultBox(eb, r);
+var sp = popBody.querySelector(".v14-n-speak-res-btn");
+if (sp) sp.addEventListener("click", function () { if (SL.V18UniversalTTS && SL.V18UniversalTTS.speakStudyEvaluation) SL.V18UniversalTTS.speakStudyEvaluation(r); });
+}
+var inlWrap = document.getElementById("v14-p75-inline-result-wrap");
+if (inlWrap) {
+var oldEv = inlWrap.querySelector(".v14-pk-ev-box");
+if (oldEv) {
+var tmp = document.createElement("div");
+tmp.innerHTML = buildEvalResultBoxHtml(r, { inline: true });
+var newEv = tmp.querySelector(".v14-pk-ev-box");
+if (newEv && oldEv.parentNode) {
+oldEv.parentNode.replaceChild(newEv, oldEv);
+enhancePopupResultBox(newEv, r);
+}
+}
+}
+try {
+if (SL.V23HomeStudyMultiPageReportPdf && typeof SL.V23HomeStudyMultiPageReportPdf.refreshInjectedReports === "function") {
+SL.V23HomeStudyMultiPageReportPdf.refreshInjectedReports();
+}
+} catch (_) {}
+return r;
 }
 function buildEvalResultBoxHtml(r, opts) {
 var o = opts || {};
@@ -31542,8 +31765,15 @@ buildMetaCardHtml(meta, "v14-p74") +
 '<div id="v14-p74-popup-body">' + buildEvalResultBoxHtml(r, { inline: false }) + '</div>';
 ov.appendChild(panel);
 document.body.appendChild(ov);
+syncHomeStudyBgmMute();
 var evBoxEl = panel.querySelector(".v14-pk-ev-box");
 enhancePopupResultBox(evBoxEl, r);
+var mainSubjSel = panel.querySelector("#v14-p74-subj-select");
+if (mainSubjSel) {
+mainSubjSel.addEventListener("change", function () {
+reevaluateMainResultBySubject(r, mainSubjSel.value);
+});
+}
 function stopTtsSafe() {
 try {
 if (SL.V18UniversalTTS && typeof SL.V18UniversalTTS.stop === "function") SL.V18UniversalTTS.stop();
@@ -31556,6 +31786,7 @@ function closePopup() {
 stopTtsSafe();
 document.removeEventListener("keydown", onKeyDown, true);
 if (ov.parentNode) ov.parentNode.removeChild(ov);
+syncHomeStudyBgmMute();
 }
 function onKeyDown(e) {
 if (e && e.key === "Escape") {
@@ -31612,6 +31843,12 @@ if (lastNoticeResult) {
 var inlineWrap = container.querySelector("#v14-p75-inline-result-wrap");
 var inlineEvBox = inlineWrap ? inlineWrap.querySelector(".v14-pk-ev-box") : null;
 enhancePopupResultBox(inlineEvBox, lastNoticeResult);
+var inlineSubjSel = inlineWrap ? inlineWrap.querySelector("#v14-p75-inline-subj-select") : null;
+if (inlineSubjSel) {
+inlineSubjSel.addEventListener("change", function () {
+reevaluateMainResultBySubject(lastNoticeResult, inlineSubjSel.value);
+});
+}
 var reopenBtn = container.querySelector("#v14-p74-reopen-btn");
 if (reopenBtn) {
 reopenBtn.addEventListener("click", function (e) {
@@ -31665,7 +31902,7 @@ if (numEl) profileCache.num = numEl.value;
 if (nameEl) profileCache.name = (nameEl.value || "").trim();
 if (schoolEl) profileCache.school = (schoolEl.value || "").trim();
 if (bodyEl) noteDraft.body = bodyEl.value || "";
-if (minsEl) noteDraft.mins = minsEl.value || "30";
+if (minsEl) noteDraft.mins = minsEl.value;
 if (reflEl) noteDraft.reflection = reflEl.value || "";
 if (showText) {
 var ts = [];
@@ -31675,13 +31912,6 @@ noteDraft.tags = ts;
 }
 function applyExtractedProfile(prof) {
 if (!prof) return;
-if (prof.subject && subjEl && !profileCache._manualSubject && subjEl.value !== "複数教科") {
-var mappedSubj = (iq && typeof iq.mapSubjectToOption === "function") ? iq.mapSubjectToOption(prof.subject, subjects) : prof.subject;
-if (mappedSubj && subjects.indexOf(mappedSubj) >= 0) {
-subjEl.value = mappedSubj;
-noteDraft.subject = mappedSubj;
-}
-}
 if (prof.grade && gradeEl && !profileCache._manualGrade) {
 gradeEl.value = prof.grade;
 profileCache.grade = prof.grade;
@@ -31705,11 +31935,12 @@ profileCache.school = extractedSchool;
 }
 }
 if (subjEl) subjEl.addEventListener("change", function () { profileCache._manualSubject = true; noteDraft.subject = subjEl.value; });
-if (gradeEl) gradeEl.addEventListener("change", function () { profileCache._manualGrade = true; profileCache.grade = gradeEl.value; });
-if (clsEl) clsEl.addEventListener("change", function () { profileCache.cls = clsEl.value; });
-if (numEl) numEl.addEventListener("change", function () { profileCache.num = numEl.value; });
-if (nameEl) nameEl.addEventListener("input", function () { profileCache.name = (nameEl.value || "").trim(); });
-if (schoolEl) schoolEl.addEventListener("input", function () { profileCache.school = (schoolEl.value || "").trim(); });
+if (gradeEl) gradeEl.addEventListener("change", function () { profileCache._manualGrade = true; profileCache._hasSavedGrade = true; profileCache.grade = gradeEl.value; saveHomeStudyPrefs(); });
+if (clsEl) clsEl.addEventListener("change", function () { profileCache._hasSavedCls = true; profileCache.cls = clsEl.value; saveHomeStudyPrefs(); });
+if (numEl) numEl.addEventListener("change", function () { profileCache._hasSavedNum = true; profileCache.num = numEl.value; saveHomeStudyPrefs(); });
+if (minsEl) minsEl.addEventListener("change", function () { profileCache._hasSavedMins = true; noteDraft.mins = minsEl.value; saveHomeStudyPrefs(); });
+if (nameEl) nameEl.addEventListener("input", function () { profileCache.name = (nameEl.value || "").trim(); saveHomeStudyPrefs(); });
+if (schoolEl) schoolEl.addEventListener("input", function () { profileCache.school = (schoolEl.value || "").trim(); saveHomeStudyPrefs(); });
 SL.V14ParkEvalBridge = {
 buildP74MetaFields: buildP74MetaFields,
 buildMetaCardHtml: buildMetaCardHtml,
@@ -31728,9 +31959,9 @@ getSubjects: function () { return subjects.slice(); }
 var btnAttach = container.querySelector("#v14-n-mode-attach");
 var btnText = container.querySelector("#v14-n-mode-text");
 var btnBoth = container.querySelector("#v14-n-mode-both");
-if (btnAttach) btnAttach.addEventListener("click", function () { snapshotFormToDraft(); noteSubmitMode = "attach"; playSE("cursor"); renderNoteTab(container); });
-if (btnText) btnText.addEventListener("click", function () { snapshotFormToDraft(); noteSubmitMode = "text"; playSE("cursor"); renderNoteTab(container); });
-if (btnBoth) btnBoth.addEventListener("click", function () { snapshotFormToDraft(); noteSubmitMode = "both"; playSE("cursor"); renderNoteTab(container); });
+if (btnAttach) btnAttach.addEventListener("click", function () { snapshotFormToDraft(); noteSubmitMode = "attach"; saveHomeStudyPrefs(); playSE("cursor"); renderNoteTab(container); });
+if (btnText) btnText.addEventListener("click", function () { snapshotFormToDraft(); noteSubmitMode = "text"; saveHomeStudyPrefs(); playSE("cursor"); renderNoteTab(container); });
+if (btnBoth) btnBoth.addEventListener("click", function () { snapshotFormToDraft(); noteSubmitMode = "both"; saveHomeStudyPrefs(); playSE("cursor"); renderNoteTab(container); });
 var charStatEl = container.querySelector("#v14-n-charstat");
 if (bodyEl && charStatEl) {
 bodyEl.addEventListener("input", function () {
@@ -31764,11 +31995,6 @@ applyExtractedProfile(lastAttachment.profile);
 if (statEl) statEl.textContent = "✅ 解析完了：" + lastAttachment.metaText + (lastMetrics && lastMetrics.isBlank ? " ⚠内容が少なめです" : "");
 if (autoProfEl) autoProfEl.innerHTML = buildLoadedProfileSummary(lastAttachment);
 if (msgEl) msgEl.textContent = "";
-if (SL.V18UniversalTTS && SL.V18UniversalTTS.speak) {
-var p = lastAttachment.profile || {};
-var loadedCnt = [p.subject, p.grade, p.cls, p.num, p.name, p.school].filter(Boolean).length;
-SL.V18UniversalTTS.speak("添付資料を読み込みました。" + (loadedCnt ? "資料内の基本情報を自動で反映しました。" : ""), { kind: "study_attach" });
-}
 }).catch(function (err) {
 lastMetrics = null;
 lastAttachment = null;
@@ -31811,7 +32037,7 @@ return;
 }
 var attReflEl = document.getElementById("v14-n-att-refl");
 if (attReflEl) noteDraft.attHasRefl = !!attReflEl.checked;
-var res = iq.evaluateStudyNote({
+var evalParamsObj = {
 submitMode: noteSubmitMode,
 subject: subjEl ? subjEl.value : curSubj,
 grade: gradeEl ? gradeEl.value : defaultGrade,
@@ -31819,13 +32045,15 @@ studyBody: bodyVal,
 attachedText: (showAttach && lastAttachment && lastAttachment.extractedText) ? lastAttachment.extractedText : "",
 attachmentKind: (showAttach && lastAttachment && lastAttachment.kind) ? lastAttachment.kind : "",
 attachmentHasReflection: !!(showAttach && ((attReflEl && attReflEl.checked) || noteDraft.attHasRefl)),
-studyMinutes: showText ? parseInt(noteDraft.mins || "30", 10) : 0,
+studyMinutes: showText ? parseInt(noteDraft.mins || "0", 10) : 0,
 effortTags: showText ? noteDraft.tags : [],
 question: "",
 discovery: "",
 reflection: rVal,
 imageMetrics: showAttach ? lastMetrics : null
-});
+};
+var res = iq.evaluateStudyNote(evalParamsObj);
+if (res && typeof res === "object") res._p132nEvalParams = evalParamsObj;
 if (noteSubmitMode === "text" && iq.isDuplicateInSession(res.hash)) {
 if (msgEl) msgEl.textContent = "同じ学習内容はすでに提出済みです。別の学習内容を入力して挑戦しよう！";
 playSE("wrong");
@@ -31905,11 +32133,15 @@ res._p132ShotDataUrl = st19.stagedPages[0].dataUrl;
 lastNoticeResult = res;
 lastMetrics = null;
 lastAttachment = null;
+noteDraft.subject = "";
+profileCache._manualSubject = false;
 noteDraft.body = "";
 noteDraft.reflection = "";
+saveHomeStudyPrefs();
 renderCurrentTab();
 openEvalResultPopup(res);
-if (SL.V18UniversalTTS && SL.V18UniversalTTS.speakStudyEvaluation) {
+var isAttachScreen = (noteSubmitMode === "attach" || noteSubmitMode === "both" || !!(res && (res._p132ShotDataUrl || res._v23MultiPage || (res._p74Meta && res._p74Meta.attachedFileName))));
+if (!isAttachScreen && SL.V18UniversalTTS && SL.V18UniversalTTS.speakStudyEvaluation) {
 SL.V18UniversalTTS.speakStudyEvaluation(res);
 }
 });
@@ -32098,8 +32330,13 @@ renderSheetTab(container);
 function syncHomeStudyBgmMute() {
 try {
 var isNoteOpen = !!(modalEl && modalEl.classList && modalEl.classList.contains("open") && currentTab === "note");
+var isEvalPopOpen = !!(typeof document !== "undefined" && document.getElementById("v14-p74-eval-popup"));
+var shouldMute = isNoteOpen || isEvalPopOpen;
 if (SL.Audio && typeof SL.Audio.setBGMSuppressed === "function") {
-SL.Audio.setBGMSuppressed(isNoteOpen, "home_study");
+SL.Audio.setBGMSuppressed(shouldMute, "home_study");
+}
+if (shouldMute && SL.V14QuizBGM && typeof SL.V14QuizBGM.stopAllForField === "function") {
+SL.V14QuizBGM.stopAllForField();
 }
 } catch (_) {}
 }
@@ -32172,9 +32409,14 @@ return false;
 function open(tab) {
 if (isBlockedByGame()) return false;
 loadParkData();
+loadHomeStudyPrefs();
 var m = ensureModal();
 if (!m) return false;
 if (tab) currentTab = tab;
+if (currentTab === "note") {
+noteDraft.subject = "";
+profileCache._manualSubject = false;
+}
 parkData.seasonVisited[String(new Date().getMonth() + 1)] = true;
 saveParkData();
 m.classList.add("open");
@@ -37406,8 +37648,11 @@ return;
 } else {
 lastMhMsg = "";
 }
+var evalPopupOpen = !!document.getElementById("v14-p74-eval-popup");
 var pkModal = document.getElementById("v14-study-park-modal");
-if (pkModal && pkModal.classList && pkModal.classList.contains("open")) {
+var activeTabBtn = pkModal ? pkModal.querySelector(".v14-pk-tabs .v14-pk-tab.active") : null;
+var isHomeNoteTab = !!(activeTabBtn && activeTabBtn.getAttribute("data-tab") === "note");
+if (!evalPopupOpen && !isHomeNoteTab && pkModal && pkModal.classList && pkModal.classList.contains("open")) {
 var pkNodes = pkModal.querySelectorAll(".v17-p100-msg, .v14-pk-result, [data-tts-guide]");
 for (var k = 0; k < pkNodes.length; k++) {
 var pt = (pkNodes[k].textContent || "").trim();
@@ -37427,7 +37672,7 @@ var text = "家庭学習の評価結果です。ランクは100点満点中、" 
 (res.stageTitleDisplay || "") + "。スターポイントを" + res.points + "ポイント獲得しました。" +
 (res.improveAdvice ? "アドバイス。" + res.improveAdvice + "。" : "") +
 (res.challengeAdvice ? "次のチャレンジ。" + res.challengeAdvice : "");
-return speak(text, { kind: "study_result", force: isEnabled(), dedupeMs: 1200 });
+return speak(text, { kind: "study_result", force: true, dedupeMs: 1200 });
 }
 function boot() {
 hookGameApis();
@@ -62373,7 +62618,7 @@ try{
 var fnSubj=(iq&&typeof iq.detectSubjectFromText==="function")?iq.detectSubjectFromText(fullTxt,f.name||""):"";
 if(!fnSubj&&typeof document!=="undefined"){
 var subjSel=document.getElementById("v14-n-subj");
-if(subjSel&&subjSel.value!=="複数教科"){
+if(subjSel&&subjSel.value&&subjSel.value!=="複数教科"){
 var hasMulti=Array.prototype.some.call(subjSel.options||[],function(op){return op.value==="複数教科";});
 if(hasMulti){
 subjSel.value="複数教科";
@@ -64066,7 +64311,7 @@ var iq = SL.V14StudyInquiry100;
 if (iq && Array.isArray(iq.SUBJECTS)) {
 return iq.SUBJECTS.filter(function (s) { return s && s !== "複数教科"; });
 }
-return ["国語", "算数・数学", "理科", "社会", "英語・外国語", "音楽", "図画工作・美術", "保健体育", "技術", "家庭", "情報・総合・その他"];
+return ["国語", "算数", "数学", "理科", "社会", "英語", "音楽", "図画工作", "美術", "保健体育", "技術", "家庭", "情報", "総合", "その他"];
 }
 function cleanTextSafe(raw) {
 var iq = SL.V14StudyInquiry100;
@@ -64081,6 +64326,7 @@ var avail = getAvailableSubjects();
 var cleanPgTxt = cleanTextSafe((pg && pg.extractedText) || "");
 var cleanOcrTxt = cleanTextSafe((pg && pg.ocrText) || "");
 var comp = null;
+var isUnfixedMode = (!selectedSubj || selectedSubj === "複数教科");
 if (iq && typeof iq.detectSubjectComprehensive === "function") {
 comp = iq.detectSubjectComprehensive({
 extractedText: cleanPgTxt,
@@ -64088,7 +64334,7 @@ ocrText: cleanOcrTxt,
 fileName: String((pg && pg.fileName) || ""),
 imageMetrics: (pg && pg.imageMetrics) || null,
 availableSubjects: avail,
-fallbackSubject: selectedSubj !== "複数教科" ? selectedSubj : (avail[avail.length - 1] || "情報・総合・その他")
+fallbackSubject: isUnfixedMode ? "" : selectedSubj
 });
 } else if (iq && typeof iq.detectSubjectFromText === "function") {
 var detFallback = iq.detectSubjectFromText((cleanPgTxt + "\n" + cleanOcrTxt).trim(), String((pg && pg.fileName) || ""), avail);
@@ -64100,11 +64346,11 @@ return { subject: comp.subject, autoDetected: true, needsSubjectConfirm: false }
 if (pg && pg.detectedSubject && pg.detectedSubject !== "複数教科") {
 return { subject: pg.detectedSubject, autoDetected: true, needsSubjectConfirm: false };
 }
-if (selectedSubj && selectedSubj !== "複数教科") {
+if (!isUnfixedMode) {
 return { subject: selectedSubj, autoDetected: false, needsSubjectConfirm: !!(comp && comp.needsSubjectConfirm) };
 }
 return {
-subject: (comp && comp.subject) || avail[avail.length - 1] || "情報・総合・その他",
+subject: (comp && comp.subject) ? comp.subject : "",
 autoDetected: false,
 needsSubjectConfirm: true
 };
@@ -64336,13 +64582,13 @@ return "【P" + (p.pageNo || "") + "】" + String(p.extractedText || "").trim();
 var mergedMetrics = (v19 && typeof v19.mergePageMetrics === "function")
 ? v19.mergePageMetrics(targets)
 : params.imageMetrics;
-var mainSubj = selectedSubj === "複数教科" ? (bd.length === 1 ? bd[0].subject : "情報・総合・その他") : selectedSubj;
+var mainSubj = (!selectedSubj || selectedSubj === "複数教科") ? (bd.length === 1 && bd[0].subject !== "未選択" ? bd[0].subject : "") : selectedSubj;
 mainRes = prevEval(Object.assign({}, params, {
 subject: mainSubj,
 attachedText: mergedTxt || params.attachedText || "",
 imageMetrics: mergedMetrics || params.imageMetrics || null
 }));
-if (selectedSubj === "複数教科") mainRes.subject = "複数教科（" + bdText + "）";
+if (!selectedSubj || selectedSubj === "複数教科") mainRes.subject = (bd.length === 1 && bd[0].subject === "未選択") ? "" : ("複数教科（" + bdText + "）");
 } else if (pageEntries.length === 1) {
 mainRes = pageEntries[0].evalResult;
 } else {
@@ -64354,7 +64600,7 @@ var sumRank = pageEntries.reduce(function (a, e) { return a + (Number(e.evalResu
 var sumDom = pageEntries.reduce(function (a, e) { return a + (Number(e.evalResult.domain5Total) || 0); }, 0);
 mainRes.rank = Math.round(sumRank / pageEntries.length);
 if (best.domain5Total != null) mainRes.domain5Total = Math.round(sumDom / pageEntries.length);
-if (selectedSubj === "複数教科") mainRes.subject = "複数教科（" + bdText + "）";
+if (!selectedSubj || selectedSubj === "複数教科") mainRes.subject = (bd.length === 1 && bd[0].subject === "未選択") ? "" : ("複数教科（" + bdText + "）");
 mainRes.imgMeta = modeLabel(mode) + "：" + pageEntries.length + "ページ評価済" + (selectedSubj === "複数教科" ? ("（" + bdText + "）") : "");
 }
 var bundle = buildAggregateSummary(pageEntries, mainRes, mode, staged.length, st.rangeText || "", selectedSubj);
@@ -64772,7 +65018,7 @@ ov.innerHTML =
 '<label style="font-size:15px;font-weight:700;">教科で絞り込み：</label>' +
 '<select id="v23-arc-subj-filter" style="padding:7px 12px;border-radius:8px;border:1.5px solid #38bdf8;background:#1e293b;color:#f8fafc;font-size:15px;font-weight:700;">' +
 '<option value="ALL"' + (filterSubj === "ALL" ? " selected" : "") + '>すべての教科（' + all.length + '枚）</option>' +
-subjs.map(function (sj) { return '<option value="' + esc(sj) + '"' + (filterSubj === sj ? " selected" : "") + '>' + esc(sj) + '</option>'; }).join("") +
+subjs.map(function (sj) { return '<option value="' + esc(sj) + '"' + (filterSubj === sj ? " selected" : "") + '>' + esc(sj) + '</option>'; }).join("") + '<option value=""' + (!entry.subject ? ' selected' : '') + '></option>' +
 '</select>' +
 '<label style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;background:#1e293b;border:1px solid #475569;font-size:14.5px;cursor:pointer;">' +
 '<input type="checkbox" id="v23-arc-toggle"' + (enabled ? " checked" : "") + '> 提出ノート画像を端末に残す（OFF切替はパスワード必須）' +
@@ -64914,7 +65160,7 @@ var subj = entry.subject || r.subject || "情報・総合・その他";
 var availSubjs = getAvailableSubjects();
 var subjOptsHtml = availSubjs.map(function (sj) {
 return '<option value="' + esc(sj) + '"' + (sj === subj ? ' selected' : '') + '>' + esc(sj) + '</option>';
-}).join("");
+}).join("") + '<option value=""' + (!entry.subject ? ' selected' : '') + '></option>';
 var badgeLabel = entry.autoDetected
 ? ("自動判別：" + esc(subj))
 : (entry.needsSubjectConfirm ? "⚠️ 教科要確認・手書き（教科を選択可）" : ("教科：" + esc(subj)));

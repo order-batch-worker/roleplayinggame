@@ -573,6 +573,9 @@
     var origDuck = A.setBgmDuck ? A.setBgmDuck.bind(A) : function() {};
     var origGetT = A.getCurrentTrack ? A.getCurrentTrack.bind(A) : function() { return null; };
     var origUnlk = A.unlock ? A.unlock.bind(A) : function() {};
+    var origSetSup = A.setBGMSuppressed ? A.setBGMSuppressed.bind(A) : null;
+    var origIsSup = A.isBGMSuppressed ? A.isBGMSuppressed.bind(A) : function() { return false; };
+    var _v14P132nEpicSup = null;
 
     enabled = A.isEnabled ? !!A.isEnabled() : true;
     masterVol = A.getVolume ? Number(A.getVolume()) : 0.88;
@@ -585,6 +588,19 @@
     A.stopBGM = function() { stopEpic(false); origStop(); };
     A.playBGM = function(name) {
       var ek = resolveEpicKey(name);
+      if (origIsSup()) {
+        if (ek) {
+          _v14P132nEpicSup = ek;
+          resumeKey = ek;
+          stopEpic(true);
+          origStop();
+        } else {
+          _v14P132nEpicSup = null;
+          stopEpic(false);
+          origPlay(name);
+        }
+        return;
+      }
       if (ek) {
       /*V14_EPIC_FIELD_QUIZ_STOP*/try { var qb = window.SL && window.SL.V14QuizBGM; if (qb && typeof qb.stopAllForField === "function" && !(typeof qb.detectQuiz === "function" && qb.detectQuiz())) qb.stopAllForField(); } catch (_) {}
         origStop();
@@ -612,7 +628,8 @@
         var rk = resumeKey;
         origSetE(true);
         origStop();
-        startEpic(rk, true);
+        if (!origIsSup()) startEpic(rk, true);
+        else _v14P132nEpicSup = rk;
       } else {
         origSetE(true);
       }
@@ -655,7 +672,37 @@
   _v14FnQM._v14Tag_epic = true;
   A.setQuizBgmMute = _v14FnQM;
   A._v14QGateInfo_epic = function() { return { muted: _v14QMuted, hasGate: !!_v14QGate, gain: _v14QGate ? +_v14QGate.gain.value.toFixed(4) : null }; };
-  A.unlock = function() { origUnlk(); if (enabled) ensureCtx(); };
+  A.setBGMSuppressed = function(flag, reason) {
+    var wasSup = origIsSup();
+    var nowSup = origSetSup ? !!origSetSup(flag, reason) : !!flag;
+    if (nowSup) {
+      if (!wasSup && (timerId !== null || activeKey)) {
+        _v14P132nEpicSup = activeKey || resumeKey;
+      }
+      stopEpic(true);
+      try {
+        if (master && ctx) {
+          master.gain.cancelScheduledValues(ctx.currentTime);
+          master.gain.setTargetAtTime(0.0, ctx.currentTime, 0.015);
+        }
+      } catch (_) {}
+    } else if (wasSup) {
+      try {
+        if (master && ctx) {
+          master.gain.cancelScheduledValues(ctx.currentTime);
+          master.gain.setTargetAtTime(enabled ? masterVol : 0.0, ctx.currentTime, 0.03);
+        }
+      } catch (_) {}
+      var ekRes = _v14P132nEpicSup;
+      _v14P132nEpicSup = null;
+      if (enabled && ekRes) {
+        origStop();
+        startEpic(ekRes, true);
+      }
+    }
+    return nowSup;
+  };
+  A.unlock = function() { origUnlk(); if (enabled && !origIsSup()) ensureCtx(); };
 
     var cur = String(origGetT() || "");
     if (cur.indexOf("field@") === 0) { origStop(); startEpic("field", false); }
