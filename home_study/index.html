@@ -3465,53 +3465,75 @@ window.addEventListener("unhandledrejection", function(ev) {
     return count;
   }
 
+  var nextNoteTime = 0;
+  var BGM_LOOKAHEAD_SEC = 0.48;
+  var BGM_POLL_MS = 40;
+
   function stopBGM() {
     if (timerId !== null) {
       clearInterval(timerId);
       timerId = null;
     }
+    nextNoteTime = 0;
   }
 
-  function playStep(tr, idx) {
+  function playStep(tr, idx, delaySec) {
     if (!enabled) return;
     if (!ctx || ctx.state === "suspended") return;
+    var d = (typeof delaySec === "number" && isFinite(delaySec) && delaySec > 0) ? delaySec : 0;
     var stepSec = tr.tempo / 1000;
 
     var li = idx % tr.lead.length;
     var ln = tr.lead[li];
     if (ln && ln !== "R" && ln !== "-") {
       var lf = noteToFreq(ln);
-      playVoice(lf, stepSec * tiedSteps(tr.lead, li) * 0.94, tr.leadInst, tr.leadVol, 0, 0, bgmBus);
+      playVoice(lf, stepSec * tiedSteps(tr.lead, li) * 0.94, tr.leadInst, tr.leadVol, d, 0, bgmBus);
       if (tr.bellInst && (li % 6 === 0)) {
-        playVoice(lf * 2, stepSec * 2.2, "bell", 0.08, 0.01, 0, bgmBus);
+        playVoice(lf * 2, stepSec * 2.2, "bell", 0.08, d + 0.01, 0, bgmBus);
       }
     }
     if (tr.harm && tr.harm.length) {
       var hi = idx % tr.harm.length;
       var hn = tr.harm[hi];
       if (hn && hn !== "R" && hn !== "-") {
-        playVoice(noteToFreq(hn), stepSec * tiedSteps(tr.harm, hi) * 0.92, tr.harmInst, tr.harmVol, 0, 0, bgmBus);
+        playVoice(noteToFreq(hn), stepSec * tiedSteps(tr.harm, hi) * 0.92, tr.harmInst, tr.harmVol, d, 0, bgmBus);
       }
     }
     if (tr.arp && tr.arp.length) {
       var ai = idx % tr.arp.length;
       var an = tr.arp[ai];
       if (an && an !== "R" && an !== "-") {
-        playVoice(noteToFreq(an), stepSec * tiedSteps(tr.arp, ai) * 0.88, tr.arpInst, tr.arpVol, 0, 0, bgmBus);
+        playVoice(noteToFreq(an), stepSec * tiedSteps(tr.arp, ai) * 0.88, tr.arpInst, tr.arpVol, d, 0, bgmBus);
       }
     }
     if (tr.bass && tr.bass.length) {
       var bi = idx % tr.bass.length;
       var bn = tr.bass[bi];
       if (bn && bn !== "R" && bn !== "-") {
-        playVoice(noteToFreq(bn), stepSec * tiedSteps(tr.bass, bi) * 0.96, tr.bassInst, tr.bassVol, 0, 0, bgmBus);
+        playVoice(noteToFreq(bn), stepSec * tiedSteps(tr.bass, bi) * 0.96, tr.bassInst, tr.bassVol, d, 0, bgmBus);
       }
     }
     if (tr.drum && tr.drum.length && tr.drumVol > 0) {
       var dk = tr.drum[idx % tr.drum.length];
       if (dk && dk !== "." && dk !== "R") {
-        playDrum(dk, tr.drumVol, 0, bgmBus);
+        playDrum(dk, tr.drumVol, d, bgmBus);
       }
+    }
+  }
+
+  function pumpBgmLookahead(tr) {
+    if (!enabled || !ctx || ctx.state !== "running") return;
+    var now = ctx.currentTime;
+    var stepSec = Math.max(0.05, tr.tempo / 1000);
+    if (!nextNoteTime || nextNoteTime < now - 0.5) {
+      nextNoteTime = now + 0.03;
+    }
+    var guard = 0;
+    while (nextNoteTime < now + BGM_LOOKAHEAD_SEC && guard < 12) {
+      var delay = Math.max(0, nextNoteTime - now);
+      playStep(tr, stepIdx++, delay);
+      nextNoteTime += stepSec;
+      guard++;
     }
   }
 
@@ -3524,14 +3546,11 @@ window.addEventListener("unhandledrejection", function(ev) {
     var tr = TRACKS[key] || TRACKS.field;
     stepIdx = 0;
     ensureCtx();
-    if (ctx && ctx.state === "running") {
-      playStep(tr, stepIdx++);
-    }
+    nextNoteTime = (ctx && ctx.state === "running") ? (ctx.currentTime + 0.03) : 0;
+    pumpBgmLookahead(tr);
     timerId = setInterval(function() {
-      if (!enabled) return;
-      if (!ctx || ctx.state === "suspended") return;
-      playStep(tr, stepIdx++);
-    }, tr.tempo);
+      pumpBgmLookahead(tr);
+    }, BGM_POLL_MS);
   }
 
   function playSE(name) {

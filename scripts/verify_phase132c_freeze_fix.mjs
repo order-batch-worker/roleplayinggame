@@ -67,7 +67,7 @@ await test("2. 53ページ・スキャンPDF相当の評価＆初回HTML生成�
   assert.strictEqual(res._v23MultiPage.evaluatedCount, 53);
   const cardCount = (html.match(/data-v23-page-card="/g) || []).length;
   assert.strictEqual(cardCount, 3, "initial render must be limited to 3 cards, got " + cardCount);
-  assert.ok(html.includes("次の5ページを表示"), "load more button missing");
+  assert.ok(html.includes("次の1ページを表示"), "load more button missing");
   assert.ok(html.includes('data-v23-jump-pno="53"'), "jump chip to P53 missing");
   assert.ok(elapsed < 500, "too slow: " + elapsed + "ms");
   console.log(`   -> 53P eval + initial 3P render completed in ${elapsed}ms`);

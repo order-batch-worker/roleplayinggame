@@ -2423,7 +2423,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19886379,"compactedBytes":19211132,"savedBytes":675247,"savedPct":3.4,"inlinedCount":121,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19892934,"compactedBytes":19216876,"savedBytes":676058,"savedPct":3.4,"inlinedCount":121,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -3465,53 +3465,75 @@ window.addEventListener("unhandledrejection", function(ev) {
     return count;
   }
 
+  var nextNoteTime = 0;
+  var BGM_LOOKAHEAD_SEC = 0.48;
+  var BGM_POLL_MS = 40;
+
   function stopBGM() {
     if (timerId !== null) {
       clearInterval(timerId);
       timerId = null;
     }
+    nextNoteTime = 0;
   }
 
-  function playStep(tr, idx) {
+  function playStep(tr, idx, delaySec) {
     if (!enabled) return;
     if (!ctx || ctx.state === "suspended") return;
+    var d = (typeof delaySec === "number" && isFinite(delaySec) && delaySec > 0) ? delaySec : 0;
     var stepSec = tr.tempo / 1000;
 
     var li = idx % tr.lead.length;
     var ln = tr.lead[li];
     if (ln && ln !== "R" && ln !== "-") {
       var lf = noteToFreq(ln);
-      playVoice(lf, stepSec * tiedSteps(tr.lead, li) * 0.94, tr.leadInst, tr.leadVol, 0, 0, bgmBus);
+      playVoice(lf, stepSec * tiedSteps(tr.lead, li) * 0.94, tr.leadInst, tr.leadVol, d, 0, bgmBus);
       if (tr.bellInst && (li % 6 === 0)) {
-        playVoice(lf * 2, stepSec * 2.2, "bell", 0.08, 0.01, 0, bgmBus);
+        playVoice(lf * 2, stepSec * 2.2, "bell", 0.08, d + 0.01, 0, bgmBus);
       }
     }
     if (tr.harm && tr.harm.length) {
       var hi = idx % tr.harm.length;
       var hn = tr.harm[hi];
       if (hn && hn !== "R" && hn !== "-") {
-        playVoice(noteToFreq(hn), stepSec * tiedSteps(tr.harm, hi) * 0.92, tr.harmInst, tr.harmVol, 0, 0, bgmBus);
+        playVoice(noteToFreq(hn), stepSec * tiedSteps(tr.harm, hi) * 0.92, tr.harmInst, tr.harmVol, d, 0, bgmBus);
       }
     }
     if (tr.arp && tr.arp.length) {
       var ai = idx % tr.arp.length;
       var an = tr.arp[ai];
       if (an && an !== "R" && an !== "-") {
-        playVoice(noteToFreq(an), stepSec * tiedSteps(tr.arp, ai) * 0.88, tr.arpInst, tr.arpVol, 0, 0, bgmBus);
+        playVoice(noteToFreq(an), stepSec * tiedSteps(tr.arp, ai) * 0.88, tr.arpInst, tr.arpVol, d, 0, bgmBus);
       }
     }
     if (tr.bass && tr.bass.length) {
       var bi = idx % tr.bass.length;
       var bn = tr.bass[bi];
       if (bn && bn !== "R" && bn !== "-") {
-        playVoice(noteToFreq(bn), stepSec * tiedSteps(tr.bass, bi) * 0.96, tr.bassInst, tr.bassVol, 0, 0, bgmBus);
+        playVoice(noteToFreq(bn), stepSec * tiedSteps(tr.bass, bi) * 0.96, tr.bassInst, tr.bassVol, d, 0, bgmBus);
       }
     }
     if (tr.drum && tr.drum.length && tr.drumVol > 0) {
       var dk = tr.drum[idx % tr.drum.length];
       if (dk && dk !== "." && dk !== "R") {
-        playDrum(dk, tr.drumVol, 0, bgmBus);
+        playDrum(dk, tr.drumVol, d, bgmBus);
       }
+    }
+  }
+
+  function pumpBgmLookahead(tr) {
+    if (!enabled || !ctx || ctx.state !== "running") return;
+    var now = ctx.currentTime;
+    var stepSec = Math.max(0.05, tr.tempo / 1000);
+    if (!nextNoteTime || nextNoteTime < now - 0.5) {
+      nextNoteTime = now + 0.03;
+    }
+    var guard = 0;
+    while (nextNoteTime < now + BGM_LOOKAHEAD_SEC && guard < 12) {
+      var delay = Math.max(0, nextNoteTime - now);
+      playStep(tr, stepIdx++, delay);
+      nextNoteTime += stepSec;
+      guard++;
     }
   }
 
@@ -3524,14 +3546,11 @@ window.addEventListener("unhandledrejection", function(ev) {
     var tr = TRACKS[key] || TRACKS.field;
     stepIdx = 0;
     ensureCtx();
-    if (ctx && ctx.state === "running") {
-      playStep(tr, stepIdx++);
-    }
+    nextNoteTime = (ctx && ctx.state === "running") ? (ctx.currentTime + 0.03) : 0;
+    pumpBgmLookahead(tr);
     timerId = setInterval(function() {
-      if (!enabled) return;
-      if (!ctx || ctx.state === "suspended") return;
-      playStep(tr, stepIdx++);
-    }, tr.tempo);
+      pumpBgmLookahead(tr);
+    }, BGM_POLL_MS);
   }
 
   function playSE(name) {
@@ -49838,44 +49857,47 @@ else if (v19s.stagedPages && v19s.stagedPages[0] && v19s.stagedPages[0].dataUrl)
 }
 var hasShot = !!shotUrl;
 var printCss =
-'@page{size:A4 landscape;margin:6mm;}' +
-'body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;color:#0f172a;background:#fff;margin:0;padding:4px;font-size:9.4px;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
-'.p-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #1e3a8a;padding-bottom:4px;margin-bottom:6px;}' +
-'.p-title{font-size:14.5px;font-weight:900;color:#1e3a8a;}' +
-'.p-rank{font-size:13px;font-weight:900;color:#b45309;}' +
-'.p-meta{width:100%;border-collapse:collapse;margin-bottom:6px;font-size:9.2px;}' +
-'.p-meta th,.p-meta td{border:1px solid #cbd5e1;padding:3px 6px;text-align:left;vertical-align:top;}' +
-'.p-meta th{background:#f1f5f9;color:#1e293b;width:12%;white-space:nowrap;font-weight:800;}' +
+'@page{size:A4 landscape;margin:3.5mm;}' +
+'html,body{margin:0;padding:0;width:100%;background:#fff;}' +
+'body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;color:#0f172a;font-size:10.5px;line-height:1.38;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+'.p-head{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #1e3a8a;padding-bottom:3px;margin-bottom:4px;}' +
+'.p-title{font-size:14px;font-weight:900;color:#1e3a8a;line-height:1.2;}' +
+'.p-rank{font-size:12.5px;font-weight:900;color:#b45309;white-space:nowrap;}' +
+'.p-meta{width:100%;border-collapse:collapse;margin-bottom:4px;font-size:9.6px;}' +
+'.p-meta th,.p-meta td{border:1px solid #cbd5e1;padding:2px 5px;text-align:left;vertical-align:top;}' +
+'.p-meta th{background:#f1f5f9;color:#1e293b;width:13%;white-space:nowrap;font-weight:800;}' +
 '.p-meta td{white-space:pre-line;}' +
-'.p-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:6px;}' +
-'.p-card{border:1px solid #94a3b8;border-radius:5px;padding:5px;background:#fff;break-inside:avoid;}' +
-'.p-card-hd{display:flex;justify-content:space-between;gap:3px;font-weight:800;font-size:9.3px;color:#0f172a;}' +
-'.p-bar{height:4px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:3px 0;}' +
+'.p-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;margin-bottom:4px;}' +
+'.p-grid>.p-card:nth-child(5){grid-column:1 / -1;}' +
+'.p-card{border:1px solid #94a3b8;border-radius:4px;padding:4px 6px;background:#fff;break-inside:avoid;}' +
+'.p-card-hd{display:flex;justify-content:space-between;gap:4px;font-weight:800;font-size:10.2px;color:#0f172a;}' +
+'.p-bar{height:4px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:2px 0;}' +
 '.p-bar-in{height:100%;background:#0284c7;}' +
-'.p-lv{display:inline-block;padding:1px 5px;border-radius:999px;background:#e0f2fe;border:1px solid #7dd3fc;color:#0369a1;font-weight:800;font-size:8.6px;margin-bottom:3px;}' +
-'.p-crit{font-weight:700;font-size:9.2px;margin-bottom:3px;}' +
-'.p-note{color:#334155;font-size:8.6px;margin-bottom:3px;}' +
-'.p-box{border-radius:4px;padding:3px 4px;margin-top:3px;font-size:8.4px;line-height:1.32;}' +
+'.p-lv{display:inline-block;padding:0.5px 5px;border-radius:999px;background:#e0f2fe;border:1px solid #7dd3fc;color:#0369a1;font-weight:800;font-size:9px;margin-bottom:2px;}' +
+'.p-crit{font-weight:700;font-size:9.8px;margin-bottom:2px;line-height:1.3;}' +
+'.p-note{color:#334155;font-size:9.2px;margin-bottom:2px;line-height:1.28;}' +
+'.p-box{border-radius:3px;padding:2px 5px;margin-top:2px;font-size:9px;line-height:1.28;}' +
 '.p-blue{background:#f0f9ff;border:1px solid #7dd3fc;color:#0c4a6e;}' +
 '.p-green{background:#ecfdf5;border:1px solid #6ee7b7;color:#064e3b;}' +
-'.p-box-t{font-weight:800;margin-bottom:1.5px;}' +
-'.p-quote{border-left:2px solid #10b981;padding-left:4px;margin:1.5px 0;background:#fff;font-size:8.3px;}' +
-'.p-qcom{margin-bottom:1.5px;}' +
-'.p-next{margin-top:4px;padding-top:3px;border-top:1px dashed #94a3b8;font-size:8.5px;color:#92400e;}' +
-'.p-foot{display:grid;grid-template-columns:1fr 1fr;gap:6px;}' +
-'.p-adv{border:1px solid #cbd5e1;border-radius:5px;padding:5px 7px;background:#f8fafc;font-size:9.2px;}' +
-'.p-onepage-split{display:grid;grid-template-columns:34% 66%;gap:6px;align-items:start;height:192mm;overflow:hidden;}' +
-'.p-shot-pane{border:1px solid #94a3b8;border-radius:5px;padding:4px;background:#f8fafc;height:190mm;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;}' +
-'.p-shot-cap{width:100%;font-size:8.5px;font-weight:800;color:#1e3a8a;border-bottom:1px solid #cbd5e1;padding-bottom:2px;margin-bottom:4px;text-align:left;}' +
-'.p-shot-pane img{max-width:100%;max-height:180mm;width:auto;height:auto;object-fit:contain;margin:auto;}' +
-'.p-eval-pane{min-width:0;}' +
-'.p-eval-pane .p-grid{grid-template-columns:repeat(5,1fr);gap:3px;margin-bottom:4px;}' +
-'.p-eval-pane .p-card{padding:3.5px;font-size:7.6px;line-height:1.25;}' +
-'.p-eval-pane .p-card-hd{font-size:7.8px;}' +
-'.p-eval-pane .p-crit{font-size:7.6px;}' +
-'.p-eval-pane .p-box,.p-eval-pane .p-quote,.p-eval-pane .p-next,.p-eval-pane .p-note{font-size:7.2px;line-height:1.22;}' +
-'.p-eval-pane .p-meta{font-size:8.2px;margin-bottom:4px;}' +
-'.p-eval-pane .p-adv{font-size:8.2px;padding:4px 5px;}';
+'.p-box-t{font-weight:800;margin-bottom:1px;}' +
+'.p-quote{border-left:2px solid #10b981;padding-left:4px;margin:1px 0;background:#fff;font-size:8.8px;}' +
+'.p-qcom{margin-bottom:1px;}' +
+'.p-next{margin-top:2px;padding-top:2px;border-top:1px dashed #94a3b8;font-size:9.2px;color:#92400e;line-height:1.28;}' +
+'.p-foot{display:grid;grid-template-columns:1fr 1fr;gap:4px;}' +
+'.p-adv{border:1px solid #cbd5e1;border-radius:4px;padding:4px 6px;background:#f8fafc;font-size:9.5px;line-height:1.32;}' +
+'.p-onepage-split{display:grid;grid-template-columns:44% 56%;gap:3.5mm;align-items:stretch;width:100%;height:201mm;overflow:hidden;box-sizing:border-box;}' +
+'.p-shot-pane{border:1px solid #94a3b8;border-radius:4px;padding:2.5mm;background:#f8fafc;height:201mm;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;}' +
+'.p-shot-cap{width:100%;font-size:9.2px;font-weight:800;color:#1e3a8a;border-bottom:1px solid #cbd5e1;padding-bottom:1.5px;margin-bottom:2px;text-align:left;flex-shrink:0;}' +
+'.p-shot-pane img{width:100%;height:calc(100% - 17px);max-width:100%;max-height:191mm;object-fit:contain;display:block;margin:auto;}' +
+'.p-eval-pane{min-width:0;height:201mm;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-sizing:border-box;}' +
+'.p-eval-pane .p-grid{flex:1;grid-template-columns:repeat(2,1fr);gap:3.5px;margin-bottom:3.5px;align-content:stretch;}' +
+'.p-eval-pane .p-grid>.p-card:nth-child(5){grid-column:1 / -1;}' +
+'.p-eval-pane .p-card{padding:3.5px 5.5px;font-size:9.4px;line-height:1.28;overflow:hidden;}' +
+'.p-eval-pane .p-card-hd{font-size:10px;}' +
+'.p-eval-pane .p-crit{font-size:9.5px;}' +
+'.p-eval-pane .p-box,.p-eval-pane .p-quote,.p-eval-pane .p-next,.p-eval-pane .p-note{font-size:8.9px;line-height:1.26;}' +
+'.p-eval-pane .p-meta{font-size:9.2px;margin-bottom:3.5px;}' +
+'.p-eval-pane .p-adv{font-size:9.3px;padding:4px 6px;}';
 var evalCoreHtml =
 '<div class="p-head">' +
 '<div><div class="p-title">📓 家庭学習 評価結果シート</div><div style="font-size:9.5px;color:#475569;">5領域合計 ' + (r.domain5Total != null ? r.domain5Total : "-") + ' / 5000 ÷ 50 ＝ ランク ' + r.rank + ' / 100（到達度：' + esc(r.attainmentLevel || "L1") + '）</div></div>' +
@@ -104281,10 +104303,11 @@ return '<button type="button" class="v23-p132-chip" data-v23-jump="' + scopeId +
 }).join("");
 var cards = bundle.pages.slice(0, limit).map(function (e) { return buildPageCardHtml(e, scopeId, bundle); }).join("");
 var remain = bundle.pages.length - limit;
+var firstPno = (bundle.pages[0] && bundle.pages[0].pageNo) || 1;
 var moreHtml = remain > 0
 ? ('<div data-v23-more-bar="1" style="margin-top:14px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;padding:12px;border-radius:10px;background:rgba(30,41,59,.9);border:1.5px solid #38bdf8;">' +
 '<span data-v23-more-stat="1" style="font-size:15px;color:#e0f2fe;font-weight:700;">現在 ' + limit + ' / ' + bundle.pages.length + ' ページ表示中（上のページ番号ボタンで任意のページへすぐ移動できます）</span>' +
-'<button type="button" data-v23-load-more="5" style="padding:9px 18px;border-radius:8px;border:1.5px solid #7dd3fc;background:#0284c7;color:#fff;font-size:15px;font-weight:800;cursor:pointer;">▼ 次の5ページを表示（残り' + remain + 'ページ）</button>' +
+'<button type="button" data-v23-load-more="1" style="padding:9px 18px;border-radius:8px;border:1.5px solid #7dd3fc;background:#0284c7;color:#fff;font-size:15px;font-weight:800;cursor:pointer;">▼ 次の1ページを表示（残り' + remain + 'ページ）</button>' +
 '</div>')
 : "";
 return (
@@ -104296,8 +104319,10 @@ return (
 bdHtml +
 '</div>' +
 '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
-'<button type="button" data-v23-print-all="1" style="padding:10px 16px;border-radius:10px;border:1.5px solid #7dd3fc;background:#0284c7;color:#fff;font-weight:800;font-size:15px;cursor:pointer;">🖨️ 全' + bundle.evaluatedCount + 'ページを1枚ずつ印刷（A4横）</button>' +
-'<button type="button" data-v23-pdf-all="1" style="padding:10px 16px;border-radius:10px;border:1.5px solid #6ee7b7;background:#059669;color:#fff;font-weight:800;font-size:15px;cursor:pointer;">📄 全' + bundle.evaluatedCount + 'ページを1つのPDFで保存</button>' +
+'<button type="button" data-v23-print-current="1" style="padding:10px 14px;border-radius:10px;border:1.5px solid #bae6fd;background:#0369a1;color:#fff;font-weight:800;font-size:14.5px;cursor:pointer;">🖨️ P' + firstPno + 'だけ印刷（A4・1枚）</button>' +
+'<button type="button" data-v23-pdf-current="1" style="padding:10px 14px;border-radius:10px;border:1.5px solid #a7f3d0;background:#047857;color:#fff;font-weight:800;font-size:14.5px;cursor:pointer;">📄 P' + firstPno + 'だけPDF保存（1家庭学習・1枚）</button>' +
+'<button type="button" data-v23-print-all="1" style="padding:10px 14px;border-radius:10px;border:1.5px solid #7dd3fc;background:#0284c7;color:#fff;font-weight:800;font-size:14.5px;cursor:pointer;">🖨️ 全' + bundle.evaluatedCount + 'ページを1枚ずつ印刷（A4横）</button>' +
+'<button type="button" data-v23-pdf-all="1" style="padding:10px 14px;border-radius:10px;border:1.5px solid #6ee7b7;background:#059669;color:#fff;font-weight:800;font-size:14.5px;cursor:pointer;">📄 全' + bundle.evaluatedCount + 'ページを1つのPDFで保存</button>' +
 '</div>' +
 '</div>' +
 '<div data-v23-pdf-progress="1" style="display:none;margin-top:10px;padding:8px 12px;border-radius:8px;background:rgba(14,116,144,.4);color:#e0f2fe;font-size:15px;font-weight:700;"></div>' +
@@ -104361,13 +104386,21 @@ extraStyle =
 '.p-card-hd{display:flex;justify-content:space-between;font-weight:800;}.p-crit{margin-top:4px;}.p-next{margin-top:6px;color:#92400e;}';
 }
 var pageRule =
-'@page{size:A4 landscape;margin:6mm;}' +
-'.p-onepage-split{display:grid;grid-template-columns:34% 66%;gap:6px;align-items:start;height:192mm;overflow:hidden;}' +
-'.p-shot-pane{border:1px solid #94a3b8;border-radius:5px;padding:4px;background:#f8fafc;height:190mm;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;}' +
-'.p-shot-cap{width:100%;font-size:8.5px;font-weight:800;color:#1e3a8a;border-bottom:1px solid #cbd5e1;padding-bottom:2px;margin-bottom:4px;text-align:left;}' +
-'.p-shot-pane img{max-width:100%;max-height:180mm;object-fit:contain;margin:auto;}' +
-'.p-eval-pane{min-width:0;}' +
-'.v23-print-sheet{page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid;box-sizing:border-box;width:100%;}' +
+'@page{size:A4 landscape;margin:3.5mm;}' +
+'html,body{margin:0;padding:0;width:100%;background:#fff;}' +
+'.p-onepage-split{display:grid;grid-template-columns:44% 56%;gap:3.5mm;align-items:stretch;width:100%;height:201mm;overflow:hidden;box-sizing:border-box;}' +
+'.p-shot-pane{border:1px solid #94a3b8;border-radius:4px;padding:2.5mm;background:#f8fafc;height:201mm;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;}' +
+'.p-shot-cap{width:100%;font-size:9.2px;font-weight:800;color:#1e3a8a;border-bottom:1px solid #cbd5e1;padding-bottom:1.5px;margin-bottom:2px;text-align:left;flex-shrink:0;}' +
+'.p-shot-pane img{width:100%;height:calc(100% - 17px);max-width:100%;max-height:191mm;object-fit:contain;display:block;margin:auto;}' +
+'.p-eval-pane{min-width:0;height:201mm;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-sizing:border-box;}' +
+'.p-eval-pane .p-grid{flex:1;display:grid;grid-template-columns:repeat(2,1fr);gap:3.5px;margin-bottom:3.5px;align-content:stretch;}' +
+'.p-eval-pane .p-grid>.p-card:nth-child(5){grid-column:1 / -1;}' +
+'.p-eval-pane .p-card{padding:3.5px 5.5px;font-size:9.4px;line-height:1.28;overflow:hidden;}' +
+'.p-eval-pane .p-card-hd{font-size:10px;}' +
+'.p-eval-pane .p-crit{font-size:9.5px;}' +
+'.p-eval-pane .p-box,.p-eval-pane .p-quote,.p-eval-pane .p-next,.p-eval-pane .p-note{font-size:8.9px;line-height:1.26;}' +
+'.p-eval-pane .p-adv{font-size:9.3px;padding:4px 6px;}' +
+'.v23-print-sheet{page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid;box-sizing:border-box;width:100%;height:201mm;overflow:hidden;}' +
 '.v23-print-sheet:last-child{page-break-after:auto;break-after:auto;}';
 return '<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>家庭学習 ページ別評価結果シート</title><style>' + extraStyle + pageRule + '</style></head><body>' + sheets.join("") + '<' + '/body><' + '/html>';
 }
@@ -104643,65 +104676,73 @@ var cvs = document.createElement("canvas");
 cvs.width = W; cvs.height = H;
 var ctx = cvs.getContext("2d");
 ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
-var leftX = 20, leftY = 20, leftW = 456, leftH = H - 40;
+var leftX = 12, leftY = 12, leftW = 602, leftH = H - 24;
 ctx.fillStyle = "#f8fafc"; ctx.fillRect(leftX, leftY, leftW, leftH);
 ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.5; ctx.strokeRect(leftX, leftY, leftW, leftH);
-ctx.fillStyle = "#1b365d"; ctx.fillRect(leftX, leftY, leftW, 44);
-ctx.fillStyle = "#fef08a"; ctx.font = "bold 17px sans-serif";
-ctx.fillText("📎 提出資料 P" + entry.pageNo + "｜" + String(entry.fileName || "").slice(0, 22), leftX + 12, leftY + 29);
-var availW = leftW - 18, availH = leftH - 60;
+ctx.fillStyle = "#1b365d"; ctx.fillRect(leftX, leftY, leftW, 38);
+ctx.fillStyle = "#fef08a"; ctx.font = "bold 16.5px sans-serif";
+ctx.fillText("📎 提出資料 P" + entry.pageNo + "｜" + String(entry.fileName || "").slice(0, 28), leftX + 10, leftY + 25);
+var availW = leftW - 12, availH = leftH - 48;
 var scImg = Math.min(availW / (im.naturalWidth || 1), availH / (im.naturalHeight || 1));
 var dw = Math.round((im.naturalWidth || 1) * scImg), dh = Math.round((im.naturalHeight || 1) * scImg);
-ctx.drawImage(im, leftX + 9 + Math.round((availW - dw) / 2), leftY + 52 + Math.round((availH - dh) / 2), dw, dh);
-var rx = 492, rw = W - rx - 20;
-ctx.fillStyle = "#1b365d"; ctx.fillRect(rx, 20, rw, 76);
-ctx.fillStyle = "#fef08a"; ctx.font = "bold 21px sans-serif";
-ctx.fillText("📓 家庭学習 評価結果シート（P" + entry.pageNo + "｜" + (entry.autoDetected ? "自動判別：" : "教科：") + (entry.subject || r.subject || "") + "）", rx + 16, 51);
-ctx.fillStyle = "#ffffff"; ctx.font = "14.5px sans-serif";
-ctx.fillText("5領域合計 " + (r.domain5Total != null ? r.domain5Total : "-") + " / 5000 ÷ 50 ＝ ランク " + (r.rank || 0) + " / 100（到達度：" + (r.attainmentLevel || "L1") + "）", rx + 16, 80);
-ctx.fillStyle = "#f1f5f9"; ctx.fillRect(rx, 104, rw, 64);
-ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.2; ctx.strokeRect(rx, 104, rw, 64);
+ctx.drawImage(im, leftX + 6 + Math.round((availW - dw) / 2), leftY + 42 + Math.round((availH - dh) / 2), dw, dh);
+var rx = 626, rw = W - rx - 12;
+ctx.fillStyle = "#1b365d"; ctx.fillRect(rx, 12, rw, 66);
+ctx.fillStyle = "#fef08a"; ctx.font = "bold 20px sans-serif";
+ctx.fillText("📓 家庭学習 評価結果シート（P" + entry.pageNo + "｜" + (entry.autoDetected ? "自動判別：" : "教科：") + (entry.subject || r.subject || "") + "）", rx + 12, 39);
+ctx.fillStyle = "#ffffff"; ctx.font = "bold 14.5px sans-serif";
+ctx.fillText("5領域合計 " + (r.domain5Total != null ? r.domain5Total : "-") + " / 5000 ÷ 50 ＝ ランク " + (r.rank || 0) + " / 100（到達度：" + (r.attainmentLevel || "L1") + "）", rx + 12, 65);
+ctx.fillStyle = "#f1f5f9"; ctx.fillRect(rx, 84, rw, 54);
+ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.2; ctx.strokeRect(rx, 84, rw, 54);
 var authorParts = [m.school, [m.grade || r.gradeLabel || "", m.cls || "", m.num ? (m.num + "番") : ""].filter(Boolean).join(" "), m.name || "氏名未入力"].filter(Boolean);
 ctx.fillStyle = "#0f172a"; ctx.font = "bold 13.5px sans-serif";
-ctx.fillText("作成者：" + authorParts.join(" ／ ") + " ｜ 日時：" + (m.createdAt || fmtDateTime(new Date())), rx + 12, 128);
+ctx.fillText("作成者：" + authorParts.join(" ／ ") + " ｜ 日時：" + (m.createdAt || fmtDateTime(new Date())), rx + 10, 106);
 ctx.font = "13px sans-serif"; ctx.fillStyle = "#334155";
-ctx.fillText(("概要：" + (m.bodySummary || entry.fileName || "")).slice(0, 62), rx + 12, 154);
+ctx.fillText(("概要：" + (m.bodySummary || entry.fileName || "")).slice(0, 56), rx + 10, 128);
 var items = getDomainItems(r);
-var domTop = 178, domH = 124, domGap = 8;
+var domTop = 146, colGap = 10, rowGap = 10;
+var halfW = Math.floor((rw - colGap) / 2);
+var cardH = 228, fullH = 198;
 for (var i = 0; i < 5; i++) {
-var ev = items[i] || {}, cy = domTop + i * (domH + domGap);
+var ev = items[i] || {};
+var isFull = (i === 4);
+var cx = isFull ? rx : (rx + (i % 2) * (halfW + colGap));
+var cy = isFull ? (domTop + 2 * (cardH + rowGap)) : (domTop + Math.floor(i / 2) * (cardH + rowGap));
+var cw = isFull ? rw : halfW;
+var ch = isFull ? fullH : cardH;
 var sc = Number(ev.score) || 0, maxSc = Number(ev.maxScore || 1000), pct = Math.max(0, Math.min(1, sc / maxSc));
-ctx.fillStyle = "#ffffff"; ctx.fillRect(rx, cy, rw, domH);
-ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.2; ctx.strokeRect(rx, cy, rw, domH);
-ctx.fillStyle = DOMAIN_META[i].color; ctx.fillRect(rx, cy, 8, domH);
-ctx.fillStyle = "#0f172a"; ctx.font = "bold 14.5px sans-serif";
-ctx.fillText((ev.area || DOMAIN_META[i].full) + " [" + (ev.stepCode || ("Lv." + sc)) + "]", rx + 18, cy + 23);
+ctx.fillStyle = "#ffffff"; ctx.fillRect(cx, cy, cw, ch);
+ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.2; ctx.strokeRect(cx, cy, cw, ch);
+ctx.fillStyle = DOMAIN_META[i].color; ctx.fillRect(cx, cy, 7, ch);
+ctx.fillStyle = "#0f172a"; ctx.font = "bold 15px sans-serif";
+ctx.fillText((ev.area || DOMAIN_META[i].full).slice(0, isFull ? 28 : 14), cx + 14, cy + 23);
 ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 14.5px sans-serif";
-ctx.fillText(sc + " / " + maxSc, rx + rw - 110, cy + 23);
-ctx.fillStyle = "#e2e8f0"; ctx.fillRect(rx + 18, cy + 31, rw - 32, 7);
-ctx.fillStyle = DOMAIN_META[i].color; ctx.fillRect(rx + 18, cy + 31, Math.round((rw - 32) * pct), 7);
-ctx.fillStyle = "#0f172a"; ctx.font = "13px sans-serif";
-var cLines = wrapLines(ctx, ev.criterionBody || ev.text || "", rw - 32, 2);
-for (var cl = 0; cl < cLines.length; cl++) ctx.fillText(cLines[cl], rx + 18, cy + 56 + cl * 18);
-ctx.fillStyle = "#92400e"; ctx.font = "bold 12.5px sans-serif";
-var nLines = wrapLines(ctx, "▶ " + (ev.nextStepBody || ""), rw - 32, 2);
-for (var nl = 0; nl < nLines.length; nl++) ctx.fillText(nLines[nl], rx + 18, cy + 95 + nl * 16);
+ctx.fillText(sc + "/" + maxSc, cx + cw - 86, cy + 23);
+ctx.fillStyle = "#e2e8f0"; ctx.fillRect(cx + 14, cy + 31, cw - 24, 7);
+ctx.fillStyle = DOMAIN_META[i].color; ctx.fillRect(cx + 14, cy + 31, Math.round((cw - 24) * pct), 7);
+ctx.fillStyle = "#0f172a"; ctx.font = "14px sans-serif";
+var cLines = wrapLines(ctx, ev.criterionBody || ev.text || "", cw - 24, isFull ? 3 : 4);
+for (var cl = 0; cl < cLines.length; cl++) ctx.fillText(cLines[cl], cx + 14, cy + 58 + cl * 21);
+var nextBaseY = isFull ? (cy + 126) : (cy + 148);
+ctx.fillStyle = "#92400e"; ctx.font = "bold 13.5px sans-serif";
+var nLines = wrapLines(ctx, "▶ " + (ev.nextStepBody || ""), cw - 24, isFull ? 3 : 3);
+for (var nl = 0; nl < nLines.length; nl++) ctx.fillText(nLines[nl], cx + 14, nextBaseY + nl * 20);
 }
-var fy = 840, fh = 132, fw = Math.floor((rw - 10) / 2);
+var fy = 828, fh = H - fy - 12, fw = Math.floor((rw - 10) / 2);
 ctx.fillStyle = "#fefce8"; ctx.fillRect(rx, fy, fw, fh);
 ctx.strokeStyle = "#eab308"; ctx.strokeRect(rx, fy, fw, fh);
-ctx.fillStyle = "#713f12"; ctx.font = "bold 14px sans-serif";
+ctx.fillStyle = "#713f12"; ctx.font = "bold 14.5px sans-serif";
 ctx.fillText("🔧 もっとこうすればよい・1行ヒント", rx + 10, fy + 24);
-ctx.font = "12.5px sans-serif";
-var a1 = wrapLines(ctx, r.scaffoldTemplate || r.improveAdvice || "", fw - 20, 4);
-for (var i1 = 0; i1 < a1.length; i1++) ctx.fillText(a1[i1], rx + 10, fy + 48 + i1 * 19);
+ctx.font = "13.5px sans-serif";
+var a1 = wrapLines(ctx, r.scaffoldTemplate || r.improveAdvice || "", fw - 18, 5);
+for (var i1 = 0; i1 < a1.length; i1++) ctx.fillText(a1[i1], rx + 10, fy + 48 + i1 * 20);
 ctx.fillStyle = "#f0fdf4"; ctx.fillRect(rx + fw + 10, fy, fw, fh);
 ctx.strokeStyle = "#22c55e"; ctx.strokeRect(rx + fw + 10, fy, fw, fh);
-ctx.fillStyle = "#14532d"; ctx.font = "bold 14px sans-serif";
+ctx.fillStyle = "#14532d"; ctx.font = "bold 14.5px sans-serif";
 ctx.fillText("🚀 次のチャレンジ・問いの種", rx + fw + 20, fy + 24);
-ctx.font = "12.5px sans-serif";
-var a2 = wrapLines(ctx, r.nextQuestionSeed || r.questionSeed || r.challengeAdvice || "", fw - 20, 4);
-for (var i2 = 0; i2 < a2.length; i2++) ctx.fillText(a2[i2], rx + fw + 20, fy + 48 + i2 * 19);
+ctx.font = "13.5px sans-serif";
+var a2 = wrapLines(ctx, r.nextQuestionSeed || r.questionSeed || r.challengeAdvice || "", fw - 18, 5);
+for (var i2 = 0; i2 < a2.length; i2++) ctx.fillText(a2[i2], rx + fw + 20, fy + 48 + i2 * 20);
 var bytes = canvasToJpegBytes(cvs, 0.78);
 cvs.width = 0; cvs.height = 0;
 return { jpegBytes: bytes, width: W, height: H, pageW: PW, pageH: PH };
@@ -104807,7 +104848,14 @@ if (idx >= bundle.pages.length) {
 try {
 setProgressText("📄 全" + pdfPages.length + "ページを1つのPDFに結合中...");
 var bytes = v19.buildPdfFromJpegPages(pdfPages);
-var fn = "家庭学習_" + safeName(subjLabel) + "_全" + bundle.evaluatedCount + "ページ統合レポート.pdf";
+var isSingleOne = (bundle.pages.length === 1 || typeof o.onlyPageNo === "number");
+var oneEnt = bundle.pages[0] || {};
+var onePno = (typeof o.onlyPageNo === "number") ? o.onlyPageNo : (oneEnt.pageNo || 1);
+var oneSubj = oneEnt.subject || subjLabel;
+var oneRank = (oneEnt.evalResult && oneEnt.evalResult.rank) || 0;
+var fn = isSingleOne
+? ("家庭学習_P" + onePno + "_" + safeName(oneSubj) + "_ランク" + oneRank + ".pdf")
+: ("家庭学習_" + safeName(subjLabel) + "_全" + bundle.evaluatedCount + "ページ統合レポート.pdf");
 savePdfBytes(bytes, fn);
 state.isGeneratingPdf = false;
 if (typeof o.onlyPageNo === "number") {
@@ -104815,9 +104863,12 @@ purgeBundleAttachments("PDF保存完了（P" + o.onlyPageNo + "）", { onlyPageN
 } else {
 purgeBundleAttachments("PDF保存完了", { includeStaged: true, keepDomIfArchived: true });
 }
+var doneLabel = isSingleOne
+? ("P" + onePno + "のPDF（1家庭学習・A4横1枚）")
+: ("1つのPDF（全" + pdfPages.length + "ページ・A4横）");
 setProgressText(isArchiveEnabled()
-? ("✅ 1つのPDF（全" + pdfPages.length + "ページ・A4横）を保存しました（ノート画像は端末アルバムに保持）：" + fn)
-: ("✅ 1つのPDF（全" + pdfPages.length + "ページ・A4横）を保存し、添付ファイルを自動削除しました：" + fn));
+? ("✅ " + doneLabel + "を保存しました（ノート画像は端末アルバムに保持）：" + fn)
+: ("✅ " + doneLabel + "を保存し、添付ファイルを自動削除しました：" + fn));
 return Promise.resolve({ ok: true, pages: pdfPages.length, filename: fn, bytesLength: bytes.length });
 } catch (err) {
 setProgressText("⚠️ PDF生成に失敗しました：" + (err && err.message ? err.message : String(err)));
@@ -104829,7 +104880,7 @@ var entry = bundle.pages[idx++];
 setProgressText("📄 PDF生成中（添付＋評価1枚合成）...（" + idx + " / " + bundle.pages.length + " ページ目）");
 return renderCombinedSingleA4Page(entry, bundle).then(function (pg) {
 pdfPages.push(pg);
-return new Promise(function (res) { setTimeout(res, 25); }).then(nextStep);
+return new Promise(function (res) { setTimeout(res, 40); }).then(nextStep);
 });
 }
 return nextStep();
@@ -104940,17 +104991,17 @@ function injectScrollReportIntoContainer(host, scopeId) {
 var bundle = ensureBundleFallback();
 if (!host || !bundle || !Array.isArray(bundle.pages) || !bundle.pages.length) return;
 syncBundleMeta(bundle, bundle.parentResult);
-var pm = (bundle.parentResult && bundle.parentResult._p74Meta) || bundle.meta || {};
-var stamp = bundle.createdAt + "_" + bundle.evaluatedCount + "_" + (pm.name || "") + "_" + (pm.school || "");
+var stamp = String(bundle.createdAt || "") + "_" + String(bundle.evaluatedCount || bundle.pages.length);
 var existing = host.querySelector(".v23-p131-multipage-report");
 if (existing && existing.getAttribute("data-v23-stamp") === stamp) return;
 if (existing) existing.remove();
 var initialLimit = bundle.pages.length > 5 ? 3 : bundle.pages.length;
-var renderedCount = initialLimit;
 var renderedMap = {};
 for (var ri = 0; ri < initialLimit; ri++) {
 renderedMap[String(bundle.pages[ri].pageNo)] = true;
 }
+var activePageNo = (bundle.pages[0] && bundle.pages[0].pageNo) || 1;
+state.activePageNo = activePageNo;
 var wrap = document.createElement("div");
 wrap.innerHTML = buildScrollReportHtml(bundle, scopeId, { initialLimit: initialLimit });
 var sec = wrap.firstElementChild;
@@ -104961,38 +105012,68 @@ var listEl = sec.querySelector(".v23-p131-scroll-list");
 var moreBar = sec.querySelector("[data-v23-more-bar='1']");
 var moreStat = sec.querySelector("[data-v23-more-stat='1']");
 var moreBtn = sec.querySelector("[data-v23-load-more]");
+var prCurBtn = sec.querySelector("[data-v23-print-current='1']");
+var pdfCurBtn = sec.querySelector("[data-v23-pdf-current='1']");
+function findEntryByPageNo(pno) {
+return bundle.pages.filter(function (e) { return Number(e.pageNo) === Number(pno); })[0] || bundle.pages[0] || null;
+}
+function syncActivePageUi(pno) {
+var target = Number(pno) || activePageNo || 1;
+activePageNo = target;
+state.activePageNo = target;
+if (prCurBtn) prCurBtn.textContent = "🖨️ P" + target + "だけ印刷（A4・1枚）";
+if (pdfCurBtn) pdfCurBtn.textContent = "📄 P" + target + "だけPDF保存（1家庭学習・1枚）";
+updatePdfButtonLabels();
+}
 function appendEntryCard(entry) {
-if (!entry || !listEl || renderedMap[String(entry.pageNo)]) return;
+if (!entry || !listEl || renderedMap[String(entry.pageNo)]) return null;
 renderedMap[String(entry.pageNo)] = true;
 var tmp = document.createElement("div");
 tmp.innerHTML = buildPageCardHtml(entry, scopeId, bundle);
-if (tmp.firstElementChild) {
-listEl.appendChild(tmp.firstElementChild);
-bindCardButtons(tmp.firstElementChild, bundle);
+var cardEl = tmp.firstElementChild || null;
+if (cardEl) {
+listEl.appendChild(cardEl);
+bindCardButtons(cardEl, bundle);
 }
+return cardEl;
 }
 function updateMoreBar() {
-var shown = Object.keys(renderedMap).length;
-var rem = Math.max(0, bundle.pages.length - shown);
+var domCards = listEl ? listEl.querySelectorAll("[data-v23-page-card]").length : 0;
+var shown = Math.max(Object.keys(renderedMap).length, domCards);
+var total = bundle.pages.length;
+if (shown > total) shown = total;
+var rem = Math.max(0, total - shown);
+var curStat = sec.querySelector("[data-v23-more-stat='1']") || moreStat;
+var curBtn = sec.querySelector("[data-v23-load-more]") || moreBtn;
+var curBar = sec.querySelector("[data-v23-more-bar='1']") || moreBar;
 if (rem <= 0) {
-if (moreBar) moreBar.remove();
+if (curStat) curStat.textContent = "全 " + total + " / " + total + " ページ表示中";
+if (curBtn && curBtn.parentNode) curBtn.parentNode.removeChild(curBtn);
+if (curBar && !curStat) curBar.remove();
 return;
 }
-if (moreStat) moreStat.textContent = "現在 " + shown + " / " + bundle.pages.length + " ページ表示中（上のページ番号ボタンで任意のページへすぐ移動できます）";
-if (moreBtn) moreBtn.textContent = "▼ 次の" + Math.min(5, rem) + "ページを表示（残り" + rem + "ページ）";
+if (curStat) curStat.textContent = "現在 " + shown + " / " + total + " ページ表示中（上のページ番号ボタンで任意のページへすぐ移動できます）";
+if (curBtn) curBtn.textContent = "▼ 次の1ページを表示（残り" + rem + "ページ）";
 }
 if (moreBtn) {
 moreBtn.onclick = function () {
-var added = 0;
-for (var i = 0; i < bundle.pages.length && added < 5; i++) {
+var addedEl = null;
+var addedEntry = null;
+for (var i = 0; i < bundle.pages.length; i++) {
 var e = bundle.pages[i];
 if (!renderedMap[String(e.pageNo)]) {
-appendEntryCard(e);
-added++;
+addedEl = appendEntryCard(e);
+addedEntry = e;
+break;
 }
 }
-renderedCount = Object.keys(renderedMap).length;
 updateMoreBar();
+if (addedEntry) {
+syncActivePageUi(addedEntry.pageNo);
+if (addedEl && typeof addedEl.scrollIntoView === "function") {
+addedEl.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+}
 };
 }
 sec.querySelectorAll("[data-v23-jump]").forEach(function (btn) {
@@ -105001,30 +105082,66 @@ var targetId = btn.getAttribute("data-v23-jump");
 var pno = Number(btn.getAttribute("data-v23-jump-pno"));
 var el = document.getElementById(targetId);
 if (!el && pno) {
-var ent = bundle.pages.filter(function (e) { return Number(e.pageNo) === pno; })[0];
+var ent = findEntryByPageNo(pno);
 if (ent) {
 appendEntryCard(ent);
 updateMoreBar();
 el = document.getElementById(targetId);
 }
 }
+if (pno) syncActivePageUi(pno);
 if (el && typeof el.scrollIntoView === "function") {
 el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 };
 });
+if (prCurBtn) {
+prCurBtn.onclick = function () {
+var ent = findEntryByPageNo(activePageNo);
+if (!ent) return;
+printMultiPageSheets(Object.assign({}, bundle, { pages: [ent], evaluatedCount: 1 }), bundle.parentResult, { onlyPageNo: ent.pageNo });
+};
+}
+if (pdfCurBtn) {
+pdfCurBtn.onclick = function () {
+var ent = findEntryByPageNo(activePageNo);
+if (!ent) return;
+downloadCombinedMultiPagePdf(Object.assign({}, bundle, { pages: [ent], evaluatedCount: 1 }), { onlyPageNo: ent.pageNo });
+};
+}
 var pdfBtn = sec.querySelector("[data-v23-pdf-all='1']");
 if (pdfBtn) pdfBtn.onclick = function () { downloadCombinedMultiPagePdf(bundle); };
 var prAllBtn = sec.querySelector("[data-v23-print-all='1']");
 if (prAllBtn) prAllBtn.onclick = function () { printMultiPageSheets(bundle, bundle.parentResult); };
 bindCardButtons(sec, bundle);
+updateMoreBar();
+syncActivePageUi(activePageNo);
 }
 function updatePdfButtonLabels() {
 if (typeof document === "undefined") return;
 var bundle = ensureBundleFallback();
 if (!bundle || !Array.isArray(bundle.pages) || !bundle.pages.length) return;
+var curPno = Number(state.activePageNo) || (bundle.pages[0] && bundle.pages[0].pageNo) || 1;
 document.querySelectorAll("[data-p127-pdf-btn='1']").forEach(function (b) {
 b.textContent = "📄 全" + bundle.evaluatedCount + "ページ統合PDF保存";
+if (b.parentNode) {
+var oneBtn = b.parentNode.querySelector("[data-v23-top-single-pdf='1']");
+if (!oneBtn) {
+oneBtn = document.createElement("button");
+oneBtn.type = "button";
+oneBtn.setAttribute("data-v23-top-single-pdf", "1");
+oneBtn.style.cssText = "margin-right:6px;padding:8px 14px;border-radius:8px;background:#047857;border:1.5px solid #a7f3d0;color:#fff;font-weight:800;cursor:pointer;";
+b.parentNode.insertBefore(oneBtn, b);
+}
+oneBtn.textContent = "📄 P" + curPno + "だけPDF保存（1枚）";
+oneBtn.onclick = function () {
+var lb = ensureBundleFallback();
+if (!lb || !lb.pages || !lb.pages.length) return;
+var p = Number(state.activePageNo) || lb.pages[0].pageNo || 1;
+var ent = lb.pages.filter(function (e) { return Number(e.pageNo) === p; })[0] || lb.pages[0];
+downloadCombinedMultiPagePdf(Object.assign({}, lb, { pages: [ent], evaluatedCount: 1 }), { onlyPageNo: ent.pageNo });
+};
+}
 });
 }
 function tickInject() {

@@ -1,6 +1,6 @@
 # Star Lineage DX Build & SHA-256 Audit Report
 
-- Generated: `2026-12-21T15:31:53.634Z`
+- Generated: `2026-12-21T17:31:29.204Z`
 - 5HTML Presence: **OK**
 - 2HTML Sync (`index.html` == `star_lineage_edu_original-v12.html`): **OK**
 - Home-Study Manifest SHA-256 Sync: **OK**
@@ -8,15 +8,15 @@
 
 | File | Size | Delta (KB) | Hash Changed | SHA-256 (prefix 16) |
 |---|---:|---:|:---:|---|
-| `index.html` | 1.37 MB | +0.00 | SAME | `2a5bf9bef9fb2c56...` |
-| `star_lineage_edu_original-v12.html` | 1.37 MB | +0.00 | SAME | `2a5bf9bef9fb2c56...` |
-| `star_lineage_school_offline.html` | 19.70 MB | +0.00 | SAME | `28c6105513a8c494...` |
-| `home_study/index.html` | 1.37 MB | +0.00 | SAME | `3576ebaaad316b41...` |
-| `star_lineage_home_study_offline.html` | 17.65 MB | +0.00 | SAME | `6723dd5991a7fc16...` |
+| `index.html` | 1.37 MB | +0.65 | CHANGED | `b76b2b4ec31c754f...` |
+| `star_lineage_edu_original-v12.html` | 1.37 MB | +0.65 | CHANGED | `b76b2b4ec31c754f...` |
+| `star_lineage_school_offline.html` | 19.71 MB | +6.26 | CHANGED | `4701aed65dcca4ee...` |
+| `home_study/index.html` | 1.37 MB | +0.65 | CHANGED | `5b08fafb4ae9bae5...` |
+| `star_lineage_home_study_offline.html` | 17.66 MB | +6.26 | CHANGED | `c5eaf2a4fbddcc87...` |
 
 ## Full SHA-256
-- `2a5bf9bef9fb2c56c3dcfe6a3fab54be513150dd2ab63812708af586447dd8dd`  `index.html`
-- `2a5bf9bef9fb2c56c3dcfe6a3fab54be513150dd2ab63812708af586447dd8dd`  `star_lineage_edu_original-v12.html`
-- `28c6105513a8c4946ffa36cc43ca8d88fa9f0daf79d5d6b1617609cda977e205`  `star_lineage_school_offline.html`
-- `3576ebaaad316b41c2e4fc208e3ae429b76b575d393e6e47b7e19916d4d977a1`  `home_study/index.html`
-- `6723dd5991a7fc1641e9b7c256043faa3bd72da1f93f0dfe491d084fe6a912dc`  `star_lineage_home_study_offline.html`
+- `b76b2b4ec31c754ff8eddeff1cfee157d49be030b8fe32d916ec09adf22afb2d`  `index.html`
+- `b76b2b4ec31c754ff8eddeff1cfee157d49be030b8fe32d916ec09adf22afb2d`  `star_lineage_edu_original-v12.html`
+- `4701aed65dcca4ee15807e55992884dca15b28994ad74e437b74303b68038dfb`  `star_lineage_school_offline.html`
+- `5b08fafb4ae9bae572265c07aec6e34ea75b0dfc9d87e2f4bce961bb5beab9d7`  `home_study/index.html`
+- `c5eaf2a4fbddcc878305552e08b5ba30651145e825e5111f580189c3ddacbbb3`  `star_lineage_home_study_offline.html`
