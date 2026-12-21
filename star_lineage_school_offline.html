@@ -2423,7 +2423,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19644385,"compactedBytes":18995423,"savedBytes":648962,"savedPct":3.3,"inlinedCount":116,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19667530,"compactedBytes":19017502,"savedBytes":650028,"savedPct":3.3,"inlinedCount":117,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -100918,6 +100918,274 @@ return { ok: true, mode: mode || 'scheduler', route: 'hs-go-p59', scriptGuard: (
 };
 SL.V18Phase59HomeReviewGuardianA4 = api;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
+
+</script>
+<script data-bundled-file="v11_packs/v19_home_study_pdf_multipage_growth.js">
+(function(){
+"use strict";
+var G = typeof window !== "undefined" ? window : globalThis;
+var SL = (G.SL = G.SL || {});
+if (SL.V19HomeStudyPdfMultiGrowth && SL.V19HomeStudyPdfMultiGrowth._ver >= 1) return;
+var PORTFOLIO_KEY = "sl_v18_study_portfolio_v1";
+var PANEL_ID = "v19-p127-multipage-panel";
+var GROWTH_MODAL_ID = "v19-p127-growth-modal";
+var DOMAIN_META = [
+{ key: "d1", no: "①", full: "① めあて・課題えらび", color: "#2563eb" },
+{ key: "d2", no: "②", full: "② 学び方・ノートの工夫", color: "#0d9488" },
+{ key: "d3", no: "③", full: "③ 自分の言葉で説明・理解", color: "#4f46e5" },
+{ key: "d4", no: "④", full: "④ 授業・仲間・生活とつなぐ", color: "#7c3aed" },
+{ key: "d5", no: "⑤", full: "⑤ ふり返り・次の一手", color: "#d97706" }
+];
+var LEVEL_META = {
+L1: { label: "L1 基礎理解", color: "#0284c7", bg: "#e0f2fe" },
+L2: { label: "L2 構造化・関連付け", color: "#15803d", bg: "#dcfce7" },
+L3: { label: "L3 探究・自己調整", color: "#a16207", bg: "#fef9c3" },
+L4: { label: "L4 総合的発揮", color: "#be185d", bg: "#fce7f3" }
+};
+var state = {
+stagedPages: [], evalMode: "combined", selectedSubMode: "combined", rangeText: "",
+activeEvalShots: [], activeEvalMode: "single", activeEvalResults: [], activePageIdx: 0,
+lastPurgeNotice: "", popupWasOpen: false, modalWasOpen: false, isProcessingMulti: false
+};
+var tempUrls = [];
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function fmtDt(d){ var dt=d instanceof Date?d:new Date(d||Date.now()); if(isNaN(dt.getTime()))dt=new Date(); function p(n){return(n<10?"0":"")+n;} return dt.getFullYear()+"/"+p(dt.getMonth()+1)+"/"+p(dt.getDate())+" "+p(dt.getHours())+":"+p(dt.getMinutes()); }
+function fmtShort(r){ if(r&&r.date)return String(r.date).slice(5); var d=new Date(r&&r.createdAt||0); return isNaN(d.getTime())?"-":((d.getMonth()+1)+"/"+d.getDate()); }
+function safeName(n){ return String(n||"report").replace(/[\\/:*?"<>|\s]+/g,"_").slice(0,60); }
+function toHalf(s){ return String(s||"").replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0);}).replace(/[，、]/g,",").replace(/[ー―－〜~]/g,"-"); }
+function parsePageSelection(input, totalPages){
+var maxP=Math.max(1,Number(totalPages)||1), norm=toHalf(input).trim();
+if(!norm)return[];
+var set={}, parts=norm.split(",");
+for(var i=0;i<parts.length;i++){
+var t=parts[i].trim(); if(!t)continue;
+if(t.indexOf("-")>=0){ var ab=t.split("-"), a=parseInt(ab[0],10), b=parseInt(ab[1],10); if(!isNaN(a)&&!isNaN(b)) for(var k=Math.max(1,Math.min(a,b));k<=Math.min(maxP,Math.max(a,b));k++) set[k]=true; }
+else { var n=parseInt(t,10); if(!isNaN(n)&&n>=1&&n<=maxP) set[n]=true; }
+}
+return Object.keys(set).map(Number).sort(function(x,y){return x-y;});
+}
+function formatSelectionText(pages){
+var nums=pages.filter(function(p){return p&&p.selected;}).map(function(p){return p.pageNo;}).sort(function(a,b){return a-b;});
+if(!nums.length)return"";
+var out=[], s=nums[0], prev=nums[0];
+for(var i=1;i<=nums.length;i++){ if(i<nums.length&&nums[i]===prev+1){prev=nums[i];}else{ out.push(s===prev?String(s):(s+"-"+prev)); if(i<nums.length){s=nums[i];prev=nums[i];} } }
+return out.join(", ");
+}
+function computeCompressionProfile(n){
+if(n>=8)return{maxDim:960,quality:0.62};
+if(n>=4)return{maxDim:1120,quality:0.68};
+return{maxDim:1280,quality:0.72};
+}
+function clearList(arr){ if(!Array.isArray(arr))return; for(var i=0;i<arr.length;i++)if(arr[i]){arr[i].dataUrl="";arr[i].rawFile=null;} arr.length=0; }
+function purgeScreenshots(reason, opts){
+var o=opts||{}, had=state.activeEvalShots.length>0||(o.includeStaged&&state.stagedPages.length>0);
+if(typeof o.onlyPageIndex==="number"){
+var sh=state.activeEvalShots[o.onlyPageIndex]; if(sh&&sh.dataUrl){sh.dataUrl="";sh.downloaded=true;had=true;}
+if(!state.activeEvalShots.some(function(s){return s&&s.dataUrl;})) clearList(state.activeEvalShots);
+} else { clearList(state.activeEvalShots); if(o.includeStaged) clearList(state.stagedPages); }
+while(tempUrls.length){ var u=tempUrls.pop(); try{if(typeof URL!=="undefined"&&URL.revokeObjectURL)URL.revokeObjectURL(u);}catch(_){} }
+if(had){ state.lastPurgeNotice="🗑️ 提出スクショを自動削除しました（"+String(reason||"保護")+"）"; refreshBars(); }
+return had;
+}
+function refreshBars(){
+if(typeof document==="undefined")return;
+var rem=state.activeEvalShots.filter(function(s){return s&&s.dataUrl;}).length;
+var msg=rem>0?("📸 一時スクショ保持中："+rem+"ページ（保存/終了で自動削除）"):(state.lastPurgeNotice||"🔒 提出スクショは自動削除されます。");
+document.querySelectorAll(".v19-p127-purge-status").forEach(function(el){el.textContent=msg;});
+var cur=state.activeEvalMode==="per_page"?state.activeEvalShots[state.activePageIdx]:state.activeEvalShots[0];
+document.querySelectorAll("[data-p127-pdf-btn='1']").forEach(function(b){
+b.textContent=state.activeEvalMode==="per_page"?((cur&&cur.dataUrl)?("📄 P"+(state.activePageIdx+1)+" PDF保存（資料＋評価）"):("📄 P"+(state.activePageIdx+1)+" PDF保存（評価のみ）")):((rem>0)?"📄 PDF保存（1P資料＋2P評価）":"📄 PDF保存（評価レポート）");
+});
+}
+function b64ToBytes(url){
+var idx=String(url||"").indexOf(","); if(idx<0)return new Uint8Array(0);
+var b64=url.slice(idx+1);
+if(typeof atob==="function"){var bin=atob(b64),out=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i)&255;return out;}
+return typeof Buffer!=="undefined"?new Uint8Array(Buffer.from(b64,"base64")):new Uint8Array(0);
+}
+function buildPdfFromJpegPages(pages){
+var list=(pages||[]).filter(function(p){return p&&p.jpegBytes&&p.jpegBytes.length>0;});
+if(!list.length)throw new Error("PDF化するページがありません。");
+var chunks=[],len=0;
+function pushS(s){var b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i)&255;chunks.push(b);len+=b.length;}
+function pushB(b){chunks.push(b);len+=b.length;}
+pushS("%PDF-1.4\n"); pushB(new Uint8Array([37,226,227,207,211,10]));
+var tot=2+list.length*3, off=new Array(tot+1);
+off[1]=len; pushS("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+var kids=[]; for(var i=0;i<list.length;i++)kids.push((3+i*3)+" 0 R");
+off[2]=len; pushS("2 0 obj\n<< /Type /Pages /Kids ["+kids.join(" ")+"] /Count "+list.length+" >>\nendobj\n");
+for(var p=0;p<list.length;p++){
+var pg=list[p],pw=Math.round(pg.pageW||595),ph=Math.round(pg.pageH||842),iw=Math.max(1,Math.round(pg.width||1240)),ih=Math.max(1,Math.round(pg.height||1754));
+var po=3+p*3,io=4+p*3,co=5+p*3,cs="q\n"+pw+" 0 0 "+ph+" 0 0 cm\n/Im0 Do\nQ\n";
+off[po]=len; pushS(po+" 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+pw+" "+ph+"] /Resources << /XObject << /Im0 "+io+" 0 R >> >> /Contents "+co+" 0 R >>\nendobj\n");
+off[io]=len; pushS(io+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+iw+" /Height "+ih+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+pg.jpegBytes.length+" >>\nstream\n");
+pushB(pg.jpegBytes); pushS("\nendstream\nendobj\n");
+off[co]=len; pushS(co+" 0 obj\n<< /Length "+cs.length+" >>\nstream\n"+cs+"endstream\nendobj\n");
+}
+var xr=len; pushS("xref\n0 "+(tot+1)+"\n0000000000 65535 f \n");
+for(var o=1;o<=tot;o++){var s=String(off[o]||0);while(s.length<10)s="0"+s;pushS(s+" 00000 n \n");}
+pushS("trailer\n<< /Size "+(tot+1)+" /Root 1 0 R >>\nstartxref\n"+xr+"\n%%EOF\n");
+var res=new Uint8Array(len),pos=0; for(var c=0;c<chunks.length;c++){res.set(chunks[c],pos);pos+=chunks[c].length;} return res;
+}
+function savePdf(bytes,name){
+if(typeof document==="undefined"||typeof Blob==="undefined")return false;
+var u=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"})); tempUrls.push(u);
+var a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click();
+setTimeout(function(){try{a.remove();URL.revokeObjectURL(u);}catch(_){}},2500);
+return true;
+}
+function mergePageMetrics(pages){
+if(!pages||!pages.length)return null;
+if(pages.length===1)return pages[0].imageMetrics;
+var n=pages.length,col=0,den=0,str=0,ink=0,hs=[];
+for(var i=0;i<n;i++){var m=pages[i].imageMetrics||{};col=Math.max(col,Number(m.colorTypes||1));den+=Number(m.densityScore||50);str+=Number(m.structScore||55);ink+=Number(m.inkRatio||25);hs.push(String(m.hash||i));}
+var d=Math.min(100,Math.round(den/n+Math.min(14,(n-1)*4))), s=Math.min(100,Math.round(str/n+Math.min(10,(n-1)*3)));
+return{isTextMode:false,inkRatio:Math.min(100,Math.round(ink/n)),colorTypes:col,activeBlocks:10,densityScore:d,structScore:s,isBlank:false,isNonNotePhoto:false,pageCount:n,hash:"m_"+hs.join("_").slice(0,40),metaText:"複数ページ統合("+n+"P・構造"+s+"・密度"+d+")"};
+}
+function compressFile(file,prof){
+return new Promise(function(resolve){
+if(typeof document==="undefined"||typeof Image==="undefined"){resolve({dataUrl:"",width:900,height:1273,approxBytes:0});return;}
+var u=URL.createObjectURL(file), img=new Image();
+img.onload=function(){
+var sc=Math.min(1,prof.maxDim/Math.max(img.naturalWidth||1,img.naturalHeight||1));
+var cw=Math.max(1,Math.round((img.naturalWidth||1)*sc)), ch=Math.max(1,Math.round((img.naturalHeight||1)*sc));
+var cvs=document.createElement("canvas"); cvs.width=cw; cvs.height=ch;
+var ctx=cvs.getContext("2d"); ctx.fillStyle="#fff"; ctx.fillRect(0,0,cw,ch); ctx.drawImage(img,0,0,cw,ch);
+var url=cvs.toDataURL("image/jpeg",prof.quality); cvs.width=cvs.height=0; URL.revokeObjectURL(u);
+resolve({dataUrl:url,width:cw,height:ch,approxBytes:Math.round(url.length*0.75)});
+};
+img.onerror=function(){URL.revokeObjectURL(u);resolve({dataUrl:"",width:900,height:1273,approxBytes:0});};
+img.src=u;
+});
+}
+function ingestFiles(fileList, append){
+var files=Array.prototype.slice.call(fileList||[]); if(!files.length)return Promise.resolve([]);
+if(!append)clearList(state.stagedPages);
+var prof=computeCompressionProfile(state.stagedPages.length+files.length), iq=SL.V14StudyInquiry100, chain=Promise.resolve();
+files.forEach(function(f){
+chain=chain.then(function(){
+var isImg=(f.type||"").indexOf("image/")===0||/\.(png|jpe?g|webp|gif)$/i.test(f.name||"");
+var p=isImg?compressFile(f,prof):Promise.resolve({dataUrl:"",width:900,height:1273,approxBytes:f.size||0});
+var a=(iq&&iq.analyzeAttachedFile)?iq.analyzeAttachedFile(f).catch(function(){return null;}):Promise.resolve(null);
+return Promise.all([p,a]).then(function(pair){
+var comp=pair[0],att=pair[1],m=(att&&att.imageMetrics)||{isTextMode:false,colorTypes:1,densityScore:55,structScore:60,hash:"f_"+Date.now(),metaText:f.name};
+state.stagedPages.push({pageNo:state.stagedPages.length+1,fileName:f.name,kind:isImg?"image":"doc",dataUrl:comp.dataUrl,width:comp.width,height:comp.height,approxBytes:comp.approxBytes,extractedText:(att&&att.extractedText)||"",imageMetrics:m,selected:true});
+});
+});
+});
+return chain.then(function(){state.rangeText=formatSelectionText(state.stagedPages);renderMultiPagePanel();return state.stagedPages;});
+}
+function renderShotA4(shot,subj){
+return new Promise(function(resolve){
+if(typeof document==="undefined"||typeof Image==="undefined"){resolve({jpegBytes:new Uint8Array(0),width:1240,height:1754});return;}
+var W=1240,H=1754,cvs=document.createElement("canvas");cvs.width=W;cvs.height=H;var ctx=cvs.getContext("2d");
+ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);ctx.fillStyle="#0f172a";ctx.fillRect(0,0,W,84);ctx.fillStyle="#fef08a";ctx.font="bold 26px sans-serif";ctx.fillText("📎 提出資料（"+(subj||"家庭学習")+"）",36,52);
+var im=new Image();
+im.onload=function(){var r=Math.min((W-80)/(im.naturalWidth||1),(H-150)/(im.naturalHeight||1));var dw=Math.round((im.naturalWidth||1)*r),dh=Math.round((im.naturalHeight||1)*r);ctx.drawImage(im,(W-dw)/2,110+(H-150-dh)/2,dw,dh);var u=cvs.toDataURL("image/jpeg",0.78);cvs.width=cvs.height=0;resolve({jpegBytes:b64ToBytes(u),width:W,height:H});};
+im.onerror=function(){var u=cvs.toDataURL("image/jpeg",0.75);cvs.width=cvs.height=0;resolve({jpegBytes:b64ToBytes(u),width:W,height:H});};
+im.src=shot.dataUrl;
+});
+}
+function renderReportA4(r){
+var W=1240,H=1754,cvs=document.createElement("canvas");cvs.width=W;cvs.height=H;var ctx=cvs.getContext("2d");
+ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);ctx.fillStyle="#1b365d";ctx.fillRect(0,0,W,120);ctx.fillStyle="#fef08a";ctx.font="bold 30px sans-serif";ctx.fillText("📓 家庭学習 評価レポート｜ランク "+(r.rank||0)+"/100",38,56);
+ctx.fillStyle="#fff";ctx.font="20px sans-serif";ctx.fillText("5領域合計 "+(r.domain5Total||0)+"/5000 ÷ 50 ＝ ランク "+(r.rank||0)+"  到達度 "+(r.attainmentLevel||"L1"),38,96);
+var items=(r.evidenceItems||[]);
+for(var i=0;i<5;i++){var ev=items[i]||{},y=155+i*295;ctx.strokeStyle="#cbd5e1";ctx.strokeRect(36,y,W-72,275);ctx.fillStyle="#0f172a";ctx.font="bold 22px sans-serif";ctx.fillText((ev.area||DOMAIN_META[i].full)+"  Lv."+(ev.score||0)+"/1000",56,y+40);ctx.font="17px sans-serif";ctx.fillText(String(ev.criterionBody||ev.text||"").slice(0,55),56,y+84);ctx.fillStyle="#92400e";ctx.fillText("▶ "+(ev.nextStepBody||"").slice(0,55),56,y+165);}
+var u=cvs.toDataURL("image/jpeg",0.85);cvs.width=cvs.height=0;return{jpegBytes:b64ToBytes(u),width:W,height:H};
+}
+function downloadEvaluationPdf(evalObj){
+var r=evalObj||(state.activeEvalResults[state.activePageIdx])||(SL.V18StudyInquiryNextCurriculum&&SL.V18StudyInquiryNextCurriculum.getLastEvaluation&&SL.V18StudyInquiryNextCurriculum.getLastEvaluation());
+if(!r)return Promise.resolve({ok:false});
+var shots=state.activeEvalMode==="per_page"?[state.activeEvalShots[state.activePageIdx]].filter(Boolean):state.activeEvalShots.filter(function(s){return s&&s.dataUrl;});
+var subj=(r._p74Meta&&r._p74Meta.subject)||r.subject||"家庭学習";
+return Promise.all(shots.map(function(s){return renderShotA4(s,subj);})).then(function(ps){
+var bytes=buildPdfFromJpegPages(ps.concat([renderReportA4(r)]));
+var fn="家庭学習_"+safeName(subj)+"_ランク"+(r.rank||0)+".pdf";
+savePdf(bytes,fn);
+purgeScreenshots("PDF保存完了",state.activeEvalMode==="per_page"?{onlyPageIndex:state.activePageIdx}:{});
+return{ok:true,pages:ps.length+1,filename:fn};
+});
+}
+function loadRecords(){try{var raw=localStorage.getItem(PORTFOLIO_KEY);var a=raw?JSON.parse(raw):[];return Array.isArray(a)?a:[];}catch(_){return[];}}
+function getDomScore(rec,key){
+if(rec&&rec.domain5Scores&&rec.domain5Scores[key]!=null)return Number(rec.domain5Scores[key])||0;
+var s1=Number(rec.s1||0),s2=Number(rec.s2||0),s3=Number(rec.s3||0),s4=Number(rec.s4||0);
+return Math.round((key==="d1"?(s1*.55+s3*.45):key==="d2"?(s1*.5+s2*.5):key==="d3"?s2:key==="d4"?s3:s4)/25*1000);
+}
+function buildSubjectGrowthAnalysis(recs,subj){
+var sorted=(recs||[]).slice().sort(function(a,b){return(new Date(a.createdAt||a.date||0).getTime()||0)-(new Date(b.createdAt||b.date||0).getTime()||0);});
+if(!sorted.length)return null;
+var first=sorted[0],latest=sorted[sorted.length-1],delta=Number(latest.rank||0)-Number(first.rank||0);
+var stats=DOMAIN_META.map(function(dm){var f=getDomScore(first,dm.key),l=getDomScore(latest,dm.key);return{key:dm.key,full:dm.full,color:dm.color,first:f,latest:l,delta:l-f};});
+var imp=stats.slice().sort(function(a,b){return b.delta-a.delta;})[0];
+var sign=delta>0?("＋"+delta):String(delta);
+return{subject:subj,studentName:latest.name||first.name||"未設定",grade:latest.grade||"",count:sorted.length,periodText:fmtShort(first)+"〜"+fmtShort(latest),first:first,latest:latest,rankDelta:delta,firstLv:first.attainmentLevel||"L1",latestLv:latest.attainmentLevel||"L1",domainStats:stats,records:sorted,narrative:{trend:"計"+sorted.length+"回提出し、ランク "+first.rank+"→"+latest.rank+"（"+sign+"）へ変容。",growth:"最も伸びた領域は「"+imp.full+"」（＋"+imp.delta+"）。",next:"弱い領域に1文足して次のランクへ進もう。"}};
+}
+function groupPortfolioBySubject(student){
+var all=loadRecords().filter(function(r){return!student||student==="ALL"||String((r&&r.name)||"匿名").trim()===String(student||"").trim();});
+var map={},order=[];
+all.forEach(function(r){var s=String(r.subject||"情報・総合・その他");if(!map[s]){map[s]=[];order.push(s);}map[s].push(r);});
+return order.map(function(s){return buildSubjectGrowthAnalysis(map[s],s);}).filter(Boolean);
+}
+function buildSubjectsPrintDocument(list){
+var sheets=(list||[]).map(function(an,i){
+var rows=an.records.slice(-10).map(function(r,idx){return"<tr><td>"+(idx+1)+"</td><td>"+esc(r.date||fmtShort(r))+"</td><td>"+(r.rank||0)+"</td><td>"+esc(r.attainmentLevel||"L1")+"</td><td>"+esc(r.evidence||"記録済")+"</td></tr>";}).join("");
+return'<section class="p127-a4-sheet'+(i===list.length-1?' p127-last':'')+'"><h2>'+esc(an.subject)+' 変容レポート（A4・1枚）</h2><p>'+esc(an.studentName)+'｜'+an.count+'回｜ランク '+an.first.rank+'→'+an.latest.rank+'</p><table><tbody>'+rows+'</tbody></table><p>'+esc(an.narrative.trend)+' '+esc(an.narrative.growth)+'</p></section>';
+}).join("");
+return"<!DOCTYPE html><html lang='ja'><head><meta charset='UTF-8'><style>@page{size:A4 portrait;margin:8mm;}.p127-a4-sheet{page-break-after:always;}.p127-last{page-break-after:auto;}</style></head><body>"+sheets+"<" + "/body><" + "/html>";
+}
+function openSubjectGrowthModal(initSubj){
+if(typeof document==="undefined")return;
+purgeScreenshots("変容レポートへ移動");
+var list=groupPortfolioBySubject("ALL");
+var ov=document.getElementById(GROWTH_MODAL_ID)||document.createElement("div");
+ov.id=GROWTH_MODAL_ID;
+ov.style.cssText="position:fixed;inset:0;z-index:2147483610;background:rgba(2,6,23,.92);display:flex;align-items:center;justify-content:center;padding:12px;";
+var cur=(list.filter(function(a){return a.subject===initSubj;})[0])||list[0];
+ov.innerHTML='<div style="width:min(920px,95vw);max-height:90vh;overflow:auto;background:#0f172a;color:#f8fafc;border:1.5px solid #38bdf8;border-radius:12px;padding:16px;"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>📈 教科別・時系列 変容レポート（A4・1枚）</strong><button type="button" id="v19-p127-gm-close">✕</button></div><div style="margin-top:10px;background:#fff;color:#0f172a;padding:12px;border-radius:8px;">'+(cur?buildSubjectsPrintDocument([cur]):"履歴なし")+'</div></div>';
+document.body.appendChild(ov);
+var cl=ov.querySelector("#v19-p127-gm-close"); if(cl)cl.onclick=function(){ov.remove();};
+}
+function renderMultiPagePanel(){
+if(typeof document==="undefined")return;
+var fi=document.getElementById("v14-n-file"); if(!fi||!fi.parentNode)return;
+try{fi.multiple=true;}catch(_){}
+var panel=document.getElementById(PANEL_ID)||document.createElement("div");
+panel.id=PANEL_ID; panel.style.cssText="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(15,23,42,.82);border:1px solid #38bdf8;color:#f8fafc;font-size:12px;";
+var n=state.stagedPages.length;
+panel.innerHTML=n<2?('📑 複数画像・PDF対応（現在 '+n+' ページ）'):('📑 '+n+'ページ選択中：<button type="button" data-m="per_page">1ページずつ評価</button> <button type="button" data-m="combined">まとめて評価</button> <button type="button" data-m="selected">指定ページのみ</button>');
+if(!panel.parentNode)fi.parentNode.insertBefore(panel,fi.nextSibling);
+panel.querySelectorAll("[data-m]").forEach(function(b){b.onclick=function(){state.evalMode=b.getAttribute("data-m");renderMultiPagePanel();};});
+}
+function inject(){
+if(typeof document==="undefined")return;
+var fi=document.getElementById("v14-n-file");
+if(fi&&!fi.getAttribute("data-p127")){fi.setAttribute("data-p127","1");fi.addEventListener("change",function(){if(fi.files&&fi.files.length)ingestFiles(fi.files,false);});renderMultiPagePanel();}
+var sub=document.getElementById("v14-n-submit");
+if(sub&&sub.parentNode&&!document.getElementById("v19-p127-growth-btn")){
+var gb=document.createElement("button");gb.type="button";gb.id="v19-p127-growth-btn";gb.textContent="📈 教科別 変容レポート（A4）";gb.style.cssText="padding:8px 12px;border-radius:8px;background:#7c3aed;color:#fff;font-weight:800;cursor:pointer;";
+gb.onclick=function(){openSubjectGrowthModal("");};sub.parentNode.appendChild(gb);
+}
+var pr=document.getElementById("v14-p74-print-btn")||document.getElementById("v14-p75-inline-print-btn");
+if(pr&&pr.parentNode&&!document.getElementById("v19-p127-pdf-btn")){
+var pb=document.createElement("button");pb.type="button";pb.id="v19-p127-pdf-btn";pb.setAttribute("data-p127-pdf-btn","1");pb.textContent="📄 PDF保存（1P資料＋2P評価）";pb.style.cssText="padding:8px 14px;border-radius:8px;background:#059669;color:#fff;font-weight:800;cursor:pointer;";
+pb.onclick=function(){downloadEvaluationPdf();};pr.parentNode.insertBefore(pb,pr);
+var st=document.createElement("div");st.className="v19-p127-purge-status";st.style.cssText="font-size:12px;color:#a7f3d0;margin:6px 0;";pr.parentNode.parentNode.insertBefore(st,pr.parentNode.nextSibling);
+refreshBars();
+}
+}
+if(typeof document!=="undefined"){
+document.addEventListener("click",function(e){
+var t=e&&e.target;if(!t||!t.closest)return;
+if(t.closest("#v14-p74-close-btn")||t.closest("#v14-pk-close")||t.closest(".v14-pk-tab"))purgeScreenshots("画面移動/終了",{includeStaged:true});
+setTimeout(inject,50);
+},true);
+if(typeof window!=="undefined"){window.addEventListener("pagehide",function(){purgeScreenshots("離脱",{includeStaged:true});});}
+var iv=setInterval(inject,400);if(iv&&iv.unref)iv.unref();
+}
+SL.V19HomeStudyPdfMultiGrowth={_ver:1,state:state,parsePageSelection:parsePageSelection,computeCompressionProfile:computeCompressionProfile,buildPdfFromJpegPages:buildPdfFromJpegPages,mergePageMetrics:mergePageMetrics,purgeScreenshots:purgeScreenshots,downloadEvaluationPdf:downloadEvaluationPdf,buildSubjectGrowthAnalysis:buildSubjectGrowthAnalysis,groupPortfolioBySubject:groupPortfolioBySubject,buildSubjectsPrintDocument:buildSubjectsPrintDocument,openSubjectGrowthModal:openSubjectGrowthModal,ingestFiles:ingestFiles,injectButtonsIntoExistingUI:inject};
+})();
 
 </script>
 <script data-bundled-file="v11_packs/v18_hero_skins_bonuses.js">
