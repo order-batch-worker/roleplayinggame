@@ -139,6 +139,72 @@
       img.src=u;
     });
   }
+  function decodeLatin1(u8){
+    if(typeof TextDecoder==="function"){try{return new TextDecoder("latin1").decode(u8);}catch(_){}}
+    var out=""; for(var i=0;i<u8.length;i+=16384){out+=String.fromCharCode.apply(null,u8.subarray(i,Math.min(u8.length,i+16384)));} return out;
+  }
+  function inflatePdfStream(bytes, fmt){
+    if(typeof DecompressionStream!=="function"||typeof Response!=="function") return Promise.resolve(null);
+    try{
+      var ds=new DecompressionStream(fmt), w=ds.writable.getWriter();
+      w.write(bytes).catch(function(){}); w.close().catch(function(){});
+      return new Response(ds.readable).arrayBuffer().then(function(ab){return new Uint8Array(ab);}).catch(function(){return null;});
+    }catch(_){return Promise.resolve(null);}
+  }
+  function scanPdfChunk(txt, acc, skipBefore){
+    var m=txt.match(/\/Linearized\b[\s\S]{0,400}?\/N\s+(\d+)/);
+    if(m){var lv=parseInt(m[1],10); if(lv>acc.linearized)acc.linearized=lv;}
+    var rePages=/\/Type\s*\/Pages\b/g, pm;
+    while((pm=rePages.exec(txt))!==null){
+      var s=Math.max(0,pm.index-2000), e=Math.min(txt.length,pm.index+8000);
+      var pre=txt.lastIndexOf("<<",pm.index); if(pre>=s)s=pre;
+      var nxt=txt.indexOf(">>",pm.index); if(nxt>pm.index&&nxt<e)e=nxt+2;
+      var cm=txt.slice(s,e).match(/\/Count\s+(\d+)/);
+      if(cm){var cv=parseInt(cm[1],10); if(cv>acc.pagesCount)acc.pagesCount=cv;}
+    }
+    var rePage=/\/Type\s*\/Page(?![sA-Za-z0-9_])/g, pg;
+    while((pg=rePage.exec(txt))!==null){if(pg.index>=skipBefore)acc.pageObjs++;}
+  }
+  function countPdfPagesFromBuffer(ab){
+    if(!ab||!ab.byteLength) return Promise.resolve(1);
+    var u8=new Uint8Array(ab), acc={linearized:0,pagesCount:0,pageObjs:0}, chunk=1048576, ov=8192;
+    for(var pos=0;pos<u8.length;pos+=chunk){
+      var st=Math.max(0,pos-ov), en=Math.min(u8.length,pos+chunk);
+      scanPdfChunk(decodeLatin1(u8.subarray(st,en)), acc, pos===0?0:(pos-st));
+    }
+    if(acc.pagesCount>1||acc.linearized>1){
+      return Promise.resolve(Math.max(1,Math.min(500,acc.pagesCount||acc.linearized)));
+    }
+    var raw=u8.length<=25*1024*1024?decodeLatin1(u8):"";
+    if(!raw||raw.indexOf("/ObjStm")<0){
+      return Promise.resolve(Math.max(1,Math.min(500,acc.pagesCount||acc.linearized||acc.pageObjs||1)));
+    }
+    var jobs=[], reObj=/\/ObjStm\b/g, om;
+    while((om=reObj.exec(raw))!==null&&jobs.length<64){
+      var sIdx=raw.indexOf("stream",om.index); if(sIdx<0||sIdx-om.index>1024)continue;
+      var dStart=sIdx+6; if(raw[dStart]==="\r"&&raw[dStart+1]==="\n")dStart+=2; else if(raw[dStart]==="\n"||raw[dStart]==="\r")dStart+=1;
+      var eIdx=raw.indexOf("endstream",dStart); if(eIdx<0||eIdx-dStart>2097152)continue;
+      var dEnd=eIdx; while(dEnd>dStart&&(raw[dEnd-1]==="\n"||raw[dEnd-1]==="\r"))dEnd--;
+      var slice=u8.subarray(dStart,dEnd);
+      jobs.push(inflatePdfStream(slice,"deflate").then(function(dec){
+        return dec||((slice.length>2)?inflatePdfStream(slice.subarray(2),"deflate-raw"):null);
+      }).then(function(dec){
+        if(dec) scanPdfChunk(decodeLatin1(dec), acc, 0);
+      }));
+    }
+    return Promise.all(jobs).then(function(){
+      return Math.max(1,Math.min(500,acc.pagesCount||acc.linearized||acc.pageObjs||1));
+    });
+  }
+  function countPdfPages(file){
+    if(!file) return Promise.resolve(1);
+    var p=typeof file.arrayBuffer==="function"?file.arrayBuffer():new Promise(function(res){
+      if(typeof FileReader!=="function"){res(null);return;}
+      var fr=new FileReader(); fr.onload=function(ev){res(ev.target.result||null);}; fr.onerror=function(){res(null);};
+      try{fr.readAsArrayBuffer(file);}catch(_){res(null);}
+    });
+    return Promise.resolve(p).then(countPdfPagesFromBuffer).catch(function(){return 1;});
+  }
   function ingestFiles(fileList, append){
     var files=Array.prototype.slice.call(fileList||[]); if(!files.length)return Promise.resolve([]);
     if(!append)clearList(state.stagedPages);
@@ -146,11 +212,25 @@
     files.forEach(function(f){
       chain=chain.then(function(){
         var isImg=(f.type||"").indexOf("image/")===0||/\.(png|jpe?g|webp|gif)$/i.test(f.name||"");
+        var isPdf=(f.type||"").toLowerCase()==="application/pdf"||/\.pdf$/i.test(f.name||"");
         var p=isImg?compressFile(f,prof):Promise.resolve({dataUrl:"",width:900,height:1273,approxBytes:f.size||0});
         var a=(iq&&iq.analyzeAttachedFile)?iq.analyzeAttachedFile(f).catch(function(){return null;}):Promise.resolve(null);
-        return Promise.all([p,a]).then(function(pair){
-          var comp=pair[0],att=pair[1],m=(att&&att.imageMetrics)||{isTextMode:false,colorTypes:1,densityScore:55,structScore:60,hash:"f_"+Date.now(),metaText:f.name};
-          state.stagedPages.push({pageNo:state.stagedPages.length+1,fileName:f.name,kind:isImg?"image":"doc",dataUrl:comp.dataUrl,width:comp.width,height:comp.height,approxBytes:comp.approxBytes,extractedText:(att&&att.extractedText)||"",imageMetrics:m,selected:true});
+        var pc=isPdf?countPdfPages(f):Promise.resolve(1);
+        return Promise.all([p,a,pc]).then(function(tri){
+          var comp=tri[0],att=tri[1],pageCount=Math.max(1,tri[2]||1);
+          var m=(att&&att.imageMetrics)||{isTextMode:false,colorTypes:1,densityScore:55,structScore:60,hash:"f_"+Date.now(),metaText:f.name};
+          var fullTxt=(att&&att.extractedText)||"";
+          if(isPdf&&pageCount>1){
+            var byFf=fullTxt.split("\f");
+            var step=Math.max(1,Math.ceil(fullTxt.length/pageCount));
+            for(var pg=1;pg<=pageCount;pg++){
+              var seg=(byFf.length>=pageCount)?(byFf[pg-1]||""):fullTxt.slice((pg-1)*step,pg*step);
+              var pm=Object.assign({},m,{pageNo:pg,pageCount:pageCount,hash:(m.hash||("pdf_"+Date.now()))+"_p"+pg,metaText:f.name+" (P"+pg+"/"+pageCount+")"});
+              state.stagedPages.push({pageNo:state.stagedPages.length+1,fileName:f.name+" (P"+pg+"/"+pageCount+")",sourceFileName:f.name,pdfPageNo:pg,pdfTotalPages:pageCount,kind:"pdf",dataUrl:"",width:comp.width,height:comp.height,approxBytes:Math.round((f.size||0)/pageCount),extractedText:seg,imageMetrics:pm,selected:true});
+            }
+          }else{
+            state.stagedPages.push({pageNo:state.stagedPages.length+1,fileName:f.name,kind:isImg?"image":(isPdf?"pdf":"doc"),dataUrl:comp.dataUrl,width:comp.width,height:comp.height,approxBytes:comp.approxBytes,extractedText:fullTxt,imageMetrics:m,selected:true});
+          }
         });
       });
     });
@@ -234,10 +314,29 @@
     try{fi.multiple=true;}catch(_){}
     var panel=document.getElementById(PANEL_ID)||document.createElement("div");
     panel.id=PANEL_ID; panel.style.cssText="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(15,23,42,.82);border:1px solid #38bdf8;color:#f8fafc;font-size:12px;";
-    var n=state.stagedPages.length;
-    panel.innerHTML=n<2?('📑 複数画像・PDF対応（現在 '+n+' ページ）'):('📑 '+n+'ページ選択中：<button type="button" data-m="per_page">1ページずつ評価</button> <button type="button" data-m="combined">まとめて評価</button> <button type="button" data-m="selected">指定ページのみ</button>');
+    var body=panel.querySelector("#v19-p127-mp-body");
+    if(!body){body=document.createElement("div");body.id="v19-p127-mp-body";panel.insertBefore(body,panel.firstChild);}
+    var n=state.stagedPages.length, cur=state.evalMode||"combined";
+    function btnStyle(m){return "margin-left:4px;padding:3px 8px;border-radius:6px;cursor:pointer;font-size:12px;border:1px solid #38bdf8;"+(cur===m?"background:#0284c7;color:#fff;font-weight:700;":"background:#1e293b;color:#e2e8f0;");}
+    if(n<2){
+      body.innerHTML='📑 複数画像・PDF対応（現在 '+n+' ページ）';
+    }else{
+      var selCount=state.stagedPages.filter(function(p){return p&&p.selected!==false;}).length;
+      var rangeHtml=cur==="selected"?('<div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>対象ページ指定（例 1-5,10）：</span><input id="v19-p127-range-input" type="text" value="'+esc(state.rangeText||("1-"+n))+'" style="width:150px;padding:2px 6px;border-radius:4px;border:1px solid #64748b;background:#0f172a;color:#f8fafc;font-size:12px;"><span style="color:#7dd3fc;">選択中 '+selCount+'/'+n+'P</span></div>'):"";
+      body.innerHTML='📑 '+n+'ページ検出：<button type="button" data-m="per_page" style="'+btnStyle("per_page")+'">1ページずつ評価</button><button type="button" data-m="combined" style="'+btnStyle("combined")+'">まとめて評価</button><button type="button" data-m="selected" style="'+btnStyle("selected")+'">指定ページのみ</button>'+rangeHtml;
+    }
     if(!panel.parentNode)fi.parentNode.insertBefore(panel,fi.nextSibling);
-    panel.querySelectorAll("[data-m]").forEach(function(b){b.onclick=function(){state.evalMode=b.getAttribute("data-m");renderMultiPagePanel();};});
+    body.querySelectorAll("[data-m]").forEach(function(b){b.onclick=function(){state.evalMode=b.getAttribute("data-m");renderMultiPagePanel();};});
+    var ri=body.querySelector("#v19-p127-range-input");
+    if(ri){
+      ri.onchange=function(){
+        state.rangeText=ri.value.trim();
+        var picked=parsePageSelection(state.rangeText,n);
+        var arr=Array.isArray(picked)?picked:(picked&&Array.isArray(picked.pages)?picked.pages:[]);
+        if(arr.length){var map={};arr.forEach(function(x){map[x]=true;});state.stagedPages.forEach(function(p,idx){p.selected=!!map[idx+1];});}
+        renderMultiPagePanel();
+      };
+    }
   }
   function inject(){
     if(typeof document==="undefined")return;
@@ -265,5 +364,5 @@
     if(typeof window!=="undefined"){window.addEventListener("pagehide",function(){purgeScreenshots("離脱",{includeStaged:true});});}
     var iv=setInterval(inject,400);if(iv&&iv.unref)iv.unref();
   }
-  SL.V19HomeStudyPdfMultiGrowth={_ver:1,state:state,parsePageSelection:parsePageSelection,computeCompressionProfile:computeCompressionProfile,buildPdfFromJpegPages:buildPdfFromJpegPages,mergePageMetrics:mergePageMetrics,purgeScreenshots:purgeScreenshots,downloadEvaluationPdf:downloadEvaluationPdf,buildSubjectGrowthAnalysis:buildSubjectGrowthAnalysis,groupPortfolioBySubject:groupPortfolioBySubject,buildSubjectsPrintDocument:buildSubjectsPrintDocument,openSubjectGrowthModal:openSubjectGrowthModal,ingestFiles:ingestFiles,injectButtonsIntoExistingUI:inject};
+  SL.V19HomeStudyPdfMultiGrowth={_ver:1,state:state,parsePageSelection:parsePageSelection,computeCompressionProfile:computeCompressionProfile,buildPdfFromJpegPages:buildPdfFromJpegPages,mergePageMetrics:mergePageMetrics,purgeScreenshots:purgeScreenshots,downloadEvaluationPdf:downloadEvaluationPdf,buildSubjectGrowthAnalysis:buildSubjectGrowthAnalysis,groupPortfolioBySubject:groupPortfolioBySubject,buildSubjectsPrintDocument:buildSubjectsPrintDocument,openSubjectGrowthModal:openSubjectGrowthModal,countPdfPages:countPdfPages,countPdfPagesFromBuffer:countPdfPagesFromBuffer,ingestFiles:ingestFiles,injectButtonsIntoExistingUI:inject};
 })();

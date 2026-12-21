@@ -649,8 +649,8 @@
     var audit = auditStorageUsage();
     var strip = document.createElement("div");
     strip.id = "v21-p129-nextstep-strip";
-    strip.style.cssText = "margin-top:8px;padding:8px 10px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font-size:12px;";
-    strip.innerHTML = "<div><strong>次の一歩：</strong>" + esc(next.missionTitle) + " <span style=\"color:#475569;\">（容量 " + audit.totalKB + "KB / 画像混入" + audit.base64Leaks.length + "件）</span></div>"
+    strip.style.cssText = "margin-top:8px;padding:8px 10px;border:1px solid #38bdf8;border-radius:8px;background:rgba(30,41,59,0.92);color:#f8fafc;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font-size:12px;";
+    strip.innerHTML = "<div><strong>次の一歩：</strong>" + esc(next.missionTitle) + " <span style=\"color:#cbd5e1;\">（容量 " + audit.totalKB + "KB / 画像混入" + audit.base64Leaks.length + "件）</span></div>"
       + "<button type=\"button\" data-v21-strip-go style=\"padding:4px 10px;background:#2563eb;color:#fff;border:none;border-radius:4px;cursor:pointer;\">" + esc(next.actionLabel) + "</button>";
     strip.addEventListener("click", function (ev) {
       if (ev.target && ev.target.matches("[data-v21-strip-go]")) launchNextStepPractice(next);
