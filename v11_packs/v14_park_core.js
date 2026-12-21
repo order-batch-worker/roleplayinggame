@@ -610,19 +610,153 @@
       if (m.reflSummary) detailLines.push("振り返り：" + m.reflSummary);
       var overviewText = headLine + (detailLines.length ? ("\n" + detailLines.join(" ／ ")) : "");
 
+      var phList = getPrintHistory();
+      var latestPrint = phList.length ? phList[phList.length - 1].printedAt : "";
+      var effectivePrintedAt = m.printedAt || latestPrint || "未印刷（印刷時に日時が入ります）";
       return {
         createdAt: m.createdAt || fmtP74DateTime(new Date()),
-        printedAt: m.printedAt || "未印刷（印刷時に日時が入ります）",
+        printedAt: effectivePrintedAt,
+        printCount: phList.length,
         authorText: authorText,
         hasName: !!m.name,
         overviewText: overviewText
       };
     }
 
+    var PRINT_HISTORY_KEY = "sl_v14_home_study_print_history_v1";
+    function getPrintHistory() {
+      try {
+        if (typeof localStorage === "undefined") return [];
+        var raw = localStorage.getItem(PRINT_HISTORY_KEY);
+        var arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) { return []; }
+    }
+    function recordPrintHistory(info) {
+      var o = info || {};
+      var now = new Date();
+      var printedAt = o.printedAt || fmtP74DateTime(now);
+      var arr = getPrintHistory();
+      var entry = {
+        seq: arr.length + 1,
+        printedAt: printedAt,
+        iso: now.toISOString(),
+        subject: String(o.subject || ""),
+        fileName: String(o.fileName || ""),
+        pageLabel: String(o.pageLabel || "1ページ"),
+        mode: String(o.mode || "単票印刷")
+      };
+      arr.push(entry);
+      if (arr.length > 500) arr = arr.slice(arr.length - 500);
+      try {
+        if (typeof localStorage !== "undefined") localStorage.setItem(PRINT_HISTORY_KEY, JSON.stringify(arr));
+      } catch (_) {}
+      refreshPrintHistoryDom(printedAt, arr.length);
+      return { entry: entry, totalCount: arr.length, latestPrintedAt: printedAt };
+    }
+    function refreshPrintHistoryDom(latestPrintedAt, totalCount) {
+      if (typeof document === "undefined") return;
+      var ph = (typeof totalCount === "number") ? null : getPrintHistory();
+      var cnt = (typeof totalCount === "number") ? totalCount : (ph ? ph.length : 0);
+      var lastDt = latestPrintedAt || (ph && ph.length ? ph[ph.length - 1].printedAt : "未印刷（印刷時に日時が入ります）");
+      var pNodes = document.querySelectorAll(".v14-p75-printed-at");
+      for (var i = 0; i < pNodes.length; i++) pNodes[i].textContent = lastDt;
+      var cNodes = document.querySelectorAll(".v14-p132m-print-count");
+      for (var j = 0; j < cNodes.length; j++) cNodes[j].textContent = "（印刷回数：" + cnt + "回）";
+      var bNodes = document.querySelectorAll("[data-v14-print-history-btn='1']");
+      for (var k = 0; k < bNodes.length; k++) bNodes[k].textContent = "📋 印刷履歴（" + cnt + "回）";
+    }
+    function openPrintHistoryModal() {
+      if (typeof document === "undefined" || !document.body) return;
+      var exist = document.getElementById("v14-p132m-print-history-modal");
+      if (exist && exist.parentNode) exist.parentNode.removeChild(exist);
+      var sortDesc = false;
+      var ov = document.createElement("div");
+      ov.id = "v14-p132m-print-history-modal";
+      ov.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:rgba(2,6,23,.84);display:flex;align-items:center;justify-content:center;padding:16px;";
+      function closeHist() {
+        if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+        document.removeEventListener("keydown", onEsc, true);
+      }
+      function onEsc(ev) {
+        if (ev && ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); closeHist(); }
+      }
+      document.addEventListener("keydown", onEsc, true);
+      ov.addEventListener("click", function (ev) { if (ev.target === ov) closeHist(); });
+
+      function renderHist() {
+        var list = getPrintHistory();
+        var total = list.length;
+        var latest = total ? list[total - 1].printedAt : "未印刷";
+        var view = sortDesc ? list.slice().reverse() : list.slice();
+        var rowsHtml = view.length
+          ? view.map(function (item, idx) {
+              var no = sortDesc ? (total - idx) : (idx + 1);
+              var subTxt = [item.subject, item.pageLabel, item.fileName].filter(Boolean).join(" ／ ") || "家庭学習 評価結果シート";
+              return '<tr style="border-bottom:1px solid rgba(148,163,184,.25);">' +
+                '<td style="padding:8px 10px;font-weight:800;color:#fef08a;white-space:nowrap;">第' + no + '回</td>' +
+                '<td style="padding:8px 10px;font-weight:700;color:#f8fafc;white-space:nowrap;">' + esc(item.printedAt || "") + '</td>' +
+                '<td style="padding:8px 10px;color:#bae6fd;font-size:13.5px;">' + esc(item.mode || "印刷") + '</td>' +
+                '<td style="padding:8px 10px;color:#e2e8f0;font-size:13.5px;word-break:break-all;">' + esc(subTxt) + '</td>' +
+              '</tr>';
+            }).join("")
+          : '<tr><td colspan="4" style="padding:22px;text-align:center;color:#cbd5e1;">まだ印刷履歴はありません。印刷を実行すると日時と回数が時系列で記録されます。</td></tr>';
+
+        ov.innerHTML =
+          '<div style="width:min(780px,95vw);max-height:86vh;display:flex;flex-direction:column;background:#0f172a;color:#f8fafc;border:2px solid #38bdf8;border-radius:14px;padding:18px 20px;box-sizing:border-box;box-shadow:0 18px 50px rgba(0,0,0,.6);">' +
+            '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid rgba(148,163,184,.35);">' +
+              '<div>' +
+                '<strong style="font-size:20px;color:#fef08a;">🖨️ 印刷履歴一覧（時系列）</strong>' +
+                '<div style="margin-top:4px;font-size:15px;color:#bae6fd;font-weight:700;">印刷合計回数：<span style="color:#4ade80;font-size:18px;font-weight:900;">' + total + '回</span> ／ 直近の印刷日時：' + esc(latest) + '</div>' +
+              '</div>' +
+              '<button type="button" id="v14-p132m-hist-close-top" style="padding:8px 16px;border-radius:8px;border:1.5px solid #fca5a5;background:#dc2626;color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;">✕ 閉じる</button>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 8px;gap:8px;flex-wrap:wrap;">' +
+              '<span style="font-size:13.5px;color:#cbd5e1;">表示順：' + (sortDesc ? '新しい順（降順）' : '時系列順（古い順・第1回〜最新）') + '</span>' +
+              '<button type="button" id="v14-p132m-hist-sort" style="padding:5px 12px;border-radius:7px;border:1px solid #38bdf8;background:#1e293b;color:#e0f2fe;font-size:13px;font-weight:700;cursor:pointer;">⇅ ' + (sortDesc ? '古い順（時系列）に切替' : '新しい順に切替') + '</button>' +
+            '</div>' +
+            '<div style="flex:1;overflow:auto;border:1px solid rgba(148,163,184,.3);border-radius:8px;background:rgba(15,23,42,.65);">' +
+              '<table style="width:100%;border-collapse:collapse;font-size:14.5px;text-align:left;">' +
+                '<thead><tr style="background:#1e293b;color:#7dd3fc;position:sticky;top:0;">' +
+                  '<th style="padding:8px 10px;white-space:nowrap;">回数</th>' +
+                  '<th style="padding:8px 10px;white-space:nowrap;">印刷日時</th>' +
+                  '<th style="padding:8px 10px;white-space:nowrap;">種別</th>' +
+                  '<th style="padding:8px 10px;">対象（教科・ページ・ファイル）</th>' +
+                '</tr></thead>' +
+                '<tbody>' + rowsHtml + '</tbody>' +
+              '</table>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:flex-end;margin-top:12px;">' +
+              '<button type="button" id="v14-p132m-hist-close-btm" style="padding:8px 18px;border-radius:8px;border:1.5px solid #fca5a5;background:#dc2626;color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;">✕ 閉じる</button>' +
+            '</div>' +
+          '</div>';
+        var c1 = ov.querySelector("#v14-p132m-hist-close-top"); if (c1) c1.onclick = closeHist;
+        var c2 = ov.querySelector("#v14-p132m-hist-close-btm"); if (c2) c2.onclick = closeHist;
+        var sb = ov.querySelector("#v14-p132m-hist-sort"); if (sb) sb.onclick = function () { sortDesc = !sortDesc; renderHist(); };
+      }
+      renderHist();
+      document.body.appendChild(ov);
+    }
+    if (typeof document !== "undefined" && !G.__SL_V14_P132M_HIST_DELEGATE__) {
+      G.__SL_V14_P132M_HIST_DELEGATE__ = true;
+      document.addEventListener("click", function (ev) {
+        var t = ev && ev.target && ev.target.closest ? ev.target.closest("[data-v14-print-history-btn='1']") : null;
+        if (!t) return;
+        ev.preventDefault();
+        openPrintHistoryModal();
+      });
+    }
+
     function buildMetaCardHtml(meta, idPrefix) {
+      var pCnt = typeof meta.printCount === "number" ? meta.printCount : getPrintHistory().length;
       return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 16px;margin-bottom:12px;padding:12px 14px;border-radius:10px;background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.36);font-size:16px;line-height:1.65;">' +
         '<div><span style="color:#7dd3fc;font-weight:800;">🗓 作成日時：</span><span>' + esc(meta.createdAt) + '</span></div>' +
-        '<div><span style="color:#7dd3fc;font-weight:800;">🖨 印刷日時：</span><span class="v14-p75-printed-at" id="' + idPrefix + '-printed-at">' + esc(meta.printedAt) + '</span></div>' +
+        '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">' +
+          '<span style="color:#7dd3fc;font-weight:800;">🖨 印刷日時：</span>' +
+          '<span class="v14-p75-printed-at" id="' + idPrefix + '-printed-at">' + esc(meta.printedAt) + '</span>' +
+          '<span class="v14-p132m-print-count" style="color:#fef08a;font-weight:800;font-size:14.5px;">（印刷回数：' + pCnt + '回）</span>' +
+          '<button type="button" data-v14-print-history-btn="1" style="padding:3px 10px;border-radius:999px;border:1.5px solid #38bdf8;background:#1e293b;color:#e0f2fe;font-size:13px;font-weight:800;cursor:pointer;">📋 印刷履歴（' + pCnt + '回）</button>' +
+        '</div>' +
         '<div style="grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;">' +
           '<span style="color:#7dd3fc;font-weight:800;">👤 作成者：</span>' +
           '<span class="v14-p75-author-text" id="' + idPrefix + '-author-text">' + esc(meta.authorText) + '</span>' +
@@ -637,8 +771,7 @@
     function syncAllMetaDisplays(r) {
       if (typeof document === "undefined") return;
       var meta = buildP74MetaFields(r);
-      var pNodes = document.querySelectorAll(".v14-p75-printed-at");
-      for (var i = 0; i < pNodes.length; i++) pNodes[i].textContent = meta.printedAt;
+      refreshPrintHistoryDom(meta.printedAt, meta.printCount);
       var aNodes = document.querySelectorAll(".v14-p75-author-text");
       for (var j = 0; j < aNodes.length; j++) aNodes[j].textContent = meta.authorText;
     }
@@ -885,14 +1018,22 @@
     function printEvalResultSheet(r, liveEvBox) {
       if (!r || typeof document === "undefined") return;
       if (!r._p74Meta) r._p74Meta = {};
-      r._p74Meta.printedAt = fmtP74DateTime(new Date());
-      syncAllMetaDisplays(r);
+      var nowPrinted = fmtP74DateTime(new Date());
+      r._p74Meta.printedAt = nowPrinted;
       if (SL.V23HomeStudyMultiPageReportPdf && typeof SL.V23HomeStudyMultiPageReportPdf.printMultiPageSheets === "function") {
         var mp = r._v23MultiPage || (SL.V23HomeStudyMultiPageReportPdf.state && SL.V23HomeStudyMultiPageReportPdf.state.lastBundle);
         if (mp && Array.isArray(mp.pages) && mp.pages.length >= 2 && (!liveEvBox || !liveEvBox.getAttribute || !liveEvBox.getAttribute("data-v23-single-print"))) {
           if (SL.V23HomeStudyMultiPageReportPdf.printMultiPageSheets(mp, r)) return;
         }
       }
+      recordPrintHistory({
+        printedAt: nowPrinted,
+        subject: (r._p74Meta && r._p74Meta.subject) || r.subject || "",
+        fileName: (r._p74Meta && r._p74Meta.attachedFileName) || "",
+        pageLabel: "1ページ",
+        mode: "単票印刷"
+      });
+      syncAllMetaDisplays(r);
 
       var printHtml = buildPrintableEvalHtml(r, liveEvBox);
 
@@ -1195,6 +1336,10 @@
       printEvalResultSheet: printEvalResultSheet,
       fmtP74DateTime: fmtP74DateTime,
       applyExtractedProfile: applyExtractedProfile,
+      getPrintHistory: getPrintHistory,
+      recordPrintHistory: recordPrintHistory,
+      refreshPrintHistoryDom: refreshPrintHistoryDom,
+      openPrintHistoryModal: openPrintHistoryModal,
       getSubjects: function () { return subjects.slice(); }
     };
 
@@ -1590,8 +1735,18 @@
     });
   }
 
+  function syncHomeStudyBgmMute() {
+    try {
+      var isNoteOpen = !!(modalEl && modalEl.classList && modalEl.classList.contains("open") && currentTab === "note");
+      if (SL.Audio && typeof SL.Audio.setBGMSuppressed === "function") {
+        SL.Audio.setBGMSuppressed(isNoteOpen, "home_study");
+      }
+    } catch (_) {}
+  }
+
   function renderCurrentTab() {
     if (!modalEl) return;
+    syncHomeStudyBgmMute();
     refreshHeader(); applyActiveTheme();
     modalEl.querySelectorAll(".v14-pk-tabs .v14-pk-tab").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-tab") === currentTab); });
     var body = modalEl.querySelector(".v14-pk-body");
@@ -1639,6 +1794,12 @@
       modalEl.querySelectorAll(".v14-pk-tabs .v14-pk-tab").forEach(function (b) {
         b.addEventListener("click", function () { currentTab = b.getAttribute("data-tab"); playSE("cursor"); renderCurrentTab(); });
       });
+      if (typeof MutationObserver === "function") {
+        try {
+          var _bgmMo = new MutationObserver(function () { syncHomeStudyBgmMute(); });
+          _bgmMo.observe(modalEl, { attributes: true, attributeFilter: ["class"] });
+        } catch (_) {}
+      }
     }
     return modalEl;
   }
@@ -1662,11 +1823,13 @@
     saveParkData();
     m.classList.add("open");
     renderCurrentTab();
+    syncHomeStudyBgmMute();
     return true;
   }
 
   function close() {
     if (modalEl) modalEl.classList.remove("open");
+    syncHomeStudyBgmMute();
     try { if (SL.Engine && SL.Engine.clearAllInputs) SL.Engine.clearAllInputs(); } catch (_) {}
   }
 

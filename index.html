@@ -3461,6 +3461,43 @@ window.addEventListener("unhandledrejection", function(ev) {
   var BGM_LOOKAHEAD_SEC = 0.48;
   var BGM_POLL_MS = 40;
 
+  var bgmSuppressReasons = {};
+  function isBGMSuppressed() {
+    for (var k in bgmSuppressReasons) {
+      if (Object.prototype.hasOwnProperty.call(bgmSuppressReasons, k) && bgmSuppressReasons[k]) return true;
+    }
+    return false;
+  }
+  function setBGMSuppressed(flag, reason) {
+    var rKey = String(reason || "default");
+    var wasSuppressed = isBGMSuppressed();
+    if (flag) bgmSuppressReasons[rKey] = true;
+    else delete bgmSuppressReasons[rKey];
+    var nowSuppressed = isBGMSuppressed();
+    if (nowSuppressed) {
+      stopBGM();
+      try {
+        if (bgmBus && ctx) {
+          bgmBus.gain.cancelScheduledValues(ctx.currentTime);
+          bgmBus.gain.setTargetAtTime(0.0, ctx.currentTime, 0.02);
+        }
+      } catch (e) {}
+    } else if (wasSuppressed) {
+      try {
+        if (bgmBus && ctx) {
+          bgmBus.gain.cancelScheduledValues(ctx.currentTime);
+          bgmBus.gain.setTargetAtTime(bgmVolume, ctx.currentTime, 0.03);
+        }
+      } catch (e) {}
+      if (enabled && currentTrack && !timerId) {
+        var resumeTr = currentTrack;
+        currentTrack = null;
+        playBGM(resumeTr);
+      }
+    }
+    return nowSuppressed;
+  }
+
   function stopBGM() {
     if (timerId !== null) {
       clearInterval(timerId);
@@ -3531,6 +3568,11 @@ window.addEventListener("unhandledrejection", function(ev) {
 
   function playBGM(name) {
     var key = resolveTrackName(name);
+    if (isBGMSuppressed()) {
+      currentTrack = key;
+      stopBGM();
+      return;
+    }
     if (currentTrack === key && timerId !== null) return;
     currentTrack = key;
     stopBGM();
@@ -3735,13 +3777,15 @@ window.addEventListener("unhandledrejection", function(ev) {
     getTrackNames: function() { return Object.keys(TRACKS); },
     playBGM: playBGM,
     stopBGM: stopBGM,
+    setBGMSuppressed: setBGMSuppressed,
+    isBGMSuppressed: isBGMSuppressed,
     playSE: playSE
   };
 
   if (typeof document !== "undefined") {
     var unlockHandler = function() {
       ensureCtx();
-      if (enabled && currentTrack && !timerId) {
+      if (enabled && !isBGMSuppressed() && currentTrack && !timerId) {
         var tr = currentTrack;
         currentTrack = null;
         playBGM(tr);
@@ -3757,7 +3801,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         try { if (ctx && ctx.state === "running" && ctx.suspend) ctx.suspend(); } catch (e) {}
       } else {
         ensureCtx();
-        if (enabled && currentTrack) {
+        if (enabled && !isBGMSuppressed() && currentTrack) {
           var trName = currentTrack;
           currentTrack = null;
           playBGM(trName);

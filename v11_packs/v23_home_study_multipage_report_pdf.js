@@ -1231,6 +1231,22 @@
     if (!b || !Array.isArray(b.pages) || !b.pages.length) return false;
     var html = buildMultiPagePrintHtml(b, parentRes);
     var o = opts || {};
+    try {
+      var bridge = getBridge();
+      var firstEnt = b.pages[0] || {};
+      var printedAtNow = (firstEnt.evalResult && firstEnt.evalResult._p74Meta && firstEnt.evalResult._p74Meta.printedAt) || fmtDateTime(new Date());
+      if (b.meta) b.meta.printedAt = printedAtNow;
+      if (parentRes && parentRes._p74Meta) parentRes._p74Meta.printedAt = printedAtNow;
+      if (bridge && typeof bridge.recordPrintHistory === "function") {
+        bridge.recordPrintHistory({
+          printedAt: printedAtNow,
+          subject: (typeof o.onlyPageNo === "number") ? (firstEnt.subject || "") : (b.selectedSubject || firstEnt.subject || ""),
+          fileName: firstEnt.fileName || (b.meta && b.meta.attachedFileName) || "",
+          pageLabel: (typeof o.onlyPageNo === "number") ? ("P" + o.onlyPageNo) : ("全" + b.pages.length + "ページ"),
+          mode: (typeof o.onlyPageNo === "number") ? "ページ別印刷" : "全ページ一括印刷"
+        });
+      }
+    } catch (_) {}
     var ok = printHtmlViaIframe(html, function () {
       if (typeof o.onlyPageNo === "number") {
         purgeBundleAttachments("印刷完了（P" + o.onlyPageNo + "）", { onlyPageNo: o.onlyPageNo, keepDomIfArchived: true });
