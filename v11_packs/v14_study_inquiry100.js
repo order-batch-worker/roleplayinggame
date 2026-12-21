@@ -403,12 +403,57 @@
     return "";
   }
 
+  function stripPdfSyntaxNoise(raw) {
+    var t = String(raw || "");
+    if (!t) return "";
+    if (/%PDF-\d\.\d|\/DCTDecode|\/FlateDecode|\/MediaBox|\/Resources|endstream|endobj|startxref/i.test(t)) {
+      t = t
+        .replace(/%PDF-[0-9.]+/gi, " ")
+        .replace(/<<[\s\S]{0,1200}?>>/g, " ")
+        .replace(/\b(?:obj|endobj|stream|endstream|xref|trailer|startxref|R|n|f)\b/g, " ")
+        .replace(/\/[A-Za-z0-9_.+-]{2,40}/g, " ")
+        .replace(/\b(?:CreationDate|ModDate|Producer|Creator|Title|Author|ScanSnap|Scanner|Canon|Epson|Brother|Ricoh|Fuji|Xerox|Adobe|Acrobat|Quartz|Skia|PDFKit|DeviceRGB|DeviceGray|DeviceCMYK|DCTDecode|FlateDecode|XObject|MediaBox|CropBox|Resources|FontDescriptor|CIDFont|ToUnicode|Linearized|ObjStm|Catalog|Subtype|BitsPerComponent|ColorSpace|Length|Filter|Width|Height|Image)\b/gi, " ");
+    }
+    return t.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, " ").replace(/\s+/g, " ").trim();
+  }
+
+  function extractReadableTextFromPdf(ab) {
+    if (!ab || !ab.byteLength) return "";
+    var u8 = new Uint8Array(ab);
+    var scanLen = Math.min(u8.length, 2 * 1024 * 1024);
+    var latin = "";
+    for (var i = 0; i < scanLen; i += 16384) {
+      latin += String.fromCharCode.apply(null, u8.subarray(i, Math.min(scanLen, i + 16384)));
+    }
+    var parts = [];
+    var btRe = /BT[\s\S]{1,8000}?ET/g, bm;
+    while ((bm = btRe.exec(latin)) !== null && parts.length < 300) {
+      var seg = bm[0];
+      var litRe = /\(([^()\\]{2,200})\)/g, lm;
+      while ((lm = litRe.exec(seg)) !== null) {
+        var val = lm[1].trim();
+        if (val && !/^[0-9.\s-]+$/.test(val)) parts.push(val);
+      }
+    }
+    if (parts.join(" ").length < 20) {
+      var utf8 = decodeBytesSmart(u8.subarray(0, Math.min(u8.length, 262144)));
+      var stripped = stripPdfSyntaxNoise(utf8);
+      var jpRuns = stripped.match(/[ぁ-んァ-ヶ一-龥々ー][ぁ-んァ-ヶ一-龥々ー0-9０-９、。・（）「」＝=＋+×÷\s]{4,160}/g) || [];
+      jpRuns.forEach(function (r) {
+        var c = r.trim();
+        if (c.length >= 5) parts.push(c);
+      });
+    }
+    var out = stripPdfSyntaxNoise(parts.join("\n"));
+    return out.slice(0, 12000);
+  }
+
   function detectSubjectFromText(rawText, fileName, availableList) {
     var list = Array.isArray(availableList) && availableList.length ? availableList : (typeof SUBJECTS !== "undefined" ? SUBJECTS : ["国語", "算数・数学", "理科", "社会", "英語・外国語", "情報・総合・その他"]);
-    var text = String(rawText || "");
-    var fn = String(fileName || "");
-    var combined = text + "\n" + fn;
-    if (!combined.trim()) return "";
+    var text = stripPdfSyntaxNoise(rawText);
+    var fn = String(fileName || "").replace(/\.[^.]+$/, "");
+    var combined = (text + "\n" + fn).trim();
+    if (!combined) return "";
 
     var explicit = combined.match(/(?:教科|科目|学習教科)\s*[:：=＝\t ]+\s*([^\r\n,、。|｜\/]{1,18})/);
     if (explicit) {
@@ -419,9 +464,9 @@
     var buckets = [
       { keys: ["国語"], kw: ["国語", "漢字", "熟語", "文法", "主語", "述語", "段落", "要旨", "筆者", "登場人物", "心情", "古文", "漢文", "俳句", "短歌", "敬語", "説明文", "物語", "感想文", "ことわざ", "慣用句", "比喩", "音読み", "訓読み"] },
       { keys: ["算数・数学", "数学", "算数"], kw: ["数学", "算数", "方程式", "連立方程式", "一次関数", "二次関数", "比例", "反比例", "因数分解", "展開", "平方根", "証明", "合同", "相似", "三平方", "確率", "中央値", "四分位", "面積", "体積", "割合", "速さ", "分数", "小数", "約数", "倍数", "円周角", "多角形", "内角", "外角", "不等式", "x=", "y=", "cm2", "㎤", "∠", "△"] },
-      { keys: ["理科"], kw: ["理科", "実験", "観察", "仮説", "対照実験", "光合成", "蒸散", "細胞", "消化", "呼吸", "血液", "神経", "遺伝", "水溶液", "酸性", "アルカリ性", "中性", "中和", "イオン", "酸化", "還元", "化学反応式", "電流", "電圧", "抵抗", "オーム", "磁界", "電磁誘導", "力", "圧力", "仕事", "エネルギー", "地震", "火山", "地層", "前線", "低気圧", "高気圧", "湿度", "飽和水蒸気", "天体", "日周運動", "年周運動"] },
+      { keys: ["理科"], kw: ["理科", "実験", "観察", "仮説", "対照実験", "光合成", "蒸散", "細胞", "消化", "呼吸", "血液", "神経", "遺伝", "水溶液", "酸性", "アルカリ性", "中性", "中和", "イオン", "酸化", "還元", "化学反応式", "電流", "電圧", "抵抗", "オーム", "磁界", "電磁誘導", "圧力", "仕事", "エネルギー", "地震", "火山", "地層", "前線", "低気圧", "高気圧", "湿度", "飽和水蒸気", "天体", "日周運動", "年周運動"] },
       { keys: ["社会"], kw: ["社会", "歴史", "地理", "公民", "日本国憲法", "三権分立", "国会", "内閣", "裁判所", "選挙", "地方自治", "基本的人権", "需要", "供給", "株式会社", "日銀", "税金", "縄文", "弥生", "古墳", "飛鳥", "奈良", "平安", "鎌倉", "室町", "安土桃山", "江戸", "明治", "大正", "昭和", "幕府", "条約", "維新", "革命", "気候", "雨温図", "扇状地", "三角州", "時差", "緯度", "経度", "都道府県", "輸出", "輸入", "人口ピラミッド"] },
-      { keys: ["英語・外国語", "英語"], kw: ["英語", "外国語", "english", "英単語", "英文", "英作文", "不定詞", "動名詞", "受動態", "現在完了", "関係代名詞", "比較級", "最上級", "助動詞", "過去分詞", "be動詞", "一般動詞", "疑問詞", "because", "although", "however", "would", "should", "have been", "which", "where"] },
+      { keys: ["英語・外国語", "英語"], kw: ["英語", "外国語", "english", "英単語", "英文", "英作文", "不定詞", "動名詞", "受動態", "現在完了", "関係代名詞", "比較級", "最上級", "助動詞", "過去分詞", "be動詞", "一般動詞", "疑問詞"] },
       { keys: ["音楽", "情報・総合・その他"], kw: ["音楽", "音符", "休符", "拍子", "和音", "旋律", "合唱", "鑑賞", "リコーダー", "ソナタ", "交響曲", "強弱記号"] },
       { keys: ["美術", "図画工作", "情報・総合・その他"], kw: ["美術", "図工", "デッサン", "遠近法", "一点透視", "補色", "明度", "彩度", "彫刻", "版画", "ポスター", "構図"] },
       { keys: ["保健体育", "体育", "情報・総合・その他"], kw: ["保健体育", "体育", "保健", "持久走", "マット運動", "跳び箱", "バレーボール", "バスケットボール", "サッカー", "柔道", "剣道", "感染症", "生活習慣病", "応急手当", "心肺蘇生", "薬物乱用"] },
@@ -440,11 +485,15 @@
           pos = lower.indexOf(kw, pos + kw.length);
         }
       }
-      if (b === 4) {
-        var engWords = (text.match(/\b[A-Za-z]{4,}\b/g) || []).length;
-        if (engWords >= 6) sc += Math.min(12, Math.floor(engWords / 2));
+      if (b === 4 && text.length >= 20) {
+        var fnHits = {};
+        var fnRe = /\b(the|this|that|there|these|those|with|from|have|has|had|was|were|will|would|could|should|because|although|however|about|their|they|she|he|we|you|are|is|am|do|does|did|can|what|when|where|why|how|which|study|school|english|write|read)\b/gi;
+        var fm;
+        while ((fm = fnRe.exec(text)) !== null) fnHits[fm[1].toLowerCase()] = true;
+        var uniqFn = Object.keys(fnHits).length;
+        if (uniqFn >= 4) sc += Math.min(10, uniqFn * 2);
       }
-      if (b === 1) {
+      if (b === 1 && text.length >= 10) {
         var mathExprs = (text.match(/[0-9]+\s*[+\-×÷=＝]\s*[0-9xya-z]/gi) || []).length;
         if (mathExprs >= 2) sc += Math.min(10, mathExprs * 2);
       }
@@ -658,9 +707,10 @@
             rawTxt = rawTxt.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ");
           }
           textPromise = Promise.resolve(rawTxt);
+        } else if (mime === "application/pdf" || /\.pdf$/i.test(lower)) {
+          textPromise = Promise.resolve(extractReadableTextFromPdf(ab));
         } else {
-          // PDFやその他バイナリからのテキスト抽出ベストエフォート
-          var fallbackTxt = decodeBytesSmart(new Uint8Array(ab)).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, " ");
+          var fallbackTxt = stripPdfSyntaxNoise(decodeBytesSmart(new Uint8Array(ab)));
           textPromise = Promise.resolve(fallbackTxt.slice(0, 12000));
         }
 
@@ -918,6 +968,8 @@
     analyzeAttachedFile: analyzeAttachedFile,
     extractProfileFromText: extractProfileFromText,
     detectSubjectFromText: detectSubjectFromText,
+    stripPdfSyntaxNoise: stripPdfSyntaxNoise,
+    extractReadableTextFromPdf: extractReadableTextFromPdf,
     mapSubjectToOption: mapSubjectToOption,
     evaluateStudyNote: evaluateStudyNote,
     setSheetEndpoint: setSheetEndpoint,

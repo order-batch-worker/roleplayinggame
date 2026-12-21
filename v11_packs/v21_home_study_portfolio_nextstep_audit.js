@@ -605,7 +605,7 @@
       var label = esc(normStr(r.subject, "未設定")) + " / " + esc(normStr(r.unit || r.title, "単元未設定")) + "（" + esc(String(r.date || r.savedAt || "").slice(0, 10)) + "）";
       return "<div style=\"display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dashed #e2e8f0;font-size:12px;\">"
         + "<span>" + label + "</span>"
-        + "<button type=\"button\" data-v21-del=\"" + esc(key) + "\" style=\"padding:2px 6px;font-size:11px;border:1px solid #ef4444;color:#b91c1c;background:#fff;border-radius:4px;cursor:pointer;\">削除</button>"
+        + "<button type=\"button\" data-v21-del=\"" + esc(key) + "\" style=\"padding:2px 6px;font-size:11px;border:1px solid #ef4444;color:#b91c1c;background:#fff;border-radius:4px;cursor:pointer;\">🔒 削除</button>"
         + "</div>";
     }).join("");
   }
@@ -651,7 +651,7 @@
       + "<div data-v21-next></div>"
       + "<button type=\"button\" data-v21-launch style=\"padding:7px 14px;background:#1d4ed8;color:#fff;border:none;border-radius:6px;font-size:14.5px;font-weight:800;cursor:pointer;\">復習へ進む</button>"
       + "</div>"
-      + "<details><summary style=\"cursor:pointer;color:#475569;\">記録の個別削除（誤保存メンテナンス）</summary><div data-v21-list style=\"margin-top:6px;\"></div></details>";
+      + "<details><summary style=\"cursor:pointer;color:#475569;\">🔒 記録の個別削除（誤保存メンテナンス・パスワード必須）</summary><div data-v21-list style=\"margin-top:6px;\"></div></details>";
     var host = modal.querySelector(".v19-modal-body") || modal.firstElementChild || modal;
     var sheet = modal.querySelector("#v19-p127-gm-sheet");
     if (sheet && sheet.parentNode === host) host.insertBefore(box, sheet);
@@ -686,10 +686,21 @@
         if (pr.removed > 0) downloadTextFile("star_lineage_portfolio_pre_prune_backup.json", pr.backupJson);
         refreshModalToolbar(box);
       } else if (t.matches("[data-v21-del]")) {
-        var k = t.getAttribute("data-v21-del");
+        var v21RunDelete = function () {
+          var k = t.getAttribute("data-v21-del");
         if (!G.confirm || G.confirm("この学習記録を削除しますか？")) {
           deletePortfolioRecord(k);
           refreshModalToolbar(box);
+        }
+        };
+        var requestV21DeletePassword = (SL.V23HomeStudyMultiPageReportPdf && SL.V23HomeStudyMultiPageReportPdf.requestDeletePassword);
+        if (typeof requestV21DeletePassword === "function") {
+          requestV21DeletePassword("この学習記録を個別削除", v21RunDelete);
+        } else if (typeof G.prompt === "function") {
+          var entered = String(G.prompt("この学習記録を個別削除するにはパスワードを入力してください。") || "");
+          var ph = 2166136261;
+          for (var pi = 0; pi < entered.length; pi++) { ph ^= entered.charCodeAt(pi); ph = (ph + (ph << 1) + (ph << 4) + (ph << 7) + (ph << 8) + (ph << 24)) >>> 0; }
+          if (entered.length === 14 && (ph >>> 0) === 2367957472) v21RunDelete();
         }
       }
     });

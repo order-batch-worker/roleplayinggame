@@ -79,13 +79,17 @@
       var v23Had=SL.V23HomeStudyMultiPageReportPdf.purgeBundleAttachments(reason, Object.assign({}, o, { _fromV19: true }));
       if(v23Had) had=true;
     }
-    if(had){ state.lastPurgeNotice="🔒 プライバシー保護のため、添付ファイルデータを自動削除しました（"+String(reason||"保護")+"）"; refreshBars(); }
+    var arcOn = !!(SL.V23HomeStudyMultiPageReportPdf && typeof SL.V23HomeStudyMultiPageReportPdf.isArchiveEnabled === "function" && SL.V23HomeStudyMultiPageReportPdf.isArchiveEnabled());
+    if(had){ state.lastPurgeNotice = arcOn ? "💾 ノート画像は端末アルバム（IndexedDB・3年保存対応）に保存済みです。" : ("🔒 プライバシー保護のため、添付ファイルデータを自動削除しました（"+String(reason||"保護")+"）"); refreshBars(); }
     return had;
   }
   function refreshBars(){
     if(typeof document==="undefined")return;
     var rem=state.activeEvalShots.filter(function(s){return s&&s.dataUrl;}).length;
-    var msg=rem>0?("📸 一時スクショ保持中："+rem+"ページ（保存/終了で自動削除）"):(state.lastPurgeNotice||"🔒 提出スクショは自動削除されます。");
+    var arcOn = !!(SL.V23HomeStudyMultiPageReportPdf && typeof SL.V23HomeStudyMultiPageReportPdf.isArchiveEnabled === "function" && SL.V23HomeStudyMultiPageReportPdf.isArchiveEnabled());
+    var msg = arcOn
+      ? (rem>0 ? ("💾 ノート画像保持中："+rem+"ページ（端末アルバムに自動保存・3年間見返し対応）") : (state.lastPurgeNotice||"💾 ノート画像は端末アルバム（IndexedDB）へ自動保存されます。"))
+      : (rem>0?("📸 一時スクショ保持中："+rem+"ページ（保存/終了で自動削除）"):(state.lastPurgeNotice||"🔒 提出スクショは自動削除されます。"));
     document.querySelectorAll(".v19-p127-purge-status").forEach(function(el){el.textContent=msg;});
     var cur=state.activeEvalMode==="per_page"?state.activeEvalShots[state.activePageIdx]:state.activeEvalShots[0];
     document.querySelectorAll("[data-p127-pdf-btn='1']").forEach(function(b){

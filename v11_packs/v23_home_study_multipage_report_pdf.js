@@ -110,7 +110,7 @@
 
   function resolvePageSubject(selectedSubj, pg, prevDetected) {
     if (selectedSubj !== "複数教科") {
-      return { subject: selectedSubj || "情報・総合・その他", autoDetected: false };
+      return { subject: selectedSubj || "情報・総合・その他", autoDetected: false, needsSubjectConfirm: false };
     }
     var iq = SL.V14StudyInquiry100;
     var avail = getAvailableSubjects();
@@ -121,11 +121,13 @@
     if (!det && pg && pg.detectedSubject && pg.detectedSubject !== "複数教科") {
       det = pg.detectedSubject;
     }
-    if (!det && prevDetected && prevDetected !== "複数教科") {
-      det = prevDetected;
+    if (det) {
+      return { subject: det, autoDetected: true, needsSubjectConfirm: false };
     }
-    if (!det) det = avail[avail.length - 1] || "情報・総合・その他";
-    return { subject: det, autoDetected: true };
+    if (prevDetected && prevDetected !== "複数教科") {
+      return { subject: prevDetected, autoDetected: true, needsSubjectConfirm: false };
+    }
+    return { subject: avail[avail.length - 1] || "情報・総合・その他", autoDetected: false, needsSubjectConfirm: true };
   }
 
   function syncRangeFromInput() {
@@ -297,10 +299,17 @@
         effParams = Object.assign({}, params, { subject: oneDet.subject });
         var oneRes = prevEval(effParams);
         oneRes.subject = oneDet.subject;
-        oneRes._v23AutoSubject = true;
+        oneRes._v23AutoSubject = !!oneDet.autoDetected;
+        if (staged[0] && staged[0].dataUrl && isArchiveEnabled()) {
+          saveImageToArchive({ subject: oneRes.subject, rank: oneRes.rank, attainmentLevel: oneRes.attainmentLevel, pageNo: 1, fileName: staged[0].fileName, grade: oneRes.gradeLabel }, staged[0].dataUrl).then(refreshArchiveButtonCount);
+        }
         return oneRes;
       }
-      return prevEval(effParams);
+      var singleRes = prevEval(effParams);
+      if (attachMode && staged[0] && staged[0].dataUrl && isArchiveEnabled()) {
+        saveImageToArchive({ subject: singleRes.subject, rank: singleRes.rank, attainmentLevel: singleRes.attainmentLevel, pageNo: 1, fileName: staged[0].fileName, grade: singleRes.gradeLabel }, staged[0].dataUrl).then(refreshArchiveButtonCount);
+      }
+      return singleRes;
     }
 
     var targets = resolveTargetPages(staged, mode, st.rangeText || "");
@@ -337,6 +346,7 @@
         extractedText: String(pg.extractedText || "").trim(),
         subject: sInfo.subject,
         autoDetected: sInfo.autoDetected,
+        needsSubjectConfirm: !!sInfo.needsSubjectConfirm,
         evalResult: pgRes
       });
     }
@@ -384,8 +394,432 @@
       return { pageNo: e.pageNo, fileName: e.fileName, dataUrl: e.dataUrl || "", kind: e.kind };
     });
     st.activePageIdx = 0;
+    archiveBundlePagesAsync(bundle);
 
     return mainRes;
+  }
+
+
+  function fnv1a32Pw(str) {
+    var t = String(str || ""), h = 2166136261;
+    for (var i = 0; i < t.length; i++) {
+      h ^= t.charCodeAt(i);
+      h = (h + (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24)) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function verifyDeletePassword(input) {
+    var t = String(input == null ? "" : input);
+    return t.length === 14 && fnv1a32Pw(t) === 2367957472;
+  }
+
+  function requestDeletePassword(actionLabel, onAuthorized, onCancel) {
+    if (typeof document === "undefined" || !document.body) {
+      if (typeof onCancel === "function") onCancel();
+      return;
+    }
+    var prev = document.getElementById("v23-p132d-pw-modal");
+    if (prev && prev.parentNode) prev.parentNode.removeChild(prev);
+    var ov = document.createElement("div");
+    ov.id = "v23-p132d-pw-modal";
+    ov.style.cssText = "position:fixed;inset:0;z-index:2147483640;background:rgba(2,6,23,.82);display:flex;align-items:center;justify-content:center;padding:16px;";
+    ov.innerHTML =
+      '<div style="width:min(440px,94vw);background:#0f172a;color:#f8fafc;border:2px solid #f59e0b;border-radius:14px;padding:20px 22px;box-shadow:0 16px 40px rgba(0,0,0,.6);font-size:15.5px;">' +
+        '<div style="font-size:19px;font-weight:900;color:#fef08a;margin-bottom:8px;">🔒 パスワードの確認</div>' +
+        '<div style="color:#e2e8f0;line-height:1.6;margin-bottom:12px;">「' + esc(actionLabel || "削除") + '」を実行するにはパスワードを入力してください。</div>' +
+        '<input id="v23-p132d-pw-input" type="password" autocomplete="off" placeholder="パスワードを入力" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:2px solid #64748b;background:#f8fafc;color:#0f172a;font-size:16px;font-weight:700;">' +
+        '<div id="v23-p132d-pw-err" style="min-height:22px;margin-top:6px;color:#fca5a5;font-size:14px;font-weight:700;"></div>' +
+        '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:10px;">' +
+          '<button type="button" id="v23-p132d-pw-cancel" style="padding:9px 16px;border-radius:8px;border:1.5px solid #94a3b8;background:#334155;color:#fff;font-size:15px;font-weight:800;cursor:pointer;">キャンセル</button>' +
+          '<button type="button" id="v23-p132d-pw-ok" style="padding:9px 18px;border-radius:8px;border:1.5px solid #fca5a5;background:#dc2626;color:#fff;font-size:15px;font-weight:900;cursor:pointer;">実行する</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(ov);
+    var inp = ov.querySelector("#v23-p132d-pw-input");
+    var err = ov.querySelector("#v23-p132d-pw-err");
+    function close(canceled) {
+      ov.remove();
+      document.removeEventListener("keydown", onKey);
+      if (canceled && typeof onCancel === "function") onCancel();
+    }
+    function submit() {
+      var val = inp ? inp.value : "";
+      if (verifyDeletePassword(val)) {
+        close(false);
+        if (typeof onAuthorized === "function") onAuthorized();
+      } else {
+        if (err) err.textContent = "パスワードが違います。もう一度入力してください。";
+        if (inp) { inp.value = ""; inp.focus(); }
+      }
+    }
+    function onKey(ev) {
+      if (ev.key === "Escape") close(true);
+      else if (ev.key === "Enter") submit();
+    }
+    document.addEventListener("keydown", onKey);
+    ov.onclick = function (ev) { if (ev.target === ov) close(true); };
+    var bc = ov.querySelector("#v23-p132d-pw-cancel"); if (bc) bc.onclick = function () { close(true); };
+    var bo = ov.querySelector("#v23-p132d-pw-ok"); if (bo) bo.onclick = submit;
+    if (inp) inp.focus();
+  }
+
+  var ARCHIVE_PREF_KEY = "sl_v23_archive_images_v1";
+  var ARCHIVE_DB_NAME = "sl_home_study_img_archive_v1";
+  var ARCHIVE_STORE = "images";
+  var archiveDbPromise = null;
+
+  function isArchiveEnabled() {
+    if (typeof indexedDB === "undefined") return false;
+    try {
+      if (typeof localStorage !== "undefined" && localStorage.getItem(ARCHIVE_PREF_KEY) === "0") return false;
+    } catch (_) {}
+    return true;
+  }
+
+  function setArchiveEnabled(flag) {
+    try {
+      if (typeof localStorage !== "undefined") localStorage.setItem(ARCHIVE_PREF_KEY, flag ? "1" : "0");
+    } catch (_) {}
+  }
+
+  function openArchiveDb() {
+    if (typeof indexedDB === "undefined") return Promise.resolve(null);
+    if (archiveDbPromise) return archiveDbPromise;
+    archiveDbPromise = new Promise(function (resolve) {
+      try {
+        var req = indexedDB.open(ARCHIVE_DB_NAME, 1);
+        req.onupgradeneeded = function (ev) {
+          var db = ev.target.result;
+          if (!db.objectStoreNames.contains(ARCHIVE_STORE)) {
+            var st = db.createObjectStore(ARCHIVE_STORE, { keyPath: "id" });
+            st.createIndex("createdAt", "createdAt", { unique: false });
+            st.createIndex("subject", "subject", { unique: false });
+          }
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { archiveDbPromise = null; resolve(null); };
+      } catch (_) {
+        archiveDbPromise = null;
+        resolve(null);
+      }
+    });
+    return archiveDbPromise;
+  }
+
+  function compressDataUrlToArchiveBlob(dataUrl) {
+    return new Promise(function (resolve) {
+      if (!dataUrl || typeof Blob === "undefined") { resolve(null); return; }
+      if (typeof document === "undefined" || typeof Image === "undefined") {
+        try {
+          var b64 = String(dataUrl.split(",")[1] || "");
+          var bin = atob(b64), u8 = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+          resolve(new Blob([u8], { type: "image/jpeg" }));
+        } catch (_) { resolve(null); }
+        return;
+      }
+      var im = new Image();
+      im.onload = function () {
+        try {
+          var maxDim = 960;
+          var w = im.naturalWidth || 1, h = im.naturalHeight || 1;
+          var sc = Math.min(1, maxDim / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+          var cvs = document.createElement("canvas");
+          cvs.width = cw; cvs.height = ch;
+          var ctx = cvs.getContext("2d");
+          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(im, 0, 0, cw, ch);
+          if (typeof cvs.toBlob === "function") {
+            cvs.toBlob(function (blob) {
+              cvs.width = 0; cvs.height = 0;
+              resolve(blob || null);
+            }, "image/jpeg", 0.62);
+          } else {
+            var bytes = canvasToJpegBytes(cvs, 0.62);
+            cvs.width = 0; cvs.height = 0;
+            resolve(new Blob([bytes], { type: "image/jpeg" }));
+          }
+        } catch (_) { resolve(null); }
+      };
+      im.onerror = function () { resolve(null); };
+      im.src = dataUrl;
+    });
+  }
+
+  function saveImageToArchive(meta, dataUrl) {
+    if (!isArchiveEnabled() || !dataUrl) return Promise.resolve(null);
+    return Promise.all([openArchiveDb(), compressDataUrlToArchiveBlob(dataUrl)]).then(function (pair) {
+      var db = pair[0], blob = pair[1];
+      if (!db || !blob) return null;
+      var now = new Date();
+      var ymd = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2);
+      var id = "arc_" + now.getTime() + "_" + Math.floor(Math.random() * 100000);
+      var rec = {
+        id: id,
+        createdAt: now.toISOString(),
+        date: ymd,
+        subject: String((meta && meta.subject) || "情報・総合・その他"),
+        rank: Number((meta && meta.rank) || 0),
+        attainmentLevel: String((meta && meta.attainmentLevel) || "L1"),
+        pageNo: Number((meta && meta.pageNo) || 1),
+        fileName: String((meta && meta.fileName) || "ノート画像"),
+        name: String((meta && meta.name) || ""),
+        grade: String((meta && meta.grade) || ""),
+        bytes: blob.size || 0,
+        blob: blob
+      };
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(ARCHIVE_STORE, "readwrite");
+          tx.objectStore(ARCHIVE_STORE).put(rec);
+          tx.oncomplete = function () { resolve({ id: id, bytes: rec.bytes }); };
+          tx.onerror = function () { resolve(null); };
+        } catch (_) { resolve(null); }
+      });
+    });
+  }
+
+  function updateArchiveSubject(id, subject, rank, attainmentLevel) {
+    if (!id || !isArchiveEnabled()) return Promise.resolve(false);
+    return openArchiveDb().then(function (db) {
+      if (!db) return false;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(ARCHIVE_STORE, "readwrite");
+          var st = tx.objectStore(ARCHIVE_STORE);
+          var req = st.get(id);
+          req.onsuccess = function () {
+            var rec = req.result;
+            if (!rec) { resolve(false); return; }
+            rec.subject = subject;
+            if (rank != null) rec.rank = Number(rank) || 0;
+            if (attainmentLevel) rec.attainmentLevel = attainmentLevel;
+            st.put(rec);
+          };
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { resolve(false); };
+        } catch (_) { resolve(false); }
+      });
+    });
+  }
+
+  function listArchiveRecords() {
+    if (typeof indexedDB === "undefined") return Promise.resolve([]);
+    return openArchiveDb().then(function (db) {
+      if (!db) return [];
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(ARCHIVE_STORE, "readonly");
+          var req = tx.objectStore(ARCHIVE_STORE).getAll();
+          req.onsuccess = function () {
+            var arr = Array.isArray(req.result) ? req.result : [];
+            arr.sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); });
+            resolve(arr);
+          };
+          req.onerror = function () { resolve([]); };
+        } catch (_) { resolve([]); }
+      });
+    });
+  }
+
+  function deleteArchiveRecord(id, password) {
+    if (!verifyDeletePassword(password)) return Promise.resolve({ ok: false, reason: "invalid_password" });
+    return openArchiveDb().then(function (db) {
+      if (!db) return { ok: false, reason: "no_db" };
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(ARCHIVE_STORE, "readwrite");
+          tx.objectStore(ARCHIVE_STORE).delete(id);
+          tx.oncomplete = function () { resolve({ ok: true }); };
+          tx.onerror = function () { resolve({ ok: false }); };
+        } catch (_) { resolve({ ok: false }); }
+      });
+    });
+  }
+
+  function clearAllArchiveRecords(password) {
+    if (!verifyDeletePassword(password)) return Promise.resolve({ ok: false, reason: "invalid_password" });
+    return openArchiveDb().then(function (db) {
+      if (!db) return { ok: false, reason: "no_db" };
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(ARCHIVE_STORE, "readwrite");
+          tx.objectStore(ARCHIVE_STORE).clear();
+          tx.oncomplete = function () { resolve({ ok: true }); };
+          tx.onerror = function () { resolve({ ok: false }); };
+        } catch (_) { resolve({ ok: false }); }
+      });
+    });
+  }
+
+  function archiveBundlePagesAsync(bundle) {
+    if (!isArchiveEnabled() || !bundle || !Array.isArray(bundle.pages)) return;
+    var domProf = readDomProfileFallback();
+    var idx = 0;
+    function step() {
+      if (idx >= bundle.pages.length) { refreshArchiveButtonCount(); return; }
+      var e = bundle.pages[idx++];
+      if (!e || !e.dataUrl || e._archiveId) { step(); return; }
+      var r = e.evalResult || {};
+      saveImageToArchive({
+        subject: e.subject || r.subject || "情報・総合・その他",
+        rank: r.rank || 0,
+        attainmentLevel: r.attainmentLevel || "L1",
+        pageNo: e.pageNo || idx,
+        fileName: e.fileName || ("P" + idx),
+        name: domProf.name || (bundle.meta && bundle.meta.name) || "",
+        grade: domProf.grade || r.gradeLabel || ""
+      }, e.dataUrl).then(function (saved) {
+        if (saved && saved.id) e._archiveId = saved.id;
+        setTimeout(step, 30);
+      });
+    }
+    setTimeout(step, 60);
+  }
+
+  function refreshArchiveButtonCount() {
+    if (typeof document === "undefined" || typeof indexedDB === "undefined") return;
+    listArchiveRecords().then(function (arr) {
+      var btn = document.getElementById("v23-p132d-archive-btn");
+      if (!btn) return;
+      var mb = (arr.reduce(function (a, x) { return a + (Number(x.bytes) || 0); }, 0) / (1024 * 1024)).toFixed(1);
+      btn.textContent = "🖼️ 保存済みノート一覧（" + arr.length + "枚・" + mb + "MB）";
+    });
+  }
+
+  function openArchiveGalleryModal() {
+    if (typeof document === "undefined") return;
+    var ov = document.getElementById("v23-p132d-archive-modal") || document.createElement("div");
+    ov.id = "v23-p132d-archive-modal";
+    ov.style.cssText = "position:fixed;inset:0;z-index:2147483620;background:rgba(2,6,23,.92);display:flex;align-items:center;justify-content:center;padding:10px;";
+    var modalUrls = [];
+    function cleanupUrls() {
+      while (modalUrls.length) {
+        var u = modalUrls.pop();
+        try { if (typeof URL !== "undefined" && URL.revokeObjectURL) URL.revokeObjectURL(u); } catch (_) {}
+      }
+    }
+    function closeModal() {
+      cleanupUrls();
+      ov.remove();
+      document.removeEventListener("keydown", onEsc);
+    }
+    function onEsc(ev) {
+      if (ev.key === "Escape" && !document.getElementById("v23-p132d-pw-modal")) closeModal();
+    }
+    document.addEventListener("keydown", onEsc);
+    ov.onclick = function (ev) { if (ev.target === ov) closeModal(); };
+
+    var filterSubj = "ALL";
+    function renderModal() {
+      listArchiveRecords().then(function (all) {
+        cleanupUrls();
+        var totalBytes = all.reduce(function (a, x) { return a + (Number(x.bytes) || 0); }, 0);
+        var totalMb = (totalBytes / (1024 * 1024)).toFixed(2);
+        var filtered = filterSubj === "ALL" ? all : all.filter(function (x) { return x.subject === filterSubj; });
+        var subjs = getAvailableSubjects();
+        var enabled = isArchiveEnabled();
+
+        var gridHtml = filtered.length
+          ? filtered.slice(0, 60).map(function (rec) {
+              var u = (rec.blob && typeof URL !== "undefined" && URL.createObjectURL) ? URL.createObjectURL(rec.blob) : "";
+              if (u) modalUrls.push(u);
+              var kb = Math.max(1, Math.round((rec.bytes || 0) / 1024));
+              return (
+                '<div style="background:#1e293b;border:1.5px solid #475569;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13.5px;color:#e0f2fe;">' +
+                    '<span style="font-weight:800;color:#fef08a;">' + esc(rec.date || "") + '｜' + esc(rec.subject || "") + '</span>' +
+                    '<span style="color:#93c5fd;font-weight:700;">R' + (rec.rank || 0) + ' ' + esc(rec.attainmentLevel || "") + '</span>' +
+                  '</div>' +
+                  (u ? ('<img data-arc-zoom="' + esc(u) + '" data-arc-cap="' + esc((rec.date || "") + "｜" + (rec.subject || "") + "｜ランク" + (rec.rank || 0) + "｜" + (rec.fileName || "")) + '" loading="lazy" src="' + esc(u) + '" style="width:100%;height:190px;object-fit:contain;background:#0f172a;border-radius:6px;cursor:zoom-in;">') : '') +
+                  '<div style="font-size:12.5px;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+                    '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(rec.fileName || "") + '（' + kb + 'KB）</span>' +
+                    '<button type="button" data-arc-del="' + esc(rec.id) + '" style="padding:4px 9px;border-radius:6px;border:1px solid #f87171;background:#7f1d1d;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;flex-shrink:0;">🔒 削除</button>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join("")
+          : '<div style="grid-column:1 / -1;padding:28px;text-align:center;color:#cbd5e1;font-size:16px;">保存されているノート画像はありません。添付資料を評価すると自動でここに保存されます。</div>';
+
+        var closeStyle = "padding:10px 22px;border-radius:10px;border:2px solid #fca5a5;background:#dc2626;color:#fff;font-size:16px;font-weight:900;cursor:pointer;";
+        ov.innerHTML =
+          '<div style="width:96vw;max-width:1600px;height:94vh;display:flex;flex-direction:column;background:#0f172a;color:#f8fafc;border:2px solid #38bdf8;border-radius:14px;padding:18px 22px;box-sizing:border-box;font-size:16px;">' +
+            '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1.5px solid rgba(148,163,184,.35);flex-shrink:0;">' +
+              '<div>' +
+                '<strong style="font-size:21px;color:#fef08a;">🖼️ 保存済みノート写真アルバム（IndexedDB・3年保存対応）</strong>' +
+                '<div style="font-size:14.5px;color:#bae6fd;margin-top:4px;">保存中：' + all.length + ' 枚 ／ 使用量：' + totalMb + ' MB（1枚約80KB圧縮・3年間毎日1枚＝約1,100枚で約90MB目安｜削除はパスワード保護）</div>' +
+              '</div>' +
+              '<button type="button" id="v23-arc-close-top" style="' + closeStyle + '">✕ 画面を閉じる</button>' +
+            '</div>' +
+            '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:12px 0;flex-shrink:0;">' +
+              '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+                '<label style="font-size:15px;font-weight:700;">教科で絞り込み：</label>' +
+                '<select id="v23-arc-subj-filter" style="padding:7px 12px;border-radius:8px;border:1.5px solid #38bdf8;background:#1e293b;color:#f8fafc;font-size:15px;font-weight:700;">' +
+                  '<option value="ALL"' + (filterSubj === "ALL" ? " selected" : "") + '>すべての教科（' + all.length + '枚）</option>' +
+                  subjs.map(function (sj) { return '<option value="' + esc(sj) + '"' + (filterSubj === sj ? " selected" : "") + '>' + esc(sj) + '</option>'; }).join("") +
+                '</select>' +
+                '<label style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;background:#1e293b;border:1px solid #475569;font-size:14.5px;cursor:pointer;">' +
+                  '<input type="checkbox" id="v23-arc-toggle"' + (enabled ? " checked" : "") + '> 提出ノート画像を端末に残す（OFF切替はパスワード必須）' +
+                '</label>' +
+              '</div>' +
+              (all.length ? '<button type="button" id="v23-arc-clear-all" style="padding:8px 14px;border-radius:8px;border:1px solid #f87171;background:#991b1b;color:#fff;font-size:14px;font-weight:800;cursor:pointer;">🔒 保存画像をすべて削除</button>' : '') +
+            '</div>' +
+            '<div style="flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;align-content:start;">' + gridHtml + '</div>' +
+            '<div style="display:flex;justify-content:flex-end;margin-top:12px;flex-shrink:0;"><button type="button" id="v23-arc-close-btm" style="' + closeStyle + '">✕ 画面を閉じる</button></div>' +
+          '</div>';
+
+        var c1 = ov.querySelector("#v23-arc-close-top"); if (c1) c1.onclick = closeModal;
+        var c2 = ov.querySelector("#v23-arc-close-btm"); if (c2) c2.onclick = closeModal;
+        var sf = ov.querySelector("#v23-arc-subj-filter");
+        if (sf) sf.onchange = function () { filterSubj = sf.value; renderModal(); };
+        var tg = ov.querySelector("#v23-arc-toggle");
+        if (tg) tg.onchange = function () {
+          if (tg.checked) { setArchiveEnabled(true); return; }
+          tg.checked = true;
+          requestDeletePassword("ノート画像の自動保存をOFFにする", function () {
+            setArchiveEnabled(false);
+            tg.checked = false;
+          });
+        };
+        var ca = ov.querySelector("#v23-arc-clear-all");
+        if (ca) ca.onclick = function () {
+          requestDeletePassword("保存済みのノート画像（" + all.length + "枚）をすべて削除", function () {
+            openArchiveDb().then(function (db) {
+              if (!db) return;
+              var tx = db.transaction(ARCHIVE_STORE, "readwrite");
+              tx.objectStore(ARCHIVE_STORE).clear();
+              tx.oncomplete = function () { refreshArchiveButtonCount(); renderModal(); };
+            });
+          });
+        };
+        ov.querySelectorAll("[data-arc-del]").forEach(function (b) {
+          b.onclick = function () {
+            var targetId = b.getAttribute("data-arc-del");
+            requestDeletePassword("このノート画像を個別削除", function () {
+              openArchiveDb().then(function (db) {
+                if (!db) return;
+                var tx = db.transaction(ARCHIVE_STORE, "readwrite");
+                tx.objectStore(ARCHIVE_STORE).delete(targetId);
+                tx.oncomplete = function () { refreshArchiveButtonCount(); renderModal(); };
+              });
+            });
+          };
+        });
+        ov.querySelectorAll("[data-arc-zoom]").forEach(function (imEl) {
+          imEl.onclick = function () {
+            var z = document.createElement("div");
+            z.style.cssText = "position:fixed;inset:0;z-index:2147483630;background:rgba(2,6,23,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:10px;";
+            z.innerHTML = '<div style="color:#fef08a;font-size:17px;font-weight:800;">' + esc(imEl.getAttribute("data-arc-cap") || "") + '</div><img src="' + esc(imEl.getAttribute("data-arc-zoom")) + '" style="max-width:94vw;max-height:82vh;object-fit:contain;border-radius:8px;border:2px solid #38bdf8;"><button type="button" style="' + closeStyle + '">✕ 閉じる</button>';
+            z.onclick = function () { z.remove(); };
+            document.body.appendChild(z);
+          };
+        });
+      });
+    }
+    if (!ov.parentNode) document.body.appendChild(ov);
+    renderModal();
   }
 
   function ensureP132Styles() {
@@ -467,9 +901,16 @@
     var lv = r.attainmentLevel || "L1";
     var lc = levelBadgeColor(lv);
     var subj = entry.subject || r.subject || "情報・総合・その他";
-    var subjBadge = entry.autoDetected
-      ? ('<span class="v23-p132-subj-badge">自動判別：' + esc(subj) + '</span>')
-      : ('<span class="v23-p132-subj-badge">教科：' + esc(subj) + '</span>');
+    var availSubjs = getAvailableSubjects();
+    var subjOptsHtml = availSubjs.map(function (sj) {
+      return '<option value="' + esc(sj) + '"' + (sj === subj ? ' selected' : '') + '>' + esc(sj) + '</option>';
+    }).join("");
+    var badgeLabel = entry.autoDetected
+      ? ("自動判別：" + esc(subj))
+      : (entry.needsSubjectConfirm ? "手書き（教科を選択可）" : ("教科：" + esc(subj)));
+    var subjBadge =
+      '<span class="v23-p132-subj-badge">' + badgeLabel + '</span>' +
+      '<select data-v23-page-subj="' + entry.pageNo + '" title="このページの教科を変更して再評価" style="padding:4px 8px;border-radius:8px;border:1.5px solid #818cf8;background:#1e1b4b;color:#f8fafc;font-size:13.5px;font-weight:800;cursor:pointer;">' + subjOptsHtml + '</select>';
 
     var metaHtml = "";
     var evBoxHtml = "";
@@ -483,7 +924,7 @@
 
     var imgSrc = entry.dataUrl ? dataUrlToBlobUrl(entry) : "";
     var thumbHtml = imgSrc
-      ? ('<div class="v23-p132-thumb" data-p132-shot-wrap="' + entry.pageNo + '"><div style="font-size:13.5px;font-weight:800;color:#bae6fd;margin-bottom:6px;">📎 添付資料 P' + entry.pageNo + '（保存・印刷・移動で自動削除）</div><img data-p132-shot-img="' + entry.pageNo + '" loading="lazy" decoding="async" src="' + esc(imgSrc) + '" alt="P' + entry.pageNo + '"></div>')
+      ? ('<div class="v23-p132-thumb" data-p132-shot-wrap="' + entry.pageNo + '"><div style="font-size:13.5px;font-weight:800;color:#bae6fd;margin-bottom:6px;">📎 添付資料 P' + entry.pageNo + (isArchiveEnabled() ? '（端末アルバムに自動保存）' : '（保存・印刷・移動で自動削除）') + '</div><img data-p132-shot-img="' + entry.pageNo + '" loading="lazy" decoding="async" src="' + esc(imgSrc) + '" alt="P' + entry.pageNo + '"></div>')
       : "";
     var mainBodyHtml = entry.dataUrl
       ? ('<div class="v23-p132-split-view">' + thumbHtml + '<div data-v23-eval-body="' + entry.pageNo + '">' + evBoxHtml + '</div></div>')
@@ -676,9 +1117,9 @@
     var o = opts || {};
     var ok = printHtmlViaIframe(html, function () {
       if (typeof o.onlyPageNo === "number") {
-        purgeBundleAttachments("印刷完了（P" + o.onlyPageNo + "）", { onlyPageNo: o.onlyPageNo });
+        purgeBundleAttachments("印刷完了（P" + o.onlyPageNo + "）", { onlyPageNo: o.onlyPageNo, keepDomIfArchived: true });
       } else {
-        purgeBundleAttachments("印刷完了", { includeStaged: true });
+        purgeBundleAttachments("印刷完了", { includeStaged: true, keepDomIfArchived: true });
       }
     });
     return ok;
@@ -1007,6 +1448,12 @@
 
   function purgeBundleAttachments(reason, opts) {
     var o = opts || {};
+    if (isArchiveEnabled() && !o.force) {
+      if (o.keepDomIfArchived) {
+        setProgressText("💾 ノート画像は端末アルバム（IndexedDB・3年保存対応）に保存済みです。");
+        return false;
+      }
+    }
     var had = false;
     var onlyPno = (typeof o.onlyPageNo === "number") ? o.onlyPageNo : null;
     if (onlyPno === null) revokeAllBlobUrls();
@@ -1108,11 +1555,13 @@
           savePdfBytes(bytes, fn);
           state.isGeneratingPdf = false;
           if (typeof o.onlyPageNo === "number") {
-            purgeBundleAttachments("PDF保存完了（P" + o.onlyPageNo + "）", { onlyPageNo: o.onlyPageNo });
+            purgeBundleAttachments("PDF保存完了（P" + o.onlyPageNo + "）", { onlyPageNo: o.onlyPageNo, keepDomIfArchived: true });
           } else {
-            purgeBundleAttachments("PDF保存完了", { includeStaged: true });
+            purgeBundleAttachments("PDF保存完了", { includeStaged: true, keepDomIfArchived: true });
           }
-          setProgressText("✅ 1つのPDF（全" + pdfPages.length + "ページ・A4横）を保存し、添付ファイルを自動削除しました：" + fn);
+          setProgressText(isArchiveEnabled()
+            ? ("✅ 1つのPDF（全" + pdfPages.length + "ページ・A4横）を保存しました（ノート画像は端末アルバムに保持）：" + fn)
+            : ("✅ 1つのPDF（全" + pdfPages.length + "ページ・A4横）を保存し、添付ファイルを自動削除しました：" + fn));
           return Promise.resolve({ ok: true, pages: pdfPages.length, filename: fn, bytesLength: bytes.length });
         } catch (err) {
           setProgressText("⚠️ PDF生成に失敗しました：" + (err && err.message ? err.message : String(err)));
@@ -1172,6 +1621,54 @@
         var ent = bundle.pages.filter(function (e) { return Number(e.pageNo) === pno; })[0];
         if (!ent) return;
         downloadCombinedMultiPagePdf(Object.assign({}, bundle, { pages: [ent], evaluatedCount: 1 }), { onlyPageNo: pno });
+      };
+    });
+    rootEl.querySelectorAll("[data-v23-page-subj]").forEach(function (sel) {
+      if (sel._v23Bound) return; sel._v23Bound = true;
+      sel.onchange = function () {
+        var pno = Number(sel.getAttribute("data-v23-page-subj"));
+        var newSubj = sel.value;
+        var ent = bundle.pages.filter(function (e) { return Number(e.pageNo) === pno; })[0];
+        var iq = SL.V14StudyInquiry100;
+        if (!ent || !iq || typeof iq.evaluateStudyNote !== "function") return;
+        ent.subject = newSubj;
+        ent.autoDetected = false;
+        ent.needsSubjectConfirm = false;
+        state.inMultiEval = true;
+        try {
+          var newRes = iq.evaluateStudyNote({
+            submitMode: "attach",
+            subject: newSubj,
+            grade: (ent.evalResult && ent.evalResult.gradeLabel) || (bundle.meta && bundle.meta.grade) || "小5",
+            attachedText: ent.extractedText || "",
+            attachmentKind: ent.kind || "pdf",
+            imageMetrics: (ent.evalResult && ent.evalResult._metrics) || null
+          });
+          newRes.subject = newSubj;
+          ent.evalResult = newRes;
+          ensureEntryMeta(ent, bundle, bundle.parentResult);
+        } finally {
+          state.inMultiEval = false;
+        }
+        bundle.subjectBreakdown = computeBreakdown(bundle.pages);
+        if (ent._archiveId) {
+          updateArchiveSubject(ent._archiveId, newSubj, ent.evalResult.rank, ent.evalResult.attainmentLevel);
+        }
+        var card = sel.closest("[data-v23-page-card]");
+        var sec = sel.closest(".v23-p131-multipage-report");
+        var scopeId = sec ? (sec.getAttribute("data-v23-scope") || "v23-pop") : "v23-pop";
+        if (card && card.parentNode) {
+          var tmp = document.createElement("div");
+          tmp.innerHTML = buildPageCardHtml(ent, scopeId, bundle);
+          if (tmp.firstElementChild) {
+            card.parentNode.replaceChild(tmp.firstElementChild, card);
+            bindCardButtons(tmp.firstElementChild, bundle);
+          }
+        }
+        if (sec) {
+          var chip = sec.querySelector("[data-v23-jump-pno='" + pno + "']");
+          if (chip) chip.textContent = "P" + pno + "・" + newSubj.replace(/・.*/, "") + "（R" + (ent.evalResult.rank || 0) + "）";
+        }
       };
     });
     rootEl.querySelectorAll(".v14-n-speak-res-btn").forEach(function (b) {
@@ -1302,6 +1799,17 @@
         if (inlWrap) injectScrollReportIntoContainer(inlWrap, "v23-inl");
       }
       updatePdfButtonLabels();
+      var gBtn = document.getElementById("v19-p127-growth-btn");
+      if (gBtn && gBtn.parentNode && !document.getElementById("v23-p132d-archive-btn") && typeof indexedDB !== "undefined") {
+        var ab = document.createElement("button");
+        ab.type = "button";
+        ab.id = "v23-p132d-archive-btn";
+        ab.textContent = "🖼️ 保存済みノート一覧（3年アルバム）";
+        ab.style.cssText = "padding:12px 18px;border-radius:10px;background:#0f766e;color:#fff;font-size:16px;font-weight:800;cursor:pointer;border:1.5px solid #5eead4;";
+        ab.onclick = openArchiveGalleryModal;
+        gBtn.parentNode.appendChild(ab);
+        refreshArchiveButtonCount();
+      }
     } finally {
       state.tickBusy = false;
     }
@@ -1397,6 +1905,15 @@
     downloadCombinedMultiPagePdf: downloadCombinedMultiPagePdf,
     renderCombinedSingleA4Page: renderCombinedSingleA4Page,
     purgeBundleAttachments: purgeBundleAttachments,
+    verifyDeletePassword: verifyDeletePassword,
+    requestDeletePassword: requestDeletePassword,
+    isArchiveEnabled: isArchiveEnabled,
+    setArchiveEnabled: setArchiveEnabled,
+    saveImageToArchive: saveImageToArchive,
+    deleteArchiveRecord: deleteArchiveRecord,
+    clearAllArchiveRecords: clearAllArchiveRecords,
+    listArchiveRecords: listArchiveRecords,
+    openArchiveGalleryModal: openArchiveGalleryModal,
     syncBundleMeta: syncBundleMeta,
     ensureP132Styles: ensureP132Styles,
     initHooks: initHooks,
