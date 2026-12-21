@@ -194,9 +194,12 @@ function buildHarnessScript(mode) {
     }
 
     async function startDistinctSpeech(qText, choices) {
+      try { if (typeof Q.stop === 'function') Q.stop(); } catch (_) {}
+      try { if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') window.speechSynthesis.cancel(); } catch (_) {}
+      await wait(60);
       showQuizModal(qText);
       const beforeSpeak = tts.speakCount;
-      const ret = Q.speakQuiz(qText, choices, null, false, { isQuizContext: true });
+      const ret = Q.speakQuiz(qText, choices, null, true, { isQuizContext: true });
       for (let i = 0; i < 30; i++) {
         if (tts.speakCount > beforeSpeak && tts.speaking) break;
         await wait(30);
