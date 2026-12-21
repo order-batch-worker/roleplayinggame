@@ -2,22 +2,22 @@
   "schema": "SL_HOME_STUDY_MANIFEST_V2",
   "edition": "home-study-standalone",
   "shellVersion": 2,
-  "generatedAt": "2026-12-21T03:30:09.783Z",
-  "sourceIndexSha256": "47f458fe6b650b3ee12fea0bf3c15ce97274e7bed987abf03e9de03e15f8ee3b",
+  "generatedAt": "2026-12-21T03:41:05.703Z",
+  "sourceIndexSha256": "89ac9f820c26182540ce63818a4b1c9158c6ca11f71a11048a937b78ae922508",
   "webHtml": "home_study/index.html",
-  "webHtmlSha256": "cba510c2f7d64912040cdcad030ba4250b98149ab3c772d299da0f529efe8e9d",
+  "webHtmlSha256": "5001617cf732b705135c304c6bb96ef3e1988230d902ff9a2fdf080046a222fa",
   "offlineHtml": "star_lineage_home_study_offline.html",
-  "offlineHtmlSha256": "aa5c3b0132b03f09746e9db07dc896a978fc0aa1ee22f683fb61bc1bf58e5df7",
-  "keptCount": 57,
+  "offlineHtmlSha256": "b8fb59f12c6d2d886d99adcaa7b776072b4085507abcd5924e5d428049e04f00",
+  "keptCount": 58,
   "excludedCount": 62,
   "lazyPackCount": 35,
   "bundleStats": {
     "edition": "home-study-standalone-offline",
-    "rawBytes": 17220063,
-    "compactedBytes": 16884383,
-    "savedBytes": 335680,
-    "savedPct": 1.9,
-    "inlinedCount": 57,
+    "rawBytes": 17251828,
+    "compactedBytes": 16912342,
+    "savedBytes": 339486,
+    "savedPct": 2,
+    "inlinedCount": 58,
     "lazyPackCount": 35,
     "topPacks": [
       {
@@ -99,6 +99,7 @@
     "v11_packs/v18_study_rpg_island_sync.js": "1fcdd2fdbde344c4d0c223555e74050f2aeb0cdf199715e39aaf51037abbdc1a",
     "v11_packs/v18_universal_tts_guide.js": "99dc1707e7c34bf7df672526877ac37a4a5b9efe60ec7c7b86d4feefc0b79b51",
     "v11_packs/v19_home_study_pdf_multipage_growth.js": "bf55b54096fe025551f051490629c853339a1131b836c8dab0abf58aada95c5f",
-    "v11_packs/v20_home_study_growth_loop_dedup.js": "07e129cd8b4f1c26906c17f9be88367fb8d156f0d446027da9c5599801fe314c"
+    "v11_packs/v20_home_study_growth_loop_dedup.js": "07e129cd8b4f1c26906c17f9be88367fb8d156f0d446027da9c5599801fe314c",
+    "v11_packs/v21_home_study_portfolio_nextstep_audit.js": "96036351c2f948f5b15f72f1963f6cd29a7e9381978626488e5c5a21cfb36395"
   }
 }

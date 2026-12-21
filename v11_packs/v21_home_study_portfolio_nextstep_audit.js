@@ -1,0 +1,691 @@
+/* Phase 129: Home Study Portfolio Manager, Next-Step Bridge & A4/Storage Audit (v21) */
+(function () {
+  "use strict";
+  var G = (typeof window !== "undefined") ? window : globalThis;
+  var SL = (G.SL = G.SL || {});
+  var PORTFOLIO_KEY = "sl_v18_study_portfolio_v1";
+  var BACKUP_SCHEMA = "sl_home_study_portfolio_backup_v1";
+  var NEXT_STEP_KEY = "sl_v21_next_step_intent";
+  var BASE64_RE = /data:image\/|;base64,/i;
+  var IMG_KEYS = {
+    image: 1, images: 1, screenshot: 1, screenshots: 1,
+    dataUrl: 1, dataUrls: 1, thumbnail: 1, thumbnails: 1,
+    rawImage: 1, base64: 1, imgData: 1, photo: 1
+  };
+  var DEFAULT_QUOTA_BYTES = 5 * 1024 * 1024;
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function normStr(v, fallback) {
+    var s = String(v == null ? "" : v).trim();
+    return s || (fallback || "");
+  }
+  function getStorage(custom) {
+    if (custom) return custom;
+    try { return (typeof localStorage !== "undefined") ? localStorage : null; }
+    catch (_) { return null; }
+  }
+  function parseTs(rec) {
+    if (!rec || typeof rec !== "object") return 0;
+    var cand = rec.updatedAt || rec.savedAt || rec.createdAt || rec.timestamp || rec.date || "";
+    if (typeof cand === "number" && isFinite(cand)) return cand;
+    var t = Date.parse(String(cand));
+    return isFinite(t) ? t : 0;
+  }
+  function deepStripImages(val, stats) {
+    var st = stats || { stripped: 0 };
+    if (val == null) return val;
+    if (typeof val === "string") {
+      if (BASE64_RE.test(val)) { st.stripped++; return ""; }
+      return val;
+    }
+    if (Array.isArray(val)) {
+      var arr = [];
+      for (var i = 0; i < val.length; i++) {
+        var v = deepStripImages(val[i], st);
+        if (v !== "") arr.push(v);
+      }
+      return arr;
+    }
+    if (typeof val === "object") {
+      var out = {};
+      var keys = Object.keys(val);
+      for (var j = 0; j < keys.length; j++) {
+        var k = keys[j];
+        if (IMG_KEYS[k]) { st.stripped++; continue; }
+        var cleaned = deepStripImages(val[k], st);
+        if (cleaned !== undefined) out[k] = cleaned;
+      }
+      if (SL.V20HomeStudyGrowthLoop && typeof SL.V20HomeStudyGrowthLoop.stripImagePayload === "function") {
+        out = SL.V20HomeStudyGrowthLoop.stripImagePayload(out);
+      }
+      return out;
+    }
+    return val;
+  }
+  function getRecordKey(rec) {
+    if (!rec || typeof rec !== "object") return "";
+    if (rec.dedupKey) return String(rec.dedupKey);
+    if (SL.V20HomeStudyGrowthLoop && typeof SL.V20HomeStudyGrowthLoop.buildDedupKey === "function") {
+      return SL.V20HomeStudyGrowthLoop.buildDedupKey(rec);
+    }
+    return [
+      normStr(rec.subject, "未設定"),
+      normStr(rec.unit || rec.unitName || rec.title, "単元未設定"),
+      normStr(rec.evalMode, "single"),
+      normStr(rec.pageRange, "1"),
+      String(rec.date || "").slice(0, 10)
+    ].join("|");
+  }
+  function loadRecords(customStorage) {
+    var st = getStorage(customStorage);
+    if (!st) return [];
+    try {
+      var raw = st.getItem(PORTFOLIO_KEY);
+      if (!raw) return [];
+      var parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) { return []; }
+  }
+  function saveRecords(list, customStorage) {
+    var st = getStorage(customStorage);
+    if (!st) return false;
+    var clean = Array.isArray(list) ? list.map(function (r) { return deepStripImages(r); }) : [];
+    st.setItem(PORTFOLIO_KEY, JSON.stringify(clean));
+    return true;
+  }
+  function filterPortfolio(records, opts) {
+    var src = Array.isArray(records) ? records.slice() : loadRecords(opts && opts.storage);
+    var o = opts || {};
+    var subj = normStr(o.subject, "all");
+    var mode = normStr(o.evalMode, "all");
+    var period = normStr(o.period, "all");
+    var nowMs = (typeof o.nowMs === "number" && isFinite(o.nowMs)) ? o.nowMs : Date.now();
+    var minTs = 0;
+    var maxTs = Infinity;
+    if (period === "7d") minTs = nowMs - 7 * 86400000;
+    else if (period === "30d") minTs = nowMs - 30 * 86400000;
+    else if (period === "custom") {
+      if (o.fromDate) {
+        var f = Date.parse(String(o.fromDate).slice(0, 10) + "T00:00:00");
+        if (isFinite(f)) minTs = f;
+      }
+      if (o.toDate) {
+        var t = Date.parse(String(o.toDate).slice(0, 10) + "T23:59:59.999");
+        if (isFinite(t)) maxTs = t;
+      }
+    }
+    return src.filter(function (rec) {
+      if (!rec || typeof rec !== "object") return false;
+      if (subj !== "all" && normStr(rec.subject) !== subj) return false;
+      if (mode !== "all" && normStr(rec.evalMode, "single") !== mode) return false;
+      if (period !== "all") {
+        var ts = parseTs(rec);
+        if (ts < minTs || ts > maxTs) return false;
+      }
+      return true;
+    });
+  }
+  function deletePortfolioRecord(target, opts) {
+    var o = opts || {};
+    var key = normStr(target);
+    var list = loadRecords(o.storage);
+    if (!key) return { ok: false, removed: 0, remaining: list.length, records: list };
+    var next = list.filter(function (rec) {
+      var rk = getRecordKey(rec);
+      var rid = normStr(rec && rec.id);
+      return rk !== key && rid !== key;
+    });
+    var removed = list.length - next.length;
+    if (removed > 0) saveRecords(next, o.storage);
+    return { ok: removed > 0, removed: removed, remaining: next.length, records: next };
+  }
+  function exportPortfolioBackup(recordsOrOpts, maybeOpts) {
+    var hasArr = Array.isArray(recordsOrOpts);
+    var opts = hasArr ? (maybeOpts || {}) : (recordsOrOpts || {});
+    var src = hasArr ? recordsOrOpts : filterPortfolio(loadRecords(opts.storage), opts);
+    var stats = { stripped: 0 };
+    var clean = src.map(function (r) { return deepStripImages(r, stats); });
+    var payload = {
+      schema: BACKUP_SCHEMA,
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      filter: {
+        subject: normStr(opts.subject, "all"),
+        period: normStr(opts.period, "all")
+      },
+      count: clean.length,
+      records: clean
+    };
+    var json = JSON.stringify(payload, null, 2);
+    return {
+      ok: !BASE64_RE.test(json),
+      json: json,
+      payload: payload,
+      strippedCount: stats.stripped
+    };
+  }
+  function importPortfolioBackup(input, opts) {
+    var o = opts || {};
+    var parsed = input;
+    if (typeof input === "string") {
+      try { parsed = JSON.parse(input); }
+      catch (_) { return { ok: false, error: "JSON解析エラー", added: 0, updated: 0, skipped: 0, total: 0, strippedCount: 0 }; }
+    }
+    var incoming = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.records) ? parsed.records : null);
+    if (!incoming) {
+      return { ok: false, error: "記録配列が見つかりません", added: 0, updated: 0, skipped: 0, total: 0, strippedCount: 0 };
+    }
+    var stats = { stripped: 0 };
+    var current = loadRecords(o.storage);
+    var map = {};
+    for (var i = 0; i < current.length; i++) {
+      var ck = getRecordKey(current[i]);
+      if (ck) map[ck] = i;
+    }
+    var added = 0, updated = 0, skipped = 0;
+    for (var j = 0; j < incoming.length; j++) {
+      var item = incoming[j];
+      if (!item || typeof item !== "object") { skipped++; continue; }
+      var clean = deepStripImages(item, stats);
+      if (SL.V20HomeStudyGrowthLoop && typeof SL.V20HomeStudyGrowthLoop.normalizeEvalMode === "function") {
+        clean.evalMode = SL.V20HomeStudyGrowthLoop.normalizeEvalMode(clean.evalMode);
+      }
+      if (SL.V20HomeStudyGrowthLoop && typeof SL.V20HomeStudyGrowthLoop.normalizePageRange === "function") {
+        clean.pageRange = SL.V20HomeStudyGrowthLoop.normalizePageRange(clean.pageRange, clean.evalMode);
+      }
+      var k = getRecordKey(clean);
+      clean.dedupKey = k;
+      if (Object.prototype.hasOwnProperty.call(map, k)) {
+        var idx = map[k];
+        if (parseTs(clean) >= parseTs(current[idx])) {
+          current[idx] = Object.assign({}, current[idx], clean);
+          updated++;
+        } else {
+          skipped++;
+        }
+      } else {
+        map[k] = current.length;
+        current.push(clean);
+        added++;
+      }
+    }
+    saveRecords(current, o.storage);
+    return { ok: true, added: added, updated: updated, skipped: skipped, total: current.length, strippedCount: stats.stripped };
+  }
+
+  /* --- 案B: 評価→次の一歩（復習単元）自動連携 --- */
+  var SUBJECT_NEXT_HINTS = {
+    "国語": "言葉の根拠を本文から見つけ、自分の考えを理由つきで1文まとめてみよう。",
+    "算数": "図や表で数量の関係を整理し、別の解き方でも確かめてみよう。",
+    "数学": "なぜその式や性質が成り立つのか、既習のきまりと結びつけて説明しよう。",
+    "理科": "予想と結果の違いを条件制御の視点で比べ、規則性を言葉にしよう。",
+    "社会": "資料どうしを関連づけ、原因と影響のつながりを自分の言葉で整理しよう。",
+    "英語": "相手と目的を意識して、学んだ表現を1フレーズ自分の文に言い換えよう。",
+    "外国語": "相手と目的を意識して、学んだ表現を1フレーズ自分の文に言い換えよう。"
+  };
+  function extractScore(rec) {
+    if (!rec || typeof rec !== "object") return 70;
+    var cand = [rec.score, rec.totalScore, rec.points, rec.point, rec.rankScore, rec.levelScore];
+    for (var i = 0; i < cand.length; i++) {
+      var n = Number(cand[i]);
+      if (isFinite(n) && n > 0) return n;
+    }
+    return 70;
+  }
+  function recommendNextStep(input, opts) {
+    var o = opts || {};
+    var list = [];
+    if (Array.isArray(input)) {
+      list = input.slice();
+    } else if (input && typeof input === "object") {
+      list = [input];
+    } else {
+      list = loadRecords(o.storage);
+      if (SL.V18StudyInquiryNextCurriculum && typeof SL.V18StudyInquiryNextCurriculum.getLastEvaluation === "function") {
+        try {
+          var lastEv = SL.V18StudyInquiryNextCurriculum.getLastEvaluation();
+          if (lastEv && typeof lastEv === "object") list.push(lastEv);
+        } catch (_) {}
+      }
+    }
+    list = list.filter(function (r) { return r && typeof r === "object"; });
+    if (!list.length) {
+      return {
+        subject: "数学", unit: "基礎ふりかえり", score: 0, evalMode: "single",
+        priority: "start", missionTitle: "まずは1ページ評価してスタート",
+        reason: "まだ学習ポートフォリオが記録されていません。1枚評価すると次の一歩が自動提案されます。",
+        perspectiveHint: SUBJECT_NEXT_HINTS["数学"],
+        actionLabel: "学習を始める", targetTab: "study"
+      };
+    }
+    list.sort(function (a, b) { return parseTs(b) - parseTs(a); });
+    var recent = list.slice(0, 8);
+    var target = recent[0];
+    var minScore = extractScore(target);
+    for (var i = 1; i < recent.length; i++) {
+      var sc = extractScore(recent[i]);
+      if (sc < minScore) { minScore = sc; target = recent[i]; }
+    }
+    var subject = normStr(target.subject, "数学");
+    var unit = normStr(target.unit || target.unitName || target.title || target.topic, subject + "の重要単元");
+    var hint = SUBJECT_NEXT_HINTS[subject] || "今回の気づきを1つ選び、次の問題で根拠を言葉にして確かめよう。";
+    var priority = "consolidate";
+    var missionTitle = unit + "のきそ定着ミッション";
+    var reason = "直近の記録（" + subject + "／" + minScore + "点相当）で伸びしろが大きい単元です。間違い直しと根拠づけから復習しましょう。";
+    var actionLabel = subject + "「" + unit + "」を復習する";
+    if (minScore >= 90) {
+      priority = "extend";
+      missionTitle = unit + "の発展・説明チャレンジ";
+      reason = subject + "「" + unit + "」は高水準で定着しています。別解や他単元とのつながりを説明する問題へ進みましょう。";
+      actionLabel = subject + "の発展演習へ進む";
+    } else if (minScore >= 78) {
+      priority = "apply";
+      missionTitle = unit + "の応用・見方強化ミッション";
+      reason = subject + "「" + unit + "」の基本は安定しています。理由を言語化する演習で一段上の理解へ引き上げましょう。";
+      actionLabel = subject + "「" + unit + "」の応用へ進む";
+    }
+    return {
+      subject: subject,
+      unit: unit,
+      score: minScore,
+      evalMode: normStr(target.evalMode, "single"),
+      priority: priority,
+      missionTitle: missionTitle,
+      reason: reason,
+      perspectiveHint: hint,
+      actionLabel: actionLabel,
+      targetTab: "study"
+    };
+  }
+  function launchNextStepPractice(recOrInput, opts) {
+    var rec = (recOrInput && recOrInput.missionTitle) ? recOrInput : recommendNextStep(recOrInput, opts);
+    try {
+      if (typeof sessionStorage !== "undefined") {
+        sessionStorage.setItem(NEXT_STEP_KEY, JSON.stringify(rec));
+      }
+    } catch (_) {}
+    var dispatched = false;
+    if (typeof G.dispatchEvent === "function" && typeof G.CustomEvent === "function") {
+      try {
+        G.dispatchEvent(new G.CustomEvent("sl:v21-next-step", { detail: rec }));
+        dispatched = true;
+      } catch (_) {}
+    }
+    if (typeof document !== "undefined") {
+      try {
+        var modal = document.getElementById("v19-p127-growth-modal");
+        if (modal) modal.style.display = "none";
+        var subjSel = document.querySelector("select[id*='subj'], select[name*='subject'], #v14-pk-subject");
+        if (subjSel && subjSel.options) {
+          for (var i = 0; i < subjSel.options.length; i++) {
+            if (String(subjSel.options[i].textContent || "").indexOf(rec.subject) >= 0) {
+              subjSel.selectedIndex = i;
+              subjSel.dispatchEvent(new Event("change", { bubbles: true }));
+              break;
+            }
+          }
+        }
+        var unitInp = document.querySelector("input[id*='unit'], input[name*='unit'], #v14-pk-unit");
+        if (unitInp) {
+          unitInp.value = rec.unit;
+          unitInp.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      } catch (_) {}
+    }
+    return { ok: true, dispatched: dispatched, recommendation: rec };
+  }
+
+  /* --- 案C: A4・1枚自動スケール補正 ＆ 容量・Base64監査 --- */
+  function computeA4LayoutProfile(items, opts) {
+    var arr = Array.isArray(items) ? items : [];
+    var count = arr.length;
+    var totalChars = 0;
+    for (var i = 0; i < arr.length; i++) {
+      var it = arr[i] || {};
+      totalChars += String(it.narrative || it.comment || it.summary || "").length;
+      if (Array.isArray(it.records)) totalChars += it.records.length * 42;
+    }
+    var density = "normal";
+    var fontSizePt = 10.4;
+    var lineHeight = 1.44;
+    var cardPadMm = 3.8;
+    var maxCommentLines = 6;
+    if (count >= 5 || totalChars > 1100) {
+      density = "ultra";
+      fontSizePt = 8.6;
+      lineHeight = 1.24;
+      cardPadMm = 2.0;
+      maxCommentLines = 3;
+    } else if (count >= 3 || totalChars > 520) {
+      density = "compact";
+      fontSizePt = 9.5;
+      lineHeight = 1.34;
+      cardPadMm = 2.8;
+      maxCommentLines = 4;
+    }
+    var cssText = [
+      "@page{size:A4 portrait;margin:8mm;}",
+      "@media print{html,body{width:194mm;max-width:194mm;margin:0 auto;font-size:" + fontSizePt + "pt;line-height:" + lineHeight + ";-webkit-print-color-adjust:exact;print-color-adjust:exact;}}",
+      "body{box-sizing:border-box;max-width:780px;margin:0 auto;padding:8px;overflow-x:hidden;}",
+      ".v21-a4-banner,.v21-a4-nextstep{border:1px solid #cbd5e1;border-radius:6px;padding:" + cardPadMm + "mm;margin:6px 0;background:#f8fafc;page-break-inside:avoid;}",
+      ".v21-a4-nextstep{border-left:4px solid #2563eb;background:#eff6ff;}",
+      ".v21-a4-clamp{display:-webkit-box;-webkit-line-clamp:" + maxCommentLines + ";-webkit-box-orient:vertical;overflow:hidden;}"
+    ].join("");
+    return {
+      density: density,
+      itemCount: count,
+      totalChars: totalChars,
+      fontSizePt: fontSizePt,
+      lineHeight: lineHeight,
+      cardPadMm: cardPadMm,
+      maxCommentLines: maxCommentLines,
+      cssText: cssText
+    };
+  }
+  function auditStorageUsage(customStorage, opts) {
+    var st = getStorage(customStorage);
+    var quotaBytes = (opts && opts.quotaBytes) || DEFAULT_QUOTA_BYTES;
+    var totalBytes = 0;
+    var portfolioBytes = 0;
+    var base64Leaks = [];
+    var recordCount = 0;
+    if (st) {
+      var len = typeof st.length === "number" ? st.length : 0;
+      for (var i = 0; i < len; i++) {
+        var k = typeof st.key === "function" ? st.key(i) : null;
+        if (!k) continue;
+        var v = "";
+        try { v = String(st.getItem(k) || ""); } catch (_) {}
+        var bytes = (k.length + v.length) * 2;
+        totalBytes += bytes;
+        if (k === PORTFOLIO_KEY) {
+          portfolioBytes = bytes;
+          try {
+            var arr = JSON.parse(v);
+            if (Array.isArray(arr)) recordCount = arr.length;
+          } catch (_) {}
+        }
+        if (BASE64_RE.test(v)) {
+          base64Leaks.push({ key: k, bytes: bytes });
+        }
+      }
+    }
+    var usagePct = Math.round((totalBytes / quotaBytes) * 1000) / 10;
+    var status = "ok";
+    if (base64Leaks.length > 0 || usagePct >= 85) status = "critical";
+    else if (usagePct >= 65 || recordCount >= 100) status = "warn";
+    return {
+      totalBytes: totalBytes,
+      totalKB: Math.round((totalBytes / 1024) * 10) / 10,
+      portfolioBytes: portfolioBytes,
+      portfolioKB: Math.round((portfolioBytes / 1024) * 10) / 10,
+      quotaBytes: quotaBytes,
+      usagePct: usagePct,
+      recordCount: recordCount,
+      base64Leaks: base64Leaks,
+      base64ZeroOk: base64Leaks.length === 0,
+      status: status,
+      needsPrune: usagePct >= 70 || recordCount > 120
+    };
+  }
+  function pruneOldRecords(keepCount, opts) {
+    var o = opts || {};
+    var keep = Math.max(1, Number(keepCount) || 60);
+    var all = loadRecords(o.storage);
+    var backup = exportPortfolioBackup(all, { subject: "all", period: "all" });
+    var sorted = all.slice().sort(function (a, b) { return parseTs(b) - parseTs(a); });
+    var keptList = sorted.slice(0, keep);
+    var removed = Math.max(0, sorted.length - keptList.length);
+    if (removed > 0) saveRecords(keptList, o.storage);
+    return {
+      ok: true,
+      removed: removed,
+      kept: keptList.length,
+      backupJson: backup.json,
+      auditAfter: auditStorageUsage(o.storage, o)
+    };
+  }
+
+  /* --- v19/v20 後続フック ＆ 実機モーダル／パネル統合UI --- */
+  var uiState = { subject: "all", period: "all", fromDate: "", toDate: "" };
+
+  function groupSimple(records) {
+    var v19 = SL.V19HomeStudyPdfMultiGrowth;
+    if (v19 && typeof v19.groupPortfolioBySubject === "function") {
+      try {
+        var g = v19.groupPortfolioBySubject(records);
+        if (Array.isArray(g)) return g;
+      } catch (_) {}
+    }
+    var bySubj = {};
+    (records || []).forEach(function (r) {
+      var s = normStr(r && r.subject, "未設定");
+      if (!bySubj[s]) bySubj[s] = [];
+      bySubj[s].push(r);
+    });
+    return Object.keys(bySubj).map(function (s) {
+      return { subject: s, records: bySubj[s] };
+    });
+  }
+  function decoratePrintHtml(html, list, opts) {
+    var o = opts || {};
+    var str = String(html || "");
+    var profile = computeA4LayoutProfile(list, o);
+    var styleTag = "<style data-v21-a4-fit=\"1\">" + profile.cssText + "<" + "/style>";
+    var headClose = "<" + "/head>";
+    var bodyClose = "<" + "/body>";
+    if (str.indexOf("data-v21-a4-fit") < 0) {
+      if (str.indexOf(headClose) >= 0) str = str.replace(headClose, styleTag + headClose);
+      else str = styleTag + str;
+    }
+    var periodText = (o.period === "7d") ? "直近7日間" : (o.period === "30d") ? "直近30日間" : (o.period === "custom" ? (normStr(o.fromDate, "開始") + "〜" + normStr(o.toDate, "現在")) : "全期間");
+    var subjText = (o.subject && o.subject !== "all") ? o.subject : "全教科";
+    var banner = "<div class=\"v21-a4-banner\"><strong>対象条件：</strong>" + esc(subjText) + " ／ " + esc(periodText) + "（A4自動補正：" + esc(profile.density) + " / " + profile.fontSizePt + "pt）<" + "/div>";
+    var flat = [];
+    (list || []).forEach(function (g) {
+      if (g && Array.isArray(g.records)) flat = flat.concat(g.records);
+      else if (g && typeof g === "object") flat.push(g);
+    });
+    var next = recommendNextStep(flat.length ? flat : null, o);
+    var nextBlock = "<div class=\"v21-a4-nextstep\">"
+      + "<div><strong>次の一歩（おすすめ復習）：" + esc(next.missionTitle) + "</strong></div>"
+      + "<div class=\"v21-a4-clamp\">" + esc(next.reason) + " ／ ヒント：" + esc(next.perspectiveHint) + "</div>"
+      + "<" + "/div>";
+    if (str.indexOf("v21-a4-nextstep") < 0) {
+      var bodyOpenRe = /<body[^>]*>/i;
+      if (bodyOpenRe.test(str)) {
+        str = str.replace(bodyOpenRe, function (m) { return m + banner; });
+      }
+      if (str.indexOf(bodyClose) >= 0) str = str.replace(bodyClose, nextBlock + bodyClose);
+      else str += nextBlock;
+    }
+    return str;
+  }
+  function buildFilteredSubjectsPrintDocument(opts) {
+    var o = opts || {};
+    var filtered = filterPortfolio(loadRecords(o.storage), o);
+    var grouped = groupSimple(filtered);
+    var v19 = SL.V19HomeStudyPdfMultiGrowth;
+    var baseHtml = "";
+    if (v19 && typeof v19.buildSubjectsPrintDocument === "function") {
+      baseHtml = v19.buildSubjectsPrintDocument(grouped);
+    } else {
+      baseHtml = "<!doctype html><html><head><meta charset=\"utf-8\"><title>成長レポート<" + "/title><" + "/head><body>"
+        + "<h1>家庭学習 成長レポート<" + "/h1>"
+        + "<p>対象件数：" + filtered.length + "件<" + "/p>"
+        + "<" + "/body><" + "/html>";
+    }
+    return decoratePrintHtml(baseHtml, grouped, o);
+  }
+  function attachV19V20Hooks() {
+    var v19 = SL.V19HomeStudyPdfMultiGrowth;
+    if (!v19 || v19.__slV21Hooked) return false;
+    v19.__slV21Hooked = true;
+    if (typeof v19.buildSubjectsPrintDocument === "function") {
+      var origBuild = v19.buildSubjectsPrintDocument;
+      v19.buildSubjectsPrintDocument = function (list) {
+        var raw = origBuild.apply(this, arguments);
+        return decoratePrintHtml(raw, Array.isArray(list) ? list : [], uiState);
+      };
+    }
+    return true;
+  }
+  function downloadTextFile(filename, text) {
+    if (typeof document === "undefined" || typeof Blob === "undefined") return false;
+    try {
+      var blob = new Blob([text], { type: "application/json;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 400);
+      return true;
+    } catch (_) { return false; }
+  }
+  function renderDeleteListHtml(records) {
+    if (!records.length) return "<div style=\"font-size:12px;color:#64748b;\">条件に一致する記録はありません。</div>";
+    return records.slice(0, 12).map(function (r) {
+      var key = getRecordKey(r);
+      var label = esc(normStr(r.subject, "未設定")) + " / " + esc(normStr(r.unit || r.title, "単元未設定")) + "（" + esc(String(r.date || r.savedAt || "").slice(0, 10)) + "）";
+      return "<div style=\"display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dashed #e2e8f0;font-size:12px;\">"
+        + "<span>" + label + "</span>"
+        + "<button type=\"button\" data-v21-del=\"" + esc(key) + "\" style=\"padding:2px 6px;font-size:11px;border:1px solid #ef4444;color:#b91c1c;background:#fff;border-radius:4px;cursor:pointer;\">削除</button>"
+        + "</div>";
+    }).join("");
+  }
+  function refreshModalToolbar(box) {
+    if (!box) return;
+    var all = loadRecords();
+    var filtered = filterPortfolio(all, uiState);
+    var audit = auditStorageUsage();
+    var next = recommendNextStep(filtered.length ? filtered : all);
+    var statEl = box.querySelector("[data-v21-stat]");
+    if (statEl) {
+      statEl.textContent = "表示 " + filtered.length + "/" + all.length + "件 ｜ 容量 " + audit.totalKB + "KB (" + audit.usagePct + "%) ｜ 画像混入 " + audit.base64Leaks.length + "件";
+    }
+    var nextEl = box.querySelector("[data-v21-next]");
+    if (nextEl) {
+      nextEl.innerHTML = "<strong>次の一歩：</strong>" + esc(next.missionTitle) + " — " + esc(next.perspectiveHint);
+    }
+    var listEl = box.querySelector("[data-v21-list]");
+    if (listEl) listEl.innerHTML = renderDeleteListHtml(filtered);
+  }
+  function injectModalToolkit() {
+    if (typeof document === "undefined") return;
+    var modal = document.getElementById("v19-p127-growth-modal");
+    if (!modal || modal.querySelector("#v21-p129-toolbar")) return;
+    var box = document.createElement("div");
+    box.id = "v21-p129-toolbar";
+    box.style.cssText = "margin:8px 0;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;font-size:12px;";
+    var subjects = ["all", "国語", "算数", "数学", "理科", "社会", "英語"];
+    var subjOpts = subjects.map(function (s) {
+      return "<option value=\"" + esc(s) + "\">" + (s === "all" ? "全教科" : esc(s)) + "</option>";
+    }).join("");
+    box.innerHTML = ""
+      + "<div style=\"display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;\">"
+      + "<select data-v21-subj style=\"padding:4px;\">" + subjOpts + "</select>"
+      + "<select data-v21-period style=\"padding:4px;\"><option value=\"all\">全期間</option><option value=\"7d\">直近7日</option><option value=\"30d\">直近30日</option></select>"
+      + "<button type=\"button\" data-v21-print-filtered style=\"padding:4px 8px;background:#2563eb;color:#fff;border:none;border-radius:4px;cursor:pointer;\">条件でA4出力</button>"
+      + "<button type=\"button\" data-v21-export style=\"padding:4px 8px;background:#0f766e;color:#fff;border:none;border-radius:4px;cursor:pointer;\">JSON保存</button>"
+      + "<label style=\"padding:4px 8px;background:#475569;color:#fff;border-radius:4px;cursor:pointer;\">JSON復元<input type=\"file\" accept=\".json\" data-v21-import style=\"display:none;\"></label>"
+      + "<button type=\"button\" data-v21-prune style=\"padding:4px 8px;background:#b45309;color:#fff;border:none;border-radius:4px;cursor:pointer;\">安全整理</button>"
+      + "</div>"
+      + "<div data-v21-stat style=\"color:#334155;margin-bottom:6px;\"></div>"
+      + "<div style=\"display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;background:#eff6ff;border-left:4px solid #2563eb;border-radius:4px;margin-bottom:6px;\">"
+      + "<div data-v21-next></div>"
+      + "<button type=\"button\" data-v21-launch style=\"padding:4px 10px;background:#1d4ed8;color:#fff;border:none;border-radius:4px;cursor:pointer;\">復習へ進む</button>"
+      + "</div>"
+      + "<details><summary style=\"cursor:pointer;color:#475569;\">記録の個別削除（誤保存メンテナンス）</summary><div data-v21-list style=\"margin-top:6px;\"></div></details>";
+    var host = modal.querySelector(".v19-modal-body") || modal.firstElementChild || modal;
+    host.insertBefore(box, host.firstChild);
+    box.addEventListener("change", function (ev) {
+      var t = ev.target;
+      if (t.matches("[data-v21-subj]")) { uiState.subject = t.value; refreshModalToolbar(box); }
+      else if (t.matches("[data-v21-period]")) { uiState.period = t.value; refreshModalToolbar(box); }
+      else if (t.matches("[data-v21-import]") && t.files && t.files[0]) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var res = importPortfolioBackup(String(reader.result || ""));
+          refreshModalToolbar(box);
+          if (typeof G.alert === "function") G.alert(res.ok ? ("復元完了：新規" + res.added + "件 / 更新" + res.updated + "件") : ("復元失敗：" + res.error));
+        };
+        reader.readAsText(t.files[0]);
+      }
+    });
+    box.addEventListener("click", function (ev) {
+      var t = ev.target;
+      if (t.matches("[data-v21-export]")) {
+        var ex = exportPortfolioBackup(uiState);
+        downloadTextFile("star_lineage_portfolio_backup.json", ex.json);
+      } else if (t.matches("[data-v21-print-filtered]")) {
+        var docHtml = buildFilteredSubjectsPrintDocument(uiState);
+        var w = G.open ? G.open("", "_blank") : null;
+        if (w && w.document) { w.document.open(); w.document.write(docHtml); w.document.close(); }
+      } else if (t.matches("[data-v21-launch]")) {
+        launchNextStepPractice(filterPortfolio(loadRecords(), uiState));
+      } else if (t.matches("[data-v21-prune]")) {
+        var pr = pruneOldRecords(60);
+        if (pr.removed > 0) downloadTextFile("star_lineage_portfolio_pre_prune_backup.json", pr.backupJson);
+        refreshModalToolbar(box);
+      } else if (t.matches("[data-v21-del]")) {
+        var k = t.getAttribute("data-v21-del");
+        if (!G.confirm || G.confirm("この学習記録を削除しますか？")) {
+          deletePortfolioRecord(k);
+          refreshModalToolbar(box);
+        }
+      }
+    });
+    refreshModalToolbar(box);
+  }
+  function injectPanelNextStepStrip() {
+    if (typeof document === "undefined") return;
+    var panel = document.getElementById("v19-p127-multipage-panel");
+    if (!panel || panel.querySelector("#v21-p129-nextstep-strip")) return;
+    var next = recommendNextStep();
+    var audit = auditStorageUsage();
+    var strip = document.createElement("div");
+    strip.id = "v21-p129-nextstep-strip";
+    strip.style.cssText = "margin-top:8px;padding:8px 10px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font-size:12px;";
+    strip.innerHTML = "<div><strong>次の一歩：</strong>" + esc(next.missionTitle) + " <span style=\"color:#475569;\">（容量 " + audit.totalKB + "KB / 画像混入" + audit.base64Leaks.length + "件）</span></div>"
+      + "<button type=\"button\" data-v21-strip-go style=\"padding:4px 10px;background:#2563eb;color:#fff;border:none;border-radius:4px;cursor:pointer;\">" + esc(next.actionLabel) + "</button>";
+    strip.addEventListener("click", function (ev) {
+      if (ev.target && ev.target.matches("[data-v21-strip-go]")) launchNextStepPractice(next);
+    });
+    panel.appendChild(strip);
+  }
+  function injectUI() {
+    attachV19V20Hooks();
+    injectModalToolkit();
+    injectPanelNextStepStrip();
+  }
+  attachV19V20Hooks();
+  if (typeof document !== "undefined") {
+    var iv = setInterval(injectUI, 600);
+    if (iv && iv.unref) iv.unref();
+  }
+
+  SL.V21HomeStudyPortfolioNextStepAudit = {
+    _ver: 1,
+    PORTFOLIO_KEY: PORTFOLIO_KEY,
+    BACKUP_SCHEMA: BACKUP_SCHEMA,
+    NEXT_STEP_KEY: NEXT_STEP_KEY,
+    deepStripImages: deepStripImages,
+    getRecordKey: getRecordKey,
+    filterPortfolio: filterPortfolio,
+    deletePortfolioRecord: deletePortfolioRecord,
+    exportPortfolioBackup: exportPortfolioBackup,
+    importPortfolioBackup: importPortfolioBackup,
+    recommendNextStep: recommendNextStep,
+    launchNextStepPractice: launchNextStepPractice,
+    computeA4LayoutProfile: computeA4LayoutProfile,
+    auditStorageUsage: auditStorageUsage,
+    pruneOldRecords: pruneOldRecords,
+    buildFilteredSubjectsPrintDocument: buildFilteredSubjectsPrintDocument,
+    attachV19V20Hooks: attachV19V20Hooks,
+    injectUI: injectUI
+  };
+})();
