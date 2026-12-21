@@ -2,20 +2,20 @@
   "schema": "SL_HOME_STUDY_MANIFEST_V2",
   "edition": "home-study-standalone",
   "shellVersion": 2,
-  "generatedAt": "2026-12-21T12:23:16.257Z",
+  "generatedAt": "2026-12-21T12:34:54.544Z",
   "sourceIndexSha256": "335b79e733c0ef04ad9f825a8317b3515d36b0790b2ab4380a44584ae50c979c",
   "webHtml": "home_study/index.html",
   "webHtmlSha256": "ea7ebc9258f010999af858b2fba1100524426ece69ecfd40e045d5c6baefe023",
   "offlineHtml": "star_lineage_home_study_offline.html",
-  "offlineHtmlSha256": "aae84d8ee0153c8ec2ccc8f5bb9f9f71ad7577edd3739fd56723414c9db00217",
+  "offlineHtmlSha256": "3dcb4ce29fa335cc82b93ea647426a67e3fe2516976b2b86356db02c5b93a2fb",
   "keptCount": 60,
   "excludedCount": 62,
   "lazyPackCount": 35,
   "bundleStats": {
     "edition": "home-study-standalone-offline",
-    "rawBytes": 17377016,
-    "compactedBytes": 17024264,
-    "savedBytes": 352752,
+    "rawBytes": 17380563,
+    "compactedBytes": 17027427,
+    "savedBytes": 353136,
     "savedPct": 2,
     "inlinedCount": 60,
     "lazyPackCount": 35,
@@ -98,10 +98,10 @@
     "v11_packs/v18_study_result_ui_pro.js": "68156860e77d3e99240aff597f902169cf0aea7b4af5a6b1503ad1bc62b7ea01",
     "v11_packs/v18_study_rpg_island_sync.js": "1fcdd2fdbde344c4d0c223555e74050f2aeb0cdf199715e39aaf51037abbdc1a",
     "v11_packs/v18_universal_tts_guide.js": "99dc1707e7c34bf7df672526877ac37a4a5b9efe60ec7c7b86d4feefc0b79b51",
-    "v11_packs/v19_home_study_pdf_multipage_growth.js": "466c081827f0d1d97e63297408cff6468b60bf42671f3fe9acf64b754375abd2",
+    "v11_packs/v19_home_study_pdf_multipage_growth.js": "323bdd3130da60d3cfedcc17b6d8da24d30b21e7cddfc932a188262266baf3f2",
     "v11_packs/v20_home_study_growth_loop_dedup.js": "07e129cd8b4f1c26906c17f9be88367fb8d156f0d446027da9c5599801fe314c",
     "v11_packs/v21_home_study_portfolio_nextstep_audit.js": "8e37dee75b97e811547921f1be41cd2b2bfacc2e44348ed28851e15e72fdd1af",
     "v11_packs/v22_home_study_review_loop_backup_guard.js": "23fe458730ab9e3563cd8cdb132ad1ea915f96358971ee758ca67e55f4c7c821",
-    "v11_packs/v23_home_study_multipage_report_pdf.js": "a30b454e1d1abe9f60d8007665fb73715b973adba36e3f1de84673321c641398"
+    "v11_packs/v23_home_study_multipage_report_pdf.js": "44a361cb02fc25a98c7dab0264336bbe5145cc1131cb68e23d2714be46324275"
   }
 }

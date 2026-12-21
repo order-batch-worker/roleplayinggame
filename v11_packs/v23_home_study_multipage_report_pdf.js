@@ -15,8 +15,42 @@
   var state = {
     lastBundle: null,
     isGeneratingPdf: false,
-    inMultiEval: false
+    inMultiEval: false,
+    tickBusy: false,
+    blobUrls: []
   };
+
+  function dataUrlToBlobUrl(entry) {
+    if (!entry || !entry.dataUrl) return "";
+    if (entry._blobUrl) return entry._blobUrl;
+    if (typeof Blob === "undefined" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function" || typeof atob !== "function") {
+      return entry.dataUrl;
+    }
+    try {
+      var parts = String(entry.dataUrl).split(",");
+      var mimeM = parts[0].match(/data:([^;]+)/);
+      var mime = (mimeM && mimeM[1]) || "image/jpeg";
+      var bin = atob(parts[1] || "");
+      var u8 = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      var u = URL.createObjectURL(new Blob([u8], { type: mime }));
+      entry._blobUrl = u;
+      state.blobUrls.push(u);
+      return u;
+    } catch (_) {
+      return entry.dataUrl;
+    }
+  }
+
+  function revokeAllBlobUrls() {
+    while (state.blobUrls.length) {
+      var u = state.blobUrls.pop();
+      try { if (typeof URL !== "undefined" && URL.revokeObjectURL) URL.revokeObjectURL(u); } catch (_) {}
+    }
+    if (state.lastBundle && Array.isArray(state.lastBundle.pages)) {
+      state.lastBundle.pages.forEach(function (e) { if (e && e._blobUrl) e._blobUrl = ""; });
+    }
+  }
 
   function esc(s) {
     return String(s == null ? "" : s)
@@ -447,8 +481,9 @@
       evBoxHtml = buildFallbackEvalBoxHtml(entry);
     }
 
-    var thumbHtml = entry.dataUrl
-      ? ('<div class="v23-p132-thumb" data-p132-shot-wrap="' + entry.pageNo + '"><div style="font-size:13.5px;font-weight:800;color:#bae6fd;margin-bottom:6px;">📎 添付資料 P' + entry.pageNo + '（保存・印刷・移動で自動削除）</div><img data-p132-shot-img="' + entry.pageNo + '" src="' + esc(entry.dataUrl) + '" alt="P' + entry.pageNo + '"></div>')
+    var imgSrc = entry.dataUrl ? dataUrlToBlobUrl(entry) : "";
+    var thumbHtml = imgSrc
+      ? ('<div class="v23-p132-thumb" data-p132-shot-wrap="' + entry.pageNo + '"><div style="font-size:13.5px;font-weight:800;color:#bae6fd;margin-bottom:6px;">📎 添付資料 P' + entry.pageNo + '（保存・印刷・移動で自動削除）</div><img data-p132-shot-img="' + entry.pageNo + '" loading="lazy" decoding="async" src="' + esc(imgSrc) + '" alt="P' + entry.pageNo + '"></div>')
       : "";
     var mainBodyHtml = entry.dataUrl
       ? ('<div class="v23-p132-split-view">' + thumbHtml + '<div data-v23-eval-body="' + entry.pageNo + '">' + evBoxHtml + '</div></div>')
@@ -473,8 +508,10 @@
     );
   }
 
-  function buildScrollReportHtml(bundle, scopeId) {
+  function buildScrollReportHtml(bundle, scopeId, opts) {
     if (!bundle || !Array.isArray(bundle.pages) || !bundle.pages.length) return "";
+    var o = opts || {};
+    var limit = (typeof o.initialLimit === "number" && o.initialLimit > 0) ? Math.min(bundle.pages.length, o.initialLimit) : bundle.pages.length;
     var bd = bundle.subjectBreakdown || computeBreakdown(bundle.pages);
     var bdHtml = bd.length
       ? ('<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14.5px;color:#e0f2fe;">' +
@@ -487,9 +524,16 @@
     var navChips = bundle.pages.map(function (e) {
       var rk = (e.evalResult && e.evalResult.rank) || 0;
       var sTag = (bundle.isMultiSubject && e.subject) ? ("・" + e.subject.replace(/・.*/, "")) : "";
-      return '<button type="button" class="v23-p132-chip" data-v23-jump="' + scopeId + '-p-' + e.pageNo + '">P' + e.pageNo + esc(sTag) + '（R' + rk + '）</button>';
+      return '<button type="button" class="v23-p132-chip" data-v23-jump="' + scopeId + '-p-' + e.pageNo + '" data-v23-jump-pno="' + e.pageNo + '">P' + e.pageNo + esc(sTag) + '（R' + rk + '）</button>';
     }).join("");
-    var cards = bundle.pages.map(function (e) { return buildPageCardHtml(e, scopeId, bundle); }).join("");
+    var cards = bundle.pages.slice(0, limit).map(function (e) { return buildPageCardHtml(e, scopeId, bundle); }).join("");
+    var remain = bundle.pages.length - limit;
+    var moreHtml = remain > 0
+      ? ('<div data-v23-more-bar="1" style="margin-top:14px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;padding:12px;border-radius:10px;background:rgba(30,41,59,.9);border:1.5px solid #38bdf8;">' +
+          '<span data-v23-more-stat="1" style="font-size:15px;color:#e0f2fe;font-weight:700;">現在 ' + limit + ' / ' + bundle.pages.length + ' ページ表示中（上のページ番号ボタンで任意のページへすぐ移動できます）</span>' +
+          '<button type="button" data-v23-load-more="5" style="padding:9px 18px;border-radius:8px;border:1.5px solid #7dd3fc;background:#0284c7;color:#fff;font-size:15px;font-weight:800;cursor:pointer;">▼ 次の5ページを表示（残り' + remain + 'ページ）</button>' +
+        '</div>')
+      : "";
     return (
       '<section class="v23-p131-multipage-report" data-v23-scope="' + scopeId + '" style="margin-top:16px;padding:16px 18px;border-radius:14px;background:rgba(2,6,23,.86);border:2px solid #38bdf8;color:#f8fafc;">' +
         '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1.5px solid rgba(148,163,184,.35);">' +
@@ -506,6 +550,7 @@
         '<div data-v23-pdf-progress="1" style="display:none;margin-top:10px;padding:8px 12px;border-radius:8px;background:rgba(14,116,144,.4);color:#e0f2fe;font-size:15px;font-weight:700;"></div>' +
         '<div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:7px;">' + navChips + '</div>' +
         '<div class="v23-p131-scroll-list" style="margin-top:6px;">' + cards + '</div>' +
+        moreHtml +
       '</section>'
     );
   }
@@ -964,10 +1009,15 @@
     var o = opts || {};
     var had = false;
     var onlyPno = (typeof o.onlyPageNo === "number") ? o.onlyPageNo : null;
+    if (onlyPno === null) revokeAllBlobUrls();
     if (state.lastBundle && Array.isArray(state.lastBundle.pages)) {
       state.lastBundle.pages.forEach(function (e) {
         if (!e) return;
         if (onlyPno !== null && Number(e.pageNo) !== onlyPno) return;
+        if (e._blobUrl) {
+          try { if (typeof URL !== "undefined" && URL.revokeObjectURL) URL.revokeObjectURL(e._blobUrl); } catch (_) {}
+          e._blobUrl = "";
+        }
         if (e.dataUrl) { e.dataUrl = ""; had = true; }
         if (e.evalResult && e.evalResult._p132ShotDataUrl) { e.evalResult._p132ShotDataUrl = ""; had = true; }
       });
@@ -1074,7 +1124,7 @@
       setProgressText("📄 PDF生成中（添付＋評価1枚合成）...（" + idx + " / " + bundle.pages.length + " ページ目）");
       return renderCombinedSingleA4Page(entry, bundle).then(function (pg) {
         pdfPages.push(pg);
-        return new Promise(function (res) { setTimeout(res, 0); }).then(nextStep);
+        return new Promise(function (res) { setTimeout(res, 25); }).then(nextStep);
       });
     }
 
@@ -1105,28 +1155,36 @@
     return state.lastBundle;
   }
 
-  function enhanceCardsIncrementally(sec, bundle) {
-    var bridge = getBridge();
-    if (!bridge || typeof bridge.enhancePopupResultBox !== "function") return;
-    var nodes = Array.prototype.slice.call(sec.querySelectorAll("[data-v23-eval-body]"));
-    var pageMap = {};
-    bundle.pages.forEach(function (e) { pageMap[String(e.pageNo)] = e; });
-    var i = 0;
-    function runBatch() {
-      var end = Math.min(nodes.length, nodes.length <= 10 ? nodes.length : i + 4);
-      while (i < end) {
-        var holder = nodes[i++];
-        var pno = holder.getAttribute("data-v23-eval-body");
-        var entry = pageMap[pno];
-        var box = holder.querySelector(".v14-pk-ev-box");
-        if (entry && box && !box.getAttribute("data-v23-enhanced")) {
-          box.setAttribute("data-v23-enhanced", "1");
-          try { bridge.enhancePopupResultBox(box, entry.evalResult); } catch (_) {}
+  function bindCardButtons(rootEl, bundle) {
+    rootEl.querySelectorAll("[data-v23-print-one]").forEach(function (b) {
+      if (b._v23Bound) return; b._v23Bound = true;
+      b.onclick = function () {
+        var pno = Number(b.getAttribute("data-v23-print-one"));
+        var ent = bundle.pages.filter(function (e) { return Number(e.pageNo) === pno; })[0];
+        if (!ent) return;
+        printMultiPageSheets(Object.assign({}, bundle, { pages: [ent], evaluatedCount: 1 }), bundle.parentResult, { onlyPageNo: pno });
+      };
+    });
+    rootEl.querySelectorAll("[data-v23-pdf-one]").forEach(function (b) {
+      if (b._v23Bound) return; b._v23Bound = true;
+      b.onclick = function () {
+        var pno = Number(b.getAttribute("data-v23-pdf-one"));
+        var ent = bundle.pages.filter(function (e) { return Number(e.pageNo) === pno; })[0];
+        if (!ent) return;
+        downloadCombinedMultiPagePdf(Object.assign({}, bundle, { pages: [ent], evaluatedCount: 1 }), { onlyPageNo: pno });
+      };
+    });
+    rootEl.querySelectorAll(".v14-n-speak-res-btn").forEach(function (b) {
+      if (b._v23Bound) return; b._v23Bound = true;
+      b.onclick = function () {
+        var card = b.closest("[data-v23-page-card]");
+        var pno = card ? Number(card.getAttribute("data-v23-page-card")) : 0;
+        var ent = bundle.pages.filter(function (e) { return Number(e.pageNo) === pno; })[0];
+        if (ent && SL.V18UniversalTTS && SL.V18UniversalTTS.speakStudyEvaluation) {
+          SL.V18UniversalTTS.speakStudyEvaluation(ent.evalResult);
         }
-      }
-      if (i < nodes.length) setTimeout(runBatch, 16);
-    }
-    runBatch();
+      };
+    });
   }
 
   function injectScrollReportIntoContainer(host, scopeId) {
@@ -1139,55 +1197,86 @@
     if (existing && existing.getAttribute("data-v23-stamp") === stamp) return;
     if (existing) existing.remove();
 
+    var initialLimit = bundle.pages.length > 5 ? 3 : bundle.pages.length;
+    var renderedCount = initialLimit;
+    var renderedMap = {};
+    for (var ri = 0; ri < initialLimit; ri++) {
+      renderedMap[String(bundle.pages[ri].pageNo)] = true;
+    }
+
     var wrap = document.createElement("div");
-    wrap.innerHTML = buildScrollReportHtml(bundle, scopeId);
+    wrap.innerHTML = buildScrollReportHtml(bundle, scopeId, { initialLimit: initialLimit });
     var sec = wrap.firstElementChild;
     if (!sec) return;
     sec.setAttribute("data-v23-stamp", stamp);
     host.appendChild(sec);
 
+    var listEl = sec.querySelector(".v23-p131-scroll-list");
+    var moreBar = sec.querySelector("[data-v23-more-bar='1']");
+    var moreStat = sec.querySelector("[data-v23-more-stat='1']");
+    var moreBtn = sec.querySelector("[data-v23-load-more]");
+
+    function appendEntryCard(entry) {
+      if (!entry || !listEl || renderedMap[String(entry.pageNo)]) return;
+      renderedMap[String(entry.pageNo)] = true;
+      var tmp = document.createElement("div");
+      tmp.innerHTML = buildPageCardHtml(entry, scopeId, bundle);
+      if (tmp.firstElementChild) {
+        listEl.appendChild(tmp.firstElementChild);
+        bindCardButtons(tmp.firstElementChild, bundle);
+      }
+    }
+
+    function updateMoreBar() {
+      var shown = Object.keys(renderedMap).length;
+      var rem = Math.max(0, bundle.pages.length - shown);
+      if (rem <= 0) {
+        if (moreBar) moreBar.remove();
+        return;
+      }
+      if (moreStat) moreStat.textContent = "現在 " + shown + " / " + bundle.pages.length + " ページ表示中（上のページ番号ボタンで任意のページへすぐ移動できます）";
+      if (moreBtn) moreBtn.textContent = "▼ 次の" + Math.min(5, rem) + "ページを表示（残り" + rem + "ページ）";
+    }
+
+    if (moreBtn) {
+      moreBtn.onclick = function () {
+        var added = 0;
+        for (var i = 0; i < bundle.pages.length && added < 5; i++) {
+          var e = bundle.pages[i];
+          if (!renderedMap[String(e.pageNo)]) {
+            appendEntryCard(e);
+            added++;
+          }
+        }
+        renderedCount = Object.keys(renderedMap).length;
+        updateMoreBar();
+      };
+    }
+
     sec.querySelectorAll("[data-v23-jump]").forEach(function (btn) {
       btn.onclick = function () {
         var targetId = btn.getAttribute("data-v23-jump");
+        var pno = Number(btn.getAttribute("data-v23-jump-pno"));
         var el = document.getElementById(targetId);
+        if (!el && pno) {
+          var ent = bundle.pages.filter(function (e) { return Number(e.pageNo) === pno; })[0];
+          if (ent) {
+            appendEntryCard(ent);
+            updateMoreBar();
+            el = document.getElementById(targetId);
+          }
+        }
         if (el && typeof el.scrollIntoView === "function") {
           el.scrollIntoView({ behavior: "smooth", block: "start" });
         }
       };
     });
+
     var pdfBtn = sec.querySelector("[data-v23-pdf-all='1']");
     if (pdfBtn) pdfBtn.onclick = function () { downloadCombinedMultiPagePdf(bundle); };
     var prAllBtn = sec.querySelector("[data-v23-print-all='1']");
     if (prAllBtn) prAllBtn.onclick = function () { printMultiPageSheets(bundle, bundle.parentResult); };
-
-    sec.querySelectorAll("[data-v23-print-one]").forEach(function (b) {
-      b.onclick = function () {
-        var pno = Number(b.getAttribute("data-v23-print-one"));
-        var ent = bundle.pages.filter(function (e) { return Number(e.pageNo) === pno; })[0];
-        if (!ent) return;
-        printMultiPageSheets(Object.assign({}, bundle, { pages: [ent], evaluatedCount: 1 }), bundle.parentResult, { onlyPageNo: pno });
-      };
-    });
-    sec.querySelectorAll("[data-v23-pdf-one]").forEach(function (b) {
-      b.onclick = function () {
-        var pno = Number(b.getAttribute("data-v23-pdf-one"));
-        var ent = bundle.pages.filter(function (e) { return Number(e.pageNo) === pno; })[0];
-        if (!ent) return;
-        downloadCombinedMultiPagePdf(Object.assign({}, bundle, { pages: [ent], evaluatedCount: 1 }), { onlyPageNo: pno });
-      };
-    });
-    sec.querySelectorAll(".v14-n-speak-res-btn").forEach(function (b) {
-      b.onclick = function () {
-        var card = b.closest("[data-v23-page-card]");
-        var pno = card ? Number(card.getAttribute("data-v23-page-card")) : 0;
-        var ent = bundle.pages.filter(function (e) { return Number(e.pageNo) === pno; })[0];
-        if (ent && SL.V18UniversalTTS && SL.V18UniversalTTS.speakStudyEvaluation) {
-          SL.V18UniversalTTS.speakStudyEvaluation(ent.evalResult);
-        }
-      };
-    });
-
-    enhanceCardsIncrementally(sec, bundle);
+    bindCardButtons(sec, bundle);
   }
 
   function updatePdfButtonLabels() {
@@ -1200,13 +1289,22 @@
   }
 
   function tickInject() {
-    if (typeof document === "undefined") return;
-    ensureP132Styles();
-    var popBody = document.getElementById("v14-p74-popup-body");
-    if (popBody) injectScrollReportIntoContainer(popBody, "v23-pop");
-    var inlWrap = document.getElementById("v14-p75-inline-result-wrap");
-    if (inlWrap) injectScrollReportIntoContainer(inlWrap, "v23-inl");
-    updatePdfButtonLabels();
+    if (typeof document === "undefined" || state.tickBusy) return;
+    state.tickBusy = true;
+    try {
+      ensureP132Styles();
+      var popModal = document.getElementById("v14-p74-eval-popup");
+      var popBody = popModal ? document.getElementById("v14-p74-popup-body") : null;
+      if (popBody) {
+        injectScrollReportIntoContainer(popBody, "v23-pop");
+      } else {
+        var inlWrap = document.getElementById("v14-p75-inline-result-wrap");
+        if (inlWrap) injectScrollReportIntoContainer(inlWrap, "v23-inl");
+      }
+      updatePdfButtonLabels();
+    } finally {
+      state.tickBusy = false;
+    }
   }
 
   function hookEvaluateStudyNote() {
@@ -1282,7 +1380,7 @@
   if (typeof document !== "undefined") {
     initHooks();
     bindV23AutoPurgeGuards();
-    var iv = setInterval(initHooks, 450);
+    var iv = setInterval(initHooks, 800);
     if (iv && iv.unref) iv.unref();
   } else {
     initHooks();

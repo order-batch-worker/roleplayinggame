@@ -222,65 +222,40 @@
   function extractPdfPageImagesFromBuffer(ab, maxPages){
     if(!ab||!ab.byteLength) return [];
     var u8=new Uint8Array(ab), len=u8.length, limit=Math.max(1,Math.min(200,maxPages||100));
-    var out=[], raw=len<=40*1024*1024?decodeLatin1(u8):"";
+    var out=[], pos=0;
     function findJpegEnd(start){
-      var i=start+2;
-      while(i<len-1){
+      var i=start+2, maxScan=Math.min(len-1, start+8*1024*1024);
+      while(i<maxScan){
         if(u8[i]===0xFF){
           var mk=u8[i+1];
           if(mk===0xD9) return i+2;
           if(mk===0x00||mk===0x01||(mk>=0xD0&&mk<=0xD7)||mk===0xFF){ i+=2; continue; }
           if(mk===0xDA){
             i+=2;
-            while(i<len-1){
+            while(i<maxScan){
               if(u8[i]===0xFF&&u8[i+1]===0xD9) return i+2;
               i++;
             }
             return -1;
           }
-          if(i+3<len){
+          if(i+3<maxScan){
             var segLen=(u8[i+2]<<8)|u8[i+3];
-            if(segLen>=2){ i+=2+segLen; continue; }
+            if(segLen>=2&&i+2+segLen<maxScan&&u8[i+2+segLen]===0xFF){ i+=2+segLen; continue; }
           }
         }
         i++;
       }
       return -1;
     }
-    if(raw){
-      var reDct=/\/DCTDecode\b/g, dm;
-      while((dm=reDct.exec(raw))!==null&&out.length<limit){
-        var sIdx=raw.indexOf("stream",dm.index);
-        if(sIdx<0||sIdx-dm.index>1500) continue;
-        var dStart=sIdx+6;
-        if(raw[dStart]==="\r"&&raw[dStart+1]==="\n") dStart+=2;
-        else if(raw[dStart]==="\n"||raw[dStart]==="\r") dStart+=1;
-        var eIdx=raw.indexOf("endstream",dStart);
-        if(eIdx<0) continue;
-        var soi=-1;
-        for(var k=dStart;k<Math.min(eIdx-2,dStart+32);k++){
-          if(u8[k]===0xFF&&u8[k+1]===0xD8&&u8[k+2]===0xFF){ soi=k; break; }
-        }
-        if(soi<0) continue;
-        var eoi=eIdx;
-        while(eoi>soi+2&&!(u8[eoi-2]===0xFF&&u8[eoi-1]===0xD9)) eoi--;
-        if(eoi-soi>=512){
-          out.push("data:image/jpeg;base64,"+u8ToBase64(u8.subarray(soi,eoi)));
+    while(pos<len-3&&out.length<limit){
+      if(u8[pos]===0xFF&&u8[pos+1]===0xD8&&u8[pos+2]===0xFF){
+        var end=findJpegEnd(pos);
+        if(end>pos+512){
+          out.push("data:image/jpeg;base64,"+u8ToBase64(u8.subarray(pos,end)));
+          pos=end; continue;
         }
       }
-    }
-    if(!out.length){
-      var pos=0;
-      while(pos<len-3&&out.length<limit){
-        if(u8[pos]===0xFF&&u8[pos+1]===0xD8&&u8[pos+2]===0xFF){
-          var end=findJpegEnd(pos);
-          if(end>pos+1024){
-            out.push("data:image/jpeg;base64,"+u8ToBase64(u8.subarray(pos,end)));
-            pos=end; continue;
-          }
-        }
-        pos++;
-      }
+      pos++;
     }
     return out;
   }
