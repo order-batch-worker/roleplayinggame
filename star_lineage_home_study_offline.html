@@ -2424,7 +2424,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17439503,"compactedBytes":17077584,"savedBytes":361919,"savedPct":2.1,"inlinedCount":60,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17447410,"compactedBytes":17083790,"savedBytes":363620,"savedPct":2.1,"inlinedCount":60,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -29385,7 +29385,12 @@ var SUBJECT_LEXICON = {
 "理科": ["比較", "くらべ", "関係", "条件", "同じ条件", "変える", "仮説", "予想", "検証", "実験", "観察", "結果", "考察", "要因", "原因", "エネルギー", "粒子", "生命", "地球", "温度", "重さ", "体積", "光", "電気", "はたらき"],
 "社会": ["位置", "場所", "広がり", "地図", "推移", "移り変わり", "変化", "昔", "今", "多面的", "多角的", "因果", "理由", "背景", "資料", "グラフ", "くらし", "持続", "工夫", "歴史", "産業", "地域", "つながり"],
 "英語・外国語": ["場面", "目的", "状況", "伝え", "相手", "語順", "文の形", "文化", "ちがい", "言い換え", "意見", "理由", "because", "think", "why", "発音", "表現", "会話", "まとめ"],
-"情報・総合・その他": ["情報", "整理", "分析", "モデル", "手順", "アルゴリズム", "課題", "調べ", "協働", "みんな", "生活", "くらし", "活用", "工夫", "デザイン", "改善", "振り返", "まとめ", "計画"]
+"音楽": ["音色", "旋律", "リズム", "強弱", "速度", "和音", "構成", "合唱", "合奏", "演奏", "表現", "響き", "イメージ", "雰囲気", "曲想", "拍子"],
+"図画工作・美術": ["形", "色彩", "配色", "構図", "光と影", "遠近法", "立体", "質感", "主題", "デッサン", "スケッチ", "表現", "工夫", "イメージ", "鑑賞"],
+"保健体育": ["フォーム", "動き", "体力", "記録", "作戦", "チーム", "健康", "安全", "習慣", "生活", "姿勢", "ペース", "応急手当", "予防", "振り返り"],
+"技術": ["設計", "製作", "安全", "強度", "環境負荷", "コスト", "最適化", "トレードオフ", "仕組み", "回路", "プログラミング", "アルゴリズム", "手順", "改善", "工夫"],
+"家庭": ["栄養", "献立", "調理", "衣食住", "被服", "洗濯", "収納", "予算", "消費", "環境", "食品ロス", "省エネ", "家族", "健康", "自立", "工夫"],
+"情報・総合・その他": ["情報", "整理", "分析", "モデル", "手順", "課題", "調べ", "協働", "みんな", "生活", "くらし", "活用", "工夫", "デザイン", "改善", "振り返", "まとめ", "計画"]
 };
 var QUESTION_WORDS = ["なぜ", "どうして", "なにが", "何が", "どうすれば", "もし", "だろう", "疑問", "問い", "不思議", "ふしぎ", "ちがいは", "違いは", "かな", "？", "?"];
 var EVIDENCE_WORDS = ["だから", "ため", "なぜなら", "理由は", "わけは", "比べると", "くらべると", "一方で", "に対して", "例えば", "たとえば", "結果から", "データ", "図から", "表から", "共通点", "相違点", "ちがい", "似ている", "にている", "証拠", "根拠", "別解", "別の方法"];
@@ -29674,22 +29679,25 @@ if (n >= 1 && n <= 45) return String(n);
 return "";
 }
 function mapSubjectToOption(rawSubj, availableList) {
-var list = Array.isArray(availableList) && availableList.length ? availableList : (typeof SUBJECTS !== "undefined" ? SUBJECTS : ["国語", "算数・数学", "理科", "社会", "英語・外国語", "情報・総合・その他"]);
+var list = Array.isArray(availableList) && availableList.length
+? availableList
+: (typeof SUBJECT_LEXICON !== "undefined" ? Object.keys(SUBJECT_LEXICON) : ["国語", "算数・数学", "理科", "社会", "英語・外国語", "音楽", "図画工作・美術", "保健体育", "技術", "家庭", "情報・総合・その他"]);
 var t = String(rawSubj || "").replace(/[\s ]/g, "");
-if (!t) return "";
+if (!t || t === "家庭学習" || t === "自主学習") return "";
 for (var i = 0; i < list.length; i++) {
 if (list[i] === t) return list[i];
 }
 var rules = [
-{ re: /国語|漢字|古文|漢文|現代文|作文|読書|文法|説明文|物語文|俳句|短歌/, keys: ["国語"] },
-{ re: /算数|数学|方程式|関数|図形|証明|確率|分数|小数|割合|面積|体積|計算|因数分解|連立|一次|二次|合同|相似|平方根/, keys: ["算数・数学", "数学", "算数"] },
-{ re: /理科|実験|観察|化学|物理|生物|地学|電気|電流|磁界|光合成|細胞|天気|気象|地層|水溶液|イオン|酸|アルカリ|中和|運動とエネルギー|天体/, keys: ["理科"] },
-{ re: /社会|歴史|地理|公民|憲法|国会|内閣|裁判所|経済|幕府|時代|戦国|江戸|明治|大正|昭和|気候|産業|地図|都道府県|世界地図/, keys: ["社会"] },
-{ re: /英語|外国語|English|英単語|英文|不定詞|動名詞|受動態|現在完了|関係代名詞|過去形|比較級|英作文/i, keys: ["英語・外国語", "英語"] },
-{ re: /音楽|楽譜|和音|合唱|鑑賞|リコーダー|旋律/, keys: ["音楽", "情報・総合・その他"] },
-{ re: /美術|図工|図画工作|デッサン|スケッチ|彫刻|色彩|ポスター/, keys: ["美術", "図画工作", "情報・総合・その他"] },
-{ re: /保健体育|体育|保健|運動|スポーツ|健康|応急手当|感染症/, keys: ["保健体育", "体育", "情報・総合・その他"] },
-{ re: /技術|家庭科|技術・家庭|調理|裁縫|栄養|プログラミング|木材加工|電気回路|情報モラル/, keys: ["技術・家庭", "技術", "家庭", "情報・総合・その他"] },
+{ re: /英語|外国語|英文|英単語|英作文|英文法|english/i, keys: ["英語・外国語", "外国語", "英語"] },
+{ re: /国語|漢字|古文|漢文|現代文|作文|読書|説明文|物語文|俳句|短歌/, keys: ["国語"] },
+{ re: /算数|数学|方程式|関数|図形|証明|確率|分数|小数|計算|因数分解|連立|一次関数|二次関数|合同|相似|平方根/, keys: ["算数・数学", "数学", "算数"] },
+{ re: /理科|実験|観察|化学|物理|生物|地学|電気|電流|磁界|光合成|細胞|天気|気象|地層|水溶液|イオン|中和|天体/, keys: ["理科"] },
+{ re: /社会|歴史|地理|公民|憲法|国会|内閣|裁判所|経済|幕府|時代|戦国|江戸|明治|大正|昭和|気候|産業|地図|都道府県/, keys: ["社会"] },
+{ re: /音楽|楽譜|和音|合唱|リコーダー|旋律|強弱記号/, keys: ["音楽", "情報・総合・その他"] },
+{ re: /美術|図画工作|図工|デッサン|スケッチ|彫刻|色彩|ポスター|絵画|版画|遠近法/, keys: ["図画工作・美術", "美術", "図画工作", "情報・総合・その他"] },
+{ re: /保健体育|体育|保健|運動|スポーツ|応急手当|感染症|持久走|バスケットボール|バレーボール|サッカー/, keys: ["保健体育", "体育", "情報・総合・その他"] },
+{ re: /技術|木材加工|けがき|プログラミング|アルゴリズム|電気回路|エネルギー変換|CAD|情報モラル/, keys: ["技術", "技術・家庭", "情報・総合・その他"] },
+{ re: /家庭科|家庭(?!学習)|調理|裁縫|栄養|五大栄養素|献立|ミシン|被服|住居|消費生活|食品ロス/, keys: ["家庭", "技術・家庭", "情報・総合・その他"] },
 { re: /総合|探究|情報/, keys: ["情報・総合・その他", "総合"] }
 ];
 for (var r = 0; r < rules.length; r++) {
@@ -29801,61 +29809,161 @@ var out = sanitizeExtractedText(parts.join("\n"));
 return out.slice(0, 12000);
 }
 function detectSubjectFromText(rawText, fileName, availableList) {
-var list = Array.isArray(availableList) && availableList.length ? availableList : (typeof SUBJECTS !== "undefined" ? SUBJECTS : ["国語", "算数・数学", "理科", "社会", "英語・外国語", "情報・総合・その他"]);
+var list = Array.isArray(availableList) && availableList.length
+? availableList
+: (typeof SUBJECT_LEXICON !== "undefined" ? Object.keys(SUBJECT_LEXICON) : ["国語", "算数・数学", "理科", "社会", "英語・外国語", "音楽", "図画工作・美術", "保健体育", "技術", "家庭", "情報・総合・その他"]);
 var text = sanitizeExtractedText(rawText);
 var fn = String(fileName || "").replace(/\.[^.]+$/, "");
-var combined = (text + "\n" + fn).trim();
+var fnClean = fn.replace(/家庭学習|自主学習|自主勉|宿題|ノート|note|scan|pdf|page|p\d+/gi, " ").trim();
+var combined = (text + "\n" + fnClean).trim();
 if (!combined) return "";
 var explicit = combined.match(/(?:教科|科目|学習教科)\s*[:：=＝\t ]+\s*([^\r\n,、。|｜\/]{1,18})/);
 if (explicit) {
 var mapped = mapSubjectToOption(explicit[1], list);
 if (mapped) return mapped;
 }
-var buckets = [
-{ keys: ["国語"], kw: ["国語", "漢字", "熟語", "文法", "主語", "述語", "段落", "要旨", "筆者", "登場人物", "心情", "古文", "漢文", "俳句", "短歌", "敬語", "説明文", "物語", "感想文", "ことわざ", "慣用句", "比喩", "音読み", "訓読み"] },
-{ keys: ["算数・数学", "数学", "算数"], kw: ["数学", "算数", "方程式", "連立方程式", "一次関数", "二次関数", "比例", "反比例", "因数分解", "展開", "平方根", "証明", "合同", "相似", "三平方", "確率", "中央値", "四分位", "面積", "体積", "割合", "速さ", "分数", "小数", "約数", "倍数", "円周角", "多角形", "内角", "外角", "不等式", "x=", "y=", "cm2", "㎤", "∠", "△"] },
-{ keys: ["理科"], kw: ["理科", "実験", "観察", "仮説", "対照実験", "光合成", "蒸散", "細胞", "消化", "呼吸", "血液", "神経", "遺伝", "水溶液", "酸性", "アルカリ性", "中性", "中和", "イオン", "酸化", "還元", "化学反応式", "電流", "電圧", "抵抗", "オーム", "磁界", "電磁誘導", "圧力", "仕事", "エネルギー", "地震", "火山", "地層", "前線", "低気圧", "高気圧", "湿度", "飽和水蒸気", "天体", "日周運動", "年周運動"] },
-{ keys: ["社会"], kw: ["社会", "歴史", "地理", "公民", "日本国憲法", "三権分立", "国会", "内閣", "裁判所", "選挙", "地方自治", "基本的人権", "需要", "供給", "株式会社", "日銀", "税金", "縄文", "弥生", "古墳", "飛鳥", "奈良", "平安", "鎌倉", "室町", "安土桃山", "江戸", "明治", "大正", "昭和", "幕府", "条約", "維新", "革命", "気候", "雨温図", "扇状地", "三角州", "時差", "緯度", "経度", "都道府県", "輸出", "輸入", "人口ピラミッド"] },
-{ keys: ["英語・外国語", "英語"], kw: ["英語", "外国語", "english", "英単語", "英文", "英作文", "不定詞", "動名詞", "受動態", "現在完了", "関係代名詞", "比較級", "最上級", "助動詞", "過去分詞", "be動詞", "一般動詞", "疑問詞"] },
-{ keys: ["音楽", "情報・総合・その他"], kw: ["音楽", "音符", "休符", "拍子", "和音", "旋律", "合唱", "鑑賞", "リコーダー", "ソナタ", "交響曲", "強弱記号"] },
-{ keys: ["美術", "図画工作", "情報・総合・その他"], kw: ["美術", "図工", "デッサン", "遠近法", "一点透視", "補色", "明度", "彩度", "彫刻", "版画", "ポスター", "構図"] },
-{ keys: ["保健体育", "体育", "情報・総合・その他"], kw: ["保健体育", "体育", "保健", "持久走", "マット運動", "跳び箱", "バレーボール", "バスケットボール", "サッカー", "柔道", "剣道", "感染症", "生活習慣病", "応急手当", "心肺蘇生", "薬物乱用"] },
-{ keys: ["技術・家庭", "情報・総合・その他"], kw: ["技術", "家庭科", "栄養素", "五大栄養素", "調理実習", "ミシン", "被服", "住居", "消費生活", "木材加工", "けがき", "エネルギー変換", "プログラミング", "アルゴリズム", "ネットワーク", "情報モラル"] }
+var fnMapped = mapSubjectToOption(fnClean, list);
+if (fnMapped) return fnMapped;
+var fnRomaji = [
+{ re: /(?:^|[_\-\s])(kokugo)(?:$|[_\-\s0-9])/i, keys: ["国語"] },
+{ re: /(?:^|[_\-\s])(sansu|sugaku|math)(?:$|[_\-\s0-9])/i, keys: ["算数・数学", "数学", "算数"] },
+{ re: /(?:^|[_\-\s])(rika|science)(?:$|[_\-\s0-9])/i, keys: ["理科"] },
+{ re: /(?:^|[_\-\s])(shakai|social)(?:$|[_\-\s0-9])/i, keys: ["社会"] },
+{ re: /(?:^|[_\-\s])(eigo|english)(?:$|[_\-\s0-9])/i, keys: ["英語・外国語", "外国語", "英語"] },
+{ re: /(?:^|[_\-\s])(ongaku|music)(?:$|[_\-\s0-9])/i, keys: ["音楽"] },
+{ re: /(?:^|[_\-\s])(bijutsu|zuko|art)(?:$|[_\-\s0-9])/i, keys: ["図画工作・美術", "美術", "図画工作"] },
+{ re: /(?:^|[_\-\s])(taiiku|hoken|pe)(?:$|[_\-\s0-9])/i, keys: ["保健体育", "体育"] },
+{ re: /(?:^|[_\-\s])(gijutsu|tech)(?:$|[_\-\s0-9])/i, keys: ["技術", "技術・家庭"] },
+{ re: /(?:^|[_\-\s])(katei|kateika|homeec)(?:$|[_\-\s0-9])/i, keys: ["家庭", "技術・家庭"] }
 ];
+for (var fr = 0; fr < fnRomaji.length; fr++) {
+if (fnRomaji[fr].re.test(fn)) {
+for (var fk = 0; fk < fnRomaji[fr].keys.length; fk++) {
+var fHit = list.find(function (x) { return x === fnRomaji[fr].keys[fk] || x.indexOf(fnRomaji[fr].keys[fk]) >= 0; });
+if (fHit) return fHit;
+}
+}
+}
 var lower = combined.toLowerCase();
-var bestScore = 0, bestBucket = null;
+var lowerForJa = lower.replace(/英文法|英語の文法/g, " ");
+var buckets = [
+{
+id: "ja",
+keys: ["国語"],
+strong: ["国語", "漢字", "熟語", "古文", "漢文", "俳句", "短歌", "敬語", "音読み", "訓読み", "主語", "述語", "修飾語", "登場人物", "心情", "説明文", "物語文", "論説文", "感想文", "ことわざ", "慣用句", "比喩", "推敲", "現代文"],
+normal: ["段落", "要旨", "筆者", "作者", "物語", "読書", "作文"],
+weak: ["文法"]
+},
+{
+id: "math",
+keys: ["算数・数学", "数学", "算数"],
+strong: ["数学", "算数", "方程式", "連立方程式", "一次関数", "二次関数", "反比例", "因数分解", "平方根", "三平方", "四分位", "中央値", "円周角", "多角形", "内角", "外角", "不等式", "素因数", "約数", "倍数", "通分", "約分", "一次式", "連立", "平行四辺形", "証明問題", "cm2", "cm3", "㎤", "㎠", "∠"],
+normal: ["比例", "確率", "面積", "分数", "小数", "図形", "証明", "関数", "計算問題", "文章題", "交点", "グラフと交点"],
+weak: ["割合", "速さ", "体積", "展開", "合同", "相似"]
+},
+{
+id: "sci",
+keys: ["理科"],
+strong: ["理科", "対照実験", "光合成", "蒸散", "水溶液", "酸性", "アルカリ性", "中性", "中和", "イオン", "酸化", "還元", "化学反応式", "化学式", "オーム", "磁界", "電磁誘導", "飽和水蒸気", "日周運動", "年周運動", "btb", "リトマス", "フェノールフタレイン", "光や音", "音の速さ", "気体の体積", "気体", "状態変化", "密度", "質量", "消化酵素", "細胞分裂", "葉緑体", "地震波", "火山灰", "地層", "寒冷前線", "温暖前線", "低気圧", "高気圧"],
+normal: ["実験", "観察", "仮説", "細胞", "消化", "遺伝", "電流", "電圧", "抵抗", "圧力", "地震", "火山", "前線", "湿度", "天体", "植物", "動物", "気体の", "音の"],
+weak: ["呼吸", "血液", "神経", "仕事", "エネルギー", "体積", "速さ"]
+},
+{
+id: "soc",
+keys: ["社会"],
+strong: ["社会科", "歴史", "地理", "公民", "日本国憲法", "三権分立", "国会", "内閣", "裁判所", "地方自治", "基本的人権", "株式会社", "日銀", "縄文", "弥生", "古墳", "飛鳥", "奈良時代", "平安時代", "鎌倉", "室町", "安土桃山", "江戸", "明治維新", "大正", "昭和", "幕府", "条約", "維新", "雨温図", "扇状地", "三角州", "緯度", "経度", "都道府県", "人口ピラミッド", "食料輸入", "食料自給率", "産業革命", "鎖国", "年表"],
+normal: ["社会", "選挙", "需要", "供給", "税金", "明治", "奈良", "平安", "革命", "気候", "時差", "輸出", "輸入", "貿易", "憲法", "政策", "改革", "地図帳", "特産品"],
+weak: ["地域", "産業", "仕事"]
+},
+{
+id: "en",
+keys: ["英語・外国語", "外国語", "英語"],
+strong: ["英語", "外国語", "english", "英文法", "英単語", "英文", "英作文", "不定詞", "動名詞", "受動態", "現在完了", "関係代名詞", "比較級", "最上級", "助動詞", "過去分詞", "be動詞", "一般動詞", "疑問詞", "三単現", "過去進行形", "現在進行形", "シャドーイング", "英会話"],
+normal: ["過去形", "未来形", "前置詞", "代名詞", "発音記号", "スペル", "和訳", "英訳"],
+weak: []
+},
+{
+id: "music",
+keys: ["音楽", "情報・総合・その他"],
+strong: ["音楽", "音符", "休符", "拍子", "和音", "旋律", "合唱", "合奏", "リコーダー", "ソナタ", "交響曲", "強弱記号", "楽譜", "楽典", "五線譜", "フォルテ", "ピアノ記号", "音階", "アルトリコーダー", "歌唱"],
+normal: ["曲想", "音色", "声部", "ハーモニー", "作曲"],
+weak: ["鑑賞"]
+},
+{
+id: "art",
+keys: ["図画工作・美術", "美術", "図画工作", "情報・総合・その他"],
+strong: ["美術", "図工", "図画工作", "デッサン", "遠近法", "一点透視", "二点透視", "補色", "明度", "彩度", "彫刻", "版画", "水彩", "油絵", "絵画", "印象派", "スケッチ", "クロッキー", "色彩", "造形", "粘土細工", "美術鑑賞"],
+normal: ["構図", "配色", "色使い", "ポスター", "光の効果", "立体作品", "デザイン画"],
+weak: ["鑑賞"]
+},
+{
+id: "pe",
+keys: ["保健体育", "体育", "情報・総合・その他"],
+strong: ["保健体育", "体育", "保健", "持久走", "マット運動", "跳び箱", "バレーボール", "バスケットボール", "サッカー", "柔道", "剣道", "感染症", "生活習慣病", "応急手当", "心肺蘇生", "薬物乱用", "ストレッチ", "ウォーミングアップ", "パス練習", "シュート", "フォーム分析", "体力テスト"],
+normal: ["運動時", "ペース配分", "スポーツ", "筋肉", "心拍数", "熱中症予防", "競技", "試合"],
+weak: ["呼吸", "血液", "健康"]
+},
+{
+id: "tech",
+keys: ["技術", "技術・家庭", "情報・総合・その他"],
+strong: ["技術科", "木材加工", "けがき", "のこぎり", "かんな", "ほぞ継ぎ", "第三角法", "キャビネット図", "板取り", "金属加工", "鋳造", "はんだ付け", "電気回路", "エネルギー変換", "プログラミング", "アルゴリズム", "フローチャート", "情報モラル", "ネットワーク", "水耕栽培", "双方向性", "計測・制御", "cad"],
+normal: ["技術", "製図", "製作", "工具", "プラスチック加工", "栽培管理"],
+weak: ["設計", "安全"]
+},
+{
+id: "home",
+keys: ["家庭", "技術・家庭", "情報・総合・その他"],
+strong: ["家庭科", "栄養素", "五大栄養素", "六つの基礎食品", "調理実習", "献立", "ミシン", "並縫い", "玉結び", "玉どめ", "被服", "洗濯表示", "住居", "消費生活", "食品ロス", "クーリングオフ", "食生活", "裁縫", "幼児の発達", "保育"],
+normal: ["栄養", "調理", "衣食住", "家計", "買い物", "収納", "掃除", "省エネ"],
+weak: ["家族", "健康"]
+}
+];
+function countMatches(src, arr, weight) {
+var pts = 0;
+for (var i = 0; i < arr.length; i++) {
+var kw = arr[i].toLowerCase();
+var pos = src.indexOf(kw);
+var hits = 0;
+while (pos >= 0 && hits < 3) {
+pts += weight;
+hits++;
+pos = src.indexOf(kw, pos + kw.length);
+}
+}
+return pts;
+}
+var scores = [];
 for (var b = 0; b < buckets.length; b++) {
+var bk = buckets[b];
+var src = bk.id === "ja" ? lowerForJa : lower;
 var sc = 0;
-for (var j = 0; j < buckets[b].kw.length; j++) {
-var kw = buckets[b].kw[j].toLowerCase();
-var pos = lower.indexOf(kw);
-while (pos >= 0) {
-sc += (j < 2 ? 3 : 2);
-pos = lower.indexOf(kw, pos + kw.length);
-}
-}
-if (b === 4 && text.length >= 20) {
+sc += countMatches(src, bk.strong, 3);
+sc += countMatches(src, bk.normal, 2);
+sc += countMatches(src, bk.weak, 1);
+if (bk.id === "en" && text.length >= 20) {
 var fnHits = {};
 var fnRe = /\b(the|this|that|there|these|those|with|from|have|has|had|was|were|will|would|could|should|because|although|however|about|their|they|she|he|we|you|are|is|am|do|does|did|can|what|when|where|why|how|which|study|school|english|write|read)\b/gi;
 var fm;
 while ((fm = fnRe.exec(text)) !== null) fnHits[fm[1].toLowerCase()] = true;
 var uniqFn = Object.keys(fnHits).length;
-if (uniqFn >= 4) sc += Math.min(10, uniqFn * 2);
+if (uniqFn >= 4) sc += Math.min(12, uniqFn * 2);
 }
-if (b === 1 && text.length >= 10 && !isLikelyMojibakeText(text)) {
-var mathExprs = (text.match(/(?:^|[\s、。（(])[0-9]+\s*[+＋\-×÷=＝]\s*[0-9xy](?:[\s、。）)=＝]|$)/gi) || []).length;
+if (bk.id === "math" && text.length >= 10 && !isLikelyMojibakeText(text)) {
+var mathExprs = (text.match(/(?:^|[\s、。（(])(?:[0-9]+\s*[+＋\-×÷=＝]\s*[0-9xy]|[xy]\s*[=＝]\s*[-+＋]?[0-9])(?:[\s、。）)=＝]|$)/gi) || []).length;
 if (mathExprs >= 2) sc += Math.min(10, mathExprs * 2);
 }
-if (sc > bestScore) { bestScore = sc; bestBucket = buckets[b]; }
+scores.push({ bucket: bk, score: sc });
 }
-if (bestBucket && bestScore >= 2) {
-for (var k = 0; k < bestBucket.keys.length; k++) {
-var hit = list.find(function (x) { return x === bestBucket.keys[k] || x.indexOf(bestBucket.keys[k]) >= 0; });
+scores.sort(function (a, b) { return b.score - a.score; });
+var top = scores[0];
+var second = scores[1];
+if (!top || top.score < 2) return "";
+if (second && second.score === top.score) return "";
+for (var k = 0; k < top.bucket.keys.length; k++) {
+var hit = list.find(function (x) { return x === top.bucket.keys[k] || x.indexOf(top.bucket.keys[k]) >= 0; });
 if (hit) return hit;
 }
-return bestBucket.keys[0];
-}
-return "";
+return top.bucket.keys[0];
 }
 function extractProfileFromText(rawText, fileName) {
 var src = toHalfWidthNum(String(rawText || "")) + "\n" + toHalfWidthNum(String(fileName || "").replace(/\.[^.]+$/, ""));
@@ -38516,10 +38624,10 @@ if (s.indexOf("理") >= 0) return "sci";
 if (s.indexOf("社") >= 0) return "soc";
 if (s.indexOf("英") >= 0 || s.indexOf("外国") >= 0) return "en";
 if (s.indexOf("音") >= 0) return "music";
-if (s.indexOf("美") >= 0 || s.indexOf("図工") >= 0) return "art";
+if (s.indexOf("美") >= 0 || s.indexOf("図工") >= 0 || s.indexOf("図画") >= 0) return "art";
 if (s.indexOf("体") >= 0 || s.indexOf("保") >= 0) return "pe";
 if (s.indexOf("技") >= 0) return "tech";
-if (s.indexOf("家") >= 0) return "home";
+if ((s.indexOf("家庭") >= 0 && s !== "家庭学習") || s === "家") return "home";
 return "other";
 }
 function composeReflAngleComment(angleIdx, variantIdx, subjKey) {
@@ -53979,16 +54087,16 @@ lv3: "例文やチャンクへ練習法を修正し、自分の体験や意見�
 function normalizeSubject10(raw) {
 var s = String(raw || "").trim();
 if (!s) return "数学";
-if (s.indexOf("国") >= 0) return "国語";
+if (s.indexOf("英") >= 0 || s.indexOf("外国") >= 0 || /english/i.test(s)) return "外国語";
+if (s.indexOf("国語") >= 0 || s === "国") return "国語";
 if (s.indexOf("社") >= 0 || s.indexOf("地理") >= 0 || s.indexOf("歴史") >= 0 || s.indexOf("公民") >= 0) return "社会";
 if (s.indexOf("数") >= 0 || s.indexOf("算") >= 0) return "数学";
 if (s.indexOf("理") >= 0) return "理科";
 if (s.indexOf("音") >= 0) return "音楽";
-if (s.indexOf("美") >= 0 || s.indexOf("図工") >= 0) return "美術";
+if (s.indexOf("美") >= 0 || s.indexOf("図工") >= 0 || s.indexOf("図画") >= 0) return "美術";
 if (s.indexOf("保") >= 0 || s.indexOf("体") >= 0) return "保健体育";
 if (s.indexOf("技") >= 0 || s.indexOf("情報") >= 0 || s.indexOf("プログ") >= 0) return "技術";
-if (s.indexOf("家") >= 0 || s.indexOf("生活") >= 0) return "家庭";
-if (s.indexOf("英") >= 0 || s.indexOf("外国") >= 0) return "外国語";
+if ((s.indexOf("家庭") >= 0 && s !== "家庭学習") || s === "家" || s.indexOf("生活") >= 0) return "家庭";
 return "数学";
 }
  var FUTURE_COMPETENCIES = {
@@ -63687,7 +63795,7 @@ var iq = SL.V14StudyInquiry100;
 if (iq && Array.isArray(iq.SUBJECTS)) {
 return iq.SUBJECTS.filter(function (s) { return s && s !== "複数教科"; });
 }
-return ["国語", "算数・数学", "理科", "社会", "英語・外国語", "情報・総合・その他"];
+return ["国語", "算数・数学", "理科", "社会", "英語・外国語", "音楽", "図画工作・美術", "保健体育", "技術", "家庭", "情報・総合・その他"];
 }
 function cleanTextSafe(raw) {
 var iq = SL.V14StudyInquiry100;
@@ -63712,9 +63820,6 @@ det = pg.detectedSubject;
 }
 if (det) {
 return { subject: det, autoDetected: true, needsSubjectConfirm: false };
-}
-if (prevDetected && prevDetected !== "複数教科") {
-return { subject: prevDetected, autoDetected: true, needsSubjectConfirm: false };
 }
 return { subject: avail[avail.length - 1] || "情報・総合・その他", autoDetected: false, needsSubjectConfirm: true };
 }

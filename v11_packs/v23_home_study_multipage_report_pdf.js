@@ -107,7 +107,7 @@
     if (iq && Array.isArray(iq.SUBJECTS)) {
       return iq.SUBJECTS.filter(function (s) { return s && s !== "複数教科"; });
     }
-    return ["国語", "算数・数学", "理科", "社会", "英語・外国語", "情報・総合・その他"];
+    return ["国語", "算数・数学", "理科", "社会", "英語・外国語", "音楽", "図画工作・美術", "保健体育", "技術", "家庭", "情報・総合・その他"];
   }
 
   function cleanTextSafe(raw) {
@@ -135,9 +135,7 @@
     if (det) {
       return { subject: det, autoDetected: true, needsSubjectConfirm: false };
     }
-    if (prevDetected && prevDetected !== "複数教科") {
-      return { subject: prevDetected, autoDetected: true, needsSubjectConfirm: false };
-    }
+    // 複数教科モードでテキスト判別できない手書きページへ前ページ教科を勝手に伝染させない
     return { subject: avail[avail.length - 1] || "情報・総合・その他", autoDetected: false, needsSubjectConfirm: true };
   }
 

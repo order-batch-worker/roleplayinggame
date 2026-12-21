@@ -1506,10 +1506,10 @@
     if (s.indexOf("社") >= 0) return "soc";
     if (s.indexOf("英") >= 0 || s.indexOf("外国") >= 0) return "en";
     if (s.indexOf("音") >= 0) return "music";
-    if (s.indexOf("美") >= 0 || s.indexOf("図工") >= 0) return "art";
+    if (s.indexOf("美") >= 0 || s.indexOf("図工") >= 0 || s.indexOf("図画") >= 0) return "art";
     if (s.indexOf("体") >= 0 || s.indexOf("保") >= 0) return "pe";
     if (s.indexOf("技") >= 0) return "tech";
-    if (s.indexOf("家") >= 0) return "home";
+    if ((s.indexOf("家庭") >= 0 && s !== "家庭学習") || s === "家") return "home";
     return "other";
   }
 

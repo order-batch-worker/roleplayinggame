@@ -176,16 +176,17 @@
   function normalizeSubject10(raw) {
     var s = String(raw || "").trim();
     if (!s) return "数学";
-    if (s.indexOf("国") >= 0) return "国語";
+    // 「英語・外国語」「外国語」に含まれる「国」で国語へ誤分類されないよう最優先で判定
+    if (s.indexOf("英") >= 0 || s.indexOf("外国") >= 0 || /english/i.test(s)) return "外国語";
+    if (s.indexOf("国語") >= 0 || s === "国") return "国語";
     if (s.indexOf("社") >= 0 || s.indexOf("地理") >= 0 || s.indexOf("歴史") >= 0 || s.indexOf("公民") >= 0) return "社会";
     if (s.indexOf("数") >= 0 || s.indexOf("算") >= 0) return "数学";
     if (s.indexOf("理") >= 0) return "理科";
     if (s.indexOf("音") >= 0) return "音楽";
-    if (s.indexOf("美") >= 0 || s.indexOf("図工") >= 0) return "美術";
+    if (s.indexOf("美") >= 0 || s.indexOf("図工") >= 0 || s.indexOf("図画") >= 0) return "美術";
     if (s.indexOf("保") >= 0 || s.indexOf("体") >= 0) return "保健体育";
     if (s.indexOf("技") >= 0 || s.indexOf("情報") >= 0 || s.indexOf("プログ") >= 0) return "技術";
-    if (s.indexOf("家") >= 0 || s.indexOf("生活") >= 0) return "家庭";
-    if (s.indexOf("英") >= 0 || s.indexOf("外国") >= 0) return "外国語";
+    if ((s.indexOf("家庭") >= 0 && s !== "家庭学習") || s === "家" || s.indexOf("生活") >= 0) return "家庭";
     return "数学";
   }
 
