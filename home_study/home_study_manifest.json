@@ -2,22 +2,22 @@
   "schema": "SL_HOME_STUDY_MANIFEST_V2",
   "edition": "home-study-standalone",
   "shellVersion": 2,
-  "generatedAt": "2026-12-21T05:31:48.329Z",
-  "sourceIndexSha256": "2a786dbc14d86792afc89c151571ff933499c04b54a8998bc82ac89ed01f2670",
+  "generatedAt": "2026-12-21T06:01:30.419Z",
+  "sourceIndexSha256": "335b79e733c0ef04ad9f825a8317b3515d36b0790b2ab4380a44584ae50c979c",
   "webHtml": "home_study/index.html",
-  "webHtmlSha256": "d7ddfb83381433433705334c377c31a6e4343b28ccdc9d9ba0563bbb70652ff6",
+  "webHtmlSha256": "ea7ebc9258f010999af858b2fba1100524426ece69ecfd40e045d5c6baefe023",
   "offlineHtml": "star_lineage_home_study_offline.html",
-  "offlineHtmlSha256": "de252a8ed5fcfbd1e693b6b48950b8f633c80ab41986b2556eed73966c8d6a91",
-  "keptCount": 59,
+  "offlineHtmlSha256": "61cbbb6227afe0d9de68f561abda8bd418db3282f5138088fd57cf09b5752535",
+  "keptCount": 60,
   "excludedCount": 62,
   "lazyPackCount": 35,
   "bundleStats": {
     "edition": "home-study-standalone-offline",
-    "rawBytes": 17279104,
-    "compactedBytes": 16936872,
-    "savedBytes": 342232,
+    "rawBytes": 17307136,
+    "compactedBytes": 16962069,
+    "savedBytes": 345067,
     "savedPct": 2,
-    "inlinedCount": 59,
+    "inlinedCount": 60,
     "lazyPackCount": 35,
     "topPacks": [
       {
@@ -101,6 +101,7 @@
     "v11_packs/v19_home_study_pdf_multipage_growth.js": "24ade52b594c34faf7b88a1f487a6e4aa3e69e7505f7f818c50c56e93f163c27",
     "v11_packs/v20_home_study_growth_loop_dedup.js": "07e129cd8b4f1c26906c17f9be88367fb8d156f0d446027da9c5599801fe314c",
     "v11_packs/v21_home_study_portfolio_nextstep_audit.js": "572f098539b12e626d3a7f9145d382fb0446776f1a54feedd24c9cbc0d98bfae",
-    "v11_packs/v22_home_study_review_loop_backup_guard.js": "23fe458730ab9e3563cd8cdb132ad1ea915f96358971ee758ca67e55f4c7c821"
+    "v11_packs/v22_home_study_review_loop_backup_guard.js": "23fe458730ab9e3563cd8cdb132ad1ea915f96358971ee758ca67e55f4c7c821",
+    "v11_packs/v23_home_study_multipage_report_pdf.js": "02c7f3e741aa61f547973fbb675285c1ce97aff3253ee94a19eff2d79167ee0a"
   }
 }
