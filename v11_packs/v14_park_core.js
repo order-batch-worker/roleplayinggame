@@ -2045,7 +2045,7 @@
 })();
 /* V14_PARK_CORE_END */
 
-/* === PHASE135C_PURGE_LEGACY_BOTTOM === */
+/* === PHASE135D_FONT105PT_LAYOUT === */
 (function phase135BrowserMain() {
   if (typeof document === "undefined" || window.__slPhase135Srl) return;
   window.__slPhase135Srl = true;
@@ -2057,49 +2057,54 @@
     var st = document.createElement("style");
     st.id = STYLE_ID;
     st.textContent = [
-      "[data-sl-p135-overlay='1']{display:flex!important;align-items:flex-start!important;justify-content:center!important;padding:12px!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain!important;box-sizing:border-box!important;}",
+      "[data-sl-p135-overlay='1']{display:flex!important;align-items:flex-start!important;justify-content:center!important;padding:10px!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain!important;box-sizing:border-box!important;}",
       "[data-sl-p135-modal='1']{position:relative!important;top:0!important;margin:0 auto!important;max-height:none!important;overflow:visible!important;transform:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;box-sizing:border-box!important;}",
       "#v14-p74-popup-body,.v23-p131-multipage-report,.v23-p132-pages{overflow:visible!important;max-height:none!important;transform:none!important;}",
       ".v23-p132-page-sheet{contain:layout style;box-shadow:none!important;}",
-      ".sl-p135-split{display:grid!important;grid-template-columns:minmax(240px,28%) minmax(0,1fr)!important;gap:14px!important;align-items:start!important;width:100%!important;box-sizing:border-box!important;}",
-      "@media (max-width:960px){.sl-p135-split{grid-template-columns:1fr!important;}}",
-      ".sl-p135-left-col{display:flex;flex-direction:column;gap:10px;min-width:0;}",
-      ".sl-p135-box{background:rgba(15,23,42,.88);border:1px solid rgba(148,163,184,.36);border-radius:12px;padding:10px 12px;box-sizing:border-box;min-width:0;color:#e2e8f0;}",
-      ".sl-p135-box-title{font-size:12.5px;font-weight:800;color:#93c5fd;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;}",
-      ".sl-p135-left-img{width:100%;height:auto;max-height:480px;object-fit:contain;border-radius:8px;background:#fff;display:block;border:1px solid rgba(148,163,184,.3);}",
-      ".sl-p135-badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:800;border:1px solid rgba(148,163,184,.4);}",
-      ".sl-p135-b-noscore{background:rgba(30,41,59,.9);color:#cbd5e1;}",
-      ".sl-p135-b-maru{background:rgba(6,95,70,.85);color:#a7f3d0;border-color:#34d399;}",
-      ".sl-p135-b-rest{background:rgba(51,65,85,.85);color:#cbd5e1;}",
-      ".sl-p135-b-lv{background:rgba(29,78,216,.75);color:#dbeafe;border-color:#60a5fa;}",
-      ".sl-p135-chk-list{display:flex;flex-direction:column;gap:5px;font-size:11.8px;}",
-      ".sl-p135-chk-item{display:flex;align-items:center;gap:6px;cursor:pointer;color:#e2e8f0;}",
-      ".sl-p135-note{font-size:11px;color:#94a3b8;margin-top:6px;line-height:1.45;}",
+      ".sl-p135-split{display:grid!important;grid-template-columns:minmax(250px,25%) minmax(0,1fr)!important;gap:14px!important;align-items:start!important;width:100%!important;box-sizing:border-box!important;}",
+      "@media (max-width:1024px){.sl-p135-split{grid-template-columns:1fr!important;}}",
+      ".sl-p135-left-col{display:flex;flex-direction:column;gap:10px;min-width:0;position:sticky;top:10px;}",
+      "@media (max-width:1024px){.sl-p135-left-col{position:static;}}",
+      ".sl-p135-box{background:rgba(15,23,42,.9);border:1px solid rgba(148,163,184,.38);border-radius:12px;padding:12px 14px;box-sizing:border-box;min-width:0;color:#e2e8f0;font-size:10.5pt;line-height:1.55;}",
+      ".sl-p135-box-title{font-size:11.5pt;font-weight:800;color:#93c5fd;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;}",
+      ".sl-p135-left-img{width:100%;height:auto;max-height:460px;object-fit:contain;border-radius:8px;background:#fff;display:block;border:1px solid rgba(148,163,184,.3);}",
+      ".sl-p135-badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:9.5pt;font-weight:800;border:1px solid rgba(148,163,184,.4);}",
+      ".sl-p135-b-noscore{background:rgba(30,41,59,.92);color:#cbd5e1;}",
+      ".sl-p135-b-maru{background:rgba(6,95,70,.88);color:#a7f3d0;border-color:#34d399;}",
+      ".sl-p135-b-rest{background:rgba(51,65,85,.88);color:#cbd5e1;}",
+      ".sl-p135-b-lv{background:rgba(29,78,216,.8);color:#dbeafe;border-color:#60a5fa;}",
+      ".sl-p135-chk-list{display:flex;flex-direction:column;gap:6px;font-size:10.5pt;line-height:1.45;}",
+      ".sl-p135-chk-item{display:flex;align-items:flex-start;gap:7px;cursor:pointer;color:#e2e8f0;}",
+      ".sl-p135-chk-item input{margin-top:4px;transform:scale(1.15);}",
+      ".sl-p135-note{font-size:9.5pt;color:#94a3b8;margin-top:7px;line-height:1.45;}",
       ".sl-p135-right-col{min-width:0;width:100%;box-sizing:border-box;}",
-      ".sl-p135-srl-wrap{margin-top:10px;display:flex;flex-direction:column;gap:10px;}",
-      ".sl-p135-type-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.35);font-size:12px;}",
-      ".sl-p135-type-btn{padding:4px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.45);background:#1e293b;color:#cbd5e1;font-size:11.5px;font-weight:700;cursor:pointer;}",
+      ".sl-p135-srl-wrap{margin-top:8px;display:flex;flex-direction:column;gap:12px;font-size:10.5pt;}",
+      ".sl-p135-type-card{background:rgba(15,23,42,.88);border:1px solid rgba(56,189,248,.4);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-width:0;}",
+      ".sl-p135-type-btns{display:flex;flex-wrap:wrap;gap:6px;}",
+      ".sl-p135-type-btn{padding:5px 12px;border-radius:999px;border:1px solid rgba(148,163,184,.48);background:#1e293b;color:#cbd5e1;font-size:10pt;font-weight:700;cursor:pointer;}",
       ".sl-p135-type-btn.is-active{background:#0284c7;color:#fff;border-color:#7dd3fc;}",
-      ".sl-p135-growth-banner{padding:8px 11px;border-radius:10px;background:rgba(20,83,45,.45);border:1px solid rgba(74,222,128,.45);font-size:12px;color:#dcfce7;line-height:1.55;}",
-      ".sl-p135-phase-hdr{font-size:12px;font-weight:800;color:#fde047;margin:2px 0 4px;padding-left:6px;border-left:3px solid #38bdf8;}",
-      ".sl-p135-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;align-items:stretch;}",
-      ".sl-p135-card{background:rgba(15,23,42,.86);border:1px solid rgba(56,189,248,.35);border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;gap:5px;font-size:11.8px;line-height:1.54;color:#e2e8f0;min-width:0;overflow-wrap:anywhere;}",
-      ".sl-p135-card.is-rest{opacity:.82;border-style:dashed;border-color:rgba(148,163,184,.35);background:rgba(15,23,42,.55);}",
-      ".sl-p135-card-top{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid rgba(148,163,184,.22);padding-bottom:5px;}",
-      ".sl-p135-card-name{font-weight:800;font-size:12.5px;color:#f8fafc;}",
-      ".sl-p135-sec{padding-top:4px;border-top:1px dashed rgba(148,163,184,.2);}",
+      ".sl-p135-growth-banner{padding:10px 12px;border-radius:8px;background:rgba(20,83,45,.5);border:1px solid rgba(74,222,128,.48);font-size:10.5pt;color:#dcfce7;line-height:1.55;}",
+      ".sl-p135-phase-hdr{font-size:11.5pt;font-weight:800;color:#fde047;margin:2px 0 0;padding-left:8px;border-left:4px solid #38bdf8;}",
+      ".sl-p135-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;}",
+      "@media (max-width:780px){.sl-p135-grid{grid-template-columns:1fr;}}",
+      ".sl-p135-card{background:rgba(15,23,42,.88);border:1px solid rgba(56,189,248,.38);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;font-size:10.5pt;line-height:1.56;color:#e2e8f0;min-width:0;overflow-wrap:anywhere;}",
+      ".sl-p135-card.is-rest{opacity:.85;border-style:dashed;border-color:rgba(148,163,184,.38);background:rgba(15,23,42,.58);}",
+      ".sl-p135-card-top{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid rgba(148,163,184,.25);padding-bottom:6px;}",
+      ".sl-p135-card-name{font-weight:800;font-size:11.5pt;color:#f8fafc;}",
+      ".sl-p135-sec{padding-top:5px;border-top:1px dashed rgba(148,163,184,.22);}",
       ".sl-p135-sec:first-of-type{border-top:none;padding-top:0;}",
-      ".sl-p135-lbl{display:block;font-size:11px;font-weight:800;margin-bottom:1px;}",
+      ".sl-p135-lbl{display:block;font-size:10pt;font-weight:800;margin-bottom:2px;}",
       ".sl-p135-c-cheer{color:#fde047;}.sl-p135-c-basis{color:#7dd3fc;}.sl-p135-c-keep{color:#86efac;}.sl-p135-c-next{color:#fdba74;}",
-      ".sl-p135-teacher-box{margin-top:10px;border:1px solid rgba(251,191,36,.45);border-radius:10px;background:rgba(30,27,18,.78);padding:8px 11px;color:#fef3c7;font-size:12px;line-height:1.58;}",
-      ".sl-p135-teacher-box>summary{cursor:pointer;font-weight:800;color:#fcd34d;font-size:12.5px;}",
-      ".sl-p135-teacher-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:8px;}",
-      ".sl-p135-teacher-card{background:rgba(15,23,42,.75);border:1px solid rgba(251,191,36,.3);border-radius:8px;padding:8px 9px;color:#e2e8f0;font-size:11.6px;}",
-      ".sl-p135-teacher-card b{color:#fde68a;display:block;margin-bottom:3px;}",
-      ".sl-p135-copy-btn{margin-top:8px;padding:5px 10px;border-radius:7px;background:#b45309;color:#fff;font-size:11.5px;font-weight:700;border:none;cursor:pointer;}",
-      ".sl-p135-collapsed{margin-top:10px;border:1px solid rgba(148,163,184,.3);border-radius:10px;background:rgba(15,23,42,.65);padding:6px 10px;}",
-      ".sl-p135-collapsed>summary{cursor:pointer;font-size:12px;font-weight:700;color:#93c5fd;list-style:none;}",
-      ".sl-p135-nav-btn{margin-left:8px;padding:7px 12px;border-radius:8px;color:#fff;font-weight:700;font-size:13px;cursor:pointer;border:1px solid rgba(148,163,184,.45);}"
+      ".sl-p135-teacher-box{margin-top:4px;border:1px solid rgba(251,191,36,.48);border-radius:10px;background:rgba(30,27,18,.82);padding:10px 14px;color:#fef3c7;font-size:10.5pt;line-height:1.58;}",
+      ".sl-p135-teacher-box>summary{cursor:pointer;font-weight:800;color:#fcd34d;font-size:11.5pt;}",
+      ".sl-p135-teacher-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px;}",
+      "@media (max-width:780px){.sl-p135-teacher-grid{grid-template-columns:1fr;}}",
+      ".sl-p135-teacher-card{background:rgba(15,23,42,.78);border:1px solid rgba(251,191,36,.32);border-radius:8px;padding:10px 12px;color:#e2e8f0;font-size:10.5pt;line-height:1.55;}",
+      ".sl-p135-teacher-card b{color:#fde68a;display:block;margin-bottom:4px;font-size:10.5pt;}",
+      ".sl-p135-copy-btn{margin-top:10px;padding:6px 14px;border-radius:7px;background:#b45309;color:#fff;font-size:10.5pt;font-weight:700;border:none;cursor:pointer;}",
+      ".sl-p135-collapsed{margin-top:10px;border:1px solid rgba(148,163,184,.32);border-radius:10px;background:rgba(15,23,42,.68);padding:8px 12px;}",
+      ".sl-p135-collapsed>summary{cursor:pointer;font-size:10.5pt;font-weight:700;color:#93c5fd;list-style:none;}",
+      ".sl-p135-nav-btn{margin-left:8px;padding:7px 12px;border-radius:8px;color:#fff;font-weight:700;font-size:10.5pt;cursor:pointer;border:1px solid rgba(148,163,184,.45);}"
     ].join("");
     (document.head || document.documentElement).appendChild(st);
   }
@@ -2321,38 +2326,28 @@
       var txt = (el.textContent || "").replace(/\s+/g, " ").trim();
       if (!txt) continue;
 
-      // 1) 旧5領域の個別カードまたは旧グリッド
       if (countLegacyDomains(txt) >= 1 && !/ステージ\s*\d|かくとくポイント/.test(txt)) {
         safePurgeBox(el, root, "legacy5");
         continue;
       }
-
-      // 2) 旧「家庭学習5領域ローカル伴走フィードバック（オフライン完結）」＆旧「教員向け専門見取り（5領域15段階...）」＆旧総合FB
       if (/家庭学習5領域ローカル伴走フィードバック|自主学習診断ローカルAI先生フィードバック|従来の総合ローカルAI詳細|教員向け専門見取り（5領域|①課題設定と自律的選択/.test(txt)) {
         safePurgeBox(el, root, "p52fb");
         continue;
       }
-
-      // 3) 旧「先生・保護者向け 見取りメモ（タップで開閉）」
       if (/先生・保護者向け\s*見取りメモ/.test(txt)) {
         safePurgeBox(el, root, "legacyMemo");
         continue;
       }
-
-      // 4) 旧「ノートにそのまま書ける1行/2行ヒント」「次につながる「問いの種」」等
       if (/ノートにそのまま書ける[12１２]行ヒント|次につながる[「【]問いの種[」】]|もっとこうすればよい！|次はこんなことにチャレンジしよう！|[12１２]行ヒントをコピー/.test(txt)) {
         safePurgeBox(el, root, "legacyHint");
         continue;
       }
-
-      // 5) 旧「5領域合計 ... / 5000」「このランクになった具体的なこんきょ」「L1〜L3で解説」「ノート構造 公平評価」
       if (/5領域合計|このランクになった具体的なこんきょ|L1〜L3で解説|ノート構造\s*公平評価/.test(txt)) {
         safePurgeBox(el, root, "legacyHeader");
         continue;
       }
     }
 
-    // 空になった旧ラッパー掃除
     var empties = Array.prototype.slice.call(root.querySelectorAll("div,section"));
     for (var j = 0; j < empties.length; j++) {
       var e = empties[j];
@@ -2609,7 +2604,7 @@
       saveHistory(hist);
     }
 
-    var renderKey = [gradeInfo.tier, subject, learnType, recSig, hist.maruCount].join("|");
+    var renderKey = [gradeInfo.tier, subject, learnType, recSig, hist.maruCount, "p135d"].join("|");
     var existingWrap = null;
     var wraps = root.querySelectorAll(".sl-p135-srl-wrap");
     for (var w = 0; w < wraps.length; w++) {
@@ -2744,10 +2739,10 @@
       box0.innerHTML =
         '<div class="sl-p135-box-title"><span>🏠 0. 学びの土台とリズム</span><span class="sl-p135-badge sl-p135-b-noscore">点数化しない応援枠</span></div>' +
         '<div class="sl-p135-chk-list">' +
-          '<label class="sl-p135-chk-item"><input type="checkbox" data-p135-chk="time"' + (chk.time ? " checked" : "") + '> 始める時刻を決めて取り組めた</label>' +
-          '<label class="sl-p135-chk-item"><input type="checkbox" data-p135-chk="place"' + (chk.place ? " checked" : "") + '> 集中できる場所・机を整えた</label>' +
-          '<label class="sl-p135-chk-item"><input type="checkbox" data-p135-chk="amount"' + (chk.amount ? " checked" : "") + '> 時間や量の目安を決めた</label>' +
-          '<label class="sl-p135-chk-item"><input type="checkbox" data-p135-chk="prep"' + (chk.prep ? " checked" : "") + '> メディアと距離を置き翌日準備まで完了</label>' +
+          '<label class="sl-p135-chk-item"><input type="checkbox" data-p135-chk="time"' + (chk.time ? " checked" : "") + '><span>始める時刻を決めて取り組めた</span></label>' +
+          '<label class="sl-p135-chk-item"><input type="checkbox" data-p135-chk="place"' + (chk.place ? " checked" : "") + '><span>集中できる場所・机を整えた</span></label>' +
+          '<label class="sl-p135-chk-item"><input type="checkbox" data-p135-chk="amount"' + (chk.amount ? " checked" : "") + '><span>時間や量の目安を決めた</span></label>' +
+          '<label class="sl-p135-chk-item"><input type="checkbox" data-p135-chk="prep"' + (chk.prep ? " checked" : "") + '><span>メディアと距離を置き翌日準備まで完了</span></label>' +
         '</div>' +
         '<div class="sl-p135-note">※岡山県「家庭学習の3つの約束」に基づく環境チェックです。未チェックでも減点されません。</div>';
       box0.addEventListener("change", function(ev) {
@@ -2764,7 +2759,7 @@
       box8.className = "sl-p135-box";
       box8.innerHTML =
         '<div class="sl-p135-box-title"><span>🌐 ⑧ 授業・仲間・社会とのつながり</span><span class="sl-p135-badge ' + (maruReached ? "sl-p135-b-maru" : "sl-p135-b-rest") + '">' + (maruReached ? "継続発揮 ◯ 達成" : "期間蓄積 " + (hist.maruCount || 0) + "/3回") + '</span></div>' +
-        '<div style="font-size:11.6px;line-height:1.55;">' +
+        '<div style="font-size:10.5pt;line-height:1.55;">' +
           (sig.d4 >= 30
             ? "🌟 授業の疑問や生活とのつながりの芽を記録しました！1回で終わらず積み重ねていこう。"
             : "― 今日は基礎や整理が主役の日！週に1〜2回でも「？次の授業で聞きたいこと」や生活の例を書くと蓄積されます（未記入でも減点なし）。") +
@@ -2787,35 +2782,47 @@
       ? ("📈 個人内評価（前回との比較）：前回の取り組みから継続して提出できています（" + (curTotal >= prevTotal ? "前回より学びの痕跡がさらに充実！" : "今回は別タイプ・別単元のチャレンジ。積み上げが力になっています！") + " 累計 " + hist.records.length + " 回目）。")
       : ("🌱 個人内評価：今日の提出を1回目として記録しました。次回からは過去の自分と比べた伸びをフィードバックします！");
 
-    function renderPhaseCards(phaseKey) {
-      return built.items.filter(function(it){ return it.phase === phaseKey; }).map(function(it) {
-        if (!it.isFocus) {
-          return '<div class="sl-p135-card is-rest">' +
-            '<div class="sl-p135-card-top"><span class="sl-p135-card-name">' + it.title + '</span><span class="sl-p135-badge sl-p135-b-rest">― 今日はおやすみ枠</span></div>' +
-            '<div>今日は選択した学習タイプでは別の力が主役です（減点なし）。もし挑戦したい日は「' + it.next + '」を1つ試してみよう！</div>' +
-          '</div>';
-        }
-        return '<div class="sl-p135-card">' +
-          '<div class="sl-p135-card-top"><span class="sl-p135-card-name">' + it.title + '</span><span class="sl-p135-badge sl-p135-b-lv">' + it.stage.name + '</span></div>' +
-          '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-cheer">' + built.labels[0] + '</span>' + it.cheer + '</div>' +
-          '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-basis">' + built.labels[1] + '</span>' + it.basis + '</div>' +
-          '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-keep">' + built.labels[2] + '</span>' + it.keep + '</div>' +
-          '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-next">' + built.labels[3] + '</span>' + it.next + '</div>' +
+    function renderSingleCard(it) {
+      if (!it.isFocus) {
+        return '<div class="sl-p135-card is-rest">' +
+          '<div class="sl-p135-card-top"><span class="sl-p135-card-name">' + it.title + '</span><span class="sl-p135-badge sl-p135-b-rest">― 今日はおやすみ枠</span></div>' +
+          '<div>今日は選択した学習タイプでは別の力が主役です（減点なし）。もし挑戦したい日は「' + it.next + '」を1つ試してみよう！</div>' +
         '</div>';
-      }).join("");
+      }
+      return '<div class="sl-p135-card">' +
+        '<div class="sl-p135-card-top"><span class="sl-p135-card-name">' + it.title + '</span><span class="sl-p135-badge sl-p135-b-lv">' + it.stage.name + '</span></div>' +
+        '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-cheer">' + built.labels[0] + '</span>' + it.cheer + '</div>' +
+        '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-basis">' + built.labels[1] + '</span>' + it.basis + '</div>' +
+        '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-keep">' + built.labels[2] + '</span>' + it.keep + '</div>' +
+        '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-next">' + built.labels[3] + '</span>' + it.next + '</div>' +
+      '</div>';
     }
 
+    function renderPhaseCards(phaseKey) {
+      return built.items.filter(function(it){ return it.phase === phaseKey; }).map(renderSingleCard).join("");
+    }
+
+    var item1 = built.items.find(function(it){ return it.id === 1; });
+
     existingWrap.innerHTML =
-      '<div class="sl-p135-type-bar">' +
-        '<strong style="color:#7dd3fc;">🧭 今日の学習タイプ：</strong>' +
-        '<button type="button" class="sl-p135-type-btn' + (learnType === "drill" ? " is-active" : "") + '" data-p135-set-type="drill">基礎トレーニング型</button>' +
-        '<button type="button" class="sl-p135-type-btn' + (learnType === "review" ? " is-active" : "") + '" data-p135-set-type="review">授業復習・まとめ型</button>' +
-        '<button type="button" class="sl-p135-type-btn' + (learnType === "inquiry" ? " is-active" : "") + '" data-p135-set-type="inquiry">探究・自主学習2型</button>' +
-        '<span style="margin-left:auto;font-size:11px;color:#94a3b8;">対象：' + gradeInfo.label + '／' + (subject || "教科自動") + '（SRL・国答申案・岡山県準拠）</span>' +
+      '<div class="sl-p135-phase-hdr">【予見：学ぶ前】見通し・計画（①）と 今日の学習タイプ・個人内評価</div>' +
+      '<div class="sl-p135-grid">' +
+        (item1 ? renderSingleCard(item1) : "") +
+        '<div class="sl-p135-type-card">' +
+          '<div>' +
+            '<div class="sl-p135-card-top" style="margin-bottom:8px;">' +
+              '<span class="sl-p135-card-name">🧭 今日の学習タイプ</span>' +
+              '<span style="font-size:9.5pt;color:#94a3b8;">' + gradeInfo.label + '／' + (subject || "教科自動") + '</span>' +
+            '</div>' +
+            '<div class="sl-p135-type-btns">' +
+              '<button type="button" class="sl-p135-type-btn' + (learnType === "drill" ? " is-active" : "") + '" data-p135-set-type="drill">基礎トレーニング型</button>' +
+              '<button type="button" class="sl-p135-type-btn' + (learnType === "review" ? " is-active" : "") + '" data-p135-set-type="review">授業復習・まとめ型</button>' +
+              '<button type="button" class="sl-p135-type-btn' + (learnType === "inquiry" ? " is-active" : "") + '" data-p135-set-type="inquiry">探究・自主学習2型</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="sl-p135-growth-banner">' + growthMsg + '</div>' +
+        '</div>' +
       '</div>' +
-      '<div class="sl-p135-growth-banner">' + growthMsg + '</div>' +
-      '<div class="sl-p135-phase-hdr">【予見：学ぶ前】見通しと計画（①）</div>' +
-      '<div class="sl-p135-grid">' + renderPhaseCards("forethought") + '</div>' +
       '<div class="sl-p135-phase-hdr">【遂行：学ぶとき】定着・方略・外化・教科の思考（②〜⑤）</div>' +
       '<div class="sl-p135-grid">' + renderPhaseCards("performance") + '</div>' +
       '<div class="sl-p135-phase-hdr">【自己省察：学んだ後】メタ認知と次サイクルの調整（⑥〜⑦）</div>' +
@@ -2828,7 +2835,7 @@
           '<div class="sl-p135-teacher-card"><b>3. 継続的な発揮「◯」・個人内評価ログ</b>' + baton.maruMsg + '</div>' +
           '<div class="sl-p135-teacher-card"><b>4. 教員自身の授業・課題設計の改善ヒント</b>' + baton.improveMsg + '</div>' +
         '</div>' +
-        '<div style="margin-top:8px;padding:7px 9px;border-radius:7px;background:rgba(15,23,42,.65);font-size:11.5px;color:#fde68a;">' +
+        '<div style="margin-top:10px;padding:9px 12px;border-radius:8px;background:rgba(15,23,42,.7);font-size:10.5pt;color:#fde68a;line-height:1.55;">' +
           '<strong>📝 所見・声かけたたき台：</strong><span data-p135-shoken="1">' + baton.shokenDraft + '</span>' +
         '</div>' +
         '<button type="button" class="sl-p135-copy-btn" data-p135-copy-shoken="1">📋 所見たたき台をコピー</button>' +
