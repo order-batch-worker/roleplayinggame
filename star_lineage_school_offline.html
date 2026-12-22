@@ -2423,7 +2423,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":19997209,"compactedBytes":19306715,"savedBytes":690494,"savedPct":3.5,"inlinedCount":121,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20002218,"compactedBytes":19310300,"savedBytes":691918,"savedPct":3.5,"inlinedCount":121,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -51513,6 +51513,7 @@ var scope = root || document;
 var sels = scope.querySelectorAll("select");
 for (var i = 0; i < sels.length; i++) {
 var sel = sels[i];
+if (sel.closest(".v23-p132-page-sheet") && sel.closest(".v23-p132-page-sheet") !== scope) continue;
 var near = (sel.parentElement && sel.parentElement.textContent) || "";
 if (/教科/.test(near) || /subject|kyoka/i.test((sel.id || "") + " " + (sel.name || ""))) {
 var optTxt = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : sel.value;
@@ -51541,46 +51542,114 @@ var map = {
 };
 return map[subject] || (lo ? "きょうの べんきょうの だいじな ところ" : "今日の学習で大切なポイントと理由のつながり");
 }
+var LEGACY_DEFS = [
+{ key: "d1", re: /①\s*めあて・課題えらび/ },
+{ key: "d2", re: /②\s*学び方・ノートの工夫/ },
+{ key: "d3", re: /③\s*自分の言葉で説明・理解/ },
+{ key: "d4", re: /④\s*授業・仲間・生活とつなぐ/ },
+{ key: "d5", re: /⑤\s*ふり返り・次の一手/ }
+];
+function countLegacyDomains(txt) {
+var cnt = 0;
+for (var i = 0; i < LEGACY_DEFS.length; i++) {
+if (LEGACY_DEFS[i].re.test(txt)) cnt++;
+}
+return cnt;
+}
+function isBelongingToRoot(el, root) {
+var sheet = el.closest(".v23-p132-page-sheet");
+if (sheet && sheet !== root) return false;
+return true;
+}
 function extractLegacySignals(root) {
 var s = { d1: 0, d2: 0, d3: 0, d4: 0, d5: 0, facts: [] };
-var defs = [
-{ key: "d1", re: /①\s*めあて/ },
-{ key: "d2", re: /②\s*学び方/ },
-{ key: "d3", re: /③\s*自分の言葉/ },
-{ key: "d4", re: /④\s*授業/ },
-{ key: "d5", re: /⑤\s*ふり返り/ }
-];
 var cards = [];
+var seenKeys = {};
 var all = root.querySelectorAll("div,section,article");
 for (var i = 0; i < all.length; i++) {
 var el = all[i];
 if (el.closest("[data-sl-p135-own='1']")) continue;
-if (el.querySelectorAll("div").length > 26) continue;
+if (!isBelongingToRoot(el, root)) continue;
 var t = el.textContent || "";
-if (t.indexOf("/1000") === -1 && t.indexOf("/ 1000") === -1) continue;
-for (var d = 0; d < defs.length; d++) {
-if (defs[d].re.test(t)) {
-var inner = false;
-var kids = el.querySelectorAll("div,section,article");
-for (var k = 0; k < kids.length; k++) {
-var kt = kids[k].textContent || "";
-if (defs[d].re.test(kt) && (kt.indexOf("/1000") !== -1 || kt.indexOf("/ 1000") !== -1)) { inner = true; break; }
+if (countLegacyDomains(t) !== 1) continue;
+var matchedDef = null;
+for (var d = 0; d < LEGACY_DEFS.length; d++) {
+if (LEGACY_DEFS[d].re.test(t)) { matchedDef = LEGACY_DEFS[d]; break; }
 }
-if (!inner) {
-var sm = t.match(/(\d+)\s*\/\s*1000/);
-s[defs[d].key] = sm ? Number(sm[1]) : 0;
-cards.push(el);
+if (!matchedDef || seenKeys[matchedDef.key]) continue;
+var cardEl = el;
+while (cardEl.parentElement && cardEl.parentElement !== root) {
+var pt = cardEl.parentElement.textContent || "";
+if (countLegacyDomains(pt) > 1 || /ランク\s*\d+|作成日時|家庭学習の内容（概要）/.test(pt)) break;
+cardEl = cardEl.parentElement;
 }
-break;
-}
-}
+var ct = cardEl.textContent || "";
+var sm = ct.match(/(\d+)\s*\/\s*1000/) || ct.match(/Lv\.?\s*(\d+)/);
+s[matchedDef.key] = sm ? Number(sm[1]) : 0;
+seenKeys[matchedDef.key] = true;
+if (cards.indexOf(cardEl) === -1) cards.push(cardEl);
 }
 var full = (root.textContent || "").replace(/\s+/g, " ");
 var mDen = full.match(/書き込み密度\s*\d+/);
 if (mDen) s.facts.push(mDen[0]);
 if (/未記入/.test(full) && /振り返り/.test(full)) s.facts.push("振り返り欄は未記入");
 if (/手書きノート画像から評価/.test(full)) s.facts.push("手書きノート画像から読み取り");
-return { signals: s, legacyCards: cards };
+if (cards.length >= 2) {
+try { root.setAttribute("data-sl-p135-sig", JSON.stringify(s)); } catch (_) {}
+return { signals: s, legacyCards: cards, fromCache: false };
+}
+var cached = root.getAttribute("data-sl-p135-sig");
+if (cached) {
+try {
+var parsed = JSON.parse(cached);
+if (parsed && typeof parsed === "object") {
+return { signals: parsed, legacyCards: [], fromCache: true };
+}
+} catch (_) {}
+}
+return { signals: s, legacyCards: [], fromCache: false };
+}
+function purgeLegacyFeedbackNodes(root) {
+if (!root) return;
+var targets = Array.prototype.slice.call(root.querySelectorAll("div,section,article,p,details"));
+for (var i = 0; i < targets.length; i++) {
+var el = targets[i];
+if (!el.parentElement) continue;
+if (el.closest("[data-sl-p135-own='1']")) continue;
+if (!isBelongingToRoot(el, root)) continue;
+if (el.querySelector("[data-sl-p135-own='1'],input[type='file'],select,img")) continue;
+var txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+if (!txt) continue;
+if (/作成日時|家庭学習の内容（概要）|ページ表示中|出力・履歴などを見るツール|Googleスプレッドシート/.test(txt)) continue;
+if (countLegacyDomains(txt) >= 1 && txt.indexOf("ランク") === -1) {
+el.remove();
+continue;
+}
+if (/自主学習診断ローカルAI先生フィードバック|従来の総合ローカルAI詳細/.test(txt)) {
+el.remove();
+continue;
+}
+if (/5領域合計|このランクになった具体的なこんきょ/.test(txt) && txt.length < 220 && el.children.length <= 4) {
+el.textContent = "【最新の評価】自己調整学習（0.非スコア土台＋日常7項目①〜⑦＋継続観察「◯」⑧）に基づく形成的フィードバック";
+continue;
+}
+if ((/ノート構造\s*公平評価/.test(txt) || /L1〜L3で解説/.test(txt)) && txt.length < 220) {
+el.remove();
+continue;
+}
+if (/^(ノートにそのまま書ける2行ヒント|もっとこうすればよい！|次につながる【問いの種】|次はこんなことにチャレンジしよう！)/.test(txt) && txt.length < 360) {
+el.remove();
+continue;
+}
+}
+var empties = Array.prototype.slice.call(root.querySelectorAll("div,section"));
+for (var j = 0; j < empties.length; j++) {
+var e = empties[j];
+if (!e.parentElement || e.closest("[data-sl-p135-own='1']") || !isBelongingToRoot(e, root)) continue;
+if (e.children.length === 0 && (e.textContent || "").trim() === "" && !e.className) {
+e.remove();
+}
+}
 }
 function detectLearningType(sig) {
 if (sig.d4 >= 60 && sig.d3 >= 60) return "inquiry";
@@ -51597,7 +51666,7 @@ function buildSevenItems(sig, learnType, subject, gradeInfo, hist) {
 var t = gradeInfo.tier;
 var subj = subject || (t === "low" ? "きょうの べんきょう" : "今日の学習");
 var lens = getSubjectLens(subject, t);
-var factNote = sig.facts.length ? ("（紙面から確認できた事実：" + sig.facts.join("／") + "）") : "";
+var factNote = sig.facts && sig.facts.length ? ("（紙面から確認できた事実：" + sig.facts.join("／") + "）") : "";
 var prevRec = hist.records.length ? hist.records[hist.records.length - 1] : null;
 var prevNextHint = prevRec && prevRec.nextStep ? prevRec.nextStep : "";
 var focusMap = {
@@ -51788,7 +51857,7 @@ return "";
 function renderSrlSuite(root) {
 if (!root) return;
 var extracted = extractLegacySignals(root);
-if (extracted.legacyCards.length < 3) return;
+if (extracted.legacyCards.length < 2 && !extracted.fromCache) return;
 var sig = extracted.signals;
 var gradeInfo = detectGradeTier(root);
 var subject = detectSubject(root);
@@ -51808,36 +51877,57 @@ if (hist.records.length > 30) hist.records = hist.records.slice(-30);
 saveHistory(hist);
 }
 var renderKey = [gradeInfo.tier, subject, learnType, recSig, hist.maruCount].join("|");
-var existingWrap = root.querySelector(".sl-p135-srl-wrap");
-if (existingWrap && existingWrap.getAttribute("data-sl-p135-key") === renderKey) return;
-var legacyGridParent = extracted.legacyCards[0].parentElement;
-if (legacyGridParent) legacyGridParent.style.display = "none";
+var existingWrap = null;
+var wraps = root.querySelectorAll(".sl-p135-srl-wrap");
+for (var w = 0; w < wraps.length; w++) {
+if (isBelongingToRoot(wraps[w], root)) { existingWrap = wraps[w]; break; }
+}
+if (existingWrap && existingWrap.getAttribute("data-sl-p135-key") === renderKey && extracted.legacyCards.length === 0) {
+purgeLegacyFeedbackNodes(root);
+return;
+}
+var legacyGridParent = extracted.legacyCards.length ? extracted.legacyCards[0].parentElement : null;
 var rankAnchor = null;
 var candidates = root.querySelectorAll("div,section");
 for (var i = 0; i < candidates.length; i++) {
 var el = candidates[i];
-if (el.closest("[data-sl-p135-own='1']")) continue;
+if (el.closest("[data-sl-p135-own='1']") || !isBelongingToRoot(el, root)) continue;
 var t = el.textContent || "";
-if (t.indexOf("ランク") !== -1 && t.indexOf("めあて・課題えらび") !== -1 && t.indexOf("家庭学習の内容（概要）") === -1) {
+if (t.indexOf("ランク") !== -1 && (countLegacyDomains(t) >= 2 || el.querySelector(".sl-p135-srl-wrap")) && t.indexOf("家庭学習の内容（概要）") === -1) {
 rankAnchor = el;
 break;
 }
 }
-if (rankAnchor) {
-Array.prototype.forEach.call(rankAnchor.querySelectorAll("div"), function(d) {
-if (d.closest("[data-sl-p135-own='1']")) return;
-var dt = (d.textContent || "").trim();
-if (dt.indexOf("ノート構造 公平評価") !== -1 && dt.indexOf("めあて・課題えらび") === -1 && dt.length < 180) {
-d.style.display = "none";
+if (!existingWrap) {
+existingWrap = document.createElement("div");
+existingWrap.className = "sl-p135-srl-wrap";
+existingWrap.setAttribute("data-sl-p135-own", "1");
+if (legacyGridParent && legacyGridParent.parentElement) {
+legacyGridParent.parentElement.insertBefore(existingWrap, legacyGridParent);
+} else if (rankAnchor) {
+rankAnchor.appendChild(existingWrap);
+} else {
+root.appendChild(existingWrap);
 }
+}
+if (legacyGridParent && legacyGridParent !== root && !legacyGridParent.querySelector("[data-sl-p135-own='1']")) {
+legacyGridParent.remove();
+} else {
+extracted.legacyCards.forEach(function(c) {
+if (c && c.parentElement) c.remove();
 });
 }
-var leftCol = root.querySelector(".sl-p135-left-col");
+var leftCol = null;
+var leftCols = root.querySelectorAll(".sl-p135-left-col");
+for (var lc = 0; lc < leftCols.length; lc++) {
+if (isBelongingToRoot(leftCols[lc], root)) { leftCol = leftCols[lc]; break; }
+}
 if (!leftCol && rankAnchor && rankAnchor.parentElement) {
 var hasBigImg = false;
 var existImg = null;
 var imgs = root.querySelectorAll("img");
 for (var e = 0; e < imgs.length; e++) {
+if (!isBelongingToRoot(imgs[e], root)) continue;
 var r = imgs[e].getBoundingClientRect ? imgs[e].getBoundingClientRect() : null;
 if (r && r.width >= 140 && r.height >= 140) { hasBigImg = true; existImg = imgs[e]; break; }
 }
@@ -51870,15 +51960,13 @@ while (sib) {
 var nextSib = sib.nextElementSibling;
 var stxt = sib.textContent || "";
 if (!sib.classList.contains("sl-p135-collapsed") &&
-/自主学習診断ローカルAI先生フィードバック|出力・履歴などを見るツール/.test(stxt) &&
+/出力・履歴などを見るツール/.test(stxt) &&
 stxt.indexOf("ページ表示中") === -1) {
 var det = document.createElement("details");
 det.className = "sl-p135-collapsed";
 det.setAttribute("data-sl-p135-own", "1");
 var sum = document.createElement("summary");
-sum.textContent = /出力・履歴/.test(stxt)
-? "▶ 出力・履歴などを見るツール（タップで展開）"
-: "▶ 従来の総合ローカルAI詳細（タップで展開）";
+sum.textContent = "▶ 出力・履歴などを見るツール（タップで展開）";
 det.appendChild(sum);
 sib.parentElement.insertBefore(det, sib);
 det.appendChild(sib);
@@ -51892,6 +51980,7 @@ leftCol.setAttribute("data-sl-p135-own", "1");
 existImg.parentElement.appendChild(leftCol);
 }
 }
+purgeLegacyFeedbackNodes(root);
 if (leftCol) {
 var old08 = leftCol.querySelector("[data-sl-p135-left-meta='1']");
 if (old08) old08.remove();
@@ -51938,16 +52027,6 @@ leftCol.appendChild(metaWrap);
 }
 var built = buildSevenItems(sig, learnType, subject, gradeInfo, hist);
 var baton = buildTeacherBaton(sig, learnType, subject, gradeInfo, hist);
-if (!existingWrap) {
-existingWrap = document.createElement("div");
-existingWrap.className = "sl-p135-srl-wrap";
-existingWrap.setAttribute("data-sl-p135-own", "1");
-if (legacyGridParent && legacyGridParent.parentElement) {
-legacyGridParent.parentElement.insertBefore(existingWrap, legacyGridParent.nextSibling);
-} else if (rankAnchor) {
-rankAnchor.appendChild(existingWrap);
-}
-}
 existingWrap.setAttribute("data-sl-p135-key", renderKey);
 var prevTotal = hist.records.length >= 2 ? hist.records[hist.records.length - 2].total : null;
 var curTotal = sig.d1 + sig.d2 + sig.d3 + sig.d4 + sig.d5;
@@ -52174,15 +52253,23 @@ el.style.removeProperty("display");
 function findEvalRoots() {
 var roots = [];
 var pop = document.getElementById("v14-p74-eval-popup");
-if (pop) roots.push(pop);
-document.querySelectorAll(".v23-p131-multipage-report,.v23-p132-page-sheet").forEach(function(el) {
-if (roots.indexOf(el) === -1) roots.push(el);
+var sheets = Array.prototype.slice.call(document.querySelectorAll(".v23-p132-page-sheet"));
+if (pop) {
+fixOverlayTopAndScroll(pop);
+roots.push(pop);
+}
+sheets.forEach(function(sh) {
+if (roots.indexOf(sh) === -1) roots.push(sh);
 });
+if (!roots.length) {
+var multi = document.querySelectorAll(".v23-p131-multipage-report");
+multi.forEach(function(m) { roots.push(m); });
+}
 if (!roots.length) {
 var all = document.querySelectorAll("div,section");
 for (var i = 0; i < all.length; i++) {
 var t = all[i].textContent || "";
-if (t.indexOf("作成日時") !== -1 && t.indexOf("めあて・課題えらび") !== -1 && all[i].parentElement) {
+if (t.indexOf("作成日時") !== -1 && (countLegacyDomains(t) >= 2 || all[i].getAttribute("data-sl-p135-sig"))) {
 if (getComputedStyle(all[i]).position === "fixed" || all[i].id) { roots.push(all[i]); break; }
 }
 }
@@ -52204,7 +52291,7 @@ renderSrlSuite(r);
 function scheduleRun() {
 if (applying) return;
 if (moTimer) clearTimeout(moTimer);
-moTimer = setTimeout(runAll, 160);
+moTimer = setTimeout(runAll, 140);
 }
 document.addEventListener("change", function(ev) {
 var t = ev && ev.target;
@@ -52243,7 +52330,7 @@ if (document.body) mo.observe(document.body, { childList: true, subtree: true })
 runAll();
 }, { once: true });
 }
-setTimeout(runAll, 180);
+setTimeout(runAll, 160);
 })();
 
 </script>
