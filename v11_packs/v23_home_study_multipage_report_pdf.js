@@ -2197,3 +2197,11 @@
   ].join("");
   (document.head || document.documentElement).appendChild(st);
 })();
+/* v23-p132n-cap3 */
+(function(){
+  if (typeof window === "undefined") return;
+  var v19 = window.SL && window.SL.V19HomeStudyPdfMultiGrowth;
+  if (v19 && v19.state && typeof v19.state.initialRenderLimit === "number") {
+    v19.state.initialRenderLimit = Math.min(v19.state.initialRenderLimit, 3);
+  }
+})();
