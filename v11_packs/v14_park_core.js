@@ -2097,3 +2097,19 @@
     }
   }, true);
 })();
+/* === PHASE132_CLEAN_C_LAYOUT_FX === */
+(function(){
+  if (typeof document === "undefined" || window.__slPhase132CleanC) return;
+  window.__slPhase132CleanC = true;
+  if (!document.getElementById("sl-phase132-c-style")) {
+    var st = document.createElement("style");
+    st.id = "sl-phase132-c-style";
+    st.textContent = [
+      "#v14-p74-eval-popup,.v23-p131-multipage-report{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 16px 40px rgba(2,6,23,.58);}",
+      ".v23-p132-page-sheet,.v14-pk-ev-box{box-shadow:0 8px 24px rgba(2,6,23,.36);}",
+      ".v14-p132l-split{display:grid;grid-template-columns:minmax(220px,28%) minmax(0,1fr);gap:14px;align-items:start;}",
+      "@media (max-width:820px){.v14-p132l-split{grid-template-columns:1fr;}}"
+    ].join("");
+    (document.head || document.documentElement).appendChild(st);
+  }
+})();
