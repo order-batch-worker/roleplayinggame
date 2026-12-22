@@ -2424,7 +2424,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17496619,"compactedBytes":17125785,"savedBytes":370834,"savedPct":2.1,"inlinedCount":60,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17504141,"compactedBytes":17132205,"savedBytes":371936,"savedPct":2.1,"inlinedCount":60,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -32786,6 +32786,40 @@ var lbl = (t.closest("label") && t.closest("label").textContent) || t.id || t.na
 if (/教科|subject/i.test(lbl) || t.closest("#v14-p74-eval-popup")) syncSubjectReeval(t);
 }, true);
 setInterval(function(){ applyInitial3PageWindow(3); }, 2000);
+})();
+ (function(){
+if (typeof document === "undefined" || window.__slV14P132SBound) return;
+window.__slV14P132SBound = true;
+window.__slV14Scrolling = false;
+var scrollTimer = null;
+function setScrolling(active){
+window.__slV14Scrolling = active;
+var roots = document.querySelectorAll("#v14-p74-eval-popup,.v23-p131-multipage-report,.v23-p132-pages");
+roots.forEach(function(el){
+if (active) el.setAttribute("data-sl-scrolling", "1");
+else el.removeAttribute("data-sl-scrolling");
+});
+}
+function onScrollAny(){
+if (!window.__slV14Scrolling) setScrolling(true);
+if (scrollTimer) clearTimeout(scrollTimer);
+scrollTimer = setTimeout(function(){ setScrolling(false); }, 180);
+}
+window.addEventListener("scroll", onScrollAny, { passive: true, capture: true });
+document.addEventListener("scroll", onScrollAny, { passive: true, capture: true });
+document.addEventListener("touchmove", onScrollAny, { passive: true, capture: true });
+document.addEventListener("wheel", onScrollAny, { passive: true, capture: true });
+if (!document.getElementById("v14-p132s-style")) {
+var st = document.createElement("style");
+st.id = "v14-p132s-style";
+st.textContent = [
+"#v14-p74-eval-popup,.v14-p75-inline-result-wrap,.v23-p131-multipage-report{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 16px 40px rgba(2,6,23,.58);}",
+".v23-p132-page-sheet,.v14-pk-ev-box,.v14-p132l-shot-pane>div{box-shadow:0 8px 24px rgba(2,6,23,.36);}",
+"[data-sl-scrolling=\"1\"],[data-sl-scrolling=\"1\"] *{pointer-events:none!important;}",
+"[data-sl-scrolling=\"1\"] .v23-p132-page-sheet{backdrop-filter:none;-webkit-backdrop-filter:none;}"
+].join("");
+(document.head || document.documentElement).appendChild(st);
+}
 })();
 
 </script>
@@ -66576,6 +66610,132 @@ var v19 = window.SL && window.SL.V19HomeStudyPdfMultiGrowth;
 if (v19 && v19.state && typeof v19.state.initialRenderLimit === "number") {
 v19.state.initialRenderLimit = Math.min(v19.state.initialRenderLimit, 3);
 }
+})();
+ (function(){
+if (typeof document === "undefined" || window.__slV23P132SBound) return;
+window.__slV23P132SBound = true;
+var LIMIT = 3;
+function parkImgSrc(card){
+card.querySelectorAll("img").forEach(function(img){
+var src = img.getAttribute("src");
+if (src && src.indexOf("data:") === 0) {
+img.setAttribute("data-v23-parked-src", src);
+img.removeAttribute("src");
+}
+});
+}
+function restoreImgSrc(card){
+card.querySelectorAll("img[data-v23-parked-src]").forEach(function(img){
+if (!img.getAttribute("src")) {
+img.decoding = "async";
+img.src = img.getAttribute("data-v23-parked-src");
+}
+});
+}
+function enforceWindow3(){
+if (window.__slV14Scrolling) return;
+var roots = document.querySelectorAll(".v23-p131-multipage-report,.v23-p132-pages");
+roots.forEach(function(root){
+if (root.dataset.v23ShowAll === "1") return;
+var sheets = Array.prototype.slice.call(root.querySelectorAll(".v23-p132-page-sheet,[data-page-index]"));
+if (sheets.length <= LIMIT) return;
+var unlocked = Number(root.dataset.v23Unlocked || LIMIT);
+var vaultId = root.getAttribute("data-v23-vault-id");
+if (!vaultId) {
+vaultId = "v23-vault-" + Math.random().toString(36).slice(2, 8);
+root.setAttribute("data-v23-vault-id", vaultId);
+}
+var vault = window.__slV23DeferredVault = window.__slV23DeferredVault || {};
+vault[vaultId] = vault[vaultId] || [];
+sheets.forEach(function(sheet, idx){
+if (idx >= unlocked) {
+parkImgSrc(sheet);
+vault[vaultId].push({ idx: idx, html: sheet.outerHTML });
+sheet.remove();
+} else {
+restoreImgSrc(sheet);
+}
+});
+var stored = vault[vaultId] || [];
+var total = sheets.length + stored.length;
+var remain = Math.max(0, total - unlocked);
+var bar = root.querySelector("[data-v23-window-bar=\"1\"]");
+if (!bar && remain > 0) {
+bar = document.createElement("div");
+bar.setAttribute("data-v23-window-bar", "1");
+bar.style.cssText = "margin:12px 0;padding:10px 14px;border-radius:10px;background:#0f172a;border:1px solid #38bdf8;display:flex;flex-wrap:wrap;gap:8px;align-items:center;";
+var nextBtn = document.createElement("button");
+nextBtn.type = "button";
+nextBtn.setAttribute("data-v23-next-3", "1");
+nextBtn.style.cssText = "padding:8px 14px;border-radius:8px;background:#1d4ed8;color:#fff;font-weight:800;border:none;cursor:pointer;";
+var numInp = document.createElement("input");
+numInp.type = "number";
+numInp.min = "1";
+numInp.max = String(total);
+numInp.placeholder = "ページ番号";
+numInp.style.cssText = "width:96px;padding:7px 10px;border-radius:8px;border:1px solid #64748b;background:#1e293b;color:#fff;";
+var goBtn = document.createElement("button");
+goBtn.type = "button";
+goBtn.textContent = "指定ページを生成";
+goBtn.style.cssText = "padding:8px 12px;border-radius:8px;background:#047857;color:#fff;font-weight:800;border:none;cursor:pointer;";
+function hydrateUpTo(targetCount){
+var list = vault[vaultId] || [];
+if (!list.length) return;
+var frag = document.createDocumentFragment();
+var keep = [];
+for (var i = 0; i < list.length; i++) {
+if (list[i].idx < targetCount) {
+var tmp = document.createElement("div");
+tmp.innerHTML = list[i].html;
+var node = tmp.firstElementChild;
+if (node) { restoreImgSrc(node); frag.appendChild(node); }
+} else {
+keep.push(list[i]);
+}
+}
+vault[vaultId] = keep;
+root.insertBefore(frag, bar);
+}
+nextBtn.addEventListener("click", function(){
+var cur = Number(root.dataset.v23Unlocked || LIMIT);
+var next = Math.min(total, cur + LIMIT);
+root.dataset.v23Unlocked = String(next);
+hydrateUpTo(next);
+enforceWindow3();
+});
+goBtn.addEventListener("click", function(){
+var p = Math.max(1, Math.min(total, Number(numInp.value) || 1));
+var next = Math.max(Number(root.dataset.v23Unlocked || LIMIT), p);
+root.dataset.v23Unlocked = String(next);
+hydrateUpTo(next);
+enforceWindow3();
+var target = root.querySelectorAll(".v23-p132-page-sheet,[data-page-index]")[p - 1];
+if (target) target.scrollIntoView({ behavior: "auto", block: "start" });
+});
+bar.appendChild(nextBtn);
+bar.appendChild(numInp);
+bar.appendChild(goBtn);
+root.appendChild(bar);
+}
+if (bar) {
+var nb = bar.querySelector("[data-v23-next-3=\"1\"]");
+if (nb) {
+nb.textContent = remain > 0 ? ("次の3ページを生成（残り " + remain + " ページ）") : "全ページ表示中";
+nb.disabled = remain === 0;
+}
+}
+});
+}
+if (!document.getElementById("v23-p132s-fx")) {
+var st = document.createElement("style");
+st.id = "v23-p132s-fx";
+st.textContent = [
+".v23-p131-multipage-report{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 16px 40px rgba(2,6,23,.58);}",
+".v23-p132-page-sheet{content-visibility:auto;contain-intrinsic-size:560px;box-shadow:0 8px 24px rgba(2,6,23,.36);}"
+].join("");
+(document.head || document.documentElement).appendChild(st);
+}
+setInterval(enforceWindow3, 2500);
 })();
 
 </script>

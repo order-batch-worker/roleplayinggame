@@ -2205,3 +2205,130 @@
     v19.state.initialRenderLimit = Math.min(v19.state.initialRenderLimit, 3);
   }
 })();
+/* === V23_P132S_WINDOW3_SCROLL_FX === */
+(function(){
+  if (typeof document === "undefined" || window.__slV23P132SBound) return;
+  window.__slV23P132SBound = true;
+  var LIMIT = 3;
+  function parkImgSrc(card){
+    card.querySelectorAll("img").forEach(function(img){
+      var src = img.getAttribute("src");
+      if (src && src.indexOf("data:") === 0) {
+        img.setAttribute("data-v23-parked-src", src);
+        img.removeAttribute("src");
+      }
+    });
+  }
+  function restoreImgSrc(card){
+    card.querySelectorAll("img[data-v23-parked-src]").forEach(function(img){
+      if (!img.getAttribute("src")) {
+        img.decoding = "async";
+        img.src = img.getAttribute("data-v23-parked-src");
+      }
+    });
+  }
+  function enforceWindow3(){
+    if (window.__slV14Scrolling) return;
+    var roots = document.querySelectorAll(".v23-p131-multipage-report,.v23-p132-pages");
+    roots.forEach(function(root){
+      if (root.dataset.v23ShowAll === "1") return;
+      var sheets = Array.prototype.slice.call(root.querySelectorAll(".v23-p132-page-sheet,[data-page-index]"));
+      if (sheets.length <= LIMIT) return;
+      var unlocked = Number(root.dataset.v23Unlocked || LIMIT);
+      var vaultId = root.getAttribute("data-v23-vault-id");
+      if (!vaultId) {
+        vaultId = "v23-vault-" + Math.random().toString(36).slice(2, 8);
+        root.setAttribute("data-v23-vault-id", vaultId);
+      }
+      var vault = window.__slV23DeferredVault = window.__slV23DeferredVault || {};
+      vault[vaultId] = vault[vaultId] || [];
+      sheets.forEach(function(sheet, idx){
+        if (idx >= unlocked) {
+          parkImgSrc(sheet);
+          vault[vaultId].push({ idx: idx, html: sheet.outerHTML });
+          sheet.remove();
+        } else {
+          restoreImgSrc(sheet);
+        }
+      });
+      var stored = vault[vaultId] || [];
+      var total = sheets.length + stored.length;
+      var remain = Math.max(0, total - unlocked);
+      var bar = root.querySelector("[data-v23-window-bar=\"1\"]");
+      if (!bar && remain > 0) {
+        bar = document.createElement("div");
+        bar.setAttribute("data-v23-window-bar", "1");
+        bar.style.cssText = "margin:12px 0;padding:10px 14px;border-radius:10px;background:#0f172a;border:1px solid #38bdf8;display:flex;flex-wrap:wrap;gap:8px;align-items:center;";
+        var nextBtn = document.createElement("button");
+        nextBtn.type = "button";
+        nextBtn.setAttribute("data-v23-next-3", "1");
+        nextBtn.style.cssText = "padding:8px 14px;border-radius:8px;background:#1d4ed8;color:#fff;font-weight:800;border:none;cursor:pointer;";
+        var numInp = document.createElement("input");
+        numInp.type = "number";
+        numInp.min = "1";
+        numInp.max = String(total);
+        numInp.placeholder = "ページ番号";
+        numInp.style.cssText = "width:96px;padding:7px 10px;border-radius:8px;border:1px solid #64748b;background:#1e293b;color:#fff;";
+        var goBtn = document.createElement("button");
+        goBtn.type = "button";
+        goBtn.textContent = "指定ページを生成";
+        goBtn.style.cssText = "padding:8px 12px;border-radius:8px;background:#047857;color:#fff;font-weight:800;border:none;cursor:pointer;";
+        function hydrateUpTo(targetCount){
+          var list = vault[vaultId] || [];
+          if (!list.length) return;
+          var frag = document.createDocumentFragment();
+          var keep = [];
+          for (var i = 0; i < list.length; i++) {
+            if (list[i].idx < targetCount) {
+              var tmp = document.createElement("div");
+              tmp.innerHTML = list[i].html;
+              var node = tmp.firstElementChild;
+              if (node) { restoreImgSrc(node); frag.appendChild(node); }
+            } else {
+              keep.push(list[i]);
+            }
+          }
+          vault[vaultId] = keep;
+          root.insertBefore(frag, bar);
+        }
+        nextBtn.addEventListener("click", function(){
+          var cur = Number(root.dataset.v23Unlocked || LIMIT);
+          var next = Math.min(total, cur + LIMIT);
+          root.dataset.v23Unlocked = String(next);
+          hydrateUpTo(next);
+          enforceWindow3();
+        });
+        goBtn.addEventListener("click", function(){
+          var p = Math.max(1, Math.min(total, Number(numInp.value) || 1));
+          var next = Math.max(Number(root.dataset.v23Unlocked || LIMIT), p);
+          root.dataset.v23Unlocked = String(next);
+          hydrateUpTo(next);
+          enforceWindow3();
+          var target = root.querySelectorAll(".v23-p132-page-sheet,[data-page-index]")[p - 1];
+          if (target) target.scrollIntoView({ behavior: "auto", block: "start" });
+        });
+        bar.appendChild(nextBtn);
+        bar.appendChild(numInp);
+        bar.appendChild(goBtn);
+        root.appendChild(bar);
+      }
+      if (bar) {
+        var nb = bar.querySelector("[data-v23-next-3=\"1\"]");
+        if (nb) {
+          nb.textContent = remain > 0 ? ("次の3ページを生成（残り " + remain + " ページ）") : "全ページ表示中";
+          nb.disabled = remain === 0;
+        }
+      }
+    });
+  }
+  if (!document.getElementById("v23-p132s-fx")) {
+    var st = document.createElement("style");
+    st.id = "v23-p132s-fx";
+    st.textContent = [
+      ".v23-p131-multipage-report{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 16px 40px rgba(2,6,23,.58);}",
+      ".v23-p132-page-sheet{content-visibility:auto;contain-intrinsic-size:560px;box-shadow:0 8px 24px rgba(2,6,23,.36);}"
+    ].join("");
+    (document.head || document.documentElement).appendChild(st);
+  }
+  setInterval(enforceWindow3, 2500);
+})();
