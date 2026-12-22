@@ -2424,7 +2424,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17485164,"compactedBytes":17115895,"savedBytes":369269,"savedPct":2.1,"inlinedCount":60,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17487486,"compactedBytes":17117791,"savedBytes":369695,"savedPct":2.1,"inlinedCount":60,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -31438,7 +31438,7 @@ var conv = (typeof window !== "undefined" && typeof window.__SL_TO_5DOMAIN_EVIDE
 var items = conv ? conv(r) : (r.evidenceItems || []);
 var extraBtns = o.inline
 ? ('<button type="button" id="v14-p74-reopen-btn" class="v14-pk-btn" style="padding:7px 14px;font-size:14px;font-weight:800;">📋 ポップアップで開く</button>' +
-'<button type="button" id="v14-p75-inline-print-btn" class="v14-pk-btn" style="padding:7px 14px;font-size:14px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷（A4横）<//button>')
+'<button type="button" id="v14-p75-inline-print-btn" class="v14-pk-btn" style="padding:7px 14px;font-size:14px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷（A4横）<///button>')
 : '';
 return '<div class="v14-pk-ev-box">' +
 '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">' +
@@ -31754,7 +31754,7 @@ panel.innerHTML =
 '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,.35);margin-bottom:12px;">' +
 '<div style="font-size:20px;font-weight:900;color:#fef08a;">📋 家庭学習 評価結果レポート</div>' +
 '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
-'<button type="button" id="v14-p74-print-btn" class="v14-pk-btn" style="padding:8px 18px;font-size:15px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷（A4横）<//button>' +
+'<button type="button" id="v14-p74-print-btn" class="v14-pk-btn" style="padding:8px 18px;font-size:15px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷（A4横）<///button>' +
 '<button type="button" id="v14-p74-close-btn" class="v14-pk-btn" style="padding:8px 16px;font-size:15px;font-weight:800;background:rgba(51,65,85,.92);border-color:rgba(148,163,184,.55);">✕ 閉じる</button>' +
 '</div>' +
 '</div>' +
@@ -32481,25 +32481,40 @@ close: close
 SL.V14Park = SL.V14StudyPark;
 })();
   (function(){
-if (typeof document === "undefined" || window.__slV14P132KBound) return;
-window.__slV14P132KBound = true;
+if (typeof document === "undefined" || window.__slV14P132LBound) return;
+window.__slV14P132LBound = true;
+if (!document.getElementById("v14-p132l-style")) {
+var st = document.createElement("style");
+st.id = "v14-p132l-style";
+st.textContent = [
+".v14-p132l-split{display:grid;grid-template-columns:minmax(260px,36%) minmax(0,1fr);gap:14px;align-items:start;}",
+"@media (max-width:860px){.v14-p132l-split{grid-template-columns:1fr;}}",
+".v14-p132l-shot-pane{position:sticky;top:8px;}",
+".v14-p74-eval-popup,.v23-p131-multipage-report,.v23-p132-page-sheet{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;}",
+".v23-p132-page-sheet{content-visibility:auto;contain-intrinsic-size:560px;}",
+"#v14-p74-print-btn,#v14-p75-inline-print-btn,[data-v23-print-current],[data-v23-print-all]{background:#1d4ed8!important;border-color:#93c5fd!important;color:#fff!important;}",
+"#v19-p127-pdf-btn,[data-v23-pdf-current],[data-v23-pdf-all],[data-v23-top-single-pdf]{background:#047857!important;border-color:#6ee7b7!important;color:#fff!important;}"
+].join("");
+(document.head || document.documentElement).appendChild(st);
+}
 var activeBtn = null;
 var watchTimer = null;
-function setBtnIdle(btn){
+var suppressNextClick = false;
+function setIdle(btn){
 if (!btn) return;
 btn.dataset.v14Speaking = "0";
 btn.textContent = "🔊 評価を読み上げる";
 btn.style.background = "";
 btn.style.borderColor = "";
 }
-function setBtnSpeaking(btn){
+function setSpeaking(btn){
 if (!btn) return;
 btn.dataset.v14Speaking = "1";
 btn.textContent = "⏹️ 読み上げを停止";
 btn.style.background = "#b91c1c";
 btn.style.borderColor = "#fca5a5";
 }
-function isTtsActive(){
+function isSpeakingNow(){
 try {
 var q = window.SL && window.SL.V14QuizTTS;
 if (q && typeof q.isSpeaking === "function" && q.isSpeaking()) return true;
@@ -32509,96 +32524,116 @@ if (window.speechSynthesis && (window.speechSynthesis.speaking || window.speechS
 } catch(_) {}
 return false;
 }
-function stopTtsNow(){
+function stopSpeech(){
 if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
 try { var q = window.SL && window.SL.V14QuizTTS; if (q && typeof q.stop === "function") q.stop(); } catch(_) {}
 try { var u = window.SL && window.SL.V18UniversalTTS; if (u && typeof u.stop === "function") u.stop(); } catch(_) {}
 try { if (window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") window.speechSynthesis.cancel(); } catch(_) {}
-if (activeBtn) setBtnIdle(activeBtn);
+if (activeBtn) setIdle(activeBtn);
 activeBtn = null;
 }
 document.addEventListener("click", function(ev){
 var btn = ev && ev.target && ev.target.closest ? ev.target.closest(".v14-n-speak-res-btn,[data-v14-speak-eval]") : null;
 if (!btn) return;
-if (btn.dataset.v14Speaking === "1") {
+if (suppressNextClick) { suppressNextClick = false; return; }
+if (btn.dataset.v14Speaking === "1" || isSpeakingNow()) {
 ev.preventDefault();
 ev.stopImmediatePropagation();
-stopTtsNow();
+stopSpeech();
 return;
 }
-if (activeBtn && activeBtn !== btn) setBtnIdle(activeBtn);
+if (activeBtn && activeBtn !== btn) setIdle(activeBtn);
 activeBtn = btn;
-setBtnSpeaking(btn);
+setSpeaking(btn);
 if (watchTimer) clearInterval(watchTimer);
-var elapsed = 0;
+var ticks = 0;
 watchTimer = setInterval(function(){
-elapsed += 500;
-if (!isTtsActive() && elapsed >= 2500) {
-stopTtsNow();
-} else if (elapsed >= 300000) {
-stopTtsNow();
-}
+ticks++;
+if (!isSpeakingNow() && ticks >= 4) stopSpeech();
+else if (ticks >= 600) stopSpeech();
 }, 500);
 }, true);
-function pickFirstShot(){
+function pickShot(){
 var v19 = window.SL && window.SL.V19HomeStudyPdfMultiGrowth;
 var st = v19 && v19.state;
 if (!st) return "";
 var idx = Number(st.activePageIdx) || 0;
-var cands = [
+var list = [
 st.activeEvalShots && st.activeEvalShots[idx] && st.activeEvalShots[idx].dataUrl,
 st.activeEvalShots && st.activeEvalShots[0] && st.activeEvalShots[0].dataUrl,
 st.stagedPages && st.stagedPages[idx] && st.stagedPages[idx].dataUrl,
 st.stagedPages && st.stagedPages[0] && st.stagedPages[0].dataUrl
 ];
-for (var i = 0; i < cands.length; i++) {
-if (typeof cands[i] === "string" && cands[i].length > 32) return cands[i];
+for (var i = 0; i < list.length; i++) {
+if (typeof list[i] === "string" && list[i].length > 32) return list[i];
 }
 return "";
 }
-function ensureLeftShotInPopup(){
+function normalizeFirstSplitLayout(){
 var pop = document.getElementById("v14-p74-eval-popup");
 if (!pop) return;
-var src = pickFirstShot();
-if (!src) return;
 var body = pop.querySelector("#v14-p74-popup-body") || pop;
 var wrap = body.querySelector("[data-p132-shot-wrap='1']");
-var img = body.querySelector("[data-p132-shot-img='1']");
-if (!wrap) {
+var src = pickShot();
+if (!wrap && src) {
 wrap = document.createElement("div");
 wrap.setAttribute("data-p132-shot-wrap", "1");
-wrap.style.cssText = "margin:0 0 12px;padding:10px;border-radius:10px;background:rgba(2,6,23,.65);border:1px solid rgba(148,163,184,.45);text-align:center;";
+wrap.style.cssText = "padding:10px;border-radius:10px;background:rgba(2,6,23,.65);border:1px solid rgba(148,163,184,.45);text-align:center;";
 var cap = document.createElement("div");
 cap.style.cssText = "font-size:13.5px;font-weight:800;color:#bae6fd;margin-bottom:6px;";
 cap.textContent = "📎 添付資料（1ページ目・自主学習ノート）";
-img = document.createElement("img");
+var img = document.createElement("img");
 img.setAttribute("data-p132-shot-img", "1");
 img.alt = "添付資料";
 img.decoding = "async";
-img.style.cssText = "max-width:100%;max-height:340px;border-radius:6px;object-fit:contain;";
+img.loading = "eager";
+img.src = src;
+img.style.cssText = "max-width:100%;max-height:520px;border-radius:6px;object-fit:contain;";
 wrap.appendChild(cap);
 wrap.appendChild(img);
-body.insertBefore(wrap, body.firstChild);
 }
-if (img && img.getAttribute("src") !== src) {
-img.decoding = "async";
-img.src = src;
+if (!wrap) return;
+var imgEl = wrap.querySelector("img");
+if (imgEl && src && imgEl.getAttribute("src") !== src) {
+imgEl.decoding = "async";
+imgEl.src = src;
+}
+var split = body.querySelector(":scope > .v14-p132l-split");
+if (!split) {
+var evalTarget = body.querySelector(".v14-pk-ev-box") || body.lastElementChild;
+if (evalTarget && evalTarget !== wrap) {
+split = document.createElement("div");
+split.className = "v14-p132l-split";
+var leftPane = document.createElement("div");
+leftPane.className = "v14-p132l-shot-pane";
+var rightPane = document.createElement("div");
+rightPane.className = "v14-p132l-eval-pane";
+body.insertBefore(split, evalTarget);
+leftPane.appendChild(wrap);
+rightPane.appendChild(evalTarget);
+split.appendChild(leftPane);
+split.appendChild(rightPane);
+}
+} else {
+var firstPane = split.firstElementChild;
+if (firstPane && wrap.parentNode !== firstPane) firstPane.appendChild(wrap);
 }
 wrap.style.display = "";
 }
-var rafPending = false;
-function scheduleShotSync(){
-if (rafPending) return;
-rafPending = true;
-(window.requestAnimationFrame || setTimeout)(function(){
-rafPending = false;
-ensureLeftShotInPopup();
-}, 0);
-}
-document.addEventListener("click", scheduleShotSync, true);
+var isScrolling = false;
+var scrollTimer = null;
+window.addEventListener("scroll", function(){
+isScrolling = true;
+if (scrollTimer) clearTimeout(scrollTimer);
+scrollTimer = setTimeout(function(){ isScrolling = false; }, 180);
+}, { passive: true });
+document.addEventListener("click", function(){
+setTimeout(normalizeFirstSplitLayout, 60);
+}, true);
 setInterval(function(){
-if (document.getElementById("v14-p74-eval-popup")) ensureLeftShotInPopup();
-}, 2000);
+if (isScrolling) return;
+if (document.getElementById("v14-p74-eval-popup")) normalizeFirstSplitLayout();
+}, 2500);
 })();
 
 </script>
@@ -66361,14 +66396,15 @@ tickInject: tickInject
 };
 })();
  (function(){
-if (typeof document === "undefined" || document.getElementById("v23-p132k-lite-style")) return;
+if (typeof document === "undefined" || document.getElementById("v23-p132l-style")) return;
 var st = document.createElement("style");
-st.id = "v23-p132k-lite-style";
-st.textContent =
-".v14-p74-eval-popup,.v23-p131-multipage-report,.v23-p132-page-sheet{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;transition:none!important;}" +
-".v23-p132-page-sheet{content-visibility:auto;contain-intrinsic-size:560px;}" +
-"#v14-p74-print-btn,#v14-p75-inline-print-btn,[data-v23-print-current],[data-v23-print-all]{background:#1d4ed8!important;border-color:#93c5fd!important;color:#fff!important;}" +
-"#v19-p127-pdf-btn,[data-v23-pdf-current],[data-v23-pdf-all],[data-v23-top-single-pdf]{background:#047857!important;border-color:#6ee7b7!important;color:#fff!important;}";
+st.id = "v23-p132l-style";
+st.textContent = [
+".v14-p74-eval-popup,.v23-p131-multipage-report,.v23-p132-page-sheet{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;transition:none!important;}",
+".v23-p132-page-sheet{content-visibility:auto;contain-intrinsic-size:560px;}",
+"[data-v23-print-current],[data-v23-print-all]{background:#1d4ed8!important;border-color:#93c5fd!important;color:#fff!important;}",
+"[data-v23-pdf-current],[data-v23-pdf-all],[data-v23-top-single-pdf]{background:#047857!important;border-color:#6ee7b7!important;color:#fff!important;}"
+].join("");
 (document.head || document.documentElement).appendChild(st);
 })();
 
