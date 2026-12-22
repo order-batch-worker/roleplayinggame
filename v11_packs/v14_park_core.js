@@ -928,7 +928,7 @@
 
       var extraBtns = o.inline
         ? ('<button type="button" id="v14-p74-reopen-btn" class="v14-pk-btn" style="padding:7px 14px;font-size:14px;font-weight:800;">📋 ポップアップで開く</button>' +
-           '<button type="button" id="v14-p75-inline-print-btn" class="v14-pk-btn" style="padding:7px 14px;font-size:14px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷（A4横）<///button>')
+           '<button type="button" id="v14-p75-inline-print-btn" class="v14-pk-btn" data-action-kind="print" style="padding:7px 14px;font-size:14px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷（A4横・ブラウザ）<////button>')
         : '';
 
       return '<div class="v14-pk-ev-box">' +
@@ -1265,7 +1265,7 @@
         '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,.35);margin-bottom:12px;">' +
           '<div style="font-size:20px;font-weight:900;color:#fef08a;">📋 家庭学習 評価結果レポート</div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
-            '<button type="button" id="v14-p74-print-btn" class="v14-pk-btn" style="padding:8px 18px;font-size:15px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷（A4横）<///button>' +
+            '<button type="button" id="v14-p74-print-btn" class="v14-pk-btn" data-action-kind="print" style="padding:8px 18px;font-size:15px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷（A4横・ブラウザ）<////button>' +
             '<button type="button" id="v14-p74-close-btn" class="v14-pk-btn" style="padding:8px 16px;font-size:15px;font-weight:800;background:rgba(51,65,85,.92);border-color:rgba(148,163,184,.55);">✕ 閉じる</button>' +
           '</div>' +
         '</div>' +
@@ -2218,4 +2218,48 @@
     if (isScrolling) return;
     if (document.getElementById("v14-p74-eval-popup")) normalizeFirstSplitLayout();
   }, 2500);
+})();
+/* === V14_P132M_PRINT_PDF_NORMALIZE === */
+(function(){
+  if (typeof document === "undefined" || window.__slV14PrintPdfNorm) return;
+  window.__slV14PrintPdfNorm = true;
+  function normalizeActionButtons(){
+    var roots = [
+      document.getElementById("v14-p74-eval-popup"),
+      document.querySelector(".v14-p75-inline-result-wrap"),
+      document.querySelector(".v23-p131-multipage-report")
+    ].filter(Boolean);
+    for (var i = 0; i < roots.length; i++) {
+      var r = roots[i];
+      r.querySelectorAll("button,[role=button]").forEach(function(el){
+        var txt = (el.textContent || "").trim();
+        var id = el.id || "";
+        var isPdf = /pdf/i.test(id) || el.hasAttribute("data-p127-pdf-btn") || el.hasAttribute("data-v23-pdf-current") || el.hasAttribute("data-v23-pdf-all") || el.hasAttribute("data-v23-top-single-pdf") || txt.indexOf("PDF") !== -1;
+        var isPrint = !isPdf && (/print/i.test(id) || el.hasAttribute("data-v23-print-current") || el.hasAttribute("data-v23-print-all") || txt.indexOf("印刷") !== -1);
+        if (isPdf) {
+          el.setAttribute("data-sl-action", "pdf");
+          el.style.setProperty("background", "#047857", "important");
+          el.style.setProperty("border-color", "#6ee7b7", "important");
+          el.style.setProperty("color", "#ffffff", "important");
+          if (txt.indexOf("PDF保存") === -1 && txt.indexOf("PDFとして保存") === -1) {
+            el.textContent = "PDF保存（A4横・端末DL）";
+          }
+        } else if (isPrint) {
+          el.setAttribute("data-sl-action", "print");
+          el.style.setProperty("background", "#1d4ed8", "important");
+          el.style.setProperty("border-color", "#93c5fd", "important");
+          el.style.setProperty("color", "#ffffff", "important");
+          if (txt.indexOf("横") === -1) {
+            el.textContent = "印刷（A4横・プレビュー）";
+          }
+        }
+      });
+    }
+  }
+  document.addEventListener("click", function(){ setTimeout(normalizeActionButtons, 80); }, true);
+  setInterval(function(){
+    if (document.getElementById("v14-p74-eval-popup") || document.querySelector(".v23-p131-multipage-report")) {
+      normalizeActionButtons();
+    }
+  }, 2000);
 })();

@@ -2185,3 +2185,15 @@
   ].join("");
   (document.head || document.documentElement).appendChild(st);
 })();
+/* v23-p132m-print-pdf-css */
+(function(){
+  if (typeof document === "undefined" || document.getElementById("v23-p132m-style")) return;
+  var st = document.createElement("style");
+  st.id = "v23-p132m-style";
+  st.textContent = [
+    "[data-sl-action=print],[data-v23-print-current],[data-v23-print-all],#v14-p74-print-btn,#v14-p75-inline-print-btn{background:#1d4ed8!important;border:2px solid #93c5fd!important;color:#fff!important;}",
+    "[data-sl-action=pdf],[data-v23-pdf-current],[data-v23-pdf-all],[data-v23-top-single-pdf],#v19-p127-pdf-btn{background:#047857!important;border:2px solid #6ee7b7!important;color:#fff!important;}",
+    "@media print{@page{size:A4 landscape;margin:3.5mm;}}"
+  ].join("");
+  (document.head || document.documentElement).appendChild(st);
+})();
