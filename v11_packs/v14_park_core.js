@@ -2409,3 +2409,18 @@
     (document.head || document.documentElement).appendChild(st);
   }
 })();
+/* === V14_P132U_ALL_SHOWN_SMOOTH === */
+(function(){
+  if (typeof document === "undefined" || window.__slV14P132UBound) return;
+  window.__slV14P132UBound = true;
+  if (!document.getElementById("v14-p132u-smooth-style")) {
+    var st = document.createElement("style");
+    st.id = "v14-p132u-smooth-style";
+    st.textContent = [
+      "#v14-p74-eval-popup,.v23-p131-multipage-report{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scroll-behavior:auto;}",
+      ".v23-p132-page-sheet[data-v23-hydrated=\"1\"],.v23-p132-page-sheet{content-visibility:visible;contain:layout style;transform:translateZ(0);}",
+      "[data-sl-scrolling=\"1\"] .v23-p132-page-sheet,[data-sl-scrolling=\"1\"] .v14-pk-ev-box,[data-sl-scrolling=\"1\"] #v14-p74-eval-popup{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}"
+    ].join("");
+    (document.head || document.documentElement).appendChild(st);
+  }
+})();
