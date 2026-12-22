@@ -754,20 +754,24 @@
     injectUI: injectUI
   };
 })();
-/* === V21_P132W_EMPTY_GUARD === */
-(function(){
-  if (typeof window === "undefined" || window.__slV21P132WGuard) return;
-  window.__slV21P132WGuard = true;
+
+/* === PHASE135_V21_GUARD === */
+(function phase135V21Guard() {
+  if (typeof window === "undefined" || window.__slPhase135V21Guard) return;
+  window.__slPhase135V21Guard = true;
   var mod = window.SL && window.SL.V21HomeStudyPortfolioNextStepAudit;
-  if (mod && typeof mod.injectPanelNextStepStrip === "function" && !mod.__p132wWrapped) {
+  if (mod && typeof mod.injectPanelNextStepStrip === "function" && !mod.__p135Wrapped) {
     var orig = mod.injectPanelNextStepStrip;
-    mod.injectPanelNextStepStrip = function(){
+    mod.injectPanelNextStepStrip = function() {
       var v19 = window.SL && window.SL.V19HomeStudyPdfMultiGrowth;
       var pages = v19 && v19.state && v19.state.stagedPages;
-      var hasInputFile = Array.prototype.some.call(document.querySelectorAll("input[type=file]"), function(i){ return i.files && i.files.length > 0; });
+      var hasInputFile = typeof document !== "undefined" && Array.prototype.some.call(
+        document.querySelectorAll("input[type='file']"),
+        function(inp) { return inp.files && inp.files.length > 0; }
+      );
       if ((!pages || pages.length === 0) && !hasInputFile) return;
       return orig.apply(this, arguments);
     };
-    mod.__p132wWrapped = true;
+    mod.__p135Wrapped = true;
   }
 })();

@@ -2044,72 +2044,918 @@
   SL.V14Park = SL.V14StudyPark;
 })();
 /* V14_PARK_CORE_END */
-/* === PHASE132_CLEAN_D_ALL_FIX === */
-(function(){
-  if (typeof document === "undefined" || window.__slPhase132D) return;
-  window.__slPhase132D = true;
-  var st = document.getElementById("sl-phase132-d-style");
-  if (!st) {
-    st = document.createElement("style");
-    st.id = "sl-phase132-d-style";
+
+/* === PHASE135_SRL_AI_TEACHER_BRIDGE === */
+(function phase135BrowserMain() {
+  if (typeof document === "undefined" || window.__slPhase135Srl) return;
+  window.__slPhase135Srl = true;
+
+  var HIST_KEY = "sl_p135_srl_history_v1";
+  var STYLE_ID = "sl-phase135-srl-style";
+
+  if (!document.getElementById(STYLE_ID)) {
+    var st = document.createElement("style");
+    st.id = STYLE_ID;
     st.textContent = [
-      "#v14-p74-eval-overlay,.v14-p74-eval-backdrop{align-items:flex-start!important;justify-content:center!important;padding:12px!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}",
-      "#v14-p74-eval-popup{position:relative!important;top:0!important;margin:0 auto!important;max-height:none!important;overflow:visible!important;transform:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}",
+      "[data-sl-p135-overlay='1']{display:flex!important;align-items:flex-start!important;justify-content:center!important;padding:12px!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain!important;box-sizing:border-box!important;}",
+      "[data-sl-p135-modal='1']{position:relative!important;top:0!important;margin:0 auto!important;max-height:none!important;overflow:visible!important;transform:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;box-sizing:border-box!important;}",
       "#v14-p74-popup-body,.v23-p131-multipage-report,.v23-p132-pages{overflow:visible!important;max-height:none!important;transform:none!important;}",
-      ".v23-p132-page-sheet{box-shadow:none!important;contain:layout style;}",
-      ".v14-p132l-split{display:grid;grid-template-columns:minmax(220px,28%) minmax(0,1fr);gap:14px;align-items:start;}",
-      "@media (max-width:820px){.v14-p132l-split{grid-template-columns:1fr;}}"
+      ".v23-p132-page-sheet{contain:layout style;box-shadow:none!important;}",
+      ".sl-p135-split{display:grid!important;grid-template-columns:minmax(240px,28%) minmax(0,1fr)!important;gap:14px!important;align-items:start!important;width:100%!important;box-sizing:border-box!important;}",
+      "@media (max-width:960px){.sl-p135-split{grid-template-columns:1fr!important;}}",
+      ".sl-p135-left-col{display:flex;flex-direction:column;gap:10px;min-width:0;}",
+      ".sl-p135-box{background:rgba(15,23,42,.88);border:1px solid rgba(148,163,184,.36);border-radius:12px;padding:10px 12px;box-sizing:border-box;min-width:0;color:#e2e8f0;}",
+      ".sl-p135-box-title{font-size:12.5px;font-weight:800;color:#93c5fd;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;}",
+      ".sl-p135-left-img{width:100%;height:auto;max-height:480px;object-fit:contain;border-radius:8px;background:#fff;display:block;border:1px solid rgba(148,163,184,.3);}",
+      ".sl-p135-badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:800;border:1px solid rgba(148,163,184,.4);}",
+      ".sl-p135-b-noscore{background:rgba(30,41,59,.9);color:#cbd5e1;}",
+      ".sl-p135-b-maru{background:rgba(6,95,70,.85);color:#a7f3d0;border-color:#34d399;}",
+      ".sl-p135-b-rest{background:rgba(51,65,85,.85);color:#cbd5e1;}",
+      ".sl-p135-b-lv{background:rgba(29,78,216,.75);color:#dbeafe;border-color:#60a5fa;}",
+      ".sl-p135-chk-list{display:flex;flex-direction:column;gap:5px;font-size:11.8px;}",
+      ".sl-p135-chk-item{display:flex;align-items:center;gap:6px;cursor:pointer;color:#e2e8f0;}",
+      ".sl-p135-note{font-size:11px;color:#94a3b8;margin-top:6px;line-height:1.45;}",
+      ".sl-p135-right-col{min-width:0;width:100%;box-sizing:border-box;}",
+      ".sl-p135-srl-wrap{margin-top:10px;display:flex;flex-direction:column;gap:10px;}",
+      ".sl-p135-type-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.35);font-size:12px;}",
+      ".sl-p135-type-btn{padding:4px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.45);background:#1e293b;color:#cbd5e1;font-size:11.5px;font-weight:700;cursor:pointer;}",
+      ".sl-p135-type-btn.is-active{background:#0284c7;color:#fff;border-color:#7dd3fc;}",
+      ".sl-p135-growth-banner{padding:8px 11px;border-radius:10px;background:rgba(20,83,45,.45);border:1px solid rgba(74,222,128,.45);font-size:12px;color:#dcfce7;line-height:1.55;}",
+      ".sl-p135-phase-hdr{font-size:12px;font-weight:800;color:#fde047;margin:2px 0 4px;padding-left:6px;border-left:3px solid #38bdf8;}",
+      ".sl-p135-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;align-items:stretch;}",
+      ".sl-p135-card{background:rgba(15,23,42,.86);border:1px solid rgba(56,189,248,.35);border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;gap:5px;font-size:11.8px;line-height:1.54;color:#e2e8f0;min-width:0;overflow-wrap:anywhere;}",
+      ".sl-p135-card.is-rest{opacity:.82;border-style:dashed;border-color:rgba(148,163,184,.35);background:rgba(15,23,42,.55);}",
+      ".sl-p135-card-top{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid rgba(148,163,184,.22);padding-bottom:5px;}",
+      ".sl-p135-card-name{font-weight:800;font-size:12.5px;color:#f8fafc;}",
+      ".sl-p135-sec{padding-top:4px;border-top:1px dashed rgba(148,163,184,.2);}",
+      ".sl-p135-sec:first-of-type{border-top:none;padding-top:0;}",
+      ".sl-p135-lbl{display:block;font-size:11px;font-weight:800;margin-bottom:1px;}",
+      ".sl-p135-c-cheer{color:#fde047;}.sl-p135-c-basis{color:#7dd3fc;}.sl-p135-c-keep{color:#86efac;}.sl-p135-c-next{color:#fdba74;}",
+      ".sl-p135-teacher-box{margin-top:10px;border:1px solid rgba(251,191,36,.45);border-radius:10px;background:rgba(30,27,18,.78);padding:8px 11px;color:#fef3c7;font-size:12px;line-height:1.58;}",
+      ".sl-p135-teacher-box>summary{cursor:pointer;font-weight:800;color:#fcd34d;font-size:12.5px;}",
+      ".sl-p135-teacher-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:8px;}",
+      ".sl-p135-teacher-card{background:rgba(15,23,42,.75);border:1px solid rgba(251,191,36,.3);border-radius:8px;padding:8px 9px;color:#e2e8f0;font-size:11.6px;}",
+      ".sl-p135-teacher-card b{color:#fde68a;display:block;margin-bottom:3px;}",
+      ".sl-p135-copy-btn{margin-top:8px;padding:5px 10px;border-radius:7px;background:#b45309;color:#fff;font-size:11.5px;font-weight:700;border:none;cursor:pointer;}",
+      ".sl-p135-collapsed{margin-top:10px;border:1px solid rgba(148,163,184,.3);border-radius:10px;background:rgba(15,23,42,.65);padding:6px 10px;}",
+      ".sl-p135-collapsed>summary{cursor:pointer;font-size:12px;font-weight:700;color:#93c5fd;list-style:none;}",
+      ".sl-p135-nav-btn{margin-left:8px;padding:7px 12px;border-radius:8px;color:#fff;font-weight:700;font-size:13px;cursor:pointer;border:1px solid rgba(148,163,184,.45);}"
     ].join("");
     (document.head || document.documentElement).appendChild(st);
   }
-  function hasAnyAttachment(){
-    var inputs = Array.prototype.slice.call(document.querySelectorAll("input[type=file]"));
-    if (inputs.some(function(i){ return i.files && i.files.length > 0; })) return true;
-    var v19 = window.SL && window.SL.V19HomeStudyPdfMultiGrowth;
-    var stObj = v19 && v19.state;
-    if (stObj && Array.isArray(stObj.stagedPages) && stObj.stagedPages.length > 0) return true;
-    return false;
+
+  var applying = false;
+  var moTimer = null;
+
+  function toHalf(s) {
+    return String(s || "").replace(/[０-９]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); });
   }
-  function purgeStaleNextStep(){
-    if (hasAnyAttachment()) return;
+
+  function loadHistory() {
+    try {
+      var raw = localStorage.getItem(HIST_KEY);
+      if (raw) {
+        var obj = JSON.parse(raw);
+        if (obj && typeof obj === "object") return obj;
+      }
+    } catch (_) {}
+    return { records: [], maruCount: 0, foundationChecks: { time: false, place: false, amount: false, prep: false } };
+  }
+
+  function saveHistory(h) {
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(h)); } catch (_) {}
+  }
+
+  function detectGradeTier(root) {
+    var text = toHalf((root && root.textContent) || (document.body && document.body.textContent) || "");
+    var m = text.match(/作成者[：:]\s*([^\n／/]{1,20})/);
+    var target = m ? m[1] : text.slice(0, 800);
+    var jm = target.match(/中\s*([1-3])/);
+    if (jm) return { tier: "jh", label: "中" + jm[1] };
+    var em = target.match(/小\s*([1-6])/);
+    if (em) {
+      var n = Number(em[1]);
+      return { tier: n <= 2 ? "low" : (n <= 4 ? "mid" : "high"), label: "小" + n };
+    }
+    return { tier: "high", label: "小5・6" };
+  }
+
+  function normalizeSubject(raw) {
+    var s = String(raw || "").trim();
+    if (!s || /未選択|選択してください/.test(s)) return "";
+    if (/国語/.test(s)) return "国語";
+    if (/数学/.test(s)) return "数学";
+    if (/算数/.test(s)) return "算数";
+    if (/理科/.test(s)) return "理科";
+    if (/社会/.test(s)) return "社会";
+    if (/英語|外国語/.test(s)) return "英語・外国語";
+    if (/音楽/.test(s)) return "音楽";
+    if (/美術|図工/.test(s)) return "美術・図工";
+    if (/体育|保健/.test(s)) return "保健体育";
+    if (/技術/.test(s)) return "技術";
+    if (/家庭/.test(s)) return "家庭";
+    return "情報・総合・その他";
+  }
+
+  function detectSubject(root) {
+    var scope = root || document;
+    var sels = scope.querySelectorAll("select");
+    for (var i = 0; i < sels.length; i++) {
+      var sel = sels[i];
+      var near = (sel.parentElement && sel.parentElement.textContent) || "";
+      if (/教科/.test(near) || /subject|kyoka/i.test((sel.id || "") + " " + (sel.name || ""))) {
+        var optTxt = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : sel.value;
+        var norm = normalizeSubject(optTxt || sel.value);
+        if (norm) return norm;
+      }
+    }
+    var m = (scope.textContent || "").match(/教科[：:]\s*([^\s／/（）()]+)/);
+    return m ? normalizeSubject(m[1]) : "";
+  }
+
+  function getSubjectLens(subject, tier) {
+    var lo = tier === "low", md = tier === "mid";
+    var map = {
+      "国語": lo ? "ことばの つかい方 や わけ" : md ? "言葉の工夫や 理由とのつながり" : "言葉の働き・表現の工夫と根拠のつながり",
+      "算数": lo ? "かずや かたちの きまり" : md ? "数や図形のきまり・計算の理由" : "数量や図形の関係・きまりを筋道立てて考える見方",
+      "数学": "数量や図形の関係・性質を根拠をもって筋道立てて考える見方",
+      "理科": lo ? "くらべた ことや わけ" : md ? "予想と結果・ちがいの理由" : "予想と結果・原因と仕組みを条件をそろえて比べる見方",
+      "社会": lo ? "くらしの くふうや つながり" : md ? "場所や時代のくふう・くらしとのつながり" : "時期・場所・人々の工夫と現代社会とのつながり",
+      "英語・外国語": lo ? "つたえたい ことばの つかい方" : "場面や相手に伝わる表現・語順の工夫",
+      "音楽": lo ? "おとの かんじや リズム" : "音色・リズム・強弱と曲の感じ方のつながり",
+      "美術・図工": lo ? "いろや かたちの くふう" : "色・形・材料の工夫と自分の表したい思い",
+      "保健体育": lo ? "うごきの コツや 元気なくらし" : "動きのコツ・作戦と健康で安全な生活のつながり",
+      "技術": "仕組みや設計の工夫・安全で便利な社会とのつながり",
+      "家庭": lo ? "くらしの くふう" : "生活の課題・手順の工夫とよりよい暮らしへの生かし方",
+      "情報・総合・その他": lo ? "しらべた ことの せいり" : md ? "調べた情報の整理と 自分のぎもん" : "情報の比較・事実と意見の区別・根拠の確かめ"
+    };
+    return map[subject] || (lo ? "きょうの べんきょうの だいじな ところ" : "今日の学習で大切なポイントと理由のつながり");
+  }
+
+  function extractLegacySignals(root) {
+    var s = { d1: 0, d2: 0, d3: 0, d4: 0, d5: 0, facts: [] };
+    var defs = [
+      { key: "d1", re: /①\s*めあて/ },
+      { key: "d2", re: /②\s*学び方/ },
+      { key: "d3", re: /③\s*自分の言葉/ },
+      { key: "d4", re: /④\s*授業/ },
+      { key: "d5", re: /⑤\s*ふり返り/ }
+    ];
+    var cards = [];
+    var all = root.querySelectorAll("div,section,article");
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.closest("[data-sl-p135-own='1']")) continue;
+      if (el.querySelectorAll("div").length > 26) continue;
+      var t = el.textContent || "";
+      if (t.indexOf("/1000") === -1 && t.indexOf("/ 1000") === -1) continue;
+      for (var d = 0; d < defs.length; d++) {
+        if (defs[d].re.test(t)) {
+          var inner = false;
+          var kids = el.querySelectorAll("div,section,article");
+          for (var k = 0; k < kids.length; k++) {
+            var kt = kids[k].textContent || "";
+            if (defs[d].re.test(kt) && (kt.indexOf("/1000") !== -1 || kt.indexOf("/ 1000") !== -1)) { inner = true; break; }
+          }
+          if (!inner) {
+            var sm = t.match(/(\d+)\s*\/\s*1000/);
+            s[defs[d].key] = sm ? Number(sm[1]) : 0;
+            cards.push(el);
+          }
+          break;
+        }
+      }
+    }
+    var full = (root.textContent || "").replace(/\s+/g, " ");
+    var mDen = full.match(/書き込み密度\s*\d+/);
+    if (mDen) s.facts.push(mDen[0]);
+    if (/未記入/.test(full) && /振り返り/.test(full)) s.facts.push("振り返り欄は未記入");
+    if (/手書きノート画像から評価/.test(full)) s.facts.push("手書きノート画像から読み取り");
+    return { signals: s, legacyCards: cards };
+  }
+
+  function detectLearningType(sig) {
+    if (sig.d4 >= 60 && sig.d3 >= 60) return "inquiry";
+    if (sig.d3 >= 50 || sig.d2 >= 180) return "review";
+    return "drill";
+  }
+
+  function scoreToStage(val, tier) {
+    if (val >= 280) return { lv: 4, name: tier === "low" ? "Lv.4 はかせ" : "Lv.4 探究" };
+    if (val >= 140) return { lv: 3, name: tier === "low" ? "Lv.3 じりつ" : "Lv.3 自律" };
+    if (val >= 45)  return { lv: 2, name: tier === "low" ? "Lv.2 ていちゃく" : "Lv.2 定着" };
+    return { lv: 1, name: tier === "low" ? "Lv.1 めばえ" : "Lv.1 芽生え" };
+  }
+
+  function buildSevenItems(sig, learnType, subject, gradeInfo, hist) {
+    var t = gradeInfo.tier;
+    var subj = subject || (t === "low" ? "きょうの べんきょう" : "今日の学習");
+    var lens = getSubjectLens(subject, t);
+    var factNote = sig.facts.length ? ("（紙面から確認できた事実：" + sig.facts.join("／") + "）") : "";
+    var prevRec = hist.records.length ? hist.records[hist.records.length - 1] : null;
+    var prevNextHint = prevRec && prevRec.nextStep ? prevRec.nextStep : "";
+
+    // 学習タイプ別の重点設定（重点外はおやすみ枠「―」とし減点しない）
+    var focusMap = {
+      drill:   { 1: true, 2: true, 3: true, 4: false, 5: false, 6: true, 7: true },
+      review:  { 1: true, 2: true, 3: true, 4: true,  5: true,  6: true, 7: true },
+      inquiry: { 1: true, 2: false, 3: true, 4: true, 5: true,  6: true, 7: true }
+    };
+    var focus = focusMap[learnType] || focusMap.review;
+
+    var scores = {
+      1: sig.d1,
+      2: Math.round(sig.d2 * 0.75 + sig.d3 * 0.25),
+      3: sig.d2,
+      4: sig.d3,
+      5: Math.round(sig.d3 * 0.65 + sig.d4 * 0.35),
+      6: sig.d5,
+      7: Math.round(sig.d5 * 0.7 + sig.d1 * 0.3)
+    };
+
+    var lbl = t === "low"
+      ? ["🌟 先生より", "🔍 こんきょ（ノートから）", "✅ あしたも つづけよう", "🚀 あしたの ひとくふう"]
+      : t === "mid"
+      ? ["🌟 先生からの応援", "🔍 今の段階の根拠", "✅ 明日も続けたい点", "🚀 明日の具体的な一歩"]
+      : ["🌟 先生からの応援", "🔍 段階の根拠（紙面の事実）", "✅ 明日も続けたい点", "🚀 明日の具体的な改善・見通し"];
+
+    var specs = [
+      {
+        id: 1, phase: "forethought",
+        title: t === "low" ? "① めあてと けいかく" : "① めあてと学びの計画",
+        cheer: t === "low" ? "じぶんで ノートを ひらいて スタートできたね！"
+             : t === "jh" ? "自ら" + subj + "の課題に向き合い、学習をスタートできた実行力を評価します！"
+             : "自分で" + subj + "の学習を始めた主体的な一歩がとても立派です！",
+        basis: (scores[1] >= 45
+             ? "取り組む範囲・テーマが紙面から確認できたためです。"
+             : "取り組みは確認できましたが、「なぜこれを選んだか」の理由や時間目安の記述は紙面上で確認できなかったためです。") + factNote,
+        keep: t === "low" ? "じぶんで やることを きめて はじめる よい しゅうかんを つづけよう。"
+            : "指示待ちにならず、自分の課題を選んで始める自律的な姿勢を続けよう。",
+        next: t === "low" ? "あしたは ページの うえに「きょうは ○○を できるように する」と 1ぎょう かいて はじめよう！"
+            : "明日は冒頭に『" + lens + "を確かめるために○○をやる（目安○分）』と選んだ理由＋ゴールを1文書こう！"
+      },
+      {
+        id: 2, phase: "performance",
+        title: t === "low" ? "② きその ていちゃくと なおし" : "② 基礎の定着と解き直し",
+        cheer: t === "low" ? "さいごまで コツコツ とりくめて はなまるだよ！"
+             : "基礎・基本の定着に向けて、最後まで手を動かして取り組めた努力が素晴らしいです！",
+        basis: (scores[2] >= 120
+             ? "一定の書き込み量と確認の跡が紙面から読み取れたためです（本当の定着は明日の小テスト・授業でも確かめよう）。"
+             : "取り組みの跡はありますが、丸付けや誤答を消さずに自力で解き直した跡がまだ十分に確認できなかったためです。") + factNote,
+        keep: t === "low" ? "あきらめずに さいごまで やりきる がんばりを つづけよう。"
+            : "基礎練習を丁寧に積み上げる姿勢をこれからも続けよう。",
+        next: t === "low" ? "まちがえた もんだいは けしゴムで けさずに、よこに もう1かい じぶんで といて ○に しよう！"
+            : "赤で答えを写すだけで終わらせず、間違えた横に『どこでずれたか』を残して自力で解き直し○にしよう！"
+      },
+      {
+        id: 3, phase: "performance",
+        title: t === "low" ? "③ じぶんに あう まなびかた" : "③ 自分に合った学び方の工夫",
+        cheer: t === "low" ? "じぶんの てで しっかり かきこめていて すばらしいね！"
+             : "見た目のかざりではなく、あとで見返して分かる学び方へ近づいています！",
+        basis: (scores[3] >= 140
+             ? "紙面の整理・書き込みの跡から、復習に役立つ工夫が機能していると読み取れたためです。"
+             : "記録は残っていますが、途中経過や教科書ページ番号・見直す印（★や？）を加えると復習力がさらに伸びる段階です。") + factNote,
+        keep: t === "low" ? "きょうかしょや じゅぎょうノートを そばに おいて ていねいに かく ところを つづけよう。"
+            : "教科書・授業ノートを手元に置いて自分の手で整理する学び方を続けよう（デジタル教材や音読の活用も立派な工夫です）。",
+        next: t === "low" ? "だいじな ところや まちがえやすい ところに ★マークを 1つだけ つけてみよう！"
+            : "明日は『教科書p.○参照』や途中式・見直し印（★・？）など、テスト前にすぐ見返せる工夫を1つ試そう！"
+      },
+      {
+        id: 4, phase: "performance",
+        title: t === "low" ? "④ じぶんの あたまで せつめい" : "④ 自分の頭で整理・表現",
+        cheer: t === "low" ? "わかった ことを じぶんの ことばに しようとしていて すごいね！"
+             : "丸写しに頼らず、自分の頭で知識を組み立て直そうとする姿勢が大きな力になります！",
+        basis: (scores[4] >= 45
+             ? "要点を整理し、自分の言葉や図で表そうとする記述が紙面に見られたためです。"
+             : "基礎の確認が中心で、自分の言葉での要約や図・矢印による構造化の記述がこれからの伸びしろのためです。") + factNote,
+        keep: t === "low" ? "こたえを うつすだけでなく、じぶんで かんがえて かく ところを つづけよう。"
+            : "AIや解答の丸写しに依存せず、自分の手で確かめながら書く姿勢を大切に続けよう。",
+        next: t === "low" ? "1つだけで いいので「〇〇だから △△になる」と じぶんの ことばで かいてみよう！"
+            : "明日は1か所だけ『友だちに30秒で説明するなら？』を吹き出しで1〜2文、自分の言葉か矢印図で表してみよう！"
+      },
+      {
+        id: 5, phase: "performance",
+        title: t === "low" ? "⑤ きょうかの みかたで かんがえる" : "⑤ 教科の見方・考え方で追究",
+        cheer: t === "low" ? "「なぜかな？」と かんがえる めが そだっているよ！"
+             : subj + "ならではの視点で物事を捉えようとする挑戦がとても良いです！",
+        basis: (scores[5] >= 45
+             ? "「" + lens + "」につながる記述や根拠を意識した跡が確認できたためです。"
+             : "「" + lens + "」を使った理由づけや、調べた情報の出典・根拠の確認メモを添えると大きく伸びる段階です。") + factNote,
+        keep: t === "low" ? "だいじな きまりや わけに めを むける ところを つづけよう。"
+            : subj + "の基本を大切にしながら、理由や根拠を確かめようとする姿勢を続けよう。",
+        next: t === "low" ? "あしたは「どうして そう いえるの？」の こたえを 1ぎょうだけ そえてみよう！"
+            : "明日は「" + lens + "」を1つ使って根拠を書くか、調べたことなら出典と『事実／自分の意見』を分けてみよう！"
+      },
+      {
+        id: 6, phase: "reflection",
+        title: t === "low" ? "⑥ ふりかえりと げんいんさがし" : "⑥ 学びのふり返りと原因分析",
+        cheer: t === "low" ? "きょうも さいごまで やりきったね！ じぶんの せいちょうを みつけよう！"
+             : "今日の家庭学習をやり遂げた努力を称えます！振り返りは『学びを自分で調整する力』を最も伸ばします！",
+        basis: (scores[6] > 0
+             ? "学習後の振り返り記述が紙面または入力欄から確認できたためです。"
+             : "振り返りや『どのやり方でつまずいたか』の原因分析の記述がまだ確認できなかったためです。") + factNote,
+        keep: t === "low" ? "まいにち コツコツ さいごまで とりくむ がんばりを つづけよう。"
+            : "自ら学習を完結させる実行力をこのまま続けよう。",
+        next: t === "low" ? "「むずかしかった」で おわらせず、「○○の やりかたを わすれていた」と 1ぶん かいてみよう！"
+            : "『苦手だから』と能力のせいにせず、『途中式を省いた』『例題を見ずに解いた』など変えられる『やり方』の原因を1文書こう！"
+      },
+      {
+        id: 7, phase: "reflection",
+        title: t === "low" ? "⑦ つぎの いってを きめる" : "⑦ 次の一手の設計",
+        cheer: prevNextHint
+             ? "前回きめた『" + prevNextHint + "』を意識して進められたかな？小さな調整の積み重ねが力になります！"
+             : "今日の気づきを明日のやり方につなげることで、同じ時間でもグッと伸びるようになります！",
+        basis: (scores[7] >= 45
+             ? "次に取り組む方向性につながる記述が確認できたためです。"
+             : "『明日続けること（Keep）』と『明日1つ変える行動（Next）』の具体メモがこれからの伸びしろのためです。") + factNote,
+        keep: t === "low" ? "きょう うまく いった やりかたは あしたも つづけよう。"
+            : "今日うまく機能した学び方（Keep）を1つ自覚してそのまま続けよう。",
+        next: t === "low" ? "あしたは さいごに「あしたは さいしょに れいだいを見てから 3もん とく」のように すぐできる 1ことを かこう！"
+            : "明日は『明日の最初に教科書の例題を見てから3問解く』のように、すぐ行動できる小さな1アクションを書いて終えよう！"
+      }
+    ];
+
+    return {
+      labels: lbl,
+      items: specs.map(function(sp) {
+        var isFocus = !!focus[sp.id];
+        var stg = scoreToStage(scores[sp.id], t);
+        return {
+          id: sp.id, phase: sp.phase, title: sp.title, isFocus: isFocus,
+          stage: stg, cheer: sp.cheer, basis: sp.basis, keep: sp.keep, next: sp.next
+        };
+      })
+    };
+  }
+
+  function buildTeacherBaton(sig, learnType, subject, gradeInfo, hist) {
+    var subj = subject || "未指定教科";
+    var lens = getSubjectLens(subject, gradeInfo.tier);
+    var chk = hist.foundationChecks || {};
+    var checkedCount = [chk.time, chk.place, chk.amount, chk.prep].filter(Boolean).length;
+    var sosMsg = checkedCount === 0
+      ? "土台チェック（非評価）は未入力。無理に責めず、提出間隔の急変や生活・学習環境の困り感がないか日常の表情とあわせて見守り。"
+      : "土台チェック " + checkedCount + "/4 件を本人が自己確認済み（点数化せず努力の支えとして口頭で承認）。";
+
+    var verifyMsg = learnType === "drill"
+      ? "【②基礎の定着】紙面の解き直しが『自力で解ける状態』になっているか、翌日の授業冒頭小テスト（類題1問）で確認。"
+      : learnType === "inquiry"
+      ? "【④⑤外化・情報吟味】調べた記述がAI・ネットの丸写しでないか、机間指導で『自分の言葉で30秒説明』を促して確認。"
+      : "【②④理解の真偽】" + subj + "の『" + lens + "』が意味理解を伴っているか、授業の発問やペア対話で確認。";
+
+    var maruMsg = "⑧つながり継続ログ：累計 " + hist.maruCount + " 回（3回以上で単元・学期の『継続的な発揮（◯）』候補）。" +
+      (hist.records.length >= 2
+        ? " 前回提出からの変容を1点だけ具体的な言葉で本人に返すと個人内評価が機能します。"
+        : " 初回記録として保存済み。次回以降、前回からの変化（個人内評価）を自動比較します。");
+
+    var improveMsg = sig.d5 === 0
+      ? "振り返り・次の一手が未記入の傾向。生徒の怠慢とせず、『やり方への原因帰属（どの手順で止まったか）』の書き方モデルを授業終末で1分示すと改善しやすい。"
+      : "授業の『めあて・まとめ』と家庭学習がつながっているか点検し、課題の量・難易度が過負荷になっていないか見直す材料に。";
+
+    var shokenDraft = subj + "の家庭学習では、自己の課題に応じて取り組みを進め（累計記録" + Math.max(1, hist.records.length) + "回）、" +
+      (hist.maruCount >= 3 ? "授業や生活とのつながりに目を向ける姿が継続して見られた。" : "解き直しや学び方の工夫を積み重ねながら、自らの学習を調整しようとする姿が見られる。");
+
+    return { verifyMsg: verifyMsg, sosMsg: sosMsg, maruMsg: maruMsg, improveMsg: improveMsg, shokenDraft: shokenDraft };
+  }
+
+  function resolveFirstAttachmentSrc() {
     try {
       var v19 = window.SL && window.SL.V19HomeStudyPdfMultiGrowth;
-      if (v19 && v19.state) { v19.state.stagedPages = []; v19.state.activeEvalShots = []; }
-    } catch(_){}
-    [localStorage, sessionStorage].forEach(function(store){
-      if (!store) return;
-      try {
-        Object.keys(store).forEach(function(k){
-          if (/v19|v21|staged|nextstep|eval_cache|last_eval/i.test(k)) store.removeItem(k);
-        });
-      } catch(_){}
+      var st = v19 && v19.state;
+      var list = (st && Array.isArray(st.stagedPages) && st.stagedPages.length) ? st.stagedPages
+               : (st && Array.isArray(st.activeEvalShots) && st.activeEvalShots.length) ? st.activeEvalShots : [];
+      if (list.length) {
+        var p0 = list[0];
+        if (typeof p0 === "string" && /^(data:image|blob:|https?:)/.test(p0)) return p0;
+        if (p0 && typeof p0 === "object") {
+          var cand = p0.dataUrl || p0.thumbDataUrl || p0.previewDataUrl || p0.previewUrl || p0.imageDataUrl || p0.imageUrl || p0.imgUrl || p0.url || p0.src;
+          if (cand) return cand;
+        }
+      }
+    } catch (_) {}
+    var imgs = document.querySelectorAll("img");
+    for (var i = 0; i < imgs.length; i++) {
+      var src = imgs[i].getAttribute("src") || "";
+      if (/^(data:image|blob:)/.test(src) && imgs[i].naturalWidth > 60) return src;
+    }
+    var inputs = document.querySelectorAll("input[type='file']");
+    for (var j = 0; j < inputs.length; j++) {
+      var f = inputs[j].files && inputs[j].files[0];
+      if (f && /^image\//.test(f.type || "")) {
+        if (window.__slP135FileKey !== (f.name + ":" + f.size)) {
+          if (window.__slP135ObjUrl) { try { URL.revokeObjectURL(window.__slP135ObjUrl); } catch (_) {} }
+          window.__slP135FileKey = f.name + ":" + f.size;
+          window.__slP135ObjUrl = URL.createObjectURL(f);
+        }
+        return window.__slP135ObjUrl;
+      }
+    }
+    return "";
+  }
+
+  function renderSrlSuite(root) {
+    if (!root) return;
+    var extracted = extractLegacySignals(root);
+    if (extracted.legacyCards.length < 3) return;
+
+    var sig = extracted.signals;
+    var gradeInfo = detectGradeTier(root);
+    var subject = detectSubject(root);
+    var learnType = root.getAttribute("data-sl-p135-type") || detectLearningType(sig);
+    var hist = loadHistory();
+
+    // 今回の評価を1回だけ履歴記録（個人内評価・継続ログ用）
+    var recSig = [subject, sig.d1, sig.d2, sig.d3, sig.d4, sig.d5].join(":");
+    if (root.getAttribute("data-sl-p135-logged") !== recSig) {
+      root.setAttribute("data-sl-p135-logged", recSig);
+      if (sig.d4 >= 30) hist.maruCount = (hist.maruCount || 0) + 1;
+      hist.records.push({
+        at: new Date().toISOString().slice(0, 10),
+        subject: subject || "自動",
+        total: sig.d1 + sig.d2 + sig.d3 + sig.d4 + sig.d5,
+        nextStep: sig.d5 > 0 ? "振り返り・改善メモあり" : "やり方の原因を1文書く"
+      });
+      if (hist.records.length > 30) hist.records = hist.records.slice(-30);
+      saveHistory(hist);
+    }
+
+    var renderKey = [gradeInfo.tier, subject, learnType, recSig, hist.maruCount].join("|");
+    var existingWrap = root.querySelector(".sl-p135-srl-wrap");
+    if (existingWrap && existingWrap.getAttribute("data-sl-p135-key") === renderKey) return;
+
+    // 1枚目レイアウトを2枚目と同じ左右2カラムへ統一（まだ分割されていなければ）
+    var legacyGridParent = extracted.legacyCards[0].parentElement;
+    if (legacyGridParent) legacyGridParent.style.display = "none";
+
+    var rankAnchor = null;
+    var candidates = root.querySelectorAll("div,section");
+    for (var i = 0; i < candidates.length; i++) {
+      var el = candidates[i];
+      if (el.closest("[data-sl-p135-own='1']")) continue;
+      var t = el.textContent || "";
+      if (t.indexOf("ランク") !== -1 && t.indexOf("めあて・課題えらび") !== -1 && t.indexOf("家庭学習の内容（概要）") === -1) {
+        rankAnchor = el;
+        break;
+      }
+    }
+
+    // 冗長なL1-L3横帯を非表示
+    if (rankAnchor) {
+      Array.prototype.forEach.call(rankAnchor.querySelectorAll("div"), function(d) {
+        if (d.closest("[data-sl-p135-own='1']")) return;
+        var dt = (d.textContent || "").trim();
+        if (dt.indexOf("ノート構造 公平評価") !== -1 && dt.indexOf("めあて・課題えらび") === -1 && dt.length < 180) {
+          d.style.display = "none";
+        }
+      });
+    }
+
+    var leftCol = root.querySelector(".sl-p135-left-col");
+    if (!leftCol && rankAnchor && rankAnchor.parentElement) {
+      var hasBigImg = false;
+      var existImg = null;
+      var imgs = root.querySelectorAll("img");
+      for (var e = 0; e < imgs.length; e++) {
+        var r = imgs[e].getBoundingClientRect ? imgs[e].getBoundingClientRect() : null;
+        if (r && r.width >= 140 && r.height >= 140) { hasBigImg = true; existImg = imgs[e]; break; }
+      }
+
+      if (!hasBigImg) {
+        var split = document.createElement("div");
+        split.className = "sl-p135-split";
+        split.setAttribute("data-sl-p135-own", "1");
+
+        leftCol = document.createElement("div");
+        leftCol.className = "sl-p135-left-col";
+
+        var imgSrc = resolveFirstAttachmentSrc();
+        if (imgSrc) {
+          var imgCard = document.createElement("div");
+          imgCard.className = "sl-p135-box";
+          imgCard.innerHTML = '<div class="sl-p135-box-title"><span>📎 添付資料 P1（星火アルバムに自動保存）</span></div>';
+          var imgEl = document.createElement("img");
+          imgEl.className = "sl-p135-left-img";
+          imgEl.alt = "添付資料 1ページ目";
+          imgEl.src = imgSrc;
+          imgCard.appendChild(imgEl);
+          leftCol.appendChild(imgCard);
+        }
+
+        var rightCol = document.createElement("div");
+        rightCol.className = "sl-p135-right-col";
+        rankAnchor.parentElement.insertBefore(split, rankAnchor);
+        rightCol.appendChild(rankAnchor);
+        split.appendChild(leftCol);
+        split.appendChild(rightCol);
+
+        // 下部の冗長長文パネルを折りたたみ
+        var sib = split.nextElementSibling;
+        while (sib) {
+          var nextSib = sib.nextElementSibling;
+          var stxt = sib.textContent || "";
+          if (!sib.classList.contains("sl-p135-collapsed") &&
+              /自主学習診断ローカルAI先生フィードバック|出力・履歴などを見るツール/.test(stxt) &&
+              stxt.indexOf("ページ表示中") === -1) {
+            var det = document.createElement("details");
+            det.className = "sl-p135-collapsed";
+            det.setAttribute("data-sl-p135-own", "1");
+            var sum = document.createElement("summary");
+            sum.textContent = /出力・履歴/.test(stxt)
+              ? "▶ 出力・履歴などを見るツール（タップで展開）"
+              : "▶ 従来の総合ローカルAI詳細（タップで展開）";
+            det.appendChild(sum);
+            sib.parentElement.insertBefore(det, sib);
+            det.appendChild(sib);
+          }
+          sib = nextSib;
+        }
+      } else if (existImg && existImg.parentElement) {
+        leftCol = document.createElement("div");
+        leftCol.className = "sl-p135-left-col";
+        leftCol.setAttribute("data-sl-p135-own", "1");
+        existImg.parentElement.appendChild(leftCol);
+      }
+    }
+
+    // 左カラムに「0. 学びの土台（非スコア）」と「⑧ つながり継続『◯』」を描画
+    if (leftCol) {
+      var old08 = leftCol.querySelector("[data-sl-p135-left-meta='1']");
+      if (old08) old08.remove();
+      var metaWrap = document.createElement("div");
+      metaWrap.setAttribute("data-sl-p135-left-meta", "1");
+      metaWrap.setAttribute("data-sl-p135-own", "1");
+      metaWrap.style.display = "flex";
+      metaWrap.style.flexDirection = "column";
+      metaWrap.style.gap = "10px";
+
+      var chk = hist.foundationChecks || {};
+      var box0 = document.createElement("div");
+      box0.className = "sl-p135-box";
+      box0.innerHTML =
+        '<div class="sl-p135-box-title"><span>🏠 0. 学びの土台とリズム</span><span class="sl-p135-badge sl-p135-b-noscore">点数化しない応援枠</span></div>' +
+        '<div class="sl-p135-chk-list">' +
+          '<label class="sl-p135-chk-item"><input type="checkbox" data-p135-chk="time"' + (chk.time ? " checked" : "") + '> 始める時刻を決めて取り組めた</label>' +
+          '<label class="sl-p135-chk-item"><input type="checkbox" data-p135-chk="place"' + (chk.place ? " checked" : "") + '> 集中できる場所・机を整えた</label>' +
+          '<label class="sl-p135-chk-item"><input type="checkbox" data-p135-chk="amount"' + (chk.amount ? " checked" : "") + '> 時間や量の目安を決めた</label>' +
+          '<label class="sl-p135-chk-item"><input type="checkbox" data-p135-chk="prep"' + (chk.prep ? " checked" : "") + '> メディアと距離を置き翌日準備まで完了</label>' +
+        '</div>' +
+        '<div class="sl-p135-note">※岡山県「家庭学習の3つの約束」に基づく環境チェックです。未チェックでも減点されません。</div>';
+      box0.addEventListener("change", function(ev) {
+        var inp = ev && ev.target;
+        if (!inp || !inp.getAttribute("data-p135-chk")) return;
+        var h2 = loadHistory();
+        h2.foundationChecks = h2.foundationChecks || {};
+        h2.foundationChecks[inp.getAttribute("data-p135-chk")] = !!inp.checked;
+        saveHistory(h2);
+      });
+
+      var maruReached = (hist.maruCount || 0) >= 3;
+      var box8 = document.createElement("div");
+      box8.className = "sl-p135-box";
+      box8.innerHTML =
+        '<div class="sl-p135-box-title"><span>🌐 ⑧ 授業・仲間・社会とのつながり</span><span class="sl-p135-badge ' + (maruReached ? "sl-p135-b-maru" : "sl-p135-b-rest") + '">' + (maruReached ? "継続発揮 ◯ 達成" : "期間蓄積 " + (hist.maruCount || 0) + "/3回") + '</span></div>' +
+        '<div style="font-size:11.6px;line-height:1.55;">' +
+          (sig.d4 >= 30
+            ? "🌟 授業の疑問や生活とのつながりの芽を記録しました！1回で終わらず積み重ねていこう。"
+            : "― 今日は基礎や整理が主役の日！週に1〜2回でも「？次の授業で聞きたいこと」や生活の例を書くと蓄積されます（未記入でも減点なし）。") +
+        '</div>' +
+        '<div class="sl-p135-note">※次期学習指導要領答申案の「継続的な発揮（◯）」に対応。先生と対話しながら学期を通して見取ります。</div>';
+
+      metaWrap.appendChild(box0);
+      metaWrap.appendChild(box8);
+      leftCol.appendChild(metaWrap);
+    }
+
+    // 右カラム：新7項目（予見①／遂行②〜⑤／省察⑥⑦）＋個人内評価＋教員向け見取りバトン
+    var built = buildSevenItems(sig, learnType, subject, gradeInfo, hist);
+    var baton = buildTeacherBaton(sig, learnType, subject, gradeInfo, hist);
+
+    if (!existingWrap) {
+      existingWrap = document.createElement("div");
+      existingWrap.className = "sl-p135-srl-wrap";
+      existingWrap.setAttribute("data-sl-p135-own", "1");
+      if (legacyGridParent && legacyGridParent.parentElement) {
+        legacyGridParent.parentElement.insertBefore(existingWrap, legacyGridParent.nextSibling);
+      } else if (rankAnchor) {
+        rankAnchor.appendChild(existingWrap);
+      }
+    }
+    existingWrap.setAttribute("data-sl-p135-key", renderKey);
+
+    var prevTotal = hist.records.length >= 2 ? hist.records[hist.records.length - 2].total : null;
+    var curTotal = sig.d1 + sig.d2 + sig.d3 + sig.d4 + sig.d5;
+    var growthMsg = prevTotal !== null
+      ? ("📈 個人内評価（前回との比較）：前回の取り組みから継続して提出できています（" + (curTotal >= prevTotal ? "前回より学びの痕跡がさらに充実！" : "今回は別タイプ・別単元のチャレンジ。積み上げが力になっています！") + " 累計 " + hist.records.length + " 回目）。")
+      : ("🌱 個人内評価：今日の提出を1回目として記録しました。次回からは過去の自分と比べた伸びをフィードバックします！");
+
+    function renderPhaseCards(phaseKey) {
+      return built.items.filter(function(it){ return it.phase === phaseKey; }).map(function(it) {
+        if (!it.isFocus) {
+          return '<div class="sl-p135-card is-rest">' +
+            '<div class="sl-p135-card-top"><span class="sl-p135-card-name">' + it.title + '</span><span class="sl-p135-badge sl-p135-b-rest">― 今日はおやすみ枠</span></div>' +
+            '<div>今日は選択した学習タイプでは別の力が主役です（減点なし）。もし挑戦したい日は「' + it.next + '」を1つ試してみよう！</div>' +
+          '</div>';
+        }
+        return '<div class="sl-p135-card">' +
+          '<div class="sl-p135-card-top"><span class="sl-p135-card-name">' + it.title + '</span><span class="sl-p135-badge sl-p135-b-lv">' + it.stage.name + '</span></div>' +
+          '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-cheer">' + built.labels[0] + '</span>' + it.cheer + '</div>' +
+          '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-basis">' + built.labels[1] + '</span>' + it.basis + '</div>' +
+          '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-keep">' + built.labels[2] + '</span>' + it.keep + '</div>' +
+          '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-next">' + built.labels[3] + '</span>' + it.next + '</div>' +
+        '</div>';
+      }).join("");
+    }
+
+    existingWrap.innerHTML =
+      '<div class="sl-p135-type-bar">' +
+        '<strong style="color:#7dd3fc;">🧭 今日の学習タイプ：</strong>' +
+        '<button type="button" class="sl-p135-type-btn' + (learnType === "drill" ? " is-active" : "") + '" data-p135-set-type="drill">基礎トレーニング型</button>' +
+        '<button type="button" class="sl-p135-type-btn' + (learnType === "review" ? " is-active" : "") + '" data-p135-set-type="review">授業復習・まとめ型</button>' +
+        '<button type="button" class="sl-p135-type-btn' + (learnType === "inquiry" ? " is-active" : "") + '" data-p135-set-type="inquiry">探究・自主学習2型</button>' +
+        '<span style="margin-left:auto;font-size:11px;color:#94a3b8;">対象：' + gradeInfo.label + '／' + (subject || "教科自動") + '（SRL・国答申案・岡山県準拠）</span>' +
+      '</div>' +
+      '<div class="sl-p135-growth-banner">' + growthMsg + '</div>' +
+      '<div class="sl-p135-phase-hdr">【予見：学ぶ前】見通しと計画（①）</div>' +
+      '<div class="sl-p135-grid">' + renderPhaseCards("forethought") + '</div>' +
+      '<div class="sl-p135-phase-hdr">【遂行：学ぶとき】定着・方略・外化・教科の思考（②〜⑤）</div>' +
+      '<div class="sl-p135-grid">' + renderPhaseCards("performance") + '</div>' +
+      '<div class="sl-p135-phase-hdr">【自己省察：学んだ後】メタ認知と次サイクルの調整（⑥〜⑦）</div>' +
+      '<div class="sl-p135-grid">' + renderPhaseCards("reflection") + '</div>' +
+      '<details class="sl-p135-teacher-box">' +
+        '<summary>👩‍🏫 教員向け見取りバトン（AIの即時見取り → 先生の授業確認・支援・授業改善へ）</summary>' +
+        '<div class="sl-p135-teacher-grid">' +
+          '<div class="sl-p135-teacher-card"><b>1. 授業・小テストで確認（AI非依存の真の理解）</b>' + baton.verifyMsg + '</div>' +
+          '<div class="sl-p135-teacher-card"><b>2. 生活・環境の気づき／SOSサイン（非評価）</b>' + baton.sosMsg + '</div>' +
+          '<div class="sl-p135-teacher-card"><b>3. 継続的な発揮「◯」・個人内評価ログ</b>' + baton.maruMsg + '</div>' +
+          '<div class="sl-p135-teacher-card"><b>4. 教員自身の授業・課題設計の改善ヒント</b>' + baton.improveMsg + '</div>' +
+        '</div>' +
+        '<div style="margin-top:8px;padding:7px 9px;border-radius:7px;background:rgba(15,23,42,.65);font-size:11.5px;color:#fde68a;">' +
+          '<strong>📝 所見・声かけたたき台：</strong><span data-p135-shoken="1">' + baton.shokenDraft + '</span>' +
+        '</div>' +
+        '<button type="button" class="sl-p135-copy-btn" data-p135-copy-shoken="1">📋 所見たたき台をコピー</button>' +
+      '</details>';
+
+    existingWrap.querySelectorAll("[data-p135-set-type]").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        root.setAttribute("data-sl-p135-type", btn.getAttribute("data-p135-set-type"));
+        existingWrap.removeAttribute("data-sl-p135-key");
+        renderSrlSuite(root);
+      });
     });
-    document.querySelectorAll(".v21-next-step-strip,[data-v21-next-step],[data-v19-next-step]").forEach(function(el){
-      if (el.closest && el.closest("#v14-p74-eval-popup,.v23-p131-multipage-report")) return;
-      el.remove();
-    });
-    document.querySelectorAll("button,a").forEach(function(el){
-      if (el.closest && el.closest("#v14-p74-eval-popup,.v23-p131-multipage-report")) return;
-      var txt = (el.textContent || "").trim();
-      if (txt.indexOf("を復習する") !== -1 && txt.indexOf("重要単元") !== -1) {
-        var card = el.closest("[class*=next],[class*=step],[data-next]") || el.parentElement;
-        if (card && card.querySelectorAll("input[type=file]").length === 0) card.remove();
+
+    var cp = existingWrap.querySelector("[data-p135-copy-shoken='1']");
+    if (cp) {
+      cp.addEventListener("click", function() {
+        var sp = existingWrap.querySelector("[data-p135-shoken='1']");
+        var txt = sp ? sp.textContent : "";
+        if (navigator.clipboard && txt) {
+          navigator.clipboard.writeText(txt).then(function(){ cp.textContent = "✅ コピーしました"; }).catch(function(){});
+        }
+      });
+    }
+  }
+
+  function fixOverlayTopAndScroll(root) {
+    if (!root) return;
+    var cur = root, overlay = null, modal = root;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      var cs = window.getComputedStyle ? getComputedStyle(cur) : null;
+      if (cs && cs.position === "fixed") { overlay = cur; break; }
+      modal = cur;
+      cur = cur.parentElement;
+    }
+    if (overlay) {
+      overlay.setAttribute("data-sl-p135-overlay", "1");
+      if (modal && modal !== overlay) modal.setAttribute("data-sl-p135-modal", "1");
+      if (overlay.getAttribute("data-sl-p135-opened") !== "1") {
+        overlay.setAttribute("data-sl-p135-opened", "1");
+        overlay.scrollTop = 0;
+        if (modal) modal.scrollTop = 0;
+      }
+    }
+  }
+
+  function fixPageNavigationBars() {
+    document.querySelectorAll("[data-v23-clean-bar]").forEach(function(el){ el.remove(); });
+    document.querySelectorAll("button").forEach(function(btn) {
+      if (btn.getAttribute("data-sl-p135-bar-btn") === "1") return;
+      var t = (btn.textContent || "").trim();
+      if (/^次の3ページを(生成|表示)/.test(t)) {
+        var bar = btn.parentElement;
+        if (bar && (bar.textContent || "").indexOf("ページ表示中") === -1) bar.remove();
       }
     });
+
+    var btns = document.querySelectorAll("button");
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      if (b.getAttribute("data-sl-p135-bar-btn") === "1") continue;
+      if ((b.textContent || "").indexOf("次の1ページを表示") === -1) continue;
+      var nativeBar = b.parentElement;
+      if (!nativeBar || nativeBar.querySelector("[data-sl-p135-bar-btn='1']")) continue;
+
+      var next3 = document.createElement("button");
+      next3.type = "button";
+      next3.className = "sl-p135-nav-btn";
+      next3.style.background = "#1d4ed8";
+      next3.setAttribute("data-sl-p135-bar-btn", "1");
+      next3.setAttribute("data-sl-p135-own", "1");
+      next3.textContent = "▼ 次の3ページを表示";
+      next3.addEventListener("click", function() {
+        var steps = 0;
+        (function tick() {
+          if (steps >= 3) return;
+          var nb = Array.prototype.find.call(nativeBar.querySelectorAll("button"), function(x){
+            return x.getAttribute("data-sl-p135-bar-btn") !== "1" && (x.textContent || "").indexOf("次の1ページを表示") !== -1;
+          });
+          if (!nb || nb.disabled) return;
+          steps++;
+          nb.click();
+          setTimeout(tick, 120);
+        })();
+      });
+
+      var backBtn = document.createElement("button");
+      backBtn.type = "button";
+      backBtn.className = "sl-p135-nav-btn";
+      backBtn.style.background = "#334155";
+      backBtn.setAttribute("data-sl-p135-bar-btn", "1");
+      backBtn.setAttribute("data-sl-p135-own", "1");
+      backBtn.textContent = "▲ 前のページに戻る";
+      backBtn.addEventListener("click", function() {
+        var sheets = Array.prototype.slice.call(document.querySelectorAll(".v23-p132-page-sheet,[data-page-index],.sl-p135-split"));
+        var target = null;
+        for (var s = sheets.length - 1; s >= 0; s--) {
+          if (sheets[s].getBoundingClientRect().top < -20) { target = sheets[s]; break; }
+        }
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+        else {
+          var ov = nativeBar.closest("[data-sl-p135-overlay='1']");
+          if (ov) ov.scrollTo({ top: 0, behavior: "smooth" });
+          else window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      });
+
+      var topBtn = document.createElement("button");
+      topBtn.type = "button";
+      topBtn.className = "sl-p135-nav-btn";
+      topBtn.style.background = "#0f766e";
+      topBtn.setAttribute("data-sl-p135-bar-btn", "1");
+      topBtn.setAttribute("data-sl-p135-own", "1");
+      topBtn.textContent = "⏫ 1ページ目へ戻る";
+      topBtn.addEventListener("click", function() {
+        var ov = nativeBar.closest("[data-sl-p135-overlay='1']");
+        if (ov) ov.scrollTo({ top: 0, behavior: "smooth" });
+        else window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      nativeBar.appendChild(next3);
+      nativeBar.appendChild(backBtn);
+      nativeBar.appendChild(topBtn);
+    }
   }
-  document.addEventListener("change", function(ev){
+
+  function hasAnyAttachment() {
+    var inputs = document.querySelectorAll("input[type='file']");
+    for (var i = 0; i < inputs.length; i++) {
+      if (inputs[i].files && inputs[i].files.length > 0) return true;
+    }
+    var v19 = window.SL && window.SL.V19HomeStudyPdfMultiGrowth;
+    return !!(v19 && v19.state && Array.isArray(v19.state.stagedPages) && v19.state.stagedPages.length > 0);
+  }
+
+  function guardEmptyAttachmentAndDefaultSubject() {
+    var hasFile = hasAnyAttachment();
+    if (!hasFile) {
+      try {
+        var v19 = window.SL && window.SL.V19HomeStudyPdfMultiGrowth;
+        if (v19 && v19.state) { v19.state.stagedPages = []; v19.state.activeEvalShots = []; }
+        [localStorage, sessionStorage].forEach(function(store) {
+          if (!store) return;
+          Object.keys(store).forEach(function(k) {
+            if (k !== HIST_KEY && /v19|v21|staged|nextstep|eval_cache|last_eval/i.test(k)) store.removeItem(k);
+          });
+        });
+      } catch (_) {}
+
+      document.querySelectorAll(".v21-next-step-strip,[data-v21-next-step],[data-v19-next-step]").forEach(function(el) {
+        if (el.closest("[data-sl-p135-overlay='1']")) return;
+        el.setAttribute("data-sl-p135-hidden-empty", "1");
+        el.style.setProperty("display", "none", "important");
+      });
+      document.querySelectorAll("button,a").forEach(function(el) {
+        if (el.closest("[data-sl-p135-overlay='1']")) return;
+        var t = (el.textContent || "").trim();
+        if (t.indexOf("を復習する") !== -1 && (t.indexOf("重要単元") !== -1 || t.indexOf("情報・総合") !== -1)) {
+          var box = el.parentElement;
+          while (box && box !== document.body && (box.textContent || "").indexOf("次の一歩：") === -1) box = box.parentElement;
+          var target = (box && box !== document.body && box.querySelectorAll("input[type='file']").length === 0) ? box : el.parentElement;
+          if (target && target.querySelectorAll("input[type='file']").length === 0) {
+            target.setAttribute("data-sl-p135-hidden-empty", "1");
+            target.style.setProperty("display", "none", "important");
+          }
+        }
+      });
+
+      document.querySelectorAll("select").forEach(function(sel) {
+        if (sel.closest("[data-sl-p135-overlay='1']") || sel.dataset.slP135UserPicked === "1") return;
+        var near = (sel.parentElement && sel.parentElement.textContent) || "";
+        var optTxt = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : sel.value;
+        if ((/教科/.test(near) || /subject|kyoka/i.test((sel.id || "") + " " + (sel.name || ""))) && /情報/.test(optTxt || sel.value || "")) {
+          var emptyOpt = Array.prototype.find.call(sel.options || [], function(o){ return o.value === ""; });
+          if (!emptyOpt) {
+            emptyOpt = document.createElement("option");
+            emptyOpt.value = "";
+            emptyOpt.textContent = "教科を選択（未選択・自動判定）";
+            sel.insertBefore(emptyOpt, sel.firstChild);
+          }
+          sel.value = "";
+        }
+      });
+    } else {
+      document.querySelectorAll("[data-sl-p135-hidden-empty='1']").forEach(function(el) {
+        el.removeAttribute("data-sl-p135-hidden-empty");
+        el.style.removeProperty("display");
+      });
+    }
+  }
+
+  function findEvalRoots() {
+    var roots = [];
+    var pop = document.getElementById("v14-p74-eval-popup");
+    if (pop) roots.push(pop);
+    document.querySelectorAll(".v23-p131-multipage-report,.v23-p132-page-sheet").forEach(function(el) {
+      if (roots.indexOf(el) === -1) roots.push(el);
+    });
+    if (!roots.length) {
+      var all = document.querySelectorAll("div,section");
+      for (var i = 0; i < all.length; i++) {
+        var t = all[i].textContent || "";
+        if (t.indexOf("作成日時") !== -1 && t.indexOf("めあて・課題えらび") !== -1 && all[i].parentElement) {
+          if (getComputedStyle(all[i]).position === "fixed" || all[i].id) { roots.push(all[i]); break; }
+        }
+      }
+    }
+    return roots;
+  }
+
+  function runAll() {
+    if (applying) return;
+    applying = true;
+    try {
+      guardEmptyAttachmentAndDefaultSubject();
+      fixPageNavigationBars();
+      findEvalRoots().forEach(function(r) {
+        fixOverlayTopAndScroll(r);
+        renderSrlSuite(r);
+      });
+    } finally { applying = false; }
+  }
+
+  function scheduleRun() {
+    if (applying) return;
+    if (moTimer) clearTimeout(moTimer);
+    moTimer = setTimeout(runAll, 160);
+  }
+
+  document.addEventListener("change", function(ev) {
     var t = ev && ev.target;
     if (!t) return;
-    if (t.type === "file") setTimeout(purgeStaleNextStep, 40);
-    if (t.tagName === "SELECT" && /subject|kyoka|教科/i.test((t.id || "") + " " + (t.name || ""))) {
-      var park = window.SL && window.SL.V14StudyPark;
-      var fn = park && (park.reevaluate || park.refreshEval);
-      if (typeof fn === "function") { try { fn.call(park, t.value); } catch(_){} }
+    if (t.type === "file") { setTimeout(runAll, 80); return; }
+    if (t.tagName === "SELECT") {
+      t.dataset.slP135UserPicked = "1";
+      var near = (t.parentElement && t.parentElement.textContent) || "";
+      if (/教科/.test(near) || /subject|kyoka/i.test((t.id || "") + " " + (t.name || ""))) {
+        try {
+          var park = window.SL && window.SL.V14StudyPark;
+          if (park && typeof park.reevaluate === "function") park.reevaluate(t.value);
+          else if (park && typeof park.refreshEval === "function") park.refreshEval(t.value);
+        } catch (_) {}
+        document.querySelectorAll(".sl-p135-srl-wrap").forEach(function(w){ w.removeAttribute("data-sl-p135-key"); });
+        setTimeout(runAll, 120);
+      }
     }
   }, true);
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function(){ setTimeout(purgeStaleNextStep, 150); }, { once: true });
-  } else {
-    setTimeout(purgeStaleNextStep, 150);
+
+  document.addEventListener("click", function(ev) {
+    var t = ev && ev.target;
+    if (!t || (t.closest && t.closest("[data-sl-p135-own='1']"))) return;
+    scheduleRun();
+  }, true);
+
+  if (typeof MutationObserver !== "undefined") {
+    var mo = new MutationObserver(function(muts) {
+      if (applying) return;
+      for (var i = 0; i < muts.length; i++) {
+        if (muts[i].target && muts[i].target.closest && muts[i].target.closest("[data-sl-p135-own='1']")) continue;
+        scheduleRun(); return;
+      }
+    });
+    if (document.body) mo.observe(document.body, { childList: true, subtree: true });
+    else document.addEventListener("DOMContentLoaded", function() {
+      if (document.body) mo.observe(document.body, { childList: true, subtree: true });
+      runAll();
+    }, { once: true });
   }
+  setTimeout(runAll, 180);
 })();
