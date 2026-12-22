@@ -2045,7 +2045,7 @@
 })();
 /* V14_PARK_CORE_END */
 
-/* === PHASE135_SRL_AI_TEACHER_BRIDGE === */
+/* === PHASE135B_SRL_REPLACE_ONLY === */
 (function phase135BrowserMain() {
   if (typeof document === "undefined" || window.__slPhase135Srl) return;
   window.__slPhase135Srl = true;
@@ -2162,6 +2162,7 @@
     var sels = scope.querySelectorAll("select");
     for (var i = 0; i < sels.length; i++) {
       var sel = sels[i];
+      if (sel.closest(".v23-p132-page-sheet") && sel.closest(".v23-p132-page-sheet") !== scope) continue;
       var near = (sel.parentElement && sel.parentElement.textContent) || "";
       if (/教科/.test(near) || /subject|kyoka/i.test((sel.id || "") + " " + (sel.name || ""))) {
         var optTxt = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : sel.value;
@@ -2192,46 +2193,140 @@
     return map[subject] || (lo ? "きょうの べんきょうの だいじな ところ" : "今日の学習で大切なポイントと理由のつながり");
   }
 
+  var LEGACY_DEFS = [
+    { key: "d1", re: /①\s*めあて・課題えらび/ },
+    { key: "d2", re: /②\s*学び方・ノートの工夫/ },
+    { key: "d3", re: /③\s*自分の言葉で説明・理解/ },
+    { key: "d4", re: /④\s*授業・仲間・生活とつなぐ/ },
+    { key: "d5", re: /⑤\s*ふり返り・次の一手/ }
+  ];
+
+  function countLegacyDomains(txt) {
+    var cnt = 0;
+    for (var i = 0; i < LEGACY_DEFS.length; i++) {
+      if (LEGACY_DEFS[i].re.test(txt)) cnt++;
+    }
+    return cnt;
+  }
+
+  function isBelongingToRoot(el, root) {
+    var sheet = el.closest(".v23-p132-page-sheet");
+    if (sheet && sheet !== root) return false;
+    return true;
+  }
+
   function extractLegacySignals(root) {
     var s = { d1: 0, d2: 0, d3: 0, d4: 0, d5: 0, facts: [] };
-    var defs = [
-      { key: "d1", re: /①\s*めあて/ },
-      { key: "d2", re: /②\s*学び方/ },
-      { key: "d3", re: /③\s*自分の言葉/ },
-      { key: "d4", re: /④\s*授業/ },
-      { key: "d5", re: /⑤\s*ふり返り/ }
-    ];
     var cards = [];
+    var seenKeys = {};
     var all = root.querySelectorAll("div,section,article");
+
     for (var i = 0; i < all.length; i++) {
       var el = all[i];
       if (el.closest("[data-sl-p135-own='1']")) continue;
-      if (el.querySelectorAll("div").length > 26) continue;
+      if (!isBelongingToRoot(el, root)) continue;
       var t = el.textContent || "";
-      if (t.indexOf("/1000") === -1 && t.indexOf("/ 1000") === -1) continue;
-      for (var d = 0; d < defs.length; d++) {
-        if (defs[d].re.test(t)) {
-          var inner = false;
-          var kids = el.querySelectorAll("div,section,article");
-          for (var k = 0; k < kids.length; k++) {
-            var kt = kids[k].textContent || "";
-            if (defs[d].re.test(kt) && (kt.indexOf("/1000") !== -1 || kt.indexOf("/ 1000") !== -1)) { inner = true; break; }
-          }
-          if (!inner) {
-            var sm = t.match(/(\d+)\s*\/\s*1000/);
-            s[defs[d].key] = sm ? Number(sm[1]) : 0;
-            cards.push(el);
-          }
-          break;
-        }
+      if (countLegacyDomains(t) !== 1) continue;
+
+      var matchedDef = null;
+      for (var d = 0; d < LEGACY_DEFS.length; d++) {
+        if (LEGACY_DEFS[d].re.test(t)) { matchedDef = LEGACY_DEFS[d]; break; }
       }
+      if (!matchedDef || seenKeys[matchedDef.key]) continue;
+
+      // 単独の旧カード最上位まで登る（5領域コンテナ直下で停止）
+      var cardEl = el;
+      while (cardEl.parentElement && cardEl.parentElement !== root) {
+        var pt = cardEl.parentElement.textContent || "";
+        if (countLegacyDomains(pt) > 1 || /ランク\s*\d+|作成日時|家庭学習の内容（概要）/.test(pt)) break;
+        cardEl = cardEl.parentElement;
+      }
+
+      var ct = cardEl.textContent || "";
+      var sm = ct.match(/(\d+)\s*\/\s*1000/) || ct.match(/Lv\.?\s*(\d+)/);
+      s[matchedDef.key] = sm ? Number(sm[1]) : 0;
+      seenKeys[matchedDef.key] = true;
+      if (cards.indexOf(cardEl) === -1) cards.push(cardEl);
     }
+
     var full = (root.textContent || "").replace(/\s+/g, " ");
     var mDen = full.match(/書き込み密度\s*\d+/);
     if (mDen) s.facts.push(mDen[0]);
     if (/未記入/.test(full) && /振り返り/.test(full)) s.facts.push("振り返り欄は未記入");
     if (/手書きノート画像から評価/.test(full)) s.facts.push("手書きノート画像から読み取り");
-    return { signals: s, legacyCards: cards };
+
+    if (cards.length >= 2) {
+      try { root.setAttribute("data-sl-p135-sig", JSON.stringify(s)); } catch (_) {}
+      return { signals: s, legacyCards: cards, fromCache: false };
+    }
+
+    // 既に旧DOMを削除済みの場合はキャッシュ済みシグナルを使用
+    var cached = root.getAttribute("data-sl-p135-sig");
+    if (cached) {
+      try {
+        var parsed = JSON.parse(cached);
+        if (parsed && typeof parsed === "object") {
+          return { signals: parsed, legacyCards: [], fromCache: true };
+        }
+      } catch (_) {}
+    }
+    return { signals: s, legacyCards: [], fromCache: false };
+  }
+
+  function purgeLegacyFeedbackNodes(root) {
+    if (!root) return;
+    var targets = Array.prototype.slice.call(root.querySelectorAll("div,section,article,p,details"));
+    for (var i = 0; i < targets.length; i++) {
+      var el = targets[i];
+      if (!el.parentElement) continue;
+      if (el.closest("[data-sl-p135-own='1']")) continue;
+      if (!isBelongingToRoot(el, root)) continue;
+      if (el.querySelector("[data-sl-p135-own='1'],input[type='file'],select,img")) continue;
+
+      var txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (!txt) continue;
+      if (/作成日時|家庭学習の内容（概要）|ページ表示中|出力・履歴などを見るツール|Googleスプレッドシート/.test(txt)) continue;
+
+      // 1) 旧5領域の個別カードまたは5領域グリッドが残っていれば完全削除
+      if (countLegacyDomains(txt) >= 1 && txt.indexOf("ランク") === -1) {
+        el.remove();
+        continue;
+      }
+
+      // 2) 旧「自主学習診断ローカルAI先生フィードバック」／「従来の総合ローカルAI詳細」を完全削除
+      if (/自主学習診断ローカルAI先生フィードバック|従来の総合ローカルAI詳細/.test(txt)) {
+        el.remove();
+        continue;
+      }
+
+      // 3) 旧5領域のランク根拠（「5領域合計 ... / 5000」）を最新SRL表記へ置換（旧語彙を消去）
+      if (/5領域合計|このランクになった具体的なこんきょ/.test(txt) && txt.length < 220 && el.children.length <= 4) {
+        el.textContent = "【最新の評価】自己調整学習（0.非スコア土台＋日常7項目①〜⑦＋継続観察「◯」⑧）に基づく形成的フィードバック";
+        continue;
+      }
+
+      // 4) 旧「L1〜L3で解説」／「ノート構造 公平評価」帯を完全削除
+      if ((/ノート構造\s*公平評価/.test(txt) || /L1〜L3で解説/.test(txt)) && txt.length < 220) {
+        el.remove();
+        continue;
+      }
+
+      // 5) 旧5領域に紐づく下部ヒント2枠を完全削除
+      if (/^(ノートにそのまま書ける2行ヒント|もっとこうすればよい！|次につながる【問いの種】|次はこんなことにチャレンジしよう！)/.test(txt) && txt.length < 360) {
+        el.remove();
+        continue;
+      }
+    }
+
+    // 空になった旧コンテナ掃除（2枠ヒントの親ラッパー等）
+    var empties = Array.prototype.slice.call(root.querySelectorAll("div,section"));
+    for (var j = 0; j < empties.length; j++) {
+      var e = empties[j];
+      if (!e.parentElement || e.closest("[data-sl-p135-own='1']") || !isBelongingToRoot(e, root)) continue;
+      if (e.children.length === 0 && (e.textContent || "").trim() === "" && !e.className) {
+        e.remove();
+      }
+    }
   }
 
   function detectLearningType(sig) {
@@ -2251,11 +2346,10 @@
     var t = gradeInfo.tier;
     var subj = subject || (t === "low" ? "きょうの べんきょう" : "今日の学習");
     var lens = getSubjectLens(subject, t);
-    var factNote = sig.facts.length ? ("（紙面から確認できた事実：" + sig.facts.join("／") + "）") : "";
+    var factNote = sig.facts && sig.facts.length ? ("（紙面から確認できた事実：" + sig.facts.join("／") + "）") : "";
     var prevRec = hist.records.length ? hist.records[hist.records.length - 1] : null;
     var prevNextHint = prevRec && prevRec.nextStep ? prevRec.nextStep : "";
 
-    // 学習タイプ別の重点設定（重点外はおやすみ枠「―」とし減点しない）
     var focusMap = {
       drill:   { 1: true, 2: true, 3: true, 4: false, 5: false, 6: true, 7: true },
       review:  { 1: true, 2: true, 3: true, 4: true,  5: true,  6: true, 7: true },
@@ -2456,7 +2550,7 @@
   function renderSrlSuite(root) {
     if (!root) return;
     var extracted = extractLegacySignals(root);
-    if (extracted.legacyCards.length < 3) return;
+    if (extracted.legacyCards.length < 2 && !extracted.fromCache) return;
 
     var sig = extracted.signals;
     var gradeInfo = detectGradeTier(root);
@@ -2464,7 +2558,6 @@
     var learnType = root.getAttribute("data-sl-p135-type") || detectLearningType(sig);
     var hist = loadHistory();
 
-    // 今回の評価を1回だけ履歴記録（個人内評価・継続ログ用）
     var recSig = [subject, sig.d1, sig.d2, sig.d3, sig.d4, sig.d5].join(":");
     if (root.getAttribute("data-sl-p135-logged") !== recSig) {
       root.setAttribute("data-sl-p135-logged", recSig);
@@ -2480,42 +2573,68 @@
     }
 
     var renderKey = [gradeInfo.tier, subject, learnType, recSig, hist.maruCount].join("|");
-    var existingWrap = root.querySelector(".sl-p135-srl-wrap");
-    if (existingWrap && existingWrap.getAttribute("data-sl-p135-key") === renderKey) return;
+    var existingWrap = null;
+    var wraps = root.querySelectorAll(".sl-p135-srl-wrap");
+    for (var w = 0; w < wraps.length; w++) {
+      if (isBelongingToRoot(wraps[w], root)) { existingWrap = wraps[w]; break; }
+    }
 
-    // 1枚目レイアウトを2枚目と同じ左右2カラムへ統一（まだ分割されていなければ）
-    var legacyGridParent = extracted.legacyCards[0].parentElement;
-    if (legacyGridParent) legacyGridParent.style.display = "none";
+    // 毎回、旧評価項目・旧フィードバック残骸が残っていないか掃除
+    if (existingWrap && existingWrap.getAttribute("data-sl-p135-key") === renderKey && extracted.legacyCards.length === 0) {
+      purgeLegacyFeedbackNodes(root);
+      return;
+    }
+
+    var legacyGridParent = extracted.legacyCards.length ? extracted.legacyCards[0].parentElement : null;
 
     var rankAnchor = null;
     var candidates = root.querySelectorAll("div,section");
     for (var i = 0; i < candidates.length; i++) {
       var el = candidates[i];
-      if (el.closest("[data-sl-p135-own='1']")) continue;
+      if (el.closest("[data-sl-p135-own='1']") || !isBelongingToRoot(el, root)) continue;
       var t = el.textContent || "";
-      if (t.indexOf("ランク") !== -1 && t.indexOf("めあて・課題えらび") !== -1 && t.indexOf("家庭学習の内容（概要）") === -1) {
+      if (t.indexOf("ランク") !== -1 && (countLegacyDomains(t) >= 2 || el.querySelector(".sl-p135-srl-wrap")) && t.indexOf("家庭学習の内容（概要）") === -1) {
         rankAnchor = el;
         break;
       }
     }
 
-    // 冗長なL1-L3横帯を非表示
-    if (rankAnchor) {
-      Array.prototype.forEach.call(rankAnchor.querySelectorAll("div"), function(d) {
-        if (d.closest("[data-sl-p135-own='1']")) return;
-        var dt = (d.textContent || "").trim();
-        if (dt.indexOf("ノート構造 公平評価") !== -1 && dt.indexOf("めあて・課題えらび") === -1 && dt.length < 180) {
-          d.style.display = "none";
-        }
+    // 新SRLコンテナを旧5領域グリッドの直前に挿入してから、旧5領域グリッドを完全削除
+    if (!existingWrap) {
+      existingWrap = document.createElement("div");
+      existingWrap.className = "sl-p135-srl-wrap";
+      existingWrap.setAttribute("data-sl-p135-own", "1");
+      if (legacyGridParent && legacyGridParent.parentElement) {
+        legacyGridParent.parentElement.insertBefore(existingWrap, legacyGridParent);
+      } else if (rankAnchor) {
+        rankAnchor.appendChild(existingWrap);
+      } else {
+        root.appendChild(existingWrap);
+      }
+    }
+
+    // 旧5領域カードと旧グリッドをDOMから完全削除
+    if (legacyGridParent && legacyGridParent !== root && !legacyGridParent.querySelector("[data-sl-p135-own='1']")) {
+      legacyGridParent.remove();
+    } else {
+      extracted.legacyCards.forEach(function(c) {
+        if (c && c.parentElement) c.remove();
       });
     }
 
-    var leftCol = root.querySelector(".sl-p135-left-col");
+    // 1枚目レイアウトの左右2カラム化（既存仕様維持）
+    var leftCol = null;
+    var leftCols = root.querySelectorAll(".sl-p135-left-col");
+    for (var lc = 0; lc < leftCols.length; lc++) {
+      if (isBelongingToRoot(leftCols[lc], root)) { leftCol = leftCols[lc]; break; }
+    }
+
     if (!leftCol && rankAnchor && rankAnchor.parentElement) {
       var hasBigImg = false;
       var existImg = null;
       var imgs = root.querySelectorAll("img");
       for (var e = 0; e < imgs.length; e++) {
+        if (!isBelongingToRoot(imgs[e], root)) continue;
         var r = imgs[e].getBoundingClientRect ? imgs[e].getBoundingClientRect() : null;
         if (r && r.width >= 140 && r.height >= 140) { hasBigImg = true; existImg = imgs[e]; break; }
       }
@@ -2548,21 +2667,19 @@
         split.appendChild(leftCol);
         split.appendChild(rightCol);
 
-        // 下部の冗長長文パネルを折りたたみ
+        // 下部のツールパネル（出力・履歴など）のみ折りたたみ維持（旧AIフィードバックは下のpurgeで完全削除）
         var sib = split.nextElementSibling;
         while (sib) {
           var nextSib = sib.nextElementSibling;
           var stxt = sib.textContent || "";
           if (!sib.classList.contains("sl-p135-collapsed") &&
-              /自主学習診断ローカルAI先生フィードバック|出力・履歴などを見るツール/.test(stxt) &&
+              /出力・履歴などを見るツール/.test(stxt) &&
               stxt.indexOf("ページ表示中") === -1) {
             var det = document.createElement("details");
             det.className = "sl-p135-collapsed";
             det.setAttribute("data-sl-p135-own", "1");
             var sum = document.createElement("summary");
-            sum.textContent = /出力・履歴/.test(stxt)
-              ? "▶ 出力・履歴などを見るツール（タップで展開）"
-              : "▶ 従来の総合ローカルAI詳細（タップで展開）";
+            sum.textContent = "▶ 出力・履歴などを見るツール（タップで展開）";
             det.appendChild(sum);
             sib.parentElement.insertBefore(det, sib);
             det.appendChild(sib);
@@ -2577,7 +2694,10 @@
       }
     }
 
-    // 左カラムに「0. 学びの土台（非スコア）」と「⑧ つながり継続『◯』」を描画
+    // 残存している旧評価要素（旧5領域・旧総合AIフィードバック・旧ヒント等）を完全削除
+    purgeLegacyFeedbackNodes(root);
+
+    // 左カラム：「0. 学びの土台（非スコア）」と「⑧ つながり継続『◯』」
     if (leftCol) {
       var old08 = leftCol.querySelector("[data-sl-p135-left-meta='1']");
       if (old08) old08.remove();
@@ -2626,20 +2746,10 @@
       leftCol.appendChild(metaWrap);
     }
 
-    // 右カラム：新7項目（予見①／遂行②〜⑤／省察⑥⑦）＋個人内評価＋教員向け見取りバトン
+    // 右カラム：最新SRL7項目（予見①／遂行②〜⑤／省察⑥〜⑦）＋個人内評価＋教員向け見取りバトン
     var built = buildSevenItems(sig, learnType, subject, gradeInfo, hist);
     var baton = buildTeacherBaton(sig, learnType, subject, gradeInfo, hist);
 
-    if (!existingWrap) {
-      existingWrap = document.createElement("div");
-      existingWrap.className = "sl-p135-srl-wrap";
-      existingWrap.setAttribute("data-sl-p135-own", "1");
-      if (legacyGridParent && legacyGridParent.parentElement) {
-        legacyGridParent.parentElement.insertBefore(existingWrap, legacyGridParent.nextSibling);
-      } else if (rankAnchor) {
-        rankAnchor.appendChild(existingWrap);
-      }
-    }
     existingWrap.setAttribute("data-sl-p135-key", renderKey);
 
     var prevTotal = hist.records.length >= 2 ? hist.records[hist.records.length - 2].total : null;
@@ -2883,15 +2993,23 @@
   function findEvalRoots() {
     var roots = [];
     var pop = document.getElementById("v14-p74-eval-popup");
-    if (pop) roots.push(pop);
-    document.querySelectorAll(".v23-p131-multipage-report,.v23-p132-page-sheet").forEach(function(el) {
-      if (roots.indexOf(el) === -1) roots.push(el);
+    var sheets = Array.prototype.slice.call(document.querySelectorAll(".v23-p132-page-sheet"));
+    if (pop) {
+      fixOverlayTopAndScroll(pop);
+      roots.push(pop);
+    }
+    sheets.forEach(function(sh) {
+      if (roots.indexOf(sh) === -1) roots.push(sh);
     });
+    if (!roots.length) {
+      var multi = document.querySelectorAll(".v23-p131-multipage-report");
+      multi.forEach(function(m) { roots.push(m); });
+    }
     if (!roots.length) {
       var all = document.querySelectorAll("div,section");
       for (var i = 0; i < all.length; i++) {
         var t = all[i].textContent || "";
-        if (t.indexOf("作成日時") !== -1 && t.indexOf("めあて・課題えらび") !== -1 && all[i].parentElement) {
+        if (t.indexOf("作成日時") !== -1 && (countLegacyDomains(t) >= 2 || all[i].getAttribute("data-sl-p135-sig"))) {
           if (getComputedStyle(all[i]).position === "fixed" || all[i].id) { roots.push(all[i]); break; }
         }
       }
@@ -2915,7 +3033,7 @@
   function scheduleRun() {
     if (applying) return;
     if (moTimer) clearTimeout(moTimer);
-    moTimer = setTimeout(runAll, 160);
+    moTimer = setTimeout(runAll, 140);
   }
 
   document.addEventListener("change", function(ev) {
@@ -2957,5 +3075,5 @@
       runAll();
     }, { once: true });
   }
-  setTimeout(runAll, 180);
+  setTimeout(runAll, 160);
 })();
