@@ -2423,7 +2423,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20002218,"compactedBytes":19310300,"savedBytes":691918,"savedPct":3.5,"inlinedCount":121,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20003058,"compactedBytes":19311989,"savedBytes":691069,"savedPct":3.5,"inlinedCount":121,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":628218},{"file":"v11_packs/v11_pack_13.js","bytes":572281},{"file":"v11_packs/v11_pack_02.js","bytes":550983},{"file":"v11_packs/v11_pack_25.js","bytes":543675},{"file":"v11_packs/v11_pack_24.js","bytes":543496}]};
 })();
 </script>
 </head>
@@ -51609,36 +51609,67 @@ return { signals: parsed, legacyCards: [], fromCache: true };
 }
 return { signals: s, legacyCards: [], fromCache: false };
 }
+function isProtectedContainer(el) {
+if (!el || el === document.body || el === document.documentElement) return true;
+if (el.getAttribute("data-sl-p135-own") === "1") return true;
+if (el.querySelector("[data-sl-p135-own='1'],input[type='file'],select,img")) return true;
+var t = el.textContent || "";
+if (/作成日時|家庭学習の内容（概要）|ページ表示中|出力・履歴などを見るツール|Googleスプレッドシート|スターポイント|ステージ\s*\d|かくとくポイント|評価を読み上げる|教員向け見取りバトン/.test(t)) {
+return true;
+}
+return false;
+}
+function safePurgeBox(startEl, root, tagKey) {
+if (!startEl || !startEl.parentElement) return;
+if (startEl.getAttribute("data-sl-p135-purged") === "1" || (startEl.closest && startEl.closest("[data-sl-p135-purged='1']"))) return;
+if (isProtectedContainer(startEl)) return;
+var cur = startEl;
+while (cur.parentElement && cur.parentElement !== root && !isProtectedContainer(cur.parentElement)) {
+cur = cur.parentElement;
+}
+root.__slP135PurgeLog = root.__slP135PurgeLog || {};
+var rec = root.__slP135PurgeLog[tagKey] || { cnt: 0, ts: 0 };
+var now = Date.now();
+if (now - rec.ts > 2000) { rec.cnt = 0; rec.ts = now; }
+rec.cnt++;
+root.__slP135PurgeLog[tagKey] = rec;
+if (rec.cnt >= 3) {
+cur.style.setProperty("display", "none", "important");
+cur.setAttribute("aria-hidden", "true");
+cur.setAttribute("data-sl-p135-purged", "1");
+} else {
+cur.remove();
+}
+}
 function purgeLegacyFeedbackNodes(root) {
 if (!root) return;
-var targets = Array.prototype.slice.call(root.querySelectorAll("div,section,article,p,details"));
-for (var i = 0; i < targets.length; i++) {
-var el = targets[i];
+var nodes = Array.prototype.slice.call(root.querySelectorAll("div,section,article,p,details,summary,button,span"));
+for (var i = 0; i < nodes.length; i++) {
+var el = nodes[i];
 if (!el.parentElement) continue;
-if (el.closest("[data-sl-p135-own='1']")) continue;
+if (el.closest("[data-sl-p135-own='1'],[data-sl-p135-purged='1']")) continue;
 if (!isBelongingToRoot(el, root)) continue;
-if (el.querySelector("[data-sl-p135-own='1'],input[type='file'],select,img")) continue;
+if (isProtectedContainer(el)) continue;
 var txt = (el.textContent || "").replace(/\s+/g, " ").trim();
 if (!txt) continue;
-if (/作成日時|家庭学習の内容（概要）|ページ表示中|出力・履歴などを見るツール|Googleスプレッドシート/.test(txt)) continue;
-if (countLegacyDomains(txt) >= 1 && txt.indexOf("ランク") === -1) {
-el.remove();
+if (countLegacyDomains(txt) >= 1 && !/ステージ\s*\d|かくとくポイント/.test(txt)) {
+safePurgeBox(el, root, "legacy5");
 continue;
 }
-if (/自主学習診断ローカルAI先生フィードバック|従来の総合ローカルAI詳細/.test(txt)) {
-el.remove();
+if (/家庭学習5領域ローカル伴走フィードバック|自主学習診断ローカルAI先生フィードバック|従来の総合ローカルAI詳細|教員向け専門見取り（5領域|①課題設定と自律的選択/.test(txt)) {
+safePurgeBox(el, root, "p52fb");
 continue;
 }
-if (/5領域合計|このランクになった具体的なこんきょ/.test(txt) && txt.length < 220 && el.children.length <= 4) {
-el.textContent = "【最新の評価】自己調整学習（0.非スコア土台＋日常7項目①〜⑦＋継続観察「◯」⑧）に基づく形成的フィードバック";
+if (/先生・保護者向け\s*見取りメモ/.test(txt)) {
+safePurgeBox(el, root, "legacyMemo");
 continue;
 }
-if ((/ノート構造\s*公平評価/.test(txt) || /L1〜L3で解説/.test(txt)) && txt.length < 220) {
-el.remove();
+if (/ノートにそのまま書ける[12１２]行ヒント|次につながる[「【]問いの種[」】]|もっとこうすればよい！|次はこんなことにチャレンジしよう！|[12１２]行ヒントをコピー/.test(txt)) {
+safePurgeBox(el, root, "legacyHint");
 continue;
 }
-if (/^(ノートにそのまま書ける2行ヒント|もっとこうすればよい！|次につながる【問いの種】|次はこんなことにチャレンジしよう！)/.test(txt) && txt.length < 360) {
-el.remove();
+if (/5領域合計|このランクになった具体的なこんきょ|L1〜L3で解説|ノート構造\s*公平評価/.test(txt)) {
+safePurgeBox(el, root, "legacyHeader");
 continue;
 }
 }
@@ -51857,7 +51888,10 @@ return "";
 function renderSrlSuite(root) {
 if (!root) return;
 var extracted = extractLegacySignals(root);
-if (extracted.legacyCards.length < 2 && !extracted.fromCache) return;
+if (extracted.legacyCards.length < 2 && !extracted.fromCache) {
+purgeLegacyFeedbackNodes(root);
+return;
+}
 var sig = extracted.signals;
 var gradeInfo = detectGradeTier(root);
 var subject = detectSubject(root);
@@ -52261,6 +52295,10 @@ roots.push(pop);
 sheets.forEach(function(sh) {
 if (roots.indexOf(sh) === -1) roots.push(sh);
 });
+document.querySelectorAll(".sl-p135-srl-wrap").forEach(function(w) {
+var host = w.closest(".v23-p132-page-sheet,#v14-p74-eval-popup,.v23-p131-multipage-report") || w.parentElement;
+if (host && roots.indexOf(host) === -1) roots.push(host);
+});
 if (!roots.length) {
 var multi = document.querySelectorAll(".v23-p131-multipage-report");
 multi.forEach(function(m) { roots.push(m); });
@@ -52285,6 +52323,7 @@ fixPageNavigationBars();
 findEvalRoots().forEach(function(r) {
 fixOverlayTopAndScroll(r);
 renderSrlSuite(r);
+purgeLegacyFeedbackNodes(r);
 });
 } finally { applying = false; }
 }
