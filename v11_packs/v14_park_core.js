@@ -2045,7 +2045,7 @@
 })();
 /* V14_PARK_CORE_END */
 
-/* === PHASE135B_SRL_REPLACE_ONLY === */
+/* === PHASE135C_PURGE_LEGACY_BOTTOM === */
 (function phase135BrowserMain() {
   if (typeof document === "undefined" || window.__slPhase135Srl) return;
   window.__slPhase135Srl = true;
@@ -2234,7 +2234,6 @@
       }
       if (!matchedDef || seenKeys[matchedDef.key]) continue;
 
-      // 単独の旧カード最上位まで登る（5領域コンテナ直下で停止）
       var cardEl = el;
       while (cardEl.parentElement && cardEl.parentElement !== root) {
         var pt = cardEl.parentElement.textContent || "";
@@ -2260,7 +2259,6 @@
       return { signals: s, legacyCards: cards, fromCache: false };
     }
 
-    // 既に旧DOMを削除済みの場合はキャッシュ済みシグナルを使用
     var cached = root.getAttribute("data-sl-p135-sig");
     if (cached) {
       try {
@@ -2273,52 +2271,88 @@
     return { signals: s, legacyCards: [], fromCache: false };
   }
 
+  function isProtectedContainer(el) {
+    if (!el || el === document.body || el === document.documentElement) return true;
+    if (el.getAttribute("data-sl-p135-own") === "1") return true;
+    if (el.querySelector("[data-sl-p135-own='1'],input[type='file'],select,img")) return true;
+    var t = el.textContent || "";
+    if (/作成日時|家庭学習の内容（概要）|ページ表示中|出力・履歴などを見るツール|Googleスプレッドシート|スターポイント|ステージ\s*\d|かくとくポイント|評価を読み上げる|教員向け見取りバトン/.test(t)) {
+      return true;
+    }
+    return false;
+  }
+
+  function safePurgeBox(startEl, root, tagKey) {
+    if (!startEl || !startEl.parentElement) return;
+    if (startEl.getAttribute("data-sl-p135-purged") === "1" || (startEl.closest && startEl.closest("[data-sl-p135-purged='1']"))) return;
+    if (isProtectedContainer(startEl)) return;
+
+    var cur = startEl;
+    while (cur.parentElement && cur.parentElement !== root && !isProtectedContainer(cur.parentElement)) {
+      cur = cur.parentElement;
+    }
+
+    root.__slP135PurgeLog = root.__slP135PurgeLog || {};
+    var rec = root.__slP135PurgeLog[tagKey] || { cnt: 0, ts: 0 };
+    var now = Date.now();
+    if (now - rec.ts > 2000) { rec.cnt = 0; rec.ts = now; }
+    rec.cnt++;
+    root.__slP135PurgeLog[tagKey] = rec;
+
+    if (rec.cnt >= 3) {
+      cur.style.setProperty("display", "none", "important");
+      cur.setAttribute("aria-hidden", "true");
+      cur.setAttribute("data-sl-p135-purged", "1");
+    } else {
+      cur.remove();
+    }
+  }
+
   function purgeLegacyFeedbackNodes(root) {
     if (!root) return;
-    var targets = Array.prototype.slice.call(root.querySelectorAll("div,section,article,p,details"));
-    for (var i = 0; i < targets.length; i++) {
-      var el = targets[i];
+    var nodes = Array.prototype.slice.call(root.querySelectorAll("div,section,article,p,details,summary,button,span"));
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
       if (!el.parentElement) continue;
-      if (el.closest("[data-sl-p135-own='1']")) continue;
+      if (el.closest("[data-sl-p135-own='1'],[data-sl-p135-purged='1']")) continue;
       if (!isBelongingToRoot(el, root)) continue;
-      if (el.querySelector("[data-sl-p135-own='1'],input[type='file'],select,img")) continue;
+      if (isProtectedContainer(el)) continue;
 
       var txt = (el.textContent || "").replace(/\s+/g, " ").trim();
       if (!txt) continue;
-      if (/作成日時|家庭学習の内容（概要）|ページ表示中|出力・履歴などを見るツール|Googleスプレッドシート/.test(txt)) continue;
 
-      // 1) 旧5領域の個別カードまたは5領域グリッドが残っていれば完全削除
-      if (countLegacyDomains(txt) >= 1 && txt.indexOf("ランク") === -1) {
-        el.remove();
+      // 1) 旧5領域の個別カードまたは旧グリッド
+      if (countLegacyDomains(txt) >= 1 && !/ステージ\s*\d|かくとくポイント/.test(txt)) {
+        safePurgeBox(el, root, "legacy5");
         continue;
       }
 
-      // 2) 旧「自主学習診断ローカルAI先生フィードバック」／「従来の総合ローカルAI詳細」を完全削除
-      if (/自主学習診断ローカルAI先生フィードバック|従来の総合ローカルAI詳細/.test(txt)) {
-        el.remove();
+      // 2) 旧「家庭学習5領域ローカル伴走フィードバック（オフライン完結）」＆旧「教員向け専門見取り（5領域15段階...）」＆旧総合FB
+      if (/家庭学習5領域ローカル伴走フィードバック|自主学習診断ローカルAI先生フィードバック|従来の総合ローカルAI詳細|教員向け専門見取り（5領域|①課題設定と自律的選択/.test(txt)) {
+        safePurgeBox(el, root, "p52fb");
         continue;
       }
 
-      // 3) 旧5領域のランク根拠（「5領域合計 ... / 5000」）を最新SRL表記へ置換（旧語彙を消去）
-      if (/5領域合計|このランクになった具体的なこんきょ/.test(txt) && txt.length < 220 && el.children.length <= 4) {
-        el.textContent = "【最新の評価】自己調整学習（0.非スコア土台＋日常7項目①〜⑦＋継続観察「◯」⑧）に基づく形成的フィードバック";
+      // 3) 旧「先生・保護者向け 見取りメモ（タップで開閉）」
+      if (/先生・保護者向け\s*見取りメモ/.test(txt)) {
+        safePurgeBox(el, root, "legacyMemo");
         continue;
       }
 
-      // 4) 旧「L1〜L3で解説」／「ノート構造 公平評価」帯を完全削除
-      if ((/ノート構造\s*公平評価/.test(txt) || /L1〜L3で解説/.test(txt)) && txt.length < 220) {
-        el.remove();
+      // 4) 旧「ノートにそのまま書ける1行/2行ヒント」「次につながる「問いの種」」等
+      if (/ノートにそのまま書ける[12１２]行ヒント|次につながる[「【]問いの種[」】]|もっとこうすればよい！|次はこんなことにチャレンジしよう！|[12１２]行ヒントをコピー/.test(txt)) {
+        safePurgeBox(el, root, "legacyHint");
         continue;
       }
 
-      // 5) 旧5領域に紐づく下部ヒント2枠を完全削除
-      if (/^(ノートにそのまま書ける2行ヒント|もっとこうすればよい！|次につながる【問いの種】|次はこんなことにチャレンジしよう！)/.test(txt) && txt.length < 360) {
-        el.remove();
+      // 5) 旧「5領域合計 ... / 5000」「このランクになった具体的なこんきょ」「L1〜L3で解説」「ノート構造 公平評価」
+      if (/5領域合計|このランクになった具体的なこんきょ|L1〜L3で解説|ノート構造\s*公平評価/.test(txt)) {
+        safePurgeBox(el, root, "legacyHeader");
         continue;
       }
     }
 
-    // 空になった旧コンテナ掃除（2枠ヒントの親ラッパー等）
+    // 空になった旧ラッパー掃除
     var empties = Array.prototype.slice.call(root.querySelectorAll("div,section"));
     for (var j = 0; j < empties.length; j++) {
       var e = empties[j];
@@ -2550,7 +2584,10 @@
   function renderSrlSuite(root) {
     if (!root) return;
     var extracted = extractLegacySignals(root);
-    if (extracted.legacyCards.length < 2 && !extracted.fromCache) return;
+    if (extracted.legacyCards.length < 2 && !extracted.fromCache) {
+      purgeLegacyFeedbackNodes(root);
+      return;
+    }
 
     var sig = extracted.signals;
     var gradeInfo = detectGradeTier(root);
@@ -2579,7 +2616,6 @@
       if (isBelongingToRoot(wraps[w], root)) { existingWrap = wraps[w]; break; }
     }
 
-    // 毎回、旧評価項目・旧フィードバック残骸が残っていないか掃除
     if (existingWrap && existingWrap.getAttribute("data-sl-p135-key") === renderKey && extracted.legacyCards.length === 0) {
       purgeLegacyFeedbackNodes(root);
       return;
@@ -2599,7 +2635,6 @@
       }
     }
 
-    // 新SRLコンテナを旧5領域グリッドの直前に挿入してから、旧5領域グリッドを完全削除
     if (!existingWrap) {
       existingWrap = document.createElement("div");
       existingWrap.className = "sl-p135-srl-wrap";
@@ -2613,7 +2648,6 @@
       }
     }
 
-    // 旧5領域カードと旧グリッドをDOMから完全削除
     if (legacyGridParent && legacyGridParent !== root && !legacyGridParent.querySelector("[data-sl-p135-own='1']")) {
       legacyGridParent.remove();
     } else {
@@ -2622,7 +2656,6 @@
       });
     }
 
-    // 1枚目レイアウトの左右2カラム化（既存仕様維持）
     var leftCol = null;
     var leftCols = root.querySelectorAll(".sl-p135-left-col");
     for (var lc = 0; lc < leftCols.length; lc++) {
@@ -2667,7 +2700,6 @@
         split.appendChild(leftCol);
         split.appendChild(rightCol);
 
-        // 下部のツールパネル（出力・履歴など）のみ折りたたみ維持（旧AIフィードバックは下のpurgeで完全削除）
         var sib = split.nextElementSibling;
         while (sib) {
           var nextSib = sib.nextElementSibling;
@@ -2694,10 +2726,8 @@
       }
     }
 
-    // 残存している旧評価要素（旧5領域・旧総合AIフィードバック・旧ヒント等）を完全削除
     purgeLegacyFeedbackNodes(root);
 
-    // 左カラム：「0. 学びの土台（非スコア）」と「⑧ つながり継続『◯』」
     if (leftCol) {
       var old08 = leftCol.querySelector("[data-sl-p135-left-meta='1']");
       if (old08) old08.remove();
@@ -2746,7 +2776,6 @@
       leftCol.appendChild(metaWrap);
     }
 
-    // 右カラム：最新SRL7項目（予見①／遂行②〜⑤／省察⑥〜⑦）＋個人内評価＋教員向け見取りバトン
     var built = buildSevenItems(sig, learnType, subject, gradeInfo, hist);
     var baton = buildTeacherBaton(sig, learnType, subject, gradeInfo, hist);
 
@@ -3001,6 +3030,10 @@
     sheets.forEach(function(sh) {
       if (roots.indexOf(sh) === -1) roots.push(sh);
     });
+    document.querySelectorAll(".sl-p135-srl-wrap").forEach(function(w) {
+      var host = w.closest(".v23-p132-page-sheet,#v14-p74-eval-popup,.v23-p131-multipage-report") || w.parentElement;
+      if (host && roots.indexOf(host) === -1) roots.push(host);
+    });
     if (!roots.length) {
       var multi = document.querySelectorAll(".v23-p131-multipage-report");
       multi.forEach(function(m) { roots.push(m); });
@@ -3026,6 +3059,7 @@
       findEvalRoots().forEach(function(r) {
         fixOverlayTopAndScroll(r);
         renderSrlSuite(r);
+        purgeLegacyFeedbackNodes(r);
       });
     } finally { applying = false; }
   }
