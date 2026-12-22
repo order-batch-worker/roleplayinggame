@@ -2424,3 +2424,23 @@
     (document.head || document.documentElement).appendChild(st);
   }
 })();
+/* === V14_P132V_SCROLL_UNLOCK === */
+(function(){
+  if (typeof document === "undefined" || window.__slV14P132VBound) return;
+  window.__slV14P132VBound = true;
+  window.__slV14Scrolling = false;
+  document.querySelectorAll("[data-sl-scrolling]").forEach(function(el){
+    el.removeAttribute("data-sl-scrolling");
+  });
+  if (!document.getElementById("v14-p132v-scroll-style")) {
+    var st = document.createElement("style");
+    st.id = "v14-p132v-scroll-style";
+    st.textContent = [
+      "[data-sl-scrolling],[data-sl-scrolling] *{pointer-events:auto!important;}",
+      "#v14-p74-eval-popup{max-height:92vh!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y pinch-zoom!important;transform:none!important;}",
+      "#v14-p74-popup-body,.v23-p131-multipage-report{overflow:visible!important;max-height:none!important;transform:none!important;}",
+      ".v23-p132-page-sheet{transform:none!important;content-visibility:auto;contain-intrinsic-size:560px;}"
+    ].join("");
+    (document.head || document.documentElement).appendChild(st);
+  }
+})();

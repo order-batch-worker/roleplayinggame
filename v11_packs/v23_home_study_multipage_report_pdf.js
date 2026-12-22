@@ -2365,3 +2365,17 @@
     mo.observe(document.body, { childList: true, subtree: true });
   }
 })();
+/* === V23_P132V_SCROLL_UNLOCK === */
+(function(){
+  if (typeof document === "undefined" || window.__slV23P132VBound) return;
+  window.__slV23P132VBound = true;
+  if (!document.getElementById("v23-p132v-scroll-style")) {
+    var st = document.createElement("style");
+    st.id = "v23-p132v-scroll-style";
+    st.textContent = [
+      ".v23-p131-multipage-report,.v23-p132-pages,.v23-p132-page-sheet{transform:none!important;pointer-events:auto!important;}",
+      ".v23-p132-page-sheet{content-visibility:auto;contain-intrinsic-size:560px;}"
+    ].join("");
+    (document.head || document.documentElement).appendChild(st);
+  }
+})();
