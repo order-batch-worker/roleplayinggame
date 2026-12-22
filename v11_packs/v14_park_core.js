@@ -928,7 +928,7 @@
 
       var extraBtns = o.inline
         ? ('<button type="button" id="v14-p74-reopen-btn" class="v14-pk-btn" style="padding:7px 14px;font-size:14px;font-weight:800;">📋 ポップアップで開く</button>' +
-           '<button type="button" id="v14-p75-inline-print-btn" class="v14-pk-btn" style="padding:7px 14px;font-size:14px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷プレビュー（A4横）</button>')
+           '<button type="button" id="v14-p75-inline-print-btn" class="v14-pk-btn" style="padding:7px 14px;font-size:14px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷（A4横）<//button>')
         : '';
 
       return '<div class="v14-pk-ev-box">' +
@@ -1265,7 +1265,7 @@
         '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,.35);margin-bottom:12px;">' +
           '<div style="font-size:20px;font-weight:900;color:#fef08a;">📋 家庭学習 評価結果レポート</div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
-            '<button type="button" id="v14-p74-print-btn" class="v14-pk-btn" style="padding:8px 18px;font-size:15px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷プレビュー（A4横）</button>' +
+            '<button type="button" id="v14-p74-print-btn" class="v14-pk-btn" style="padding:8px 18px;font-size:15px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷（A4横）<//button>' +
             '<button type="button" id="v14-p74-close-btn" class="v14-pk-btn" style="padding:8px 16px;font-size:15px;font-weight:800;background:rgba(51,65,85,.92);border-color:rgba(148,163,184,.55);">✕ 閉じる</button>' +
           '</div>' +
         '</div>' +
@@ -2045,79 +2045,132 @@
 })();
 /* V14_PARK_CORE_END */
 
-/* === V14_PARK_TTS_TOGGLE_P132J === */
+
+/* === V14_P132K_TTS_AND_SHOT_FIX === */
 (function(){
-  if (typeof document === "undefined" || window.__slV14TtsToggleBound) return;
-  window.__slV14TtsToggleBound = true;
+  if (typeof document === "undefined" || window.__slV14P132KBound) return;
+  window.__slV14P132KBound = true;
+
   var activeBtn = null;
-  function resetBtn(btn){
+  var watchTimer = null;
+
+  function setBtnIdle(btn){
     if (!btn) return;
     btn.dataset.v14Speaking = "0";
     btn.textContent = "🔊 評価を読み上げる";
     btn.style.background = "";
+    btn.style.borderColor = "";
   }
-  function isTtsBusy(){
+  function setBtnSpeaking(btn){
+    if (!btn) return;
+    btn.dataset.v14Speaking = "1";
+    btn.textContent = "⏹️ 読み上げを停止";
+    btn.style.background = "#b91c1c";
+    btn.style.borderColor = "#fca5a5";
+  }
+  function isTtsActive(){
     try {
       var q = window.SL && window.SL.V14QuizTTS;
       if (q && typeof q.isSpeaking === "function" && q.isSpeaking()) return true;
+      var u = window.SL && window.SL.V18UniversalTTS;
+      if (u && typeof u.isSpeaking === "function" && u.isSpeaking()) return true;
       if (window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) return true;
     } catch(_) {}
     return false;
   }
-  function stopAllTts(){
+  function stopTtsNow(){
+    if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
     try { var q = window.SL && window.SL.V14QuizTTS; if (q && typeof q.stop === "function") q.stop(); } catch(_) {}
+    try { var u = window.SL && window.SL.V18UniversalTTS; if (u && typeof u.stop === "function") u.stop(); } catch(_) {}
     try { if (window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") window.speechSynthesis.cancel(); } catch(_) {}
-    resetBtn(activeBtn);
+    if (activeBtn) setBtnIdle(activeBtn);
     activeBtn = null;
   }
+
+  // 1回目: 再生開始（元ハンドラへ通す） / 2回目: 即停止（元ハンドラを止める）
   document.addEventListener("click", function(ev){
     var btn = ev && ev.target && ev.target.closest ? ev.target.closest(".v14-n-speak-res-btn,[data-v14-speak-eval]") : null;
     if (!btn) return;
-    if (btn.dataset.v14Speaking === "1" || (activeBtn === btn && isTtsBusy())) {
+    if (btn.dataset.v14Speaking === "1") {
       ev.preventDefault();
       ev.stopImmediatePropagation();
-      stopAllTts();
+      stopTtsNow();
       return;
     }
-    if (activeBtn && activeBtn !== btn) resetBtn(activeBtn);
+    if (activeBtn && activeBtn !== btn) setBtnIdle(activeBtn);
     activeBtn = btn;
-    btn.dataset.v14Speaking = "1";
-    btn.textContent = "⏹️ 読み上げを停止";
-    btn.style.background = "#b91c1c";
-    var ticks = 0;
-    var timer = setInterval(function(){
-      ticks++;
-      if (!isTtsBusy() && ticks > 3) { clearInterval(timer); if (activeBtn === btn) stopAllTts(); }
-      if (ticks > 240) { clearInterval(timer); if (activeBtn === btn) stopAllTts(); }
+    setBtnSpeaking(btn);
+    if (watchTimer) clearInterval(watchTimer);
+    var elapsed = 0;
+    watchTimer = setInterval(function(){
+      elapsed += 500;
+      if (!isTtsActive() && elapsed >= 2500) {
+        stopTtsNow();
+      } else if (elapsed >= 300000) {
+        stopTtsNow();
+      }
     }, 500);
   }, true);
-})();
 
-/* === V14_P132J_SHOT_FALLBACK === */
-(function(){
-  if (typeof document === "undefined" || window.__slV14ShotFallbackBound) return;
-  window.__slV14ShotFallbackBound = true;
-  function pickShot(){
+  function pickFirstShot(){
     var v19 = window.SL && window.SL.V19HomeStudyPdfMultiGrowth;
     var st = v19 && v19.state;
     if (!st) return "";
     var idx = Number(st.activePageIdx) || 0;
-    if (st.activeEvalShots && st.activeEvalShots[idx] && st.activeEvalShots[idx].dataUrl) return st.activeEvalShots[idx].dataUrl;
-    if (st.activeEvalShots && st.activeEvalShots[0] && st.activeEvalShots[0].dataUrl) return st.activeEvalShots[0].dataUrl;
-    if (st.stagedPages && st.stagedPages[idx] && st.stagedPages[idx].dataUrl) return st.stagedPages[idx].dataUrl;
-    if (st.stagedPages && st.stagedPages[0] && st.stagedPages[0].dataUrl) return st.stagedPages[0].dataUrl;
+    var cands = [
+      st.activeEvalShots && st.activeEvalShots[idx] && st.activeEvalShots[idx].dataUrl,
+      st.activeEvalShots && st.activeEvalShots[0] && st.activeEvalShots[0].dataUrl,
+      st.stagedPages && st.stagedPages[idx] && st.stagedPages[idx].dataUrl,
+      st.stagedPages && st.stagedPages[0] && st.stagedPages[0].dataUrl
+    ];
+    for (var i = 0; i < cands.length; i++) {
+      if (typeof cands[i] === "string" && cands[i].length > 32) return cands[i];
+    }
     return "";
   }
-  setInterval(function(){
+
+  function ensureLeftShotInPopup(){
     var pop = document.getElementById("v14-p74-eval-popup");
     if (!pop) return;
-    var wrap = pop.querySelector("[data-p132-shot-wrap='1']");
-    var img = pop.querySelector("[data-p132-shot-img='1']");
-    var src = pickShot();
-    if (src && img && !img.getAttribute("src")) {
+    var src = pickFirstShot();
+    if (!src) return;
+    var body = pop.querySelector("#v14-p74-popup-body") || pop;
+    var wrap = body.querySelector("[data-p132-shot-wrap='1']");
+    var img = body.querySelector("[data-p132-shot-img='1']");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.setAttribute("data-p132-shot-wrap", "1");
+      wrap.style.cssText = "margin:0 0 12px;padding:10px;border-radius:10px;background:rgba(2,6,23,.65);border:1px solid rgba(148,163,184,.45);text-align:center;";
+      var cap = document.createElement("div");
+      cap.style.cssText = "font-size:13.5px;font-weight:800;color:#bae6fd;margin-bottom:6px;";
+      cap.textContent = "📎 添付資料（1ページ目・自主学習ノート）";
+      img = document.createElement("img");
+      img.setAttribute("data-p132-shot-img", "1");
+      img.alt = "添付資料";
+      img.decoding = "async";
+      img.style.cssText = "max-width:100%;max-height:340px;border-radius:6px;object-fit:contain;";
+      wrap.appendChild(cap);
+      wrap.appendChild(img);
+      body.insertBefore(wrap, body.firstChild);
+    }
+    if (img && img.getAttribute("src") !== src) {
       img.decoding = "async";
       img.src = src;
-      if (wrap) wrap.style.display = "";
     }
-  }, 1500);
+    wrap.style.display = "";
+  }
+
+  var rafPending = false;
+  function scheduleShotSync(){
+    if (rafPending) return;
+    rafPending = true;
+    (window.requestAnimationFrame || setTimeout)(function(){
+      rafPending = false;
+      ensureLeftShotInPopup();
+    }, 0);
+  }
+  document.addEventListener("click", scheduleShotSync, true);
+  setInterval(function(){
+    if (document.getElementById("v14-p74-eval-popup")) ensureLeftShotInPopup();
+  }, 2000);
 })();
