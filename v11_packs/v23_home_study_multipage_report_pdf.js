@@ -2169,3 +2169,16 @@
     tickInject: tickInject
   };
 })();
+
+/* v23-p132j-lite-css */
+(function(){
+  if (typeof document === "undefined" || document.getElementById("v23-p132j-lite-style")) return;
+  var st = document.createElement("style");
+  st.id = "v23-p132j-lite-style";
+  st.textContent =
+    ".v14-p74-eval-popup,.v23-p131-multipage-report,.v23-p132-page-sheet{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;}" +
+    ".v23-p132-page-sheet{content-visibility:auto;contain-intrinsic-size:560px;}" +
+    "[data-v23-print-current],[data-v23-print-all]{background:#1d4ed8!important;border-color:#93c5fd!important;}" +
+    "[data-v23-pdf-current],[data-v23-pdf-all],[data-v23-top-single-pdf]{background:#047857!important;border-color:#6ee7b7!important;}";
+  (document.head || document.documentElement).appendChild(st);
+})();

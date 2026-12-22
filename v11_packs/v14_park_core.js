@@ -928,7 +928,7 @@
 
       var extraBtns = o.inline
         ? ('<button type="button" id="v14-p74-reopen-btn" class="v14-pk-btn" style="padding:7px 14px;font-size:14px;font-weight:800;">📋 ポップアップで開く</button>' +
-           '<button type="button" id="v14-p75-inline-print-btn" class="v14-pk-btn" style="padding:7px 14px;font-size:14px;font-weight:800;background:linear-gradient(135deg,#0284c7,#0369a1);border-color:#7dd3fc;">🖨️ 印刷する（A4）</button>')
+           '<button type="button" id="v14-p75-inline-print-btn" class="v14-pk-btn" style="padding:7px 14px;font-size:14px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷プレビュー（A4横）</button>')
         : '';
 
       return '<div class="v14-pk-ev-box">' +
@@ -1265,7 +1265,7 @@
         '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,.35);margin-bottom:12px;">' +
           '<div style="font-size:20px;font-weight:900;color:#fef08a;">📋 家庭学習 評価結果レポート</div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
-            '<button type="button" id="v14-p74-print-btn" class="v14-pk-btn" style="padding:8px 18px;font-size:15px;font-weight:800;background:linear-gradient(135deg,#0284c7,#0369a1);border-color:#7dd3fc;">🖨️ 印刷する（A4）</button>' +
+            '<button type="button" id="v14-p74-print-btn" class="v14-pk-btn" style="padding:8px 18px;font-size:15px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷プレビュー（A4横）</button>' +
             '<button type="button" id="v14-p74-close-btn" class="v14-pk-btn" style="padding:8px 16px;font-size:15px;font-weight:800;background:rgba(51,65,85,.92);border-color:rgba(148,163,184,.55);">✕ 閉じる</button>' +
           '</div>' +
         '</div>' +
@@ -2044,3 +2044,80 @@
   SL.V14Park = SL.V14StudyPark;
 })();
 /* V14_PARK_CORE_END */
+
+/* === V14_PARK_TTS_TOGGLE_P132J === */
+(function(){
+  if (typeof document === "undefined" || window.__slV14TtsToggleBound) return;
+  window.__slV14TtsToggleBound = true;
+  var activeBtn = null;
+  function resetBtn(btn){
+    if (!btn) return;
+    btn.dataset.v14Speaking = "0";
+    btn.textContent = "🔊 評価を読み上げる";
+    btn.style.background = "";
+  }
+  function isTtsBusy(){
+    try {
+      var q = window.SL && window.SL.V14QuizTTS;
+      if (q && typeof q.isSpeaking === "function" && q.isSpeaking()) return true;
+      if (window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) return true;
+    } catch(_) {}
+    return false;
+  }
+  function stopAllTts(){
+    try { var q = window.SL && window.SL.V14QuizTTS; if (q && typeof q.stop === "function") q.stop(); } catch(_) {}
+    try { if (window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") window.speechSynthesis.cancel(); } catch(_) {}
+    resetBtn(activeBtn);
+    activeBtn = null;
+  }
+  document.addEventListener("click", function(ev){
+    var btn = ev && ev.target && ev.target.closest ? ev.target.closest(".v14-n-speak-res-btn,[data-v14-speak-eval]") : null;
+    if (!btn) return;
+    if (btn.dataset.v14Speaking === "1" || (activeBtn === btn && isTtsBusy())) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      stopAllTts();
+      return;
+    }
+    if (activeBtn && activeBtn !== btn) resetBtn(activeBtn);
+    activeBtn = btn;
+    btn.dataset.v14Speaking = "1";
+    btn.textContent = "⏹️ 読み上げを停止";
+    btn.style.background = "#b91c1c";
+    var ticks = 0;
+    var timer = setInterval(function(){
+      ticks++;
+      if (!isTtsBusy() && ticks > 3) { clearInterval(timer); if (activeBtn === btn) stopAllTts(); }
+      if (ticks > 240) { clearInterval(timer); if (activeBtn === btn) stopAllTts(); }
+    }, 500);
+  }, true);
+})();
+
+/* === V14_P132J_SHOT_FALLBACK === */
+(function(){
+  if (typeof document === "undefined" || window.__slV14ShotFallbackBound) return;
+  window.__slV14ShotFallbackBound = true;
+  function pickShot(){
+    var v19 = window.SL && window.SL.V19HomeStudyPdfMultiGrowth;
+    var st = v19 && v19.state;
+    if (!st) return "";
+    var idx = Number(st.activePageIdx) || 0;
+    if (st.activeEvalShots && st.activeEvalShots[idx] && st.activeEvalShots[idx].dataUrl) return st.activeEvalShots[idx].dataUrl;
+    if (st.activeEvalShots && st.activeEvalShots[0] && st.activeEvalShots[0].dataUrl) return st.activeEvalShots[0].dataUrl;
+    if (st.stagedPages && st.stagedPages[idx] && st.stagedPages[idx].dataUrl) return st.stagedPages[idx].dataUrl;
+    if (st.stagedPages && st.stagedPages[0] && st.stagedPages[0].dataUrl) return st.stagedPages[0].dataUrl;
+    return "";
+  }
+  setInterval(function(){
+    var pop = document.getElementById("v14-p74-eval-popup");
+    if (!pop) return;
+    var wrap = pop.querySelector("[data-p132-shot-wrap='1']");
+    var img = pop.querySelector("[data-p132-shot-img='1']");
+    var src = pickShot();
+    if (src && img && !img.getAttribute("src")) {
+      img.decoding = "async";
+      img.src = src;
+      if (wrap) wrap.style.display = "";
+    }
+  }, 1500);
+})();
