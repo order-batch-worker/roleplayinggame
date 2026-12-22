@@ -2,20 +2,20 @@
   "schema": "SL_HOME_STUDY_MANIFEST_V2",
   "edition": "home-study-standalone",
   "shellVersion": 2,
-  "generatedAt": "2026-12-22T02:45:57.848Z",
+  "generatedAt": "2026-12-22T02:51:42.550Z",
   "sourceIndexSha256": "79be0be5189df05373ca298535df25e85d8a7524e6902fee183fe26a5d341648",
   "webHtml": "home_study/index.html",
   "webHtmlSha256": "011df7c2e3a0aba576098094e7ade1130c04c2ba9f4e4f79a670e4c678dcc3cd",
   "offlineHtml": "star_lineage_home_study_offline.html",
-  "offlineHtmlSha256": "e2cc3a7074273220d64c6bf3f34dd72d01859479fa95443bbd2796267f42c5ec",
+  "offlineHtmlSha256": "f17354ab3b034f6b75d242257752b811e06c6c5dcf069d204e997ebe70264ff3",
   "keptCount": 60,
   "excludedCount": 62,
   "lazyPackCount": 35,
   "bundleStats": {
     "edition": "home-study-standalone-offline",
-    "rawBytes": 17490152,
-    "compactedBytes": 17120377,
-    "savedBytes": 369775,
+    "rawBytes": 17488051,
+    "compactedBytes": 17118684,
+    "savedBytes": 369367,
     "savedPct": 2.1,
     "inlinedCount": 60,
     "lazyPackCount": 35,
@@ -52,7 +52,7 @@
     "v11_packs/v12_learned_quiz_swap.js": "845eb7d7f5c87be3d985d902f6a045d3bc63cdec875c904fd2e246ae9a7ad64a",
     "v11_packs/v12_subpanel_popup.js": "6ed83330bf335c13cc6a5dc5ddad604eff8c9fa82c80dbd5d821f6ee4bdd76f0",
     "v11_packs/v14_exp_ui.js": "c1f24a82937694da17cfe8be99413715662c4dc91abedc8d1c16d2ee542d8bc6",
-    "v11_packs/v14_park_core.js": "f4582555646e3f2717bfb066279be3a3299e20482fb93e572163bc2e6ed9d49b",
+    "v11_packs/v14_park_core.js": "48768f0255f8b272ec44f2f5ad98d16a352bf928474b22778cb1902204f6bba7",
     "v11_packs/v14_quiz_bgm.js": "c1bd3eb58b0ef19c584a96d05a818163ddc27868c1ca85d7599b7f18ed30bcbb",
     "v11_packs/v14_quiz_tts.js": "9b3c2dbdc4e8ffb6d7a53cbdd668dff279a2b5bbb3446b0d700e5d068ed7b730",
     "v11_packs/v14_student_quiz.js": "64e1adbd7b35afe264fce7b0871385d4216198b86914edce6bbc6208615b91fd",
@@ -102,6 +102,6 @@
     "v11_packs/v20_home_study_growth_loop_dedup.js": "07e129cd8b4f1c26906c17f9be88367fb8d156f0d446027da9c5599801fe314c",
     "v11_packs/v21_home_study_portfolio_nextstep_audit.js": "2ae90a5f9d1d65baa3f0e622c77f36f2ec2fe1592d5db6959391068bc8b4dd52",
     "v11_packs/v22_home_study_review_loop_backup_guard.js": "23fe458730ab9e3563cd8cdb132ad1ea915f96358971ee758ca67e55f4c7c821",
-    "v11_packs/v23_home_study_multipage_report_pdf.js": "b36873ead0e35614c5c7de3ccbb587c9616f66b94541aec8481ffd2499c9f171"
+    "v11_packs/v23_home_study_multipage_report_pdf.js": "8637caf7fb2cd04667602677feb7ae5066cd7571802fec176bd4e571921796e3"
   }
 }
