@@ -2044,3 +2044,30 @@
   SL.V14Park = SL.V14StudyPark;
 })();
 /* V14_PARK_CORE_END */
+/* === PHASE132_CLEAN_A_POPUP_SCROLL === */
+(function(){
+  if (typeof document === "undefined" || window.__slPhase132CleanA) return;
+  window.__slPhase132CleanA = true;
+  if (!document.getElementById("sl-phase132-a-style")) {
+    var st = document.createElement("style");
+    st.id = "sl-phase132-a-style";
+    st.textContent = [
+      "#v14-p74-eval-overlay,.v14-p74-eval-backdrop{align-items:flex-start!important;justify-content:center!important;padding:12px!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;box-sizing:border-box!important;}",
+      "#v14-p74-eval-popup{position:relative!important;top:0!important;margin:0 auto!important;max-height:none!important;overflow:visible!important;transform:none!important;box-sizing:border-box!important;}",
+      "#v14-p74-popup-body,.v23-p131-multipage-report{overflow:visible!important;max-height:none!important;transform:none!important;}"
+    ].join("");
+    (document.head || document.documentElement).appendChild(st);
+  }
+  document.addEventListener("click", function(ev){
+    var t = ev && ev.target;
+    if (!t || !t.closest) return;
+    if (t.closest("[data-v14-eval-open],.v14-p74-eval-btn,#v14-p74-open-eval")) {
+      requestAnimationFrame(function(){
+        var pop = document.getElementById("v14-p74-eval-popup");
+        var ov = pop && pop.parentElement;
+        if (ov && ov !== document.body) ov.scrollTop = 0;
+        if (pop) pop.scrollTop = 0;
+      });
+    }
+  }, true);
+})();
