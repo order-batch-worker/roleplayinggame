@@ -754,3 +754,20 @@
     injectUI: injectUI
   };
 })();
+/* === V21_P132W_EMPTY_GUARD === */
+(function(){
+  if (typeof window === "undefined" || window.__slV21P132WGuard) return;
+  window.__slV21P132WGuard = true;
+  var mod = window.SL && window.SL.V21HomeStudyPortfolioNextStepAudit;
+  if (mod && typeof mod.injectPanelNextStepStrip === "function" && !mod.__p132wWrapped) {
+    var orig = mod.injectPanelNextStepStrip;
+    mod.injectPanelNextStepStrip = function(){
+      var v19 = window.SL && window.SL.V19HomeStudyPdfMultiGrowth;
+      var pages = v19 && v19.state && v19.state.stagedPages;
+      var hasInputFile = Array.prototype.some.call(document.querySelectorAll("input[type=file]"), function(i){ return i.files && i.files.length > 0; });
+      if ((!pages || pages.length === 0) && !hasInputFile) return;
+      return orig.apply(this, arguments);
+    };
+    mod.__p132wWrapped = true;
+  }
+})();

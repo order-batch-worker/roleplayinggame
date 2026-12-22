@@ -2444,3 +2444,87 @@
     (document.head || document.documentElement).appendChild(st);
   }
 })();
+/* === V14_P132W_EMPTY_NEXTSTEP_GUARD === */
+(function(){
+  if (typeof document === "undefined" || window.__slV14P132WBound) return;
+  window.__slV14P132WBound = true;
+  function hasStagedAttachment(){
+    var v19 = window.SL && window.SL.V19HomeStudyPdfMultiGrowth;
+    var st = v19 && v19.state;
+    if (st && Array.isArray(st.stagedPages) && st.stagedPages.length > 0) return true;
+    var inputs = document.querySelectorAll("input[type=file]");
+    for (var i = 0; i < inputs.length; i++) {
+      if (inputs[i].files && inputs[i].files.length > 0) return true;
+    }
+    return false;
+  }
+  function syncEmptyAttachmentNextStep(){
+    if (window.__slV14Scrolling) return;
+    var hasFile = hasStagedAttachment();
+    var selectors = [
+      ".v21-next-step-strip",
+      "[data-v21-next-step]",
+      "[data-v19-next-step]",
+      ".v14-p132w-nextstep-box"
+    ];
+    document.querySelectorAll(selectors.join(",")).forEach(function(el){
+      if (!hasFile) {
+        el.setAttribute("data-v14-empty-hidden", "1");
+        el.style.setProperty("display", "none", "important");
+      } else if (el.getAttribute("data-v14-empty-hidden") === "1") {
+        el.removeAttribute("data-v14-empty-hidden");
+        el.style.removeProperty("display");
+      }
+    });
+    if (!hasFile) {
+      document.querySelectorAll("button,a").forEach(function(el){
+        if (el.closest && el.closest("#v14-p74-eval-popup,.v23-p131-multipage-report")) return;
+        var t = (el.textContent || "").trim();
+        if (t.indexOf("を復習する") !== -1 && t.indexOf("重要単元") !== -1) {
+          var box = el.closest("[class*=next],[class*=step],[data-next]") || el.parentElement;
+          if (box && box.querySelectorAll("input[type=file]").length === 0) {
+            box.setAttribute("data-v14-empty-hidden", "1");
+            box.style.setProperty("display", "none", "important");
+          }
+        }
+      });
+    }
+  }
+  document.addEventListener("change", function(ev){
+    if (ev && ev.target && ev.target.type === "file") {
+      if (!ev.target.files || ev.target.files.length === 0) {
+        try {
+          var v19 = window.SL && window.SL.V19HomeStudyPdfMultiGrowth;
+          if (v19 && v19.state) { v19.state.stagedPages = []; v19.state.activeEvalShots = []; }
+        } catch(_) {}
+      }
+      setTimeout(syncEmptyAttachmentNextStep, 40);
+    }
+  }, true);
+  setInterval(syncEmptyAttachmentNextStep, 1500);
+})();
+/* === V14_P132X_TOP_VISIBILITY === */
+(function(){
+  if (typeof document === "undefined" || window.__slV14P132XBound) return;
+  window.__slV14P132XBound = true;
+  if (!document.getElementById("v14-p132x-top-style")) {
+    var st = document.createElement("style");
+    st.id = "v14-p132x-top-style";
+    st.textContent = [
+      "#v14-p74-eval-overlay,.v14-p74-eval-backdrop{align-items:flex-start!important;padding-top:12px!important;padding-bottom:12px!important;overflow-y:auto!important;box-sizing:border-box!important;}",
+      "#v14-p74-eval-popup{position:relative!important;top:0!important;margin:0 auto!important;max-height:calc(100dvh - 24px)!important;overflow-y:auto!important;overflow-x:hidden!important;box-sizing:border-box!important;}",
+      "#v14-p74-eval-popup>div:first-child,#v14-p74-popup-header,.v14-p74-top-bar{position:sticky!important;top:0!important;z-index:20!important;background:#0f172a!important;}",
+      ".v14-p132l-split{grid-template-columns:minmax(220px,28%) minmax(0,1fr)!important;}",
+      ".v14-p132l-eval-pane{overflow-x:visible!important;}"
+    ].join("");
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function ensureTopVisible(){
+    var pop = document.getElementById("v14-p74-eval-popup");
+    if (!pop) return;
+    pop.scrollTop = 0;
+    var parent = pop.parentElement;
+    if (parent && parent !== document.body) parent.scrollTop = 0;
+  }
+  document.addEventListener("click", function(){ setTimeout(ensureTopVisible, 120); }, true);
+})();
