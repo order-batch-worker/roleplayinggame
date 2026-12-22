@@ -790,8 +790,8 @@
       renderHist();
       document.body.appendChild(ov);
     }
-    if (typeof document !== "undefined" && !G.__SL_V14_P132M_HIST_DELEGATE__) {
-      G.__SL_V14_P132M_HIST_DELEGATE__ = true;
+    if (typeof document !== "undefined" && !SL.__SL_V14_P132M_HIST_DELEGATE__) {
+      SL.__SL_V14_P132M_HIST_DELEGATE__ = true;
       document.addEventListener("click", function (ev) {
         var t = ev && ev.target && ev.target.closest ? ev.target.closest("[data-v14-print-history-btn='1']") : null;
         if (!t) return;

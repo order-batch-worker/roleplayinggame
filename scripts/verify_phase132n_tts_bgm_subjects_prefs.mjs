@@ -104,4 +104,43 @@ A.setBGMSuppressed(true, "home_study");
 A.setBGMSuppressed(false, "home_study");
 assert(activeTimers.size === 0, "ユーザーミュート中は家庭学習を閉じてもBGM再開しない");
 
+
+// 6. V14StudyPark.open("note") 実描画ランタイムテスト（ReferenceError等による空白画面の再発防止）
+function makeMockEl(tag) {
+  const el = {
+    tagName: String(tag || "DIV").toUpperCase(), id: "", className: "", style: {}, _html: "", children: [],
+    classList: {
+      _s: new Set(),
+      add(c) { this._s.add(c); },
+      remove(c) { this._s.delete(c); },
+      contains(c) { return this._s.has(c); },
+      toggle(c, f) { if (f === undefined) { this._s.has(c) ? this._s.delete(c) : this._s.add(c); } else { f ? this._s.add(c) : this._s.delete(c); } }
+    },
+    setAttribute() {}, getAttribute() { return ""; }, addEventListener() {}, removeEventListener() {},
+    appendChild(c) { this.children.push(c); return c; }, removeChild() {},
+    querySelector(sel) { if (sel === ".v14-pk-body") return this._body || (this._body = makeMockEl("div")); return null; },
+    querySelectorAll() { return []; },
+    get innerHTML() { return this._html; },
+    set innerHTML(v) { this._html = String(v); }
+  };
+  return el;
+}
+const uiStore = {};
+const uiSb = {
+  console, Math, Date, RegExp, Error, Object, Array, String, Number, Boolean, JSON,
+  parseInt, parseFloat, isNaN, setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {},
+  localStorage: { getItem: k => uiStore[k] || null, setItem: (k, v) => { uiStore[k] = String(v); }, removeItem: k => { delete uiStore[k]; } },
+  document: { readyState: "complete", addEventListener() {}, getElementById: () => null, createElement: makeMockEl, querySelector: () => null, querySelectorAll: () => [], head: makeMockEl("head"), body: makeMockEl("body"), documentElement: makeMockEl("html") },
+  MutationObserver: class { observe() {} disconnect() {} },
+  window: {}
+};
+uiSb.window = uiSb; uiSb.globalThis = uiSb; uiSb.SL = uiSb.window.SL = {};
+uiSb.window.addEventListener = () => {};
+vm.runInNewContext(iqCode, uiSb, { filename: "v14_study_inquiry100.js" });
+vm.runInNewContext(v14Code, uiSb, { filename: "v14_park_core.js" });
+uiSb.SL.V14StudyPark.open("note");
+const modalMock = uiSb.document.body.children.find(c => c.id === "v14-study-park-modal") || uiSb.document.body.children[0];
+const renderedHtml = modalMock && modalMock._body ? modalMock._body.innerHTML : "";
+assert(renderedHtml.length > 1000 && renderedHtml.includes('id="v14-n-subj"') && renderedHtml.includes('id="v14-n-submit"'), "V14StudyPark.open(\"note\") が例外ゼロでフォーム本体を描画できる (len=" + renderedHtml.length + ")");
+
 console.log("PHASE132N_RESULT: ALL PASSED");
