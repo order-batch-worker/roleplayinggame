@@ -2071,3 +2071,29 @@
     }
   }, true);
 })();
+/* === PHASE132_CLEAN_B_RESET_AND_SUBJECT === */
+(function(){
+  if (typeof document === "undefined" || window.__slPhase132CleanB) return;
+  window.__slPhase132CleanB = true;
+  function clearNextStepResidue(){
+    try {
+      var v19 = window.SL && window.SL.V19HomeStudyPdfMultiGrowth;
+      if (v19 && v19.state) { v19.state.stagedPages = []; v19.state.activeEvalShots = []; }
+    } catch(_) {}
+    document.querySelectorAll(".v21-next-step-strip,[data-v21-next-step],[data-v19-next-step]").forEach(function(el){
+      if (el.closest && el.closest("#v14-p74-eval-popup,.v23-p131-multipage-report")) return;
+      el.remove();
+    });
+  }
+  document.addEventListener("change", function(ev){
+    var t = ev && ev.target;
+    if (!t) return;
+    if (t.type === "file" && (!t.files || t.files.length === 0)) {
+      clearNextStepResidue();
+    }
+    if (t.tagName === "SELECT" && /subject|kyoka|教科/i.test((t.id || "") + " " + (t.name || ""))) {
+      var fn = window.SL && window.SL.V14StudyPark && (window.SL.V14StudyPark.reevaluate || window.SL.V14StudyPark.refreshEval);
+      if (typeof fn === "function") { try { fn.call(window.SL.V14StudyPark, t.value); } catch(_) {} }
+    }
+  }, true);
+})();
