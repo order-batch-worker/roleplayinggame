@@ -2060,11 +2060,13 @@
       "[data-sl-p135-overlay='1']{display:flex!important;align-items:flex-start!important;justify-content:center!important;padding:10px!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain!important;box-sizing:border-box!important;}",
       "[data-sl-p135-modal='1']{position:relative!important;top:0!important;margin:0 auto!important;max-height:none!important;overflow:visible!important;transform:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;box-sizing:border-box!important;}",
       "#v14-p74-popup-body,.v23-p131-multipage-report,.v23-p132-pages{overflow:visible!important;max-height:none!important;transform:none!important;}",
-      ".v23-p132-page-sheet{contain:layout style;box-shadow:none!important;}",
-      ".sl-p135-split{display:grid!important;grid-template-columns:minmax(250px,25%) minmax(0,1fr)!important;gap:14px!important;align-items:start!important;width:100%!important;box-sizing:border-box!important;}",
-      "@media (max-width:1024px){.sl-p135-split{grid-template-columns:1fr!important;}}",
-      ".sl-p135-left-col{display:flex;flex-direction:column;gap:10px;min-width:0;position:sticky;top:10px;}",
-      "@media (max-width:1024px){.sl-p135-left-col{position:static;}}",
+      ".v23-p132-page-sheet{contain:style;box-shadow:none!important;}",
+      ".sl-p135-split,.v23-p132-split-view{display:grid!important;grid-template-columns:minmax(250px,25%) minmax(0,1fr)!important;gap:14px!important;align-items:start!important;width:100%!important;box-sizing:border-box!important;}",
+      "@media (max-width:1024px){.sl-p135-split,.v23-p132-split-view{grid-template-columns:1fr!important;}}",
+      ".sl-p135-left-col,.v23-p132-thumb{display:flex!important;flex-direction:column!important;gap:10px!important;min-width:0!important;position:sticky!important;top:10px!important;box-sizing:border-box!important;}",
+      ".sl-p135-left-col.sl-p135-left-col-in-thumb{position:static!important;}",
+      ".v23-p132-thumb img{width:100%!important;height:auto!important;max-height:460px!important;object-fit:contain!important;border-radius:8px!important;background:#fff!important;display:block!important;}",
+      "@media (max-width:1024px){.sl-p135-left-col,.v23-p132-thumb{position:static!important;}}",
       ".sl-p135-box{background:rgba(15,23,42,.9);border:1px solid rgba(148,163,184,.38);border-radius:12px;padding:12px 14px;box-sizing:border-box;min-width:0;color:#e2e8f0;font-size:10.5pt;line-height:1.55;}",
       ".sl-p135-box-title{font-size:11.5pt;font-weight:800;color:#93c5fd;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;}",
       ".sl-p135-left-img{width:100%;height:auto;max-height:460px;object-fit:contain;border-radius:8px;background:#fff;display:block;border:1px solid rgba(148,163,184,.3);}",
@@ -2217,6 +2219,10 @@
   function isBelongingToRoot(el, root) {
     var sheet = el.closest(".v23-p132-page-sheet");
     if (sheet && sheet !== root) return false;
+    if (root && root.classList && !root.classList.contains("v23-p132-page-sheet") && !root.classList.contains("v23-p131-multipage-report")) {
+      var multi = el.closest(".v23-p131-multipage-report");
+      if (multi && multi !== root) return false;
+    }
     return true;
   }
 
@@ -2338,7 +2344,7 @@
         safePurgeBox(el, root, "legacyMemo");
         continue;
       }
-      if (/ノートにそのまま書ける[12１２]行ヒント|次につながる[「【]問いの種[」】]|もっとこうすればよい！|次はこんなことにチャレンジしよう！|[12１２]行ヒントをコピー/.test(txt)) {
+      if (/ノートにそのまま書ける[12１２]行ヒント|次につながる[「【]問いの種[」】]|もっとこうすればよい[！：:]?|次はこんなことにチャレンジしよう[！：:]?|[12１２]行ヒントをコピー/.test(txt)) {
         safePurgeBox(el, root, "legacyHint");
         continue;
       }
@@ -2604,7 +2610,7 @@
       saveHistory(hist);
     }
 
-    var renderKey = [gradeInfo.tier, subject, learnType, recSig, hist.maruCount, "p135d"].join("|");
+    var renderKey = [gradeInfo.tier, subject, learnType, recSig, hist.maruCount, "p135e"].join("|");
     var existingWrap = null;
     var wraps = root.querySelectorAll(".sl-p135-srl-wrap");
     for (var w = 0; w < wraps.length; w++) {
@@ -2619,14 +2625,25 @@
     var legacyGridParent = extracted.legacyCards.length ? extracted.legacyCards[0].parentElement : null;
 
     var rankAnchor = null;
-    var candidates = root.querySelectorAll("div,section");
-    for (var i = 0; i < candidates.length; i++) {
-      var el = candidates[i];
-      if (el.closest("[data-sl-p135-own='1']") || !isBelongingToRoot(el, root)) continue;
-      var t = el.textContent || "";
-      if (t.indexOf("ランク") !== -1 && (countLegacyDomains(t) >= 2 || el.querySelector(".sl-p135-srl-wrap")) && t.indexOf("家庭学習の内容（概要）") === -1) {
-        rankAnchor = el;
-        break;
+    var evBoxes = root.querySelectorAll(".v14-pk-ev-box");
+    for (var bi = 0; bi < evBoxes.length; bi++) {
+      var bx = evBoxes[bi];
+      if (bx.closest("[data-sl-p135-own='1']") || !isBelongingToRoot(bx, root)) continue;
+      rankAnchor = bx;
+      break;
+    }
+    if (!rankAnchor) {
+      var candidates = root.querySelectorAll("div,section");
+      for (var i = 0; i < candidates.length; i++) {
+        var el = candidates[i];
+        if (el.id === "v14-p74-popup-body" || el.id === "v14-p75-inline-result-wrap") continue;
+        if (el.classList && (el.classList.contains("v23-p131-multipage-report") || el.classList.contains("v23-p132-page-sheet") || el.classList.contains("v23-p132-split-view"))) continue;
+        if (el.closest("[data-sl-p135-own='1']") || !isBelongingToRoot(el, root)) continue;
+        var t = el.textContent || "";
+        if (t.indexOf("ランク") !== -1 && (countLegacyDomains(t) >= 2 || el.querySelector(".sl-p135-srl-wrap")) && t.indexOf("家庭学習の内容（概要）") === -1) {
+          rankAnchor = el;
+          break;
+        }
       }
     }
 
@@ -2658,66 +2675,81 @@
     }
 
     if (!leftCol && rankAnchor && rankAnchor.parentElement) {
-      var hasBigImg = false;
-      var existImg = null;
-      var imgs = root.querySelectorAll("img");
-      for (var e = 0; e < imgs.length; e++) {
-        if (!isBelongingToRoot(imgs[e], root)) continue;
-        var r = imgs[e].getBoundingClientRect ? imgs[e].getBoundingClientRect() : null;
-        if (r && r.width >= 140 && r.height >= 140) { hasBigImg = true; existImg = imgs[e]; break; }
+      var isPageSheet = !!(root.classList && root.classList.contains("v23-p132-page-sheet"));
+      var v23Thumb = null;
+      var thumbs = root.querySelectorAll(".v23-p132-thumb");
+      for (var ti = 0; ti < thumbs.length; ti++) {
+        if (isBelongingToRoot(thumbs[ti], root)) { v23Thumb = thumbs[ti]; break; }
       }
 
-      if (!hasBigImg) {
-        var split = document.createElement("div");
-        split.className = "sl-p135-split";
-        split.setAttribute("data-sl-p135-own", "1");
-
+      if (v23Thumb) {
         leftCol = document.createElement("div");
-        leftCol.className = "sl-p135-left-col";
-
-        var imgSrc = resolveFirstAttachmentSrc();
-        if (imgSrc) {
-          var imgCard = document.createElement("div");
-          imgCard.className = "sl-p135-box";
-          imgCard.innerHTML = '<div class="sl-p135-box-title"><span>📎 添付資料 P1（星火アルバムに自動保存）</span></div>';
-          var imgEl = document.createElement("img");
-          imgEl.className = "sl-p135-left-img";
-          imgEl.alt = "添付資料 1ページ目";
-          imgEl.src = imgSrc;
-          imgCard.appendChild(imgEl);
-          leftCol.appendChild(imgCard);
-        }
-
-        var rightCol = document.createElement("div");
-        rightCol.className = "sl-p135-right-col";
-        rankAnchor.parentElement.insertBefore(split, rankAnchor);
-        rightCol.appendChild(rankAnchor);
-        split.appendChild(leftCol);
-        split.appendChild(rightCol);
-
-        var sib = split.nextElementSibling;
-        while (sib) {
-          var nextSib = sib.nextElementSibling;
-          var stxt = sib.textContent || "";
-          if (!sib.classList.contains("sl-p135-collapsed") &&
-              /出力・履歴などを見るツール/.test(stxt) &&
-              stxt.indexOf("ページ表示中") === -1) {
-            var det = document.createElement("details");
-            det.className = "sl-p135-collapsed";
-            det.setAttribute("data-sl-p135-own", "1");
-            var sum = document.createElement("summary");
-            sum.textContent = "▶ 出力・履歴などを見るツール（タップで展開）";
-            det.appendChild(sum);
-            sib.parentElement.insertBefore(det, sib);
-            det.appendChild(sib);
-          }
-          sib = nextSib;
-        }
-      } else if (existImg && existImg.parentElement) {
-        leftCol = document.createElement("div");
-        leftCol.className = "sl-p135-left-col";
+        leftCol.className = "sl-p135-left-col sl-p135-left-col-in-thumb";
         leftCol.setAttribute("data-sl-p135-own", "1");
-        existImg.parentElement.appendChild(leftCol);
+        v23Thumb.appendChild(leftCol);
+      } else {
+        var hasBigImg = false;
+        var existImg = null;
+        var imgs = root.querySelectorAll("img");
+        for (var e = 0; e < imgs.length; e++) {
+          if (!isBelongingToRoot(imgs[e], root)) continue;
+          var r = imgs[e].getBoundingClientRect ? imgs[e].getBoundingClientRect() : null;
+          if (r && r.width >= 140 && r.height >= 140) { hasBigImg = true; existImg = imgs[e]; break; }
+        }
+
+        if (!hasBigImg) {
+          var split = document.createElement("div");
+          split.className = "sl-p135-split";
+
+          leftCol = document.createElement("div");
+          leftCol.className = "sl-p135-left-col";
+          leftCol.setAttribute("data-sl-p135-own", "1");
+
+          var imgSrc = isPageSheet ? "" : resolveFirstAttachmentSrc();
+          if (imgSrc) {
+            var imgCard = document.createElement("div");
+            imgCard.className = "sl-p135-box";
+            imgCard.innerHTML = '<div class="sl-p135-box-title"><span>📎 添付資料 P1（星火アルバムに自動保存）</span></div>';
+            var imgEl = document.createElement("img");
+            imgEl.className = "sl-p135-left-img";
+            imgEl.alt = "添付資料 1ページ目";
+            imgEl.src = imgSrc;
+            imgCard.appendChild(imgEl);
+            leftCol.appendChild(imgCard);
+          }
+
+          var rightCol = document.createElement("div");
+          rightCol.className = "sl-p135-right-col";
+          rankAnchor.parentElement.insertBefore(split, rankAnchor);
+          rightCol.appendChild(rankAnchor);
+          split.appendChild(leftCol);
+          split.appendChild(rightCol);
+
+          var sib = split.nextElementSibling;
+          while (sib) {
+            var nextSib = sib.nextElementSibling;
+            var stxt = sib.textContent || "";
+            if (!sib.classList.contains("sl-p135-collapsed") &&
+                !sib.classList.contains("v23-p131-multipage-report") &&
+                /出力・履歴などを見るツール/.test(stxt) &&
+                stxt.indexOf("ページ表示中") === -1) {
+              var det = document.createElement("details");
+              det.className = "sl-p135-collapsed";
+              det.setAttribute("data-sl-p135-own", "1");
+              var sum = document.createElement("summary");
+              sum.textContent = "▶ 出力・履歴などを見るツール（タップで展開）";
+              det.appendChild(sum);
+              sib.parentElement.insertBefore(det, sib);
+              det.appendChild(sib);
+            }
+            sib = nextSib;
+          }
+        } else if (existImg && existImg.parentElement) {
+          leftCol = document.createElement("div");
+          leftCol.className = "sl-p135-left-col sl-p135-left-col-in-thumb";
+          leftCol.setAttribute("data-sl-p135-own", "1");
+          existImg.parentElement.appendChild(leftCol);
+        }
       }
     }
 
