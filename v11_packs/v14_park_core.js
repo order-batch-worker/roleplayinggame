@@ -2060,53 +2060,69 @@
       "[data-sl-p135-overlay='1']{display:flex!important;align-items:flex-start!important;justify-content:center!important;padding:10px!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain!important;box-sizing:border-box!important;}",
       "[data-sl-p135-modal='1']{position:relative!important;top:0!important;margin:0 auto!important;max-height:none!important;overflow:visible!important;transform:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;box-sizing:border-box!important;}",
       "#v14-p74-popup-body,.v23-p131-multipage-report,.v23-p132-pages{overflow:visible!important;max-height:none!important;transform:none!important;}",
-      ".v23-p132-page-sheet{contain:style;box-shadow:none!important;}",
+      "#v14-p74-eval-popup .v14-p75-panel{padding:12px 14px!important;}",
+      ".v23-p131-multipage-report{margin-top:10px!important;padding:10px 12px!important;}",
+      ".v23-p132-page-sheet{contain:style;box-shadow:none!important;margin-top:10px!important;padding:10px 12px!important;}",
+      ".v23-p132-page-hd{padding-bottom:6px!important;margin-bottom:8px!important;gap:6px!important;}",
+      ".v14-pk-ev-box{width:100%!important;box-sizing:border-box!important;margin-top:6px!important;padding:10px 12px!important;}",
       ".sl-p135-split{display:block!important;width:100%!important;box-sizing:border-box!important;}",
       ".sl-p135-left-col,[data-sl-p135-left-meta='1']{display:none!important;}",
-      ".v23-p132-split-view{display:flex!important;flex-direction:column!important;gap:12px!important;width:100%!important;box-sizing:border-box!important;}",
-      ".v23-p132-thumb,.sl-p135-top-thumb{display:flex!important;flex-direction:column!important;align-items:center!important;gap:8px!important;width:100%!important;min-width:0!important;position:static!important;box-sizing:border-box!important;padding:12px 14px!important;margin:8px 0 10px!important;border-radius:12px!important;background:rgba(15,23,42,.9)!important;border:1px solid rgba(148,163,184,.38)!important;}",
-      ".v23-p132-thumb>div:first-child,.sl-p135-top-thumb-title{align-self:stretch!important;text-align:left!important;font-size:10.5pt!important;font-weight:800!important;color:#bae6fd!important;margin:0!important;}",
-      ".v23-p132-thumb img,.sl-p135-top-thumb img{width:auto!important;max-width:100%!important;height:auto!important;max-height:480px!important;object-fit:contain!important;border-radius:8px!important;background:#fff!important;display:block!important;margin:0 auto!important;border:1px solid rgba(148,163,184,.3)!important;}",
-      ".sl-p135-box{background:rgba(15,23,42,.9);border:1px solid rgba(148,163,184,.38);border-radius:12px;padding:12px 14px;box-sizing:border-box;min-width:0;color:#e2e8f0;font-size:10.5pt;line-height:1.55;}",
-      ".sl-p135-box-title{font-size:11.5pt;font-weight:800;color:#93c5fd;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;}",
-      ".sl-p135-left-img{width:100%;height:auto;max-height:460px;object-fit:contain;border-radius:8px;background:#fff;display:block;border:1px solid rgba(148,163,184,.3);}",
-      ".sl-p135-badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:9.5pt;font-weight:800;border:1px solid rgba(148,163,184,.4);}",
+      ".v23-p132-split-view{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;width:100%!important;box-sizing:border-box!important;}",
+      "[data-v23-eval-body]{width:100%!important;min-width:0!important;box-sizing:border-box!important;}",
+      ".sl-p135-top-band{display:flex!important;flex-direction:row!important;align-items:stretch!important;gap:10px!important;width:100%!important;margin:0 0 8px!important;box-sizing:border-box!important;}",
+      "@media (max-width:900px){.sl-p135-top-band{flex-direction:column!important;}}",
+      ".sl-p135-top-band-photo{flex:0 0 auto!important;display:flex!important;align-items:stretch!important;max-width:340px!important;}",
+      "@media (max-width:900px){.sl-p135-top-band-photo{max-width:100%!important;justify-content:center!important;}}",
+      ".sl-p135-top-band-photo .v23-p132-thumb,.sl-p135-top-band-photo .sl-p135-top-thumb{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;width:auto!important;margin:0!important;padding:6px 8px!important;border-radius:10px!important;background:rgba(15,23,42,.9)!important;border:1px solid rgba(148,163,184,.38)!important;box-sizing:border-box!important;}",
+      ".sl-p135-top-band-photo .v23-p132-thumb>div:first-child,.sl-p135-top-thumb-title{font-size:9.5pt!important;font-weight:800!important;color:#bae6fd!important;margin:0!important;white-space:nowrap!important;max-width:320px!important;overflow:hidden!important;text-overflow:ellipsis!important;}",
+      ".sl-p135-top-band-photo img{width:auto!important;max-width:320px!important;height:auto!important;max-height:230px!important;object-fit:contain!important;border-radius:6px!important;background:#fff!important;display:block!important;margin:0!important;border:1px solid rgba(148,163,184,.3)!important;cursor:zoom-in!important;}",
+      ".sl-p135-top-band-right{flex:1 1 0!important;min-width:0!important;display:flex!important;flex-direction:column!important;gap:8px!important;justify-content:space-between!important;}",
+      ".sl-p135-meta-compact{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:5px 14px!important;margin:0!important;padding:8px 11px!important;font-size:10.5pt!important;line-height:1.45!important;box-sizing:border-box!important;width:100%!important;}",
+      ".sl-p135-meta-compact>div{margin:0!important;grid-column:auto!important;}",
+      ".sl-p135-meta-compact>div:nth-child(4),.sl-p135-meta-compact>div:nth-child(5){flex:1 1 100%!important;}",
+      ".sl-p135-hero-type{background:rgba(15,23,42,.88);border:1px solid rgba(56,189,248,.4);border-radius:10px;padding:8px 11px;display:flex;flex-direction:column;gap:6px;min-width:0;box-sizing:border-box;}",
+      ".sl-p135-hero-type-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;}",
+      ".sl-p135-badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:9.5pt;font-weight:800;border:1px solid rgba(148,163,184,.4);}",
       ".sl-p135-b-noscore{background:rgba(30,41,59,.92);color:#cbd5e1;}",
       ".sl-p135-b-maru{background:rgba(6,95,70,.88);color:#a7f3d0;border-color:#34d399;}",
       ".sl-p135-b-rest{background:rgba(51,65,85,.88);color:#cbd5e1;}",
       ".sl-p135-b-lv{background:rgba(29,78,216,.8);color:#dbeafe;border-color:#60a5fa;}",
-      ".sl-p135-chk-list{display:flex;flex-direction:column;gap:6px;font-size:10.5pt;line-height:1.45;}",
-      ".sl-p135-chk-item{display:flex;align-items:flex-start;gap:7px;cursor:pointer;color:#e2e8f0;}",
-      ".sl-p135-chk-item input{margin-top:4px;transform:scale(1.15);}",
-      ".sl-p135-note{font-size:9.5pt;color:#94a3b8;margin-top:7px;line-height:1.45;}",
-      ".sl-p135-right-col{min-width:0;width:100%;box-sizing:border-box;}",
-      ".sl-p135-srl-wrap{margin-top:8px;display:flex;flex-direction:column;gap:12px;font-size:10.5pt;}",
-      ".sl-p135-type-card{background:rgba(15,23,42,.88);border:1px solid rgba(56,189,248,.4);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-width:0;}",
+      ".sl-p135-srl-wrap{margin-top:6px;display:flex;flex-direction:column;gap:8px;font-size:10.5pt;width:100%;box-sizing:border-box;}",
       ".sl-p135-type-btns{display:flex;flex-wrap:wrap;gap:6px;}",
-      ".sl-p135-type-btn{padding:5px 12px;border-radius:999px;border:1px solid rgba(148,163,184,.48);background:#1e293b;color:#cbd5e1;font-size:10pt;font-weight:700;cursor:pointer;}",
+      ".sl-p135-type-btn{padding:4px 11px;border-radius:999px;border:1px solid rgba(148,163,184,.48);background:#1e293b;color:#cbd5e1;font-size:10pt;font-weight:700;cursor:pointer;}",
       ".sl-p135-type-btn.is-active{background:#0284c7;color:#fff;border-color:#7dd3fc;}",
-      ".sl-p135-growth-banner{padding:10px 12px;border-radius:8px;background:rgba(20,83,45,.5);border:1px solid rgba(74,222,128,.48);font-size:10.5pt;color:#dcfce7;line-height:1.55;}",
-      ".sl-p135-phase-hdr{font-size:11.5pt;font-weight:800;color:#fde047;margin:2px 0 0;padding-left:8px;border-left:4px solid #38bdf8;}",
-      ".sl-p135-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;}",
-      "@media (max-width:780px){.sl-p135-grid{grid-template-columns:1fr;}}",
-      ".sl-p135-card{background:rgba(15,23,42,.88);border:1px solid rgba(56,189,248,.38);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;font-size:10.5pt;line-height:1.56;color:#e2e8f0;min-width:0;overflow-wrap:anywhere;}",
+      ".sl-p135-growth-banner{padding:6px 10px;border-radius:7px;background:rgba(20,83,45,.5);border:1px solid rgba(74,222,128,.48);font-size:10.5pt;color:#dcfce7;line-height:1.45;}",
+      ".sl-p135-phase-hdr{font-size:11pt;font-weight:800;color:#fde047;margin:0;padding-left:8px;border-left:4px solid #38bdf8;line-height:1.35;}",
+      ".sl-p135-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;width:100%;}",
+      ".sl-p135-grid-4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;width:100%;}",
+      "@media (min-width:1680px){.sl-p135-grid-4{grid-template-columns:repeat(4,minmax(0,1fr));}}",
+      "@media (max-width:780px){.sl-p135-grid,.sl-p135-grid-4{grid-template-columns:1fr;}}",
+      ".sl-p135-card{background:rgba(15,23,42,.88);border:1px solid rgba(56,189,248,.38);border-radius:9px;padding:9px 11px;display:flex;flex-direction:column;gap:5px;font-size:10.5pt;line-height:1.48;color:#e2e8f0;min-width:0;overflow-wrap:anywhere;}",
       ".sl-p135-card.is-rest{opacity:.85;border-style:dashed;border-color:rgba(148,163,184,.38);background:rgba(15,23,42,.58);}",
-      ".sl-p135-card-top{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid rgba(148,163,184,.25);padding-bottom:6px;}",
-      ".sl-p135-card-name{font-weight:800;font-size:11.5pt;color:#f8fafc;}",
-      ".sl-p135-sec{padding-top:5px;border-top:1px dashed rgba(148,163,184,.22);}",
+      ".sl-p135-card-top{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid rgba(148,163,184,.25);padding-bottom:4px;}",
+      ".sl-p135-card-name{font-weight:800;font-size:11pt;color:#f8fafc;}",
+      ".sl-p135-wide-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;}",
+      "@media (min-width:1680px){.sl-p135-wide-body{grid-template-columns:repeat(4,minmax(0,1fr));}}",
+      "@media (max-width:780px){.sl-p135-wide-body{grid-template-columns:1fr;}}",
+      ".sl-p135-wide-body .sl-p135-sec{border-top:none;padding-top:0;border-left:1px dashed rgba(148,163,184,.22);padding-left:10px;}",
+      ".sl-p135-wide-body .sl-p135-sec:first-child{border-left:none;padding-left:0;}",
+      ".sl-p135-sec{padding-top:4px;border-top:1px dashed rgba(148,163,184,.22);}",
       ".sl-p135-sec:first-of-type{border-top:none;padding-top:0;}",
-      ".sl-p135-lbl{display:block;font-size:10pt;font-weight:800;margin-bottom:2px;}",
+      ".sl-p135-lbl{display:block;font-size:9.8pt;font-weight:800;margin-bottom:1px;}",
       ".sl-p135-c-cheer{color:#fde047;}.sl-p135-c-basis{color:#7dd3fc;}.sl-p135-c-keep{color:#86efac;}.sl-p135-c-next{color:#fdba74;}",
-      ".sl-p135-teacher-box{margin-top:4px;border:1px solid rgba(251,191,36,.48);border-radius:10px;background:rgba(30,27,18,.82);padding:10px 14px;color:#fef3c7;font-size:10.5pt;line-height:1.58;}",
-      ".sl-p135-teacher-box>summary{cursor:pointer;font-weight:800;color:#fcd34d;font-size:11.5pt;}",
-      ".sl-p135-teacher-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px;}",
+      ".sl-p135-teacher-box{margin-top:2px;border:1px solid rgba(251,191,36,.48);border-radius:9px;background:rgba(30,27,18,.82);padding:8px 11px;color:#fef3c7;font-size:10.5pt;line-height:1.5;}",
+      ".sl-p135-teacher-box>summary{cursor:pointer;font-weight:800;color:#fcd34d;font-size:11pt;}",
+      ".sl-p135-teacher-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;}",
+      "@media (min-width:1680px){.sl-p135-teacher-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}",
       "@media (max-width:780px){.sl-p135-teacher-grid{grid-template-columns:1fr;}}",
-      ".sl-p135-teacher-card{background:rgba(15,23,42,.78);border:1px solid rgba(251,191,36,.32);border-radius:8px;padding:10px 12px;color:#e2e8f0;font-size:10.5pt;line-height:1.55;}",
-      ".sl-p135-teacher-card b{color:#fde68a;display:block;margin-bottom:4px;font-size:10.5pt;}",
-      ".sl-p135-copy-btn{margin-top:10px;padding:6px 14px;border-radius:7px;background:#b45309;color:#fff;font-size:10.5pt;font-weight:700;border:none;cursor:pointer;}",
-      ".sl-p135-collapsed{margin-top:10px;border:1px solid rgba(148,163,184,.32);border-radius:10px;background:rgba(15,23,42,.68);padding:8px 12px;}",
+      ".sl-p135-teacher-card{background:rgba(15,23,42,.78);border:1px solid rgba(251,191,36,.32);border-radius:8px;padding:8px 10px;color:#e2e8f0;font-size:10.5pt;line-height:1.48;}",
+      ".sl-p135-teacher-card b{color:#fde68a;display:block;margin-bottom:3px;font-size:10.5pt;}",
+      ".sl-p135-copy-btn{margin-top:8px;padding:5px 12px;border-radius:7px;background:#b45309;color:#fff;font-size:10pt;font-weight:700;border:none;cursor:pointer;}",
+      ".sl-p135-collapsed{margin-top:8px;border:1px solid rgba(148,163,184,.32);border-radius:9px;background:rgba(15,23,42,.68);padding:6px 10px;}",
       ".sl-p135-collapsed>summary{cursor:pointer;font-size:10.5pt;font-weight:700;color:#93c5fd;list-style:none;}",
-      ".sl-p135-nav-btn{margin-left:8px;padding:7px 12px;border-radius:8px;color:#fff;font-weight:700;font-size:10.5pt;cursor:pointer;border:1px solid rgba(148,163,184,.45);}"
+      ".sl-p135-nav-btn{margin-left:8px;padding:7px 12px;border-radius:8px;color:#fff;font-weight:700;font-size:10.5pt;cursor:pointer;border:1px solid rgba(148,163,184,.45);}",
+      "#sl-p135-img-zoom-ov{position:fixed;inset:0;z-index:2147483640;background:rgba(2,6,23,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;cursor:zoom-out;box-sizing:border-box;}",
+      "#sl-p135-img-zoom-ov img{max-width:95vw;max-height:88vh;object-fit:contain;border-radius:8px;background:#fff;border:2px solid #38bdf8;}"
     ].join("");
     (document.head || document.documentElement).appendChild(st);
   }
@@ -2612,7 +2628,7 @@
 
     var isPageSheet = !!(root.classList && root.classList.contains("v23-p132-page-sheet"));
     var topImgSrc = isPageSheet ? "" : resolveFirstAttachmentSrc();
-    var renderKey = [gradeInfo.tier, subject, learnType, recSig, hist.maruCount, topImgSrc ? "img1" : "img0", "p135g"].join("|");
+    var renderKey = [gradeInfo.tier, subject, learnType, recSig, hist.maruCount, topImgSrc ? "img1" : "img0", "p135h"].join("|");
     var existingWrap = null;
     var wraps = root.querySelectorAll(".sl-p135-srl-wrap");
     for (var w = 0; w < wraps.length; w++) {
@@ -2674,27 +2690,115 @@
       if (isBelongingToRoot(el, root) && el.parentElement) el.remove();
     });
 
-    if (!isPageSheet && rankAnchor && rankAnchor.parentElement) {
-      var curTopThumb = null;
-      root.querySelectorAll(".sl-p135-top-thumb").forEach(function(el) {
-        if (isBelongingToRoot(el, root)) curTopThumb = el;
+    function openImgZoom(srcUrl, altTxt) {
+      if (!srcUrl) return;
+      var old = document.getElementById("sl-p135-img-zoom-ov");
+      if (old) old.remove();
+      var ov = document.createElement("div");
+      ov.id = "sl-p135-img-zoom-ov";
+      ov.setAttribute("data-sl-p135-own", "1");
+      ov.innerHTML = '<div style="color:#e0f2fe;font-size:11pt;font-weight:800;">🔍 添付資料 拡大表示（画面クリックで閉じる）</div><img alt="拡大画像">';
+      var im = ov.querySelector("img");
+      im.src = srcUrl;
+      im.alt = altTxt || "添付資料";
+      ov.addEventListener("click", function() { ov.remove(); });
+      document.body.appendChild(ov);
+    }
+
+    function bindImgZoom(imgEl) {
+      if (!imgEl || imgEl.dataset.slP135ZoomBound === "1") return;
+      imgEl.dataset.slP135ZoomBound = "1";
+      imgEl.title = "クリックで拡大表示";
+      imgEl.addEventListener("click", function(ev) {
+        ev.stopPropagation();
+        openImgZoom(imgEl.src, imgEl.alt);
       });
-      var hasNativeThumb = false;
-      root.querySelectorAll(".v23-p132-thumb").forEach(function(el) {
-        if (isBelongingToRoot(el, root)) hasNativeThumb = true;
-      });
-      if (!hasNativeThumb && topImgSrc) {
-        if (!curTopThumb) {
-          curTopThumb = document.createElement("div");
-          curTopThumb.className = "sl-p135-top-thumb";
-          curTopThumb.setAttribute("data-sl-p135-own", "1");
-          curTopThumb.innerHTML = '<div class="sl-p135-top-thumb-title">📎 添付資料 P1（端末アルバムに自動保存）</div><img alt="P1">';
-          rankAnchor.parentElement.insertBefore(curTopThumb, rankAnchor);
+    }
+
+    var metaCard = null;
+    var subjSels = root.querySelectorAll(".v14-p132n-main-subj-select");
+    for (var si = 0; si < subjSels.length; si++) {
+      if (!isBelongingToRoot(subjSels[si], root)) continue;
+      var sRow = subjSels[si].parentElement;
+      if (sRow && sRow.parentElement && isBelongingToRoot(sRow.parentElement, root)) {
+        if ((sRow.parentElement.textContent || "").indexOf("作成日時") !== -1) {
+          metaCard = sRow.parentElement;
+          break;
         }
-        var topImgEl = curTopThumb.querySelector("img");
-        if (topImgEl && topImgEl.src !== topImgSrc) topImgEl.src = topImgSrc;
-      } else if (curTopThumb && curTopThumb.parentElement) {
-        curTopThumb.remove();
+      }
+    }
+
+    var topBand = null;
+    root.querySelectorAll(".sl-p135-top-band").forEach(function(el) {
+      if (isBelongingToRoot(el, root) && !topBand) topBand = el;
+    });
+    if (!topBand && (metaCard || rankAnchor)) {
+      var anchorTarget = metaCard || rankAnchor;
+      if (anchorTarget && anchorTarget.parentElement) {
+        topBand = document.createElement("div");
+        topBand.className = "sl-p135-top-band";
+        var photoSlot = document.createElement("div");
+        photoSlot.className = "sl-p135-top-band-photo";
+        var rightSlot = document.createElement("div");
+        rightSlot.className = "sl-p135-top-band-right";
+        topBand.appendChild(photoSlot);
+        topBand.appendChild(rightSlot);
+        anchorTarget.parentElement.insertBefore(topBand, anchorTarget);
+      }
+    }
+
+    var heroTypeEl = null;
+    if (topBand) {
+      var photoSlot = topBand.querySelector(".sl-p135-top-band-photo");
+      var rightSlot = topBand.querySelector(".sl-p135-top-band-right");
+
+      var nativeThumb = null;
+      root.querySelectorAll(".v23-p132-thumb").forEach(function(el) {
+        if (isBelongingToRoot(el, root) && !nativeThumb) nativeThumb = el;
+      });
+      var customThumb = null;
+      root.querySelectorAll(".sl-p135-top-thumb").forEach(function(el) {
+        if (isBelongingToRoot(el, root) && !customThumb) customThumb = el;
+      });
+
+      if (nativeThumb) {
+        if (customThumb && customThumb.parentElement) customThumb.remove();
+        if (nativeThumb.parentElement !== photoSlot) photoSlot.appendChild(nativeThumb);
+        var nImg = nativeThumb.querySelector("img");
+        if (nImg) bindImgZoom(nImg);
+        photoSlot.style.removeProperty("display");
+      } else if (!isPageSheet && topImgSrc) {
+        if (!customThumb) {
+          customThumb = document.createElement("div");
+          customThumb.className = "sl-p135-top-thumb";
+          customThumb.setAttribute("data-sl-p135-own", "1");
+          customThumb.innerHTML = '<div class="sl-p135-top-thumb-title">📎 添付資料 P1（クリックで拡大）</div><img alt="P1">';
+        }
+        if (customThumb.parentElement !== photoSlot) photoSlot.appendChild(customThumb);
+        var cImg = customThumb.querySelector("img");
+        if (cImg) {
+          if (cImg.src !== topImgSrc) cImg.src = topImgSrc;
+          bindImgZoom(cImg);
+        }
+        photoSlot.style.removeProperty("display");
+      } else {
+        if (customThumb && customThumb.parentElement) customThumb.remove();
+        photoSlot.style.setProperty("display", "none", "important");
+      }
+
+      if (metaCard) {
+        metaCard.classList.add("sl-p135-meta-compact");
+        if (metaCard.parentElement !== rightSlot) {
+          rightSlot.insertBefore(metaCard, rightSlot.firstChild);
+        }
+      }
+
+      heroTypeEl = rightSlot.querySelector(".sl-p135-hero-type");
+      if (!heroTypeEl) {
+        heroTypeEl = document.createElement("div");
+        heroTypeEl.className = "sl-p135-hero-type";
+        heroTypeEl.setAttribute("data-sl-p135-own", "1");
+        rightSlot.appendChild(heroTypeEl);
       }
     }
 
@@ -2733,49 +2837,54 @@
       ? ("📈 個人内評価（前回との比較）：前回の取り組みから継続して提出できています（" + (curTotal >= prevTotal ? "前回より学びの痕跡がさらに充実！" : "今回は別タイプ・別単元のチャレンジ。積み上げが力になっています！") + " 累計 " + hist.records.length + " 回目）。")
       : ("🌱 個人内評価：今日の提出を1回目として記録しました。次回からは過去の自分と比べた伸びをフィードバックします！");
 
-    function renderSingleCard(it) {
+    function renderSingleCard(it, isWide) {
       if (!it.isFocus) {
         return '<div class="sl-p135-card is-rest">' +
           '<div class="sl-p135-card-top"><span class="sl-p135-card-name">' + it.title + '</span><span class="sl-p135-badge sl-p135-b-rest">― 今日はおやすみ枠</span></div>' +
           '<div>今日は選択した学習タイプでは別の力が主役です（減点なし）。もし挑戦したい日は「' + it.next + '」を1つ試してみよう！</div>' +
         '</div>';
       }
-      return '<div class="sl-p135-card">' +
-        '<div class="sl-p135-card-top"><span class="sl-p135-card-name">' + it.title + '</span><span class="sl-p135-badge sl-p135-b-lv">' + it.stage.name + '</span></div>' +
+      var bodyHtml =
         '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-cheer">' + built.labels[0] + '</span>' + it.cheer + '</div>' +
         '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-basis">' + built.labels[1] + '</span>' + it.basis + '</div>' +
         '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-keep">' + built.labels[2] + '</span>' + it.keep + '</div>' +
-        '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-next">' + built.labels[3] + '</span>' + it.next + '</div>' +
+        '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-next">' + built.labels[3] + '</span>' + it.next + '</div>';
+      return '<div class="sl-p135-card">' +
+        '<div class="sl-p135-card-top"><span class="sl-p135-card-name">' + it.title + '</span><span class="sl-p135-badge sl-p135-b-lv">' + it.stage.name + '</span></div>' +
+        (isWide ? ('<div class="sl-p135-wide-body">' + bodyHtml + '</div>') : bodyHtml) +
       '</div>';
     }
 
     function renderPhaseCards(phaseKey) {
-      return built.items.filter(function(it){ return it.phase === phaseKey; }).map(renderSingleCard).join("");
+      return built.items.filter(function(it){ return it.phase === phaseKey; }).map(function(it){ return renderSingleCard(it, false); }).join("");
     }
 
     var item1 = built.items.find(function(it){ return it.id === 1; });
 
-    existingWrap.innerHTML =
-      '<div class="sl-p135-phase-hdr">【予見：学ぶ前】見通し・計画（①）と 今日の学習タイプ・個人内評価</div>' +
-      '<div class="sl-p135-grid">' +
-        (item1 ? renderSingleCard(item1) : "") +
-        '<div class="sl-p135-type-card">' +
-          '<div>' +
-            '<div class="sl-p135-card-top" style="margin-bottom:8px;">' +
-              '<span class="sl-p135-card-name">🧭 今日の学習タイプ</span>' +
-              '<span style="font-size:9.5pt;color:#94a3b8;">' + gradeInfo.label + '／' + (subject || "教科自動") + '</span>' +
-            '</div>' +
-            '<div class="sl-p135-type-btns">' +
-              '<button type="button" class="sl-p135-type-btn' + (learnType === "drill" ? " is-active" : "") + '" data-p135-set-type="drill">基礎トレーニング型</button>' +
-              '<button type="button" class="sl-p135-type-btn' + (learnType === "review" ? " is-active" : "") + '" data-p135-set-type="review">授業復習・まとめ型</button>' +
-              '<button type="button" class="sl-p135-type-btn' + (learnType === "inquiry" ? " is-active" : "") + '" data-p135-set-type="inquiry">探究・自主学習2型</button>' +
-            '</div>' +
+    var typeHtml =
+      '<div class="sl-p135-hero-type-row">' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+          '<span class="sl-p135-card-name">🧭 今日の学習タイプ</span>' +
+          '<div class="sl-p135-type-btns">' +
+            '<button type="button" class="sl-p135-type-btn' + (learnType === "drill" ? " is-active" : "") + '" data-p135-set-type="drill">基礎トレーニング型</button>' +
+            '<button type="button" class="sl-p135-type-btn' + (learnType === "review" ? " is-active" : "") + '" data-p135-set-type="review">授業復習・まとめ型</button>' +
+            '<button type="button" class="sl-p135-type-btn' + (learnType === "inquiry" ? " is-active" : "") + '" data-p135-set-type="inquiry">探究・自主学習2型</button>' +
           '</div>' +
-          '<div class="sl-p135-growth-banner">' + growthMsg + '</div>' +
         '</div>' +
+        '<span style="font-size:9.5pt;color:#94a3b8;">' + gradeInfo.label + '／' + (subject || "教科自動") + '</span>' +
       '</div>' +
+      '<div class="sl-p135-growth-banner">' + growthMsg + '</div>';
+
+    if (heroTypeEl) {
+      heroTypeEl.innerHTML = typeHtml;
+    }
+
+    existingWrap.innerHTML =
+      (!heroTypeEl ? ('<div class="sl-p135-hero-type">' + typeHtml + '</div>') : "") +
+      '<div class="sl-p135-phase-hdr">【予見：学ぶ前】見通し・計画（①）</div>' +
+      (item1 ? renderSingleCard(item1, true) : "") +
       '<div class="sl-p135-phase-hdr">【遂行：学ぶとき】定着・方略・外化・教科の思考（②〜⑤）</div>' +
-      '<div class="sl-p135-grid">' + renderPhaseCards("performance") + '</div>' +
+      '<div class="sl-p135-grid-4">' + renderPhaseCards("performance") + '</div>' +
       '<div class="sl-p135-phase-hdr">【自己省察：学んだ後】メタ認知と次サイクルの調整（⑥〜⑦）</div>' +
       '<div class="sl-p135-grid">' + renderPhaseCards("reflection") + '</div>' +
       '<details class="sl-p135-teacher-box">' +
@@ -2786,13 +2895,14 @@
           '<div class="sl-p135-teacher-card"><b>3. 継続的な発揮「◯」・個人内評価ログ</b>' + baton.maruMsg + '</div>' +
           '<div class="sl-p135-teacher-card"><b>4. 教員自身の授業・課題設計の改善ヒント</b>' + baton.improveMsg + '</div>' +
         '</div>' +
-        '<div style="margin-top:10px;padding:9px 12px;border-radius:8px;background:rgba(15,23,42,.7);font-size:10.5pt;color:#fde68a;line-height:1.55;">' +
+        '<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(15,23,42,.7);font-size:10.5pt;color:#fde68a;line-height:1.5;">' +
           '<strong>📝 所見・声かけたたき台：</strong><span data-p135-shoken="1">' + baton.shokenDraft + '</span>' +
         '</div>' +
         '<button type="button" class="sl-p135-copy-btn" data-p135-copy-shoken="1">📋 所見たたき台をコピー</button>' +
       '</details>';
 
-    existingWrap.querySelectorAll("[data-p135-set-type]").forEach(function(btn) {
+    var typeHost = heroTypeEl || existingWrap;
+    typeHost.querySelectorAll("[data-p135-set-type]").forEach(function(btn) {
       btn.addEventListener("click", function() {
         root.setAttribute("data-sl-p135-type", btn.getAttribute("data-p135-set-type"));
         existingWrap.removeAttribute("data-sl-p135-key");
