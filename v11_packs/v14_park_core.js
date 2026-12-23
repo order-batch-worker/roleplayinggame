@@ -817,16 +817,19 @@
             ? '<input class="v14-p75-name-quick" id="' + idPrefix + '-name-quick" type="text" placeholder="印刷用に氏名を入力（任意）" style="padding:4px 10px;border-radius:6px;border:1px solid rgba(125,211,252,.55);background:rgba(15,23,42,.92);color:#f8fafc;font-size:14px;width:230px;">'
             : '') +
         '</div>' +
-        '<div style="grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:rgba(30,41,59,.78);border:1px solid ' + (meta.subject ? 'rgba(56,189,248,.45)' : 'rgba(250,204,21,.85)') + ';">' +
-          '<label for="' + idPrefix + '-subj-select" style="color:#fef08a;font-weight:800;">📚 教科を選択：</label>' +
-          '<select class="v14-p132n-main-subj-select" id="' + idPrefix + '-subj-select" style="padding:4px 10px;border-radius:6px;border:1.5px solid ' + (meta.subject ? '#38bdf8' : '#facc15') + ';background:#0f172a;color:#f8fafc;font-size:15px;font-weight:800;min-width:150px;">' +
-            subjects.filter(function (sb) { return sb && sb !== "複数教科"; }).map(function (sb) {
-              return '<option value="' + esc(sb) + '"' + (meta.subject === sb ? ' selected' : '') + '>' + esc(sb) + '</option>';
-            }).join("") +
-            '<option value=""' + (!meta.subject || subjects.indexOf(meta.subject) < 0 || meta.subject === "複数教科" ? ' selected' : '') + '></option>' +
-          '</select>' +
-          '<span class="v14-p132n-subj-note" style="font-size:13.5px;color:' + (meta.subject ? '#bae6fd' : '#fde047') + ';font-weight:700;">' + (meta.subject ? '※ 教科を変更すると自動で再評価します' : '⚠️ 教科が未選択です（リストから選ぶと自動で再評価します）') + '</span>' +
-        '</div>' +
+        (function () {
+          var validSubj = !!(meta.subject && subjects.indexOf(meta.subject) >= 0 && meta.subject !== "複数教科");
+          return '<div style="grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:rgba(30,41,59,.78);border:1px solid ' + (validSubj ? 'rgba(56,189,248,.45)' : 'rgba(250,204,21,.85)') + ';">' +
+            '<label for="' + idPrefix + '-subj-select" style="color:#fef08a;font-weight:800;">📚 教科を選択：</label>' +
+            '<select class="v14-p132n-main-subj-select" id="' + idPrefix + '-subj-select" style="padding:4px 10px;border-radius:6px;border:1.5px solid ' + (validSubj ? '#38bdf8' : '#facc15') + ';background:#0f172a;color:#f8fafc;font-size:15px;font-weight:800;min-width:170px;cursor:pointer;">' +
+              '<option value=""' + (!validSubj ? ' selected' : '') + '>── 教科を選択 ──</option>' +
+              subjects.filter(function (sb) { return sb && sb !== "複数教科"; }).map(function (sb) {
+                return '<option value="' + esc(sb) + '"' + (meta.subject === sb ? ' selected' : '') + '>' + esc(sb) + '</option>';
+              }).join("") +
+            '</select>' +
+            '<span class="v14-p132n-subj-note" style="font-size:13.5px;color:' + (validSubj ? '#bae6fd' : '#fde047') + ';font-weight:700;">' + (validSubj ? '※ 教科を変更すると自動で再評価します' : '⚠️ 教科を選択するとその教科で再評価します') + '</span>' +
+          '</div>';
+        })() +
         '<div style="grid-column:1 / -1;white-space:pre-line;"><span style="color:#7dd3fc;font-weight:800;">📝 家庭学習の内容（概要）：</span><span class="v14-p132n-overview-text">' + esc(meta.overviewText) + '</span></div>' +
       '</div>';
     }
@@ -837,17 +840,23 @@
       refreshPrintHistoryDom(meta.printedAt, meta.printCount);
       var aNodes = document.querySelectorAll(".v14-p75-author-text");
       for (var j = 0; j < aNodes.length; j++) aNodes[j].textContent = meta.authorText;
+      var validSubj = !!(meta.subject && subjects.indexOf(meta.subject) >= 0 && meta.subject !== "複数教科");
       var oNodes = document.querySelectorAll(".v14-p132n-overview-text");
-      for (var o = 0; o < oNodes.length; o++) oNodes[o].textContent = meta.overviewText;
+      for (var o = 0; o < oNodes.length; o++) {
+        if (oNodes[o].closest && oNodes[o].closest(".v23-p132-page-sheet")) continue;
+        oNodes[o].textContent = meta.overviewText;
+      }
       var sNodes = document.querySelectorAll(".v14-p132n-main-subj-select");
       for (var s = 0; s < sNodes.length; s++) {
-        var targetVal = (meta.subject && subjects.indexOf(meta.subject) >= 0 && meta.subject !== "複数教科") ? meta.subject : "";
+        if (sNodes[s].closest && sNodes[s].closest(".v23-p132-page-sheet")) continue;
+        var targetVal = validSubj ? meta.subject : "";
         if (sNodes[s].value !== targetVal) sNodes[s].value = targetVal;
       }
       var nNodes = document.querySelectorAll(".v14-p132n-subj-note");
       for (var n = 0; n < nNodes.length; n++) {
-        nNodes[n].textContent = meta.subject ? "※ 教科を変更すると自動で再評価します" : "⚠️ 教科が未選択です（リストから選ぶと自動で再評価します）";
-        nNodes[n].style.color = meta.subject ? "#bae6fd" : "#fde047";
+        if (nNodes[n].closest && nNodes[n].closest(".v23-p132-page-sheet")) continue;
+        nNodes[n].textContent = validSubj ? "✅ " + meta.subject + " で再評価しました（変更すると自動再評価）" : "⚠️ 教科を選択するとその教科で再評価します";
+        nNodes[n].style.color = validSubj ? "#86efac" : "#fde047";
       }
     }
 
@@ -884,11 +893,31 @@
       syncAllMetaDisplays(r);
       var popBody = document.getElementById("v14-p74-popup-body");
       if (popBody) {
-        popBody.innerHTML = buildEvalResultBoxHtml(r, { inline: false });
-        var eb = popBody.querySelector(".v14-pk-ev-box");
-        enhancePopupResultBox(eb, r);
-        var sp = popBody.querySelector(".v14-n-speak-res-btn");
-        if (sp) sp.addEventListener("click", function () { if (SL.V18UniversalTTS && SL.V18UniversalTTS.speakStudyEvaluation) SL.V18UniversalTTS.speakStudyEvaluation(r); });
+        var oldMainEv = null;
+        var allEv = popBody.querySelectorAll(".v14-pk-ev-box");
+        for (var ei = 0; ei < allEv.length; ei++) {
+          if (!allEv[ei].closest(".v23-p131-multipage-report")) { oldMainEv = allEv[ei]; break; }
+        }
+        var tmpPop = document.createElement("div");
+        tmpPop.innerHTML = buildEvalResultBoxHtml(r, { inline: false });
+        var newMainEv = tmpPop.querySelector(".v14-pk-ev-box");
+        if (newMainEv) {
+          if (oldMainEv && oldMainEv.parentNode) oldMainEv.parentNode.replaceChild(newMainEv, oldMainEv);
+          else popBody.insertBefore(newMainEv, popBody.firstChild);
+          enhancePopupResultBox(newMainEv, r);
+          var sp = newMainEv.querySelector(".v14-n-speak-res-btn");
+          if (sp) sp.addEventListener("click", function () { if (SL.V18UniversalTTS && SL.V18UniversalTTS.speakStudyEvaluation) SL.V18UniversalTTS.speakStudyEvaluation(r); });
+        }
+        var popRoot = document.getElementById("v14-p74-eval-popup");
+        if (popRoot) {
+          popRoot.removeAttribute("data-sl-p135-sig");
+          popRoot.querySelectorAll(".sl-p135-srl-wrap").forEach(function (w) {
+            if (!w.closest(".v23-p132-page-sheet")) w.removeAttribute("data-sl-p135-key");
+          });
+        }
+      }
+      if (typeof window !== "undefined" && typeof window.__slPhase135RunAll === "function") {
+        setTimeout(window.__slPhase135RunAll, 40);
       }
       var inlWrap = document.getElementById("v14-p75-inline-result-wrap");
       if (inlWrap) {
@@ -2183,18 +2212,32 @@
 
   function detectSubject(root) {
     var scope = root || document;
+    var primarySels = scope.querySelectorAll(".v14-p132n-main-subj-select");
+    for (var p = 0; p < primarySels.length; p++) {
+      var ps = primarySels[p];
+      if (!isBelongingToRoot(ps, scope)) continue;
+      if (ps.value) {
+        var pn = normalizeSubject(ps.value);
+        if (pn) return pn;
+      }
+    }
     var sels = scope.querySelectorAll("select");
     for (var i = 0; i < sels.length; i++) {
       var sel = sels[i];
-      if (sel.closest(".v23-p132-page-sheet") && sel.closest(".v23-p132-page-sheet") !== scope) continue;
+      if (!isBelongingToRoot(sel, scope)) continue;
       var near = (sel.parentElement && sel.parentElement.textContent) || "";
-      if (/教科/.test(near) || /subject|kyoka/i.test((sel.id || "") + " " + (sel.name || ""))) {
-        var optTxt = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : sel.value;
-        var norm = normalizeSubject(optTxt || sel.value);
+      if (/教科/.test(near) || /subject|kyoka/i.test((sel.id || "") + " " + (sel.name || "")) || sel.hasAttribute("data-v23-page-subj")) {
+        if (!sel.value) continue;
+        var norm = normalizeSubject(sel.value);
         if (norm) return norm;
       }
     }
-    var m = (scope.textContent || "").match(/教科[：:]\s*([^\s／/（）()]+)/);
+    var ovEl = null;
+    scope.querySelectorAll(".v14-p132n-overview-text").forEach(function(el) {
+      if (!ovEl && isBelongingToRoot(el, scope)) ovEl = el;
+    });
+    var ovTxt = ovEl ? (ovEl.textContent || "") : (scope.textContent || "");
+    var m = ovTxt.match(/教科[：:]\s*([^\s／/（）()]+)/);
     return m ? normalizeSubject(m[1]) : "";
   }
 
@@ -3066,7 +3109,7 @@
       });
 
       document.querySelectorAll("select").forEach(function(sel) {
-        if (sel.closest("[data-sl-p135-overlay='1']") || sel.dataset.slP135UserPicked === "1") return;
+        if (sel.closest("[data-sl-p135-overlay='1'],#v14-p74-eval-popup,#v14-p75-inline-result-wrap,.v23-p131-multipage-report,.v23-p132-page-sheet") || sel.dataset.slP135UserPicked === "1") return;
         var near = (sel.parentElement && sel.parentElement.textContent) || "";
         var optTxt = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : sel.value;
         if ((/教科/.test(near) || /subject|kyoka/i.test((sel.id || "") + " " + (sel.name || ""))) && /情報/.test(optTxt || sel.value || "")) {
@@ -3121,6 +3164,8 @@
 
   function runAll() {
     if (applying) return;
+    var act = document.activeElement;
+    if (act && act.tagName === "SELECT") { scheduleRun(); return; }
     applying = true;
     try {
       var stEl = document.getElementById(STYLE_ID);
@@ -3143,6 +3188,13 @@
     moTimer = setTimeout(runAll, 140);
   }
 
+  window.__slPhase135RunAll = function() {
+    if (applying) { scheduleRun(); return; }
+    var prevAct = document.activeElement;
+    if (prevAct && prevAct.tagName === "SELECT") { try { prevAct.blur(); } catch (_) {} }
+    runAll();
+  };
+
   document.addEventListener("change", function(ev) {
     var t = ev && ev.target;
     if (!t) return;
@@ -3150,21 +3202,26 @@
     if (t.tagName === "SELECT") {
       t.dataset.slP135UserPicked = "1";
       var near = (t.parentElement && t.parentElement.textContent) || "";
-      if (/教科/.test(near) || /subject|kyoka/i.test((t.id || "") + " " + (t.name || ""))) {
-        try {
-          var park = window.SL && window.SL.V14StudyPark;
-          if (park && typeof park.reevaluate === "function") park.reevaluate(t.value);
-          else if (park && typeof park.refreshEval === "function") park.refreshEval(t.value);
-        } catch (_) {}
-        document.querySelectorAll(".sl-p135-srl-wrap").forEach(function(w){ w.removeAttribute("data-sl-p135-key"); });
-        setTimeout(runAll, 120);
+      if (/教科/.test(near) || /subject|kyoka/i.test((t.id || "") + " " + (t.name || "")) || t.classList.contains("v14-p132n-main-subj-select") || t.hasAttribute("data-v23-page-subj")) {
+        var hostRoot = t.closest(".v23-p132-page-sheet,#v14-p74-eval-popup,#v14-p75-inline-result-wrap");
+        if (hostRoot) {
+          hostRoot.removeAttribute("data-sl-p135-sig");
+          hostRoot.querySelectorAll(".sl-p135-srl-wrap").forEach(function(w) {
+            if (isBelongingToRoot(w, hostRoot)) w.removeAttribute("data-sl-p135-key");
+          });
+        }
+        setTimeout(function() {
+          if (document.activeElement === t) { try { t.blur(); } catch (_) {} }
+          runAll();
+        }, 80);
       }
     }
   }, true);
 
   document.addEventListener("click", function(ev) {
     var t = ev && ev.target;
-    if (!t || (t.closest && t.closest("[data-sl-p135-own='1']"))) return;
+    if (!t) return;
+    if (t.closest && t.closest("[data-sl-p135-own='1'],select,option,input,textarea,label")) return;
     scheduleRun();
   }, true);
 
