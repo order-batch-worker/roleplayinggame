@@ -2063,10 +2063,10 @@
       ".v23-p132-page-sheet{contain:style;box-shadow:none!important;}",
       ".sl-p135-split{display:block!important;width:100%!important;box-sizing:border-box!important;}",
       ".sl-p135-left-col,[data-sl-p135-left-meta='1']{display:none!important;}",
-      ".v23-p132-split-view{display:grid!important;grid-template-columns:minmax(220px,24%) minmax(0,1fr)!important;gap:14px!important;align-items:start!important;width:100%!important;box-sizing:border-box!important;}",
-      "@media (max-width:1024px){.v23-p132-split-view{grid-template-columns:1fr!important;}}",
-      ".v23-p132-thumb{display:flex!important;flex-direction:column!important;gap:8px!important;min-width:0!important;position:static!important;box-sizing:border-box!important;}",
-      ".v23-p132-thumb img{width:100%!important;height:auto!important;max-height:460px!important;object-fit:contain!important;border-radius:8px!important;background:#fff!important;display:block!important;}",
+      ".v23-p132-split-view{display:flex!important;flex-direction:column!important;gap:12px!important;width:100%!important;box-sizing:border-box!important;}",
+      ".v23-p132-thumb,.sl-p135-top-thumb{display:flex!important;flex-direction:column!important;align-items:center!important;gap:8px!important;width:100%!important;min-width:0!important;position:static!important;box-sizing:border-box!important;padding:12px 14px!important;margin:8px 0 10px!important;border-radius:12px!important;background:rgba(15,23,42,.9)!important;border:1px solid rgba(148,163,184,.38)!important;}",
+      ".v23-p132-thumb>div:first-child,.sl-p135-top-thumb-title{align-self:stretch!important;text-align:left!important;font-size:10.5pt!important;font-weight:800!important;color:#bae6fd!important;margin:0!important;}",
+      ".v23-p132-thumb img,.sl-p135-top-thumb img{width:auto!important;max-width:100%!important;height:auto!important;max-height:480px!important;object-fit:contain!important;border-radius:8px!important;background:#fff!important;display:block!important;margin:0 auto!important;border:1px solid rgba(148,163,184,.3)!important;}",
       ".sl-p135-box{background:rgba(15,23,42,.9);border:1px solid rgba(148,163,184,.38);border-radius:12px;padding:12px 14px;box-sizing:border-box;min-width:0;color:#e2e8f0;font-size:10.5pt;line-height:1.55;}",
       ".sl-p135-box-title{font-size:11.5pt;font-weight:800;color:#93c5fd;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;}",
       ".sl-p135-left-img{width:100%;height:auto;max-height:460px;object-fit:contain;border-radius:8px;background:#fff;display:block;border:1px solid rgba(148,163,184,.3);}",
@@ -2610,7 +2610,9 @@
       saveHistory(hist);
     }
 
-    var renderKey = [gradeInfo.tier, subject, learnType, recSig, hist.maruCount, "p135f"].join("|");
+    var isPageSheet = !!(root.classList && root.classList.contains("v23-p132-page-sheet"));
+    var topImgSrc = isPageSheet ? "" : resolveFirstAttachmentSrc();
+    var renderKey = [gradeInfo.tier, subject, learnType, recSig, hist.maruCount, topImgSrc ? "img1" : "img0", "p135g"].join("|");
     var existingWrap = null;
     var wraps = root.querySelectorAll(".sl-p135-srl-wrap");
     for (var w = 0; w < wraps.length; w++) {
@@ -2671,6 +2673,30 @@
     root.querySelectorAll(".sl-p135-left-col,[data-sl-p135-left-meta='1']").forEach(function(el) {
       if (isBelongingToRoot(el, root) && el.parentElement) el.remove();
     });
+
+    if (!isPageSheet && rankAnchor && rankAnchor.parentElement) {
+      var curTopThumb = null;
+      root.querySelectorAll(".sl-p135-top-thumb").forEach(function(el) {
+        if (isBelongingToRoot(el, root)) curTopThumb = el;
+      });
+      var hasNativeThumb = false;
+      root.querySelectorAll(".v23-p132-thumb").forEach(function(el) {
+        if (isBelongingToRoot(el, root)) hasNativeThumb = true;
+      });
+      if (!hasNativeThumb && topImgSrc) {
+        if (!curTopThumb) {
+          curTopThumb = document.createElement("div");
+          curTopThumb.className = "sl-p135-top-thumb";
+          curTopThumb.setAttribute("data-sl-p135-own", "1");
+          curTopThumb.innerHTML = '<div class="sl-p135-top-thumb-title">📎 添付資料 P1（端末アルバムに自動保存）</div><img alt="P1">';
+          rankAnchor.parentElement.insertBefore(curTopThumb, rankAnchor);
+        }
+        var topImgEl = curTopThumb.querySelector("img");
+        if (topImgEl && topImgEl.src !== topImgSrc) topImgEl.src = topImgSrc;
+      } else if (curTopThumb && curTopThumb.parentElement) {
+        curTopThumb.remove();
+      }
+    }
 
     if (rankAnchor && rankAnchor.parentElement) {
       var sib = rankAnchor.nextElementSibling;
