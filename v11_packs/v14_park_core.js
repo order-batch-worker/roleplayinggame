@@ -2061,12 +2061,12 @@
       "[data-sl-p135-modal='1']{position:relative!important;top:0!important;margin:0 auto!important;max-height:none!important;overflow:visible!important;transform:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;box-sizing:border-box!important;}",
       "#v14-p74-popup-body,.v23-p131-multipage-report,.v23-p132-pages{overflow:visible!important;max-height:none!important;transform:none!important;}",
       ".v23-p132-page-sheet{contain:style;box-shadow:none!important;}",
-      ".sl-p135-split,.v23-p132-split-view{display:grid!important;grid-template-columns:minmax(250px,25%) minmax(0,1fr)!important;gap:14px!important;align-items:start!important;width:100%!important;box-sizing:border-box!important;}",
-      "@media (max-width:1024px){.sl-p135-split,.v23-p132-split-view{grid-template-columns:1fr!important;}}",
-      ".sl-p135-left-col,.v23-p132-thumb{display:flex!important;flex-direction:column!important;gap:10px!important;min-width:0!important;position:sticky!important;top:10px!important;box-sizing:border-box!important;}",
-      ".sl-p135-left-col.sl-p135-left-col-in-thumb{position:static!important;}",
+      ".sl-p135-split{display:block!important;width:100%!important;box-sizing:border-box!important;}",
+      ".sl-p135-left-col,[data-sl-p135-left-meta='1']{display:none!important;}",
+      ".v23-p132-split-view{display:grid!important;grid-template-columns:minmax(220px,24%) minmax(0,1fr)!important;gap:14px!important;align-items:start!important;width:100%!important;box-sizing:border-box!important;}",
+      "@media (max-width:1024px){.v23-p132-split-view{grid-template-columns:1fr!important;}}",
+      ".v23-p132-thumb{display:flex!important;flex-direction:column!important;gap:8px!important;min-width:0!important;position:static!important;box-sizing:border-box!important;}",
       ".v23-p132-thumb img{width:100%!important;height:auto!important;max-height:460px!important;object-fit:contain!important;border-radius:8px!important;background:#fff!important;display:block!important;}",
-      "@media (max-width:1024px){.sl-p135-left-col,.v23-p132-thumb{position:static!important;}}",
       ".sl-p135-box{background:rgba(15,23,42,.9);border:1px solid rgba(148,163,184,.38);border-radius:12px;padding:12px 14px;box-sizing:border-box;min-width:0;color:#e2e8f0;font-size:10.5pt;line-height:1.55;}",
       ".sl-p135-box-title{font-size:11.5pt;font-weight:800;color:#93c5fd;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;}",
       ".sl-p135-left-img{width:100%;height:auto;max-height:460px;object-fit:contain;border-radius:8px;background:#fff;display:block;border:1px solid rgba(148,163,184,.3);}",
@@ -2610,7 +2610,7 @@
       saveHistory(hist);
     }
 
-    var renderKey = [gradeInfo.tier, subject, learnType, recSig, hist.maruCount, "p135e"].join("|");
+    var renderKey = [gradeInfo.tier, subject, learnType, recSig, hist.maruCount, "p135f"].join("|");
     var existingWrap = null;
     var wraps = root.querySelectorAll(".sl-p135-srl-wrap");
     for (var w = 0; w < wraps.length; w++) {
@@ -2668,140 +2668,33 @@
       });
     }
 
-    var leftCol = null;
-    var leftCols = root.querySelectorAll(".sl-p135-left-col");
-    for (var lc = 0; lc < leftCols.length; lc++) {
-      if (isBelongingToRoot(leftCols[lc], root)) { leftCol = leftCols[lc]; break; }
-    }
+    root.querySelectorAll(".sl-p135-left-col,[data-sl-p135-left-meta='1']").forEach(function(el) {
+      if (isBelongingToRoot(el, root) && el.parentElement) el.remove();
+    });
 
-    if (!leftCol && rankAnchor && rankAnchor.parentElement) {
-      var isPageSheet = !!(root.classList && root.classList.contains("v23-p132-page-sheet"));
-      var v23Thumb = null;
-      var thumbs = root.querySelectorAll(".v23-p132-thumb");
-      for (var ti = 0; ti < thumbs.length; ti++) {
-        if (isBelongingToRoot(thumbs[ti], root)) { v23Thumb = thumbs[ti]; break; }
-      }
-
-      if (v23Thumb) {
-        leftCol = document.createElement("div");
-        leftCol.className = "sl-p135-left-col sl-p135-left-col-in-thumb";
-        leftCol.setAttribute("data-sl-p135-own", "1");
-        v23Thumb.appendChild(leftCol);
-      } else {
-        var hasBigImg = false;
-        var existImg = null;
-        var imgs = root.querySelectorAll("img");
-        for (var e = 0; e < imgs.length; e++) {
-          if (!isBelongingToRoot(imgs[e], root)) continue;
-          var r = imgs[e].getBoundingClientRect ? imgs[e].getBoundingClientRect() : null;
-          if (r && r.width >= 140 && r.height >= 140) { hasBigImg = true; existImg = imgs[e]; break; }
+    if (rankAnchor && rankAnchor.parentElement) {
+      var sib = rankAnchor.nextElementSibling;
+      while (sib) {
+        var nextSib = sib.nextElementSibling;
+        var stxt = sib.textContent || "";
+        if (!sib.classList.contains("sl-p135-collapsed") &&
+            !sib.classList.contains("v23-p131-multipage-report") &&
+            /出力・履歴などを見るツール/.test(stxt) &&
+            stxt.indexOf("ページ表示中") === -1) {
+          var det = document.createElement("details");
+          det.className = "sl-p135-collapsed";
+          det.setAttribute("data-sl-p135-own", "1");
+          var sum = document.createElement("summary");
+          sum.textContent = "▶ 出力・履歴などを見るツール（タップで展開）";
+          det.appendChild(sum);
+          sib.parentElement.insertBefore(det, sib);
+          det.appendChild(sib);
         }
-
-        if (!hasBigImg) {
-          var split = document.createElement("div");
-          split.className = "sl-p135-split";
-
-          leftCol = document.createElement("div");
-          leftCol.className = "sl-p135-left-col";
-          leftCol.setAttribute("data-sl-p135-own", "1");
-
-          var imgSrc = isPageSheet ? "" : resolveFirstAttachmentSrc();
-          if (imgSrc) {
-            var imgCard = document.createElement("div");
-            imgCard.className = "sl-p135-box";
-            imgCard.innerHTML = '<div class="sl-p135-box-title"><span>📎 添付資料 P1（星火アルバムに自動保存）</span></div>';
-            var imgEl = document.createElement("img");
-            imgEl.className = "sl-p135-left-img";
-            imgEl.alt = "添付資料 1ページ目";
-            imgEl.src = imgSrc;
-            imgCard.appendChild(imgEl);
-            leftCol.appendChild(imgCard);
-          }
-
-          var rightCol = document.createElement("div");
-          rightCol.className = "sl-p135-right-col";
-          rankAnchor.parentElement.insertBefore(split, rankAnchor);
-          rightCol.appendChild(rankAnchor);
-          split.appendChild(leftCol);
-          split.appendChild(rightCol);
-
-          var sib = split.nextElementSibling;
-          while (sib) {
-            var nextSib = sib.nextElementSibling;
-            var stxt = sib.textContent || "";
-            if (!sib.classList.contains("sl-p135-collapsed") &&
-                !sib.classList.contains("v23-p131-multipage-report") &&
-                /出力・履歴などを見るツール/.test(stxt) &&
-                stxt.indexOf("ページ表示中") === -1) {
-              var det = document.createElement("details");
-              det.className = "sl-p135-collapsed";
-              det.setAttribute("data-sl-p135-own", "1");
-              var sum = document.createElement("summary");
-              sum.textContent = "▶ 出力・履歴などを見るツール（タップで展開）";
-              det.appendChild(sum);
-              sib.parentElement.insertBefore(det, sib);
-              det.appendChild(sib);
-            }
-            sib = nextSib;
-          }
-        } else if (existImg && existImg.parentElement) {
-          leftCol = document.createElement("div");
-          leftCol.className = "sl-p135-left-col sl-p135-left-col-in-thumb";
-          leftCol.setAttribute("data-sl-p135-own", "1");
-          existImg.parentElement.appendChild(leftCol);
-        }
+        sib = nextSib;
       }
     }
 
     purgeLegacyFeedbackNodes(root);
-
-    if (leftCol) {
-      var old08 = leftCol.querySelector("[data-sl-p135-left-meta='1']");
-      if (old08) old08.remove();
-      var metaWrap = document.createElement("div");
-      metaWrap.setAttribute("data-sl-p135-left-meta", "1");
-      metaWrap.setAttribute("data-sl-p135-own", "1");
-      metaWrap.style.display = "flex";
-      metaWrap.style.flexDirection = "column";
-      metaWrap.style.gap = "10px";
-
-      var chk = hist.foundationChecks || {};
-      var box0 = document.createElement("div");
-      box0.className = "sl-p135-box";
-      box0.innerHTML =
-        '<div class="sl-p135-box-title"><span>🏠 0. 学びの土台とリズム</span><span class="sl-p135-badge sl-p135-b-noscore">点数化しない応援枠</span></div>' +
-        '<div class="sl-p135-chk-list">' +
-          '<label class="sl-p135-chk-item"><input type="checkbox" data-p135-chk="time"' + (chk.time ? " checked" : "") + '><span>始める時刻を決めて取り組めた</span></label>' +
-          '<label class="sl-p135-chk-item"><input type="checkbox" data-p135-chk="place"' + (chk.place ? " checked" : "") + '><span>集中できる場所・机を整えた</span></label>' +
-          '<label class="sl-p135-chk-item"><input type="checkbox" data-p135-chk="amount"' + (chk.amount ? " checked" : "") + '><span>時間や量の目安を決めた</span></label>' +
-          '<label class="sl-p135-chk-item"><input type="checkbox" data-p135-chk="prep"' + (chk.prep ? " checked" : "") + '><span>メディアと距離を置き翌日準備まで完了</span></label>' +
-        '</div>' +
-        '<div class="sl-p135-note">※岡山県「家庭学習の3つの約束」に基づく環境チェックです。未チェックでも減点されません。</div>';
-      box0.addEventListener("change", function(ev) {
-        var inp = ev && ev.target;
-        if (!inp || !inp.getAttribute("data-p135-chk")) return;
-        var h2 = loadHistory();
-        h2.foundationChecks = h2.foundationChecks || {};
-        h2.foundationChecks[inp.getAttribute("data-p135-chk")] = !!inp.checked;
-        saveHistory(h2);
-      });
-
-      var maruReached = (hist.maruCount || 0) >= 3;
-      var box8 = document.createElement("div");
-      box8.className = "sl-p135-box";
-      box8.innerHTML =
-        '<div class="sl-p135-box-title"><span>🌐 ⑧ 授業・仲間・社会とのつながり</span><span class="sl-p135-badge ' + (maruReached ? "sl-p135-b-maru" : "sl-p135-b-rest") + '">' + (maruReached ? "継続発揮 ◯ 達成" : "期間蓄積 " + (hist.maruCount || 0) + "/3回") + '</span></div>' +
-        '<div style="font-size:10.5pt;line-height:1.55;">' +
-          (sig.d4 >= 30
-            ? "🌟 授業の疑問や生活とのつながりの芽を記録しました！1回で終わらず積み重ねていこう。"
-            : "― 今日は基礎や整理が主役の日！週に1〜2回でも「？次の授業で聞きたいこと」や生活の例を書くと蓄積されます（未記入でも減点なし）。") +
-        '</div>' +
-        '<div class="sl-p135-note">※次期学習指導要領答申案の「継続的な発揮（◯）」に対応。先生と対話しながら学期を通して見取ります。</div>';
-
-      metaWrap.appendChild(box0);
-      metaWrap.appendChild(box8);
-      leftCol.appendChild(metaWrap);
-    }
 
     var built = buildSevenItems(sig, learnType, subject, gradeInfo, hist);
     var baton = buildTeacherBaton(sig, learnType, subject, gradeInfo, hist);
