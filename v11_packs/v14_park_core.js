@@ -2152,7 +2152,10 @@
       ".sl-p135-collapsed>summary{cursor:pointer;font-size:10pt;font-weight:700;color:#93c5fd;list-style:none;}",
       ".sl-p135-nav-btn{margin-left:6px;padding:6px 10px;border-radius:7px;color:#fff;font-weight:700;font-size:10pt;cursor:pointer;border:1px solid rgba(148,163,184,.45);}",
       "#sl-p135-img-zoom-ov{position:fixed;inset:0;z-index:2147483640;background:rgba(2,6,23,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;cursor:zoom-out;box-sizing:border-box;}",
-      "#sl-p135-img-zoom-ov img{max-width:95vw;max-height:88vh;object-fit:contain;border-radius:8px;background:#fff;border:2px solid #38bdf8;}"
+      "#sl-p135-img-zoom-ov img{max-width:95vw;max-height:88vh;object-fit:contain;border-radius:8px;background:#fff;border:2px solid #38bdf8;}",
+      "[data-sl-p135-mp-hidden='1']{display:none!important;}",
+      ".sl-p135-has-multipage .v23-p131-multipage-report{margin-top:0!important;}",
+      ".sl-p135-has-multipage>.v14-p74-hdr-keep{margin-bottom:6px!important;padding-bottom:6px!important;}"
     ].join("");
     (document.head || document.documentElement).appendChild(st);
   }
@@ -3179,6 +3182,50 @@
         renderSrlSuite(r);
         purgeLegacyFeedbackNodes(r);
       });
+      (function syncMultipageTopDedupe() {
+        var hosts = document.querySelectorAll("#v14-p74-eval-popup .v14-p75-panel, #v14-p75-inline-result-wrap");
+        for (var hi = 0; hi < hosts.length; hi++) {
+          var host = hosts[hi];
+          var mp = host.querySelector(".v23-p131-multipage-report");
+          var hasPages = !!(mp && mp.querySelector(".v23-p132-page-sheet, [data-v23-page-card]"));
+          if (!hasPages) {
+            host.classList.remove("sl-p135-has-multipage");
+            host.querySelectorAll("[data-sl-p135-mp-hidden='1']").forEach(function(el) {
+              el.removeAttribute("data-sl-p135-mp-hidden");
+            });
+            continue;
+          }
+          host.classList.add("sl-p135-has-multipage");
+          var keepChain = [];
+          var cur = mp;
+          while (cur && cur !== host) {
+            keepChain.push(cur);
+            cur = cur.parentElement;
+          }
+          var containers = [host].concat(keepChain.slice(1));
+          for (var ci = 0; ci < containers.length; ci++) {
+            var c = containers[ci];
+            var kids = c.children || [];
+            for (var ki = 0; ki < kids.length; ki++) {
+              var ch = kids[ki];
+              if (ch === mp || keepChain.indexOf(ch) !== -1) {
+                ch.removeAttribute("data-sl-p135-mp-hidden");
+                continue;
+              }
+              var isTopTitleBar = (c === host) && (
+                !!ch.querySelector("#v14-p74-close-btn, #v14-p74-reopen-btn") ||
+                ((ch.textContent || "").indexOf("家庭学習 評価結果レポート") !== -1 && (ch.textContent || "").indexOf("作成日時") === -1)
+              );
+              if (isTopTitleBar) {
+                ch.removeAttribute("data-sl-p135-mp-hidden");
+                ch.classList.add("v14-p74-hdr-keep");
+              } else {
+                ch.setAttribute("data-sl-p135-mp-hidden", "1");
+              }
+            }
+          }
+        }
+      })();
     } finally { applying = false; }
   }
 
