@@ -2825,40 +2825,42 @@
   }
 
   function getGradeCurriculumCriterion(gradeInfo, subject) {
-    var t = (gradeInfo && gradeInfo.tier) || "high";
-    var gLbl = (gradeInfo && gradeInfo.label) || (t === "low" ? "小2" : t === "mid" ? "小4" : t === "jh" ? "中1" : "小5");
+    var gNum = (gradeInfo && Number(gradeInfo.gradeNum)) || (gradeInfo && gradeInfo.tier === "low" ? 2 : gradeInfo && gradeInfo.tier === "mid" ? 4 : gradeInfo && gradeInfo.tier === "jh" ? 7 : 5);
+    gNum = Math.max(1, Math.min(9, Math.floor(gNum)));
+    var t = gNum <= 2 ? "low" : (gNum <= 4 ? "mid" : (gNum <= 6 ? "high" : "jh"));
+    var gLbl = (gradeInfo && gradeInfo.label) || (gNum <= 6 ? ("小" + gNum) : ("中" + (gNum - 6)));
     var subj = subject || "各教科";
-    var map = {
-      low: {
-        stage: "小学校低学年",
-        s1: 30, s2: 80, s3: 90,
-        goal: "学習指導要領・解説（低学年）：身近な事象への気付きや具体物・体験をもとに、自分の言葉で素直に表す段階",
-        unify: "指導と評価の一体化（低学年）：めあてをもって粘り強く取り組み、『わかったこと・次のめあて』を1文で振り返る姿を見取る",
-        nextC: "次期学習指導要領素案まとめ：既習や生活との『おなじ・ちがう』に気付き、自分から学び方を選ぶ芽を育てる"
-      },
-      mid: {
-        stage: "小学校中学年",
-        s1: 38, s2: 100, s3: 118,
-        goal: "学習指導要領・解説（中学年）：既習と比較・分類してきまりや理由を見つけ、図・表・言葉で分かりやすく表す段階",
-        unify: "指導と評価の一体化（中学年）：見通しをもって取り組み、誤答の理由や工夫を振り返って次へ生かす姿を見取る",
-        nextC: "次期学習指導要領素案まとめ：教科の見方・考え方を働かせて意味を理解し、自分に合う学び方を試して調整する"
-      },
-      high: {
-        stage: "小学校高学年",
-        s1: 45, s2: 120, s3: 140,
-        goal: "学習指導要領・解説（高学年）：既習を関連付けて構造化し、根拠を明らかにして筋道立てて考察・表現する段階",
-        unify: "指導と評価の一体化（高学年）：自らの学習状況を振り返り、方法や計画を修正しながら主体的に学びを調整する姿を見取る",
-        nextC: "次期学習指導要領素案まとめ：中核的な概念等を軸に統合的に理解し、他単元や生活の課題へ応用しようとする"
-      },
-      jh: {
-        stage: "中学校",
-        s1: 55, s2: 140, s3: 165,
-        goal: "学習指導要領・解説（中学校）：" + subj + "特有の見方・考え方を働かせ、複数根拠・条件・別解から論理的に論証・表現する段階",
-        unify: "指導と評価の一体化（中学校）：つまずきの原因を方略面からメタ認知的に分析し、学習方略を自律的に最適化する姿を見取る",
-        nextC: "次期学習指導要領素案まとめ：中核的な概念等による統合的な理解を深め、未知の課題や実社会・他教科へ総合的に発揮する"
-      }
+
+    // 全9学年別の達成しきい値（小1〜中3すべて段階的に分離）
+    var thr9 = {
+      1: { s1: 26, s2: 70,  s3: 80  },
+      2: { s1: 32, s2: 85,  s3: 95  },
+      3: { s1: 36, s2: 96,  s3: 112 },
+      4: { s1: 41, s2: 108, s3: 126 },
+      5: { s1: 45, s2: 120, s3: 140 },
+      6: { s1: 50, s2: 130, s3: 152 },
+      7: { s1: 54, s2: 138, s3: 162 },
+      8: { s1: 60, s2: 150, s3: 176 },
+      9: { s1: 66, s2: 162, s3: 190 }
+    }[gNum] || { s1: 45, s2: 120, s3: 140 };
+
+    var iq = window.SL && window.SL.V14StudyInquiry100;
+    var std = (iq && typeof iq.getGradeSubjectStandard === "function")
+      ? iq.getGradeSubjectStandard(gNum, subject)
+      : null;
+
+    return {
+      gradeNum: gNum,
+      gradeLabel: gLbl,
+      tier: t,
+      stage: std ? std.stageLabel : (gLbl + "段階"),
+      s1: thr9.s1,
+      s2: thr9.s2,
+      s3: thr9.s3,
+      goal: std ? std.subjectCriterion : (gLbl + "・" + subj + "の学習指導要領・解説に基づく到達規準"),
+      unify: std ? std.unificationFocus : ("指導と評価の一体化（" + gLbl + "）：見通しと振り返りによる学習調整"),
+      nextC: std ? std.nextCurricFocus : ("次期学習指導要領素案まとめ（" + gLbl + "）：統合的理解と総合的発揮")
     };
-    return Object.assign({ gradeLabel: gLbl, tier: t }, map[t] || map.high);
   }
 
   function buildSevenItems(sig, learnType, subject, gradeInfo, hist) {
