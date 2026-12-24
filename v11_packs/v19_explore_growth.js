@@ -52,69 +52,1576 @@
     demon_castle_1f: [{ id: "spring_dc_south",   x: 10, y: 11, name: "魔城・星光の癒やし泉", hint: "南側・中央回廊の東わき" }]
   };
 
-  // 3. 強敵シンボル（任意挑戦・初回撃破で対策装備＋高額G）
+  // 3. 強敵シンボル（Phase 143: 全10探索マップ・計50体・全員個別キャラ付け＋徘徊/追跡/3回かわし逃げ切り対応）
   var ELITE_SYMBOLS = {
-    field_start: [
+    "field_start": [
       {
-        id: "p123_elite_wolf", flag: "p123_elite_wolf_clear", x: 21, y: 9, recLv: 4, stageNo: 1,
-        name: "👹 草原の孤狼・アルファ", baseId: "sporty_wolf", hint: "東草原の南寄り",
-        hpMult: 1.75, atkMult: 1.25, defMult: 1.15, expMult: 3.0, goldMult: 3.5,
-        rewardItem: "ヴェノムダガー", rewardGold: 160,
-        intro: "鋭いオーラを放つ草原の主『草原の孤狼・アルファ』が立ちはだかる！"
+        "id": "p123_elite_wolf",
+        "flag": "p123_elite_wolf_clear",
+        "x": 21,
+        "y": 9,
+        "recLv": 4,
+        "stageNo": 1,
+        "name": "👹 草原の孤狼・アルファ",
+        "persona": "誇り高き孤高の狼",
+        "baseId": "sporty_wolf",
+        "hint": "東草原の南寄り",
+        "hpMult": 1.75,
+        "atkMult": 1.25,
+        "defMult": 1.15,
+        "expMult": 3,
+        "goldMult": 3.5,
+        "rewardItem": "ヴェノムダガー",
+        "rewardGold": 160,
+        "intro": "「ガルル……群れず、媚びず、ただ強者のみを待つ。草原の主『アルファ』に挑む覚悟はあるか！」",
+        "winQuote": "「見事な牙だ……！ 旅人よ、その鋭き知恵をこれからも研ぎ澄ませ！」",
+        "visual": {
+          "shape": "wolf",
+          "body": "#7f1d1d",
+          "accent": "#fca5a5",
+          "eye": "#fde047",
+          "aura": "220,38,38"
+        },
+        "detectRange": 5,
+        "patrolRadius": 4,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e02",
+        "flag": "p143_e02_clear",
+        "recLv": 3,
+        "stageNo": 1,
+        "name": "🦊 暗算ギツネ・コンタ",
+        "persona": "早口な暗算マニア",
+        "baseId": "kazu_bomb",
+        "hpMult": 1.55,
+        "atkMult": 1.15,
+        "defMult": 1.1,
+        "expMult": 2.6,
+        "goldMult": 3,
+        "rewardItem": "ひらめきの種",
+        "rewardGold": 120,
+        "intro": "「コンコンッ！ 3×7は21、21+19は40！ ぼくの暗算スピードに追いつけるかなっ！？」",
+        "winQuote": "「きゅーん！ 計算負けしちゃったコン！ ひらめきの種あげるからまた勝負だコン！」",
+        "visual": {
+          "shape": "wolf",
+          "body": "#c2410c",
+          "accent": "#fed7aa",
+          "eye": "#fef08a",
+          "aura": "249,115,22"
+        },
+        "x": 1,
+        "y": 14,
+        "hint": "南西エリア",
+        "detectRange": 5,
+        "patrolRadius": 4,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e03",
+        "flag": "p143_e03_clear",
+        "recLv": 4,
+        "stageNo": 1,
+        "name": "🦉 語源フクロウ・ホー",
+        "persona": "博識ぶる夜更かし先生",
+        "baseId": "kotoba_maru",
+        "hpMult": 1.6,
+        "atkMult": 1.18,
+        "defMult": 1.12,
+        "expMult": 2.7,
+        "goldMult": 3.1,
+        "rewardItem": "ちえのしずく",
+        "rewardGold": 150,
+        "intro": "「ホーホッホ、言葉の成り立ちを知らぬとは惜しいのう。わしが直々に一問授けようぞ！」",
+        "winQuote": "「おお、見事な語彙力じゃ！ 眠気が吹き飛んだわい、ホーホッホ！」",
+        "visual": {
+          "shape": "wing",
+          "body": "#5b21b6",
+          "accent": "#ddd6fe",
+          "eye": "#fde047",
+          "aura": "139,92,246"
+        },
+        "x": 9,
+        "y": 1,
+        "hint": "北エリア",
+        "detectRange": 5,
+        "patrolRadius": 4,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e04",
+        "flag": "p143_e04_clear",
+        "recLv": 5,
+        "stageNo": 1,
+        "name": "🐸 韻踏みガエル・ケロ韻",
+        "persona": "ラップ口調の陽気なカエル",
+        "baseId": "mebae_koro",
+        "hpMult": 1.65,
+        "atkMult": 1.18,
+        "defMult": 1.14,
+        "expMult": 2.8,
+        "goldMult": 3.2,
+        "rewardItem": "特上かいふく草",
+        "rewardGold": 180,
+        "intro": "「チェケラッ！ 草原ビートで問題ヒット、きみの知恵見せてよグッドフィット！ ケロッ！」",
+        "winQuote": "「イェーイ、完全ノックアウト！ 最高のライム＆知恵に拍手だケロ！」",
+        "visual": {
+          "shape": "slime",
+          "body": "#15803d",
+          "accent": "#86efac",
+          "eye": "#fef08a",
+          "aura": "34,197,94"
+        },
+        "x": 11,
+        "y": 12,
+        "hint": "南エリア",
+        "detectRange": 5,
+        "patrolRadius": 4,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e05",
+        "flag": "p143_e05_clear",
+        "recLv": 6,
+        "stageNo": 1,
+        "name": "🦔 定規ハリネズミ・ミリ助",
+        "persona": "1ミリも許さぬ几帳面",
+        "baseId": "kazu_bomb",
+        "hpMult": 1.68,
+        "atkMult": 1.2,
+        "defMult": 1.18,
+        "expMult": 2.8,
+        "goldMult": 3.2,
+        "rewardItem": "青銅の剣",
+        "rewardGold": 200,
+        "intro": "「ちょっと待った！ 君の立ち位置が中心から2ミリずれているぞ！ きっちり測り直す！」",
+        "winQuote": "「うむ、誤差0.0ミリの完璧な一撃だった……認めよう、お見事だ！」",
+        "visual": {
+          "shape": "horn",
+          "body": "#78350f",
+          "accent": "#fde68a",
+          "eye": "#f8fafc",
+          "aura": "217,119,6"
+        },
+        "x": 16,
+        "y": 4,
+        "hint": "北東エリア",
+        "detectRange": 5,
+        "patrolRadius": 4,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e06",
+        "flag": "p143_e06_clear",
+        "recLv": 7,
+        "stageNo": 1,
+        "name": "🐝 音符ミツバチ・フォルテ",
+        "persona": "気合十分の指揮者ハチ",
+        "baseId": "melody_bird",
+        "hpMult": 1.7,
+        "atkMult": 1.22,
+        "defMult": 1.14,
+        "expMult": 2.9,
+        "goldMult": 3.3,
+        "rewardItem": "旅人の服",
+        "rewardGold": 220,
+        "intro": "「ブーン！ フォルテッシモで行くぞっ！ 音の強弱とリズム、体で覚えているかーっ！」",
+        "winQuote": "「ブラボー！ まさにフィナーレにふさわしい華麗な演奏だったブーン！」",
+        "visual": {
+          "shape": "wing",
+          "body": "#a16207",
+          "accent": "#fef08a",
+          "eye": "#111827",
+          "aura": "234,179,8"
+        },
+        "x": 4,
+        "y": 7,
+        "hint": "中央西エリア",
+        "detectRange": 5,
+        "patrolRadius": 4,
+        "evadeNeeded": 3
       }
     ],
-    shrine_wisdom: [
+    "shrine_wisdom": [
       {
-        id: "p123_elite_knight", flag: "p123_elite_knight_clear", x: 2, y: 7, recLv: 9, stageNo: 2,
-        name: "👹 祠の重装番人・ギアロード", baseId: "gear_knight", hint: "祠の西エリア",
-        hpMult: 1.70, atkMult: 1.22, defMult: 1.20, expMult: 2.8, goldMult: 3.2,
-        rewardItem: "目覚めの頭巾", rewardGold: 280,
-        intro: "黄金の歯車が唸る重装番人『ギアロード』が静かに戦意を向けている！"
+        "id": "p123_elite_knight",
+        "flag": "p123_elite_knight_clear",
+        "x": 2,
+        "y": 7,
+        "recLv": 9,
+        "stageNo": 2,
+        "name": "👹 祠の重装番人・ギアロード",
+        "persona": "律儀で堅物な古の騎士",
+        "baseId": "gear_knight",
+        "hint": "祠の西エリア",
+        "hpMult": 1.7,
+        "atkMult": 1.22,
+        "defMult": 1.2,
+        "expMult": 2.8,
+        "goldMult": 3.2,
+        "rewardItem": "目覚めの頭巾",
+        "rewardGold": 280,
+        "intro": "「止まれ。礼節と規律を重んじる祠の番人『ギアロード』、汝の実力を検分いたす！」",
+        "winQuote": "「見事なる鍛錬なり。礼を失わぬ勇者に、この宝を託そう。」",
+        "visual": {
+          "shape": "golem",
+          "body": "#374151",
+          "accent": "#fbbf24",
+          "eye": "#38bdf8",
+          "aura": "234,179,8"
+        },
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e08",
+        "flag": "p143_e08_clear",
+        "recLv": 8,
+        "stageNo": 2,
+        "name": "🕯️ 古文書ゴースト・ヨミ丸",
+        "persona": "ささやき声の読書オタク",
+        "baseId": "alpha_bat",
+        "hpMult": 1.62,
+        "atkMult": 1.18,
+        "defMult": 1.12,
+        "expMult": 2.7,
+        "goldMult": 3,
+        "rewardItem": "ちえのしずく",
+        "rewardGold": 250,
+        "intro": "「ひそひそ……そのページ、ちゃんと隅々まで読んだぁ……？ 読み落としは許さないよぉ……」",
+        "winQuote": "「ふふっ、行間までしっかり読めてるね……いい読者さんだぁ……」",
+        "visual": {
+          "shape": "ghost",
+          "body": "#312e81",
+          "accent": "#a5b4fc",
+          "eye": "#f472b6",
+          "aura": "99,102,241"
+        },
+        "x": 13,
+        "y": 1,
+        "hint": "北東エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e09",
+        "flag": "p143_e09_clear",
+        "recLv": 10,
+        "stageNo": 2,
+        "name": "🧪 実験ウサギ・ビーカー",
+        "persona": "すぐ混ぜたがる好奇心塊",
+        "baseId": "flask_spirit",
+        "hpMult": 1.66,
+        "atkMult": 1.2,
+        "defMult": 1.15,
+        "expMult": 2.8,
+        "goldMult": 3.1,
+        "rewardItem": "星くずの霊薬",
+        "rewardGold": 310,
+        "intro": "「ぴょんっ！ これとこれを混ぜたらどうなるかな！？ 予想を立ててから勝負だぴょん！」",
+        "winQuote": "「大成功ーっ！ 仮説どおりのすごい結果が出たぴょん、メモメモ！」",
+        "visual": {
+          "shape": "slime",
+          "body": "#0f766e",
+          "accent": "#5eead4",
+          "eye": "#fef08a",
+          "aura": "20,184,166"
+        },
+        "x": 10,
+        "y": 12,
+        "hint": "南東エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e10",
+        "flag": "p143_e10_clear",
+        "recLv": 11,
+        "stageNo": 2,
+        "name": "🗿 歴史石像・ネンピョウ",
+        "persona": "年号語呂合わせ大好き",
+        "baseId": "chizu_golem",
+        "hpMult": 1.72,
+        "atkMult": 1.2,
+        "defMult": 1.22,
+        "expMult": 2.9,
+        "goldMult": 3.2,
+        "rewardItem": "学者のローブ",
+        "rewardGold": 340,
+        "intro": "「ゴゴゴ……いい国つくろう、鳴くよウグイス！ 時代の流れを語呂で刻み込めい！」",
+        "winQuote": "「ゴゴッ……歴史の因果まで見通すとは、なかなかの歴史博士じゃな！」",
+        "visual": {
+          "shape": "golem",
+          "body": "#57534e",
+          "accent": "#d6d3d1",
+          "eye": "#facc15",
+          "aura": "168,162,158"
+        },
+        "x": 8,
+        "y": 5,
+        "hint": "中央エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
       }
     ],
-    continent_main: [
+    "continent_main": [
       {
-        id: "p123_elite_dragon", flag: "p123_elite_dragon_clear", x: 25, y: 10, recLv: 16, stageNo: 3,
-        name: "👹 大陸の蒼竜・エルダードラゴン", baseId: "kotodama_dragon", hint: "東大陸の奥地",
-        hpMult: 1.65, atkMult: 1.22, defMult: 1.18, expMult: 2.6, goldMult: 3.0,
-        rewardItem: "フレイムエッジ", rewardGold: 520,
-        intro: "大地を震わせる古の強敵『エルダードラゴン』が鋭い眼光でこちらを見据えた！"
+        "id": "p123_elite_dragon",
+        "flag": "p123_elite_dragon_clear",
+        "x": 25,
+        "y": 10,
+        "recLv": 16,
+        "stageNo": 3,
+        "name": "👹 大陸の蒼竜・エルダードラゴン",
+        "persona": "威厳あふれる古の覇者",
+        "baseId": "kotodama_dragon",
+        "hint": "東大陸の奥地",
+        "hpMult": 1.65,
+        "atkMult": 1.22,
+        "defMult": 1.18,
+        "expMult": 2.6,
+        "goldMult": 3,
+        "rewardItem": "フレイムエッジ",
+        "rewardGold": 520,
+        "intro": "「グオオオ……数多の時代を見届けし蒼竜『エルダードラゴン』。小さき者よ、翼に抗えるか！」",
+        "winQuote": "「ほう……新しき世代の知恵は、古き竜の鱗すら貫くか。見事なり！」",
+        "visual": {
+          "shape": "dragon",
+          "body": "#1d4ed8",
+          "accent": "#93c5fd",
+          "eye": "#fde047",
+          "aura": "59,130,246"
+        },
+        "detectRange": 5,
+        "patrolRadius": 4,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e12",
+        "flag": "p143_e12_clear",
+        "recLv": 12,
+        "stageNo": 3,
+        "name": "🦅 英語ワシ・グラマー卿",
+        "persona": "英語まじりのキザ紳士",
+        "baseId": "global_griffin",
+        "hpMult": 1.58,
+        "atkMult": 1.18,
+        "defMult": 1.14,
+        "expMult": 2.6,
+        "goldMult": 2.9,
+        "rewardItem": "鋼の剣",
+        "rewardGold": 360,
+        "intro": "「ヘイ、チャレンジャー！ 君のボキャブラリーとスピーキング、トゥギャザーでテストしようぜ！」",
+        "winQuote": "「ワンダフル＆エクセレント！ 君の英語センス、まさにファンタスティックだぜ！」",
+        "visual": {
+          "shape": "wing",
+          "body": "#0369a1",
+          "accent": "#bae6fd",
+          "eye": "#fde047",
+          "aura": "14,165,233"
+        },
+        "x": 1,
+        "y": 3,
+        "hint": "北西エリア",
+        "detectRange": 5,
+        "patrolRadius": 4,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e13",
+        "flag": "p143_e13_clear",
+        "recLv": 13,
+        "stageNo": 3,
+        "name": "🐢 地図ガメ・イードン",
+        "persona": "マイペースな地理マニア",
+        "baseId": "chizu_golem",
+        "hpMult": 1.64,
+        "atkMult": 1.15,
+        "defMult": 1.24,
+        "expMult": 2.6,
+        "goldMult": 2.9,
+        "rewardItem": "鉄の胸当て",
+        "rewardGold": 390,
+        "intro": "「のそのそ……北緯と東経、気候と特産品……急がずゆっくり地図を読み解こうじゃないかぁ。」",
+        "winQuote": "「ほぅ……山も川も産業もつながって見えているんだねぇ。立派な旅人じゃ。」",
+        "visual": {
+          "shape": "golem",
+          "body": "#166534",
+          "accent": "#bbf7d0",
+          "eye": "#fef08a",
+          "aura": "22,163,74"
+        },
+        "x": 10,
+        "y": 17,
+        "hint": "南エリア",
+        "detectRange": 5,
+        "patrolRadius": 4,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e14",
+        "flag": "p143_e14_clear",
+        "recLv": 14,
+        "stageNo": 3,
+        "name": "🎨 彩りスライム・パレっち",
+        "persona": "おしゃれ命の芸術家気取り",
+        "baseId": "palette_mimic",
+        "hpMult": 1.6,
+        "atkMult": 1.18,
+        "defMult": 1.14,
+        "expMult": 2.6,
+        "goldMult": 3,
+        "rewardItem": "知恵のタクト",
+        "rewardGold": 420,
+        "intro": "「あらヤダ、色が足りなくってよ！ 補色と構図のセンス、わたくしがチェックしてあげるわ！」",
+        "winQuote": "「マーベラスッ！ あなたの表現力、美術館に飾りたくなるほどステキよ！」",
+        "visual": {
+          "shape": "slime",
+          "body": "#be185d",
+          "accent": "#fbcfe8",
+          "eye": "#fef08a",
+          "aura": "236,72,153"
+        },
+        "x": 16,
+        "y": 1,
+        "hint": "北エリア",
+        "detectRange": 5,
+        "patrolRadius": 4,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e15",
+        "flag": "p143_e15_clear",
+        "recLv": 14,
+        "stageNo": 3,
+        "name": "🍳 鉄鍋コック・ダシ王",
+        "persona": "家庭科愛あふれる熱血料理人",
+        "baseId": "apron_mage",
+        "hpMult": 1.62,
+        "atkMult": 1.2,
+        "defMult": 1.16,
+        "expMult": 2.6,
+        "goldMult": 3,
+        "rewardItem": "特上かいふく草",
+        "rewardGold": 440,
+        "intro": "「へいらっしゃい！ 栄養バランスと火加減は命だぜ！ 段取りの良さを勝負で証明してみな！」",
+        "winQuote": "「うまいっ！ 見事な手際だ！ これぞ五つ星の生活力ってもんだぜ！」",
+        "visual": {
+          "shape": "crown",
+          "body": "#b45309",
+          "accent": "#fef3c7",
+          "eye": "#fef08a",
+          "aura": "245,158,11"
+        },
+        "x": 5,
+        "y": 11,
+        "hint": "中央西エリア",
+        "detectRange": 5,
+        "patrolRadius": 4,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e16",
+        "flag": "p143_e16_clear",
+        "recLv": 15,
+        "stageNo": 3,
+        "name": "⚡ 回路ネコ・ワット",
+        "persona": "ツンデレ気味の電気ネコ",
+        "baseId": "bit_pipo",
+        "hpMult": 1.62,
+        "atkMult": 1.22,
+        "defMult": 1.14,
+        "expMult": 2.7,
+        "goldMult": 3,
+        "rewardItem": "ひらめきの種",
+        "rewardGold": 470,
+        "intro": "「べ、別にアンタと戦いたいわけじゃないニャ！ 直列と並列の違い、ちゃんと説明できるのニャ！？」",
+        "winQuote": "「ふ、ふーん……まあ合格点あげてもいいニャ。ほら、これ持っていきニャ！」",
+        "visual": {
+          "shape": "wolf",
+          "body": "#ca8a04",
+          "accent": "#fef08a",
+          "eye": "#38bdf8",
+          "aura": "250,204,21"
+        },
+        "x": 18,
+        "y": 14,
+        "hint": "南エリア",
+        "detectRange": 5,
+        "patrolRadius": 4,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e17",
+        "flag": "p143_e17_clear",
+        "recLv": 16,
+        "stageNo": 3,
+        "name": "🦁 記録魔ライオン・ダッシュ",
+        "persona": "タイム計測命のスポ根隊長",
+        "baseId": "olympia_lion",
+        "hpMult": 1.68,
+        "atkMult": 1.24,
+        "defMult": 1.16,
+        "expMult": 2.7,
+        "goldMult": 3.1,
+        "rewardItem": "光のマント",
+        "rewardGold": 500,
+        "intro": "「うおおお！ 昨日の自分より0.1秒速く！ 全力ダッシュで知恵と体力をぶつけ合おうぜ！」",
+        "winQuote": "「ナイスファイト！ 新記録更新だ！ その粘り強さ、キャプテン級だぜ！」",
+        "visual": {
+          "shape": "horn",
+          "body": "#9a3412",
+          "accent": "#fdba74",
+          "eye": "#fde047",
+          "aura": "234,88,12"
+        },
+        "x": 9,
+        "y": 5,
+        "hint": "北西エリア",
+        "detectRange": 5,
+        "patrolRadius": 4,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e18",
+        "flag": "p143_e18_clear",
+        "recLv": 17,
+        "stageNo": 3,
+        "name": "🦋 仮説チョウ・ナゼナ",
+        "persona": "「なんで？」連発の不思議ちゃん",
+        "baseId": "flask_spirit",
+        "hpMult": 1.64,
+        "atkMult": 1.2,
+        "defMult": 1.16,
+        "expMult": 2.7,
+        "goldMult": 3.1,
+        "rewardItem": "星くずの霊薬",
+        "rewardGold": 540,
+        "intro": "「ねえねえ、なんで空は青いの？ なんで雲は浮かぶの？ きみの『なぜ』を聞かせてよ〜！」",
+        "winQuote": "「わぁっ、そうやって調べるんだね！ なんだかもっと世界が不思議でおもしろくなったよ！」",
+        "visual": {
+          "shape": "wing",
+          "body": "#7e22ce",
+          "accent": "#f0abfc",
+          "eye": "#fef08a",
+          "aura": "192,132,252"
+        },
+        "x": 20,
+        "y": 6,
+        "hint": "北東エリア",
+        "detectRange": 5,
+        "patrolRadius": 4,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e19",
+        "flag": "p143_e19_clear",
+        "recLv": 18,
+        "stageNo": 3,
+        "name": "🤖 配線ロボ・バグゼロ",
+        "persona": "敬語だが融通ゼロの機械",
+        "baseId": "cyber_golem",
+        "hpMult": 1.68,
+        "atkMult": 1.22,
+        "defMult": 1.2,
+        "expMult": 2.8,
+        "goldMult": 3.2,
+        "rewardItem": "めぶきの葉",
+        "rewardGold": 580,
+        "intro": "「ピピッ。手順ノ論理エラーヲ検知シマシタ。順次・分岐・反復デ最適解ヲ示シテクダサイ。」",
+        "winQuote": "「バグ件数ゼロヲ確認。アナタノ思考アルゴリズムハ極メテ優秀デス。」",
+        "visual": {
+          "shape": "golem",
+          "body": "#0e7490",
+          "accent": "#67e8f9",
+          "eye": "#f43f5e",
+          "aura": "6,182,212"
+        },
+        "x": 1,
+        "y": 16,
+        "hint": "南西エリア",
+        "detectRange": 5,
+        "patrolRadius": 4,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e20",
+        "flag": "p143_e20_clear",
+        "recLv": 19,
+        "stageNo": 3,
+        "name": "🐺 銀翼オオカミ・ブースト",
+        "persona": "負けず嫌いのライバル気質",
+        "baseId": "swift_bunbuku",
+        "hpMult": 1.7,
+        "atkMult": 1.24,
+        "defMult": 1.18,
+        "expMult": 2.8,
+        "goldMult": 3.2,
+        "rewardItem": "メタルキラーの剣",
+        "rewardGold": 620,
+        "intro": "「おっと、ようやく追いついたな！ 俺より先に塔へ行くつもりなら、ここで俺を超えていけ！」",
+        "winQuote": "「くっ……今回はお前の勝ちだ！ 次会うときまでに俺ももっと強くなっとくぜ！」",
+        "visual": {
+          "shape": "wolf",
+          "body": "#475569",
+          "accent": "#e2e8f0",
+          "eye": "#38bdf8",
+          "aura": "148,163,184"
+        },
+        "x": 24,
+        "y": 17,
+        "hint": "南東エリア",
+        "detectRange": 5,
+        "patrolRadius": 4,
+        "evadeNeeded": 3
       }
     ],
-    tower_parallel: [
+    "tower_parallel": [
       {
-        id: "p124_elite_tp", flag: "p124_elite_tp_clear", x: 2, y: 7, recLv: 20, stageNo: 4,
-        name: "👹 氷彩の怪鳥・クロマロード", baseId: "chroma_phoenix", hint: "青の塔・西回廊",
-        hpMult: 1.65, atkMult: 1.20, defMult: 1.15, expMult: 2.6, goldMult: 3.0,
-        rewardItem: "絶縁の雷マント", rewardGold: 680,
-        intro: "氷晶の羽根を散らす青の塔の主『クロマロード』が舞い降りた！"
+        "id": "p124_elite_tp",
+        "flag": "p124_elite_tp_clear",
+        "x": 2,
+        "y": 7,
+        "recLv": 20,
+        "stageNo": 4,
+        "name": "👹 氷彩の怪鳥・クロマロード",
+        "persona": "美意識高き氷の貴公子",
+        "baseId": "chroma_phoenix",
+        "hint": "青の塔・西回廊",
+        "hpMult": 1.65,
+        "atkMult": 1.2,
+        "defMult": 1.15,
+        "expMult": 2.6,
+        "goldMult": 3,
+        "rewardItem": "絶縁の雷マント",
+        "rewardGold": 680,
+        "intro": "「フッ……氷晶の羽根に映るは表現の美。粗雑な答えでは私の羽根一枚すら揺らせぬよ。」",
+        "winQuote": "「なんと澄み渡る感性……！ 美しき一撃に、このマントを捧げよう。」",
+        "visual": {
+          "shape": "wing",
+          "body": "#0284c7",
+          "accent": "#e0f2fe",
+          "eye": "#fde047",
+          "aura": "56,189,248"
+        },
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e22",
+        "flag": "p143_e22_clear",
+        "recLv": 20,
+        "stageNo": 4,
+        "name": "🎻 旋律ミミズク・ビブラート",
+        "persona": "芝居がかった歌劇団長",
+        "baseId": "symphony_angel",
+        "hpMult": 1.62,
+        "atkMult": 1.2,
+        "defMult": 1.15,
+        "expMult": 2.6,
+        "goldMult": 3,
+        "rewardItem": "星くずの霊薬",
+        "rewardGold": 660,
+        "intro": "「さあ幕が上がるぞ！ 音色と物語が織りなす舞台、君の表現を客席へ響かせてみたまえ！」",
+        "winQuote": "「スタンディングオベーションだ！ 観客全員が君の知恵に涙しているぞ！」",
+        "visual": {
+          "shape": "crown",
+          "body": "#4338ca",
+          "accent": "#c7d2fe",
+          "eye": "#fde047",
+          "aura": "99,102,241"
+        },
+        "x": 13,
+        "y": 1,
+        "hint": "北東エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e23",
+        "flag": "p143_e23_clear",
+        "recLv": 21,
+        "stageNo": 4,
+        "name": "🖌️ 水墨タヌキ・スミマル",
+        "persona": "達観した江戸っ子絵師",
+        "baseId": "palette_mimic",
+        "hpMult": 1.64,
+        "atkMult": 1.21,
+        "defMult": 1.16,
+        "expMult": 2.6,
+        "goldMult": 3,
+        "rewardItem": "統合の杖",
+        "rewardGold": 700,
+        "intro": "「てやんでぃ！ 白と黒の濃淡だけで世界を描くのが粋ってもんだ。一筆勝負といこうぜ！」",
+        "winQuote": "「へぇ〜、見事な筆さばきじゃねぇか！ あんた、筋がいいや！」",
+        "visual": {
+          "shape": "slime",
+          "body": "#1e293b",
+          "accent": "#cbd5e1",
+          "eye": "#fbbf24",
+          "aura": "100,116,139"
+        },
+        "x": 11,
+        "y": 12,
+        "hint": "南東エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e24",
+        "flag": "p143_e24_clear",
+        "recLv": 22,
+        "stageNo": 4,
+        "name": "🎭 朗読ファントム・セリフ",
+        "persona": "感情移入しすぎの役者霊",
+        "baseId": "kotoba_maru",
+        "hpMult": 1.66,
+        "atkMult": 1.22,
+        "defMult": 1.16,
+        "expMult": 2.7,
+        "goldMult": 3.1,
+        "rewardItem": "ひらめきの種",
+        "rewardGold": 740,
+        "intro": "「ああっ、主人公の胸の痛みが伝わるか！？ 言葉の裏にある心情を、今ここで読み解けぇっ！」",
+        "winQuote": "「ううっ……なんて深い読解だ……感動して成仏しそうだよぉっ！」",
+        "visual": {
+          "shape": "ghost",
+          "body": "#6d28d9",
+          "accent": "#e9d5ff",
+          "eye": "#fde047",
+          "aura": "168,85,247"
+        },
+        "x": 8,
+        "y": 5,
+        "hint": "中央エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
       }
     ],
-    tower_serial: [
+    "tower_serial": [
       {
-        id: "p124_elite_ts", flag: "p124_elite_ts_clear", x: 12, y: 7, recLv: 24, stageNo: 5,
-        name: "👹 雷鳴の巨像・クロニクルΩ", baseId: "chronicle_titan", hint: "緑の塔・東回廊",
-        hpMult: 1.65, atkMult: 1.20, defMult: 1.18, expMult: 2.6, goldMult: 3.0,
-        rewardItem: "サンダーランス", rewardGold: 850,
-        intro: "電撃を帯びた巨像『クロニクルΩ』が雷鳴とともに起動した！"
+        "id": "p124_elite_ts",
+        "flag": "p124_elite_ts_clear",
+        "x": 12,
+        "y": 7,
+        "recLv": 24,
+        "stageNo": 5,
+        "name": "👹 雷鳴の巨像・クロニクルΩ",
+        "persona": "古代の理を告げる重厚機神",
+        "baseId": "chronicle_titan",
+        "hint": "緑の塔・東回廊",
+        "hpMult": 1.65,
+        "atkMult": 1.2,
+        "defMult": 1.18,
+        "expMult": 2.6,
+        "goldMult": 3,
+        "rewardItem": "サンダーランス",
+        "rewardGold": 850,
+        "intro": "「ドォォン……電撃を帯びし理の巨像『クロニクルΩ』。原因と結果の鎖、見切れるか！」",
+        "winQuote": "「見事……論理の雷を御したか。その槍を手に先へ進め。」",
+        "visual": {
+          "shape": "golem",
+          "body": "#065f46",
+          "accent": "#6ee7b7",
+          "eye": "#facc15",
+          "aura": "16,185,129"
+        },
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e26",
+        "flag": "p143_e26_clear",
+        "recLv": 23,
+        "stageNo": 5,
+        "name": "📐 証明騎士・ユークリ",
+        "persona": "「ゆえに！」が口癖の論理派",
+        "baseId": "fractal_knight",
+        "hpMult": 1.64,
+        "atkMult": 1.2,
+        "defMult": 1.18,
+        "expMult": 2.6,
+        "goldMult": 3,
+        "rewardItem": "星銀の穿槍",
+        "rewardGold": 790,
+        "intro": "「仮定より二辺とその間の角は等しい……ゆえに勝負は不可避！ 根拠なき勘は通じぬぞ！」",
+        "winQuote": "「証明終了（Q.E.D.）！ 君の筋道立てた推論、一分の隙もなかったぞ！」",
+        "visual": {
+          "shape": "horn",
+          "body": "#1e40af",
+          "accent": "#93c5fd",
+          "eye": "#fef08a",
+          "aura": "59,130,246"
+        },
+        "x": 10,
+        "y": 1,
+        "hint": "北西エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e27",
+        "flag": "p143_e27_clear",
+        "recLv": 25,
+        "stageNo": 5,
+        "name": "🔬 顕微スライム・ミクロン",
+        "persona": "細かすぎる観察オタク",
+        "baseId": "flask_spirit",
+        "hpMult": 1.65,
+        "atkMult": 1.2,
+        "defMult": 1.18,
+        "expMult": 2.7,
+        "goldMult": 3.1,
+        "rewardItem": "めぶきの葉",
+        "rewardGold": 880,
+        "intro": "「むむっ、倍率400倍で観察中！ 細胞ひとつ、条件ひとつ揃わねば実験とは言えぬのだ！」",
+        "winQuote": "「お見事っ！ 対照実験まで抜かりないとは、顕微鏡もびっくりだぁ！」",
+        "visual": {
+          "shape": "slime",
+          "body": "#047857",
+          "accent": "#a7f3d0",
+          "eye": "#fef08a",
+          "aura": "52,211,153"
+        },
+        "x": 3,
+        "y": 12,
+        "hint": "南西エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e28",
+        "flag": "p143_e28_clear",
+        "recLv": 26,
+        "stageNo": 5,
+        "name": "🧭 統計フクロウ・ヘイキン",
+        "persona": "すぐ確率で話す冷静参謀",
+        "baseId": "net_owl",
+        "hpMult": 1.66,
+        "atkMult": 1.22,
+        "defMult": 1.18,
+        "expMult": 2.7,
+        "goldMult": 3.1,
+        "rewardItem": "統合の聖鎧",
+        "rewardGold": 920,
+        "intro": "「データ分析完了。君が私に勝つ確率は37.4％……平均値だけでなく中央値も見抜けるかな？」",
+        "winQuote": "「予想外の外れ値だ……いや、君の実力がデータの常識を塗り替えたのだな。」",
+        "visual": {
+          "shape": "wing",
+          "body": "#115e59",
+          "accent": "#99f6e4",
+          "eye": "#fbbf24",
+          "aura": "20,184,166"
+        },
+        "x": 6,
+        "y": 5,
+        "hint": "中央エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
       }
     ],
-    tower_unique: [
+    "tower_unique": [
       {
-        id: "p124_elite_tu", flag: "p124_elite_tu_clear", x: 2, y: 7, recLv: 28, stageNo: 6,
-        name: "👹 灼熱機兵・サイバーカイザー", baseId: "cyber_golem", hint: "黄の塔・西回廊",
-        hpMult: 1.65, atkMult: 1.22, defMult: 1.20, expMult: 2.6, goldMult: 3.0,
-        rewardItem: "耐熱の氷織衣", rewardGold: 1050,
-        intro: "紅蓮の炉心を燃やす強敵『サイバーカイザー』が立ち塞がった！"
+        "id": "p124_elite_tu",
+        "flag": "p124_elite_tu_clear",
+        "x": 2,
+        "y": 7,
+        "recLv": 28,
+        "stageNo": 6,
+        "name": "👹 灼熱機兵・サイバーカイザー",
+        "persona": "熱血フルスロットルの炎機兵",
+        "baseId": "cyber_golem",
+        "hint": "黄の塔・西回廊",
+        "hpMult": 1.65,
+        "atkMult": 1.22,
+        "defMult": 1.2,
+        "expMult": 2.6,
+        "goldMult": 3,
+        "rewardItem": "耐熱の氷織衣",
+        "rewardGold": 1050,
+        "intro": "「炉心温度MAX！ 知識は使ってこそ燃えるんだ！ 実践の炎『サイバーカイザー』、いくぜーっ！」",
+        "winQuote": "「熱いぜ……！ お前の実践力、俺の炉心を超えたな！ こいつを持ってけ！」",
+        "visual": {
+          "shape": "golem",
+          "body": "#b91c1c",
+          "accent": "#fde047",
+          "eye": "#ffffff",
+          "aura": "239,68,68"
+        },
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e30",
+        "flag": "p143_e30_clear",
+        "recLv": 27,
+        "stageNo": 6,
+        "name": "🛠️ 発明ドワーフ・ネジ郎",
+        "persona": "豪快な職人肌エンジニア",
+        "baseId": "gear_knight",
+        "hpMult": 1.64,
+        "atkMult": 1.22,
+        "defMult": 1.2,
+        "expMult": 2.6,
+        "goldMult": 3,
+        "rewardItem": "星渡りの剣",
+        "rewardGold": 980,
+        "intro": "「ガハハ！ 頭で考えるだけじゃ道具は作れねぇ！ 試作と改良の魂、ここで見せてみな！」",
+        "winQuote": "「ガハハハ！ いい腕だ！ 失敗を直して強くする、まさに職人の鏡だな！」",
+        "visual": {
+          "shape": "horn",
+          "body": "#92400e",
+          "accent": "#fcd34d",
+          "eye": "#fef08a",
+          "aura": "217,119,6"
+        },
+        "x": 4,
+        "y": 1,
+        "hint": "北東エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e31",
+        "flag": "p143_e31_clear",
+        "recLv": 29,
+        "stageNo": 6,
+        "name": "💻 暗号キツネ・ハッシュ",
+        "persona": "ニヤリと笑う凄腕ハッカー風",
+        "baseId": "bit_pipo",
+        "hpMult": 1.66,
+        "atkMult": 1.22,
+        "defMult": 1.18,
+        "expMult": 2.7,
+        "goldMult": 3.1,
+        "rewardItem": "ひらめきの種",
+        "rewardGold": 1100,
+        "intro": "「ニヤリ……情報モラルとセキュリティ、甘く見てない？ 僕の暗号トラップを解読してみなよ！」",
+        "winQuote": "「うわ、完全に突破されたか……！ 君のデジタルリテラシー、鉄壁だね！」",
+        "visual": {
+          "shape": "wolf",
+          "body": "#0f172a",
+          "accent": "#22d3ee",
+          "eye": "#4ade80",
+          "aura": "34,211,238"
+        },
+        "x": 11,
+        "y": 12,
+        "hint": "南東エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e32",
+        "flag": "p143_e32_clear",
+        "recLv": 30,
+        "stageNo": 6,
+        "name": "🥗 栄養戦乙女・ビタミンV",
+        "persona": "お節介な健康オタク姉御",
+        "baseId": "gourmet_valkyrie",
+        "hpMult": 1.68,
+        "atkMult": 1.22,
+        "defMult": 1.2,
+        "expMult": 2.7,
+        "goldMult": 3.1,
+        "rewardItem": "総合発揮の杖",
+        "rewardGold": 1150,
+        "intro": "「あら、ちゃんと朝ごはん食べた？ 睡眠と運動、生活リズムが整ってこそ本番に強いのよ！」",
+        "winQuote": "「素晴らしいコンディションね！ その調子で心も体も元気に突き進みなさい！」",
+        "visual": {
+          "shape": "crown",
+          "body": "#15803d",
+          "accent": "#fde047",
+          "eye": "#ffffff",
+          "aura": "74,222,128"
+        },
+        "x": 8,
+        "y": 5,
+        "hint": "中央エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
       }
     ],
-    demon_castle_1f: [
+    "demon_castle_1f": [
       {
-        id: "p124_elite_dc", flag: "p124_elite_dc_clear", x: 14, y: 8, recLv: 34, stageNo: 7,
-        name: "👹 魔城の守護竜・シナジーレクス", baseId: "synergy_dragon", hint: "魔城1F・東回廊",
-        hpMult: 1.60, atkMult: 1.22, defMult: 1.18, expMult: 2.8, goldMult: 3.2,
-        rewardItem: "星守護のティアラ鎧", rewardGold: 1600,
-        intro: "魔城の深奥を守る古機竜『シナジーレクス』が轟音とともに咆哮した！"
+        "id": "p124_elite_dc",
+        "flag": "p124_elite_dc_clear",
+        "x": 14,
+        "y": 8,
+        "recLv": 34,
+        "stageNo": 7,
+        "name": "👹 魔城の守護竜・シナジーレクス",
+        "persona": "誇り高き魔城の最終門番",
+        "baseId": "synergy_dragon",
+        "hint": "魔城1F・東回廊",
+        "hpMult": 1.6,
+        "atkMult": 1.22,
+        "defMult": 1.18,
+        "expMult": 2.8,
+        "goldMult": 3.2,
+        "rewardItem": "星守護のティアラ鎧",
+        "rewardGold": 1600,
+        "intro": "「グオオオ！ 幾多の教科を束ねる者のみ通す！ 魔城の門番『シナジーレクス』、全力で来い！」",
+        "winQuote": "「見事……！ 全ての学びを一つに結ぶ力、たしかに見届けたぞ！」",
+        "visual": {
+          "shape": "dragon",
+          "body": "#581c87",
+          "accent": "#f472b6",
+          "eye": "#fde047",
+          "aura": "168,85,247"
+        },
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e34",
+        "flag": "p143_e34_clear",
+        "recLv": 32,
+        "stageNo": 7,
+        "name": "⚔️ 暗記斬り侍・丸暗鬼",
+        "persona": "力押し一辺倒の武者",
+        "baseId": "fractal_knight",
+        "hpMult": 1.6,
+        "atkMult": 1.22,
+        "defMult": 1.18,
+        "expMult": 2.7,
+        "goldMult": 3.1,
+        "rewardItem": "星くずの霊薬",
+        "rewardGold": 1280,
+        "intro": "「理由など不要！ ただ丸暗記あるのみ！ ……なに、仕組みで解くというのか！？ 斬り捨ててくれる！」",
+        "winQuote": "「ばかな……意味を理解した一太刀は、丸暗記の百倍も鋭いというのか……！」",
+        "visual": {
+          "shape": "horn",
+          "body": "#7f1d1d",
+          "accent": "#f87171",
+          "eye": "#fde047",
+          "aura": "220,38,38"
+        },
+        "x": 2,
+        "y": 2,
+        "hint": "北西エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e35",
+        "flag": "p143_e35_clear",
+        "recLv": 33,
+        "stageNo": 7,
+        "name": "🕷️ 分断グモ・バラバラ",
+        "persona": "繋げるのを嫌う皮肉屋",
+        "baseId": "alpha_bat",
+        "hpMult": 1.6,
+        "atkMult": 1.21,
+        "defMult": 1.16,
+        "expMult": 2.7,
+        "goldMult": 3.1,
+        "rewardItem": "めぶきの葉",
+        "rewardGold": 1350,
+        "intro": "「ケケケ……国語は国語、数学は数学。バラバラのままの方がラクだろう？ 繋ぐなんてムダさ！」",
+        "winQuote": "「ギィッ！ 知識どうしが繋がって強くなっただと！？ 糸が切られちまった！」",
+        "visual": {
+          "shape": "ghost",
+          "body": "#3b0764",
+          "accent": "#c084fc",
+          "eye": "#f43f5e",
+          "aura": "147,51,234"
+        },
+        "x": 5,
+        "y": 13,
+        "hint": "南西エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e36",
+        "flag": "p143_e36_clear",
+        "recLv": 35,
+        "stageNo": 7,
+        "name": "🦇 言い訳コウモリ・ムリポ",
+        "persona": "すぐ諦めるネガティブ魔",
+        "baseId": "alpha_bat",
+        "hpMult": 1.62,
+        "atkMult": 1.2,
+        "defMult": 1.18,
+        "expMult": 2.7,
+        "goldMult": 3.1,
+        "rewardItem": "ひらめきの種",
+        "rewardGold": 1480,
+        "intro": "「どうせ難しいしムリだって〜。考えてもムダだって〜。キミも諦めちゃえば〜？」",
+        "winQuote": "「えっ、間違えてもやり直せば解けるの！？ ぼくもちょっとやってみようかな……」",
+        "visual": {
+          "shape": "wing",
+          "body": "#334155",
+          "accent": "#94a3b8",
+          "eye": "#fb7185",
+          "aura": "100,116,139"
+        },
+        "x": 11,
+        "y": 1,
+        "hint": "北エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e37",
+        "flag": "p143_e37_clear",
+        "recLv": 36,
+        "stageNo": 7,
+        "name": "🔥 焦り魔導士・セッカチ",
+        "persona": "早とちり連発のせっかち",
+        "baseId": "apron_mage",
+        "hpMult": 1.64,
+        "atkMult": 1.24,
+        "defMult": 1.15,
+        "expMult": 2.8,
+        "goldMult": 3.2,
+        "rewardItem": "三代継承の聖剣",
+        "rewardGold": 1650,
+        "intro": "「問題文なんて最後まで読むな！ パッと見てすぐ答えろ！ さあ早く早く早くぅっ！」",
+        "winQuote": "「ぐわっ、落ち着いて条件を確かめられたら敵わない……深呼吸って大事なのね……」",
+        "visual": {
+          "shape": "ghost",
+          "body": "#c2410c",
+          "accent": "#fb923c",
+          "eye": "#fef08a",
+          "aura": "249,115,22"
+        },
+        "x": 7,
+        "y": 6,
+        "hint": "中央エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e38",
+        "flag": "p143_e38_clear",
+        "recLv": 38,
+        "stageNo": 7,
+        "name": "👑 傲慢将軍・ワガママ",
+        "persona": "俺様気質のプライド高魔将",
+        "baseId": "olympia_lion",
+        "hpMult": 1.66,
+        "atkMult": 1.24,
+        "defMult": 1.2,
+        "expMult": 2.8,
+        "goldMult": 3.3,
+        "rewardItem": "創世の星鎧",
+        "rewardGold": 1800,
+        "intro": "「フハハハ！ 他の意見など聞く耳持たぬ！ 俺様の考えだけが絶対正解なのだ！」",
+        "winQuote": "「ぬうっ……異なる見方を合わせた方が強いだと……！？ 俺様も学び直すとするか！」",
+        "visual": {
+          "shape": "crown",
+          "body": "#991b1b",
+          "accent": "#fde047",
+          "eye": "#ffffff",
+          "aura": "239,68,68"
+        },
+        "x": 1,
+        "y": 9,
+        "hint": "中央西エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      }
+    ],
+    "hidden_dungeon_1": [
+      {
+        "id": "p143_e39",
+        "flag": "p143_e39_clear",
+        "recLv": 42,
+        "stageNo": 8,
+        "name": "📖 無限司書・レキシコン",
+        "persona": "静かに圧をかける大司書",
+        "baseId": "kotodama_dragon",
+        "hpMult": 1.68,
+        "atkMult": 1.22,
+        "defMult": 1.2,
+        "expMult": 2.8,
+        "goldMult": 3.2,
+        "rewardItem": "星くずの霊薬",
+        "rewardGold": 2100,
+        "intro": "「……お静かに。ここは無限書庫。言葉の重みを知らぬ者に貸し出せる書物はありません。」",
+        "winQuote": "「お見事です。あなたには禁書庫の最上段を読む資格があります。」",
+        "visual": {
+          "shape": "ghost",
+          "body": "#1e3a8a",
+          "accent": "#93c5fd",
+          "eye": "#fde047",
+          "aura": "59,130,246"
+        },
+        "x": 1,
+        "y": 12,
+        "hint": "南西エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e40",
+        "flag": "p143_e40_clear",
+        "recLv": 44,
+        "stageNo": 8,
+        "name": "🦢 蒼穹の詩聖・ソネット",
+        "persona": "雅な古語を操る孤高の詩人",
+        "baseId": "chroma_phoenix",
+        "hpMult": 1.68,
+        "atkMult": 1.23,
+        "defMult": 1.18,
+        "expMult": 2.8,
+        "goldMult": 3.3,
+        "rewardItem": "ひらめきの種",
+        "rewardGold": 2300,
+        "intro": "「いとをかしき旅人よ。蒼穹に響く言の葉の調べ、いざ返歌をもって示してみよ。」",
+        "winQuote": "「あはれ、胸打つ見事なる一首なり。その心映え、末永く忘れまじ。」",
+        "visual": {
+          "shape": "wing",
+          "body": "#0369a1",
+          "accent": "#e0f2fe",
+          "eye": "#fef08a",
+          "aura": "56,189,248"
+        },
+        "x": 11,
+        "y": 1,
+        "hint": "北東エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e41",
+        "flag": "p143_e41_clear",
+        "recLv": 46,
+        "stageNo": 8,
+        "name": "🎼 交響天使・カデンツァ",
+        "persona": "完璧な調和を求める音楽天使",
+        "baseId": "symphony_angel",
+        "hpMult": 1.7,
+        "atkMult": 1.24,
+        "defMult": 1.2,
+        "expMult": 2.9,
+        "goldMult": 3.3,
+        "rewardItem": "めぶきの葉",
+        "rewardGold": 2500,
+        "intro": "「すべての音が響き合うとき、真理の和音が生まれます。あなたの旋律を聴かせてください。」",
+        "winQuote": "「なんと美しいハーモニー……！ 天界の楽団にも引けを取らぬ輝きです。」",
+        "visual": {
+          "shape": "crown",
+          "body": "#6d28d9",
+          "accent": "#fde68a",
+          "eye": "#ffffff",
+          "aura": "167,139,250"
+        },
+        "x": 13,
+        "y": 12,
+        "hint": "南東エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e42",
+        "flag": "p143_e42_clear",
+        "recLv": 48,
+        "stageNo": 8,
+        "name": "🌈 虹彩鳳凰・プリズムΩ",
+        "persona": "七色の閃きを試す幻鳥",
+        "baseId": "chroma_phoenix",
+        "hpMult": 1.72,
+        "atkMult": 1.25,
+        "defMult": 1.2,
+        "expMult": 3,
+        "goldMult": 3.4,
+        "rewardItem": "真理の聖杖",
+        "rewardGold": 2800,
+        "intro": "「ピィィィ！ ひとつの色にとらわれるな！ 多角的な視点で七色の光を束ねてみせよ！」",
+        "winQuote": "「まばゆい閃きだ！ その柔らかな発想があれば、どんな謎も照らせるだろう！」",
+        "visual": {
+          "shape": "dragon",
+          "body": "#db2777",
+          "accent": "#fde047",
+          "eye": "#67e8f9",
+          "aura": "236,72,153"
+        },
+        "x": 5,
+        "y": 6,
+        "hint": "中央西エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      }
+    ],
+    "hidden_dungeon_2": [
+      {
+        "id": "p143_e43",
+        "flag": "p143_e43_clear",
+        "recLv": 52,
+        "stageNo": 9,
+        "name": "🧊 絶対零度卿・ケルビン",
+        "persona": "氷のように冷徹な理の番人",
+        "baseId": "quantum_wyrm",
+        "hpMult": 1.7,
+        "atkMult": 1.24,
+        "defMult": 1.22,
+        "expMult": 2.9,
+        "goldMult": 3.3,
+        "rewardItem": "星くずの霊薬",
+        "rewardGold": 3100,
+        "intro": "「−273.15℃……一切の曖昧さを凍てつかせる真理の回廊。冷静な論理のみで応えてみよ。」",
+        "winQuote": "「見事な熱量と冷静さの両立……私の氷壁を溶かすとはな。」",
+        "visual": {
+          "shape": "horn",
+          "body": "#0c4a6e",
+          "accent": "#7dd3fc",
+          "eye": "#ffffff",
+          "aura": "14,165,233"
+        },
+        "x": 1,
+        "y": 12,
+        "hint": "南西エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e44",
+        "flag": "p143_e44_clear",
+        "recLv": 54,
+        "stageNo": 9,
+        "name": "🌀 幾何学魔人・フラクタル",
+        "persona": "無限模様に魅せられた奇人",
+        "baseId": "fractal_knight",
+        "hpMult": 1.7,
+        "atkMult": 1.25,
+        "defMult": 1.2,
+        "expMult": 2.9,
+        "goldMult": 3.4,
+        "rewardItem": "ひらめきの種",
+        "rewardGold": 3400,
+        "intro": "「ヒャッハハ！ 拡大しても拡大しても同じ模様！ 規則性の迷宮から抜け出せるかぁ！？」",
+        "winQuote": "「あっぱれ！ 構造の本質を一瞬で見抜くとは、最高の数学センスだぜ！」",
+        "visual": {
+          "shape": "ghost",
+          "body": "#4c1d95",
+          "accent": "#38bdf8",
+          "eye": "#fde047",
+          "aura": "139,92,246"
+        },
+        "x": 11,
+        "y": 1,
+        "hint": "北東エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e45",
+        "flag": "p143_e45_clear",
+        "recLv": 56,
+        "stageNo": 9,
+        "name": "⚛️ 量子古竜・クォーク",
+        "persona": "捉えどころのない飄々古竜",
+        "baseId": "quantum_wyrm",
+        "hpMult": 1.72,
+        "atkMult": 1.25,
+        "defMult": 1.22,
+        "expMult": 3,
+        "goldMult": 3.4,
+        "rewardItem": "めぶきの葉",
+        "rewardGold": 3700,
+        "intro": "「おっと、ここに居るようで居ないかもよ？ 観測するまで決まらない世界の謎、解けるかな？」",
+        "winQuote": "「まいったな〜！ きちんと確かめて核心を射抜かれちゃ、逃げ場がないや！」",
+        "visual": {
+          "shape": "dragon",
+          "body": "#0f766e",
+          "accent": "#5eead4",
+          "eye": "#fde047",
+          "aura": "20,184,166"
+        },
+        "x": 13,
+        "y": 12,
+        "hint": "南東エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e46",
+        "flag": "p143_e46_clear",
+        "recLv": 58,
+        "stageNo": 9,
+        "name": "⏳ 時空巨人・クロノス零",
+        "persona": "悠久の時を見守る沈黙の巨人",
+        "baseId": "chronicle_titan",
+        "hpMult": 1.75,
+        "atkMult": 1.26,
+        "defMult": 1.24,
+        "expMult": 3,
+        "goldMult": 3.5,
+        "rewardItem": "アカシックの宝剣",
+        "rewardGold": 4000,
+        "intro": "「……過去・現在・未来。学びの積み重ねが歴史を動かす。汝の歩み、ここで計らん。」",
+        "winQuote": "「……見事なり。悠久の時を超えて輝く知恵、たしかに受け取った。」",
+        "visual": {
+          "shape": "golem",
+          "body": "#334155",
+          "accent": "#fde047",
+          "eye": "#38bdf8",
+          "aura": "250,204,21"
+        },
+        "x": 5,
+        "y": 6,
+        "hint": "中央西エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      }
+    ],
+    "hidden_dungeon_3": [
+      {
+        "id": "p143_e47",
+        "flag": "p143_e47_clear",
+        "recLv": 62,
+        "stageNo": 10,
+        "name": "🌟 星海剣聖・アストラ",
+        "persona": "清廉潔白な武人の中の武人",
+        "baseId": "fractal_knight",
+        "hpMult": 1.75,
+        "atkMult": 1.26,
+        "defMult": 1.22,
+        "expMult": 3,
+        "goldMult": 3.5,
+        "rewardItem": "星くずの霊薬",
+        "rewardGold": 4500,
+        "intro": "「星海の闘技場へようこそ。技と心、知恵のすべてを懸け、正々堂々と立ち合おうぞ！」",
+        "winQuote": "「清々しき一戦であった！ 汝のような強者と剣を交えられたこと、誇りに思う！」",
+        "visual": {
+          "shape": "crown",
+          "body": "#1d4ed8",
+          "accent": "#fef08a",
+          "eye": "#ffffff",
+          "aura": "59,130,246"
+        },
+        "x": 1,
+        "y": 12,
+        "hint": "南西エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e48",
+        "flag": "p143_e48_clear",
+        "recLv": 66,
+        "stageNo": 10,
+        "name": "🐉 三代継承竜・レガシー",
+        "persona": "親・子・孫の知恵を問う聖竜",
+        "baseId": "synergy_dragon",
+        "hpMult": 1.78,
+        "atkMult": 1.26,
+        "defMult": 1.24,
+        "expMult": 3.1,
+        "goldMult": 3.6,
+        "rewardItem": "めぶきの葉",
+        "rewardGold": 5000,
+        "intro": "「受け継ぎ、鍛え、次代へ渡す……それが星渡りの系譜！ 三代の絆の力、見せてみよ！」",
+        "winQuote": "「おお……！ 世代を超えて磨かれた知恵の光、まさに希望そのものよ！」",
+        "visual": {
+          "shape": "dragon",
+          "body": "#7e22ce",
+          "accent": "#fde047",
+          "eye": "#67e8f9",
+          "aura": "192,132,252"
+        },
+        "x": 11,
+        "y": 1,
+        "hint": "北東エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e49",
+        "flag": "p143_e49_clear",
+        "recLv": 70,
+        "stageNo": 10,
+        "name": "⚡ 創造機神・オリジン",
+        "persona": "世界の設計図を統べる機神",
+        "baseId": "cyber_golem",
+        "hpMult": 1.8,
+        "atkMult": 1.28,
+        "defMult": 1.24,
+        "expMult": 3.2,
+        "goldMult": 3.7,
+        "rewardItem": "ひらめきの種",
+        "rewardGold": 5800,
+        "intro": "「『創造』トハ、既存ノ知恵ヲ新タニ結ビ直ス力。ソノ極致、我ガ身ヲ以テ試サン！」",
+        "winQuote": "「計測不能ノ創造力ヲ確認……新タナ未来ヲ描ク資格、完全ニ認証シタ！」",
+        "visual": {
+          "shape": "golem",
+          "body": "#0e7490",
+          "accent": "#fde047",
+          "eye": "#f43f5e",
+          "aura": "34,211,238"
+        },
+        "x": 13,
+        "y": 12,
+        "hint": "南東エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
+      },
+      {
+        "id": "p143_e50",
+        "flag": "p143_e50_clear",
+        "recLv": 75,
+        "stageNo": 10,
+        "name": "👑 究極の知恵王・ソフィア影",
+        "persona": "試練の頂に立つ伝説の影王",
+        "baseId": "synergy_dragon",
+        "hpMult": 1.85,
+        "atkMult": 1.3,
+        "defMult": 1.26,
+        "expMult": 3.5,
+        "goldMult": 4,
+        "rewardItem": "創世の星鎧",
+        "rewardGold": 7000,
+        "intro": "「よくぞここまで辿り着きましたね。五十の強敵の頂点に立つ影の試練、あなたの学びの集大成を見せてください！」",
+        "winQuote": "「素晴らしい……！ 知識も、思考も、挑み続ける心も、すべてが本物の星渡りの勇者です！」",
+        "visual": {
+          "shape": "crown",
+          "body": "#312e81",
+          "accent": "#fde047",
+          "eye": "#67e8f9",
+          "aura": "250,204,21"
+        },
+        "x": 5,
+        "y": 6,
+        "hint": "中央西エリア",
+        "detectRange": 4,
+        "patrolRadius": 3,
+        "evadeNeeded": 3
       }
     ]
   };
@@ -276,41 +1783,420 @@
     return { first: false, item: null, gold: 0 };
   }
 
-  function engageEliteSymbol(el, mapObj, st) {
+  // ===== Phase 143: 強敵シンボル50体 徘徊・接近追跡・接触バトル・3回かわし逃げ切りAI =====
+  var _eliteRuntimeMap = {};
+  var _activeRuntimeMapId = "";
+  var _mapEntryGraceTicks = 0;
+  var _lastEliteEngageAt = 0;
+  var _lastPlayerMoveDir = "";
+
+  function isStaticTileBlockedForElite(mapObj, x, y, baseBlockedFn) {
+    if (!mapObj || !Array.isArray(mapObj.grid)) return true;
+    if (y < 1 || y >= mapObj.grid.length - 1) return true;
+    var row = mapObj.grid[y];
+    if (!row || x < 1 || x >= row.length - 1) return true;
+    var ch = row[x];
+    var tl = SL.Maps && SL.Maps.TILE_LEGEND;
+    if (tl && (!tl[ch] || tl[ch].solid)) return true;
+    if (ch === "h" || ch === "i" || ch === "m" || ch === "k" || ch === "X" || ch === "J") return true;
+    if (Array.isArray(mapObj.warps) && mapObj.warps.some(function (w) { return w.x === x && w.y === y; })) return true;
+    if (Array.isArray(mapObj.npcs) && mapObj.npcs.some(function (n) { return n.x === x && n.y === y; })) return true;
+    if (Array.isArray(mapObj.chests) && mapObj.chests.some(function (c) { return c.x === x && c.y === y; })) return true;
+    if (Array.isArray(mapObj.triggers) && mapObj.triggers.some(function (t) { return t.x === x && t.y === y; })) return true;
+    if (typeof baseBlockedFn === "function") {
+      // baseBlockedFn は isEliteBlocked を含むため、ここではマップ構造チェックで完結させる
+    }
+    return false;
+  }
+
+  function ensureEliteRuntime(mapObj) {
+    var mapId = (mapObj && typeof mapObj === "object") ? mapObj.id : String(mapObj || "");
+    if (!mapId) return [];
+    if (_activeRuntimeMapId !== mapId) {
+      _activeRuntimeMapId = mapId;
+      _mapEntryGraceTicks = 45;
+      _lastPlayerMoveDir = "";
+    }
+    if (!_eliteRuntimeMap[mapId]) {
+      var list = ELITE_SYMBOLS[mapId] || [];
+      _eliteRuntimeMap[mapId] = list.map(function (el, idx) {
+        return {
+          el: el,
+          x: el.x,
+          y: el.y,
+          homeX: el.x,
+          homeY: el.y,
+          fromX: el.x,
+          fromY: el.y,
+          toX: el.x,
+          toY: el.y,
+          moving: false,
+          moveProg: 0,
+          moveSpeed: 0.08,
+          dir: "down",
+          state: "patrol", // patrol | chase | retreat
+          waitTicks: 24 + (idx * 17) % 42,
+          alertTimer: 0,
+          cooldown: 0,
+          evadeCount: 0,
+          lastEvadeTick: -999,
+          dodgeFeedbackTimer: 0,
+          escapedTimer: 0,
+          stepTick: 0
+        };
+      });
+    }
+    return _eliteRuntimeMap[mapId];
+  }
+
+  function getEliteRuntimeAt(mapObj, x, y) {
+    var rts = ensureEliteRuntime(mapObj);
+    for (var i = 0; i < rts.length; i++) {
+      var rt = rts[i];
+      if ((rt.x === x && rt.y === y) || (rt.moving && rt.toX === x && rt.toY === y)) {
+        return rt;
+      }
+    }
+    return null;
+  }
+
+  function getEliteAt(mapObj, x, y) {
+    var rt = getEliteRuntimeAt(mapObj, x, y);
+    return rt ? rt.el : null;
+  }
+
+  function isEliteBlocked(mapObj, x, y) {
+    return !!getEliteRuntimeAt(mapObj, x, y);
+  }
+
+  function resetAllElitesCalm(mapObj, cooldownTicks) {
+    var rts = ensureEliteRuntime(mapObj);
+    var cd = Number(cooldownTicks || 300);
+    for (var i = 0; i < rts.length; i++) {
+      var rt = rts[i];
+      if (rt.state === "chase") rt.state = "retreat";
+      rt.evadeCount = 0;
+      rt.alertTimer = 0;
+      if (rt.cooldown < cd) rt.cooldown = cd;
+    }
+  }
+
+  function startEliteBattleNow(el, mapObj, rt) {
+    var eliteSp = buildEliteSpecies(el);
+    if (SL.Battle && SL.Battle.start) {
+      SL.Battle.start(eliteSp, (mapObj && mapObj.id) || "field_start", function (res) {
+        _lastEliteEngageAt = Date.now();
+        if (rt) {
+          rt.state = "retreat";
+          rt.cooldown = 420;
+          rt.evadeCount = 0;
+          rt.moving = false;
+          rt.moveProg = 0;
+        }
+        resetAllElitesCalm(mapObj, 180);
+        if (res === "victory") {
+          var rw = grantEliteVictoryReward(el, getState());
+          var lines = [];
+          if (el.winQuote) lines.push(el.winQuote);
+          if (rw.first) {
+            lines.push("🏆 初回撃破報酬として『" + rw.item + "』と " + rw.gold + "G を手に入れた！");
+          } else {
+            lines.push("強敵との再戦に勝利し、たっぷりの経験値とゴールドを獲得した！");
+          }
+          if (SL.UI && SL.UI.say) SL.UI.say("🏆 " + el.name + " を撃破！", lines);
+        }
+      });
+      return true;
+    }
+    return false;
+  }
+
+  function engageEliteSymbol(el, mapObj, st, opts) {
+    if (!el) return false;
+    var o = opts || {};
+    var rt = o.rt || null;
+    if (!rt && mapObj) {
+      var rts = ensureEliteRuntime(mapObj);
+      for (var i = 0; i < rts.length; i++) {
+        if (rts[i].el.id === el.id) { rt = rts[i]; break; }
+      }
+    }
     var s = st || getState();
     var cleared = hasFlag(el.flag, s);
     var heroLv = (s && s.party && s.party[0]) ? Number(s.party[0].lv || 1) : 1;
+    var personaTag = el.persona ? ("【" + el.persona + "】") : "";
     var warn = heroLv < el.recLv
-      ? ("⚠️ 推奨 Lv." + el.recLv + "（現在 Lv." + heroLv + "）— 強敵だ！ 準備を整えて挑もう。")
+      ? ("⚠️ 推奨 Lv." + el.recLv + "（現在 Lv." + heroLv + "）— 強敵だ！ 気を引き締めて挑もう！")
       : ("🔥 推奨 Lv." + el.recLv + "（現在 Lv." + heroLv + "）— 今の実力なら好勝負だ！");
     var rewardLine = cleared
       ? "（初回報酬は獲得済み。再戦で多めのEXPとGを稼げる！）"
       : ("🏆 初回撃破報酬：『" + el.rewardItem + "』＋ " + el.rewardGold + "G！");
+
+    _lastEliteEngageAt = Date.now();
+    if (rt) {
+      rt.moving = false;
+      rt.moveProg = 0;
+      rt.alertTimer = 0;
+      rt.evadeCount = 0;
+      rt.cooldown = 360;
+      rt.state = "retreat";
+    }
     playExploreSE("elite");
-    if (!SL.UI || !SL.UI.say || !SL.UI.showChoices) return false;
-    SL.UI.say(el.name, [el.intro, warn + "\n" + rewardLine], function () {
-      SL.UI.showChoices(el.name, "強敵バトルに 挑戦する？", [
-        { label: "⚔ 強敵に挑む！（推奨Lv." + el.recLv + "）", go: true },
-        { label: "いまはやめておく", go: false }
-      ], function (pick) {
-        if (!pick || !pick.go) return;
-        var eliteSp = buildEliteSpecies(el);
-        if (SL.Battle && SL.Battle.start) {
-          SL.Battle.start(eliteSp, (mapObj && mapObj.id) || "field_start", function (res) {
-            if (res === "victory") {
-              var rw = grantEliteVictoryReward(el, getState());
-              if (rw.first && SL.UI && SL.UI.say) {
-                SL.UI.say("🏆 強敵撃破！", [
-                  el.name + " を見事打ち倒した！",
-                  "初回撃破報酬として『" + rw.item + "』と " + rw.gold + "G を手に入れた！"
-                ]);
-              }
-            }
-          });
-        }
-      });
+    if (!SL.UI || !SL.UI.say) {
+      return startEliteBattleNow(el, mapObj, rt);
+    }
+    // 接触・遭遇時はキャラクター台詞を表示してそのまま確実に戦闘開始！
+    SL.UI.say(el.name + personaTag, [el.intro, warn + "\n" + rewardLine], function () {
+      startEliteBattleNow(el, mapObj, rt);
     });
     return true;
+  }
+
+  function onBumpElite(mapObj, st, nx, ny) {
+    if (!mapObj || !st) return false;
+    if (isInBattle() || isInTitle()) return false;
+    if (SL.UI && typeof SL.UI.isBusy === "function" && SL.UI.isBusy()) return false;
+    var rt = getEliteRuntimeAt(mapObj, nx, ny);
+    if (!rt) return false;
+    if (Date.now() - _lastEliteEngageAt < 750) return true;
+    return engageEliteSymbol(rt.el, mapObj, st, { rt: rt, trigger: "bump" });
+  }
+
+  // プレイヤーが1歩移動した際の「切り返し・かわし（3回で逃げ切り）」判定
+  function onPlayerMoveStep(mapObj, st, prevX, prevY) {
+    if (!mapObj || !st) return null;
+    var rts = ensureEliteRuntime(mapObj);
+    var curDir = st.dir || "";
+    var turned = !!(_lastPlayerMoveDir && curDir && _lastPlayerMoveDir !== curDir);
+    _lastPlayerMoveDir = curDir;
+
+    var escapedList = [];
+    for (var i = 0; i < rts.length; i++) {
+      var rt = rts[i];
+      if (rt.state !== "chase") continue;
+      var ex = rt.moving ? rt.toX : rt.x;
+      var ey = rt.moving ? rt.toY : rt.y;
+      var oldDist = Math.abs(ex - prevX) + Math.abs(ey - prevY);
+      var newDist = Math.abs(ex - st.x) + Math.abs(ey - st.y);
+      var detectR = Number(rt.el.detectRange || 5);
+      var needEvade = Number(rt.el.evadeNeeded || 3);
+
+      // 接触をかわす行動：切り返し（方向転換して距離を縮めさせない）／至近距離すれ違い／大きく引き離す
+      var isCutback = turned && newDist >= oldDist && oldDist <= (detectR + 1);
+      var isCloseEvade = oldDist <= 2 && newDist >= oldDist && newDist > 0;
+      var isOutrun = newDist >= (detectR + 2) && newDist > oldDist;
+
+      if ((isCutback || isCloseEvade || isOutrun) && (rt.stepTick - rt.lastEvadeTick >= 6 || rt.lastEvadeTick < 0)) {
+        rt.evadeCount = (rt.evadeCount || 0) + 1;
+        rt.lastEvadeTick = rt.stepTick;
+        rt.dodgeFeedbackTimer = 55;
+        if (SL.Audio && SL.Audio.playSE) { try { SL.Audio.playSE("cursor"); } catch (_) {} }
+        if (rt.evadeCount >= needEvade || newDist >= (detectR + 5)) {
+          rt.state = "retreat";
+          rt.cooldown = 480;
+          rt.evadeCount = 0;
+          rt.escapedTimer = 110;
+          rt.alertTimer = 0;
+          escapedList.push(rt.el.id);
+          if (SL.UI && SL.UI.showToast) {
+            SL.UI.showToast("💨 逃げ切り成功！ " + rt.el.name + " の追跡をかわした！", 2000);
+          }
+        } else if (SL.UI && SL.UI.showToast) {
+          SL.UI.showToast("💨 切り返しでかわした！（" + rt.evadeCount + "/" + needEvade + "）", 900);
+        }
+      }
+    }
+    return { escaped: escapedList };
+  }
+
+  function isOccupiedByOtherElite(rts, selfRt, x, y) {
+    for (var i = 0; i < rts.length; i++) {
+      var o = rts[i];
+      if (o === selfRt) continue;
+      if ((o.x === x && o.y === y) || (o.moving && o.toX === x && o.toY === y)) return true;
+    }
+    return false;
+  }
+
+  function pickEliteStepTowards(mapObj, rts, rt, tx, ty, allowPlayerTile, st) {
+    var dx = tx - rt.x;
+    var dy = ty - rt.y;
+    var dirs = [];
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      if (dx !== 0) dirs.push({ dx: dx > 0 ? 1 : -1, dy: 0, dir: dx > 0 ? "right" : "left" });
+      if (dy !== 0) dirs.push({ dx: 0, dy: dy > 0 ? 1 : -1, dir: dy > 0 ? "down" : "up" });
+      if (dy === 0) { dirs.push({ dx: 0, dy: 1, dir: "down" }); dirs.push({ dx: 0, dy: -1, dir: "up" }); }
+      if (dx === 0) { dirs.push({ dx: 1, dy: 0, dir: "right" }); dirs.push({ dx: -1, dy: 0, dir: "left" }); }
+    } else {
+      if (dy !== 0) dirs.push({ dx: 0, dy: dy > 0 ? 1 : -1, dir: dy > 0 ? "down" : "up" });
+      if (dx !== 0) dirs.push({ dx: dx > 0 ? 1 : -1, dir: dx > 0 ? "right" : "left", dy: 0 });
+      if (dx === 0) { dirs.push({ dx: 1, dy: 0, dir: "right" }); dirs.push({ dx: -1, dy: 0, dir: "left" }); }
+      if (dy === 0) { dirs.push({ dx: 0, dy: 1, dir: "down" }); dirs.push({ dx: 0, dy: -1, dir: "up" }); }
+    }
+    for (var i = 0; i < dirs.length; i++) {
+      var c = dirs[i];
+      var nx = rt.x + c.dx;
+      var ny = rt.y + c.dy;
+      if (allowPlayerTile && st && nx === st.x && ny === st.y) {
+        return { x: nx, y: ny, dir: c.dir, hitPlayer: true };
+      }
+      if (isStaticTileBlockedForElite(mapObj, nx, ny)) continue;
+      if (isOccupiedByOtherElite(rts, rt, nx, ny)) continue;
+      if (st && nx === st.x && ny === st.y) continue;
+      return { x: nx, y: ny, dir: c.dir, hitPlayer: false };
+    }
+    return null;
+  }
+
+  // 毎フレーム更新：強敵シンボルの徘徊・接近検出・じわじわ追跡・接触バトル起動
+  function updateElites(mapObj, st, dtScale) {
+    if (!mapObj || !st) return false;
+    if (isInBattle() || isInTitle()) return false;
+    if (SL.UI && typeof SL.UI.isBusy === "function" && SL.UI.isBusy()) return false;
+    var ds = (typeof dtScale === "number" && isFinite(dtScale)) ? Math.min(2.5, Math.max(0.2, dtScale)) : 1;
+    var rts = ensureEliteRuntime(mapObj);
+    if (!rts.length) return false;
+
+    if (_mapEntryGraceTicks > 0) _mapEntryGraceTicks = Math.max(0, _mapEntryGraceTicks - ds);
+
+    for (var i = 0; i < rts.length; i++) {
+      var rt = rts[i];
+      rt.stepTick += ds;
+      if (rt.cooldown > 0) rt.cooldown = Math.max(0, rt.cooldown - ds);
+      if (rt.alertTimer > 0) rt.alertTimer = Math.max(0, rt.alertTimer - ds);
+      if (rt.dodgeFeedbackTimer > 0) rt.dodgeFeedbackTimer = Math.max(0, rt.dodgeFeedbackTimer - ds);
+      if (rt.escapedTimer > 0) rt.escapedTimer = Math.max(0, rt.escapedTimer - ds);
+
+      // 移動アニメーション進行
+      if (rt.moving) {
+        rt.moveProg += rt.moveSpeed * ds;
+        if (rt.moveProg >= 1) {
+          rt.moving = false;
+          rt.moveProg = 0;
+          rt.x = rt.toX;
+          rt.y = rt.toY;
+          // プレイヤー座標へ到達したら即戦闘開始
+          if (rt.x === st.x && rt.y === st.y && rt.cooldown <= 0 && Date.now() - _lastEliteEngageAt >= 750) {
+            engageEliteSymbol(rt.el, mapObj, st, { rt: rt, trigger: "caught" });
+            return true;
+          }
+        }
+        continue;
+      }
+
+      var dist = Math.abs(rt.x - st.x) + Math.abs(rt.y - st.y);
+      var detectR = Number(rt.el.detectRange || 5);
+      var patrolR = Number(rt.el.patrolRadius || 3);
+
+      // 既に同座標にいる場合（クールダウン明け）
+      if (dist === 0 && rt.cooldown <= 0 && _mapEntryGraceTicks <= 0 && Date.now() - _lastEliteEngageAt >= 750) {
+        engageEliteSymbol(rt.el, mapObj, st, { rt: rt, trigger: "overlap" });
+        return true;
+      }
+
+      // 状態遷移：一定距離に入ったら接近追跡へ
+      if (rt.state === "patrol") {
+        if (_mapEntryGraceTicks <= 0 && rt.cooldown <= 0 && dist <= detectR) {
+          rt.state = "chase";
+          rt.alertTimer = 18;
+          rt.waitTicks = 12;
+          rt.evadeCount = 0;
+          rt.lastEvadeTick = -999;
+          if (SL.Audio && SL.Audio.playSE) { try { SL.Audio.playSE("cursor"); } catch (_) {} }
+          continue;
+        }
+      } else if (rt.state === "chase") {
+        if (dist > detectR + 5) {
+          rt.state = "retreat";
+          rt.cooldown = 300;
+          rt.evadeCount = 0;
+          rt.escapedTimer = 80;
+          continue;
+        }
+      } else if (rt.state === "retreat") {
+        if (rt.cooldown <= 0 && Math.abs(rt.x - rt.homeX) + Math.abs(rt.y - rt.homeY) <= 1) {
+          rt.state = "patrol";
+        }
+      }
+
+      if (rt.alertTimer > 0) continue;
+      if (rt.waitTicks > 0) {
+        rt.waitTicks -= ds;
+        continue;
+      }
+
+      // 行動決定
+      if (rt.state === "chase") {
+        var step = pickEliteStepTowards(mapObj, rts, rt, st.x, st.y, true, st);
+        if (step && step.hitPlayer) {
+          rt.dir = step.dir;
+          engageEliteSymbol(rt.el, mapObj, st, { rt: rt, trigger: "chase_contact" });
+          return true;
+        }
+        if (step) {
+          rt.moving = true;
+          rt.fromX = rt.x; rt.fromY = rt.y;
+          rt.toX = step.x; rt.toY = step.y;
+          rt.dir = step.dir;
+          rt.moveProg = 0;
+          // 距離が近いほど少し加速して「だんだん近づいてくる」演出（ただしプレイヤーより少し遅め）
+          rt.moveSpeed = dist <= 2 ? 0.088 : (dist === 3 ? 0.072 : 0.058);
+          rt.waitTicks = dist <= 2 ? 5 : (dist === 3 ? 8 : 12);
+        } else {
+          rt.waitTicks = 12;
+        }
+      } else if (rt.state === "retreat") {
+        if (rt.x === rt.homeX && rt.y === rt.homeY) {
+          rt.waitTicks = 25;
+        } else {
+          var back = pickEliteStepTowards(mapObj, rts, rt, rt.homeX, rt.homeY, false, st);
+          if (back) {
+            rt.moving = true;
+            rt.fromX = rt.x; rt.fromY = rt.y;
+            rt.toX = back.x; rt.toY = back.y;
+            rt.dir = back.dir;
+            rt.moveProg = 0;
+            rt.moveSpeed = 0.062;
+            rt.waitTicks = 14;
+          } else {
+            rt.waitTicks = 20;
+          }
+        }
+      } else {
+        // 通常徘徊（縄張り内をランダムに1歩）
+        var dirs = [
+          { dx: 1, dy: 0, dir: "right" },
+          { dx: -1, dy: 0, dir: "left" },
+          { dx: 0, dy: 1, dir: "down" },
+          { dx: 0, dy: -1, dir: "up" }
+        ];
+        // シャッフル
+        for (var k = dirs.length - 1; k > 0; k--) {
+          var r = Math.floor(Math.random() * (k + 1));
+          var tmp = dirs[k]; dirs[k] = dirs[r]; dirs[r] = tmp;
+        }
+        var moved = false;
+        for (var d = 0; d < dirs.length; d++) {
+          var nx = rt.x + dirs[d].dx;
+          var ny = rt.y + dirs[d].dy;
+          if (Math.abs(nx - rt.homeX) + Math.abs(ny - rt.homeY) > patrolR) continue;
+          if (isStaticTileBlockedForElite(mapObj, nx, ny)) continue;
+          if (isOccupiedByOtherElite(rts, rt, nx, ny)) continue;
+          if (nx === st.x && ny === st.y) continue;
+          rt.moving = true;
+          rt.fromX = rt.x; rt.fromY = rt.y;
+          rt.toX = nx; rt.toY = ny;
+          rt.dir = dirs[d].dir;
+          rt.moveProg = 0;
+          rt.moveSpeed = 0.048;
+          rt.waitTicks = 48 + Math.floor(Math.random() * 55);
+          moved = true;
+          break;
+        }
+        if (!moved) rt.waitTicks = 50;
+      }
+    }
+    return false;
   }
 
   // 属性床の耐性・無効化判定（装備 または 浄化の歩み）
@@ -378,6 +2264,11 @@
   // 歩行ステップ時のフック（回復の泉 "h" / 炎床 "m" / 帯電床 "k" / 氷床 "i"）
   function onFieldStep(mapObj, st) {
     if (!mapObj || !st || !Array.isArray(mapObj.grid)) return null;
+    var stepRt = getEliteRuntimeAt(mapObj, st.x, st.y);
+    if (stepRt && stepRt.cooldown <= 0 && (Date.now() - _lastEliteEngageAt >= 750)) {
+      engageEliteSymbol(stepRt.el, mapObj, st, { rt: stepRt, trigger: "step" });
+      return { elite: stepRt.el.id, engaged: true };
+    }
     var row = mapObj.grid[st.y];
     if (!row) return null;
     var ch = row[st.x];
@@ -397,12 +2288,11 @@
     if (!mapObj || !st) return false;
     var mapId = mapObj.id;
 
-    // 1) 強敵シンボル（目の前）
-    var elites = ELITE_SYMBOLS[mapId] || [];
-    for (var ei = 0; ei < elites.length; ei++) {
-      if (elites[ei].x === fx && elites[ei].y === fy) {
-        return engageEliteSymbol(elites[ei], mapObj, st);
-      }
+    // 1) 強敵シンボル（動的現在位置の目の前、または隣接操作時の足元）
+    var _isAdjInteract = (Math.abs(fx - st.x) + Math.abs(fy - st.y)) <= 1;
+    var rtFront = getEliteRuntimeAt(mapObj, fx, fy) || (_isAdjInteract ? getEliteRuntimeAt(mapObj, st.x, st.y) : null);
+    if (rtFront) {
+      return engageEliteSymbol(rtFront.el, mapObj, st, { rt: rtFront, trigger: "interact" });
     }
 
     // 2) 隠し宝箱（目の前 または 足元）
@@ -471,29 +2361,112 @@
       ctx.restore();
     }
 
-    // 強敵シンボル（赤紫オーラ＋ドットシルエット＋頭上マーク）
-    var els = ELITE_SYMBOLS[mapId] || [];
-    for (var ei = 0; ei < els.length; ei++) {
-      var el = els[ei];
-      var ex = el.x * T - camX;
-      var ey = el.y * T - camY;
-      if (ex < -T || ey < -T || ex > viewW + T || ey > viewH + T) continue;
+    // 強敵シンボル（Phase 143: 動的移動補間＋キャラ別造形＆カラー＋追跡『！』／かわし／見失い『💦』表示）
+    var rts = ensureEliteRuntime(mapObj);
+    for (var ei = 0; ei < rts.length; ei++) {
+      var rt = rts[ei];
+      var el = rt.el;
+      var wx = rt.moving ? (rt.fromX + (rt.toX - rt.fromX) * rt.moveProg) : rt.x;
+      var wy = rt.moving ? (rt.fromY + (rt.toY - rt.fromY) * rt.moveProg) : rt.y;
+      var ex = wx * T - camX;
+      var ey = wy * T - camY;
+      if (ex < -T * 1.5 || ey < -T * 1.5 || ex > viewW + T * 1.5 || ey > viewH + T * 1.5) continue;
       var cleared = hasFlag(el.flag, st);
-      var bob = Math.round(Math.sin(t * 0.10 + ei) * 1.4);
-      var glow = 0.45 + 0.35 * Math.sin(t * 0.12);
+      var isChasing = rt.state === "chase";
+      var isRetreat = rt.state === "retreat";
+      var vis = el.visual || { shape: "wolf", body: "#7f1d1d", accent: "#fca5a5", eye: "#fde047", aura: "220,38,38" };
+      var bob = Math.round(Math.sin(t * (isChasing ? 0.22 : 0.11) + ei) * (rt.moving ? 1.8 : 1.1));
+      var glow = (isChasing ? 0.62 : 0.42) + 0.30 * Math.sin(t * (isChasing ? 0.20 : 0.12) + ei);
+
       ctx.save();
-      ctx.fillStyle = cleared ? ("rgba(56,189,248," + (glow * 0.5).toFixed(2) + ")") : ("rgba(220,38,38," + glow.toFixed(2) + ")");
+      // オーラ（撃破済みは青系、追跡中は強い赤発光、通常はキャラ固有色）
+      var auraRgb = isChasing ? "239,68,68" : (cleared ? "56,189,248" : (vis.aura || "220,38,38"));
+      ctx.fillStyle = "rgba(" + auraRgb + "," + (cleared && !isChasing ? (glow * 0.48) : glow).toFixed(2) + ")";
       ctx.beginPath();
-      ctx.arc(ex + T * 0.5, ey + T * 0.6, T * 0.46, 0, Math.PI * 2);
+      ctx.arc(ex + T * 0.5, ey + T * 0.62, T * (isChasing ? 0.52 : 0.45), 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = cleared ? "#0369a1" : "#7f1d1d";
-      ctx.fillRect(ex + 3, ey + 3 + bob, 10, 10);
-      ctx.fillStyle = cleared ? "#7dd3fc" : "#fde047";
-      ctx.fillRect(ex + 5, ey + 6 + bob, 2, 2);
-      ctx.fillRect(ex + 9, ey + 6 + bob, 2, 2);
-      ctx.fillStyle = cleared ? "#bae6fd" : "#fca5a5";
-      ctx.fillRect(ex + 4, ey + 1 + bob, 2, 2);
-      ctx.fillRect(ex + 10, ey + 1 + bob, 2, 2);
+
+      var bodyCol = cleared ? "#0369a1" : vis.body;
+      var accCol = cleared ? "#bae6fd" : vis.accent;
+      var eyeCol = cleared ? "#e0f2fe" : vis.eye;
+      var sh = vis.shape || "wolf";
+
+      // キャラ造形別ドットシルエット
+      ctx.fillStyle = bodyCol;
+      if (sh === "slime") {
+        ctx.fillRect(ex + 2, ey + 6 + bob, 12, 7);
+        ctx.fillRect(ex + 4, ey + 4 + bob, 8, 3);
+        ctx.fillStyle = accCol;
+        ctx.fillRect(ex + 5, ey + 5 + bob, 2, 2);
+      } else if (sh === "wing") {
+        ctx.fillRect(ex + 4, ey + 4 + bob, 8, 9);
+        ctx.fillStyle = accCol;
+        ctx.fillRect(ex + 1, ey + 5 + bob, 3, 5);
+        ctx.fillRect(ex + 12, ey + 5 + bob, 3, 5);
+      } else if (sh === "dragon") {
+        ctx.fillRect(ex + 3, ey + 3 + bob, 10, 10);
+        ctx.fillStyle = accCol;
+        ctx.fillRect(ex + 1, ey + 4 + bob, 2, 6);
+        ctx.fillRect(ex + 13, ey + 4 + bob, 2, 6);
+        ctx.fillRect(ex + 4, ey + 1 + bob, 2, 2);
+        ctx.fillRect(ex + 10, ey + 1 + bob, 2, 2);
+      } else if (sh === "golem") {
+        ctx.fillRect(ex + 2, ey + 2 + bob, 12, 11);
+        ctx.fillStyle = accCol;
+        ctx.fillRect(ex + 2, ey + 2 + bob, 12, 2);
+        ctx.fillRect(ex + 5, ey + 10 + bob, 6, 2);
+      } else if (sh === "crown") {
+        ctx.fillRect(ex + 3, ey + 4 + bob, 10, 9);
+        ctx.fillStyle = accCol;
+        ctx.fillRect(ex + 3, ey + 1 + bob, 2, 3);
+        ctx.fillRect(ex + 7, ey + 0 + bob, 2, 4);
+        ctx.fillRect(ex + 11, ey + 1 + bob, 2, 3);
+      } else if (sh === "ghost") {
+        ctx.fillRect(ex + 3, ey + 2 + bob, 10, 9);
+        ctx.fillRect(ex + 3, ey + 11 + bob, 2, 2);
+        ctx.fillRect(ex + 7, ey + 11 + bob, 2, 2);
+        ctx.fillRect(ex + 11, ey + 11 + bob, 2, 2);
+        ctx.fillStyle = accCol;
+        ctx.fillRect(ex + 4, ey + 2 + bob, 8, 2);
+      } else if (sh === "horn") {
+        ctx.fillRect(ex + 3, ey + 4 + bob, 10, 9);
+        ctx.fillStyle = accCol;
+        ctx.fillRect(ex + 2, ey + 1 + bob, 3, 3);
+        ctx.fillRect(ex + 11, ey + 1 + bob, 3, 3);
+      } else {
+        // wolf
+        ctx.fillRect(ex + 3, ey + 3 + bob, 10, 10);
+        ctx.fillStyle = accCol;
+        ctx.fillRect(ex + 4, ey + 1 + bob, 2, 2);
+        ctx.fillRect(ex + 10, ey + 1 + bob, 2, 2);
+      }
+
+      // 向きに応じた目線
+      var edx = rt.dir === "left" ? -1 : (rt.dir === "right" ? 1 : 0);
+      var edy = rt.dir === "up" ? -1 : (rt.dir === "down" ? 1 : 0);
+      ctx.fillStyle = eyeCol;
+      ctx.fillRect(ex + 5 + edx, ey + 6 + bob + edy, 2, 2);
+      ctx.fillRect(ex + 9 + edx, ey + 6 + bob + edy, 2, 2);
+
+      // 頭上状態インジケータ（追跡中：！＆かわし回数／逃げ切り直後：💦）
+      if (isChasing) {
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(ex + 6, ey - 7 + bob, 4, 6);
+        ctx.fillStyle = "#fef08a";
+        ctx.fillRect(ex + 7, ey - 6 + bob, 2, 3);
+        ctx.fillRect(ex + 7, ey - 2 + bob, 2, 1);
+        if (rt.evadeCount > 0) {
+          ctx.fillStyle = "#38bdf8";
+          for (var evi = 0; evi < rt.evadeCount; evi++) {
+            ctx.fillRect(ex + 2 + evi * 5, ey - 11 + bob, 3, 2);
+          }
+        }
+      } else if (isRetreat && rt.escapedTimer > 0) {
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(ex + 12, ey - 5 + bob, 2, 4);
+        ctx.fillStyle = "#e0f2fe";
+        ctx.fillRect(ex + 12, ey - 4 + bob, 1, 2);
+      }
       ctx.restore();
     }
   }
@@ -579,7 +2552,12 @@
       hiddenOpened: hidden.filter(function (c) { return isChestOpened(c.id, s); }).length,
       hiddenUnopenedHints: hidden.filter(function (c) { return !isChestOpened(c.id, s); }).map(function (c) { return c.hint; }),
       springs: springs.map(function (sp) { return { name: sp.name, hint: sp.hint }; }),
-      elites: elites.map(function (el) { return { name: el.name, recLv: el.recLv, hint: el.hint, cleared: hasFlag(el.flag, s), rewardItem: el.rewardItem }; })
+      elites: elites.map(function (el) { var _p143St = getState();
+    var _p143AllEl = Object.keys(ELITE_SYMBOLS).reduce(function (acc, k) { return acc.concat(ELITE_SYMBOLS[k] || []); }, []);
+    var _p143ClrEl = _p143AllEl.filter(function (el) { return hasFlag(el.flag, _p143St); }).length;
+    return {
+      totalElitesCount: _p143AllEl.length,
+      totalElitesCleared: _p143ClrEl, name: el.name, recLv: el.recLv, hint: el.hint, cleared: hasFlag(el.flag, s), rewardItem: el.rewardItem }; })
     };
   }
 
@@ -759,6 +2737,12 @@
     grantEliteVictoryReward: grantEliteVictoryReward,
     onFieldStep: onFieldStep,
     onInteract: onInteract,
+    getEliteAt: getEliteAt,
+    isEliteBlocked: isEliteBlocked,
+    onBumpElite: onBumpElite,
+    onPlayerMoveStep: onPlayerMoveStep,
+    updateElites: updateElites,
+    ensureEliteRuntime: ensureEliteRuntime,
     draw2D: draw2D,
     getUpcomingSkills: getUpcomingSkills,
     getRecommendedUpgrades: getRecommendedUpgrades,

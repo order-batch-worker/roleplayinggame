@@ -7590,6 +7590,9 @@ window.addEventListener("unhandledrejection", function(ev) {
         if (mapObj.npcs[j].x === x && mapObj.npcs[j].y === y) return true;
       }
     }
+    if (window.SL.V19ExploreGrowth && window.SL.V19ExploreGrowth.isEliteBlocked && window.SL.V19ExploreGrowth.isEliteBlocked(mapObj, x, y)) {
+      return true;
+    }
     return false;
   }
 
@@ -7903,6 +7906,12 @@ window.addEventListener("unhandledrejection", function(ev) {
     var m = window.SL.Maps.get(st.mapId);
     if (!m) return;
 
+    if (window.SL.V19ExploreGrowth && window.SL.V19ExploreGrowth.updateElites) {
+      if (window.SL.V19ExploreGrowth.updateElites(m, st, ds)) {
+        moving = false; moveProgress = 0; heldDir = null; keyDirs = {};
+        return;
+      }
+    }
     var carryProgress = 0;
     var stepDelta = Math.min(0.22, MOVE_SPEED * ds);
     if (moving) {
@@ -7919,7 +7928,13 @@ window.addEventListener("unhandledrejection", function(ev) {
         window.SL.State.markDirty();
         if (window.SL.V12 && window.SL.V12.onFieldStep) window.SL.V12.onFieldStep(m);
         if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.onFieldStep) window.SL.V19PoisonChain.onFieldStep(m, st);
-        if (window.SL.V19ExploreGrowth && window.SL.V19ExploreGrowth.onFieldStep) window.SL.V19ExploreGrowth.onFieldStep(m, st);
+        if (window.SL.V19ExploreGrowth && window.SL.V19ExploreGrowth.onPlayerMoveStep) window.SL.V19ExploreGrowth.onPlayerMoveStep(m, st, moveFromX, moveFromY);
+        var _egStepRes = (window.SL.V19ExploreGrowth && window.SL.V19ExploreGrowth.onFieldStep) ? window.SL.V19ExploreGrowth.onFieldStep(m, st) : null;
+        if (_egStepRes && _egStepRes.engaged) {
+          heldDir = null; keyDirs = {};
+          window.SL._moveRenderState = { moving: false, worldX: st.x, worldY: st.y, fromX: st.x, fromY: st.y, toX: st.x, toY: st.y, progress: 0, dir: st.dir, walkCycle: walkFrame };
+          return;
+        }
         if (checkWarp(m, st.x, st.y)) {
           window.SL._moveRenderState = { moving: false, worldX: st.x, worldY: st.y, fromX: st.x, fromY: st.y, toX: st.x, toY: st.y, progress: 0, dir: st.dir, walkCycle: walkFrame };
           return;
@@ -7951,6 +7966,10 @@ window.addEventListener("unhandledrejection", function(ev) {
           moveToX = nx;
           moveToY = ny;
           moveProgress = carryProgress;
+        } else if (window.SL.V19ExploreGrowth && window.SL.V19ExploreGrowth.onBumpElite && window.SL.V19ExploreGrowth.isEliteBlocked && window.SL.V19ExploreGrowth.isEliteBlocked(m, nx, ny)) {
+          heldDir = null;
+          keyDirs = {};
+          window.SL.V19ExploreGrowth.onBumpElite(m, st, nx, ny);
         }
       }
     }
