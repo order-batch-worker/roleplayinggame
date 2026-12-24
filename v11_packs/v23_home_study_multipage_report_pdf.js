@@ -1810,7 +1810,7 @@
       var sec = sel.closest(".v23-p131-multipage-report");
       var scopeId = sec ? (sec.getAttribute("data-v23-scope") || "v23-pop") : "v23-pop";
       if (card && card.parentNode) {
-        var tmp = document.createElement("div");
+        var tmp = ((card && card.ownerDocument) || document).createElement("div");
         tmp.innerHTML = buildPageCardHtml(ent, scopeId, bundle);
         var nextCard = tmp.firstElementChild;
         if (nextCard) {
@@ -1896,7 +1896,8 @@
     var activePageNo = (bundle.pages[0] && bundle.pages[0].pageNo) || 1;
     state.activePageNo = activePageNo;
 
-    var wrap = document.createElement("div");
+    var _v23Doc = (host && host.ownerDocument) || document;
+    var wrap = _v23Doc.createElement("div");
     wrap.innerHTML = buildScrollReportHtml(bundle, scopeId, { initialLimit: initialLimit });
     var sec = wrap.firstElementChild;
     if (!sec) return;
@@ -1926,7 +1927,7 @@
     function appendEntryCard(entry) {
       if (!entry || !listEl || renderedMap[String(entry.pageNo)]) return null;
       renderedMap[String(entry.pageNo)] = true;
-      var tmp = document.createElement("div");
+      var tmp = _v23Doc.createElement("div");
       tmp.innerHTML = buildPageCardHtml(entry, scopeId, bundle);
       var cardEl = tmp.firstElementChild || null;
       if (cardEl) {
@@ -1981,13 +1982,13 @@
       btn.onclick = function () {
         var targetId = btn.getAttribute("data-v23-jump");
         var pno = Number(btn.getAttribute("data-v23-jump-pno"));
-        var el = document.getElementById(targetId);
+        var el = _v23Doc.getElementById(targetId);
         if (!el && pno) {
           var ent = findEntryByPageNo(pno);
           if (ent) {
             appendEntryCard(ent);
             updateMoreBar();
-            el = document.getElementById(targetId);
+            el = _v23Doc.getElementById(targetId);
           }
         }
         if (pno) syncActivePageUi(pno);
@@ -2025,12 +2026,21 @@
     var bundle = ensureBundleFallback();
     if (!bundle || !Array.isArray(bundle.pages) || !bundle.pages.length) return;
     var curPno = Number(state.activePageNo) || (bundle.pages[0] && bundle.pages[0].pageNo) || 1;
-    document.querySelectorAll("[data-p127-pdf-btn='1']").forEach(function (b) {
+    var _uDocs = [document];
+    try {
+      var _utw = window.__SL_REPORT_TAB_WIN;
+      if (_utw && !_utw.closed && _utw.document && _utw.document.body) _uDocs.push(_utw.document);
+    } catch (_) {}
+    var _pdfBtns = [];
+    for (var _udi = 0; _udi < _uDocs.length; _udi++) {
+      _uDocs[_udi].querySelectorAll("[data-p127-pdf-btn='1']").forEach(function (el) { _pdfBtns.push(el); });
+    }
+    _pdfBtns.forEach(function (b) {
       b.textContent = "📄 全" + bundle.evaluatedCount + "ページ統合PDF保存";
       if (b.parentNode) {
         var oneBtn = b.parentNode.querySelector("[data-v23-top-single-pdf='1']");
         if (!oneBtn) {
-          oneBtn = document.createElement("button");
+          oneBtn = (b.ownerDocument || document).createElement("button");
           oneBtn.type = "button";
           oneBtn.setAttribute("data-v23-top-single-pdf", "1");
           oneBtn.style.cssText = "margin-right:6px;padding:8px 14px;border-radius:8px;background:#047857;border:1.5px solid #a7f3d0;color:#fff;font-weight:800;cursor:pointer;";
@@ -2053,14 +2063,32 @@
     state.tickBusy = true;
     try {
       ensureP132Styles();
+      var rTabDoc = null;
+      try {
+        var rtw = window.__SL_REPORT_TAB_WIN;
+        if (rtw && !rtw.closed && rtw.document && rtw.document.body) rTabDoc = rtw.document;
+      } catch (_) {}
+      if (rTabDoc && rTabDoc.head) {
+        var srcV23St = document.getElementById("v23-p132-style");
+        if (srcV23St && !rTabDoc.getElementById("v23-p132-style")) {
+          var clV23St = rTabDoc.createElement("style");
+          clV23St.id = "v23-p132-style";
+          clV23St.textContent = srcV23St.textContent;
+          rTabDoc.head.appendChild(clV23St);
+        }
+      }
+      var tabPopBody = rTabDoc ? rTabDoc.getElementById("v14-p74-popup-body") : null;
       var popModal = document.getElementById("v14-p74-eval-popup");
-      var popBody = popModal ? document.getElementById("v14-p74-popup-body") : null;
+      var popBody = tabPopBody || (popModal ? document.getElementById("v14-p74-popup-body") : null);
       if (popBody) {
         injectScrollReportIntoContainer(popBody, "v23-pop");
       } else {
         var inlWrap = document.getElementById("v14-p75-inline-result-wrap");
-        if (inlWrap) injectScrollReportIntoContainer(inlWrap, "v23-inl");
+        if (inlWrap && inlWrap.getAttribute("data-v14-p136-lite") !== "1") {
+          injectScrollReportIntoContainer(inlWrap, "v23-inl");
+        }
       }
+      if (typeof window !== "undefined") window.__slV23TickInject = tickInject;
       updatePdfButtonLabels();
       var gBtn = document.getElementById("v19-p127-growth-btn");
       if (gBtn && gBtn.parentNode && !document.getElementById("v23-p132d-archive-btn") && typeof indexedDB !== "undefined") {

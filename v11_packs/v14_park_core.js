@@ -841,22 +841,36 @@
       var aNodes = document.querySelectorAll(".v14-p75-author-text");
       for (var j = 0; j < aNodes.length; j++) aNodes[j].textContent = meta.authorText;
       var validSubj = !!(meta.subject && subjects.indexOf(meta.subject) >= 0 && meta.subject !== "複数教科");
-      var oNodes = document.querySelectorAll(".v14-p132n-overview-text");
-      for (var o = 0; o < oNodes.length; o++) {
-        if (oNodes[o].closest && oNodes[o].closest(".v23-p132-page-sheet")) continue;
-        oNodes[o].textContent = meta.overviewText;
-      }
-      var sNodes = document.querySelectorAll(".v14-p132n-main-subj-select");
-      for (var s = 0; s < sNodes.length; s++) {
-        if (sNodes[s].closest && sNodes[s].closest(".v23-p132-page-sheet")) continue;
-        var targetVal = validSubj ? meta.subject : "";
-        if (sNodes[s].value !== targetVal) sNodes[s].value = targetVal;
-      }
-      var nNodes = document.querySelectorAll(".v14-p132n-subj-note");
-      for (var n = 0; n < nNodes.length; n++) {
-        if (nNodes[n].closest && nNodes[n].closest(".v23-p132-page-sheet")) continue;
-        nNodes[n].textContent = validSubj ? "✅ " + meta.subject + " で再評価しました（変更すると自動再評価）" : "⚠️ 教科を選択するとその教科で再評価します";
-        nNodes[n].style.color = validSubj ? "#86efac" : "#fde047";
+      var _metaDocs = [document];
+      try {
+        var _rtw = window.__SL_REPORT_TAB_WIN;
+        if (_rtw && !_rtw.closed && _rtw.document && _rtw.document.body) _metaDocs.push(_rtw.document);
+      } catch (_) {}
+      for (var _di = 0; _di < _metaDocs.length; _di++) {
+        var _md = _metaDocs[_di];
+        var oNodes = _md.querySelectorAll(".v14-p132n-overview-text");
+        for (var o = 0; o < oNodes.length; o++) {
+          if (oNodes[o].closest && oNodes[o].closest(".v23-p132-page-sheet")) continue;
+          oNodes[o].textContent = meta.overviewText;
+        }
+        var sNodes = _md.querySelectorAll(".v14-p132n-main-subj-select");
+        for (var s = 0; s < sNodes.length; s++) {
+          if (sNodes[s].closest && sNodes[s].closest(".v23-p132-page-sheet")) continue;
+          var targetVal = validSubj ? meta.subject : "";
+          if (sNodes[s].value !== targetVal) sNodes[s].value = targetVal;
+        }
+        var nNodes = _md.querySelectorAll(".v14-p132n-subj-note");
+        for (var n = 0; n < nNodes.length; n++) {
+          if (nNodes[n].closest && nNodes[n].closest(".v23-p132-page-sheet")) continue;
+          nNodes[n].textContent = validSubj ? "✅ " + meta.subject + " で再評価しました（変更すると自動再評価）" : "⚠️ 教科を選択するとその教科で再評価します";
+          nNodes[n].style.color = validSubj ? "#86efac" : "#fde047";
+        }
+        var nameSpans = _md.querySelectorAll(".v14-p74-name-disp");
+        for (var ns = 0; ns < nameSpans.length; ns++) {
+          nameSpans[ns].textContent = meta.name || "氏名未入力";
+        }
+        var liteSubj = _md.getElementById("v14-p136-lite-subj");
+        if (liteSubj) liteSubj.textContent = meta.subject || "未選択";
       }
     }
 
@@ -891,14 +905,20 @@
       r._v23MultiPage = keepMp;
       r._p132nEvalParams = keepParams;
       syncAllMetaDisplays(r);
-      var popBody = document.getElementById("v14-p74-popup-body");
+      var _rtDoc = null;
+      try {
+        var _rtw2 = window.__SL_REPORT_TAB_WIN;
+        if (_rtw2 && !_rtw2.closed && _rtw2.document && _rtw2.document.body) _rtDoc = _rtw2.document;
+      } catch (_) {}
+      var popDoc = (_rtDoc && _rtDoc.getElementById("v14-p74-popup-body")) ? _rtDoc : document;
+      var popBody = popDoc.getElementById("v14-p74-popup-body");
       if (popBody) {
         var oldMainEv = null;
         var allEv = popBody.querySelectorAll(".v14-pk-ev-box");
         for (var ei = 0; ei < allEv.length; ei++) {
           if (!allEv[ei].closest(".v23-p131-multipage-report")) { oldMainEv = allEv[ei]; break; }
         }
-        var tmpPop = document.createElement("div");
+        var tmpPop = popDoc.createElement("div");
         tmpPop.innerHTML = buildEvalResultBoxHtml(r, { inline: false });
         var newMainEv = tmpPop.querySelector(".v14-pk-ev-box");
         if (newMainEv) {
@@ -908,7 +928,7 @@
           var sp = newMainEv.querySelector(".v14-n-speak-res-btn");
           if (sp) sp.addEventListener("click", function () { if (SL.V18UniversalTTS && SL.V18UniversalTTS.speakStudyEvaluation) SL.V18UniversalTTS.speakStudyEvaluation(r); });
         }
-        var popRoot = document.getElementById("v14-p74-eval-popup");
+        var popRoot = popDoc.getElementById("v14-p74-eval-popup");
         if (popRoot) {
           popRoot.removeAttribute("data-sl-p135-sig");
           popRoot.querySelectorAll(".sl-p135-srl-wrap").forEach(function (w) {
@@ -1275,37 +1295,178 @@
       }, 2000);
     }
 
+    function canUseSeparateReportTab(w) {
+      try {
+        return !!(w && !w.closed && w.document && typeof w.document.createElement === "function" && typeof w.document.open === "function");
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function releaseReportTabMemory(tabWin) {
+      try {
+        if (!tabWin || tabWin.closed || !tabWin.document) return;
+        var d = tabWin.document;
+        if (typeof d._slP135Cleanup === "function") {
+          try { d._slP135Cleanup(); } catch (_) {}
+          d._slP135Cleanup = null;
+        }
+        if (d.body) {
+          var imgs = d.body.querySelectorAll("img");
+          for (var i = 0; i < imgs.length; i++) {
+            try { imgs[i].removeAttribute("src"); } catch (_) {}
+          }
+          d.body.innerHTML = "";
+        }
+      } catch (_) {}
+    }
+
+    function preOpenEvalReportTab() {
+      try {
+        if (typeof window === "undefined" || typeof window.open !== "function") return null;
+        var existing = window.__SL_REPORT_TAB_WIN;
+        if (canUseSeparateReportTab(existing)) {
+          try { existing.focus(); } catch (_) {}
+          return existing;
+        }
+        var w = window.open("", "sl_home_study_report_tab");
+        if (!canUseSeparateReportTab(w)) return null;
+        window.__SL_REPORT_TAB_WIN = w;
+        var d = w.document;
+        d.open();
+        d.write(
+          '<!doctype html><html lang="ja"><head><meta charset="utf-8">' +
+          '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+          '<title>📋 家庭学習 評価結果レポート</title>' +
+          '<style>html,body{margin:0;padding:0;min-height:100vh;background:#020617;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;display:flex;align-items:center;justify-content:center;}' +
+          '.sl-p136-wait{padding:24px 32px;border-radius:14px;border:1.5px solid rgba(56,189,248,.5);background:rgba(15,23,42,.92);text-align:center;max-width:460px;}' +
+          '<' + '/style><' + '/head><body>' +
+          '<div class="sl-p136-wait"><div style="font-size:20px;font-weight:900;color:#fef08a;margin-bottom:8px;">📊 評価レポートを作成中です…</div>' +
+          '<div style="font-size:14px;color:#cbd5e1;">まもなく表示されます。このタブを閉じると元の画面に戻ります。</div></div>' +
+          '<' + '/body><' + '/html>'
+        );
+        d.close();
+        return w;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function syncStylesToReportTab(targetDoc) {
+      if (!targetDoc || !targetDoc.head) return;
+      try {
+        if (SL.V23HomeStudyMultiPageReportPdf && typeof SL.V23HomeStudyMultiPageReportPdf.ensureP132Styles === "function") {
+          SL.V23HomeStudyMultiPageReportPdf.ensureP132Styles();
+        }
+      } catch (_) {}
+      var srcStyles = document.querySelectorAll("style");
+      for (var i = 0; i < srcStyles.length; i++) {
+        var st = srcStyles[i];
+        var txt = st.textContent || "";
+        var sid = st.id || "";
+        var relevant = (
+          sid === "v14-p75-popup-style" ||
+          sid === "v14-p132-style" ||
+          sid === "v23-p132-style" ||
+          sid === "sl-phase135-srl-style" ||
+          /v14-p75|v14-pk-|v18-p38|v23-p13|sl-p135/.test(txt)
+        );
+        if (!relevant) continue;
+        var cloneId = sid || ("sl-p136-copied-st-" + i);
+        var existingSt = targetDoc.getElementById(cloneId);
+        if (existingSt) {
+          if (existingSt.textContent !== txt) existingSt.textContent = txt;
+        } else {
+          var newSt = targetDoc.createElement("style");
+          newSt.id = cloneId;
+          newSt.textContent = txt;
+          targetDoc.head.appendChild(newSt);
+        }
+      }
+      var tabStId = "sl-p136-report-tab-style";
+      var tabSt = targetDoc.getElementById(tabStId);
+      if (!tabSt) {
+        tabSt = targetDoc.createElement("style");
+        tabSt.id = tabStId;
+        targetDoc.head.appendChild(tabSt);
+      }
+      tabSt.textContent =
+        "html,body{margin:0;padding:0;min-height:100vh;background:#020617;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Hiragino Kaku Gothic ProN','Yu Gothic UI','Meiryo',sans-serif;}" +
+        "*{box-sizing:border-box;}" +
+        "#v14-p74-eval-popup{position:static !important;inset:auto !important;display:block !important;min-height:100vh !important;padding:10px 14px 36px !important;background:#020617 !important;overflow:visible !important;z-index:auto !important;}" +
+        "#v14-p74-eval-popup .v14-p75-panel{width:100% !important;max-width:1480px !important;margin:0 auto !important;max-height:none !important;overflow:visible !important;border-radius:12px !important;}" +
+        "@media (max-width:720px){#v14-p74-eval-popup{padding:6px 8px 28px !important;}}" +
+        "@media print{#v14-p74-close-btn,#v14-p74-print-btn,[data-v23-more-bar='1']{display:none !important;}}";
+      var p135St = targetDoc.getElementById("sl-phase135-srl-style");
+      if (p135St && targetDoc.head.lastElementChild !== p135St) {
+        targetDoc.head.appendChild(p135St);
+      }
+    }
+
     function openEvalResultPopup(r) {
       if (!r || typeof document === "undefined" || !document.body) return;
       ensureP75PopupStyles();
       var prev = document.getElementById("v14-p74-eval-popup");
       if (prev && prev.parentNode) prev.parentNode.removeChild(prev);
 
+      var tabWin = null;
+      if (typeof window !== "undefined") {
+        if (canUseSeparateReportTab(window.__SL_REPORT_TAB_WIN)) {
+          tabWin = window.__SL_REPORT_TAB_WIN;
+        } else {
+          tabWin = preOpenEvalReportTab();
+        }
+      }
+      var useTab = canUseSeparateReportTab(tabWin);
+      var targetDoc = document;
+      if (useTab) {
+        try {
+          releaseReportTabMemory(tabWin);
+          var d = tabWin.document;
+          d.open();
+          d.write(
+            '<!doctype html><html lang="ja"><head><meta charset="utf-8">' +
+            '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+            '<title>📋 家庭学習 評価結果レポート</title>' +
+            '<' + '/head><body><' + '/body><' + '/html>'
+          );
+          d.close();
+          syncStylesToReportTab(d);
+          targetDoc = d;
+          window.__SL_REPORT_TAB_WIN = tabWin;
+        } catch (_) {
+          useTab = false;
+          tabWin = null;
+          targetDoc = document;
+        }
+      }
+
       var meta = buildP74MetaFields(r);
-      var ov = document.createElement("div");
+      var ov = targetDoc.createElement("div");
       ov.id = "v14-p74-eval-popup";
       ov.setAttribute("role", "dialog");
-      ov.setAttribute("aria-modal", "true");
+      ov.setAttribute("aria-modal", useTab ? "false" : "true");
+      if (useTab) ov.setAttribute("data-v14-p136-tab", "1");
 
-      var panel = document.createElement("div");
+      var panel = targetDoc.createElement("div");
       panel.className = "v14-p75-panel";
 
       panel.innerHTML =
-        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,.35);margin-bottom:12px;">' +
-          '<div style="font-size:20px;font-weight:900;color:#fef08a;">📋 家庭学習 評価結果レポート</div>' +
+        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid rgba(148,163,184,.35);margin-bottom:10px;">' +
+          '<div style="font-size:20px;font-weight:900;color:#fef08a;">📋 家庭学習 評価結果レポート' + (useTab ? '<span style="margin-left:8px;font-size:12.5px;font-weight:700;color:#7dd3fc;">（別タブ・省メモリ表示）</span>' : '') + '</div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
-            '<button type="button" id="v14-p74-print-btn" class="v14-pk-btn" data-action-kind="print" style="padding:8px 18px;font-size:15px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷（A4横・ブラウザ）<////button>' +
-            '<button type="button" id="v14-p74-close-btn" class="v14-pk-btn" style="padding:8px 16px;font-size:15px;font-weight:800;background:rgba(51,65,85,.92);border-color:rgba(148,163,184,.55);">✕ 閉じる</button>' +
-          '</div>' +
-        '</div>' +
+            '<button type="button" id="v14-p74-print-btn" class="v14-pk-btn" data-action-kind="print" style="padding:8px 18px;font-size:15px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷（A4横・ブラウザ）<' + '/button>' +
+            '<button type="button" id="v14-p74-close-btn" class="v14-pk-btn" style="padding:8px 16px;font-size:15px;font-weight:800;background:rgba(51,65,85,.92);border-color:rgba(148,163,184,.55);">' + (useTab ? '✕ 閉じる（元の画面へ戻る）' : '✕ 閉じる') + '<' + '/button>' +
+          '<' + '/div>' +
+        '<' + '/div>' +
         buildMetaCardHtml(meta, "v14-p74") +
         (r._p132ShotDataUrl && !(r._v23MultiPage && r._v23MultiPage.pages && r._v23MultiPage.pages.length >= 2)
-          ? '<div class="v23-p132-thumb" data-p132-shot-wrap="1" style="margin:0 0 12px;padding:10px;border-radius:10px;background:rgba(2,6,23,.55);border:1px solid rgba(148,163,184,.4);text-align:center;"><div style="font-size:13.5px;font-weight:800;color:#bae6fd;margin-bottom:6px;">📎 添付資料（' + ((SL.V23HomeStudyMultiPageReportPdf && typeof SL.V23HomeStudyMultiPageReportPdf.isArchiveEnabled === "function" && SL.V23HomeStudyMultiPageReportPdf.isArchiveEnabled()) ? '端末アルバムに自動保存・画面を閉じても残ります' : '印刷・PDF保存・画面を閉じると自動削除されます') + '）</div><img data-p132-shot-img="1" src="' + esc(r._p132ShotDataUrl) + '" alt="添付資料" style="max-width:100%;max-height:320px;border-radius:6px;object-fit:contain;"></div>'
+          ? '<div class="v23-p132-thumb" data-p132-shot-wrap="1" style="margin:0 0 12px;padding:10px;border-radius:10px;background:rgba(2,6,23,.55);border:1px solid rgba(148,163,184,.4);text-align:center;"><div style="font-size:13.5px;font-weight:800;color:#bae6fd;margin-bottom:6px;">📎 添付資料（' + ((SL.V23HomeStudyMultiPageReportPdf && typeof SL.V23HomeStudyMultiPageReportPdf.isArchiveEnabled === "function" && SL.V23HomeStudyMultiPageReportPdf.isArchiveEnabled()) ? '端末アルバムに自動保存・画面を閉じても残ります' : '印刷・PDF保存・画面を閉じると自動削除されます') + '）<' + '/div><img data-p132-shot-img="1" src="' + esc(r._p132ShotDataUrl) + '" alt="添付資料" style="max-width:100%;max-height:320px;border-radius:6px;object-fit:contain;"><' + '/div>'
           : '') +
-        '<div id="v14-p74-popup-body">' + buildEvalResultBoxHtml(r, { inline: false }) + '</div>';
+        '<div id="v14-p74-popup-body">' + buildEvalResultBoxHtml(r, { inline: false }) + '<' + '/div>';
 
       ov.appendChild(panel);
-      document.body.appendChild(ov);
+      targetDoc.body.appendChild(ov);
       syncHomeStudyBgmMute();
 
       var evBoxEl = panel.querySelector(".v14-pk-ev-box");
@@ -1327,11 +1488,22 @@
         } catch (_) {}
       }
 
+      var closedOnce = false;
       function closePopup() {
+        if (closedOnce) return;
+        closedOnce = true;
         stopTtsSafe();
-        document.removeEventListener("keydown", onKeyDown, true);
-        if (ov.parentNode) ov.parentNode.removeChild(ov);
-        syncHomeStudyBgmMute();
+        try { targetDoc.removeEventListener("keydown", onKeyDown, true); } catch (_) {}
+        if (useTab && tabWin) {
+          releaseReportTabMemory(tabWin);
+          if (window.__SL_REPORT_TAB_WIN === tabWin) window.__SL_REPORT_TAB_WIN = null;
+          syncHomeStudyBgmMute();
+          try { if (window && typeof window.focus === "function") window.focus(); } catch (_) {}
+          try { if (!tabWin.closed) tabWin.close(); } catch (_) {}
+        } else {
+          if (ov.parentNode) ov.parentNode.removeChild(ov);
+          syncHomeStudyBgmMute();
+        }
       }
 
       function onKeyDown(e) {
@@ -1341,11 +1513,27 @@
           closePopup();
         }
       }
-      document.addEventListener("keydown", onKeyDown, true);
+      targetDoc.addEventListener("keydown", onKeyDown, true);
 
-      ov.addEventListener("click", function (e) {
-        if (e.target === ov) closePopup();
-      });
+      if (useTab && tabWin) {
+        var onTabUnload = function () {
+          if (closedOnce) return;
+          closedOnce = true;
+          stopTtsSafe();
+          releaseReportTabMemory(tabWin);
+          if (window.__SL_REPORT_TAB_WIN === tabWin) window.__SL_REPORT_TAB_WIN = null;
+          syncHomeStudyBgmMute();
+          try { if (window && typeof window.focus === "function") window.focus(); } catch (_) {}
+        };
+        try {
+          tabWin.addEventListener("pagehide", onTabUnload);
+          tabWin.addEventListener("beforeunload", onTabUnload);
+        } catch (_) {}
+      } else {
+        ov.addEventListener("click", function (e) {
+          if (e.target === ov) closePopup();
+        });
+      }
 
       var closeBtn = panel.querySelector("#v14-p74-close-btn");
       if (closeBtn) closeBtn.addEventListener("click", closePopup);
@@ -1378,17 +1566,51 @@
           }
         });
       }
+
+      if (useTab && tabWin) {
+        try {
+          if (typeof window.__slPhase135BindDoc === "function") window.__slPhase135BindDoc(targetDoc);
+        } catch (_) {}
+        try {
+          if (typeof window.__slV23TickInject === "function") window.__slV23TickInject();
+        } catch (_) {}
+        try {
+          if (typeof window.__slPhase135RunAll === "function") setTimeout(window.__slPhase135RunAll, 20);
+        } catch (_) {}
+        try { tabWin.scrollTo(0, 0); tabWin.focus(); } catch (_) {}
+      }
     }
 
     if (lastNoticeResult) {
       ensureP75PopupStyles();
       var rLast = lastNoticeResult;
       var mLast = buildP74MetaFields(rLast);
+      var mpPagesLen = (rLast._v23MultiPage && Array.isArray(rLast._v23MultiPage.pages)) ? rLast._v23MultiPage.pages.length : 0;
+      var liteRank = rLast.rank || 0;
+      var liteStage = rLast.stageName || rLast.stageLabel || "";
+      var litePts = rLast.totalPoints || rLast.points || 0;
       html +=
-        '<div id="v14-p75-inline-result-wrap" style="margin-top:12px;">' +
-        buildMetaCardHtml(mLast, "v14-p75-inline") +
-        buildEvalResultBoxHtml(rLast, { inline: true }) +
-        '</div>';
+        '<div id="v14-p75-inline-result-wrap" data-v14-p136-lite="1" style="margin-top:12px;padding:12px 14px;border-radius:12px;background:rgba(15,23,42,.86);border:1.5px solid rgba(56,189,248,.5);">' +
+          '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">' +
+            '<div>' +
+              '<div style="font-size:16px;font-weight:900;color:#fef08a;">📋 評価完了（省メモリ・別タブ表示モード）<' + '/div>' +
+              '<div style="font-size:13.5px;color:#cbd5e1;margin-top:4px;line-height:1.55;">' +
+                'ランク <strong style="color:#fde047;">' + esc(String(liteRank)) + ' / 100<' + '/strong>' +
+                (liteStage ? '（' + esc(liteStage) + '）' : '') +
+                ' ｜ 教科：<strong id="v14-p136-lite-subj" style="color:#7dd3fc;">' + esc(mLast.subject || "未選択") + '<' + '/strong>' +
+                (mpPagesLen >= 2 ? ' ｜ <strong style="color:#86efac;">全' + mpPagesLen + 'ページ<' + '/strong>' : '') +
+                (litePts ? ' ｜ ★ +' + esc(String(litePts)) + ' pt' : '') +
+                ' ｜ 作成：' + esc(mLast.createdAt || "") +
+              '<' + '/div>' +
+              '<div style="font-size:12px;color:#94a3b8;margin-top:2px;">※ 元の画面の動作を軽く保つため、評価レポート本体は別タブで表示します（別タブを閉じると元の画面に戻ります）。<' + '/div>' +
+            '<' + '/div>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+              '<button type="button" id="v14-p74-reopen-btn" class="v14-pk-btn" style="padding:10px 18px;font-size:15px;font-weight:900;background:linear-gradient(135deg,#0284c7,#2563eb);border:2px solid #7dd3fc;color:#fff;cursor:pointer;">📄 評価レポートを別タブで開く<' + '/button>' +
+              '<button type="button" id="v14-p75-inline-print-btn" class="v14-pk-btn" style="padding:8px 14px;font-size:13.5px;font-weight:800;background:#1e3a8a;border:1.5px solid #93c5fd;color:#fff;cursor:pointer;">🖨️ 印刷<' + '/button>' +
+              '<button type="button" class="v14-pk-btn v14-n-speak-res-btn" style="padding:8px 14px;font-size:13.5px;font-weight:800;background:#334155;border:1.5px solid #94a3b8;color:#f8fafc;cursor:pointer;">🔊 読み上げ<' + '/button>' +
+            '<' + '/div>' +
+          '<' + '/div>' +
+        '<' + '/div>';
     }
 
     container.innerHTML = html;
@@ -1396,7 +1618,7 @@
     if (lastNoticeResult) {
       var inlineWrap = container.querySelector("#v14-p75-inline-result-wrap");
       var inlineEvBox = inlineWrap ? inlineWrap.querySelector(".v14-pk-ev-box") : null;
-      enhancePopupResultBox(inlineEvBox, lastNoticeResult);
+      if (inlineEvBox) enhancePopupResultBox(inlineEvBox, lastNoticeResult);
       var inlineSubjSel = inlineWrap ? inlineWrap.querySelector("#v14-p75-inline-subj-select") : null;
       if (inlineSubjSel) {
         inlineSubjSel.addEventListener("change", function () {
@@ -1603,6 +1825,7 @@
           }
         }
 
+        preOpenEvalReportTab();
         var attReflEl = document.getElementById("v14-n-att-refl");
         if (attReflEl) noteDraft.attHasRefl = !!attReflEl.checked;
         var evalParamsObj = {
@@ -2739,17 +2962,18 @@
 
     function openImgZoom(srcUrl, altTxt) {
       if (!srcUrl) return;
-      var old = document.getElementById("sl-p135-img-zoom-ov");
+      var zDoc = (root && root.ownerDocument) || document;
+      var old = zDoc.getElementById("sl-p135-img-zoom-ov");
       if (old) old.remove();
-      var ov = document.createElement("div");
+      var ov = zDoc.createElement("div");
       ov.id = "sl-p135-img-zoom-ov";
       ov.setAttribute("data-sl-p135-own", "1");
-      ov.innerHTML = '<div style="color:#e0f2fe;font-size:11pt;font-weight:800;">🔍 添付資料 拡大表示（画面クリックで閉じる）</div><img alt="拡大画像">';
+      ov.innerHTML = '<div style="color:#e0f2fe;font-size:11pt;font-weight:800;">🔍 添付資料 拡大表示（画面クリックで閉じる）<' + '/div><img alt="拡大画像">';
       var im = ov.querySelector("img");
       im.src = srcUrl;
       im.alt = altTxt || "添付資料";
       ov.addEventListener("click", function() { ov.remove(); });
-      document.body.appendChild(ov);
+      if (zDoc.body) zDoc.body.appendChild(ov);
     }
 
     function bindImgZoom(imgEl) {
@@ -2971,6 +3195,7 @@
 
   function fixOverlayTopAndScroll(root) {
     if (!root) return;
+    if (root.ownerDocument && root.ownerDocument !== document) return;
     var cur = root, overlay = null, modal = root;
     while (cur && cur !== document.body && cur !== document.documentElement) {
       var cs = window.getComputedStyle ? getComputedStyle(cur) : null;
@@ -2989,9 +3214,10 @@
     }
   }
 
-  function fixPageNavigationBars() {
-    document.querySelectorAll("[data-v23-clean-bar]").forEach(function(el){ el.remove(); });
-    document.querySelectorAll("button").forEach(function(btn) {
+  function fixPageNavigationBars(targetDoc) {
+    var doc = targetDoc || document;
+    doc.querySelectorAll("[data-v23-clean-bar]").forEach(function(el){ el.remove(); });
+    doc.querySelectorAll("button").forEach(function(btn) {
       if (btn.getAttribute("data-sl-p135-bar-btn") === "1") return;
       var t = (btn.textContent || "").trim();
       if (/^次の3ページを(生成|表示)/.test(t)) {
@@ -3000,7 +3226,7 @@
       }
     });
 
-    var btns = document.querySelectorAll("button");
+    var btns = doc.querySelectorAll("button");
     for (var i = 0; i < btns.length; i++) {
       var b = btns[i];
       if (b.getAttribute("data-sl-p135-bar-btn") === "1") continue;
@@ -3008,7 +3234,7 @@
       var nativeBar = b.parentElement;
       if (!nativeBar || nativeBar.querySelector("[data-sl-p135-bar-btn='1']")) continue;
 
-      var next3 = document.createElement("button");
+      var next3 = doc.createElement("button");
       next3.type = "button";
       next3.className = "sl-p135-nav-btn";
       next3.style.background = "#1d4ed8";
@@ -3134,10 +3360,19 @@
     }
   }
 
-  function findEvalRoots() {
+  function getPhase135ReportTabDoc() {
+    try {
+      var w = window.__SL_REPORT_TAB_WIN;
+      if (w && !w.closed && w.document && w.document.body) return w.document;
+    } catch (_) {}
+    return null;
+  }
+
+  function findEvalRootsInDoc(doc) {
     var roots = [];
-    var pop = document.getElementById("v14-p74-eval-popup");
-    var sheets = Array.prototype.slice.call(document.querySelectorAll(".v23-p132-page-sheet"));
+    if (!doc) return roots;
+    var pop = doc.getElementById("v14-p74-eval-popup");
+    var sheets = Array.prototype.slice.call(doc.querySelectorAll(".v23-p132-page-sheet"));
     if (pop) {
       fixOverlayTopAndScroll(pop);
       roots.push(pop);
@@ -3145,16 +3380,16 @@
     sheets.forEach(function(sh) {
       if (roots.indexOf(sh) === -1) roots.push(sh);
     });
-    document.querySelectorAll(".sl-p135-srl-wrap").forEach(function(w) {
+    doc.querySelectorAll(".sl-p135-srl-wrap").forEach(function(w) {
       var host = w.closest(".v23-p132-page-sheet,#v14-p74-eval-popup,.v23-p131-multipage-report") || w.parentElement;
       if (host && roots.indexOf(host) === -1) roots.push(host);
     });
     if (!roots.length) {
-      var multi = document.querySelectorAll(".v23-p131-multipage-report");
+      var multi = doc.querySelectorAll(".v23-p131-multipage-report");
       multi.forEach(function(m) { roots.push(m); });
     }
-    if (!roots.length) {
-      var all = document.querySelectorAll("div,section");
+    if (!roots.length && doc === document) {
+      var all = doc.querySelectorAll("div,section");
       for (var i = 0; i < all.length; i++) {
         var t = all[i].textContent || "";
         if (t.indexOf("作成日時") !== -1 && (countLegacyDomains(t) >= 2 || all[i].getAttribute("data-sl-p135-sig"))) {
@@ -3165,62 +3400,94 @@
     return roots;
   }
 
+  function findEvalRoots() {
+    var rTabDoc = getPhase135ReportTabDoc();
+    var out = [];
+    if (rTabDoc) out = out.concat(findEvalRootsInDoc(rTabDoc));
+    var mainRoots = findEvalRootsInDoc(document);
+    for (var i = 0; i < mainRoots.length; i++) {
+      if (out.indexOf(mainRoots[i]) === -1) out.push(mainRoots[i]);
+    }
+    return out;
+  }
+
   function runAll() {
     if (applying) return;
+    var rTabDoc = getPhase135ReportTabDoc();
     var act = document.activeElement;
-    if (act && act.tagName === "SELECT") { scheduleRun(); return; }
+    var tabAct = rTabDoc ? rTabDoc.activeElement : null;
+    if ((act && act.tagName === "SELECT") || (tabAct && tabAct.tagName === "SELECT")) {
+      scheduleRun();
+      return;
+    }
     applying = true;
     try {
       var stEl = document.getElementById(STYLE_ID);
       if (stEl && document.head && document.head.lastElementChild !== stEl) {
         document.head.appendChild(stEl);
       }
+      if (rTabDoc && rTabDoc.head && stEl) {
+        var tabSt = rTabDoc.getElementById(STYLE_ID);
+        if (!tabSt) {
+          tabSt = rTabDoc.createElement("style");
+          tabSt.id = STYLE_ID;
+          tabSt.textContent = stEl.textContent;
+          rTabDoc.head.appendChild(tabSt);
+        } else if (rTabDoc.head.lastElementChild !== tabSt) {
+          rTabDoc.head.appendChild(tabSt);
+        }
+      }
       guardEmptyAttachmentAndDefaultSubject();
-      fixPageNavigationBars();
+      fixPageNavigationBars(document);
+      if (rTabDoc) fixPageNavigationBars(rTabDoc);
       findEvalRoots().forEach(function(r) {
         fixOverlayTopAndScroll(r);
         renderSrlSuite(r);
         purgeLegacyFeedbackNodes(r);
       });
       (function syncMultipageTopDedupe() {
-        var hosts = document.querySelectorAll("#v14-p74-eval-popup .v14-p75-panel, #v14-p75-inline-result-wrap");
-        for (var hi = 0; hi < hosts.length; hi++) {
-          var host = hosts[hi];
-          var mp = host.querySelector(".v23-p131-multipage-report");
-          var hasPages = !!(mp && mp.querySelector(".v23-p132-page-sheet, [data-v23-page-card]"));
-          if (!hasPages) {
-            host.classList.remove("sl-p135-has-multipage");
-            host.querySelectorAll("[data-sl-p135-mp-hidden='1']").forEach(function(el) {
-              el.removeAttribute("data-sl-p135-mp-hidden");
-            });
-            continue;
-          }
-          host.classList.add("sl-p135-has-multipage");
-          var keepChain = [];
-          var cur = mp;
-          while (cur && cur !== host) {
-            keepChain.push(cur);
-            cur = cur.parentElement;
-          }
-          var containers = [host].concat(keepChain.slice(1));
-          for (var ci = 0; ci < containers.length; ci++) {
-            var c = containers[ci];
-            var kids = c.children || [];
-            for (var ki = 0; ki < kids.length; ki++) {
-              var ch = kids[ki];
-              if (ch === mp || keepChain.indexOf(ch) !== -1) {
-                ch.removeAttribute("data-sl-p135-mp-hidden");
-                continue;
-              }
-              var isTopTitleBar = (c === host) && (
-                !!ch.querySelector("#v14-p74-close-btn, #v14-p74-reopen-btn") ||
-                ((ch.textContent || "").indexOf("家庭学習 評価結果レポート") !== -1 && (ch.textContent || "").indexOf("作成日時") === -1)
-              );
-              if (isTopTitleBar) {
-                ch.removeAttribute("data-sl-p135-mp-hidden");
-                ch.classList.add("v14-p74-hdr-keep");
-              } else {
-                ch.setAttribute("data-sl-p135-mp-hidden", "1");
+        var docs = rTabDoc ? [rTabDoc, document] : [document];
+        for (var di = 0; di < docs.length; di++) {
+          var hosts = docs[di].querySelectorAll("#v14-p74-eval-popup .v14-p75-panel, #v14-p75-inline-result-wrap");
+          for (var hi = 0; hi < hosts.length; hi++) {
+            var host = hosts[hi];
+            if (host.getAttribute("data-v14-p136-lite") === "1") continue;
+            var mp = host.querySelector(".v23-p131-multipage-report");
+            var hasPages = !!(mp && mp.querySelector(".v23-p132-page-sheet, [data-v23-page-card]"));
+            if (!hasPages) {
+              host.classList.remove("sl-p135-has-multipage");
+              host.querySelectorAll("[data-sl-p135-mp-hidden='1']").forEach(function(el) {
+                el.removeAttribute("data-sl-p135-mp-hidden");
+              });
+              continue;
+            }
+            host.classList.add("sl-p135-has-multipage");
+            var keepChain = [];
+            var cur = mp;
+            while (cur && cur !== host) {
+              keepChain.push(cur);
+              cur = cur.parentElement;
+            }
+            var containers = [host].concat(keepChain.slice(1));
+            for (var ci = 0; ci < containers.length; ci++) {
+              var c = containers[ci];
+              var kids = c.children || [];
+              for (var ki = 0; ki < kids.length; ki++) {
+                var ch = kids[ki];
+                if (ch === mp || keepChain.indexOf(ch) !== -1) {
+                  ch.removeAttribute("data-sl-p135-mp-hidden");
+                  continue;
+                }
+                var isTopTitleBar = (c === host) && (
+                  !!ch.querySelector("#v14-p74-close-btn, #v14-p74-reopen-btn") ||
+                  ((ch.textContent || "").indexOf("家庭学習 評価結果レポート") !== -1 && (ch.textContent || "").indexOf("作成日時") === -1)
+                );
+                if (isTopTitleBar) {
+                  ch.removeAttribute("data-sl-p135-mp-hidden");
+                  ch.classList.add("v14-p74-hdr-keep");
+                } else {
+                  ch.setAttribute("data-sl-p135-mp-hidden", "1");
+                }
               }
             }
           }
@@ -3239,7 +3506,61 @@
     if (applying) { scheduleRun(); return; }
     var prevAct = document.activeElement;
     if (prevAct && prevAct.tagName === "SELECT") { try { prevAct.blur(); } catch (_) {} }
+    var rTabDoc = getPhase135ReportTabDoc();
+    if (rTabDoc && rTabDoc.activeElement && rTabDoc.activeElement.tagName === "SELECT") {
+      try { rTabDoc.activeElement.blur(); } catch (_) {}
+    }
     runAll();
+  };
+
+  window.__slPhase135BindDoc = function(doc) {
+    if (!doc || doc === document || doc._slP135Bound) return;
+    doc._slP135Bound = true;
+    var onChange = function(ev) {
+      var t = ev && ev.target;
+      if (!t || t.tagName !== "SELECT") return;
+      t.dataset.slP135UserPicked = "1";
+      var near = (t.parentElement && t.parentElement.textContent) || "";
+      if (/教科/.test(near) || /subject|kyoka/i.test((t.id || "") + " " + (t.name || "")) || t.classList.contains("v14-p132n-main-subj-select") || t.hasAttribute("data-v23-page-subj")) {
+        var hostRoot = t.closest(".v23-p132-page-sheet,#v14-p74-eval-popup");
+        if (hostRoot) {
+          hostRoot.removeAttribute("data-sl-p135-sig");
+          hostRoot.querySelectorAll(".sl-p135-srl-wrap").forEach(function(w) {
+            if (isBelongingToRoot(w, hostRoot)) w.removeAttribute("data-sl-p135-key");
+          });
+        }
+        setTimeout(function() {
+          if (doc.activeElement === t) { try { t.blur(); } catch (_) {} }
+          runAll();
+        }, 80);
+      }
+    };
+    var onClick = function(ev) {
+      var t = ev && ev.target;
+      if (!t) return;
+      if (t.closest && t.closest("[data-sl-p135-own='1'],select,option,input,textarea,label")) return;
+      scheduleRun();
+    };
+    doc.addEventListener("change", onChange, true);
+    doc.addEventListener("click", onClick, true);
+    var tabMo = null;
+    if (typeof MutationObserver !== "undefined" && doc.body) {
+      tabMo = new MutationObserver(function(muts) {
+        if (applying) return;
+        for (var i = 0; i < muts.length; i++) {
+          if (muts[i].target && muts[i].target.closest && muts[i].target.closest("[data-sl-p135-own='1']")) continue;
+          scheduleRun();
+          return;
+        }
+      });
+      tabMo.observe(doc.body, { childList: true, subtree: true });
+    }
+    doc._slP135Cleanup = function() {
+      try { doc.removeEventListener("change", onChange, true); } catch (_) {}
+      try { doc.removeEventListener("click", onClick, true); } catch (_) {}
+      if (tabMo) { try { tabMo.disconnect(); } catch (_) {} tabMo = null; }
+      doc._slP135Bound = false;
+    };
   };
 
   document.addEventListener("change", function(ev) {
