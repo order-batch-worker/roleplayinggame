@@ -245,8 +245,10 @@ def main():
                     samples.append((uid, uid_meta[uid][0], uid_meta[uid][1], question, new_q))
 
             # 検証：選択肢数・正解番号・未習漢字の残存チェック
-            assert len(new_choices) == 4, f"選択肢数が4ではありません: uid={uid}"
-            assert isinstance(ans_idx, int) and 0 <= ans_idx < 4, f"正解インデックス不正: uid={uid}"
+            if len(new_choices) != 4:
+                raise ValueError(f"選択肢数が4ではありません: uid={uid}")
+            if not (isinstance(ans_idx, int) and 0 <= ans_idx < 4):
+                raise ValueError(f"正解インデックス不正: uid={uid}")
             if allowed is not None:
                 for txt in [new_q, new_exp] + new_choices:
                     for ch in KANJI_CHAR_RE.findall(txt):

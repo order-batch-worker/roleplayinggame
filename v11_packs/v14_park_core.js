@@ -1472,7 +1472,7 @@
 
       panel.innerHTML =
         '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid rgba(148,163,184,.35);margin-bottom:10px;">' +
-          '<div style="font-size:20px;font-weight:900;color:#fef08a;">📋 家庭学習 評価結果レポート' + (useTab ? '<span style="margin-left:8px;font-size:12.5px;font-weight:700;color:#7dd3fc;">（別タブ・省メモリ表示）</span>' : '') + '</div>' +
+          '<div style="font-size:20px;font-weight:900;color:#fef08a;">📋 ' + (r._v23SerialNo ? ('<span style="display:inline-block;padding:1px 9px;margin-right:6px;border-radius:7px;background:#facc15;color:#0f172a;font-size:16px;font-weight:900;vertical-align:middle;">NO' + r._v23SerialNo + '</span>') : '') + '家庭学習 評価結果レポート' + (useTab ? '<span style="margin-left:8px;font-size:12.5px;font-weight:700;color:#7dd3fc;">（別タブ・省メモリ表示）</span>' : '') + '</div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
             '<button type="button" id="v14-p74-print-btn" class="v14-pk-btn" data-action-kind="print" style="padding:8px 18px;font-size:15px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷（A4横・ブラウザ）<' + '/button>' +
             '<button type="button" id="v14-p74-close-btn" class="v14-pk-btn" style="padding:8px 16px;font-size:15px;font-weight:800;background:rgba(51,65,85,.92);border-color:rgba(148,163,184,.55);">' + (useTab ? '✕ 閉じる（元の画面へ戻る）' : '✕ 閉じる') + '<' + '/button>' +
@@ -3561,7 +3561,7 @@
     var onClick = function(ev) {
       var t = ev && ev.target;
       if (!t) return;
-      if (t.closest && t.closest("[data-sl-p135-own='1'],select,option,input,textarea,label")) return;
+      if (t.closest && t.closest("[data-sl-p135-own='1'],[data-v23-p137-ui='1'],select,option,input,textarea,label")) return;
       scheduleRun();
     };
     doc.addEventListener("change", onChange, true);
@@ -3612,7 +3612,7 @@
   document.addEventListener("click", function(ev) {
     var t = ev && ev.target;
     if (!t) return;
-    if (t.closest && t.closest("[data-sl-p135-own='1'],select,option,input,textarea,label")) return;
+    if (t.closest && t.closest("[data-sl-p135-own='1'],[data-v23-p137-ui='1'],select,option,input,textarea,label")) return;
     scheduleRun();
   }, true);
 

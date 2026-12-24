@@ -430,7 +430,7 @@
   }
   function ingestFiles(fileList, append){
     var files=Array.prototype.slice.call(fileList||[]); if(!files.length)return Promise.resolve([]);
-    if(!append){clearList(state.stagedPages); if(!state._userPickedEvalMode) state.evalMode="per_page";}
+    if(!append){clearList(state.stagedPages); clearList(state.activeEvalShots); state.currentBatchId = "batch_" + Date.now() + "_" + Math.floor(Math.random() * 100000); state.evalMode="per_page";}
     var prof=computeCompressionProfile(state.stagedPages.length+files.length), iq=SL.V14StudyInquiry100, chain=Promise.resolve();
     files.forEach(function(f){
       chain=chain.then(function(){

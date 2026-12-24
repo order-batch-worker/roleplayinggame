@@ -99,6 +99,6 @@ const dummyBundle = {
 const html = v23.buildScrollReportHtml(dummyBundle, "test-scope", { initialLimit: 2 });
 assert(html.includes('data-v23-breakdown="1"'), "上部サマリーにdata-v23-breakdown=1が存在する");
 assert(html.includes('data-v23-page-subj="1"') && html.includes('data-v23-page-subj="2"'), "各ページカードに教科変更セレクトが存在する");
-assert(html.includes("教科要確認"), "要確認ページに案内バッジが表示される");
+assert(html.includes("教科えらび待ち"), "要確認ページに案内バッジが表示される");
 
 console.log("PHASE132L_RESULT: ALL PASSED");

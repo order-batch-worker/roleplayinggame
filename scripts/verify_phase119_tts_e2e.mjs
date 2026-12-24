@@ -141,7 +141,10 @@ function buildHarnessScript(mode) {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const results = [];
   const postLog = (msg) => {
-    fetch('/__e2e_log', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ mode, msg }) }).catch(()=>{});
+    const _c = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const _t = _c ? setTimeout(() => { try { _c.abort(); } catch (_) {} }, 5000) : null;
+    fetch('/__e2e_log', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ mode, msg }), signal: _c ? _c.signal : undefined })
+      .finally(() => { if (_t) clearTimeout(_t); }).catch(()=>{});
   };
   const record = (name, ok, detail) => {
     results.push({ name, ok: !!ok, detail: detail || '' });
@@ -316,11 +319,14 @@ function buildHarnessScript(mode) {
     record('UNCAUGHT_HARNESS_ERROR', false, String(err && err.stack || err));
   }
 
+  const _rc = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const _rt = _rc ? setTimeout(() => { try { _rc.abort(); } catch (_) {} }, 10000) : null;
   await fetch('/__e2e_result', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ mode, results }),
-  });
+    signal: _rc ? _rc.signal : undefined,
+  }).finally(() => { if (_rt) clearTimeout(_rt); });
 })();
 </script>`;
 }

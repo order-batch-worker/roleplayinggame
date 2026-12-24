@@ -223,7 +223,9 @@
       return { sentRemote: false, savedAudit: true };
     }
     try {
-      fetch(endpoint, {
+      var _chatCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      var _chatTimer = _chatCtrl ? setTimeout(function () { try { _chatCtrl.abort(); } catch (_) {} }, 10000) : null;
+      var _chatOpts = {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -240,7 +242,11 @@
           messageId: record.id,
           irrevocable: true
         })
-      }).catch(function () {});
+      };
+      if (_chatCtrl) _chatOpts.signal = _chatCtrl.signal;
+      fetch(endpoint, _chatOpts)
+        .then(function () { if (_chatTimer) clearTimeout(_chatTimer); })
+        .catch(function () { if (_chatTimer) clearTimeout(_chatTimer); });
       return { sentRemote: true, savedAudit: true };
     } catch (_) {
       return { sentRemote: false, savedAudit: true };

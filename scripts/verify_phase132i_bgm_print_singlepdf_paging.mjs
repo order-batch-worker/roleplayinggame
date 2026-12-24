@@ -19,12 +19,12 @@ assert.ok(v23Src.includes("grid-template-columns:44% 56%"), "v23 44/56 print spl
 assert.ok(v23Src.includes("leftW = 602"), "v23 enlarged PDF left pane missing");
 console.log("PASS [2]: 印刷・PDFともに余白3.5mm & 左44%添付拡大 & 右56% 2列大文字配置");
 
-// 3. 「次の1ページを表示」文言 & 個別1ページPDF保存UI
+// 3. Phase 137 全ページ表示・絞り込み「一覧に戻る」UI & 個別1ページPDF保存UI
 assert.ok(!v23Src.includes("次の5ページを表示"), "old '次の5ページを表示' text still remains");
-assert.ok(v23Src.includes("次の1ページを表示"), "new '次の1ページを表示' text missing");
+assert.ok(v23Src.includes("data-v23-p137-back-list"), "Phase 137 back-to-list button missing");
 assert.ok(v23Src.includes("data-v23-pdf-current"), "top current-page single PDF save button missing");
 assert.ok(v23Src.includes("data-v23-top-single-pdf"), "adjacent single PDF save button missing");
-console.log("PASS [3]: 『次の1ページを表示』表記 & 上部単ページPDF保存UI確認");
+console.log("PASS [3]: Phase 137 全ページ表示・一覧に戻るUI & 上部単ページPDF保存UI確認");
 
 // 4. 53ページ初期HTML & カウンタ・単ページPDF保存の動作検証
 const sandbox = {
@@ -81,12 +81,13 @@ const bundle53 = {
   meta: { subject: "数学" }
 };
 
-const html3 = v23.buildScrollReportHtml(bundle53, "pop", { initialLimit: 3 });
-assert.ok(html3.includes("現在 3 / 53 ページ表示中"), "initial stat 3/53 missing");
-assert.ok(html3.includes("▼ 次の1ページを表示（残り50ページ）"), "initial next-1 button missing");
-assert.ok(html3.includes('data-v23-load-more="1"'), "load-more=1 attr missing");
-assert.ok(html3.includes("P1だけPDF保存（1家庭学習・1枚）"), "top single PDF button missing");
-console.log("PASS [4]: 53P初期HTML（現在 3/53・次の1ページを表示・残り50・P1単体PDF保存）検証OK");
+const htmlAll = v23.buildScrollReportHtml(bundle53, "pop");
+const renderedCards = (htmlAll.match(/data-v23-page-card="/g) || []).length;
+assert.equal(renderedCards, 53, "all 53 attached pages must be rendered initially, got " + renderedCards);
+assert.ok(htmlAll.includes("今回の添付ファイル 全 53 ページ"), "all-53 status text missing");
+assert.ok(htmlAll.includes("一覧に戻る（全53ページ）"), "back-to-list button missing");
+assert.ok(htmlAll.includes("P1だけPDF保存（1家庭学習・1枚）"), "top single PDF button missing");
+console.log("PASS [4]: 53P全ページ初期HTML（全53P表示・一覧に戻る・P1単体PDF保存）検証OK");
 
 // 5. 単ページ（1家庭学習）PDF保存出力の検証（表紙なし1枚・個別ファイル名）
 v23.state.lastBundle = bundle53;

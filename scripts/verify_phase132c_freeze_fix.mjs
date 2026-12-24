@@ -12,12 +12,14 @@ async function test(name, fn) {
   console.log("PASS:", name);
 }
 
-await test("1. 二重描画停止・遅延描画・Blob URL解放・enhance連打廃止の確認", () => {
+await test("1. 二重描画停止・遅延画像読込・Blob URL解放・Phase137全ページ＆絞り込みUI確認", () => {
   assert.ok(!/<\/(script|body|html)>/i.test(v19Src) && !/<\/(script|body|html)>/i.test(v23Src));
   assert.ok(!v23Src.includes("enhanceCardsIncrementally"), "heavy enhanceCardsIncrementally still exists");
   assert.ok(v23Src.includes("dataUrlToBlobUrl"), "Blob URL conversion missing");
   assert.ok(v23Src.includes('loading="lazy" decoding="async"'), "lazy image decoding missing");
-  assert.ok(v23Src.includes("data-v23-load-more"), "incremental load-more button missing");
+  assert.ok(v23Src.includes("data-v23-p137-focus-bar"), "Phase 137 focus/collapse bar missing");
+  assert.ok(v23Src.includes("data-v23-p137-back-list"), "Phase 137 back-to-list button missing");
+  assert.ok(v23Src.includes("data-v23-p137-toolbar"), "Phase 137 student multi-axis toolbar missing");
   assert.ok(v23Src.includes("state.tickBusy"), "tickInject reentrancy guard missing");
 });
 
@@ -46,7 +48,7 @@ const v19 = sb.SL.V19HomeStudyPdfMultiGrowth;
 const v23 = sb.SL.V23HomeStudyMultiPageReportPdf;
 const iq = sb.SL.V14StudyInquiry100;
 
-await test("2. 53ページ・スキャンPDF相当の評価＆初回HTML生成（先頭3P制限）が500ms以内で完了", () => {
+await test("2. 53ページ・スキャンPDF相当の評価＆全ページHTML生成（NO1〜NO53・絞り込みUI）が高速完了", () => {
   const dummyImg = "data:image/jpeg;base64," + "A".repeat(40000);
   v19.state.stagedPages = Array.from({ length: 53 }, (_, i) => ({
     pageNo: i + 1,
@@ -61,16 +63,17 @@ await test("2. 53ページ・スキャンPDF相当の評価＆初回HTML生成�
 
   const t0 = Date.now();
   const res = iq.evaluateStudyNote({ submitMode: "attach", subject: "国語" });
-  const html = v23.buildScrollReportHtml(res._v23MultiPage, "pop", { initialLimit: 3 });
+  const html = v23.buildScrollReportHtml(res._v23MultiPage, "pop");
   const elapsed = Date.now() - t0;
 
   assert.strictEqual(res._v23MultiPage.evaluatedCount, 53);
   const cardCount = (html.match(/data-v23-page-card="/g) || []).length;
-  assert.strictEqual(cardCount, 3, "initial render must be limited to 3 cards, got " + cardCount);
-  assert.ok(html.includes("次の1ページを表示"), "load more button missing");
+  assert.strictEqual(cardCount, 53, "all 53 attached pages must be rendered, got " + cardCount);
+  assert.ok(html.includes('data-v23-serial-no="1"') && html.includes('data-v23-serial-no="53"'), "NO1..NO53 serial attrs missing");
+  assert.ok(html.includes("一覧に戻る"), "back-to-list button missing");
   assert.ok(html.includes('data-v23-jump-pno="53"'), "jump chip to P53 missing");
-  assert.ok(elapsed < 500, "too slow: " + elapsed + "ms");
-  console.log(`   -> 53P eval + initial 3P render completed in ${elapsed}ms`);
+  assert.ok(elapsed < 1500, "too slow: " + elapsed + "ms");
+  console.log(`   -> 53P eval + all-53P render completed in ${elapsed}ms`);
 });
 
 console.log(`ALL_PHASE132C_PASSED ${passed}/2`);

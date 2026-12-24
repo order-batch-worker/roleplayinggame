@@ -640,7 +640,7 @@
     return out.slice(0, 12000);
   }
 
-  function detectSubjectFromText(rawText, fileName, availableList) {
+  function analyzeSubjectRatiosFromText(rawText, fileName, availableList) {
     var list = Array.isArray(availableList) && availableList.length
       ? availableList
       : (typeof SUBJECT_LEXICON !== "undefined" ? Object.keys(SUBJECT_LEXICON) : ["国語", "算数・数学", "理科", "社会", "英語・外国語", "音楽", "図画工作・美術", "保健体育", "技術", "家庭", "情報・総合・その他"]);
@@ -648,93 +648,62 @@
     var fn = String(fileName || "").replace(/\.[^.]+$/, "");
     var fnClean = fn.replace(/家庭学習|自主学習|自主勉|宿題|ノート|note|scan|pdf|page|p\d+/gi, " ").trim();
     var combined = (text + "\n" + fnClean).trim();
-    if (!combined) return "";
+    if (!combined) return { subject: "", ratio: 0, ratioPct: 0, totalWeight: 0, breakdown: [], source: "empty" };
 
-    var explicit = combined.match(/(?:教科|科目|学習教科)\s*[:：=＝\t ]+\s*([^\r\n,、。|｜\/]{1,18})/);
-    if (explicit) {
-      var mapped = mapSubjectToOption(explicit[1], list);
-      if (mapped) return mapped;
-    }
+    var lowerText = text.toLowerCase();
+    var lowerForJa = lowerText.replace(/英文法|英語の文法/g, " ");
+    var lowerForHome = lowerText.replace(/家庭学習|家庭での学習|家庭生活のきまり/g, " ");
+    var lowerForInfo = lowerText.replace(/個人情報/g, " ");
 
-    // ファイル名に教科名が明記されている場合は最優先（例: eigo.pdf, rika_note.pdf）
-    var fnMapped = mapSubjectToOption(fnClean, list);
-    if (fnMapped) return fnMapped;
-    var fnRomaji = [
-      { re: /(?:^|[_\-\s])(kokugo)(?:$|[_\-\s0-9])/i, keys: ["国語"] },
-      { re: /(?:^|[_\-\s])(sansu)(?:$|[_\-\s0-9])/i, keys: ["算数", "算数・数学", "数学"] },
-      { re: /(?:^|[_\-\s])(sugaku|math)(?:$|[_\-\s0-9])/i, keys: ["数学", "算数・数学", "算数"] },
-      { re: /(?:^|[_\-\s])(rika|science)(?:$|[_\-\s0-9])/i, keys: ["理科"] },
-      { re: /(?:^|[_\-\s])(shakai|social)(?:$|[_\-\s0-9])/i, keys: ["社会"] },
-      { re: /(?:^|[_\-\s])(eigo|english)(?:$|[_\-\s0-9])/i, keys: ["英語", "英語・外国語", "外国語"] },
-      { re: /(?:^|[_\-\s])(ongaku|music)(?:$|[_\-\s0-9])/i, keys: ["音楽"] },
-      { re: /(?:^|[_\-\s])(zuko)(?:$|[_\-\s0-9])/i, keys: ["図画工作", "図画工作・美術", "美術"] },
-      { re: /(?:^|[_\-\s])(bijutsu|art)(?:$|[_\-\s0-9])/i, keys: ["美術", "図画工作・美術", "図画工作"] },
-      { re: /(?:^|[_\-\s])(taiiku|hoken|pe)(?:$|[_\-\s0-9])/i, keys: ["保健体育", "体育"] },
-      { re: /(?:^|[_\-\s])(gijutsu|tech)(?:$|[_\-\s0-9])/i, keys: ["技術", "技術・家庭"] },
-      { re: /(?:^|[_\-\s])(katei|kateika|homeec)(?:$|[_\-\s0-9])/i, keys: ["家庭", "技術・家庭"] }
-    ];
-    for (var fr = 0; fr < fnRomaji.length; fr++) {
-      if (fnRomaji[fr].re.test(fn)) {
-        for (var fk = 0; fk < fnRomaji[fr].keys.length; fk++) {
-          var fHit = list.find(function (x) { return x === fnRomaji[fr].keys[fk] || x.indexOf(fnRomaji[fr].keys[fk]) >= 0; });
-          if (fHit) return fHit;
-        }
-      }
-    }
-
-    // 英語の複合語（英文法）で国語の「文法」が誤爆しないよう事前マスク用テキストを用意
-    var lower = combined.toLowerCase();
-    var lowerForJa = lower.replace(/英文法|英語の文法/g, " ");
-
-    // strong(重み3): 教科固有語 / normal(重み2): 標準語 / weak(重み1): 他教科でも出る補助語（単独1語では確定しない）
+    // strong(重み3): 教科固有語 / normal(重み2): 標準語 / weak(重み1): 他教科でも出る補助語
     var buckets = [
       {
         id: "ja",
         keys: ["国語"],
-        strong: ["国語", "漢字", "熟語", "古文", "漢文", "俳句", "短歌", "敬語", "音読み", "訓読み", "主語", "述語", "修飾語", "登場人物", "心情", "説明文", "物語文", "論説文", "感想文", "ことわざ", "慣用句", "比喩", "推敲", "現代文"],
-        normal: ["段落", "要旨", "筆者", "作者", "物語", "読書", "作文"],
+        strong: ["国語", "漢字", "漢字練習", "熟語", "古文", "漢文", "俳句", "短歌", "敬語", "音読み", "訓読み", "主語", "述語", "修飾語", "登場人物", "心情", "説明文", "物語文", "論説文", "感想文", "ことわざ", "慣用句", "比喩", "推敲", "現代文", "部首", "送り仮名", "対義語", "類義語", "四字熟語", "音読", "意味調べ", "書き取り"],
+        normal: ["段落", "要旨", "筆者", "作者", "物語", "読書", "作文", "文章", "表現", "読み取り", "言葉"],
         weak: ["文法"]
       },
       {
         id: "sansu",
         keys: ["算数", "算数・数学", "数学"],
-        strong: ["算数", "九九", "筆算", "わり算", "かけ算", "たし算", "ひき算", "帯分数", "仮分数", "公約数", "公倍数", "通分", "約分", "小数のわり算", "小数のかけ算", "台形の面積", "ひし形の面積"],
-        normal: ["分数", "小数", "約数", "倍数", "面積", "計算ドリル", "文章題", "比の値", "拡大図", "縮図"],
+        strong: ["算数", "九九", "筆算", "ひっ算", "わり算", "かけ算", "たし算", "ひき算", "帯分数", "仮分数", "公約数", "公倍数", "通分", "約分", "小数のわり算", "小数のかけ算", "台形の面積", "ひし形の面積", "分母", "分子", "あまり", "整数"],
+        normal: ["分数", "小数", "約数", "倍数", "面積", "計算ドリル", "文章題", "比の値", "拡大図", "縮図", "計算", "四角形", "三角形", "円周"],
         weak: ["割合", "速さ", "体積", "比例"]
       },
       {
         id: "math",
         keys: ["数学", "算数・数学", "算数"],
-        strong: ["数学", "方程式", "連立方程式", "一次関数", "二次関数", "反比例", "因数分解", "平方根", "三平方", "四分位", "中央値", "円周角", "多角形", "内角", "外角", "不等式", "素因数", "一次式", "連立", "平行四辺形", "証明問題", "cm2", "cm3", "㎤", "㎠", "∠"],
-        normal: ["比例", "確率", "図形", "証明", "関数", "計算問題", "交点", "グラフと交点"],
+        strong: ["数学", "方程式", "連立方程式", "一次関数", "二次関数", "反比例", "因数分解", "平方根", "三平方", "四分位", "中央値", "円周角", "多角形", "内角", "外角", "不等式", "素因数", "一次式", "連立", "平行四辺形", "証明問題", "移項", "代入", "式の値", "cm2", "cm3", "㎤", "㎠", "∠"],
+        normal: ["比例", "確率", "図形", "証明", "関数", "計算問題", "交点", "グラフと交点", "座標", "角度", "二等辺", "相似比"],
         weak: ["割合", "速さ", "体積", "展開", "合同", "相似"]
       },
       {
         id: "sci",
         keys: ["理科"],
-        strong: ["理科", "対照実験", "光合成", "蒸散", "水溶液", "酸性", "アルカリ性", "中性", "中和", "イオン", "酸化", "還元", "化学反応式", "化学式", "オーム", "磁界", "電磁誘導", "飽和水蒸気", "日周運動", "年周運動", "btb", "リトマス", "フェノールフタレイン", "光や音", "音の速さ", "気体の体積", "気体", "状態変化", "密度", "質量", "消化酵素", "細胞分裂", "葉緑体", "地震波", "火山灰", "地層", "寒冷前線", "温暖前線", "低気圧", "高気圧"],
-        normal: ["実験", "観察", "仮説", "細胞", "消化", "遺伝", "電流", "電圧", "抵抗", "圧力", "地震", "火山", "前線", "湿度", "天体", "植物", "動物", "気体の", "音の"],
+        strong: ["理科", "対照実験", "光合成", "蒸散", "水溶液", "酸性", "アルカリ性", "中性", "中和", "イオン", "酸化", "還元", "化学反応式", "化学式", "オーム", "磁界", "電磁誘導", "飽和水蒸気", "日周運動", "年周運動", "btb", "リトマス", "フェノールフタレイン", "光や音", "音の速さ", "気体の体積", "気体", "状態変化", "密度", "質量", "消化酵素", "細胞分裂", "葉緑体", "地震波", "火山灰", "地層", "寒冷前線", "温暖前線", "低気圧", "高気圧", "顕微鏡", "電流計", "電圧計", "直列回路", "並列回路"],
+        normal: ["実験", "観察", "仮説", "細胞", "消化", "遺伝", "電流", "電圧", "抵抗", "圧力", "地震", "火山", "前線", "湿度", "天体", "植物", "動物", "気体の", "音の", "考察", "回路", "温度"],
         weak: ["呼吸", "血液", "神経", "仕事", "エネルギー", "体積", "速さ"]
       },
       {
         id: "soc",
         keys: ["社会"],
-        strong: ["社会科", "歴史", "地理", "公民", "日本国憲法", "三権分立", "国会", "内閣", "裁判所", "地方自治", "基本的人権", "株式会社", "日銀", "縄文", "弥生", "古墳", "飛鳥", "奈良時代", "平安時代", "鎌倉", "室町", "安土桃山", "江戸", "明治維新", "大正", "昭和", "幕府", "条約", "維新", "雨温図", "扇状地", "三角州", "緯度", "経度", "都道府県", "人口ピラミッド", "食料輸入", "食料自給率", "産業革命", "鎖国", "年表"],
-        normal: ["社会", "選挙", "需要", "供給", "税金", "明治", "奈良", "平安", "革命", "気候", "時差", "輸出", "輸入", "貿易", "憲法", "政策", "改革", "地図帳", "特産品"],
+        strong: ["社会科", "歴史", "地理", "公民", "日本国憲法", "三権分立", "国会", "内閣", "裁判所", "地方自治", "基本的人権", "株式会社", "日銀", "縄文", "弥生", "古墳", "飛鳥", "奈良時代", "平安時代", "鎌倉", "室町", "安土桃山", "江戸", "明治維新", "大正", "昭和", "幕府", "条約", "維新", "雨温図", "扇状地", "三角州", "緯度", "経度", "都道府県", "人口ピラミッド", "食料輸入", "食料自給率", "産業革命", "鎖国", "年表", "県庁所在地", "地形図"],
+        normal: ["社会", "選挙", "需要", "供給", "税金", "明治", "奈良", "平安", "革命", "気候", "時差", "輸出", "輸入", "貿易", "憲法", "政策", "改革", "地図帳", "特産品", "地図", "時代", "農業", "工業"],
         weak: ["地域", "産業", "仕事"]
       },
       {
         id: "en",
         keys: ["英語", "英語・外国語", "外国語"],
-        strong: ["英語", "外国語", "english", "英文法", "英単語", "英文", "英作文", "不定詞", "動名詞", "受動態", "現在完了", "関係代名詞", "比較級", "最上級", "助動詞", "過去分詞", "be動詞", "一般動詞", "疑問詞", "三単現", "過去進行形", "現在進行形", "シャドーイング", "英会話"],
-        normal: ["過去形", "未来形", "前置詞", "代名詞", "発音記号", "スペル", "和訳", "英訳"],
+        strong: ["英語", "外国語", "english", "英文法", "英単語", "英文", "英作文", "不定詞", "動名詞", "受動態", "現在完了", "関係代名詞", "比較級", "最上級", "助動詞", "過去分詞", "be動詞", "一般動詞", "疑問詞", "三単現", "過去進行形", "現在進行形", "シャドーイング", "英会話", "不規則動詞", "アルファベット"],
+        normal: ["過去形", "未来形", "前置詞", "代名詞", "発音記号", "スペル", "和訳", "英訳", "単語", "発音", "会話文"],
         weak: []
       },
       {
         id: "music",
         keys: ["音楽", "その他"],
         strong: ["音楽", "音符", "休符", "拍子", "和音", "旋律", "合唱", "合奏", "リコーダー", "ソナタ", "交響曲", "強弱記号", "楽譜", "楽典", "五線譜", "フォルテ", "ピアノ記号", "音階", "アルトリコーダー", "歌唱"],
-        normal: ["曲想", "音色", "声部", "ハーモニー", "作曲"],
+        normal: ["曲想", "音色", "声部", "ハーモニー", "作曲", "リズム", "メロディ"],
         weak: ["鑑賞"]
       },
       {
@@ -788,60 +757,179 @@
       }
     ];
 
-    function countMatches(src, arr, weight) {
+    function resolveBucketLabel(bk) {
+      for (var k = 0; k < bk.keys.length; k++) {
+        var hit = list.find(function (x) { return x === bk.keys[k] || x.indexOf(bk.keys[k]) >= 0; });
+        if (hit) return hit;
+      }
+      return bk.keys[0];
+    }
+
+    // ページ全体のキーワード出現数を集計（1語の先勝ちを防ぎ、ページ全体の割合で判定）
+    function countWholePageMatches(src, arr, weight) {
       var pts = 0;
+      var uniq = 0;
       for (var i = 0; i < arr.length; i++) {
         var kw = arr[i].toLowerCase();
         var pos = src.indexOf(kw);
         var hits = 0;
-        while (pos >= 0 && hits < 3) {
+        while (pos >= 0 && hits < 12) {
           pts += weight;
           hits++;
           pos = src.indexOf(kw, pos + kw.length);
         }
+        if (hits > 0) uniq++;
       }
-      return pts;
+      return { pts: pts, uniq: uniq };
     }
 
-    var scores = [];
-    for (var b = 0; b < buckets.length; b++) {
-      var bk = buckets[b];
-      var src = bk.id === "ja" ? lowerForJa : lower;
-      var sc = 0;
-      sc += countMatches(src, bk.strong, 3);
-      sc += countMatches(src, bk.normal, 2);
-      sc += countMatches(src, bk.weak, 1);
-
-      // 英語長文判定（機能語の独立単語が4語以上）
-      if (bk.id === "en" && text.length >= 20) {
-        var fnHits = {};
-        var fnRe = /\b(the|this|that|there|these|those|with|from|have|has|had|was|were|will|would|could|should|because|although|however|about|their|they|she|he|we|you|are|is|am|do|does|did|can|what|when|where|why|how|which|study|school|english|write|read)\b/gi;
-        var fm;
-        while ((fm = fnRe.exec(text)) !== null) fnHits[fm[1].toLowerCase()] = true;
-        var uniqFn = Object.keys(fnHits).length;
-        if (uniqFn >= 4) sc += Math.min(12, uniqFn * 2);
-      }
-
-      // 算数・数学の数式判定（単語末尾 max= / day= 誤爆を防ぐため空白・記号境界を厳格化）
-      if (bk.id === "math" && text.length >= 10 && !isLikelyMojibakeText(text)) {
-        var mathExprs = (text.match(/(?:^|[\s、。（(])(?:[0-9]+\s*[+＋\-×÷=＝]\s*[0-9xy]|[xy]\s*[=＝]\s*[-+＋]?[0-9])(?:[\s、。）)=＝]|$)/gi) || []).length;
-        if (mathExprs >= 2) sc += Math.min(10, mathExprs * 2);
-      }
-      scores.push({ bucket: bk, score: sc });
+    // 本文中の明示的「教科：〇〇」指定も全体割合への強い根拠として加算（他教科の語が圧倒的なページは全体割合が優先）
+    var explicitLabel = "";
+    var explicitMatch = text.match(/(?:教科|科目|学習教科)\s*[:：=＝\t ]+\s*([^\r\n,、。|｜\/]{1,18})/);
+    if (explicitMatch) {
+      explicitLabel = mapSubjectToOption(explicitMatch[1], list) || "";
     }
 
-    scores.sort(function (a, b) { return b.score - a.score; });
+    var mergedBySubj = {};
+    var totalWeight = 0;
+
+    if (text.length > 0) {
+      for (var b = 0; b < buckets.length; b++) {
+        var bk = buckets[b];
+        var src = bk.id === "ja" ? lowerForJa : (bk.id === "home" ? lowerForHome : (bk.id === "info" ? lowerForInfo : lowerText));
+        var mStrong = countWholePageMatches(src, bk.strong, 3);
+        var mNormal = countWholePageMatches(src, bk.normal, 2);
+        var mWeak = countWholePageMatches(src, bk.weak, 1);
+        var sc = mStrong.pts + mNormal.pts + mWeak.pts;
+        var uniqHits = mStrong.uniq + mNormal.uniq + mWeak.uniq;
+
+        // ページ全体の英語語彙密度（英語ノート・単語練習・長文を網羅）
+        if (bk.id === "en" && text.length >= 16) {
+          var fnRe = /\b(the|this|that|there|these|those|with|from|have|has|had|was|were|will|would|could|should|because|although|however|about|their|they|she|he|we|you|are|is|am|do|does|did|can|what|when|where|why|how|which|study|school|english|write|read|play|like|very|good|time|people|world|make|know|think)\b/gi;
+          var enMatches = text.match(fnRe) || [];
+          var fnHits = {};
+          for (var ei = 0; ei < enMatches.length; ei++) fnHits[enMatches[ei].toLowerCase()] = true;
+          var uniqFn = Object.keys(fnHits).length;
+          if (uniqFn >= 3) {
+            sc += Math.min(36, enMatches.length * 2 + uniqFn);
+            uniqHits += uniqFn;
+          } else {
+            var alphaWords = (text.match(/\b[a-zA-Z]{3,16}\b/g) || []).filter(function (w) {
+              return !/^(pdf|jpg|png|jpeg|http|https|page|note|scan|cm2|cm3|btb|sdgs|ict|cad)$/i.test(w);
+            });
+            if (alphaWords.length >= 8) {
+              sc += Math.min(28, alphaWords.length * 2);
+              uniqHits += Math.min(8, alphaWords.length);
+            }
+          }
+        }
+
+        // ページ全体の数式・計算式密度（算数・数学を全体から判別）
+        if ((bk.id === "math" || bk.id === "sansu") && text.length >= 8 && !isLikelyMojibakeText(text)) {
+          var algExprs = (text.match(/(?:^|[\s、。（(])(?:[0-9]*[xyab]\s*[+＋\-×÷=＝^]|\([xyab0-9+＋\-]+\)\s*[=＝]|[xy]\s*[=＝]\s*[-+＋]?[0-9])/gi) || []).length;
+          var arithExprs = (text.match(/(?:^|[\s、。（(])(?:[0-9]+\s*[+＋\-×÷=＝]\s*[0-9]+)(?:[\s、。）)=＝]|$)/gi) || []).length;
+          if (bk.id === "math" && algExprs >= 1) {
+            sc += Math.min(30, algExprs * 3);
+            uniqHits += Math.min(6, algExprs);
+          } else if (bk.id === "sansu" && arithExprs >= 2 && algExprs === 0) {
+            sc += Math.min(28, arithExprs * 2);
+            uniqHits += Math.min(6, arithExprs);
+          } else if (bk.id === "math" && arithExprs >= 2 && list.indexOf("算数") < 0) {
+            sc += Math.min(24, arithExprs * 2);
+            uniqHits += Math.min(5, arithExprs);
+          }
+        }
+
+        var mappedName = resolveBucketLabel(bk);
+        if (explicitLabel && mappedName === explicitLabel) {
+          sc += 9;
+          uniqHits += 2;
+        }
+
+        if (sc > 0) {
+          if (!mergedBySubj[mappedName]) {
+            mergedBySubj[mappedName] = { subject: mappedName, weight: 0, uniqHits: 0 };
+          }
+          mergedBySubj[mappedName].weight += sc;
+          mergedBySubj[mappedName].uniqHits += uniqHits;
+          totalWeight += sc;
+        }
+      }
+      if (explicitLabel && !mergedBySubj[explicitLabel]) {
+        mergedBySubj[explicitLabel] = { subject: explicitLabel, weight: 9, uniqHits: 2 };
+        totalWeight += 9;
+      }
+    }
+
+    var scores = Object.keys(mergedBySubj).map(function (k) {
+      var item = mergedBySubj[k];
+      var ratio = totalWeight > 0 ? (item.weight / totalWeight) : 0;
+      return {
+        subject: item.subject,
+        weight: item.weight,
+        uniqHits: item.uniqHits,
+        ratio: ratio,
+        ratioPct: Math.round(ratio * 100)
+      };
+    });
+    scores.sort(function (a, b) {
+      if (b.ratio !== a.ratio) return b.ratio - a.ratio;
+      if (b.weight !== a.weight) return b.weight - a.weight;
+      return b.uniqHits - a.uniqHits;
+    });
+
     var top = scores[0];
     var second = scores[1];
-    // 閾値2未満（補助語1個のみ等）またはトップ2同点（曖昧）の場合は誤判定を避け未確定("")を返す
-    if (!top || top.score < 2) return "";
-    if (second && second.score === top.score) return "";
-
-    for (var k = 0; k < top.bucket.keys.length; k++) {
-      var hit = list.find(function (x) { return x === top.bucket.keys[k] || x.indexOf(top.bucket.keys[k]) >= 0; });
-      if (hit) return hit;
+    if (top && top.weight >= 2) {
+      // 同率トップ（曖昧）は誤判定を避け未確定("")を返す
+      if (second && second.weight === top.weight) {
+        return { subject: "", ratio: 0, ratioPct: 0, totalWeight: totalWeight, breakdown: scores, source: "tie" };
+      }
+      return {
+        subject: top.subject,
+        ratio: top.ratio,
+        ratioPct: top.ratioPct,
+        totalWeight: totalWeight,
+        breakdown: scores,
+        source: "page_ratio"
+      };
     }
-    return top.bucket.keys[0];
+
+    // ページ本文からキーワードが取れなかった場合のみ、ファイル名を補助判定に使う
+    var fnMapped = mapSubjectToOption(fnClean, list);
+    if (fnMapped) {
+      return { subject: fnMapped, ratio: 1, ratioPct: 100, totalWeight: 3, breakdown: [{ subject: fnMapped, weight: 3, ratio: 1, ratioPct: 100 }], source: "filename" };
+    }
+    var fnRomaji = [
+      { re: /(?:^|[_\-\s])(kokugo)(?:$|[_\-\s0-9])/i, keys: ["国語"] },
+      { re: /(?:^|[_\-\s])(sansu)(?:$|[_\-\s0-9])/i, keys: ["算数", "算数・数学", "数学"] },
+      { re: /(?:^|[_\-\s])(sugaku|math)(?:$|[_\-\s0-9])/i, keys: ["数学", "算数・数学", "算数"] },
+      { re: /(?:^|[_\-\s])(rika|science)(?:$|[_\-\s0-9])/i, keys: ["理科"] },
+      { re: /(?:^|[_\-\s])(shakai|social)(?:$|[_\-\s0-9])/i, keys: ["社会"] },
+      { re: /(?:^|[_\-\s])(eigo|english)(?:$|[_\-\s0-9])/i, keys: ["英語", "英語・外国語", "外国語"] },
+      { re: /(?:^|[_\-\s])(ongaku|music)(?:$|[_\-\s0-9])/i, keys: ["音楽"] },
+      { re: /(?:^|[_\-\s])(zuko)(?:$|[_\-\s0-9])/i, keys: ["図画工作", "図画工作・美術", "美術"] },
+      { re: /(?:^|[_\-\s])(bijutsu|art)(?:$|[_\-\s0-9])/i, keys: ["美術", "図画工作・美術", "図画工作"] },
+      { re: /(?:^|[_\-\s])(taiiku|hoken|pe)(?:$|[_\-\s0-9])/i, keys: ["保健体育", "体育"] },
+      { re: /(?:^|[_\-\s])(gijutsu|tech)(?:$|[_\-\s0-9])/i, keys: ["技術", "技術・家庭"] },
+      { re: /(?:^|[_\-\s])(katei|kateika|homeec)(?:$|[_\-\s0-9])/i, keys: ["家庭", "技術・家庭"] }
+    ];
+    for (var fr = 0; fr < fnRomaji.length; fr++) {
+      if (fnRomaji[fr].re.test(fn)) {
+        for (var fk = 0; fk < fnRomaji[fr].keys.length; fk++) {
+          var fHit = list.find(function (x) { return x === fnRomaji[fr].keys[fk] || x.indexOf(fnRomaji[fr].keys[fk]) >= 0; });
+          if (fHit) {
+            return { subject: fHit, ratio: 1, ratioPct: 100, totalWeight: 3, breakdown: [{ subject: fHit, weight: 3, ratio: 1, ratioPct: 100 }], source: "filename_romaji" };
+          }
+        }
+      }
+    }
+    return { subject: "", ratio: 0, ratioPct: 0, totalWeight: totalWeight, breakdown: scores, source: "none" };
+  }
+
+  function detectSubjectFromText(rawText, fileName, availableList) {
+    var r = analyzeSubjectRatiosFromText(rawText, fileName, availableList);
+    return (r && r.subject) ? r.subject : "";
   }
 
   function extractProfileFromText(rawText, fileName) {
@@ -1279,13 +1367,24 @@
   function sendRecordToSheetIfConnected(payload) {
     if (!isSheetConnected()) return Promise.resolve({ saved: false, skipped: true, reason: "sheet_not_connected" });
     if (typeof fetch !== "function") return Promise.resolve({ saved: false, skipped: true, reason: "no_fetch" });
-    return fetch(sheetConfig.url, {
+    var _sheetCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var _sheetTimer = _sheetCtrl ? setTimeout(function () { try { _sheetCtrl.abort(); } catch (_) {} }, 10000) : null;
+    var _sheetOpts = {
       method: "POST",
       mode: "no-cors",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload)
-    }).then(function () { return { saved: true, skipped: false }; })
-      .catch(function (err) { return { saved: false, skipped: false, error: String(err && err.message ? err.message : err) }; });
+    };
+    if (_sheetCtrl) _sheetOpts.signal = _sheetCtrl.signal;
+    return fetch(sheetConfig.url, _sheetOpts)
+      .then(function () {
+        if (_sheetTimer) clearTimeout(_sheetTimer);
+        return { saved: true, skipped: false };
+      })
+      .catch(function (err) {
+        if (_sheetTimer) clearTimeout(_sheetTimer);
+        return { saved: false, skipped: false, error: String(err && err.message ? err.message : err) };
+      });
   }
 
   function detectSubjectComprehensive(opts) {
@@ -1305,14 +1404,16 @@
     var combinedText = parts.join("\n");
     var fileName = String(o.fileName || "");
 
-    // 1. テキスト＋OCR＋ファイル名からの総合判定（最優先）
-    var det = detectSubjectFromText(combinedText, fileName, avail);
-    if (det) {
+    // 1. ページ全体のキーワード出現割合から最も高い教科を自動判定（最優先）
+    var detInfo = analyzeSubjectRatiosFromText(combinedText, fileName, avail);
+    if (detInfo && detInfo.subject) {
       return {
-        subject: det,
+        subject: detInfo.subject,
         autoDetected: true,
         needsSubjectConfirm: false,
-        source: o.ocrText && !o.extractedText ? "ocr" : "text"
+        ratioPct: detInfo.ratioPct || 0,
+        subjectRatios: detInfo.breakdown || [],
+        source: detInfo.source || (o.ocrText && !o.extractedText ? "ocr" : "text")
       };
     }
 
@@ -1361,6 +1462,7 @@
     analyzeAttachedFile: analyzeAttachedFile,
     analyzeImageDataUrl: analyzeImageDataUrl,
     extractProfileFromText: extractProfileFromText,
+    analyzeSubjectRatiosFromText: analyzeSubjectRatiosFromText,
     detectSubjectFromText: detectSubjectFromText,
     detectSubjectComprehensive: detectSubjectComprehensive,
     isLikelyMojibakeText: isLikelyMojibakeText,
