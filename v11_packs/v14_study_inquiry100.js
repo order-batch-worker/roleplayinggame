@@ -1365,6 +1365,7 @@
       ? subject
       : (mapSubjectToOption(subject, Object.keys(SUBJECT_LEXICON)) || "情報・総合・その他");
     var _subjectUnconfirmed = !rawInpSubj;
+    var _subjTextLabel = _subjectUnconfirmed ? "この学習" : subject;
     var rawMode = String(inp.submitMode || "");
     var submitMode = (rawMode === "attach" || rawMode === "both" || rawMode === "text" || rawMode === "photo")
       ? rawMode
@@ -1451,11 +1452,11 @@
     evList.push({ area: "② 学習方略の活用と自己調整", score: s1, text: toGradeReadableText(ev1Raw, gradeNum) });
 
     var ev2Raw = subjHits.length > 0
-      ? (tier === "low" ? subject + "の べんきょうで「" + subjHits.slice(0, 3).join("」「") + "」に 気をつけて かけていたよ！"
-        : (tier === "jh" ? subject + "特有の見方・考え方（「" + subjHits.slice(0, 3).join("」「") + "」）を意識的に発揮して考察しています。"
-          : subject + "の見方で「" + subjHits.slice(0, 3).join("」「") + "」に注目して考えられているよ！"))
+      ? (tier === "low" ? _subjTextLabel + "の べんきょうで「" + subjHits.slice(0, 3).join("」「") + "」に 気をつけて かけていたよ！"
+        : (tier === "jh" ? _subjTextLabel + "特有の見方・考え方（「" + subjHits.slice(0, 3).join("」「") + "」）を意識的に発揮して考察しています。"
+          : _subjTextLabel + "の見方で「" + subjHits.slice(0, 3).join("」「") + "」に注目して考えられているよ！"))
       : (tier === "low" ? "まえに ならった ことと おなじ ところや ちがう ところを さがすと もっと よくなるよ！"
-        : "「比べたこと」「きまり・関係」など、" + subject + "ならではの視点を1つ書くと大きく伸びます。");
+        : "「比べたこと」「きまり・関係」など、" + _subjTextLabel + "ならではの視点を1つ書くと大きく伸びます。");
     evList.push({ area: "③ 意味理解と「外化」による定着", score: s2, text: toGradeReadableText(ev2Raw, gradeNum) });
 
     var ev3Raw = (qHits.length > 0 || eHits.length > 0)
@@ -1477,7 +1478,7 @@
     // アドバイス①：「もっとこうすればよい」（最も伸びしろのある観点）
     var improvePool = [
       { v: s1, low: "赤や 青の 色を 1つ たして、だいじな ことばを かこむと もっと 見やすくなるよ！", mid: "大事なことばを色分けしたり、かんたんな図を1つ足したりすると、もっと分かりやすくなるよ！", jh: "色分け・図式化・自分の言葉での要約を1つ加えると、知識の構造化がさらに深まります。" },
-      { v: s2, low: "まえに ならった ことと くらべて「おなじ ところ」「ちがう ところ」を 1つ かくと もっと よくなるよ！", mid: subject + "の「きまり」「関係」「ちがい」を1文たすと、見方・考え方がぐんと伸びるよ！", jh: subject + "特有の見方・考え方（比較・規則性・因果など）の言葉を明示して考察するとより説得力が増します。" },
+      { v: s2, low: "まえに ならった ことと くらべて「おなじ ところ」「ちがう ところ」を 1つ かくと もっと よくなるよ！", mid: _subjTextLabel + "の「きまり」「関係」「ちがい」を1文たすと、見方・考え方がぐんと伸びるよ！", jh: _subjTextLabel + "特有の見方・考え方（比較・規則性・因果など）の言葉を明示して考察するとより説得力が増します。" },
       { v: s3, low: "「〜だから こうなるよ」と わけを 1つ たすと、もっと つたわりやすくなるよ！", mid: "「なぜ〜なのかな？」という問いと、「〜だから」という理由をセットで書くとさらに良くなるよ！", jh: "問いに対して具体例・データ・別解を根拠として添えると、論証の質が大きく高まります。" },
       { v: s4, low: "さいごに「わかった こと」や「むずかしかった ところ」を 1文 かくと もっと よくなるよ！", mid: "「最初は〜と思ったけれど、〜と分かった」と自分の考えの変化を1文足すとさらに良くなるよ！", jh: "つまずきの原因と修正した工夫、他単元とのつながりを振り返りに書き加えると自己調整力が高まります。" }
     ].sort(function (a, b) { return a.v - b.v; })[0];

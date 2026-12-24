@@ -49,7 +49,7 @@ console.log("PASS [4]: 判別不能時に「情報・総合・その他」へ誤
 // v23 ソース確認（空欄提出を「情報・総合・その他」にしない＋OCR進捗・自動リスト反映あり）
 const v23Src = fs.readFileSync("v11_packs/v23_home_study_multipage_report_pdf.js", "utf8");
 assert(!v23Src.includes('var selectedSubj = String((params && params.subject) || "情報・総合・その他");'), "evaluateMultiPagesの強制「情報・総合・その他」置換が除去されている");
-assert(v23Src.includes("runHandwrittenOcrOnDataUrl") && v23Src.includes("refreshSingleCardAfterAutoDetect"), "手書きOCR→全体割合判別→ドロップダウン自動反映が実装されている");
+assert(!v23Src.includes("startHandwrittenSubjectAutoDetect"), "Phase 141でバックグラウンドOCR自動判別は停止済み");
 console.log("PASS [5]: v23 強制「情報」置換除去＆手書きOCRライブ自動反映を確認");
 
 console.log("\nALL_PHASE140_PASSED 5/5");

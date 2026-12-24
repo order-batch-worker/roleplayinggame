@@ -75,7 +75,7 @@ check("6. スキャンPDF(自主学習.pdf)の自動profile.subjectが算数・�
 const v19Src = fs.readFileSync("v11_packs/v19_home_study_pdf_multipage_growth.js", "utf8");
 const v23Src = fs.readFileSync("v11_packs/v23_home_study_multipage_report_pdf.js", "utf8");
 check("7. v19が複数ページ教科未特定PDFで自動的に複数教科へ切替＆v23がクリーン表示を持つ",
-  v19Src.includes('subjSel.value="複数教科"') && v23Src.includes("（手書きノート画像から解析）"));
+  (!v19Src.includes('subjSel.value="複数教科"')) && v23Src.includes("（手書きノート画像から解析）"));
 
 console.log(`PHASE132J_RESULT: ${pass}/${pass + fail} PASS`);
 if (fail > 0) process.exit(1);

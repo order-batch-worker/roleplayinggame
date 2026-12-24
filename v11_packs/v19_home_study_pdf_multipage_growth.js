@@ -390,25 +390,8 @@
       var slice=targets.slice(idx, idx+2);
       idx+=2;
       return Promise.all(slice.map(function(pg){
+        // Phase 141: 教科自動判別を廃止したため、添付時OCRは実行しない
         var ocrP = Promise.resolve("");
-        if (!pg.extractedText && typeof TextDetector === "function" && typeof Image !== "undefined") {
-          ocrP = new Promise(function(resOcr){
-            try {
-              var imEl = new Image();
-              imEl.onload = function(){
-                try {
-                  var td = new TextDetector();
-                  td.detect(imEl).then(function(blocks){
-                    var txt = (blocks || []).map(function(b){ return b && b.rawValue ? b.rawValue : ""; }).join(" ").trim();
-                    resOcr(txt);
-                  }).catch(function(){ resOcr(""); });
-                } catch(_) { resOcr(""); }
-              };
-              imEl.onerror = function(){ resOcr(""); };
-              imEl.src = pg.dataUrl;
-            } catch(_) { resOcr(""); }
-          });
-        }
         return Promise.all([iq.analyzeImageDataUrl(pg.dataUrl, pg.fileName), ocrP]).then(function(pair){
           var im = pair[0], ocrTxt = pair[1] || "";
           if (ocrTxt) {
@@ -463,13 +446,7 @@
               var fnSubj=(iq&&typeof iq.detectSubjectFromText==="function")?iq.detectSubjectFromText(fullTxt,f.name||""):"";
               if(!fnSubj&&typeof document!=="undefined"){
                 var subjSel=document.getElementById("v14-n-subj");
-                if(subjSel&&subjSel.value&&subjSel.value!=="複数教科"){
-                  var hasMulti=Array.prototype.some.call(subjSel.options||[],function(op){return op.value==="複数教科";});
-                  if(hasMulti){
-                    subjSel.value="複数教科";
-                    subjSel.dispatchEvent(new Event("change",{bubbles:true}));
-                  }
-                }
+                /* Phase 141: ユーザーがSTEP 2で選択した教科をそのまま維持（自動「複数教科」切替なし） */
               }
             }catch(_){}
           }else{

@@ -1746,7 +1746,7 @@
         profileCache.school = extractedSchool;
       }
     }
-    if (subjEl) subjEl.addEventListener("change", function () { profileCache._manualSubject = true; noteDraft.subject = subjEl.value; });
+    if (subjEl) subjEl.addEventListener("change", function () { profileCache._manualSubject = true; subjEl.dataset.slP135UserPicked = "1"; noteDraft.subject = subjEl.value; });
     if (gradeEl) gradeEl.addEventListener("change", function () { profileCache._manualGrade = true; profileCache._hasSavedGrade = true; profileCache.grade = gradeEl.value; saveHomeStudyPrefs(); });
     if (clsEl) clsEl.addEventListener("change", function () { profileCache._hasSavedCls = true; profileCache.cls = clsEl.value; saveHomeStudyPrefs(); });
     if (numEl) numEl.addEventListener("change", function () { profileCache._hasSavedNum = true; profileCache.num = numEl.value; saveHomeStudyPrefs(); });
@@ -1875,7 +1875,19 @@
           imageMetrics: showAttach ? lastMetrics : null
         };
         var res = iq.evaluateStudyNote(evalParamsObj);
-        if (res && typeof res === "object") res._p132nEvalParams = evalParamsObj;
+        var _step2PickedSubj = (evalParamsObj.subject && evalParamsObj.subject !== "複数教科" && evalParamsObj.subject !== "情報・総合・その他") ? evalParamsObj.subject : "";
+        if (res && typeof res === "object") {
+          res._p132nEvalParams = evalParamsObj;
+          if (_step2PickedSubj) {
+            res.subject = _step2PickedSubj;
+            res._subjectUnconfirmed = false;
+            res._v23NeedsSubjectConfirm = false;
+          } else {
+            res.subject = "";
+            res._subjectUnconfirmed = true;
+            res._v23NeedsSubjectConfirm = true;
+          }
+        }
 
         if (noteSubmitMode === "text" && iq.isDuplicateInSession(res.hash)) {
           if (msgEl) msgEl.textContent = "同じ学習内容はすでに提出済みです。別の学習内容を入力して挑戦しよう！";
@@ -1940,7 +1952,7 @@
             cls: profileCache.cls || "",
             num: profileCache.num || "",
             name: profileCache.name || "",
-            subject: res.subject || (subjEl ? subjEl.value : curSubj),
+            subject: _step2PickedSubj || (res._subjectUnconfirmed ? "" : (res.subject || "")),
             submitModeLabel: submitModeLabel,
             studyMinutes: showText ? parseInt(noteDraft.mins || "30", 10) : 0,
             effortTags: showText && Array.isArray(noteDraft.tags) ? noteDraft.tags.slice() : [],

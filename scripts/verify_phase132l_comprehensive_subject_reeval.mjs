@@ -47,20 +47,20 @@ for (const f of [
 const iq = sandbox.SL.V14StudyInquiry100;
 const v23 = sandbox.SL.V23HomeStudyMultiPageReportPdf;
 
-// 1. フォーム側が固定教科(算数・数学)でも、ページ内容(OCR含む)が明確に別教科ならページ内容を優先
-const r1 = v23.resolvePageSubject("算数・数学", {
+// 1. Phase 141: 教科自動判別を停止し、STEP 2で選択された教科をそのまま維持
+const r1 = v23.resolvePageSubject("数学", {
   extractedText: "",
   ocrText: "English grammar past tense irregular verbs 英単語の復習",
   fileName: "自主学習.pdf (P1/5)"
 }, "");
-assert(r1.subject === "英語" && r1.autoDetected === true, "フォーム固定教科よりページ内容(OCR)の英語判定を優先");
+assert(r1.subject === "数学" && r1.autoDetected === false && r1.needsSubjectConfirm === false, "STEP 2選択教科をそのまま維持（OCRで上書きしない）");
 
-// 2. ページごとに独立して別教科が判定され、前ページ教科が伝染しない
+// 2. 複数教科時は自動判別せず空欄・要確認（前ページ教科も伝染しない）
 const r2 = v23.resolvePageSubject("複数教科", {
   extractedText: "鎌倉幕府 源頼朝 承久の乱 歴史年表まとめ",
   fileName: "自主学習.pdf (P2/5)"
 }, r1.subject);
-assert(r2.subject === "社会" && r2.autoDetected === true, "P2は内容から社会と独立判定");
+assert(r2.subject === "" && r2.autoDetected === false && r2.needsSubjectConfirm === true, "複数教科時は自動判別せず空欄・要確認");
 
 const r3 = v23.resolvePageSubject("複数教科", {
   extractedText: "",

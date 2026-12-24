@@ -79,8 +79,8 @@ await test("4. 添付資料テキストから教科・学年・クラス・番�
   assert.strictEqual(prof.school, "久米南中学校");
 });
 
-// 5. 「複数教科」選択時の1ページごと自動判別
-await test("5. 複数教科選択時に1ページごと内容から教科を自動判別", () => {
+// 5. Phase 141: 教科自動判別停止（複数教科は未選択・要確認維持、教科指定時はそのまま全ページ反映）
+await test("5. Phase 141: 自動判別せず複数教科は空欄維持＆指定教科はそのまま全ページ反映", () => {
   v19.state.stagedPages = [
     { pageNo: 1, fileName: "まとめ.pdf (P1/4)", kind: "pdf", dataUrl: "", extractedText: "連立方程式の加減法と代入法で x=3, y=2 の解を確かめ、一次関数のグラフの傾きを証明した。", imageMetrics: { hash: "m1" }, selected: true },
     { pageNo: 2, fileName: "まとめ.pdf (P2/4)", kind: "pdf", dataUrl: "", extractedText: "古文の敬語と物語文の登場人物の心情を段落ごとに要旨として漢字を確かめながらまとめた。", imageMetrics: { hash: "m2" }, selected: true },
@@ -88,22 +88,20 @@ await test("5. 複数教科選択時に1ページごと内容から教科を自�
     { pageNo: 4, fileName: "まとめ.pdf (P4/4)", kind: "pdf", dataUrl: "", extractedText: "日本国憲法の三権分立と国会・内閣・裁判所の仕組み、江戸幕府から明治維新までの歴史を整理した。", imageMetrics: { hash: "m4" }, selected: true }
   ];
   v19.state.evalMode = "per_page";
-  const res = iq.evaluateStudyNote({ submitMode: "attach", subject: "複数教科", grade: "中2" });
-  const pages = Array.from(res._v23MultiPage.pages);
-  assert.strictEqual(pages.length, 4);
-  assert.ok(pages[0].subject.includes("数学") || pages[0].subject.includes("算数"), "P1 should be math: " + pages[0].subject);
-  assert.strictEqual(pages[1].subject, "国語");
-  assert.strictEqual(pages[2].subject, "理科");
-  assert.strictEqual(pages[3].subject, "社会");
-  assert.ok(pages.every(p => p.autoDetected === true), "all pages should be autoDetected");
-  assert.ok(res.subject.startsWith("複数教科"), "summary subject should start with 複数教科");
+  const resMulti = iq.evaluateStudyNote({ submitMode: "attach", subject: "複数教科", grade: "中2" });
+  const pagesMulti = Array.from(resMulti._v23MultiPage.pages);
+  assert.strictEqual(pagesMulti.length, 4);
+  assert.ok(pagesMulti.every(p => p.subject === "" && p.autoDetected === false && p.needsSubjectConfirm === true), "複数教科時は自動判別せず空欄維持");
+  const resMath = iq.evaluateStudyNote({ submitMode: "attach", subject: "数学", grade: "中2" });
+  const pagesMath = Array.from(resMath._v23MultiPage.pages);
+  assert.ok(pagesMath.every(p => p.subject === "数学" && p.needsSubjectConfirm === false), "数学指定時は全ページ数学を維持");
 });
 
 // 6. 同一形式レポート・1P1レポートA4横印刷HTML・統合PDF生成
 await test("6. ページ別レポートHTML・1枚1レポート印刷HTML・統合PDF生成", async () => {
   const bundle = v23.state.lastBundle;
   const scrollHtml = v23.buildScrollReportHtml(bundle, "p132");
-  assert.ok(scrollHtml.includes("自動判別：国語") && scrollHtml.includes("自動判別：理科"));
+  assert.ok(scrollHtml.includes("教科：数学") && scrollHtml.includes('<option value="数学" selected>数学</option>'));
   assert.ok(scrollHtml.includes("家庭学習 評価結果レポート"));
   assert.ok(scrollHtml.includes("data-v23-print-all=\"1\""));
 
