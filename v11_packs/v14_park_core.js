@@ -2824,8 +2824,46 @@
     return { lv: 1, name: f(tier === "low" ? "ステップ1 はじめの いっぽ" : "ステップ1 はじめの一歩"), teacherRef: "目安：B水準へ向けた芽生え" };
   }
 
+  function getGradeCurriculumCriterion(gradeInfo, subject) {
+    var t = (gradeInfo && gradeInfo.tier) || "high";
+    var gLbl = (gradeInfo && gradeInfo.label) || (t === "low" ? "小2" : t === "mid" ? "小4" : t === "jh" ? "中1" : "小5");
+    var subj = subject || "各教科";
+    var map = {
+      low: {
+        stage: "小学校低学年",
+        s1: 30, s2: 80, s3: 90,
+        goal: "学習指導要領・解説（低学年）：身近な事象への気付きや具体物・体験をもとに、自分の言葉で素直に表す段階",
+        unify: "指導と評価の一体化（低学年）：めあてをもって粘り強く取り組み、『わかったこと・次のめあて』を1文で振り返る姿を見取る",
+        nextC: "次期学習指導要領素案まとめ：既習や生活との『おなじ・ちがう』に気付き、自分から学び方を選ぶ芽を育てる"
+      },
+      mid: {
+        stage: "小学校中学年",
+        s1: 38, s2: 100, s3: 118,
+        goal: "学習指導要領・解説（中学年）：既習と比較・分類してきまりや理由を見つけ、図・表・言葉で分かりやすく表す段階",
+        unify: "指導と評価の一体化（中学年）：見通しをもって取り組み、誤答の理由や工夫を振り返って次へ生かす姿を見取る",
+        nextC: "次期学習指導要領素案まとめ：教科の見方・考え方を働かせて意味を理解し、自分に合う学び方を試して調整する"
+      },
+      high: {
+        stage: "小学校高学年",
+        s1: 45, s2: 120, s3: 140,
+        goal: "学習指導要領・解説（高学年）：既習を関連付けて構造化し、根拠を明らかにして筋道立てて考察・表現する段階",
+        unify: "指導と評価の一体化（高学年）：自らの学習状況を振り返り、方法や計画を修正しながら主体的に学びを調整する姿を見取る",
+        nextC: "次期学習指導要領素案まとめ：中核的な概念等を軸に統合的に理解し、他単元や生活の課題へ応用しようとする"
+      },
+      jh: {
+        stage: "中学校",
+        s1: 55, s2: 140, s3: 165,
+        goal: "学習指導要領・解説（中学校）：" + subj + "特有の見方・考え方を働かせ、複数根拠・条件・別解から論理的に論証・表現する段階",
+        unify: "指導と評価の一体化（中学校）：つまずきの原因を方略面からメタ認知的に分析し、学習方略を自律的に最適化する姿を見取る",
+        nextC: "次期学習指導要領素案まとめ：中核的な概念等による統合的な理解を深め、未知の課題や実社会・他教科へ総合的に発揮する"
+      }
+    };
+    return Object.assign({ gradeLabel: gLbl, tier: t }, map[t] || map.high);
+  }
+
   function buildSevenItems(sig, learnType, subject, gradeInfo, hist) {
     var t = gradeInfo.tier;
+    var gCrit = getGradeCurriculumCriterion(gradeInfo, subject);
     var subj = subject || (t === "low" ? "きょうの べんきょう" : "今日の学習");
     var lens = getSubjectLens(subject, t);
     var factNote = sig.facts && sig.facts.length ? ("（紙面から確認できた事実：" + sig.facts.join("／") + "）") : "";
@@ -2861,12 +2899,12 @@
       {
         id: 1, phase: "forethought",
         title: f(t === "low" ? "① きょうの めあてと けいかく" : "① 今日のめあてと計画"),
-        teacherRef: "国：指導と評価の一体化「主体的に学習に取り組む態度（見通し）」／県：岡山県「家庭学習のスタンダード」（計画的な取組）",
+        teacherRef: "【" + gCrit.gradeLabel + "規準】" + gCrit.unify + "／県：岡山県「家庭学習のスタンダード」（計画的な取組）",
         cheer: f(t === "low" ? "じぶんで ノートを ひらいて スタートできたね！ すごいよ！"
              : t === "mid" ? "自分で" + subjDisp + "の勉強を始めたのが、とても立派だね！"
              : t === "high" ? "自分で" + subjDisp + "の学習を始めたのが、とても立派だよ！やる気が伝わってくるね。"
              : "自ら" + subjDisp + "の課題に向き合い、学習をスタートできた行動力が素晴らしいです！"),
-        basis: f((scores[1] >= 45
+        basis: f((scores[1] >= gCrit.s1
              ? (t === "low" ? "きょう やる ところが ノートから しっかり わかったよ。" : "今日取り組む内容やテーマがノートからしっかり分かったよ。")
              : (t === "low" ? "がんばって はじめられたよ。「なぜ これを やるか」を 1ぎょう かくと、もっと よくなるよ。"
                : t === "jh" ? "取り組みは確認できましたが、「なぜこの内容を選んだか」「何分目安か」を書くと見通しがさらに明確になります。"
@@ -2885,7 +2923,7 @@
         cheer: f(t === "low" ? "さいごまで コツコツ がんばれて はなまるだよ！"
              : t === "jh" ? "基礎の定着に向けて、最後まで手を動かしてやり抜いた努力が光っています！"
              : "基礎をしっかり身につけるために、最後まで手を動かしてがんばれたね！"),
-        basis: f((scores[2] >= 120
+        basis: f((scores[2] >= gCrit.s2
              ? (t === "low" ? "たくさん かきこんで べんきょうした あとが しっかり みえたよ。" : "しっかり書き込んで練習したあとが見えたよ（本当に身についたか、次の授業や小テストでも確かめよう）。")
              : (t === "low" ? "がんばった あとが あるよ。まるつけや、まちがえた ところの やりなおしを かくと ぐんと のびるよ。"
                : t === "jh" ? "取り組みの跡はありますが、丸付けや誤答を消さずに自力で解き直した跡を残すと、定着度が大きく上がります。"
@@ -2903,7 +2941,7 @@
         cheer: f(t === "low" ? "じぶんの てで しっかり かけていて すばらしいね！"
              : t === "jh" ? "ただきれいに書くのではなく、あとで見返して分かる実践的なノートづくりに近づいています！"
              : "あとで見返したときにすぐ分かる学び方に近づいているよ！"),
-        basis: f((scores[3] >= 140
+        basis: f((scores[3] >= gCrit.s3
              ? (t === "low" ? "ノートを わかりやすく まとめる くふうが できていたよ。" : "ノートの書き方や整理のあとから、復習に役立つ工夫ができていると分かったよ。")
              : (t === "low" ? "しっかり かけたよ。だいじな ところに ★マークを つけると、もっと みやすくなるよ。"
                : t === "jh" ? "記録は残っていますが、途中式・教科書ページ番号・見直す印（★や？）を加えるとテスト前の復習効率が上がります。"
@@ -3002,6 +3040,7 @@
 
   function buildTeacherBaton(sig, learnType, subject, gradeInfo, hist) {
     var subj = subject || "未指定教科";
+    var gCrit = getGradeCurriculumCriterion(gradeInfo, subject);
     var lens = getSubjectLens(subject, gradeInfo.tier);
     var chk = hist.foundationChecks || {};
     var checkedCount = [chk.time, chk.place, chk.amount, chk.prep].filter(Boolean).length;
@@ -3009,11 +3048,12 @@
       ? "土台チェック（非評価）は未入力。無理に責めず、提出間隔の急変や生活・学習環境の困り感がないか日常の表情とあわせて見守り。"
       : "土台チェック " + checkedCount + "/4 件を本人が自己確認済み（点数化せず努力の支えとして口頭で承認）。";
 
-    var verifyMsg = learnType === "drill"
+    var gradeBasisPrefix = "【" + gCrit.gradeLabel + "・" + subj + " 評価規準（" + gCrit.stage + "）】" + gCrit.goal + "。 ";
+    var verifyMsg = gradeBasisPrefix + (learnType === "drill"
       ? "【②基礎の定着】紙面の解き直しが『自力で解ける状態』になっているか、翌日の授業冒頭小テスト（類題1問）で確認。"
       : learnType === "inquiry"
       ? "【④⑤外化・情報吟味】調べた記述がAI・ネットの丸写しでないか、机間指導で『自分の言葉で30秒説明』を促して確認。"
-      : "【②④理解の真偽】" + subj + "の『" + lens + "』が意味理解を伴っているか、授業の発問やペア対話で確認。";
+      : "【②④理解の真偽】" + subj + "の『" + lens + "』が意味理解を伴っているか、授業の発問やペア対話で確認。");
 
     var maruMsg = "⑧つながり継続ログ：累計 " + hist.maruCount + " 回（3回以上で単元・学期の『継続的な発揮（◯）』候補）。" +
       (hist.records.length >= 2
@@ -3024,8 +3064,8 @@
       ? "振り返り・次の一手が未記入の傾向。生徒の怠慢とせず、『やり方への原因帰属（どの手順で止まったか）』の書き方モデルを授業終末で1分示すと改善しやすい。"
       : "授業の『めあて・まとめ』と家庭学習がつながっているか点検し、課題の量・難易度が過負荷になっていないか見直す材料に。";
 
-    var shokenDraft = subj + "の家庭学習では、自己の課題に応じて取り組みを進め（累計記録" + Math.max(1, hist.records.length) + "回）、" +
-      (hist.maruCount >= 3 ? "授業や生活とのつながりに目を向ける姿が継続して見られた。" : "解き直しや学び方の工夫を積み重ねながら、自らの学習を調整しようとする姿が見られる。");
+    var shokenDraft = gCrit.gradeLabel + "・" + subj + "の家庭学習では、" + gCrit.stage + "で求められる見方・考え方（" + lens + "）を意識しながら自己の課題に応じて取り組みを進め（累計記録" + Math.max(1, hist.records.length) + "回）、" +
+      (hist.maruCount >= 3 ? "既習や生活とのつながりを踏まえた統合的な理解・継続的な発揮の姿が見られた。" : "解き直しや学び方の工夫を積み重ねながら、自らの学習を調整しようとする姿が見られる。");
 
     return { verifyMsg: verifyMsg, sosMsg: sosMsg, maruMsg: maruMsg, improveMsg: improveMsg, shokenDraft: shokenDraft };
   }

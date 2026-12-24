@@ -6,7 +6,7 @@
   "phase56PackKb": 48.7,
   "phase57PackKb": 42.1,
   "phase58PackKb": 47.5,
-  "generatedAt": "2026-12-24T23:43:53.587Z",
+  "generatedAt": "2026-12-24T23:47:02.520Z",
   "all5HtmlExist": true,
   "main2HtmlSynced": true,
   "homeManifestSynced": true,
@@ -14,9 +14,9 @@
   "phaseTotalKb": 992.5,
   "homeBundleStats": {
     "edition": "home-study-standalone-offline",
-    "rawBytes": 17669871,
-    "compactedBytes": 17275413,
-    "savedBytes": 394458,
+    "rawBytes": 17677201,
+    "compactedBytes": 17281974,
+    "savedBytes": 395227,
     "savedPct": 2.2,
     "inlinedCount": 60,
     "lazyPackCount": 35,
@@ -50,9 +50,9 @@
       "kb": 1409.6,
       "mb": 1.38,
       "sha256": "0a004fc5de5941346e0afd3d4e563b2dbb6bcfcb77e3da79cb9b973c4cbc3546",
-      "deltaBytes": 1203,
-      "deltaKb": 1.17,
-      "hashChanged": true
+      "deltaBytes": 0,
+      "deltaKb": 0,
+      "hashChanged": false
     },
     "star_lineage_edu_original-v12.html": {
       "exists": true,
@@ -60,18 +60,18 @@
       "kb": 1409.6,
       "mb": 1.38,
       "sha256": "0a004fc5de5941346e0afd3d4e563b2dbb6bcfcb77e3da79cb9b973c4cbc3546",
-      "deltaBytes": 1203,
-      "deltaKb": 1.17,
-      "hashChanged": true
+      "deltaBytes": 0,
+      "deltaKb": 0,
+      "hashChanged": false
     },
     "star_lineage_school_offline.html": {
       "exists": true,
-      "bytes": 20920721,
-      "kb": 20430.4,
-      "mb": 19.95,
-      "sha256": "070cb023b0bc40dbb2c4f432e1449c45c7ed228449ea9ff23b28f5fafe2a382a",
-      "deltaBytes": 53263,
-      "deltaKb": 52.01,
+      "bytes": 20927282,
+      "kb": 20436.8,
+      "mb": 19.96,
+      "sha256": "2b962289ad99d64d22977177ff6ede3a5317211bd93672474f7a15b7bbaeae5f",
+      "deltaBytes": 6561,
+      "deltaKb": 6.41,
       "hashChanged": true
     },
     "home_study/index.html": {
@@ -80,18 +80,18 @@
       "kb": 1406.7,
       "mb": 1.37,
       "sha256": "8946ab2e1d209108283bd5e241503468f30b1007f46e7c589f52ca105240fe18",
-      "deltaBytes": 1203,
-      "deltaKb": 1.17,
-      "hashChanged": true
+      "deltaBytes": 0,
+      "deltaKb": 0,
+      "hashChanged": false
     },
     "star_lineage_home_study_offline.html": {
       "exists": true,
-      "bytes": 18719683,
-      "kb": 18280.9,
-      "mb": 17.85,
-      "sha256": "82ac0ecedede393a41295a1f65ac6198abfd9a1c40cc4f86b7bf3e6b6203796b",
-      "deltaBytes": 1203,
-      "deltaKb": 1.17,
+      "bytes": 18726244,
+      "kb": 18287.3,
+      "mb": 17.86,
+      "sha256": "d6b0c1d860e118b50a729156605ed72152e62eb798d1b80e39b0a1deaae2ce10",
+      "deltaBytes": 6561,
+      "deltaKb": 6.41,
       "hashChanged": true
     }
   }

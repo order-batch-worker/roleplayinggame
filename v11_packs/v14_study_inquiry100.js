@@ -1352,6 +1352,52 @@
     });
   }
 
+  // Phase 144: 学年段階別・公的資料基準（学習指導要領・同解説／指導と評価の一体化／次期学習指導要領素案まとめ）
+  var GRADE_CURRICULUM_STANDARDS = {
+    low: {
+      tier: "low",
+      stageLabel: "小学校低学年（小1・小2）",
+      lenDiv: 14, densityDiv: 10, rich1: 10, rich2: 24, qMin: 6, bodyMin: 18,
+      rich3: 14, rMin1: 8, rMin2: 20, bodyReflMin: 30, structDiv: 12,
+      curriculumFocus: "身近な事象への気付きや具体物・体験を通して考え、自分の言葉で素直に表す（学習指導要領・解説）",
+      unificationFocus: "学習のめあてを意識して粘り強く取り組み、『わかったこと・やってみたいこと』を1文で振り返る（指導と評価の一体化）",
+      nextCurricFocus: "既習や生活との『おなじ・ちがう』に気付き、自分から学び方を選ぶ芽を育てる（次期学習指導要領素案まとめ）"
+    },
+    mid: {
+      tier: "mid",
+      stageLabel: "小学校中学年（小3・小4）",
+      lenDiv: 20, densityDiv: 12, rich1: 16, rich2: 36, qMin: 9, bodyMin: 28,
+      rich3: 22, rMin1: 12, rMin2: 30, bodyReflMin: 45, structDiv: 14,
+      curriculumFocus: "既習と比べたり分類したりしてきまりや理由を見つけ、図・表・言葉で分かりやすく表す（学習指導要領・解説）",
+      unificationFocus: "見通しをもって取り組み、間違いの理由や工夫を振り返って次の学習へ生かす（指導と評価の一体化）",
+      nextCurricFocus: "教科の見方・考え方を働かせて意味を理解し、自分に合う学び方を試して調整する（次期学習指導要領素案まとめ）"
+    },
+    high: {
+      tier: "high",
+      stageLabel: "小学校高学年（小5・小6）",
+      lenDiv: 26, densityDiv: 14, rich1: 20, rich2: 45, qMin: 12, bodyMin: 35,
+      rich3: 30, rMin1: 15, rMin2: 38, bodyReflMin: 60, structDiv: 16,
+      curriculumFocus: "既習の知識・技能を関連付けて構造化し、根拠を明らかにして筋道立てて考察・表現する（学習指導要領・解説）",
+      unificationFocus: "自らの学習状況を振り返り、方法や計画を修正しながら主体的に学びを調整する（指導と評価の一体化）",
+      nextCurricFocus: "中核的な概念等を軸に統合的に理解し、他単元や生活の課題へ応用しようとする（次期学習指導要領素案まとめ）"
+    },
+    jh: {
+      tier: "jh",
+      stageLabel: "中学校（中1〜中3）",
+      lenDiv: 34, densityDiv: 16, rich1: 28, rich2: 60, qMin: 16, bodyMin: 48,
+      rich3: 40, rMin1: 22, rMin2: 50, bodyReflMin: 80, structDiv: 18,
+      curriculumFocus: "各教科特有の見方・考え方を自在に働かせ、複数の根拠・条件・別解から論理的に論証・表現する（学習指導要領・解説）",
+      unificationFocus: "つまずきの原因を方略面からメタ認知的に分析し、目標に応じて学習方略を自律的に最適化する（指導と評価の一体化）",
+      nextCurricFocus: "中核的な概念等による統合的な理解を深め、未知の課題や実社会・他教科へ総合的に発揮する（次期学習指導要領素案まとめ）"
+    }
+  };
+
+  function getGradeCurriculumStandard(gradeInput) {
+    var g = parseGradeNum(gradeInput);
+    var t = g <= 2 ? "low" : (g <= 4 ? "mid" : (g <= 6 ? "high" : "jh"));
+    return Object.assign({ gradeNum: g, gradeLabel: gradeNumToLabel(g) }, GRADE_CURRICULUM_STANDARDS[t]);
+  }
+
   function evaluateStudyNote(input) {
     var inp = input || {};
     var gradeNum = parseGradeNum(inp.grade);
@@ -1402,25 +1448,26 @@
       };
     }
 
-    // 4観点スコア（各25点）
-    var s1Img = img.isBlank ? 2 : (img.isNonNotePhoto ? 4 : Math.min(7, Math.round((img.densityScore || 0) / 14)) + Math.min(4, (img.colorTypes || 0) + (img.colorTypes >= 2 ? 1 : 0)) + Math.min(4, Math.round((img.activeBlocks || 0) / 3.5)));
+    // 4観点スコア（各25点・Phase 144: 選択学年の学習指導要領/解説・指導と評価の一体化・次期素案まとめ基準で算出）
+    var gStd = getGradeCurriculumStandard(gradeNum);
+    var s1Img = img.isBlank ? 2 : (img.isNonNotePhoto ? 4 : Math.min(7, Math.round((img.densityScore || 0) / gStd.densityDiv)) + Math.min(4, (img.colorTypes || 0) + (img.colorTypes >= 2 ? 1 : 0)) + Math.min(4, Math.round((img.activeBlocks || 0) / 3.5)));
     var ownHits = spamFlag ? [] : findMatchedKeywords(combinedText, OWN_WORDS);
-    var s1 = Math.max(1, Math.min(25, s1Img + Math.min(10, (spamFlag ? 0 : Math.min(5, Math.floor(combinedText.length / 26)) + Math.min(5, ownHits.length * 2)))));
+    var s1 = Math.max(1, Math.min(25, s1Img + Math.min(10, (spamFlag ? 0 : Math.min(5, Math.floor(combinedText.length / gStd.lenDiv)) + Math.min(5, ownHits.length * 2)))));
 
     var subjHits = spamFlag ? [] : findMatchedKeywords(combinedText, SUBJECT_LEXICON[_lexKey]);
     var richDiscLen = dText.length + Math.floor(bodyText.length * 0.55);
-    var s2 = spamFlag ? 0 : Math.min(16, subjHits.length * 4) + (richDiscLen >= 20 ? 4 : 0) + (richDiscLen >= 45 ? 3 : 0) + ((qText.length >= 12 || bodyText.length >= 35) && richDiscLen >= 25 ? 2 : 0);
+    var s2 = spamFlag ? 0 : Math.min(16, subjHits.length * 4) + (richDiscLen >= gStd.rich1 ? 4 : 0) + (richDiscLen >= gStd.rich2 ? 3 : 0) + ((qText.length >= gStd.qMin || bodyText.length >= gStd.bodyMin) && richDiscLen >= gStd.rich1 ? 2 : 0);
     if (s2 === 0) s2 = img.isBlank ? 0 : 2;
     s2 = Math.max(0, Math.min(25, s2));
 
     var qHits = spamFlag ? [] : findMatchedKeywords(bodyText + " " + qText + " " + dText, QUESTION_WORDS);
     var eHits = spamFlag ? [] : findMatchedKeywords(bodyText + " " + dText + " " + rText, EVIDENCE_WORDS);
-    var s3 = (spamFlag ? 0 : Math.min(8, qHits.length * 3 + ((qText.length >= 10 || bodyText.length >= 40) ? 2 : 0)) + Math.min(11, eHits.length * 3 + (richDiscLen >= 30 ? 2 : 0))) + (img.isBlank ? 0 : Math.min(6, Math.round((img.structScore || 0) / 16)));
+    var s3 = (spamFlag ? 0 : Math.min(8, qHits.length * 3 + ((qText.length >= gStd.qMin || bodyText.length >= gStd.bodyMin) ? 2 : 0)) + Math.min(11, eHits.length * 3 + (richDiscLen >= gStd.rich3 ? 2 : 0))) + (img.isBlank ? 0 : Math.min(6, Math.round((img.structScore || 0) / gStd.structDiv)));
     s3 = Math.max(0, Math.min(25, s3));
 
     var rHits = spamFlag ? [] : findMatchedKeywords(rText + " " + dText + " " + bodyText, REFLECT_WORDS);
-    var s4 = spamFlag ? 0 : Math.min(15, rHits.length * 4) + (rText.length >= 15 ? 4 : (bodyText.length >= 60 ? 2 : 0)) + (rText.length >= 38 ? 3 : 0) + (/(次は|つぎは|今度|こんど|調べ|試|ためし|生活|くらし|ほか|他)/.test(rText + " " + bodyText) ? 3 : 0);
-    if (s4 === 0 && !img.isBlank && combinedText.length >= 10 && !spamFlag) s4 = 2;
+    var s4 = spamFlag ? 0 : Math.min(15, rHits.length * 4) + (rText.length >= gStd.rMin1 ? 4 : (bodyText.length >= gStd.bodyReflMin ? 2 : 0)) + (rText.length >= gStd.rMin2 ? 3 : 0) + (/(次は|つぎは|今度|こんど|調べ|試|ためし|生活|くらし|ほか|他)/.test(rText + " " + bodyText) ? 3 : 0);
+    if (s4 === 0 && !img.isBlank && combinedText.length >= Math.min(10, gStd.rMin1) && !spamFlag) s4 = 2;
     s4 = Math.max(0, Math.min(25, s4));
 
     var rawTotal = s1 + s2 + s3 + s4;
@@ -1504,6 +1551,7 @@
       scores: { s1: s1, s2: s2, s3: s3, s4: s4 },
       gradeNum: gradeNum,
       gradeLabel: gradeLabel,
+      gradeStandard: gStd,
       subject: subject, _subjectUnconfirmed: _subjectUnconfirmed,
       spamFlag: spamFlag,
       evidenceItems: evList,
@@ -1665,6 +1713,7 @@
     extractReadableTextFromPdf: extractReadableTextFromPdf,
     mapSubjectToOption: mapSubjectToOption,
     evaluateStudyNote: evaluateStudyNote,
+    getGradeCurriculumStandard: getGradeCurriculumStandard,
     _v23OrigEvaluateStudyNote: evaluateStudyNote,
     setSheetEndpoint: setSheetEndpoint,
     getSheetEndpoint: function () { return sheetConfig.url; },
