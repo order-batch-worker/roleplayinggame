@@ -171,7 +171,7 @@
     var counts = {}, order = [];
     (pageEntries || []).forEach(function (e) {
       var raw = e.subject || (!e.needsSubjectConfirm && e.evalResult && !e.evalResult._subjectUnconfirmed && e.evalResult.subject) || "";
-      var s = (raw && raw !== "情報・総合・その他") ? raw : ((e.needsSubjectConfirm || !raw) ? "教科えらび待ち" : raw);
+      var s = (raw && raw !== "情報・総合・その他") ? raw : ((e.needsSubjectConfirm || !raw) ? "教科：えらび待ち" : raw);
       if (!counts[s]) { counts[s] = 0; order.push(s); }
       counts[s]++;
     });
@@ -1019,25 +1019,33 @@
         return '<option value="' + esc(sj) + '"' + (_hasValidSubj && sj === subj ? ' selected' : '') + '>' + esc(sj) + '</option>';
       }).join("");
     var badgeLabel = (entry.needsSubjectConfirm || !_hasValidSubj)
-      ? "⚠️ 教科えらび待ち（リストから教科を選択）"
+      ? "⚠️ 教科：えらび待ち（リストから教科を選択）"
       : ("教科：" + esc(subj));
     var selBorder = entry.needsSubjectConfirm ? "#facc15" : "#818cf8";
-    var subjBadge =
-      '<span class="v23-p132-subj-badge">' + badgeLabel + '</span>' +
-      '<label style="display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:#e0e7ff;">' +
-        '<span>教科変更：</span>' +
-        '<select data-v23-page-subj="' + entry.pageNo + '" title="リストから教科を選び直すと自動で再評価します" style="padding:4px 9px;border-radius:8px;border:2px solid ' + selBorder + ';background:#1e1b4b;color:#f8fafc;font-size:13.5px;font-weight:800;cursor:pointer;">' + subjOptsHtml + '</select>' +
-      '</label>';
 
     var metaHtml = "";
     var evBoxHtml = "";
     if (bridge && typeof bridge.buildP74MetaFields === "function" && typeof bridge.buildMetaCardHtml === "function" && typeof bridge.buildEvalResultBoxHtml === "function") {
       var metaObj = bridge.buildP74MetaFields(r);
       metaHtml = bridge.buildMetaCardHtml(metaObj, scopeId + "-p" + entry.pageNo);
+      if (metaHtml && metaHtml.indexOf("v14-p132n-main-subj-select") >= 0) {
+        metaHtml = metaHtml.replace(
+          'class="v14-p132n-main-subj-select"',
+          'class="v14-p132n-main-subj-select" data-v23-page-subj="' + entry.pageNo + '"'
+        );
+      }
       evBoxHtml = bridge.buildEvalResultBoxHtml(r, { inline: false });
     } else {
       evBoxHtml = buildFallbackEvalBoxHtml(entry);
     }
+    // Phase 142: 「教科変更」セレクトを廃止し、メタカード内の「📚 教科を選択：」へ一本化（bridge不在時のみフォールバック表示）
+    var subjBadge = '<span class="v23-p132-subj-badge">' + badgeLabel + '</span>' +
+      (metaHtml ? '' : (
+        '<label style="display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:#e0e7ff;">' +
+          '<span>📚 教科を選択：</span>' +
+          '<select class="v14-p132n-main-subj-select" data-v23-page-subj="' + entry.pageNo + '" title="リストから教科を選ぶと自動で再評価します" style="padding:4px 9px;border-radius:8px;border:2px solid ' + selBorder + ';background:#1e1b4b;color:#f8fafc;font-size:13.5px;font-weight:800;cursor:pointer;">' + subjOptsHtml + '</select>' +
+        '</label>'
+      ));
 
     // Phase 139: 別タブ表示での blob: 失効・拡大リンク切れを防ぐため dataUrl を優先利用
     var imgSrc = (entry.dataUrl && /^data:image\//.test(entry.dataUrl)) ? entry.dataUrl : (entry.dataUrl ? dataUrlToBlobUrl(entry) : "");
@@ -1086,7 +1094,7 @@
     var navChips = bundle.pages.map(function (e) {
       var rk = (e.evalResult && e.evalResult.rank) || 0;
       var sNo = Number(e.serialNo) || Number(e.pageNo) || 1;
-      var sTag = (e.subject && e.subject !== "情報・総合・その他") ? ("・" + e.subject.replace(/・.*/, "")) : "・えらび待ち";
+      var sTag = (e.subject && e.subject !== "情報・総合・その他") ? ("・" + e.subject.replace(/・.*/, "")) : "・教科：えらび待ち";
       return '<button type="button" class="v23-p132-chip" data-v23-p137-ui="1" data-v23-jump="' + scopeId + '-p-' + e.pageNo + '" data-v23-jump-pno="' + e.pageNo + '">NO' + sNo + '・P' + e.pageNo + esc(sTag) + '（R' + rk + '）</button>';
     }).join("");
     var cards = bundle.pages.map(function (e) { return buildPageCardHtml(e, scopeId, bundle); }).join("");
@@ -1116,7 +1124,7 @@
           '<div style="display:inline-flex;align-items:center;gap:5px;flex:1 1 210px;min-width:190px;max-width:340px;">' +
             '<input type="search" data-v23-p137-word="1" data-v23-p137-ui="1" placeholder="🔍 ことばでさがす（例：分数 漢字 実験）" style="width:100%;padding:6px 10px;border-radius:8px;border:1.5px solid #475569;background:#020617;color:#f8fafc;font-size:13.5px;">' +
           '</div>' +
-          '<button type="button" data-v23-p137-filter-needsubj="1" data-v23-p137-ui="1" style="padding:6px 10px;border-radius:999px;border:1.5px solid #64748b;background:#1e293b;color:#fde68a;font-size:12.5px;font-weight:800;cursor:pointer;">⚠️ 教科えらび待ち</button>' +
+          '<button type="button" data-v23-p137-filter-needsubj="1" data-v23-p137-ui="1" style="padding:6px 10px;border-radius:999px;border:1.5px solid #64748b;background:#1e293b;color:#fde68a;font-size:12.5px;font-weight:800;cursor:pointer;">⚠️ 教科：えらび待ち</button>' +
           '<button type="button" data-v23-p137-filter-refl="1" data-v23-p137-ui="1" style="padding:6px 10px;border-radius:999px;border:1.5px solid #64748b;background:#1e293b;color:#86efac;font-size:12.5px;font-weight:800;cursor:pointer;">✍️ ふりかえりあり</button>' +
           '<button type="button" data-v23-p137-reset="1" data-v23-p137-ui="1" style="padding:6px 11px;border-radius:8px;border:1.5px solid #94a3b8;background:#334155;color:#f8fafc;font-size:12.5px;font-weight:800;cursor:pointer;">↺ もとのNO順</button>' +
         '</div>' +
@@ -1876,10 +1884,14 @@
       var sec = sel.closest(".v23-p131-multipage-report");
       var scopeId = sec ? (sec.getAttribute("data-v23-scope") || "v23-pop") : "v23-pop";
       if (card && card.parentNode) {
+        var _wasHidden = card.getAttribute("data-v23-p137-hidden");
+        var _wasFocused = card.getAttribute("data-v23-p137-focused");
         var tmp = ((card && card.ownerDocument) || document).createElement("div");
         tmp.innerHTML = buildPageCardHtml(ent, scopeId, bundle);
         var nextCard = tmp.firstElementChild;
         if (nextCard) {
+          if (_wasHidden) nextCard.setAttribute("data-v23-p137-hidden", _wasHidden);
+          if (_wasFocused) nextCard.setAttribute("data-v23-p137-focused", _wasFocused);
           card.parentNode.replaceChild(nextCard, card);
           bindCardButtons(nextCard, bundle);
         }
@@ -1904,6 +1916,11 @@
         if (newCard) {
           var badge = newCard.querySelector(".v23-p132-subj-badge");
           if (badge) badge.textContent = "✅ " + newSubj + " で再評価済み";
+          var noteEl = newCard.querySelector(".v14-p132n-subj-note");
+          if (noteEl) {
+            noteEl.textContent = "✅ " + newSubj + " で再評価済み（変更すると自動で再評価します）";
+            noteEl.style.color = "#86efac";
+          }
         }
       }
       try {

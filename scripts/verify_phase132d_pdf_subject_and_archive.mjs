@@ -71,7 +71,7 @@ await test("4. 複数教科＋手書きスキャンPDFで英語誤判定され�
   assert.ok(pages.every(p => p.subject !== "英語"));
   assert.ok(pages.every(p => p.needsSubjectConfirm === true));
   const html = v23.buildScrollReportHtml(res._v23MultiPage, "pop");
-  assert.ok(html.includes("教科えらび待ち（リストから教科を選択）"));
+  assert.ok(html.includes("教科：えらび待ち（リストから教科を選択）"));
   assert.ok(html.includes('data-v23-page-subj="1"'));
 });
 

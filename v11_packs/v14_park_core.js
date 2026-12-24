@@ -2499,7 +2499,7 @@
 
   function normalizeSubject(raw) {
     var s = String(raw || "").trim();
-    if (!s || /未選択|選択してください|教科を選択|教科えらび待ち/.test(s)) return "";
+    if (!s || /未選択|選択してください|教科を選択|教科[：:]?えらび待ち|えらび待ち/.test(s)) return "";
     if (/国語/.test(s)) return "国語";
     if (/数学/.test(s)) return "数学";
     if (/算数/.test(s)) return "算数";
@@ -2749,24 +2749,62 @@
     return null;
   }
 
+  function extractOverviewBodyText(root) {
+    if (!root || !root.querySelectorAll) return "";
+    var ov = null;
+    var list = root.querySelectorAll(".v14-p132n-overview-text");
+    for (var i = 0; i < list.length; i++) {
+      if (isBelongingToRoot(list[i], root)) { ov = list[i]; break; }
+    }
+    if (!ov) return "";
+    var raw = String(ov.textContent || "");
+    var mBody = raw.match(/学習内容[：:]\s*([^\n／/]+)/);
+    var mRefl = raw.match(/振り返り[：:]\s*([^\n]+)/);
+    var b = mBody ? mBody[1].replace(/（手書きノート画像から解析）|（未記入）/g, "").trim() : "";
+    var rf = mRefl ? mRefl[1].replace(/（未記入）|（添付資料内に記載）/g, "").trim() : "";
+    return (b + " " + rf).trim();
+  }
+
   function detectLearningType(sig, root) {
     var ent = getEntryContextForRoot(root);
+    // Phase 142: ファイル名やアプリ自身の評価文言を拾わず、実学習本文・振り返りのみで判定
     var txt = ent
-      ? ([ent.extractedText || "", ent.ocrText || "", ent.fileName || ""].join(" "))
-      : ((root && root.textContent) || "").slice(0, 1200);
+      ? ([ent.extractedText || "", ent.ocrText || ""].join(" ").trim())
+      : extractOverviewBodyText(root);
     var r = ent && ent.evalResult ? ent.evalResult : null;
     var rank = Number(r && r.rank) || 0;
     var metrics = (ent && ent.imageMetrics) || (r && r._metrics) || null;
-    var density = Number(metrics && metrics.inkRatio ? Math.round(metrics.inkRatio * 100) : (metrics && metrics.densityScore) || 0);
+    var densityScore = Number(metrics && metrics.densityScore) || 0;
+    var structScore = Number(metrics && metrics.structScore) || 0;
+    var colorTypes = Number(metrics && metrics.colorTypes) || 0;
+    var hasRefl = (sig.d5 >= 140) || !!(r && (r.reflectionSource === "text" || r.reflectionSource === "attachment_text" || r.reflectionSource === "attachment_photo"));
 
-    var inqHits = (txt.match(/なぜ|どうして|疑問|仮説|予想|比較|比べ|考察|調べ|探究|原因|理由|仕組み|ちがい|共通点|証明|発見|課題設定/g) || []).length;
-    var revHits = (txt.match(/まとめ|要点|ポイント|復習|授業|板書|公式|定理|定義|図|表|グラフ|年表|地図|重要|特徴|手順|解説|例題|ノートまとめ/g) || []).length;
-    var drlHits = (txt.match(/計算|ドリル|問題集|ワーク|練習|漢字練習|単語練習|問[0-9０-９]|\([0-9０-９]+\)|[①-⑩]|[+＋\-−×÷=＝]/g) || []).length;
+    var inqHits = (txt.match(/なぜ|どうして|疑問|仮説|予想|比較|比べ|考察|調べ|探究|原因|理由|仕組み|ちがい|共通点|証明|発見|課題設定|自分の考え|もし.{1,10}なら/g) || []).length;
+    var revHits = (txt.match(/まとめ|要点|ポイント|復習|授業|板書|公式|定理|定義|図解|表に|グラフ|年表|地図|重要|特徴|手順|解説|例題|ノートまとめ|意味調べ/g) || []).length;
+    var drlHits = (txt.match(/計算|ドリル|問題集|ワーク|練習|漢字練習|単語練習|反復|確認問題|問\s*[0-9０-９]|[（(][0-9０-９]+[）)]|[①-⑩]|[0-9０-９]+\s*[+＋\-−×÷=＝]\s*[0-9０-９a-zA-Z]/g) || []).length;
 
-    if (inqHits >= 2 || (sig.d4 >= 60 && sig.d3 >= 60) || rank >= 55) return "inquiry";
-    if ((revHits >= 2 && revHits >= drlHits) || (revHits >= 1 && drlHits <= 2) || sig.d3 >= 50 || sig.d2 >= 165 || (density >= 34 && drlHits < 4) || rank >= 22) return "review";
-    if (drlHits >= 1) return "drill";
-    if (sig.d2 >= 110) return "review";
+    // 1. テキスト（本文・OCR）が十分にある場合は内容の比重で正確に判定
+    if (txt.length >= 12) {
+      if (inqHits >= 2 && inqHits >= drlHits && inqHits >= revHits) return "inquiry";
+      if (inqHits >= 1 && sig.d4 >= 260 && sig.d3 >= 220 && drlHits <= inqHits) return "inquiry";
+      if (drlHits >= 2 && drlHits > revHits && drlHits > inqHits) return "drill";
+      if ((revHits >= 2 && revHits >= drlHits) || (revHits >= 1 && drlHits === 0)) return "review";
+      if (drlHits >= 1) return "drill";
+      if (sig.d4 >= 320 && sig.d3 >= 260 && hasRefl) return "inquiry";
+      if (sig.d2 >= 240 && structScore >= 65) return "review";
+      return "drill";
+    }
+
+    // 2. 手書きノート画像のみ（テキスト未取得）の場合は 0-1000 スケールと画像構造で保守的に判定
+    //    ※ 計算・問題練習ノート（色数1〜2・振り返り未記入等）を勝手に「探究型」へ誤判定しない
+    if (hasRefl && sig.d4 >= 320 && sig.d3 >= 260 && colorTypes >= 3 && structScore >= 75 && rank >= 60) {
+      return "inquiry";
+    }
+    if ((colorTypes >= 3 && structScore >= 72 && densityScore >= 50) ||
+        (hasRefl && structScore >= 68 && densityScore >= 45) ||
+        (sig.d2 >= 280 && structScore >= 72)) {
+      return "review";
+    }
     return "drill";
   }
 
@@ -3042,17 +3080,47 @@
     root.setAttribute("data-sl-p135-resolved-type", learnType);
     var hist = loadHistory();
 
-    var recSig = [subject, sig.d1, sig.d2, sig.d3, sig.d4, sig.d5].join(":");
+    var curEntForNo = getEntryContextForRoot(root);
+    var curSerialNo = 0;
+    if (curEntForNo) {
+      curSerialNo = Number(curEntForNo.serialNo) || Number(curEntForNo.evalResult && curEntForNo.evalResult._v23SerialNo) || 0;
+    }
+    if (!curSerialNo && root) {
+      var serBadge = root.querySelector && root.querySelector(".v23-p137-serial-badge");
+      var serTxt = serBadge ? (serBadge.textContent || "") : ((root.textContent || "").slice(0, 260));
+      var serM = serTxt.match(/NO\s*(\d+)/i);
+      if (serM) curSerialNo = Number(serM[1]) || 0;
+    }
+    if (!curSerialNo) {
+      try {
+        var rawSer = localStorage.getItem("sl_v23_home_study_serial_counter_v1");
+        var parsedSer = parseInt(rawSer, 10);
+        if (isFinite(parsedSer) && parsedSer > 0) curSerialNo = parsedSer;
+      } catch (_) {}
+      if (!curSerialNo) curSerialNo = (hist.records ? hist.records.length : 0) + 1;
+    }
+
+    var recSig = [curSerialNo, subject, sig.d1, sig.d2, sig.d3, sig.d4, sig.d5].join(":");
     if (root.getAttribute("data-sl-p135-logged") !== recSig) {
       root.setAttribute("data-sl-p135-logged", recSig);
-      if (sig.d4 >= 30) hist.maruCount = (hist.maruCount || 0) + 1;
-      hist.records.push({
+      if (sig.d4 >= 140) hist.maruCount = (hist.maruCount || 0) + 1;
+      var newRecObj = {
+        serialNo: curSerialNo,
         at: new Date().toISOString().slice(0, 10),
-        subject: subject || "自動",
+        subject: subject || "未選択",
         total: sig.d1 + sig.d2 + sig.d3 + sig.d4 + sig.d5,
         nextStep: sig.d5 > 0 ? "振り返り・改善メモあり" : "やり方の原因を1文書く"
-      });
-      if (hist.records.length > 30) hist.records = hist.records.slice(-30);
+      };
+      var sameIdx = -1;
+      for (var ri = hist.records.length - 1; ri >= 0; ri--) {
+        if (curSerialNo > 0 && Number(hist.records[ri] && hist.records[ri].serialNo) === curSerialNo) {
+          sameIdx = ri;
+          break;
+        }
+      }
+      if (sameIdx >= 0) hist.records[sameIdx] = newRecObj;
+      else hist.records.push(newRecObj);
+      if (hist.records.length > 100) hist.records = hist.records.slice(-100);
       saveHistory(hist);
     }
 
@@ -3304,12 +3372,46 @@
 
     existingWrap.setAttribute("data-sl-p135-key", renderKey);
 
-    var prevTotal = hist.records.length >= 2 ? hist.records[hist.records.length - 2].total : null;
+    var prevRec = null;
+    var prevNo = 0;
+    for (var pi = hist.records.length - 1; pi >= 0; pi--) {
+      var candRec = hist.records[pi];
+      if (!candRec) continue;
+      var candNo = Number(candRec.serialNo) || 0;
+      if (curSerialNo > 0 && candNo > 0) {
+        if (candNo < curSerialNo) {
+          if (!prevRec || candNo > prevNo) { prevRec = candRec; prevNo = candNo; }
+        }
+      } else if (pi < hist.records.length - 1 && !prevRec) {
+        prevRec = candRec;
+        prevNo = candNo || (curSerialNo > 1 ? (curSerialNo - 1) : (pi + 1));
+      }
+    }
+    // 同バンドル内の直前ページ（例: NO320 なら NO319）がより近い場合はそちらを比較元にする
+    try {
+      var v23b = window.SL && window.SL.V23HomeStudyMultiPageReportPdf;
+      var bPgs = v23b && v23b.state && v23b.state.lastBundle && v23b.state.lastBundle.pages;
+      if (curSerialNo > 1 && Array.isArray(bPgs)) {
+        for (var bi = 0; bi < bPgs.length; bi++) {
+          var bp = bPgs[bi];
+          var bNo = Number(bp && (bp.serialNo || (bp.evalResult && bp.evalResult._v23SerialNo))) || 0;
+          if (bNo > 0 && bNo < curSerialNo && bNo > prevNo) {
+            var bTot = Number(bp.evalResult && bp.evalResult.domain5Total) || Number(bp.evalResult && bp.evalResult.rank) || 0;
+            prevRec = { serialNo: bNo, total: bTot };
+            prevNo = bNo;
+          }
+        }
+      }
+    } catch (_) {}
+    if (prevRec && !prevNo) {
+      prevNo = curSerialNo > 1 ? (curSerialNo - 1) : Math.max(1, hist.records.length - 1);
+    }
+    var prevTotal = prevRec ? Number(prevRec.total) : null;
     var curTotal = sig.d1 + sig.d2 + sig.d3 + sig.d4 + sig.d5;
     var _fStu = function (s) { return filterStudentText(s, gradeInfo); };
-    var growthMsg = prevTotal !== null
-      ? (_fStu("📈 前の自分とくらべて：続けて取り組めていてすごいよ！（" + (curTotal >= prevTotal ? "前よりさらにしっかり書けているよ！" : "今回はべつの学び方にチャレンジできたね。毎日の積み上げが力になっているよ！") + " これまで " + hist.records.length + " 回目）") + '<span class="sl-p139-phase-ref">〔教員：個人内評価・継続ログ〕</span>')
-      : (_fStu("🌱 前の自分とくらべて：今日の取り組みを1回目として記録したよ。次からは前の自分と比べた成長を伝えるね！") + '<span class="sl-p139-phase-ref">〔教員：個人内評価の基準記録〕</span>');
+    var growthMsg = (prevTotal !== null && prevNo > 0)
+      ? ("📈 前の自分（NO" + prevNo + "）と比べて：" + _fStu("続けて取り組めていてすごいよ！（" + (curTotal >= prevTotal ? "前よりさらにしっかり書けているよ！" : "今回はべつの学び方にチャレンジできたね。毎日の積み上げが力になっているよ！") + " これまで " + hist.records.length + " 回目）") + '<span class="sl-p139-phase-ref">〔教員：個人内評価・継続ログ〕</span>')
+      : ("🌱 前の自分（NO" + Math.max(1, curSerialNo) + "）と比べて：" + _fStu("今日の取り組みを1回目（NO" + Math.max(1, curSerialNo) + "）として記録したよ。次からは前の自分（NO" + Math.max(1, curSerialNo) + "）と比べた成長を伝えるね！") + '<span class="sl-p139-phase-ref">〔教員：個人内評価の基準記録〕</span>');
 
     function renderSingleCard(it, isWide) {
       var refTag = it.teacherRef ? ('<span class="sl-p139-teacher-ref">📘 ' + it.teacherRef + '</span>') : '';
