@@ -733,9 +733,12 @@
     if (latinExt >= 2 || (latinExt >= 1 && latinExt / len >= 0.04)) return true;
     var jpCnt = (t.match(/[ぁ-んァ-ヶ一-龥々ー]/g) || []).length;
     var asciiWordChars = (t.match(/[A-Za-z0-9]/g) || []).length;
-    var symCnt = (t.match(/[^\sぁ-んァ-ヶ一-龥々ーA-Za-z0-9０-９、。，．・（）「」『』【】！？!?：:；;＋+\-×÷＝=／/%.,()\[\]]/g) || []).length;
+    var symCnt = (t.match(/[^\sぁ-んァ-ヶ一-龥々ーA-Za-z0-9０-９、。，．・（）「」『』【】！？!?：:；;＋+\-−×÷＝=／/%.,()\[\]<>^°√π△∠²³±≦≧≠①-⑩]/g) || []).length;
     if (jpCnt === 0) {
       if (symCnt >= 3 && symCnt / len >= 0.12) return true;
+      // Phase 140: 純粋な計算式・数式・図形記号行は文字化け誤判定から除外（バイナリゴミ・制御文字は上で既に除外済み）
+      var isMathFormulaLine = /[0-9０-９]/.test(t) && /[+＋\-−×÷=＝\/<>°√π△∠²³±]/.test(t) && symCnt === 0;
+      if (isMathFormulaLine) return false;
       var realWords = (t.match(/\b[A-Za-z]{3,}\b/g) || []).length;
       if (len >= 12 && realWords === 0 && asciiWordChars / len < 0.72) return true;
     } else if (latinExt >= 1 && jpCnt < 4) {
@@ -812,7 +815,7 @@
     return out.slice(0, 12000);
   }
 
-  function analyzeSubjectRatiosFromText(rawText, fileName, availableList) {
+  function analyzeSubjectRatiosFromText(rawText, fileName, availableList, opts) {
     var list = Array.isArray(availableList) && availableList.length
       ? availableList
       : (typeof SUBJECT_LEXICON !== "undefined" ? Object.keys(SUBJECT_LEXICON) : ["国語", "算数・数学", "理科", "社会", "英語・外国語", "音楽", "図画工作・美術", "保健体育", "技術", "家庭", "情報・総合・その他"]);
@@ -996,19 +999,26 @@
           }
         }
 
-        // ページ全体の数式・計算式密度（算数・数学を全体から判別）
-        if ((bk.id === "math" || bk.id === "sansu") && text.length >= 8 && !isLikelyMojibakeText(text)) {
-          var algExprs = (text.match(/(?:^|[\s、。（(])(?:[0-9]*[xyab]\s*[+＋\-×÷=＝^]|\([xyab0-9+＋\-]+\)\s*[=＝]|[xy]\s*[=＝]\s*[-+＋]?[0-9])/gi) || []).length;
-          var arithExprs = (text.match(/(?:^|[\s、。（(])(?:[0-9]+\s*[+＋\-×÷=＝]\s*[0-9]+)(?:[\s、。）)=＝]|$)/gi) || []).length;
-          if (bk.id === "math" && algExprs >= 1) {
-            sc += Math.min(30, algExprs * 3);
-            uniqHits += Math.min(6, algExprs);
-          } else if (bk.id === "sansu" && arithExprs >= 2 && algExprs === 0) {
-            sc += Math.min(28, arithExprs * 2);
-            uniqHits += Math.min(6, arithExprs);
-          } else if (bk.id === "math" && arithExprs >= 2 && list.indexOf("算数") < 0) {
-            sc += Math.min(24, arithExprs * 2);
-            uniqHits += Math.min(5, arithExprs);
+        // ページ全体の数式・計算式・図形記号密度（手書きOCRを含む算数・数学を全体割合から判別）
+        if ((bk.id === "math" || bk.id === "sansu") && text.length >= 5 && !isLikelyMojibakeText(text)) {
+          var gradeHintStr = String((opts && opts.grade) || "");
+          var isJhGradeHint = /中\s*[1-3]|j[1-3]|jh/i.test(gradeHintStr);
+          var algExprs = (text.match(/(?:^|[\s、。（(])(?:[0-9]*\s*[xyabmn]\s*[+＋\-−×÷=＝^²³]|\([xyab0-9+＋\-−\s]+\)\s*[=＝]|[xyab]\s*[=＝]\s*[-+＋−]?\s*[0-9]|△[A-Z]{2,3}|∠[A-Z0-9]+|√\s*[0-9a-zA-Z(]|[xyab][²³]|π)/gi) || []).length;
+          var vertEqs = (text.match(/(?:^|[\r\n])\s*[=＝]\s*[-+＋−]?\s*[0-9]+(?:\.[0-9]+)?(?:\s*[xyab])?(?:\s*[+＋\-−×÷\/]\s*[0-9xyab]+)*/gi) || []).length;
+          var arithExprs = (text.match(/(?:^|[\s、。（(])(?:[0-9]+(?:\.[0-9]+)?\s*[+＋\-−×÷=＝]\s*[-+＋−]?\s*[0-9]+(?:\.[0-9]+)?)(?:[\s、。）)=＝]|$)/gi) || []).length;
+          var fracExprs = (text.match(/(?:^|[\s+＋\-−×÷=＝（(])[0-9]+\s*\/\s*[0-9]+\s*[+＋\-−×÷=＝]/g) || []).length;
+          var degExprs = (text.match(/[0-9]+\s*°/g) || []).length;
+          var probNums = (text.match(/(?:問\s*[0-9０-９]+|[（(][0-9０-９]+[）)]|[①-⑩])/g) || []).length;
+          var totalArith = arithExprs + vertEqs + fracExprs + degExprs;
+          if (bk.id === "math" && (algExprs >= 1 || (isJhGradeHint && totalArith >= 1))) {
+            sc += Math.min(38, algExprs * 4 + (isJhGradeHint ? totalArith * 3 : Math.min(12, vertEqs * 2)) + (probNums >= 2 ? 3 : 0));
+            uniqHits += Math.min(8, algExprs + (isJhGradeHint ? totalArith : 0) + (probNums >= 2 ? 1 : 0));
+          } else if (bk.id === "sansu" && !isJhGradeHint && totalArith >= 2 && algExprs === 0) {
+            sc += Math.min(34, totalArith * 3 + (probNums >= 2 ? 3 : 0));
+            uniqHits += Math.min(7, totalArith + (probNums >= 2 ? 1 : 0));
+          } else if (bk.id === "math" && totalArith >= 2 && list.indexOf("算数") < 0) {
+            sc += Math.min(30, totalArith * 3 + (probNums >= 2 ? 2 : 0));
+            uniqHits += Math.min(6, totalArith);
           }
         }
 
@@ -1585,7 +1595,7 @@
     var fileName = String(o.fileName || "");
 
     // 1. ページ全体のキーワード出現割合から最も高い教科を自動判定（最優先）
-    var detInfo = analyzeSubjectRatiosFromText(combinedText, fileName, avail);
+    var detInfo = analyzeSubjectRatiosFromText(combinedText, fileName, avail, { grade: o.grade || "" });
     if (detInfo && detInfo.subject) {
       return {
         subject: detInfo.subject,

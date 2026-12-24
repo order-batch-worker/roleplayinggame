@@ -650,8 +650,11 @@
       var authorText = authorParts.join(" ／ ");
 
       var resolvedSubjRaw = (m.subject !== undefined && m.subject !== null) ? String(m.subject) : String(r.subject || "");
+      if (resolvedSubjRaw === "情報・総合・その他" && (r._subjectUnconfirmed || r._v23NeedsSubjectConfirm || !r._v23AutoSubject)) {
+        resolvedSubjRaw = "";
+      }
       var studyParts = [];
-      studyParts.push("教科：" + (resolvedSubjRaw || "未選択（下のリストから選択可）"));
+      studyParts.push("教科：" + (resolvedSubjRaw || "未選択（上のリストから選択可）"));
       if (m.submitModeLabel) studyParts.push("提出：" + m.submitModeLabel);
       if (m.studyMinutes > 0) studyParts.push("学習時間：約" + m.studyMinutes + "分");
       if (Array.isArray(m.effortTags) && m.effortTags.length) studyParts.push("工夫：" + m.effortTags.join("・"));
