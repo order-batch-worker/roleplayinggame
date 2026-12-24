@@ -78,18 +78,176 @@
     ["明", "あき"], ["確", "たし"], ["並", "なら"], ["抜", "ぬ"], ["繋", "つな"]
   ];
 
-  var allowedCache = {};
-  function getAllowedKanjiSet(gradeNum) {
-    var g = Math.max(1, Math.min(9, Math.floor(Number(gradeNum) || 5)));
-    if (allowedCache[g]) return allowedCache[g];
-    if (g >= 7) { allowedCache[g] = null; return null; }
-    var set = {};
-    for (var lv = 1; lv <= g; lv++) {
-      var chars = KANJI_BY_GRADE[lv] || "";
-      for (var i = 0; i < chars.length; i++) set[chars[i]] = true;
+  // Phase 139: 生徒向けコメント用の追加熟語・単字読み辞書（未習漢字を「・」にせず自然なひらがなへ変換）
+  var EXTRA_WORD_READINGS_P139 = [
+    ["小学校", "しょうがっこう"], ["中学校", "ちゅうがっこう"], ["家庭学習", "かていがくしゅう"],
+    ["自主学習", "じしゅがくしゅう"], ["教科書", "きょうかしょ"], ["小テスト", "しょうテスト"],
+    ["解き直し", "ときなおし"], ["解き直", "ときなお"], ["見直し", "みなおし"], ["見直", "みなお"],
+    ["見返", "みかえ"], ["書き込", "かきこ"], ["書き出", "かきだ"], ["書ける", "かける"],
+    ["積み上", "つみあ"], ["取り組", "とりく"], ["読み取", "よみと"], ["当ては", "あては"],
+    ["落ち着", "おちつ"], ["気づき", "きづき"], ["気づ", "きづ"], ["気付", "きづ"],
+    ["確かめ", "たしかめ"], ["確か", "たしか"], ["間違え", "まちがえ"], ["間違い", "まちがい"],
+    ["間違", "まちが"], ["分かっ", "わかっ"], ["分かる", "わかる"], ["分かり", "わかり"],
+    ["分かりやすく", "わかりやすく"], ["分かりやすい", "わかりやすい"],
+    ["振り返り", "ふりかえり"], ["振り返", "ふりかえ"], ["ふり返り", "ふりかえり"], ["ふり返", "ふりかえ"],
+    ["丸写し", "まるうつし"], ["丸付け", "まるつけ"], ["丸つけ", "まるつけ"], ["途中式", "とちゅうしき"],
+    ["途中", "とちゅう"], ["吹き出し", "ふきだし"], ["消しゴム", "けしゴム"], ["色分け", "いろわけ"],
+    ["筋道", "すじみち"], ["組み立て", "くみたて"], ["身の回り", "みのまわり"], ["当たり前", "あたりまえ"],
+    ["主体的", "しゅたいてき"], ["自律的", "じりつてき"], ["自立的", "じりつてき"], ["具体的", "ぐたいてき"],
+    ["計画的", "けいかくてき"], ["継続的", "けいぞくてき"], ["実践的", "じっせんてき"],
+    ["実行力", "じっこうりょく"], ["復習力", "ふくしゅうりょく"], ["思考力", "しこうりょく"],
+    ["表現力", "ひょうげんりょく"], ["判断力", "はんだんりょく"], ["学習法", "がくしゅうほう"],
+    ["原因分析", "げんいんぶんせき"], ["自己調整", "じこちょうせい"], ["個人内評価", "こじんないひょうか"],
+    ["見通し", "みとおし"], ["見通", "みとお"], ["目指", "めざ"], ["目安", "めやす"], ["目標", "もくひょう"],
+    ["計画", "けいかく"], ["設計", "せっけい"], ["作戦", "さくせん"], ["実行", "じっこう"],
+    ["継続", "けいぞく"], ["習慣", "しゅうかん"], ["姿勢", "しせい"], ["努力", "どりょく"],
+    ["応援", "おうえん"], ["立派", "りっぱ"], ["素敵", "すてき"], ["素晴ら", "すばら"],
+    ["丁寧", "ていねい"], ["正確", "せいかく"], ["明確", "めいかく"], ["充実", "じゅうじつ"],
+    ["定着", "ていちゃく"], ["基礎", "きそ"], ["基本", "きほん"], ["応用", "おうよう"],
+    ["発展", "はってん"], ["演習", "えんしゅう"], ["練習", "れんしゅう"], ["復習", "ふくしゅう"],
+    ["予習", "よしゅう"], ["授業", "じゅぎょう"], ["単元", "たんげん"], ["範囲", "はんい"],
+    ["内容", "ないよう"], ["項目", "こうもく"], ["課題", "かだい"], ["問題", "もんだい"],
+    ["例題", "れいだい"], ["類題", "るいだい"], ["解答", "かいとう"], ["誤答", "ごとう"],
+    ["正答", "せいとう"], ["正解", "せいかい"], ["計算", "けいさん"], ["漢字", "かんじ"],
+    ["図形", "ずけい"], ["数量", "すうりょう"], ["性質", "せいしつ"], ["関係", "かんけい"],
+    ["規則", "きそく"], ["法則", "ほうそく"], ["理由", "りゆう"], ["根拠", "こんきょ"],
+    ["事実", "じじつ"], ["意見", "いけん"], ["出典", "しゅってん"], ["情報", "じょうほう"],
+    ["整理", "せいり"], ["表現", "ひょうげん"], ["説明", "せつめい"], ["要約", "ようやく"],
+    ["比較", "ひかく"], ["分析", "ぶんせき"], ["追究", "ついきゅう"], ["探究", "たんきゅう"],
+    ["挑戦", "ちょうせん"], ["工夫", "くふう"], ["調整", "ちょうせい"], ["改善", "かいぜん"],
+    ["成長", "せいちょう"], ["変化", "へんか"], ["変容", "へんよう"], ["結果", "けっか"],
+    ["予想", "よそう"], ["原因", "げんいん"], ["仕組み", "しくみ"], ["特徴", "とくちょう"],
+    ["条件", "じょうけん"], ["視点", "してん"], ["観点", "かんてん"], ["段階", "だんかい"],
+    ["水準", "すいじゅん"], ["到達", "とうたつ"], ["評価", "ひょうか"], ["記録", "きろく"],
+    ["提出", "ていしゅつ"], ["添付", "てんぷ"], ["資料", "しりょう"], ["紙面", "しめん"],
+    ["記述", "きじゅつ"], ["記入", "きにゅう"], ["未記入", "みきにゅう"], ["確認", "かくにん"],
+    ["選択", "せんたく"], ["決定", "けってい"], ["開始", "かいし"], ["完結", "かんけつ"],
+    ["完了", "かんりょう"], ["継続", "けいぞく"], ["累計", "るいけい"], ["前回", "ぜんかい"],
+    ["今回", "こんかい"], ["次回", "じかい"], ["明日", "あした"], ["今日", "きょう"],
+    ["昨日", "きのう"], ["毎日", "まいにち"], ["冒頭", "ぼうとう"], ["最初", "さいしょ"],
+    ["最後", "さいご"], ["時間", "じかん"], ["番号", "ばんごう"], ["記号", "きごう"],
+    ["手順", "てじゅん"], ["方法", "ほうほう"], ["手段", "しゅだん"], ["道具", "どうぐ"],
+    ["教材", "きょうざい"], ["音読", "おんどく"], ["対話", "たいわ"], ["仲間", "なかま"],
+    ["友達", "ともだち"], ["友だち", "ともだち"], ["自分", "じぶん"], ["自力", "じりき"],
+    ["能力", "のうりょく"], ["苦手", "にがて"], ["得意", "とくい"], ["得意", "とくい"],
+    ["減点", "げんてん"], ["主役", "しゅやく"], ["芽生え", "めばえ"], ["活用", "かつよう"],
+    ["博士", "はかせ"], ["一歩", "いっぽ"], ["一手", "いって"], ["一言", "ひとこと"],
+    ["一文", "ひとぶん"], ["一行", "いちぎょう"], ["１文", "1ぶん"], ["１行", "1ぎょう"],
+    ["参照", "さんしょう"], ["依存", "いぞん"], ["指示", "しじ"], ["待機", "たいき"],
+    ["省い", "はぶい"], ["省く", "はぶく"], ["写す", "うつす"], ["写し", "うつし"],
+    ["消さ", "けさ"], ["消す", "けす"], ["残し", "のこし"], ["残す", "のこす"],
+    ["残っ", "のこっ"], ["始め", "はじめ"], ["終え", "おえ"], ["終わ", "おわ"],
+    ["解い", "とい"], ["解く", "とく"], ["解け", "とけ"], ["選ん", "えらん"],
+    ["選ぶ", "えらぶ"], ["選び", "えらび"], ["試し", "ためし"], ["試す", "ためす"],
+    ["試そ", "ためそ"], ["調べ", "しらべ"], ["比べ", "くらべ"], ["分け", "わけ"],
+    ["付け", "つけ"], ["添え", "そえ"], ["加え", "くわえ"], ["広げ", "ひろげ"],
+    ["深め", "ふかめ"], ["伸ば", "のば"], ["伸び", "のび"], ["育て", "そだて"],
+    ["育っ", "そだっ"], ["伝え", "つたえ"], ["表し", "あらわし"], ["表そ", "あらわそ"],
+    ["表す", "あらわす"], ["捉え", "とらえ"], ["向け", "むけ"], ["向き", "むき"],
+    ["動かし", "うごかし"], ["動かす", "うごかす"], ["進み", "すすみ"], ["進め", "すすめ"],
+    ["続け", "つづけ"], ["続く", "つづく"], ["決め", "きめ"], ["変え", "かえ"],
+    ["置い", "おい"], ["置く", "おく"], ["開い", "ひらい"], ["開く", "ひらく"],
+    ["学ん", "まな"], ["学ぶ", "まなぶ"], ["学び", "まなび"], ["考え", "かんがえ"],
+    ["書き", "かき"], ["書く", "かく"], ["書こ", "かこ"], ["書い", "かい"],
+    ["読み", "よみ"], ["読む", "よむ"], ["見て", "みて"], ["見る", "みる"],
+    ["見つけ", "みつけ"], ["使い", "つかい"], ["使う", "つかう"], ["使っ", "つかっ"],
+    ["作り", "つくり"], ["作る", "つくる"], ["作っ", "つくっ"], ["持ち", "もち"],
+    ["持つ", "もつ"], ["もって", "もって"], ["横", "よこ"], ["跡", "あと"],
+    ["印", "しるし"], ["枠", "わく"], ["欄", "らん"], ["声", "こえ"], ["頭", "あたま"],
+    ["手元", "てもと"], ["場所", "ばしょ"], ["時代", "じだい"], ["生活", "せいかつ"],
+    ["暮らし", "くらし"], ["健康", "けんこう"], ["安全", "あんぜん"], ["便利", "べんり"],
+    ["社会", "しゃかい"], ["理科", "りか"], ["国語", "こくご"], ["算数", "さんすう"],
+    ["数学", "すうがく"], ["英語", "えいご"], ["外国語", "がいこくご"], ["音楽", "おんがく"],
+    ["図画工作", "ずがこうさく"], ["美術", "びじゅつ"], ["保健体育", "ほけんたいいく"],
+    ["技術", "ぎじゅつ"], ["家庭", "かてい"], ["総合", "そうごう"], ["教科", "きょうか"],
+    ["語順", "ごじゅん"], ["音色", "ねいろ"], ["強弱", "きょうじゃく"], ["材料", "ざいりょう"],
+    ["現代", "げんだい"], ["人々", "ひとびと"], ["物事", "ものごと"], ["言葉", "ことば"],
+    ["場面", "ばめん"], ["相手", "あいて"], ["働き", "はたらき"], ["飾", "かざ"],
+    ["称え", "たたえ"], ["遂げ", "とげ"], ["伴", "ともな"], ["痕跡", "あと"],
+    ["自覚", "じかく"], ["機能", "きのう"], ["十分", "じゅうぶん"], ["一定", "いってい"],
+    ["別", "べつ"], ["他", "ほか"], ["次", "つぎ"], ["前", "まえ"], ["後", "あと"],
+    ["今", "いま"], ["日", "にち"], ["月", "つき"], ["年", "ねん"], ["回", "かい"],
+    ["点", "てん"], ["線", "せん"], ["図", "ず"], ["表", "ひょう"], ["式", "しき"],
+    ["問", "もん"], ["答", "こたえ"], ["力", "ちから"], ["心", "こころ"], ["目", "め"],
+    ["手", "て"], ["話", "はなし"], ["音", "おと"], ["色", "いろ"], ["形", "かたち"],
+    ["数", "かず"], ["量", "りょう"], ["質", "しつ"], ["良", "よ"], ["悪", "わる"],
+    ["高", "たか"], ["低", "ひく"], ["多", "おお"], ["少", "すく"], ["長", "なが"],
+    ["短", "みじか"], ["大", "おお"], ["小", "ちい"], ["新", "あたら"], ["古", "ふる"],
+    ["強", "つよ"], ["弱", "よわ"], ["明", "あか"], ["早", "はや"], ["近", "ちか"],
+    ["遠", "とお"], ["広", "ひろ"], ["深", "ふか"], ["重", "おも"], ["軽", "かる"],
+    ["正", "ただ"], ["同", "おな"], ["違", "ちが"], ["似", "に"], ["真", "ま"]
+  ];
+  var ALL_WORD_READINGS_P139 = EXTRA_WORD_READINGS_P139.concat(WORD_READINGS).sort(function (a, b) {
+    return b[0].length - a[0].length;
+  });
+
+  // 中学1〜3年で段階的に許容する基本常用漢字（小1〜6の1,026字に追加）
+  var JH_EXTRA_KANJI = {
+    7: "依違為慰域隠詠鋭閲縁汚押奥菓暇靴箇稼雅介戒皆較獲嚇掛括渇滑鎌乾勧喚勘換敢緩艦鑑含奇祈軌既輝儀戯犠擬菊吉喫却脚虐及丘朽巨拒拠虚距享京驚仰凝暁斤緊謹駆愚偶遇屈掘繰啓掲携継慶憩鶏迎鯨撃傑肩軒遣顕幻玄弦孤弧誇鼓互呉娯御悟碁江甲坑抗攻更恒肯拘肯郊香貢控絞慌硬稿綱衡購拷剛豪克酷獄込魂懇",
+    8: "佐唆詐鎖彩砕宰栽斎裁剤咲崎削搾錯桜冊撮擦察雑皿桟傘惨暫伺刺嗣施旨脂紫詞誌雌賜諮侍慈滋璽軸執湿漆疾芝赦斜煮遮邪蛇酌釈爵寂朱狩殊珠趣寿儒囚州舟秀臭袖羞愁酬醜蹴襲汁充柔渋銃獣叔淑粛塾熟俊瞬旬巡盾准殉循潤遵庶緒如叙徐除償匠升召奨宵尚床彰抄掌晶焦硝粧詔詳象賞障礁衝訟証象鐘丈冗浄剰畳嬢譲醸錠嘱飾殖辱尻伸辛侵唇娠振浸紳診寝慎審震薪刃仁尽迅陣尋",
+    9: "吹垂帥推水酔睡錘随髄枢崇据杉澄寸瀬是井姓征性青政星牲省清盛婿晴勢聖誠精製誓静請整斉税隻席惜斥籍摂節説雪絶舌仙先千占宣専泉浅洗染扇栓旋船戦践銭銑潜線遷選薦繊鮮全前善漸然禅繕塑措疎礎租粗素組訴阻僧創双倉喪壮奏爽層捜掃挿操早曹巣争相窓総草荘葬蒼装走送遭霜騒像増憎臓蔵贈造促側則即息捉束測足速俗属賊族続卒袖損村孫尊他多太妥堕惰打駄耐怠胎泰袋貸退逮隊滞態戴替大代台第題滝卓拓沢託択諾濁但達脱奪棚誰丹単担探淡炭短端胆鍛壇弾断暖段男談値知地池痴稚置致遅築畜竹蓄逐秩窒茶着嫡中仲宙忠抽昼柱注虫衷鋳駐著貯丁弔庁兆町長挑帳張彫眺釣頂鳥朝貼超腸跳徴嘲澄聴懲直勅捗沈珍朕陳賃鎮"
+  };
+
+  // 学年の現在月（4月=1か月目〜3月=12か月目）から当該学年の既習推定割合を算出
+  function getSchoolMonthProgress(monthInput) {
+    var m = Number(monthInput);
+    if (!isFinite(m) || m < 1 || m > 12) {
+      try { m = new Date().getMonth() + 1; } catch (_) { m = 12; }
     }
-    allowedCache[g] = set;
+    var idx = (m >= 4) ? (m - 3) : (m + 9); // 4月=1 .. 12月=9, 1月=10, 2月=11, 3月=12
+    var table = [0, 0.08, 0.15, 0.23, 0.31, 0.36, 0.46, 0.56, 0.66, 0.76, 0.85, 0.93, 1.00];
+    return { month: m, schoolMonthIndex: idx, ratio: table[idx] != null ? table[idx] : 0.76 };
+  }
+
+  // 学年×月別の許可漢字セット（前学年までは100%＋当該学年は月進度に応じた安全範囲）
+  var allowedCache = {};
+  function getAllowedKanjiSetForGradeMonth(gradeNum, monthInput) {
+    var g = Math.max(1, Math.min(9, Math.floor(Number(gradeNum) || 5)));
+    var prog = getSchoolMonthProgress(monthInput);
+    var cacheKey = g + "_" + prog.month;
+    if (allowedCache[cacheKey]) return allowedCache[cacheKey];
+
+    var set = {};
+    // 前学年までの小学校配当漢字は100%既習
+    var prevElemMax = Math.min(6, g - 1);
+    for (var lv = 1; lv <= prevElemMax; lv++) {
+      var charsPrev = KANJI_BY_GRADE[lv] || "";
+      for (var i = 0; i < charsPrev.length; i++) set[charsPrev[i]] = true;
+    }
+    if (g <= 6) {
+      // 当該学年の漢字は月進度に応じて安全に既習推定分のみ許可（五十音順偏りを抑えるため均等サンプリング）
+      var curChars = KANJI_BY_GRADE[g] || "";
+      var allowCnt = Math.floor(curChars.length * prog.ratio);
+      if (allowCnt >= curChars.length) {
+        for (var j = 0; j < curChars.length; j++) set[curChars[j]] = true;
+      } else if (allowCnt > 0) {
+        // 頻出基礎字（学年別によく使う字）を優先しつつ均等枠で許可
+        var step = curChars.length / allowCnt;
+        for (var k = 0; k < allowCnt; k++) {
+          var idx = Math.min(curChars.length - 1, Math.floor(k * step));
+          set[curChars[idx]] = true;
+        }
+      }
+    } else {
+      // 中1〜中3：小学校全1,026字は100%既習＋前中学年100%＋当該中学年は月進度分
+      for (var eLv = 1; eLv <= 6; eLv++) {
+        var eChars = KANJI_BY_GRADE[eLv] || "";
+        for (var ei = 0; ei < eChars.length; ei++) set[eChars[ei]] = true;
+      }
+      for (var jLv = 7; jLv < g; jLv++) {
+        var jPrev = JH_EXTRA_KANJI[jLv] || "";
+        for (var ji = 0; ji < jPrev.length; ji++) set[jPrev[ji]] = true;
+      }
+      var jCur = JH_EXTRA_KANJI[g] || "";
+      var jAllow = Math.floor(jCur.length * prog.ratio);
+      for (var jk = 0; jk < jAllow; jk++) set[jCur[jk]] = true;
+    }
+    allowedCache[cacheKey] = set;
     return set;
+  }
+
+  function getAllowedKanjiSet(gradeNum) {
+    return getAllowedKanjiSetForGradeMonth(gradeNum);
   }
 
   function isKanjiChar(ch) {
@@ -123,26 +281,40 @@
     return n <= 6 ? ("小" + n) : ("中" + (n - 6));
   }
 
-  function toGradeReadableText(text, gradeInput) {
+  function toGradeReadableText(text, gradeInput, monthInput) {
     var out = String(text || "");
+    if (!out) return "";
     var g = parseGradeNum(gradeInput);
-    var allowed = getAllowedKanjiSet(g);
+    var allowed = getAllowedKanjiSetForGradeMonth(g, monthInput);
     if (!allowed) return out;
-    for (var i = 0; i < WORD_READINGS.length; i++) {
-      var word = WORD_READINGS[i][0];
+    for (var i = 0; i < ALL_WORD_READINGS_P139.length; i++) {
+      var word = ALL_WORD_READINGS_P139[i][0];
       if (out.indexOf(word) === -1) continue;
       var hasUnlearned = false;
       for (var c = 0; c < word.length; c++) {
         if (isKanjiChar(word[c]) && !allowed[word[c]]) { hasUnlearned = true; break; }
       }
-      if (hasUnlearned) out = out.split(word).join(WORD_READINGS[i][1]);
+      if (hasUnlearned) out = out.split(word).join(ALL_WORD_READINGS_P139[i][1]);
     }
-    var res = "";
-    for (var k = 0; k < out.length; k++) {
-      var ch = out[k];
-      res += (isKanjiChar(ch) && !allowed[ch]) ? "・" : ch;
+    // 未習漢字が単独で残った場合も「・」で潰さず、小1〜小6はひらがな化できなかった語だけ保持／中1〜3も可読性維持
+    if (g <= 6) {
+      var res = "";
+      for (var k = 0; k < out.length; k++) {
+        var ch = out[k];
+        if (isKanjiChar(ch) && !allowed[ch]) {
+          // 熟語辞書で拾い切れなかった単字はひらがな変換を試みる
+          var rep = "";
+          for (var w = 0; w < ALL_WORD_READINGS_P139.length; w++) {
+            if (ALL_WORD_READINGS_P139[w][0] === ch) { rep = ALL_WORD_READINGS_P139[w][1]; break; }
+          }
+          res += rep || ch;
+        } else {
+          res += ch;
+        }
+      }
+      return res;
     }
-    return res.replace(/・{2,}/g, "・");
+    return out;
   }
 
   var STAGES = [
@@ -1174,7 +1346,15 @@
     var inp = input || {};
     var gradeNum = parseGradeNum(inp.grade);
     var gradeLabel = gradeNumToLabel(gradeNum);
-    var subject = SUBJECT_LEXICON[inp.subject] ? inp.subject : "情報・総合・その他";
+    var CANON_SUBJECTS_15 = ["国語", "算数", "数学", "理科", "社会", "英語", "音楽", "図画工作", "美術", "保健体育", "技術", "家庭", "情報", "総合", "その他"];
+    var rawInpSubj = String(inp.subject || "").trim();
+    var subject = (CANON_SUBJECTS_15.indexOf(rawInpSubj) >= 0 || SUBJECT_LEXICON[rawInpSubj])
+      ? rawInpSubj
+      : (rawInpSubj ? (mapSubjectToOption(rawInpSubj, CANON_SUBJECTS_15) || "情報・総合・その他") : "情報・総合・その他");
+    var _lexKey = SUBJECT_LEXICON[_lexKey]
+      ? subject
+      : (mapSubjectToOption(subject, Object.keys(SUBJECT_LEXICON)) || "情報・総合・その他");
+    var _subjectUnconfirmed = !rawInpSubj;
     var rawMode = String(inp.submitMode || "");
     var submitMode = (rawMode === "attach" || rawMode === "both" || rawMode === "text" || rawMode === "photo")
       ? rawMode
@@ -1216,7 +1396,7 @@
     var ownHits = spamFlag ? [] : findMatchedKeywords(combinedText, OWN_WORDS);
     var s1 = Math.max(1, Math.min(25, s1Img + Math.min(10, (spamFlag ? 0 : Math.min(5, Math.floor(combinedText.length / 26)) + Math.min(5, ownHits.length * 2)))));
 
-    var subjHits = spamFlag ? [] : findMatchedKeywords(combinedText, SUBJECT_LEXICON[subject]);
+    var subjHits = spamFlag ? [] : findMatchedKeywords(combinedText, SUBJECT_LEXICON[_lexKey]);
     var richDiscLen = dText.length + Math.floor(bodyText.length * 0.55);
     var s2 = spamFlag ? 0 : Math.min(16, subjHits.length * 4) + (richDiscLen >= 20 ? 4 : 0) + (richDiscLen >= 45 ? 3 : 0) + ((qText.length >= 12 || bodyText.length >= 35) && richDiscLen >= 25 ? 2 : 0);
     if (s2 === 0) s2 = img.isBlank ? 0 : 2;
@@ -1313,7 +1493,7 @@
       scores: { s1: s1, s2: s2, s3: s3, s4: s4 },
       gradeNum: gradeNum,
       gradeLabel: gradeLabel,
-      subject: subject,
+      subject: subject, _subjectUnconfirmed: _subjectUnconfirmed,
       spamFlag: spamFlag,
       evidenceItems: evList,
       improveAdvice: improveAdvice,
@@ -1455,6 +1635,9 @@
     parseGradeNum: parseGradeNum,
     gradeNumToLabel: gradeNumToLabel,
     toGradeReadableText: toGradeReadableText,
+    getAllowedKanjiSetForGradeMonth: getAllowedKanjiSetForGradeMonth,
+    getSchoolMonthProgress: getSchoolMonthProgress,
+    SUBJECTS_15: ["国語", "算数", "数学", "理科", "社会", "英語", "音楽", "図画工作", "美術", "保健体育", "技術", "家庭", "情報", "総合", "その他"],
     calcPointsForRank: calcPointsForRank,
     calcGiftsForRank: calcGiftsForRank,
     getStageInfo: getStageInfo,

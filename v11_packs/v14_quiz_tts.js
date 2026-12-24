@@ -424,8 +424,10 @@
       var _mAt=typeof _v15SpokenQMap[_qk]==="number"?_v15SpokenQMap[_qk]:0;
       var _aAt=typeof SL._v16AutoSpokenKeys[_qk]==="number"?SL._v16AutoSpokenKeys[_qk]:0;
       var _lastAt=Math.max(_mAt,_aAt);
-      if(_lastAt>0&&(_nowSq-_lastAt)<10000&&(speaking||_qk===lastSig))return false;
+      if(_lastAt>0&&(_nowSq-_lastAt)<10000&&(speaking||_qk===lastSig||(_nowSq-_lastAt)<2500))return false;
     }
+    SL._v139TtsActiveAt=_nowSq;
+    SL._v139TtsPendingKey=_qk||"";
     if(force){try{if(SL.V14QuizTTS&&typeof SL.V14QuizTTS.allowManualRead==="function")SL.V14QuizTTS.allowManualRead(4000);}catch(_){}}
     else if(SL.V14QuizTTS&&typeof SL.V14QuizTTS._prepareQuizSpeech==="function"){
       try{if(SL.V14QuizTTS._prepareQuizSpeech(_qk,!!(opts&&opts.isQuizContext))===false)return false;}catch(_){}
@@ -529,31 +531,32 @@
           baseRate:effRate
         };
         u.onstart=function(){
+          if(curUtt!==u||myId!==runId)return;
           didStart=true;
           clearStartTimer();
           startedAt=Date.now();
         };
-        u.onend=adv;
+        u.onend=function(){
+          if(curUtt!==u||myId!==runId)return;
+          adv();
+        };
         u.onerror=function(ev){
-          if(done||myId!==runId)return;
+          if(done||curUtt!==u||myId!==runId)return;
           var errCode=ev&&ev.error?String(ev.error):"";
+          // Phase 139: interrupted/canceled は外部停止や新規発話による中断のため絶対に自動リトライしない（冒頭1秒×3回リピート防止）
           if(errCode==="interrupted"||errCode==="canceled"){
-            if(!didStart&&retryCount<1){
-              retryCount++;
-              clearStartTimer();
-              startTimer=setTimeout(function(){dispatchChunk(true);},160);
-              return;
-            }
-            adv();
+            done=true;
+            clearStartTimer();
+            curUtt=null;
             return;
           }
           adv();
         };
         clearStartTimer();
         startTimer=setTimeout(function(){
-          if(done||didStart||myId!==runId)return;
+          if(done||didStart||curUtt!==u||myId!==runId)return;
           var activeNow=false;
-          try{activeNow=!!(hasSynth()&&window.speechSynthesis.speaking);}catch(_){}
+          try{activeNow=!!(hasSynth()&&(window.speechSynthesis.speaking||window.speechSynthesis.pending));}catch(_){}
           if(activeNow){didStart=true;return;}
           if(retryCount<1){
             retryCount++;
@@ -562,7 +565,7 @@
           }else{
             adv();
           }
-        },1450);
+        },2800);
         armWatch(baseWait);
         try{if(window.speechSynthesis.paused)window.speechSynthesis.resume();window.speechSynthesis.speak(u);}catch(_){adv();}
       }
@@ -584,6 +587,14 @@
     if(!cfg.enabled||!hasSynth())return false;
     var raw=String(text||"").trim();
     if(!raw||!HAS_W.test(raw))return false;
+    var _dlgNow=Date.now();
+    var _dlgKey=raw.replace(/\s+/g,"").slice(0,160);
+    if(!(opts&&opts.force)&&_dlgKey&&SL._v139DlgLastKey===_dlgKey&&(_dlgNow-(SL._v139DlgLastAt||0))<1800){
+      return true;
+    }
+    SL._v139DlgLastKey=_dlgKey;
+    SL._v139DlgLastAt=_dlgNow;
+    SL._v139TtsActiveAt=_dlgNow;
     applyGradeAutoRateIfUndecided();
     refreshVoices();
     var segs=splitLangSegments(raw);
@@ -843,7 +854,10 @@
     getAC();refreshVoices();
     if(unlocked||!hasSynth())return;
     unlocked=true;
-    try{var u=new SpeechSynthesisUtterance(" ");u.volume=0;u.rate=2;u.lang="ja-JP";window.speechSynthesis.speak(u);}catch(_){}
+    try{
+      if(speaking||window.speechSynthesis.speaking||window.speechSynthesis.pending)return;
+      var u=new SpeechSynthesisUtterance(" ");u.volume=0;u.rate=2;u.lang="ja-JP";window.speechSynthesis.speak(u);
+    }catch(_){}
   }
   function toggleEnabled(){
     unlockAudio();cfg.enabled=!cfg.enabled;saveCfg();
@@ -2400,6 +2414,7 @@
       if (_qkFb && SL._v16AutoSpokenKeys && SL._v16AutoSpokenKeys[_qkFb]) return;
       if (st.root && st.root.getAttribute && _qkFb && st.root.getAttribute("data-v16-tts-done") === _qkFb) return;
       if (spokenCountInQuiz > 0 || isSpeakingNow() || (Q && typeof Q.isSpeaking === "function" && Q.isSpeaking())) return;
+      if ((_qkFb && SL._v139TtsPendingKey === _qkFb) || (Date.now() - (SL._v139TtsActiveAt || 0)) < 2500) return;
 
       if (Q && Q.cfg && !Q.cfg.userDecided && typeof SL._v15PromptFirstSpeed === "function") {
         SL._v15PromptFirstSpeed(function () {

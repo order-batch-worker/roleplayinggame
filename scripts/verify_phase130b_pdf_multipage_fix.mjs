@@ -72,8 +72,8 @@ ok("ingestFiles expands 53-page PDF into 53 stagedPages");
 
 // 6. v21 次の一歩バー ダークテーマ配色確認
 const stripFn = v21Code.slice(v21Code.indexOf("function injectPanelNextStepStrip"), v21Code.indexOf("function injectUI"));
-assert.ok(stripFn.includes("background:rgba(30,41,59,0.92);color:#f8fafc;"), "v21 dark strip style missing");
 assert.ok(!stripFn.includes("background:#eff6ff;"), "old light strip style still in injectPanelNextStepStrip");
-ok("v21 next-step strip uses dark-theme high-contrast colors");
+assert.ok(!stripFn.includes("panel.appendChild(strip)") && stripFn.includes("v21-p129-nextstep-strip"), "Phase 139 pre-eval strip removal missing");
+ok("v21 pre-eval next-step strip safely suppressed (Phase 139)");
 
 console.log("\nALL PHASE 130B PDF MULTIPAGE CHECKS PASSED: " + passed + "/6");

@@ -99,14 +99,6 @@
   }
 
   function getAvailableSubjects() {
-    var b = getBridge();
-    if (b && typeof b.getSubjects === "function") {
-      return b.getSubjects().filter(function (s) { return s && s !== "複数教科"; });
-    }
-    var iq = SL.V14StudyInquiry100;
-    if (iq && Array.isArray(iq.SUBJECTS)) {
-      return iq.SUBJECTS.filter(function (s) { return s && s !== "複数教科"; });
-    }
     return ["国語", "算数", "数学", "理科", "社会", "英語", "音楽", "図画工作", "美術", "保健体育", "技術", "家庭", "情報", "総合", "その他"];
   }
 
@@ -1036,12 +1028,20 @@
     ensureEntryMeta(entry, bundle, bundle && bundle.parentResult);
     var lv = r.attainmentLevel || "L1";
     var lc = levelBadgeColor(lv);
-    var subj = entry.subject || r.subject || "情報・総合・その他";
+    var rawSubj = entry.subject || r.subject || "";
     var availSubjs = getAvailableSubjects();
-    var _hasValidSubj = availSubjs.indexOf(subj) >= 0;
+    var subj = (function (s) {
+      var v = String(s || "").trim();
+      if (!v || v === "情報・総合・その他" || v === "複数教科") return "";
+      if (v === "英語・外国語" || v === "外国語") return "英語";
+      if (v === "図画工作・美術" || v === "美術・図工") return "美術";
+      if (v === "算数・数学") return (/中/.test(String((r._p74Meta && r._p74Meta.grade) || r.gradeLabel || "")) ? "数学" : "算数");
+      return availSubjs.indexOf(v) >= 0 ? v : "";
+    })(rawSubj);
+    var _hasValidSubj = !!subj && !entry.needsSubjectConfirm;
     var subjOptsHtml = '<option value=""' + (!_hasValidSubj ? ' selected' : '') + '>── 教科を選択 ──</option>' +
       availSubjs.map(function (sj) {
-        return '<option value="' + esc(sj) + '"' + (sj === subj ? ' selected' : '') + '>' + esc(sj) + '</option>';
+        return '<option value="' + esc(sj) + '"' + (_hasValidSubj && sj === subj ? ' selected' : '') + '>' + esc(sj) + '</option>';
       }).join("");
     var badgeLabel = entry.autoDetected
       ? ("自動判別：" + esc(subj) + (entry.subjectRatioPct ? ("・全体割合" + entry.subjectRatioPct + "%") : ""))
@@ -1064,9 +1064,10 @@
       evBoxHtml = buildFallbackEvalBoxHtml(entry);
     }
 
-    var imgSrc = entry.dataUrl ? dataUrlToBlobUrl(entry) : "";
+    // Phase 139: 別タブ表示での blob: 失効・拡大リンク切れを防ぐため dataUrl を優先利用
+    var imgSrc = (entry.dataUrl && /^data:image\//.test(entry.dataUrl)) ? entry.dataUrl : (entry.dataUrl ? dataUrlToBlobUrl(entry) : "");
     var thumbHtml = imgSrc
-      ? ('<div class="v23-p132-thumb" data-p132-shot-wrap="' + entry.pageNo + '"><div style="font-size:13.5px;font-weight:800;color:#bae6fd;margin-bottom:6px;">📎 添付資料 P' + entry.pageNo + (isArchiveEnabled() ? '（端末アルバムに自動保存）' : '（保存・印刷・移動で自動削除）') + '</div><img data-p132-shot-img="' + entry.pageNo + '" loading="lazy" decoding="async" src="' + esc(imgSrc) + '" alt="P' + entry.pageNo + '"></div>')
+      ? ('<div class="v23-p132-thumb" data-p132-shot-wrap="' + entry.pageNo + '"><div style="font-size:13.5px;font-weight:800;color:#bae6fd;margin-bottom:6px;">📎 添付資料 P' + entry.pageNo + (isArchiveEnabled() ? '（端末アルバムに自動保存）' : '（保存・印刷・移動で自動削除）') + '</div><img data-p132-shot-img="' + entry.pageNo + '" data-v23-shot-pno="' + entry.pageNo + '" loading="lazy" decoding="async" src="' + esc(imgSrc) + '" alt="P' + entry.pageNo + '"></div>')
       : "";
     var mainBodyHtml = entry.dataUrl
       ? ('<div class="v23-p132-split-view">' + thumbHtml + '<div data-v23-eval-body="' + entry.pageNo + '">' + evBoxHtml + '</div></div>')
@@ -1082,8 +1083,10 @@
             '<span style="padding:3px 10px;border-radius:999px;font-size:13.5px;font-weight:800;background:' + lc.bg + ';color:' + lc.fg + ';">' + esc(lv) + '</span>' +
           '</div>' +
           '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+            '<label style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:8px;border:1.5px solid #facc15;background:rgba(30,41,59,.92);color:#fef08a;font-size:13px;font-weight:800;cursor:pointer;"><input type="checkbox" data-v23-p139-pick="' + entry.pageNo + '" style="width:15px;height:15px;cursor:pointer;"><span>複数印刷に選ぶ</span></label>' +
             '<button type="button" data-v23-print-one="' + entry.pageNo + '" class="v23-p132-mini-btn" style="background:#0369a1;border-color:#7dd3fc;color:#fff;">🖨️ このページだけ印刷（A4・1枚）</button>' +
             '<button type="button" data-v23-pdf-one="' + entry.pageNo + '" class="v23-p132-mini-btn" style="background:#059669;border-color:#6ee7b7;color:#fff;">📄 このページだけPDF保存（1枚）</button>' +
+            '<button type="button" data-v23-card-back="' + entry.pageNo + '" class="v23-p132-mini-btn" style="background:#334155;border-color:#cbd5e1;color:#fff;">← 戻る</button>' +
           '</div>' +
         '</div>' +
         metaHtml +
@@ -1154,26 +1157,42 @@
           '<button type="button" data-v23-p137-back-list="1" data-v23-p137-ui="1" style="padding:8px 16px;border-radius:8px;border:2px solid #fde047;background:#0284c7;color:#ffffff;font-size:14.5px;font-weight:900;cursor:pointer;">← 一覧に戻る（全' + bundle.pages.length + 'ページ）</button>' +
         '</div>' +
       '</div>';
+    var multiPrintBarHtml =
+      '<div data-v23-p139-mprint-bar="1" data-v23-p137-ui="1" data-sl-p135-own="1" style="margin-top:8px;padding:8px 11px;border-radius:10px;background:rgba(30,41,59,.92);border:1.5px solid rgba(250,204,21,.55);display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+        '<span style="font-size:13px;font-weight:900;color:#fef08a;">🖨️ 指定ページを複数印刷：</span>' +
+        '<input type="text" data-v23-p139-range="1" placeholder="例: 1-3,5,8（または各ページで選択）" style="width:235px;padding:5px 9px;border-radius:7px;border:1.5px solid #64748b;background:#020617;color:#f8fafc;font-size:13px;">' +
+        '<button type="button" data-v23-p139-apply-range="1" style="padding:5px 10px;border-radius:7px;border:1.5px solid #94a3b8;background:#334155;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;">範囲をチェック反映</button>' +
+        '<button type="button" data-v23-p139-sel-visible="1" style="padding:5px 10px;border-radius:7px;border:1.5px solid #38bdf8;background:#0f172a;color:#bae6fd;font-size:12.5px;font-weight:800;cursor:pointer;">表示中を全選択</button>' +
+        '<button type="button" data-v23-p139-sel-clear="1" style="padding:5px 10px;border-radius:7px;border:1.5px solid #64748b;background:#1e293b;color:#cbd5e1;font-size:12.5px;font-weight:800;cursor:pointer;">選択解除</button>' +
+        '<button type="button" data-v23-print-selected="1" style="padding:7px 13px;border-radius:9px;border:2px solid #fde047;background:#1d4ed8;color:#fff;font-size:13.5px;font-weight:900;cursor:pointer;">🖨️ 指定ページを複数印刷（0枚）</button>' +
+        '<button type="button" data-v23-pdf-selected="1" style="padding:7px 13px;border-radius:9px;border:2px solid #6ee7b7;background:#047857;color:#fff;font-size:13.5px;font-weight:900;cursor:pointer;">📄 指定ページをPDF保存（0枚）</button>' +
+      '</div>';
     return (
-      '<section class="v23-p131-multipage-report" data-v23-scope="' + scopeId + '" style="margin-top:16px;padding:16px 18px;border-radius:14px;background:rgba(2,6,23,.86);border:2px solid #38bdf8;color:#f8fafc;">' +
-        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1.5px solid rgba(148,163,184,.35);">' +
-          '<div>' +
-            '<div style="font-size:20px;font-weight:900;color:#fef08a;">📑 ページ別 評価結果レポート（NO' + firstSer + '〜NO' + lastSer + '・計 ' + bundle.evaluatedCount + ' ページ）</div>' +
-            '<div style="font-size:15px;color:#e2e8f0;margin-top:4px;">今回の添付ファイルをすべて表示しています｜平均ランク ' + bundle.avgRank + '（最高 ' + bundle.maxRank + ' / 最低 ' + bundle.minRank + '）</div>' +
-            bdHtml +
+      '<section class="v23-p131-multipage-report" data-v23-scope="' + scopeId + '" style="margin-top:8px;padding:12px 16px 16px;border-radius:14px;background:rgba(2,6,23,.86);border:2px solid #38bdf8;color:#f8fafc;">' +
+        '<div class="v23-p139-sticky-deck" data-v23-p139-sticky="1" data-sl-p135-own="1">' +
+          '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1.5px solid rgba(148,163,184,.35);">' +
+            '<div>' +
+              '<div style="font-size:19px;font-weight:900;color:#fef08a;">📑 ページ別 評価結果レポート（NO' + firstSer + '〜NO' + lastSer + '・計 ' + bundle.evaluatedCount + ' ページ）</div>' +
+              '<div style="font-size:14px;color:#e2e8f0;margin-top:2px;">今回の添付ファイルをすべて表示しています｜平均ランク ' + bundle.avgRank + '（最高 ' + bundle.maxRank + ' / 最低 ' + bundle.minRank + '）</div>' +
+              bdHtml +
+            '</div>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;">' +
+              '<button type="button" data-v23-print-current="1" style="padding:8px 12px;border-radius:9px;border:1.5px solid #bae6fd;background:#0369a1;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;">🖨️ P' + firstPno + 'だけ印刷（A4・1枚）</button>' +
+              '<button type="button" data-v23-pdf-current="1" style="padding:8px 12px;border-radius:9px;border:1.5px solid #a7f3d0;background:#047857;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;">📄 P' + firstPno + 'だけPDF保存（1家庭学習・1枚）</button>' +
+              '<button type="button" data-v23-print-all="1" style="padding:8px 12px;border-radius:9px;border:1.5px solid #7dd3fc;background:#0284c7;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;">🖨️ 全' + bundle.evaluatedCount + 'ページを1枚ずつ印刷（A4横）</button>' +
+              '<button type="button" data-v23-pdf-all="1" style="padding:8px 12px;border-radius:9px;border:1.5px solid #6ee7b7;background:#059669;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;">📄 全' + bundle.evaluatedCount + 'ページを1つのPDFで保存</button>' +
+              '<button type="button" data-v23-p139-toggle-deck="1" style="padding:7px 11px;border-radius:9px;border:1.5px solid #facc15;background:#1e293b;color:#fef08a;font-weight:900;font-size:12.5px;cursor:pointer;">📌 固定枠をコンパクト化</button>' +
+            '</div>' +
           '</div>' +
-          '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
-            '<button type="button" data-v23-print-current="1" style="padding:10px 14px;border-radius:10px;border:1.5px solid #bae6fd;background:#0369a1;color:#fff;font-weight:800;font-size:14.5px;cursor:pointer;">🖨️ P' + firstPno + 'だけ印刷（A4・1枚）</button>' +
-            '<button type="button" data-v23-pdf-current="1" style="padding:10px 14px;border-radius:10px;border:1.5px solid #a7f3d0;background:#047857;color:#fff;font-weight:800;font-size:14.5px;cursor:pointer;">📄 P' + firstPno + 'だけPDF保存（1家庭学習・1枚）</button>' +
-            '<button type="button" data-v23-print-all="1" style="padding:10px 14px;border-radius:10px;border:1.5px solid #7dd3fc;background:#0284c7;color:#fff;font-weight:800;font-size:14.5px;cursor:pointer;">🖨️ 全' + bundle.evaluatedCount + 'ページを1枚ずつ印刷（A4横）</button>' +
-            '<button type="button" data-v23-pdf-all="1" style="padding:10px 14px;border-radius:10px;border:1.5px solid #6ee7b7;background:#059669;color:#fff;font-weight:800;font-size:14.5px;cursor:pointer;">📄 全' + bundle.evaluatedCount + 'ページを1つのPDFで保存</button>' +
+          '<div data-v23-pdf-progress="1" style="display:none;margin-top:8px;padding:7px 12px;border-radius:8px;background:rgba(14,116,144,.4);color:#e0f2fe;font-size:14px;font-weight:700;"></div>' +
+          '<div class="v23-p139-deck-collapsible">' +
+            multiPrintBarHtml +
+            toolbarHtml +
+            '<div data-v23-chip-bar="1" data-sl-p135-own="1" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;max-height:112px;overflow-y:auto;padding-right:4px;">' + navChips + '</div>' +
           '</div>' +
+          focusBarHtml +
         '</div>' +
-        '<div data-v23-pdf-progress="1" style="display:none;margin-top:10px;padding:8px 12px;border-radius:8px;background:rgba(14,116,144,.4);color:#e0f2fe;font-size:15px;font-weight:700;"></div>' +
-        toolbarHtml +
-        '<div data-v23-chip-bar="1" data-sl-p135-own="1" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:7px;">' + navChips + '</div>' +
-        focusBarHtml +
-        '<div class="v23-p131-scroll-list" style="margin-top:8px;">' + cards + '</div>' +
+        '<div class="v23-p131-scroll-list" style="margin-top:10px;">' + cards + '</div>' +
       '</section>'
     );
   }
@@ -1891,7 +1910,8 @@
       }
       if (sec) {
         var chip = sec.querySelector("[data-v23-jump-pno='" + pno + "']");
-        if (chip) chip.textContent = "P" + pno + "・" + newSubj.replace(/・.*/, "") + "（R" + (ent.evalResult.rank || 0) + "）";
+        var _serChip = Number(ent.serialNo) || Number(pno) || 1;
+        if (chip) chip.textContent = "NO" + _serChip + "・P" + pno + "・" + newSubj.replace(/・.*/, "") + "（R" + (ent.evalResult.rank || 0) + "）";
         var ranksNow = bundle.pages.map(function (p) { return Number(p && p.evalResult && p.evalResult.rank) || 0; });
         if (ranksNow.length) {
           bundle.avgRank = Math.round(ranksNow.reduce(function (a, b) { return a + b; }, 0) / ranksNow.length);
@@ -1983,7 +2003,9 @@
         ".v23-p137-group-hdr{margin:14px 0 6px;padding:7px 13px;border-radius:9px;background:linear-gradient(90deg,rgba(14,116,144,.55),rgba(15,23,42,.88));border-left:4px solid #38bdf8;color:#e0f2fe;font-size:14.5px;font-weight:900;display:flex;justify-content:space-between;align-items:center;}" +
         ".v23-p137-axis-ribbon{margin:0 0 8px;padding:6px 11px;border-radius:8px;background:rgba(30,58,138,.48);border:1px solid rgba(125,211,252,.55);color:#e0f2fe;font-size:13px;font-weight:800;display:flex;flex-wrap:wrap;gap:8px;align-items:center;}" +
         ".v23-p137-srl-hi{outline:2.5px solid #facc15 !important;box-shadow:0 0 0 3px rgba(250,204,21,.28) !important;background:rgba(30,58,138,.36) !important;}" +
-        "@media print{[data-v23-p137-toolbar='1'],[data-v23-p137-focus-bar='1'],[data-v23-chip-bar='1'],.v23-p137-group-hdr,.v23-p137-axis-ribbon{display:none !important;}.v23-p132-page-sheet{display:block !important;}}";
+        ".v23-p139-sticky-deck{position:sticky !important;top:var(--v23-sticky-top,52px) !important;z-index:80 !important;background:rgba(2,6,23,.97) !important;padding:8px 4px 10px !important;margin:-6px -4px 8px !important;border-bottom:2px solid rgba(56,189,248,.65) !important;}" +
+        ".v23-p139-sticky-deck.is-compact .v23-p139-deck-collapsible{display:none !important;}" +
+        "@media print{.v23-p139-sticky-deck{position:static !important;top:auto !important;}[data-v23-p139-mprint-bar='1'],[data-v23-p137-toolbar='1'],[data-v23-p137-focus-bar='1'],[data-v23-chip-bar='1'],.v23-p137-group-hdr,.v23-p137-axis-ribbon{display:none !important;}.v23-p132-page-sheet{display:block !important;}}";
     }
 
     var wrap = _v23Doc.createElement("div");
@@ -2127,7 +2149,7 @@
 
       var learnType = "基礎トレーニング型";
       if (cardEl) {
-        var activeTypeEl = cardEl.querySelector(".sl-p135-type-pill.active, .sl-p135-type-on");
+        var activeTypeEl = cardEl.querySelector(".sl-p135-type-btn.is-active, .sl-p135-type-pill.active, .sl-p135-type-on");
         if (activeTypeEl && activeTypeEl.textContent) learnType = activeTypeEl.textContent.trim();
       }
       if (learnType === "基礎トレーニング型") {
@@ -2646,7 +2668,164 @@
     var prAllBtn = sec.querySelector("[data-v23-print-all='1']");
     if (prAllBtn) prAllBtn.onclick = function () { printMultiPageSheets(bundle, bundle.parentResult); };
 
+    // Phase 139: 固定ヘッダーの高さ実測同期（トップバーと重ならないように自動調整）
+    function syncStickyOffset() {
+      try {
+        var topSticky = _v23Doc.querySelector(".v14-p139-top-sticky");
+        var h = topSticky ? Math.ceil(topSticky.getBoundingClientRect().height) : 0;
+        sec.style.setProperty("--v23-sticky-top", (h > 0 ? h : 0) + "px");
+      } catch (_) {}
+    }
+    syncStickyOffset();
+    setTimeout(syncStickyOffset, 120);
+    try {
+      var _v23Win = _v23Doc.defaultView || window;
+      if (_v23Win && _v23Win.addEventListener) _v23Win.addEventListener("resize", syncStickyOffset);
+    } catch (_) {}
+
+    // 固定枠コンパクト切替
+    var deckToggleBtn = sec.querySelector("[data-v23-p139-toggle-deck='1']");
+    var stickyDeckEl = sec.querySelector(".v23-p139-sticky-deck");
+    if (deckToggleBtn && stickyDeckEl) {
+      deckToggleBtn.onclick = function () {
+        var isComp = stickyDeckEl.classList.toggle("is-compact");
+        deckToggleBtn.textContent = isComp ? "📌 固定枠をひらく" : "📌 固定枠をコンパクト化";
+      };
+    }
+
+    // 指定ページ複数印刷＆PDF保存
+    var selectedPrintMap = {};
+    var rangeInp = sec.querySelector("[data-v23-p139-range='1']");
+    var applyRangeBtn = sec.querySelector("[data-v23-p139-apply-range='1']");
+    var selVisBtn = sec.querySelector("[data-v23-p139-sel-visible='1']");
+    var selClrBtn = sec.querySelector("[data-v23-p139-sel-clear='1']");
+    var prSelBtn = sec.querySelector("[data-v23-print-selected='1']");
+    var pdfSelBtn = sec.querySelector("[data-v23-pdf-selected='1']");
+
+    function parseRangeTextLocal(rawTxt) {
+      var out = [];
+      var seen = {};
+      var cleaned = toHalfDigits(String(rawTxt || "")).replace(/[、，\s]+/g, ",");
+      cleaned.split(",").forEach(function (part) {
+        var p = part.trim();
+        if (!p) return;
+        var m = p.match(/^(\d+)\s*[-〜~]\s*(\d+)$/);
+        if (m) {
+          var a = Math.min(Number(m[1]), Number(m[2]));
+          var b = Math.max(Number(m[1]), Number(m[2]));
+          for (var x = a; x <= b; x++) {
+            if (x >= 1 && x <= bundle.pages.length && !seen[x]) { seen[x] = true; out.push(x); }
+          }
+        } else if (/^\d+$/.test(p)) {
+          var n = Number(p);
+          if (n >= 1 && n <= bundle.pages.length && !seen[n]) { seen[n] = true; out.push(n); }
+        }
+      });
+      return out;
+    }
+
+    function getPickedEntries() {
+      var list = bundle.pages.filter(function (e) { return !!selectedPrintMap[Number(e.pageNo)]; });
+      if (!list.length && rangeInp && rangeInp.value.trim()) {
+        var nums = parseRangeTextLocal(rangeInp.value);
+        if (nums.length) {
+          nums.forEach(function (n) { selectedPrintMap[n] = true; });
+          syncPickCheckboxes();
+          list = bundle.pages.filter(function (e) { return !!selectedPrintMap[Number(e.pageNo)]; });
+        }
+      }
+      return list;
+    }
+
+    function syncPickCheckboxes() {
+      sec.querySelectorAll("[data-v23-p139-pick]").forEach(function (ck) {
+        var pn = Number(ck.getAttribute("data-v23-p139-pick"));
+        ck.checked = !!selectedPrintMap[pn];
+      });
+      var cnt = bundle.pages.filter(function (e) { return !!selectedPrintMap[Number(e.pageNo)]; }).length;
+      if (prSelBtn) prSelBtn.textContent = "🖨️ 指定ページを複数印刷（" + cnt + "枚）";
+      if (pdfSelBtn) pdfSelBtn.textContent = "📄 指定ページをPDF保存（" + cnt + "枚）";
+    }
+
+    sec.addEventListener("change", function (ev) {
+      var ck = ev && ev.target && ev.target.closest ? ev.target.closest("[data-v23-p139-pick]") : null;
+      if (!ck) return;
+      var pn = Number(ck.getAttribute("data-v23-p139-pick"));
+      if (ck.checked) selectedPrintMap[pn] = true; else delete selectedPrintMap[pn];
+      syncPickCheckboxes();
+    });
+
+    if (applyRangeBtn && rangeInp) {
+      applyRangeBtn.onclick = function () {
+        var nums = parseRangeTextLocal(rangeInp.value);
+        selectedPrintMap = {};
+        nums.forEach(function (n) { selectedPrintMap[n] = true; });
+        syncPickCheckboxes();
+      };
+    }
+    if (selVisBtn) {
+      selVisBtn.onclick = function () {
+        sec.querySelectorAll("[data-v23-page-card]").forEach(function (card) {
+          if (card.getAttribute("data-v23-p137-hidden") === "1") return;
+          var pn = Number(card.getAttribute("data-v23-page-card"));
+          if (pn) selectedPrintMap[pn] = true;
+        });
+        syncPickCheckboxes();
+      };
+    }
+    if (selClrBtn) {
+      selClrBtn.onclick = function () {
+        selectedPrintMap = {};
+        if (rangeInp) rangeInp.value = "";
+        syncPickCheckboxes();
+      };
+    }
+    if (prSelBtn) {
+      prSelBtn.onclick = function () {
+        var picked = getPickedEntries();
+        if (!picked.length) {
+          if (rangeInp) {
+            rangeInp.focus();
+            rangeInp.style.borderColor = "#facc15";
+          }
+          if (statusEl) statusEl.textContent = "⚠️ 複数印刷するページをチェックするか、範囲（例: 1-3,5）を入力してください";
+          return;
+        }
+        printMultiPageSheets(Object.assign({}, bundle, { pages: picked, evaluatedCount: picked.length }), bundle.parentResult, { selectedPages: picked.map(function (e) { return e.pageNo; }) });
+      };
+    }
+    if (pdfSelBtn) {
+      pdfSelBtn.onclick = function () {
+        var picked = getPickedEntries();
+        if (!picked.length) {
+          if (rangeInp) {
+            rangeInp.focus();
+            rangeInp.style.borderColor = "#facc15";
+          }
+          if (statusEl) statusEl.textContent = "⚠️ PDF保存するページをチェックするか、範囲（例: 1-3,5）を入力してください";
+          return;
+        }
+        downloadCombinedMultiPagePdf(Object.assign({}, bundle, { pages: picked, evaluatedCount: picked.length }), { selectedPages: picked.map(function (e) { return e.pageNo; }) });
+      };
+    }
+
+    // 各ページカードの「← 戻る」ボタン（委譲で再評価後の新カードにも対応）
+    sec.addEventListener("click", function (ev) {
+      var backBtn = ev && ev.target && ev.target.closest ? ev.target.closest("[data-v23-card-back]") : null;
+      if (!backBtn) return;
+      ev.preventDefault();
+      if (focusedPageNo !== null) {
+        focusedPageNo = null;
+        applyListView();
+      }
+      try {
+        var _w = _v23Doc.defaultView || window;
+        if (_w && typeof _w.scrollTo === "function") _w.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (_) {}
+    });
+
     bindCardButtons(sec, bundle);
+    syncPickCheckboxes();
     renderSubRow();
     applyListView();
     sec._p137ApplyListView = applyListView;

@@ -707,20 +707,11 @@
     refreshModalToolbar(box);
   }
   function injectPanelNextStepStrip() {
+    // Phase 139: 評価実行前のSTEP 3パネルへ過去・既定教科の「次の一歩」を表示すると
+    // 数学ノート添付前に「情報・総合・その他」と誤認されるため、評価前パネルには表示しない
     if (typeof document === "undefined") return;
-    var panel = document.getElementById("v19-p127-multipage-panel");
-    if (!panel || panel.querySelector("#v21-p129-nextstep-strip")) return;
-    var next = recommendNextStep();
-    var audit = auditStorageUsage();
-    var strip = document.createElement("div");
-    strip.id = "v21-p129-nextstep-strip";
-    strip.style.cssText = "margin-top:10px;padding:10px 14px;border:1.5px solid #38bdf8;border-radius:10px;background:rgba(30,41,59,0.92);color:#f8fafc;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:15px;";
-    strip.innerHTML = "<div><strong>次の一歩：</strong>" + esc(next.missionTitle) + " <span style=\"color:#cbd5e1;\">（容量 " + audit.totalKB + "KB / 画像混入" + audit.base64Leaks.length + "件）</span></div>"
-      + "<button type=\"button\" data-v21-strip-go style=\"padding:8px 16px;background:#2563eb;color:#fff;border:1px solid #93c5fd;border-radius:8px;font-size:15px;font-weight:800;cursor:pointer;\">" + esc(next.actionLabel) + "</button>";
-    strip.addEventListener("click", function (ev) {
-      if (ev.target && ev.target.matches("[data-v21-strip-go]")) launchNextStepPractice(next);
-    });
-    panel.appendChild(strip);
+    var oldStrip = document.getElementById("v21-p129-nextstep-strip");
+    if (oldStrip && oldStrip.parentNode) oldStrip.parentNode.removeChild(oldStrip);
   }
   function injectUI() {
     attachV19V20Hooks();

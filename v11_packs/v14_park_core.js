@@ -471,10 +471,10 @@
     var connected = iq && iq.isSheetConnected();
     var giftNames = { hintTicket: "ひらめきヒント券", starSeed: "星のお庭のたね", goldenBadge: "星王のあかし" };
     var defaultSubjList = ["国語", "算数", "数学", "理科", "社会", "英語", "音楽", "図画工作", "美術", "保健体育", "技術", "家庭", "情報", "総合", "その他"];
-    var baseSubjects = (iq && iq.SUBJECTS) ? iq.SUBJECTS.slice() : defaultSubjList.slice();
+    var baseSubjects = defaultSubjList.slice();
     if (baseSubjects.indexOf("複数教科") < 0) baseSubjects.push("複数教科");
     var subjects = baseSubjects;
-    var curSubj = (noteDraft.subject && subjects.indexOf(noteDraft.subject) >= 0) ? noteDraft.subject : "";
+    var curSubj = (profileCache._manualSubject && noteDraft.subject && subjects.indexOf(noteDraft.subject) >= 0) ? noteDraft.subject : "";
 
     var gradeList = ["小1", "小2", "小3", "小4", "小5", "小6", "中1", "中2", "中3"];
     var gradeOpts = gradeList.map(function (g) {
@@ -818,7 +818,16 @@
             : '') +
         '</div>' +
         (function () {
-          var validSubj = !!(meta.subject && subjects.indexOf(meta.subject) >= 0 && meta.subject !== "複数教科");
+          var normMetaSubj = (function (s) {
+            var v = String(s || "").trim();
+            if (!v || v === "情報・総合・その他" || v === "複数教科") return "";
+            if (v === "英語・外国語" || v === "外国語") return "英語";
+            if (v === "図画工作・美術" || v === "美術・図工") return "美術";
+            if (v === "算数・数学") return (/中/.test(String(meta.grade || "")) ? "数学" : "算数");
+            return subjects.indexOf(v) >= 0 ? v : "";
+          })(meta.subject);
+          var validSubj = !!normMetaSubj;
+          if (validSubj) meta.subject = normMetaSubj;
           return '<div style="grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:rgba(30,41,59,.78);border:1px solid ' + (validSubj ? 'rgba(56,189,248,.45)' : 'rgba(250,204,21,.85)') + ';">' +
             '<label for="' + idPrefix + '-subj-select" style="color:#fef08a;font-weight:800;">📚 教科を選択：</label>' +
             '<select class="v14-p132n-main-subj-select" id="' + idPrefix + '-subj-select" style="padding:4px 10px;border-radius:6px;border:1.5px solid ' + (validSubj ? '#38bdf8' : '#facc15') + ';background:#0f172a;color:#f8fafc;font-size:15px;font-weight:800;min-width:170px;cursor:pointer;">' +
@@ -1471,11 +1480,11 @@
       panel.className = "v14-p75-panel";
 
       panel.innerHTML =
-        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid rgba(148,163,184,.35);margin-bottom:10px;">' +
-          '<div style="font-size:20px;font-weight:900;color:#fef08a;">📋 ' + (r._v23SerialNo ? ('<span style="display:inline-block;padding:1px 9px;margin-right:6px;border-radius:7px;background:#facc15;color:#0f172a;font-size:16px;font-weight:900;vertical-align:middle;">NO' + r._v23SerialNo + '</span>') : '') + '家庭学習 評価結果レポート' + (useTab ? '<span style="margin-left:8px;font-size:12.5px;font-weight:700;color:#7dd3fc;">（別タブ・省メモリ表示）</span>' : '') + '</div>' +
+        '<div class="v14-p139-top-sticky v14-p74-hdr-keep" style="position:sticky;top:0;z-index:90;background:rgba(2,6,23,.97);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px 10px;border-bottom:1.5px solid rgba(56,189,248,.48);margin-bottom:10px;">' +
+          '<div style="font-size:20px;font-weight:900;color:#fef08a;">📋 家庭学習 評価結果レポート' + (useTab ? '<span style="margin-left:8px;font-size:12.5px;font-weight:700;color:#7dd3fc;">（別タブ・省メモリ表示）</span>' : '') + '</div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
             '<button type="button" id="v14-p74-print-btn" class="v14-pk-btn" data-action-kind="print" style="padding:8px 18px;font-size:15px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷（A4横・ブラウザ）<' + '/button>' +
-            '<button type="button" id="v14-p74-close-btn" class="v14-pk-btn" style="padding:8px 16px;font-size:15px;font-weight:800;background:rgba(51,65,85,.92);border-color:rgba(148,163,184,.55);">' + (useTab ? '✕ 閉じる（元の画面へ戻る）' : '✕ 閉じる') + '<' + '/button>' +
+            '<button type="button" id="v14-p74-close-btn" class="v14-pk-btn" style="padding:8px 16px;font-size:15px;font-weight:900;background:#334155;border:2px solid #cbd5e1;color:#fff;">' + (useTab ? '← 戻る（元の画面へ）' : '← 戻る（閉じる）') + '<' + '/button>' +
           '<' + '/div>' +
         '<' + '/div>' +
         buildMetaCardHtml(meta, "v14-p74") +
@@ -2198,7 +2207,7 @@
       modalEl.innerHTML =
         '<div class="v14-pk-box">' +
         '  <div class="v14-pk-head">' +
-        '    <div><strong style="font-size:16px;color:#fef08a;">✨ ミニゲーム広場 ＆ 家庭学習ノート評価</strong> <span id="v14-pk-hdr-lv" class="v14-pk-pill"></span></div>' +
+        '    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><button type="button" id="v14-pk-back" class="v14-pk-btn sec" style="padding:5px 12px;font-weight:900;border:1.5px solid #93c5fd;background:#1e3a8a;color:#fff;">← 戻る</button><strong style="font-size:16px;color:#fef08a;">✨ ミニゲーム広場 ＆ 家庭学習ノート評価</strong> <span id="v14-pk-hdr-lv" class="v14-pk-pill"></span></div>' +
         '    <div style="display:flex;align-items:center;gap:8px;"><span id="v14-pk-hdr-pt" style="font-size:15px;font-weight:800;color:#4ade80;"></span><button type="button" id="v14-pk-close" class="v14-pk-btn sec">✕ とじる</button></div>' +
         '  </div>' +
         '  <div class="v14-pk-tabs">' +
@@ -2213,6 +2222,36 @@
         '  <div class="v14-pk-body"></div>' +
         '</div>';
       document.body.appendChild(modalEl);
+      modalEl.addEventListener("click", function (ev) {
+        var tabEl = ev && ev.target && ev.target.closest ? ev.target.closest(".v14-pk-tab[data-tab]") : null;
+        if (!tabEl) return;
+        var nextT = tabEl.getAttribute("data-tab");
+        if (nextT && nextT !== currentTab) {
+          SL._v14TabHistory = SL._v14TabHistory || [];
+          SL._v14TabHistory.push(currentTab);
+          if (SL._v14TabHistory.length > 20) SL._v14TabHistory.shift();
+        }
+      }, true);
+      var _pkBackBtn = modalEl.querySelector("#v14-pk-back");
+      if (_pkBackBtn) {
+        _pkBackBtn.addEventListener("click", function () {
+          if (Array.isArray(SL._v14TabHistory) && SL._v14TabHistory.length > 0) {
+            var prevTab = SL._v14TabHistory.pop();
+            if (prevTab && prevTab !== currentTab) {
+              currentTab = prevTab;
+              renderCurrentTab();
+              return;
+            }
+          }
+          if (currentTab !== "note") {
+            currentTab = "note";
+            renderCurrentTab();
+            return;
+          }
+          var closeBtn = modalEl.querySelector("#v14-pk-close");
+          if (closeBtn) closeBtn.click();
+        });
+      }
       var _pkCl = modalEl.querySelector("#v14-pk-close"); if (_pkCl) _pkCl.addEventListener("click", close);
       modalEl.querySelectorAll(".v14-pk-tabs .v14-pk-tab").forEach(function (b) {
         b.addEventListener("click", function () { currentTab = b.getAttribute("data-tab"); playSE("cursor"); renderCurrentTab(); });
@@ -2397,7 +2436,12 @@
       "#sl-p135-img-zoom-ov img{max-width:95vw;max-height:88vh;object-fit:contain;border-radius:8px;background:#fff;border:2px solid #38bdf8;}",
       "[data-sl-p135-mp-hidden='1']{display:none!important;}",
       ".sl-p135-has-multipage .v23-p131-multipage-report{margin-top:0!important;}",
-      ".sl-p135-has-multipage>.v14-p74-hdr-keep{margin-bottom:6px!important;padding-bottom:6px!important;}"
+      ".sl-p135-has-multipage>.v14-p74-hdr-keep{margin-bottom:6px!important;padding-bottom:6px!important;}",
+      ".sl-p139-teacher-ref{display:block;margin-top:2px;font-size:8.5pt;font-weight:700;color:#93c5fd;line-height:1.35;}",
+      ".sl-p139-phase-ref{display:inline-block;margin-left:8px;font-size:8.5pt;font-weight:700;color:#bae6fd;}",
+      ".sl-p139-badge-sub{display:block;font-size:7.6pt;font-weight:700;opacity:.92;margin-top:1px;}",
+      ".sl-p135-badge{text-align:right;line-height:1.25!important;}",
+      "@media print{.v14-p139-top-sticky{position:static!important;}}"
     ].join("");
     (document.head || document.documentElement).appendChild(st);
   }
@@ -2429,30 +2473,35 @@
     var m = text.match(/作成者[：:]\s*([^\n／/]{1,20})/);
     var target = m ? m[1] : text.slice(0, 800);
     var jm = target.match(/中\s*([1-3])/);
-    if (jm) return { tier: "jh", label: "中" + jm[1] };
+    if (jm) return { tier: "jh", label: "中" + jm[1], gradeNum: 6 + Number(jm[1]) };
     var em = target.match(/小\s*([1-6])/);
     if (em) {
       var n = Number(em[1]);
-      return { tier: n <= 2 ? "low" : (n <= 4 ? "mid" : "high"), label: "小" + n };
+      return { tier: n <= 2 ? "low" : (n <= 4 ? "mid" : "high"), label: "小" + n, gradeNum: n };
     }
-    return { tier: "high", label: "小5・6" };
+    return { tier: "high", label: "小5", gradeNum: 5 };
   }
 
   function normalizeSubject(raw) {
     var s = String(raw || "").trim();
-    if (!s || /未選択|選択してください/.test(s)) return "";
+    if (!s || /未選択|選択してください|教科を選択|教科えらび待ち/.test(s)) return "";
     if (/国語/.test(s)) return "国語";
     if (/数学/.test(s)) return "数学";
     if (/算数/.test(s)) return "算数";
     if (/理科/.test(s)) return "理科";
     if (/社会/.test(s)) return "社会";
-    if (/英語|外国語/.test(s)) return "英語・外国語";
+    if (/英語|外国語/.test(s)) return "英語";
     if (/音楽/.test(s)) return "音楽";
-    if (/美術|図工/.test(s)) return "美術・図工";
+    if (/図画工作|図工/.test(s)) return "図画工作";
+    if (/美術/.test(s)) return "美術";
     if (/体育|保健/.test(s)) return "保健体育";
     if (/技術/.test(s)) return "技術";
     if (/家庭/.test(s)) return "家庭";
-    return "情報・総合・その他";
+    if (s === "情報") return "情報";
+    if (s === "総合") return "総合";
+    if (s === "その他") return "その他";
+    if (/情報・総合・その他/.test(s)) return "";
+    return s;
   }
 
   function detectSubject(root) {
@@ -2669,17 +2718,57 @@
     }
   }
 
-  function detectLearningType(sig) {
-    if (sig.d4 >= 60 && sig.d3 >= 60) return "inquiry";
-    if (sig.d3 >= 50 || sig.d2 >= 180) return "review";
+  function getEntryContextForRoot(root) {
+    try {
+      var v23 = window.SL && window.SL.V23HomeStudyMultiPageReportPdf;
+      var bundle = v23 && v23.state && v23.state.lastBundle;
+      if (bundle && Array.isArray(bundle.pages) && root && root.getAttribute) {
+        var pnoAttr = root.getAttribute("data-v23-page-card");
+        if (pnoAttr) {
+          var pno = Number(pnoAttr);
+          var hit = bundle.pages.filter(function (e) { return Number(e.pageNo) === pno; })[0];
+          if (hit) return hit;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function detectLearningType(sig, root) {
+    var ent = getEntryContextForRoot(root);
+    var txt = ent
+      ? ([ent.extractedText || "", ent.ocrText || "", ent.fileName || ""].join(" "))
+      : ((root && root.textContent) || "").slice(0, 1200);
+    var r = ent && ent.evalResult ? ent.evalResult : null;
+    var rank = Number(r && r.rank) || 0;
+    var metrics = (ent && ent.imageMetrics) || (r && r._metrics) || null;
+    var density = Number(metrics && metrics.inkRatio ? Math.round(metrics.inkRatio * 100) : (metrics && metrics.densityScore) || 0);
+
+    var inqHits = (txt.match(/なぜ|どうして|疑問|仮説|予想|比較|比べ|考察|調べ|探究|原因|理由|仕組み|ちがい|共通点|証明|発見|課題設定/g) || []).length;
+    var revHits = (txt.match(/まとめ|要点|ポイント|復習|授業|板書|公式|定理|定義|図|表|グラフ|年表|地図|重要|特徴|手順|解説|例題|ノートまとめ/g) || []).length;
+    var drlHits = (txt.match(/計算|ドリル|問題集|ワーク|練習|漢字練習|単語練習|問[0-9０-９]|\([0-9０-９]+\)|[①-⑩]|[+＋\-−×÷=＝]/g) || []).length;
+
+    if (inqHits >= 2 || (sig.d4 >= 60 && sig.d3 >= 60) || rank >= 55) return "inquiry";
+    if ((revHits >= 2 && revHits >= drlHits) || (revHits >= 1 && drlHits <= 2) || sig.d3 >= 50 || sig.d2 >= 165 || (density >= 34 && drlHits < 4) || rank >= 22) return "review";
+    if (drlHits >= 1) return "drill";
+    if (sig.d2 >= 110) return "review";
     return "drill";
   }
 
-  function scoreToStage(val, tier) {
-    if (val >= 280) return { lv: 4, name: tier === "low" ? "Lv.4 はかせ" : "Lv.4 探究" };
-    if (val >= 140) return { lv: 3, name: tier === "low" ? "Lv.3 じりつ" : "Lv.3 自律" };
-    if (val >= 45)  return { lv: 2, name: tier === "low" ? "Lv.2 ていちゃく" : "Lv.2 定着" };
-    return { lv: 1, name: tier === "low" ? "Lv.1 めばえ" : "Lv.1 芽生え" };
+  function filterStudentText(txt, gradeInfo) {
+    var s = String(txt || "");
+    var iq = window.SL && window.SL.V14StudyInquiry100;
+    if (!iq || typeof iq.toGradeReadableText !== "function") return s;
+    var gNum = gradeInfo && gradeInfo.gradeNum ? gradeInfo.gradeNum : iq.parseGradeNum((gradeInfo && gradeInfo.label) || "小5");
+    return iq.toGradeReadableText(s, gNum);
+  }
+
+  function scoreToStage(val, tier, gradeInfo) {
+    var f = function (s) { return filterStudentText(s, gradeInfo); };
+    if (val >= 280) return { lv: 4, name: f(tier === "low" ? "ステップ4 はかせ！" : "ステップ4 つかいこなし！"), teacherRef: "目安：十分満足(A+)・活用" };
+    if (val >= 140) return { lv: 3, name: f(tier === "low" ? "ステップ3 じぶんで できた！" : "ステップ3 自分でできた！"), teacherRef: "目安：十分満足(A)水準" };
+    if (val >= 45)  return { lv: 2, name: f(tier === "low" ? "ステップ2 できてきた！" : "ステップ2 できてきた！"), teacherRef: "目安：おおむね満足(B)水準" };
+    return { lv: 1, name: f(tier === "low" ? "ステップ1 はじめの いっぽ" : "ステップ1 はじめの一歩"), teacherRef: "目安：B水準へ向けた芽生え" };
   }
 
   function buildSevenItems(sig, learnType, subject, gradeInfo, hist) {
@@ -2707,105 +2796,141 @@
       7: Math.round(sig.d5 * 0.7 + sig.d1 * 0.3)
     };
 
+    var f = function (s) { return filterStudentText(s, gradeInfo); };
+    var subjDisp = subj ? subj : (t === "low" ? "きょうの べんきょう" : "家庭学習");
     var lbl = t === "low"
-      ? ["🌟 先生より", "🔍 こんきょ（ノートから）", "✅ あしたも つづけよう", "🚀 あしたの ひとくふう"]
-      : t === "mid"
-      ? ["🌟 先生からの応援", "🔍 今の段階の根拠", "✅ 明日も続けたい点", "🚀 明日の具体的な一歩"]
-      : ["🌟 先生からの応援", "🔍 段階の根拠（紙面の事実）", "✅ 明日も続けたい点", "🚀 明日の具体的な改善・見通し"];
+      ? ["🌟 せんせいより", "🔍 ノートから わかったこと", "✅ あしたも つづけよう", "🚀 あしたの ひとくふう"]
+      : (t === "mid" || t === "high")
+      ? [f("🌟 先生からの応援"), f("🔍 ノートから分かった理由"), f("✅ 明日も続けたいよい所"), f("🚀 明日のひと工夫")]
+      : [f("🌟 先生からの応援"), f("🔍 評価の根拠（ノートから）"), f("✅ 次も続けたい強み"), f("🚀 次の具体的な作戦")];
 
     var specs = [
       {
         id: 1, phase: "forethought",
-        title: t === "low" ? "① めあてと けいかく" : "① めあてと学びの計画",
-        cheer: t === "low" ? "じぶんで ノートを ひらいて スタートできたね！"
-             : t === "jh" ? "自ら" + subj + "の課題に向き合い、学習をスタートできた実行力を評価します！"
-             : "自分で" + subj + "の学習を始めた主体的な一歩がとても立派です！",
-        basis: (scores[1] >= 45
-             ? "取り組む範囲・テーマが紙面から確認できたためです。"
-             : "取り組みは確認できましたが、「なぜこれを選んだか」の理由や時間目安の記述は紙面上で確認できなかったためです。") + factNote,
-        keep: t === "low" ? "じぶんで やることを きめて はじめる よい しゅうかんを つづけよう。"
-            : "指示待ちにならず、自分の課題を選んで始める自律的な姿勢を続けよう。",
-        next: t === "low" ? "あしたは ページの うえに「きょうは ○○を できるように する」と 1ぎょう かいて はじめよう！"
-            : "明日は冒頭に『" + lens + "を確かめるために○○をやる（目安○分）』と選んだ理由＋ゴールを1文書こう！"
+        title: f(t === "low" ? "① きょうの めあてと けいかく" : "① 今日のめあてと計画"),
+        teacherRef: "国：指導と評価の一体化「主体的に学習に取り組む態度（見通し）」／県：岡山県「家庭学習のスタンダード」（計画的な取組）",
+        cheer: f(t === "low" ? "じぶんで ノートを ひらいて スタートできたね！ すごいよ！"
+             : t === "mid" ? "自分で" + subjDisp + "の勉強を始めたのが、とても立派だね！"
+             : t === "high" ? "自分で" + subjDisp + "の学習を始めたのが、とても立派だよ！やる気が伝わってくるね。"
+             : "自ら" + subjDisp + "の課題に向き合い、学習をスタートできた行動力が素晴らしいです！"),
+        basis: f((scores[1] >= 45
+             ? (t === "low" ? "きょう やる ところが ノートから しっかり わかったよ。" : "今日取り組む内容やテーマがノートからしっかり分かったよ。")
+             : (t === "low" ? "がんばって はじめられたよ。「なぜ これを やるか」を 1ぎょう かくと、もっと よくなるよ。"
+               : t === "jh" ? "取り組みは確認できましたが、「なぜこの内容を選んだか」「何分目安か」を書くと見通しがさらに明確になります。"
+               : "しっかり取り組めたよ！ただ、「どうしてこれを選んだか」や目安の時間まで書くと、もっと良くなるよ。")) + factNote),
+        keep: f(t === "low" ? "じぶんで やることを きめて はじめる よい ところを つづけよう。"
+             : t === "jh" ? "言われる前に自分で課題を選んで始める力をこれからも続けよう。"
+             : "だれかに言われる前に、自分でやることを決めて始めるよい習慣を続けよう。"),
+        next: f(t === "low" ? "あしたは ページの うえに「きょうは ○○を できるように する」と 1ぎょう かいて はじめよう！"
+             : t === "jh" ? "次は冒頭に『" + lens + "を確かめるために○○をやる（目安○分）』と理由とゴールを1行書こう！"
+             : "明日はノートの上に『" + lens + "が分かるように○○をやる（○分）』と、めあてを1行書いて始めよう！")
       },
       {
         id: 2, phase: "performance",
-        title: t === "low" ? "② きその ていちゃくと なおし" : "② 基礎の定着と解き直し",
-        cheer: t === "low" ? "さいごまで コツコツ とりくめて はなまるだよ！"
-             : "基礎・基本の定着に向けて、最後まで手を動かして取り組めた努力が素晴らしいです！",
-        basis: (scores[2] >= 120
-             ? "一定の書き込み量と確認の跡が紙面から読み取れたためです（本当の定着は明日の小テスト・授業でも確かめよう）。"
-             : "取り組みの跡はありますが、丸付けや誤答を消さずに自力で解き直した跡がまだ十分に確認できなかったためです。") + factNote,
-        keep: t === "low" ? "あきらめずに さいごまで やりきる がんばりを つづけよう。"
-            : "基礎練習を丁寧に積み上げる姿勢をこれからも続けよう。",
-        next: t === "low" ? "まちがえた もんだいは けしゴムで けさずに、よこに もう1かい じぶんで といて ○に しよう！"
-            : "赤で答えを写すだけで終わらせず、間違えた横に『どこでずれたか』を残して自力で解き直し○にしよう！"
+        title: f(t === "low" ? "② きそを かためて やりなおす力" : "② 基礎を身につけ・やり直す力"),
+        teacherRef: "国：学習指導要領「知識・技能」／県：岡山県「家庭学習のスタンダード」（基礎・基本の定着と解き直し）",
+        cheer: f(t === "low" ? "さいごまで コツコツ がんばれて はなまるだよ！"
+             : t === "jh" ? "基礎の定着に向けて、最後まで手を動かしてやり抜いた努力が光っています！"
+             : "基礎をしっかり身につけるために、最後まで手を動かしてがんばれたね！"),
+        basis: f((scores[2] >= 120
+             ? (t === "low" ? "たくさん かきこんで べんきょうした あとが しっかり みえたよ。" : "しっかり書き込んで練習したあとが見えたよ（本当に身についたか、次の授業や小テストでも確かめよう）。")
+             : (t === "low" ? "がんばった あとが あるよ。まるつけや、まちがえた ところの やりなおしを かくと ぐんと のびるよ。"
+               : t === "jh" ? "取り組みの跡はありますが、丸付けや誤答を消さずに自力で解き直した跡を残すと、定着度が大きく上がります。"
+               : "取り組んだあとはあるよ！丸つけや、まちがえた問題を消さずに自分で解き直したあとを残すと、ぐんと力が伸びるよ。")) + factNote),
+        keep: f(t === "low" ? "あきらめずに さいごまで やりきる がんばりを つづけよう。"
+             : "基礎の練習をていねいにコツコツ積み上げるよいところを続けよう。"),
+        next: f(t === "low" ? "まちがえた もんだいは けしゴムで けさずに、よこに もう1かい じぶんで といて ○に しよう！"
+             : t === "jh" ? "赤で答えを写すだけで終えず、間違えた横に『どこでずれたか』を残して自力で解き直し○にしよう！"
+             : "赤で答えを写すだけで終わらせず、まちがえた横に『どこでまちがえたか』を残して、もう一度自分で解いて○にしよう！")
       },
       {
         id: 3, phase: "performance",
-        title: t === "low" ? "③ じぶんに あう まなびかた" : "③ 自分に合った学び方の工夫",
-        cheer: t === "low" ? "じぶんの てで しっかり かきこめていて すばらしいね！"
-             : "見た目のかざりではなく、あとで見返して分かる学び方へ近づいています！",
-        basis: (scores[3] >= 140
-             ? "紙面の整理・書き込みの跡から、復習に役立つ工夫が機能していると読み取れたためです。"
-             : "記録は残っていますが、途中経過や教科書ページ番号・見直す印（★や？）を加えると復習力がさらに伸びる段階です。") + factNote,
-        keep: t === "low" ? "きょうかしょや じゅぎょうノートを そばに おいて ていねいに かく ところを つづけよう。"
-            : "教科書・授業ノートを手元に置いて自分の手で整理する学び方を続けよう（デジタル教材や音読の活用も立派な工夫です）。",
-        next: t === "low" ? "だいじな ところや まちがえやすい ところに ★マークを 1つだけ つけてみよう！"
-            : "明日は『教科書p.○参照』や途中式・見直し印（★・？）など、テスト前にすぐ見返せる工夫を1つ試そう！"
+        title: f(t === "low" ? "③ じぶんに あう まなびかたの くふう" : "③ 自分に合う学び方を工夫する力"),
+        teacherRef: "国：指導と評価の一体化「自らの学習を調整」・中教審「個別最適な学び」／県：岡山型学習指導のスタンダード（学び方の選択・調整）",
+        cheer: f(t === "low" ? "じぶんの てで しっかり かけていて すばらしいね！"
+             : t === "jh" ? "ただきれいに書くのではなく、あとで見返して分かる実践的なノートづくりに近づいています！"
+             : "あとで見返したときにすぐ分かる学び方に近づいているよ！"),
+        basis: f((scores[3] >= 140
+             ? (t === "low" ? "ノートを わかりやすく まとめる くふうが できていたよ。" : "ノートの書き方や整理のあとから、復習に役立つ工夫ができていると分かったよ。")
+             : (t === "low" ? "しっかり かけたよ。だいじな ところに ★マークを つけると、もっと みやすくなるよ。"
+               : t === "jh" ? "記録は残っていますが、途中式・教科書ページ番号・見直す印（★や？）を加えるとテスト前の復習効率が上がります。"
+               : "しっかり書けたよ！途中式や教科書のページ番号、見直す印（★や？）を足すと、あとで見返しやすいノートになるよ。")) + factNote),
+        keep: f(t === "low" ? "きょうかしょや ノートを そばに おいて ていねいに かく ところを つづけよう。"
+             : "教科書や授業ノートを手元に置いて、自分の手で整理する学び方を続けよう（音読やタブレット教材を使うのもよい工夫だよ）。"),
+        next: f(t === "low" ? "だいじな ところや まちがえやすい ところに ★マークを 1つだけ つけてみよう！"
+             : t === "jh" ? "次は『教科書p.○参照』や途中式・見直し印（★・？）など、テスト前にすぐ復習できる工夫を1つ試そう！"
+             : "明日は『教科書p.○』や途中式、見直し印（★・？）など、テスト前にパッと見て分かる工夫を1つ試してみよう！")
       },
       {
         id: 4, phase: "performance",
-        title: t === "low" ? "④ じぶんの あたまで せつめい" : "④ 自分の頭で整理・表現",
-        cheer: t === "low" ? "わかった ことを じぶんの ことばに しようとしていて すごいね！"
-             : "丸写しに頼らず、自分の頭で知識を組み立て直そうとする姿勢が大きな力になります！",
-        basis: (scores[4] >= 45
-             ? "要点を整理し、自分の言葉や図で表そうとする記述が紙面に見られたためです。"
-             : "基礎の確認が中心で、自分の言葉での要約や図・矢印による構造化の記述がこれからの伸びしろのためです。") + factNote,
-        keep: t === "low" ? "こたえを うつすだけでなく、じぶんで かんがえて かく ところを つづけよう。"
-            : "AIや解答の丸写しに依存せず、自分の手で確かめながら書く姿勢を大切に続けよう。",
-        next: t === "low" ? "1つだけで いいので「〇〇だから △△になる」と じぶんの ことばで かいてみよう！"
-            : "明日は1か所だけ『友だちに30秒で説明するなら？』を吹き出しで1〜2文、自分の言葉か矢印図で表してみよう！"
+        title: f(t === "low" ? "④ じぶんの ことばや 図で まとめる力" : "④ 自分の言葉や図で整理・伝える力"),
+        teacherRef: "国：学習指導要領「思考・判断・表現」／県：岡山県 授業改善・主体的・対話的で深い学び（思考の可視化・表現）",
+        cheer: f(t === "low" ? "わかった ことを じぶんの ことばに しようとして すごいね！"
+             : t === "jh" ? "丸写しに頼らず、自分の頭で知識を組み立て直そうとする姿勢が確かな力になります！"
+             : "答えをそのまま写すだけでなく、自分の頭で考えてまとめようとするのがとてもよいね！"),
+        basis: f((scores[4] >= 45
+             ? (t === "low" ? "だいじな ところを じぶんの ことばや 図で かけていたよ。" : "大事なポイントを自分の言葉や図で表そうとしているのがノートから見えたよ。")
+             : (t === "low" ? "きその れんしゅうが できたよ。つぎは じぶんの ことばや やじるしを 1つ かいてみよう。"
+               : t === "jh" ? "基礎確認が中心の段階です。自分の言葉での要約や図・矢印による整理を1か所加えると理解が深まります。"
+               : "基礎の確認がしっかりできたよ！次は自分の言葉でのまとめや、図・矢印を使った整理を少し足すともっと伸びるよ。")) + factNote),
+        keep: f(t === "low" ? "こたえを うつすだけでなく、じぶんで かんがえて かく ところを つづけよう。"
+             : "答えやAIを丸写しにせず、自分で確かめながら書くよい姿勢を大切に続けよう。"),
+        next: f(t === "low" ? "1つだけで いいので「〇〇だから △△になる」と じぶんの ことばで かいてみよう！"
+             : t === "jh" ? "次は1か所だけ『友だちに30秒で説明するなら？』を吹き出しで1〜2文、自分の言葉か矢印図で表してみよう！"
+             : "明日は1か所だけ『友だちに30びょうで説明するなら？』を、自分の言葉や矢印・図で書いてみよう！")
       },
       {
         id: 5, phase: "performance",
-        title: t === "low" ? "⑤ きょうかの みかたで かんがえる" : "⑤ 教科の見方・考え方で追究",
-        cheer: t === "low" ? "「なぜかな？」と かんがえる めが そだっているよ！"
-             : subj + "ならではの視点で物事を捉えようとする挑戦がとても良いです！",
-        basis: (scores[5] >= 45
-             ? "「" + lens + "」につながる記述や根拠を意識した跡が確認できたためです。"
-             : "「" + lens + "」を使った理由づけや、調べた情報の出典・根拠の確認メモを添えると大きく伸びる段階です。") + factNote,
-        keep: t === "low" ? "だいじな きまりや わけに めを むける ところを つづけよう。"
-            : subj + "の基本を大切にしながら、理由や根拠を確かめようとする姿勢を続けよう。",
-        next: t === "low" ? "あしたは「どうして そう いえるの？」の こたえを 1ぎょうだけ そえてみよう！"
-            : "明日は「" + lens + "」を1つ使って根拠を書くか、調べたことなら出典と『事実／自分の意見』を分けてみよう！"
+        title: f(t === "low" ? "⑤ きょうかの「みかた」で ふかく かんがえる力" : "⑤ 教科の「見方・考え方」で深く考える力"),
+        teacherRef: "国：学習指導要領「各教科等の見方・考え方」／県：岡山県「教科の見方・考え方を働かせる授業づくり」",
+        cheer: f(t === "low" ? "「なぜかな？」と かんがえる めが そだっているよ！"
+             : t === "jh" ? subjDisp + "ならではの視点で物事を捉えようとする挑戦がとても良いです！"
+             : subjDisp + "らしい見方で「どうしてかな？」と考えるチャレンジがとてもよいね！"),
+        basis: f((scores[5] >= 45
+             ? (t === "low" ? "「" + lens + "」に つながる わけが ノートに かけていたよ。" : "「" + lens + "」につながる理由や考えがノートから見えたよ。")
+             : (t === "low" ? "「" + lens + "」に めを むけて わけを ひとこと かくと、ぐんと のびるよ。"
+               : t === "jh" ? "「" + lens + "」を使った根拠づけや、調べた情報の出典・事実確認メモを添えると大きく伸びる段階です。"
+               : "「" + lens + "」を使って理由を書いたり、調べたことの本やページをメモしたりすると、ぐんと伸びるよ！")) + factNote),
+        keep: f(t === "low" ? "だいじな きまりや わけに めを むける ところを つづけよう。"
+             : subjDisp + "の基本を大切にしながら、理由やわけを確かめようとする姿勢を続けよう。"),
+        next: f(t === "low" ? "あしたは「どうして そう いえるの？」の こたえを 1ぎょうだけ そえてみよう！"
+             : t === "jh" ? "次は「" + lens + "」を1つ使って根拠を書くか、調べ学習なら出典と『事実／自分の意見』を分けてみよう！"
+             : "明日は「" + lens + "」を1つ使って理由を書くか、調べたことなら『分かった事実』と『自分の考え』を分けて書いてみよう！")
       },
       {
         id: 6, phase: "reflection",
-        title: t === "low" ? "⑥ ふりかえりと げんいんさがし" : "⑥ 学びのふり返りと原因分析",
-        cheer: t === "low" ? "きょうも さいごまで やりきったね！ じぶんの せいちょうを みつけよう！"
-             : "今日の家庭学習をやり遂げた努力を称えます！振り返りは『学びを自分で調整する力』を最も伸ばします！",
-        basis: (scores[6] > 0
-             ? "学習後の振り返り記述が紙面または入力欄から確認できたためです。"
-             : "振り返りや『どのやり方でつまずいたか』の原因分析の記述がまだ確認できなかったためです。") + factNote,
-        keep: t === "low" ? "まいにち コツコツ さいごまで とりくむ がんばりを つづけよう。"
-            : "自ら学習を完結させる実行力をこのまま続けよう。",
-        next: t === "low" ? "「むずかしかった」で おわらせず、「○○の やりかたを わすれていた」と 1ぶん かいてみよう！"
-            : "『苦手だから』と能力のせいにせず、『途中式を省いた』『例題を見ずに解いた』など変えられる『やり方』の原因を1文書こう！"
+        title: f(t === "low" ? "⑥ まなびの ふりかえりと わけさがし" : "⑥ 学びをふり返り・うまくいく理由を見つける力"),
+        teacherRef: "国：指導と評価の一体化「自らの学習を調整（振り返り）」・中教審「自己調整学習：省察」／県：岡山県「自立した学習者」の育成",
+        cheer: f(t === "low" ? "きょうも さいごまで やりきったね！ じぶんの がんばりを みつけよう！"
+             : t === "jh" ? "今日の家庭学習をやり抜いた努力を称えます！振り返りは『自分の学びを調整する力』を最も伸ばします。"
+             : "今日の家庭学習を最後までやりきったね！ふり返りを書くと、勉強がもっと上手になるよ！"),
+        basis: f((scores[6] > 0
+             ? (t === "low" ? "べんきょうの あとの ふりかえりが しっかり かけていたよ。" : "学習したあとのふり返りがノートや入力欄からしっかり確認できたよ。")
+             : (t === "low" ? "ふりかえりが まだ かかれていなかったよ。1ぶんだけでも かくと ぐんと よくなるよ。"
+               : t === "jh" ? "振り返りや『どのやり方でつまずいたか』の原因メモがまだ確認できなかったため、これからの伸びしろです。"
+               : "ふり返りや『どのやり方でつまずいたか』のメモがまだなかったよ。ここを1文書くだけで大きく伸びるよ！")) + factNote),
+        keep: f(t === "low" ? "まいにち コツコツ さいごまで とりくむ がんばりを つづけよう。"
+             : "自分の力で最後まで学習をやりきる力をこのまま続けよう。"),
+        next: f(t === "low" ? "「むずかしかった」で おわらせず、「○○の やりかたを わすれていた」と 1ぶん かいてみよう！"
+             : t === "jh" ? "『苦手だから』と能力のせいにせず、『途中式を省いた』『例題を見ずに解いた』など変えられる『やり方』の原因を1文書こう！"
+             : "『むずかしかった』だけで終わらせず、『途中式をはぶいた』『例題を見ずに解いた』など、次から変えられるやり方を1文書こう！")
       },
       {
         id: 7, phase: "reflection",
-        title: t === "low" ? "⑦ つぎの いってを きめる" : "⑦ 次の一手の設計",
-        cheer: prevNextHint
-             ? "前回きめた『" + prevNextHint + "』を意識して進められたかな？小さな調整の積み重ねが力になります！"
-             : "今日の気づきを明日のやり方につなげることで、同じ時間でもグッと伸びるようになります！",
-        basis: (scores[7] >= 45
-             ? "次に取り組む方向性につながる記述が確認できたためです。"
-             : "『明日続けること（Keep）』と『明日1つ変える行動（Next）』の具体メモがこれからの伸びしろのためです。") + factNote,
-        keep: t === "low" ? "きょう うまく いった やりかたは あしたも つづけよう。"
-            : "今日うまく機能した学び方（Keep）を1つ自覚してそのまま続けよう。",
-        next: t === "low" ? "あしたは さいごに「あしたは さいしょに れいだいを見てから 3もん とく」のように すぐできる 1ことを かこう！"
-            : "明日は『明日の最初に教科書の例題を見てから3問解く』のように、すぐ行動できる小さな1アクションを書いて終えよう！"
+        title: f(t === "low" ? "⑦ つぎの まなびの さくせんを たてる力" : "⑦ 次の学びの作戦を立てる力"),
+        teacherRef: "国：学習指導要領「学びに向かう力（粘り強い取組・調整）」／県：岡山県「家庭学習のスタンダード」（授業↔家庭学習の往還）",
+        cheer: f(prevNextHint
+             ? (t === "low" ? "まえに きめた『" + prevNextHint + "』を いしきして できたかな？ つみかさねが ちからに なるよ！" : "前回決めた『" + prevNextHint + "』を意識して進められたかな？小さな工夫の積み重ねが力になるよ！")
+             : (t === "low" ? "きょう きづいた ことを あしたに つなげると、どんどん とくいに なるよ！" : "今日の気づきを明日のやり方につなげると、同じ時間でもぐっと力が伸びるよ！")),
+        basis: f((scores[7] >= 45
+             ? (t === "low" ? "つぎに やる ことの めあてが かけていたよ。" : "次に取り組む作戦につながるメモがノートから見えたよ。")
+             : (t === "low" ? "「あした つづけること」と「あした かえること」を 1つ かくと、もっと じょうずに なるよ。"
+               : t === "jh" ? "『次も続けること（Keep）』と『次から1つ変える行動（Next）』の具体メモを書くと、次回の学習効率が上がります。"
+               : "『明日も続けること』と『明日から1つ変えてみる行動』を最後に書くと、次の学習がもっとスムーズになるよ！")) + factNote),
+        keep: f(t === "low" ? "きょう うまく いった やりかたは あしたも つづけよう。"
+             : "今日うまくいった学び方を1つ覚えておいて、明日も続けよう。"),
+        next: f(t === "low" ? "あしたは さいごに「あしたは さいしょに れいだいを みてから 3もん とく」のように すぐできる 1ことを かこう！"
+             : "明日は最後に『明日の最初に教科書の例題を見てから3問解く』のように、すぐ行動できる1つの作戦を書いて終えよう！")
       }
     ];
 
@@ -2813,9 +2938,9 @@
       labels: lbl,
       items: specs.map(function(sp) {
         var isFocus = !!focus[sp.id];
-        var stg = scoreToStage(scores[sp.id], t);
+        var stg = scoreToStage(scores[sp.id], t, gradeInfo);
         return {
-          id: sp.id, phase: sp.phase, title: sp.title, isFocus: isFocus,
+          id: sp.id, phase: sp.phase, title: sp.title, teacherRef: sp.teacherRef, isFocus: isFocus,
           stage: stg, cheer: sp.cheer, basis: sp.basis, keep: sp.keep, next: sp.next
         };
       })
@@ -2898,7 +3023,8 @@
     var sig = extracted.signals;
     var gradeInfo = detectGradeTier(root);
     var subject = detectSubject(root);
-    var learnType = root.getAttribute("data-sl-p135-type") || detectLearningType(sig);
+    var learnType = root.getAttribute("data-sl-p135-type") || detectLearningType(sig, root);
+    root.setAttribute("data-sl-p135-resolved-type", learnType);
     var hist = loadHistory();
 
     var recSig = [subject, sig.d1, sig.d2, sig.d3, sig.d4, sig.d5].join(":");
@@ -2979,18 +3105,60 @@
       if (isBelongingToRoot(el, root) && el.parentElement) el.remove();
     });
 
-    function openImgZoom(srcUrl, altTxt) {
-      if (!srcUrl) return;
-      var zDoc = (root && root.ownerDocument) || document;
+    function resolveSafeZoomSrc(imgEl, fallbackUrl) {
+      try {
+        if (imgEl && imgEl.getAttribute) {
+          var pnoAttr = imgEl.getAttribute("data-p132-shot-img") || imgEl.getAttribute("data-v23-shot-pno");
+          var v23 = window.SL && window.SL.V23HomeStudyMultiPageReportPdf;
+          var b = v23 && v23.state && v23.state.lastBundle;
+          if (pnoAttr && b && Array.isArray(b.pages)) {
+            var hit = b.pages.filter(function (e) { return String(e.pageNo) === String(pnoAttr); })[0];
+            if (hit && hit.dataUrl && /^data:image\//.test(hit.dataUrl)) return hit.dataUrl;
+          }
+          var rawAttr = imgEl.getAttribute("data-orig-dataurl");
+          if (rawAttr && /^data:image\//.test(rawAttr)) return rawAttr;
+        }
+        var curSrc = (imgEl && (imgEl.currentSrc || imgEl.src)) || fallbackUrl || "";
+        if (/^data:image\//.test(curSrc)) return curSrc;
+        // blob: URL は別タブで失効・参照失敗しやすいため、描画済み img から canvas 変換して確実な dataURL 化
+        if (imgEl && imgEl.complete && imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0) {
+          var zDoc0 = (imgEl.ownerDocument || document);
+          var cv = zDoc0.createElement("canvas");
+          cv.width = imgEl.naturalWidth;
+          cv.height = imgEl.naturalHeight;
+          var cx = cv.getContext("2d");
+          if (cx) {
+            cx.drawImage(imgEl, 0, 0);
+            var durl = cv.toDataURL("image/jpeg", 0.92);
+            if (durl && durl.length > 64) return durl;
+          }
+        }
+        return curSrc;
+      } catch (_) {
+        return (imgEl && imgEl.src) || fallbackUrl || "";
+      }
+    }
+
+    function openImgZoom(srcUrl, altTxt, imgEl) {
+      var safeSrc = resolveSafeZoomSrc(imgEl, srcUrl);
+      if (!safeSrc) return;
+      var zDoc = (imgEl && imgEl.ownerDocument) || (root && root.ownerDocument) || document;
       var old = zDoc.getElementById("sl-p135-img-zoom-ov");
       if (old) old.remove();
       var ov = zDoc.createElement("div");
       ov.id = "sl-p135-img-zoom-ov";
       ov.setAttribute("data-sl-p135-own", "1");
-      ov.innerHTML = '<div style="color:#e0f2fe;font-size:11pt;font-weight:800;">🔍 添付資料 拡大表示（画面クリックで閉じる）<' + '/div><img alt="拡大画像">';
+      ov.innerHTML =
+        '<div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;color:#e0f2fe;font-size:11.5pt;font-weight:800;">' +
+          '<span>🔍 添付資料 拡大表示（画面クリックで閉じる）</span>' +
+          '<button type="button" data-sl-zoom-close="1" style="padding:5px 14px;border-radius:8px;border:1.5px solid #93c5fd;background:#1e3a8a;color:#fff;font-size:10.5pt;font-weight:900;cursor:pointer;">← 戻る（閉じる）</button>' +
+        '<' + '/div><img alt="拡大画像" style="max-width:95vw;max-height:86vh;object-fit:contain;border-radius:8px;background:#fff;border:2px solid #38bdf8;">';
       var im = ov.querySelector("img");
-      im.src = srcUrl;
       im.alt = altTxt || "添付資料";
+      im.onerror = function () {
+        if (imgEl && imgEl.src && im.src !== imgEl.src) im.src = imgEl.src;
+      };
+      im.src = safeSrc;
       ov.addEventListener("click", function() { ov.remove(); });
       if (zDoc.body) zDoc.body.appendChild(ov);
     }
@@ -3001,7 +3169,7 @@
       imgEl.title = "クリックで拡大表示";
       imgEl.addEventListener("click", function(ev) {
         ev.stopPropagation();
-        openImgZoom(imgEl.src, imgEl.alt);
+        openImgZoom(imgEl.src, imgEl.alt, imgEl);
       });
     }
 
@@ -3123,15 +3291,20 @@
 
     var prevTotal = hist.records.length >= 2 ? hist.records[hist.records.length - 2].total : null;
     var curTotal = sig.d1 + sig.d2 + sig.d3 + sig.d4 + sig.d5;
+    var _fStu = function (s) { return filterStudentText(s, gradeInfo); };
     var growthMsg = prevTotal !== null
-      ? ("📈 個人内評価（前回との比較）：前回の取り組みから継続して提出できています（" + (curTotal >= prevTotal ? "前回より学びの痕跡がさらに充実！" : "今回は別タイプ・別単元のチャレンジ。積み上げが力になっています！") + " 累計 " + hist.records.length + " 回目）。")
-      : ("🌱 個人内評価：今日の提出を1回目として記録しました。次回からは過去の自分と比べた伸びをフィードバックします！");
+      ? (_fStu("📈 前の自分とくらべて：続けて取り組めていてすごいよ！（" + (curTotal >= prevTotal ? "前よりさらにしっかり書けているよ！" : "今回はべつの学び方にチャレンジできたね。毎日の積み上げが力になっているよ！") + " これまで " + hist.records.length + " 回目）") + '<span class="sl-p139-phase-ref">〔教員：個人内評価・継続ログ〕</span>')
+      : (_fStu("🌱 前の自分とくらべて：今日の取り組みを1回目として記録したよ。次からは前の自分と比べた成長を伝えるね！") + '<span class="sl-p139-phase-ref">〔教員：個人内評価の基準記録〕</span>');
 
     function renderSingleCard(it, isWide) {
+      var refTag = it.teacherRef ? ('<span class="sl-p139-teacher-ref">📘 ' + it.teacherRef + '</span>') : '';
       if (!it.isFocus) {
         return '<div class="sl-p135-card is-rest">' +
-          '<div class="sl-p135-card-top"><span class="sl-p135-card-name">' + it.title + '</span><span class="sl-p135-badge sl-p135-b-rest">― 今日はおやすみ枠</span></div>' +
-          '<div>今日は選択した学習タイプでは別の力が主役です（減点なし）。もし挑戦したい日は「' + it.next + '」を1つ試してみよう！</div>' +
+          '<div class="sl-p135-card-top">' +
+            '<div><span class="sl-p135-card-name">' + it.title + '</span>' + refTag + '</div>' +
+            '<span class="sl-p135-badge sl-p135-b-rest">' + _fStu("きょうは べつの力が主役") + '<span class="sl-p139-badge-sub">教員：本取組の焦点外（減点なし）</span></span>' +
+          '</div>' +
+          '<div>' + _fStu("今日の学び方では別の力が主役だよ（点数は下がりません）。やってみたい日は「") + it.next + _fStu("」を1つ試してみよう！") + '</div>' +
         '</div>';
       }
       var bodyHtml =
@@ -3140,7 +3313,10 @@
         '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-keep">' + built.labels[2] + '</span>' + it.keep + '</div>' +
         '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-next">' + built.labels[3] + '</span>' + it.next + '</div>';
       return '<div class="sl-p135-card">' +
-        '<div class="sl-p135-card-top"><span class="sl-p135-card-name">' + it.title + '</span><span class="sl-p135-badge sl-p135-b-lv">' + it.stage.name + '</span></div>' +
+        '<div class="sl-p135-card-top">' +
+          '<div><span class="sl-p135-card-name">' + it.title + '</span>' + refTag + '</div>' +
+          '<span class="sl-p135-badge sl-p135-b-lv">' + it.stage.name + (it.stage.teacherRef ? ('<span class="sl-p139-badge-sub">' + it.stage.teacherRef + '</span>') : '') + '</span>' +
+        '</div>' +
         (isWide ? ('<div class="sl-p135-wide-body">' + bodyHtml + '</div>') : bodyHtml) +
       '</div>';
     }
@@ -3171,11 +3347,11 @@
 
     existingWrap.innerHTML =
       (!heroTypeEl ? ('<div class="sl-p135-hero-type">' + typeHtml + '</div>') : "") +
-      '<div class="sl-p135-phase-hdr">【予見：学ぶ前】見通し・計画（①）</div>' +
+      '<div class="sl-p135-phase-hdr">' + _fStu("【学ぶまえ】めあてと計画を立てる（①）") + '<span class="sl-p139-phase-ref">〔国：指導と評価の一体化「自らの学習を調整（見通し）」・中教審「自己調整学習：予見」／県：家庭学習のスタンダード〕</span></div>' +
       (item1 ? renderSingleCard(item1, true) : "") +
-      '<div class="sl-p135-phase-hdr">【遂行：学ぶとき】定着・方略・外化・教科の思考（②〜⑤）</div>' +
+      '<div class="sl-p135-phase-hdr">' + _fStu("【学ぶとき】基礎をかためて、工夫して考える（②〜⑤）") + '<span class="sl-p139-phase-ref">〔国：学習指導要領「知識・技能」「思考・判断・表現」「教科の見方・考え方」／県：岡山型学習指導のスタンダード〕</span></div>' +
       '<div class="sl-p135-grid-4">' + renderPhaseCards("performance") + '</div>' +
-      '<div class="sl-p135-phase-hdr">【自己省察：学んだ後】メタ認知と次サイクルの調整（⑥〜⑦）</div>' +
+      '<div class="sl-p135-phase-hdr">' + _fStu("【学んだあと】ふり返って次の作戦を立てる（⑥〜⑦）") + '<span class="sl-p139-phase-ref">〔国：学習指導要領「学びに向かう力」・指導と評価の一体化「振り返り」／県：岡山県「自立した学習者」の育成〕</span></div>' +
       '<div class="sl-p135-grid">' + renderPhaseCards("reflection") + '</div>' +
       '<details class="sl-p135-teacher-box">' +
         '<summary>👩‍🏫 教員向け見取りバトン（AIの即時見取り → 先生の授業確認・支援・授業改善へ）</summary>' +
@@ -3373,10 +3549,13 @@
       });
     } else {
       document.querySelectorAll("[data-sl-p135-hidden-empty='1']").forEach(function(el) {
+        if (el.id === "v21-p129-nextstep-strip") return;
         el.removeAttribute("data-sl-p135-hidden-empty");
         el.style.removeProperty("display");
       });
     }
+    var _preStrip = document.getElementById("v21-p129-nextstep-strip");
+    if (_preStrip && _preStrip.parentNode) _preStrip.parentNode.removeChild(_preStrip);
   }
 
   function getPhase135ReportTabDoc() {
