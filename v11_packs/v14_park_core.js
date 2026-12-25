@@ -3107,6 +3107,446 @@
     return "";
   }
 
+  // ===== Phase 147: 負担を減らしてメタ認知・価値づけを促す「かんたんまとめ（別タブ）」 =====
+  function escSimpleP147(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function buildSimpleSummaryData(ctx) {
+    var c = ctx || {};
+    var sig = c.sig || { d1: 0, d2: 0, d3: 0, d4: 0, d5: 0, facts: [] };
+    var learnType = c.learnType || "review";
+    var subject = c.subject || "";
+    var gradeInfo = c.gradeInfo || { tier: "high", label: "小5", gradeNum: 5 };
+    var hist = c.hist || { records: [], maruCount: 0 };
+    var t = gradeInfo.tier || "high";
+    var gCrit = getGradeCurriculumCriterion(gradeInfo, subject);
+    var lens = getSubjectLens(subject, t);
+    var f = function (s) { return filterStudentText(s, gradeInfo); };
+    var subjDisp = subject ? subject : (t === "low" ? "きょうの べんきょう" : "今日の家庭学習");
+    var facts = Array.isArray(sig.facts) ? sig.facts.filter(Boolean) : [];
+    var factPick = function (rx, fallback) {
+      for (var i = 0; i < facts.length; i++) {
+        if (rx.test(facts[i])) return facts[i];
+      }
+      return fallback || "";
+    };
+    var factLen = factPick(/文字|字|行|書き込|密度|量/, "");
+    var factColor = factPick(/色|図|表|整理|構成|構造|工夫/, "");
+    var factCheck = factPick(/丸|解き直|練習|問題|計算|漢字|英単語/, "");
+    var factReason = factPick(/理由|なぜ|比較|きまり|関係|根拠|問い/, "");
+    var factRefl = factPick(/振り返り|気づき|次|めあて|わかった/, "");
+    var topFact = facts.length ? facts[0] : "";
+
+    var scores = {
+      plan: Number(sig.d1 || 0),
+      drill: Math.round(Number(sig.d2 || 0) * 0.75 + Number(sig.d3 || 0) * 0.25),
+      craft: Number(sig.d2 || 0),
+      own: Number(sig.d3 || 0),
+      lens: Math.round(Number(sig.d3 || 0) * 0.65 + Number(sig.d4 || 0) * 0.35),
+      refl: Number(sig.d5 || 0),
+      growth: (c.prevTotal !== null && c.prevTotal !== undefined && c.prevNo > 0) ? (Number(sig.d1 || 0) + Number(sig.d2 || 0) + Number(sig.d3 || 0) + Number(sig.d4 || 0) + Number(sig.d5 || 0)) : 0
+    };
+
+    var rPlan  = scores.plan  / Math.max(1, gCrit.s1);
+    var rDrill = scores.drill / Math.max(1, gCrit.s2);
+    var rCraft = scores.craft / Math.max(1, gCrit.s3);
+    var rOwn   = scores.own   / Math.max(1, gCrit.s1 * 1.15);
+    var rLens  = scores.lens  / Math.max(1, gCrit.s1 * 1.25);
+    var rRefl  = scores.refl  / Math.max(1, gCrit.s1 * 0.9);
+    var rGrow  = (c.prevNo > 0 && c.prevTotal !== null && c.prevTotal !== undefined)
+      ? ((scores.growth >= c.prevTotal) ? 1.18 : 0.88)
+      : (hist.records && hist.records.length >= 2 ? 0.82 : 0.0);
+
+    var candidates = [
+      {
+        key: "drill",
+        rankScore: rDrill + (learnType === "drill" ? 0.22 : 0) + (factCheck ? 0.12 : 0),
+        tag: t === "low" ? "コツコツ がんばった！" : "基礎の積み上げ",
+        shortReason: t === "low" ? "さいごまで てを うごかして やりきったこと" : (subjDisp + "の基礎を最後まで手を動かしてやり抜いたこと"),
+        text: f(
+          factCheck
+            ? (t === "low"
+                ? subjDisp + "で「" + factCheck + "」まで さいごまで コツコツ てを うごかして やりきったのが とても すごいよ！"
+                : subjDisp + "で「" + factCheck + "」のあとがしっかり残っており、基礎を身につけようと最後まで手を動かしてやり抜けています。")
+            : (rDrill >= 0.85
+                ? (t === "low"
+                    ? subjDisp + "の ノートに たくさん かきこんで、さいごまで あきらめずに やりきれたのが はなまるだよ！"
+                    : subjDisp + "のノートにたっぷり書き込みがあり、基礎を固めようと最後まで集中してやり切れているのが素晴らしいです。")
+                : (t === "low"
+                    ? "じぶんの 力で " + subjDisp + "の もんだいに とりくんで、てを うごかせたのが すてきだよ！"
+                    : "自分の力で" + subjDisp + "の学習に向き合い、手を動かして取り組めたことが確かな土台になっています。"))
+        )
+      },
+      {
+        key: "craft",
+        rankScore: rCraft + (factColor ? 0.16 : 0) + (factLen ? 0.08 : 0),
+        tag: t === "low" ? "みやすく かく くふう！" : "見やすいノートづくり",
+        shortReason: t === "low" ? "あとで みて わかるように ていねいに かけたこと" : "あとで見返して分かりやすいように工夫して書けたこと",
+        text: f(
+          factColor
+            ? (t === "low"
+                ? "「" + factColor + "」のように、あとで みかえしても わかりやすい くふうが できていて すごいね！"
+                : "「" + factColor + "」など、あとで見返したときにすぐ分かるノートの工夫ができているのが光っています。")
+            : (factLen
+                ? (t === "low"
+                    ? "「" + factLen + "」と ていねいに かきとめていて、じぶんの べんきょうを だいじに しているのが つたわるよ！"
+                    : "「" + factLen + "」と丁寧に整理して書き留められており、復習にも役立つノートづくりができています。")
+                : (t === "low"
+                    ? "ノートに じぶんの てで ていねいに かけたのが、とても いい ところだよ！"
+                    : "教科書や授業の内容を手元に置いて、自分の手で丁寧に書き出せているのがよい所です。"))
+        )
+      },
+      {
+        key: "own",
+        rankScore: rOwn + (learnType === "review" ? 0.15 : 0) + (learnType === "inquiry" ? 0.18 : 0),
+        tag: t === "low" ? "じぶんの ことばで まとめた！" : "自分の言葉での整理",
+        shortReason: t === "low" ? "わかった ことを じぶんの ことばや 図で あらわせたこと" : "丸写しでなく自分の言葉や図でポイントを整理できたこと",
+        text: f(
+          rOwn >= 0.8
+            ? (t === "low"
+                ? "こたえを うつすだけでなく、わかった ことを じぶんの ことばや 図で あらわそうとしていて とても えらいよ！"
+                : "答えをそのまま写すのではなく、大事なポイントを自分の言葉や図で整理して理解を確かめられています。")
+            : (t === "low"
+                ? "きょう べんきょうした たいせつな ことを、じぶんの あたまで かんがえながら かけていたよ！"
+                : "今日学んだ大切なところを、自分の頭で確かめながらノートに残せています。")
+        )
+      },
+      {
+        key: "lens",
+        rankScore: rLens + (learnType === "inquiry" ? 0.20 : 0) + (factReason ? 0.18 : 0),
+        tag: t === "low" ? "「なぜ？」を かんがえた！" : (subjDisp + "の深い見方"),
+        shortReason: t === "low" ? "「" + lens + "」に めを むけて わけを かんがえたこと" : ("「" + lens + "」に注目して理由や仕組みを考えたこと"),
+        text: f(
+          factReason
+            ? (t === "low"
+                ? "「" + factReason + "」と、" + subjDisp + "の「" + lens + "」に めを むけて かんがえられたのが すばらしいよ！"
+                : "「" + factReason + "」のように、" + subjDisp + "ならではの視点（" + lens + "）を使って深く考えられています。")
+            : (t === "low"
+                ? subjDisp + "の「" + lens + "」を いしきして、「どうしてかな？」と かんがえる めが そだっているよ！"
+                : subjDisp + "の大切な見方（" + lens + "）を意識しながら、理由やつながりを確かめようとしている点がとても良いです。")
+        )
+      },
+      {
+        key: "plan",
+        rankScore: rPlan + (topFact ? 0.06 : 0),
+        tag: t === "low" ? "じぶんで スタートできた！" : "自分からの取り組み",
+        shortReason: t === "low" ? "じぶんで やることを きめて ノートを ひらけたこと" : "自分でやる内容を決めて主体的に学習を始められたこと",
+        text: f(
+          rPlan >= 0.85
+            ? (t === "low"
+                ? "きょう やる テーマを じぶんで きめて、しっかり ノートを ひらいて スタートできたのが すばらしいよ！"
+                : "今日取り組むテーマやねらいをはっきりさせて、自分から主体的に学習をスタートできた行動力が素晴らしいです。")
+            : (t === "low"
+                ? "だれかに いわれる まえに、じぶんから " + subjDisp + "の べんきょうを はじめられたのが えらいね！"
+                : "自分から机に向かって" + subjDisp + "の家庭学習を始められたこと自体が、大きな一歩になっています。")
+        )
+      },
+      {
+        key: "refl",
+        rankScore: scores.refl > 0 ? (rRefl + 0.25 + (factRefl ? 0.15 : 0)) : -1,
+        tag: t === "low" ? "ふりかえりが かけた！" : "振り返りと気づき",
+        shortReason: t === "low" ? "べんきょうの あとに じぶんの きづきを かけたこと" : "学習後に自分の気づきや次への見通しを振り返れたこと",
+        text: f(
+          factRefl
+            ? (t === "low"
+                ? "さいごに「" + factRefl + "」と じぶんの きづきや つぎの めあてまで かけたのが とても すごいよ！"
+                : "最後に「" + factRefl + "」と自分の気づきや次の工夫まで振り返れており、学びを自分で伸ばす力が育っています。")
+            : (t === "low"
+                ? "べんきょうの あとに じぶんの きもちや わかった ことを ふりかえって かけたのが すばらしいよ！"
+                : "学習の終わりに自分の取り組みを振り返って言葉にできており、次の学習につながるよい習慣ができています。")
+        )
+      },
+      {
+        key: "growth",
+        rankScore: rGrow,
+        tag: t === "low" ? "つづけて のびている！" : "前の自分からの成長",
+        shortReason: t === "low" ? "まえの じぶんから つづけて がんばっていること" : ("前の自分（NO" + (c.prevNo || 1) + "）から続けて積み上げていること"),
+        text: f(
+          (c.prevNo > 0 && c.prevTotal !== null && c.prevTotal !== undefined)
+            ? (t === "low"
+                ? "まえの じぶん（NO" + c.prevNo + "）から つづけて とりくめていて すごいよ！" + (scores.growth >= c.prevTotal ? "まえより もっと しっかり かけているよ！" : "いろいろな べんきょうに チャレンジできていて かっこいいよ！")
+                : "前の自分（NO" + c.prevNo + "）から続けて取り組めています。" + (scores.growth >= c.prevTotal ? "前回よりさらに充実した内容になっており、着実な伸びが見えます！" : "これまで" + (hist.records ? hist.records.length : 1) + "回の積み上げが確かな学習習慣になっています。"))
+            : (t === "low"
+                ? "まいにちの つみかさねが じぶんの 大きな ちからに なっているよ！"
+                : "継続して家庭学習を積み上げていること自体が、確かな自信と力につながっています。")
+        )
+      }
+    ];
+
+    // 良かった順に並べ替え、上位3〜5文（有効スコアが十分なら4〜5文、最低でも3文）を選出
+    var sorted = candidates.filter(function (x) { return x.rankScore >= 0; }).sort(function (a, b) {
+      return b.rankScore - a.rankScore;
+    });
+    var strongCnt = sorted.filter(function (x) { return x.rankScore >= 0.72; }).length;
+    var pickCount = Math.max(3, Math.min(5, Math.max(4, strongCnt)));
+    if (sorted.length < pickCount) pickCount = sorted.length;
+    var goodPoints = sorted.slice(0, pickCount);
+    var bestItem = goodPoints[0] || candidates[0];
+
+    // この家庭学習に合わせた「振り返りの書き方例」アドバイス（メタ認知＆価値づけ）
+    var shortExample = "";
+    var stepUpExample = "";
+    var fillTemplate = [];
+    var valueWhy = "";
+
+    if (learnType === "drill") {
+      if (t === "low") {
+        shortExample = "きょうは " + subjDisp + "の れんしゅうを さいごまで がんばったよ。まえより すらすら できて うれしかった。あしたも もう1かい やってみたい！";
+        stepUpExample = "きょうは " + subjDisp + "の もんだいを さいごまで といたよ。まちがえた ところを もう1かい やりなおしたら わかって じしんが ついたよ。つぎは さいしょに れいだいを みてから といてみよう！";
+      } else if (t === "jh") {
+        shortExample = "今日は" + subjDisp + "の基礎練習を最後までやり切った。解いてみて「" + lens + "」を意識するとミスが減ると気づいたので、次回は間違えた問題を自力で解き直して定着させたい。";
+        stepUpExample = "今日の" + subjDisp + "の練習では、" + bestItem.shortReason + "がうまくいった。つまずいた問題は「どこで手順がずれたか」を確かめると理解できたので、次はテスト前にすぐ見返せる印（★や？）をつけてから復習したい。";
+      } else {
+        shortExample = "今日は" + subjDisp + "の練習を最後までやり切れたよ。やり直してみたらコツが分かってうれしかった。次はまちがえた問題だけもう1回解いて、自分の力にしたい！";
+        stepUpExample = "今日の" + subjDisp + "では、" + bestItem.shortReason + "が自分のよい所だった。「" + lens + "」に気をつけると間違いが減ると気づいたので、明日は最初に教科書の例題を見てから解いてみよう！";
+      }
+    } else if (learnType === "inquiry") {
+      if (t === "low") {
+        shortExample = "きょうは " + subjDisp + "の しらべべんきょうで、あたらしい ことを みつけたよ。じぶんで しらべて わかって たのしかった。つぎは べつの ことも しらべてみたいな！";
+        stepUpExample = "きょうは " + subjDisp + "で「どうしてかな？」と おもった ことを しらべて まとめたよ。まえに ならった ことと くらべたら よく わかったよ。つぎは ともだちにも せつめいできるように 1ぶん かいてみたい！";
+      } else if (t === "jh") {
+        shortExample = "今日は" + subjDisp + "について自分で疑問を立てて調べ、「" + lens + "」の視点から理由を整理できた。次は調べた事実と自分の考えを分けてまとめ、別の見方も比べてみたい。";
+        stepUpExample = "今日の" + subjDisp + "の探究では、" + bestItem.shortReason + "が自分の強みだった。分かったことを自分の言葉でまとめ直すと理解がぐっと深まると実感できたので、次は生活や他単元とのつながりも1行書き添えたい。";
+      } else {
+        shortExample = "今日は" + subjDisp + "で気になったことを調べてまとめられたよ。理由が分かってなるほどと思った！次は『分かった事実』と『自分の考え』を分けて書いてみたい。";
+        stepUpExample = "今日の" + subjDisp + "では、" + bestItem.shortReason + "がうまくできたよ。「" + lens + "」で考えるとつながりが見えておもしろかったので、明日は図や矢印も1つ足して分かりやすくまとめよう！";
+      }
+    } else {
+      if (t === "low") {
+        shortExample = "きょうは " + subjDisp + "の だいじな ところを じぶんの ことばで まとめたよ。ノートに かいたら よく わかったよ。あしたの じゅぎょうでも つかってみたいな！";
+        stepUpExample = "きょうは " + subjDisp + "の ふくしゅうを がんばって、" + bestItem.shortReason + "が できたよ。だいじな ところに しるしを つけたら みやすくなったから、つぎも つづけたいな！";
+      } else if (t === "jh") {
+        shortExample = "今日は" + subjDisp + "の授業内容を自分の言葉で整理できた。「" + lens + "」を意識してまとめると頭に入りやすいと分かった。次は覚えたポイントを隠して30秒で説明できるか確かめたい。";
+        stepUpExample = "今日の" + subjDisp + "の復習では、" + bestItem.shortReason + "が効果的だった。ただ写すより自分の言葉や図でまとめ直す方が理解の穴に気づけると分かったので、次は教科書ページ番号と疑問メモ（？）も残して授業につなげたい。";
+      } else {
+        shortExample = "今日は" + subjDisp + "の大切なところをノートにまとめられたよ。書き出してみたら前より分かりやすくなった！次は大事なところに★マークをつけて見直しやすくしよう。";
+        stepUpExample = "今日の" + subjDisp + "では、" + bestItem.shortReason + "がうまくいったよ。「" + lens + "」に注目してまとめると仕組みがよく分かったので、明日は友達に説明するつもりで1文付け足してみたい！";
+      }
+    }
+
+    fillTemplate = t === "low"
+      ? [
+          { step: "① できたこと（じぶんを ほめる）", prompt: "きょうは『＿＿＿＿』を がんばって、『＿＿＿＿』が できたよ！" },
+          { step: "② きづき・コツ（うまくいった わけ）", prompt: "『＿＿＿＿』してみたら、わかりやすく なったよ！" },
+          { step: "③ つぎの ひとくふう（あしたへ）", prompt: "つぎは『＿＿＿＿』を もう1かい やってみよう！" }
+        ]
+      : [
+          { step: "① できたこと・がんばったこと（自分の努力の価値づけ）", prompt: "今日は『＿＿＿＿』に取り組み、『＿＿＿＿』ができるようになった（分かった）！" },
+          { step: "② うまくいったやり方・気づき（自分の学びを知る＝メタ認知）", prompt: "『＿＿＿＿』してみたら分かりやすかった／『＿＿＿＿』が大事なポイントだと気づいた！" },
+          { step: "③ 次のひと工夫（明日へつなぐ作戦）", prompt: "次は『＿＿＿＿』をもう1つ試して、さらに力をつけたい！" }
+        ];
+
+    valueWhy = f(
+      t === "low"
+        ? "「じぶんで できた こと」と「うまく いった やりかた」を 1ぶんだけでも かいておくと、じぶんの がんばりに じしんが ついて、つぎの べんきょうが もっと らくに なるよ！"
+        : t === "jh"
+        ? "「何ができたか（価値づけ）」と「どのやり方が効いたか（メタ認知）」を1〜2文で言葉にしておくと、ただ解いて終わるより記憶に定着しやすく、次のテスト勉強や授業にもそのまま活かせます。"
+        : "「自分でできたこと（価値づけ）」と「うまくいったコツ（メタ認知）」を短く言葉にしておくと、自分の成長に気づけて自信がつき、次の勉強もグッと進めやすくなるよ！"
+    );
+
+    return {
+      title: f(t === "low" ? "✨ きょうの べんきょう かんたんまとめ" : "✨ 今日の家庭学習 かんたんまとめ"),
+      subtitle: f((gradeInfo.label || "") + "／" + subjDisp + (c.curSerialNo ? ("（NO" + c.curSerialNo + "）") : "")),
+      subject: subjDisp,
+      gradeLabel: gradeInfo.label || "",
+      tier: t,
+      serialNo: c.curSerialNo || 0,
+      imageSrc: c.imageSrc || "",
+      noteSnippet: c.noteSnippet || "",
+      goodPoints: goodPoints,
+      reflectionGuide: {
+        shortExample: f(shortExample),
+        stepUpExample: f(stepUpExample),
+        fillTemplate: fillTemplate.map(function (it) { return { step: f(it.step), prompt: f(it.prompt) }; }),
+        valueWhy: valueWhy,
+        bestHighlight: f(bestItem.shortReason)
+      }
+    };
+  }
+
+  function buildSimpleSummaryTabHtml(data) {
+    var d = data || {};
+    var isLow = d.tier === "low";
+    var medals = ["🥇", "🥈", "🥉", "🌟", "✨"];
+    var goodHtml = (d.goodPoints || []).map(function (gp, idx) {
+      return (
+        '<li class="good-item">' +
+          '<div class="good-rank">' + (medals[idx] || "✨") + ' よかったところ ' + (idx + 1) + '</div>' +
+          '<div class="good-text">' + escSimpleP147(gp.text) + '</div>' +
+        '</li>'
+      );
+    }).join("");
+
+    var rg = d.reflectionGuide || {};
+    var tplHtml = (rg.fillTemplate || []).map(function (tp) {
+      return (
+        '<div class="tpl-row">' +
+          '<div class="tpl-step">' + escSimpleP147(tp.step) + '</div>' +
+          '<div class="tpl-prompt">' + escSimpleP147(tp.prompt) + '</div>' +
+        '</div>'
+      );
+    }).join("");
+
+    var imgBlock = d.imageSrc
+      ? (
+          '<section class="card photo-card">' +
+            '<h2 class="sec-h">' + escSimpleP147(isLow ? "📷 がんばった ノート" : "📷 取り組んだ家庭学習") + '</h2>' +
+            '<div class="photo-wrap"><img id="p147-note-img" src="' + escSimpleP147(d.imageSrc) + '" alt="取り組んだ家庭学習の画像"></div>' +
+          '</section>'
+        )
+      : (
+          '<section class="card photo-card">' +
+            '<h2 class="sec-h">' + escSimpleP147(isLow ? "📝 きょうの べんきょう" : "📝 取り組んだ家庭学習の記録") + '</h2>' +
+            '<div class="no-img-box">' + escSimpleP147(d.noteSnippet || (d.subject + "の家庭学習に取り組みました（画像添付なし）")) + '</div>' +
+          '</section>'
+        );
+
+    var speechLines = [d.title + "。"];
+    (d.goodPoints || []).forEach(function (gp, idx) {
+      speechLines.push("よかったところ " + (idx + 1) + "。" + gp.text);
+    });
+    if (rg.shortExample) {
+      speechLines.push((isLow ? "ふりかえりの かきかたれい。" : "振り返りの書き方例。") + rg.shortExample);
+    }
+    var speechPayload = JSON.stringify(speechLines.join(" "));
+
+    var headEnd = '<' + '/head>';
+    var bodyEnd = '<' + '/body>';
+    var htmlEnd = '<' + '/html>';
+    var scriptOpen = '<' + 'script>';
+    var scriptEnd = '<' + '/script>';
+
+    return (
+      '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>' + escSimpleP147(d.title + " - " + d.subtitle) + '</title>' +
+      '<style>' +
+        '*{box-sizing:border-box;}' +
+        'body{margin:0;padding:18px 16px 40px;background:#fffbeb;color:#1e293b;font-family:"BIZ UDPGothic","Hiragino Kaku Gothic ProN","Meiryo",sans-serif;line-height:1.8;}' +
+        '.wrap{max-width:1080px;margin:0 auto;}' +
+        '.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#ffffff;border:2.5px solid #f59e0b;border-radius:16px;padding:14px 18px;margin-bottom:18px;box-shadow:0 4px 14px rgba(245,158,11,0.12);}' +
+        '.title{margin:0;font-size:clamp(20px,2.8vw,27px);font-weight:900;color:#b45309;}' +
+        '.sub{font-size:15px;font-weight:800;color:#475569;margin-top:2px;}' +
+        '.actions{display:flex;gap:8px;flex-wrap:wrap;}' +
+        '.btn{padding:10px 16px;border-radius:11px;border:2px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:15px;font-weight:900;cursor:pointer;}' +
+        '.btn-speak{background:#e0f2fe;border-color:#0284c7;color:#0369a1;}' +
+        '.btn-print{background:#dcfce7;border-color:#16a34a;color:#166534;}' +
+        '.btn-close{background:#f1f5f9;border-color:#94a3b8;color:#334155;}' +
+        '.grid-top{display:grid;grid-template-columns:minmax(260px,42%) 1fr;gap:18px;align-items:start;margin-bottom:18px;}' +
+        '@media(max-width:820px){.grid-top{grid-template-columns:1fr;}}' +
+        '.card{background:#ffffff;border:2px solid #e2e8f0;border-radius:16px;padding:18px 20px;box-shadow:0 3px 10px rgba(15,23,42,0.06);}' +
+        '.photo-card{border-color:#93c5fd;}' +
+        '.good-card{border-color:#fbbf24;background:#fffdf5;}' +
+        '.refl-card{border-color:#34d399;background:#f0fdf4;}' +
+        '.sec-h{margin:0 0 12px;font-size:clamp(18px,2.2vw,22px);font-weight:900;color:#0f172a;border-bottom:2px dashed #e2e8f0;padding-bottom:6px;}' +
+        '.photo-wrap{text-align:center;background:#f8fafc;border-radius:12px;padding:8px;border:1.5px solid #cbd5e1;}' +
+        '.photo-wrap img{max-width:100%;max-height:540px;object-fit:contain;border-radius:8px;display:block;margin:0 auto;}' +
+        '.no-img-box{padding:18px;border-radius:12px;background:#f8fafc;border:1.5px dashed #94a3b8;font-size:17px;color:#334155;}' +
+        '.good-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;}' +
+        '.good-item{background:#ffffff;border:2px solid #fde68a;border-left:7px solid #f59e0b;border-radius:12px;padding:12px 15px;}' +
+        '.good-rank{font-size:14px;font-weight:900;color:#b45309;margin-bottom:4px;}' +
+        '.good-text{font-size:clamp(17px,2vw,19.5px);font-weight:700;color:#1e293b;line-height:1.75;}' +
+        '.ex-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}' +
+        '@media(max-width:760px){.ex-grid{grid-template-columns:1fr;}}' +
+        '.ex-box{background:#ffffff;border:2px solid #6ee7b7;border-radius:13px;padding:14px 16px;}' +
+        '.ex-badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:13.5px;font-weight:900;background:#10b981;color:#ffffff;margin-bottom:8px;}' +
+        '.ex-badge.alt{background:#0284c7;}' +
+        '.ex-body{font-size:clamp(17px,2vw,19px);font-weight:700;color:#0f172a;line-height:1.8;}' +
+        '.tpl-wrap{background:#ffffff;border:2px dashed #34d399;border-radius:13px;padding:13px 16px;margin-bottom:12px;}' +
+        '.tpl-title{font-size:15.5px;font-weight:900;color:#047857;margin-bottom:8px;}' +
+        '.tpl-row{margin-bottom:8px;}' +
+        '.tpl-row:last-child{margin-bottom:0;}' +
+        '.tpl-step{font-size:14px;font-weight:900;color:#0f766e;}' +
+        '.tpl-prompt{font-size:17px;font-weight:700;color:#1e293b;padding-left:8px;}' +
+        '.why-box{background:#ecfeff;border:1.5px solid #67e8f9;border-radius:12px;padding:12px 15px;font-size:16px;font-weight:700;color:#155e75;}' +
+        '@media print{body{background:#fff;padding:6mm;}.actions{display:none!important;}.card,.topbar{box-shadow:none;break-inside:avoid;}.grid-top{grid-template-columns:38% 1fr;gap:10px;}.photo-wrap img{max-height:115mm;}}' +
+      '</style>' + headEnd +
+      '<body><div class="wrap">' +
+        '<header class="topbar">' +
+          '<div><h1 class="title">' + escSimpleP147(d.title) + '</h1><div class="sub">' + escSimpleP147(d.subtitle) + '</div></div>' +
+          '<div class="actions">' +
+            '<button type="button" class="btn btn-speak" id="p147-btn-speak">🔊 声でよみあげる</button>' +
+            '<button type="button" class="btn btn-print" id="p147-btn-print">🖨️ 印刷する</button>' +
+            '<button type="button" class="btn btn-close" id="p147-btn-close">✕ このタブをとじる</button>' +
+          '</div>' +
+        '</header>' +
+        '<div class="grid-top">' +
+          imgBlock +
+          '<section class="card good-card">' +
+            '<h2 class="sec-h">' + escSimpleP147(isLow ? "🌟 きょうの よかったところ（よかったじゅん）" : "🌟 今日のよかったところ（よかった順に " + (d.goodPoints || []).length + "つ）") + '</h2>' +
+            '<ol class="good-list">' + goodHtml + '</ol>' +
+          '</section>' +
+        '</div>' +
+        '<section class="card refl-card">' +
+          '<h2 class="sec-h">' + escSimpleP147(isLow ? "✍️ この べんきょうの「ふりかえり」かきかたれい" : "✍️ この家庭学習の「振り返り」書き方アドバイス") + '</h2>' +
+          '<div class="ex-grid">' +
+            '<div class="ex-box"><span class="ex-badge">' + escSimpleP147(isLow ? "まずは ここから！（みじかめ例）" : "まずはここから！（そのまま書ける例）") + '</span><div class="ex-body">' + escSimpleP147(rg.shortExample || "") + '</div></div>' +
+            '<div class="ex-box"><span class="ex-badge alt">' + escSimpleP147(isLow ? "もうすこし かけるとき（ステップアップ例）" : "もう一歩レベルアップ例") + '</span><div class="ex-body">' + escSimpleP147(rg.stepUpExample || "") + '</div></div>' +
+          '</div>' +
+          '<div class="tpl-wrap">' +
+            '<div class="tpl-title">' + escSimpleP147(isLow ? "🧩 じぶんの ことばに する ヒント（あなうめ）" : "🧩 自分の言葉で振り返るための3ステップ（穴うめヒント）") + '</div>' +
+            tplHtml +
+          '</div>' +
+          '<div class="why-box">💡 <strong>' + escSimpleP147(isLow ? "どうして ふりかえりを かくと いいの？：" : "どうして振り返りを書くと自分の力になるの？（メタ認知・価値づけ）：") + '</strong>' + escSimpleP147(rg.valueWhy || "") + '</div>' +
+        '</section>' +
+      '</div>' +
+      scriptOpen +
+        '(function(){' +
+          'var txt=' + speechPayload + ';' +
+          'var sb=document.getElementById("p147-btn-speak");' +
+          'if(sb){sb.onclick=function(){try{if(!window.speechSynthesis)return;if(window.speechSynthesis.speaking){window.speechSynthesis.cancel();sb.textContent="🔊 声でよみあげる";return;}var u=new SpeechSynthesisUtterance(txt);u.lang="ja-JP";u.rate=0.95;u.onend=function(){sb.textContent="🔊 声でよみあげる";};sb.textContent="⏹️ よみあげをとめる";window.speechSynthesis.speak(u);}catch(e){}};}' +
+          'var pb=document.getElementById("p147-btn-print");if(pb){pb.onclick=function(){window.print();};}' +
+          'var cb=document.getElementById("p147-btn-close");if(cb){cb.onclick=function(){window.close();};}' +
+        '})();' +
+      scriptEnd +
+      bodyEnd + htmlEnd
+    );
+  }
+
+  function openSimpleSummaryTab(ctx) {
+    var data = buildSimpleSummaryData(ctx);
+    var html = buildSimpleSummaryTabHtml(data);
+    var win = null;
+    try { win = window.open("", "_blank"); } catch (_) { win = null; }
+    if (win && win.document) {
+      try {
+        win.document.open();
+        win.document.write(html);
+        win.document.close();
+        try { win.focus(); } catch (_) {}
+        return { ok: true, mode: "tab", data: data };
+      } catch (_) {}
+    }
+    // ポップアップブロック時の安全なフォールバック（Blob URLで別タブを開く）
+    try {
+      var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { try { a.remove(); URL.revokeObjectURL(url); } catch (_) {} }, 15000);
+      return { ok: true, mode: "blob_tab", data: data };
+    } catch (_) {
+      return { ok: false, mode: "blocked", data: data };
+    }
+  }
+
+  window.SL = window.SL || {};
+  window.SL.V14SimpleSummary = {
+    buildSimpleSummaryData: buildSimpleSummaryData,
+    buildSimpleSummaryTabHtml: buildSimpleSummaryTabHtml,
+    openSimpleSummaryTab: openSimpleSummaryTab
+  };
+
   function renderSrlSuite(root) {
     if (!root) return;
     var extracted = extractLegacySignals(root);
@@ -3498,7 +3938,11 @@
         '</div>' +
         '<span style="font-size:9.5pt;color:#94a3b8;">' + gradeInfo.label + '／' + (subject || "教科自動") + '</span>' +
       '</div>' +
-      '<div class="sl-p135-growth-banner">' + growthMsg + '</div>';
+      '<div class="sl-p135-growth-banner">' + growthMsg + '</div>' +
+      '<div class="sl-p147-simple-bar" data-sl-p135-own="1" style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:7px 11px;border-radius:10px;background:rgba(254,243,199,0.14);border:1.5px solid rgba(251,191,36,0.7);">' +
+        '<span style="font-size:9.5pt;color:#fef3c7;font-weight:700;">' + _fStu("💡 よかったところ3〜5文と、ふりかえりの書き方例だけをスッキリ見たいとき") + '</span>' +
+        '<button type="button" class="sl-p147-simple-btn" data-p147-simple-open="1" style="padding:7px 14px;border-radius:9px;border:2px solid #fde047;background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;font-size:10.5pt;font-weight:900;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.28);">✨ かんたんまとめ（別タブで開く）</button>' +
+      '</div>';
 
     if (heroTypeEl) {
       heroTypeEl.innerHTML = typeHtml;
@@ -3534,6 +3978,37 @@
         renderSrlSuite(root);
       });
     });
+
+    var simpleBtn = typeHost.querySelector("[data-p147-simple-open='1']");
+    if (simpleBtn) {
+      simpleBtn.addEventListener("click", function () {
+        var imgEl = null;
+        if (topBand) {
+          imgEl = topBand.querySelector(".v23-p132-thumb img") || topBand.querySelector(".sl-p135-top-thumb img") || topBand.querySelector("img");
+        }
+        if (!imgEl && root) {
+          imgEl = root.querySelector(".v23-p132-thumb img") || root.querySelector("img[data-p132-shot-img]");
+        }
+        var safeImg = imgEl ? resolveSafeZoomSrc(imgEl, topImgSrc) : (topImgSrc || "");
+        if (!safeImg && curEntForNo && curEntForNo.dataUrl && /^data:image\//.test(curEntForNo.dataUrl)) {
+          safeImg = curEntForNo.dataUrl;
+        }
+        var noteSnip = "";
+        if (curEntForNo && curEntForNo.text) noteSnip = String(curEntForNo.text).trim().slice(0, 180);
+        openSimpleSummaryTab({
+          sig: sig,
+          learnType: learnType,
+          subject: subject,
+          gradeInfo: gradeInfo,
+          hist: hist,
+          curSerialNo: curSerialNo,
+          prevNo: prevNo,
+          prevTotal: prevTotal,
+          imageSrc: safeImg,
+          noteSnippet: noteSnip
+        });
+      });
+    }
 
     var cp = existingWrap.querySelector("[data-p135-copy-shoken='1']");
     if (cp) {
