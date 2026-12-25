@@ -130,27 +130,22 @@ function rebuildQuizIndex(force) {
   }
   rebuildQuizIndex();
 
-  // ---- 全1,027単元の学年マッピング（小1〜中3）----
+  // ---- 全1,027単元の学年マッピング（Phase 146: 中学校分野別274単元を中1・中2・中3へ厳密分離）----
+  var JH_UNIT_GRADE_MAP_146 = {"411":"中1","412":"中1","413":"中1","414":"中1","415":"中1","416":"中1","417":"中1","418":"中1","419":"中1","420":"中2","421":"中2","422":"中2","423":"中2","424":"中2","425":"中2","426":"中2","427":"中2","428":"中2","429":"中2","430":"中1","431":"中1","432":"中1","433":"中1","434":"中1","435":"中1","436":"中1","437":"中2","438":"中2","439":"中2","440":"中2","441":"中2","442":"中2","443":"中2","444":"中2","445":"中2","446":"中2","447":"中2","448":"中3","449":"中3","450":"中3","451":"中3","452":"中3","453":"中3","454":"中3","455":"中3","456":"中3","457":"中3","458":"中3","459":"中3","460":"中3","461":"中3","462":"中3","463":"中3","464":"中3","465":"中3","466":"中3","467":"中3","468":"中3","602":"中1","603":"中1","604":"中2","605":"中1","606":"中2","607":"中2","608":"中3","609":"中3","610":"中2","611":"中3","612":"中1","613":"中2","614":"中3","615":"中2","616":"中3","617":"中1","618":"中1","619":"中2","620":"中2","621":"中2","622":"中3","623":"中3","624":"中3","625":"中1","626":"中2","627":"中3","628":"中3","629":"中2","630":"中1","631":"中2","632":"中1","633":"中2","634":"中2","635":"中1","636":"中1","637":"中3","638":"中1","639":"中2","640":"中2","641":"中3","642":"中3","643":"中2","644":"中3","645":"中3","706":"中1","707":"中1","708":"中2","709":"中2","710":"中3","711":"中3","712":"中3","713":"中1","714":"中2","715":"中3","716":"中3","717":"中1","718":"中1","719":"中2","720":"中1","721":"中2","722":"中3","723":"中3","724":"中1","725":"中1","726":"中2","727":"中2","728":"中3","729":"中3","730":"中1","731":"中2","732":"中1","733":"中3","734":"中2","735":"中3","736":"中3","737":"中1","738":"中2","739":"中1","740":"中2","741":"中1","742":"中2","743":"中2","744":"中2","745":"中3","746":"中3","747":"中3","748":"中1","749":"中3","832":"中1","833":"中2","834":"中1","835":"中1","836":"中2","837":"中2","838":"中1","839":"中2","840":"中2","841":"中1","842":"中3","843":"中1","844":"中2","845":"中2","846":"中3","847":"中3","848":"中1","849":"中2","850":"中3","851":"中1","852":"中2","853":"中2","854":"中3","855":"中3","856":"中1","857":"中2","858":"中3","859":"中3","860":"中1","861":"中2","862":"中1","863":"中2","864":"中3","865":"中1","866":"中1","867":"中1","868":"中1","869":"中2","870":"中2","871":"中2","872":"中2","873":"中2","874":"中2","875":"中2","876":"中2","877":"中2","878":"中3","879":"中3","880":"中3","881":"中3","882":"中3","883":"中3","911":"中1","912":"中2","913":"中2","914":"中1","915":"中2","916":"中1","917":"中2","918":"中1","919":"中3","920":"中3","921":"中1","922":"中1","923":"中2","924":"中3","925":"中2","926":"中1","927":"中3","928":"中2","929":"中2","930":"中2","931":"中2","932":"中2","933":"中3","934":"中3","935":"中3","936":"中3","937":"中1","938":"中2","939":"中1","940":"中2","941":"中3","942":"中2","943":"中3","944":"中3","945":"中3","946":"中3","972":"中1","973":"中2","974":"中2","975":"中3","976":"中3","977":"中3","978":"中1","979":"中1","980":"中2","981":"中1","982":"中1","983":"中2","984":"中2","985":"中2","986":"中3","987":"中3","988":"中1","989":"中1","990":"中1","991":"中1","992":"中2","993":"中2","994":"中3","995":"中3","996":"中1","997":"中2","998":"中2","999":"中3","1000":"中1","1001":"中3","1002":"中2","1003":"中2","1004":"中3","1005":"中3","1006":"中3","1007":"中3","1024":"中3","1025":"中3","1026":"中3","1027":"中3"};
+
   function getUnitGrades(u) {
     if (!u) return [];
     var g = u.grade || "";
     if (ALL_GRADES.indexOf(g) !== -1) return [g];
-    if (g === "中・地理") return ["中1", "中2"];
-    if (g === "中・歴史") {
-      // 現代史（19〜23）は中3でも出題対象に含める
-      var itm = u.item || "";
-      if (/^(19|20|21|22|23)\b/.test(itm)) return ["中2", "中3"];
-      return ["中1", "中2"];
-    }
+    if (u.id && JH_UNIT_GRADE_MAP_146[u.id]) return [JH_UNIT_GRADE_MAP_146[u.id]];
     if (g === "中・公民") return ["中3"];
-    // 中学校の共通教材・学年指定があるもの
     var txt = (u.domain || "") + " " + (u.item || "");
     if (/1年共通教材|（1年）/.test(txt)) return ["中1"];
     if (/2年共通教材|（2年）/.test(txt)) return ["中2"];
     if (/3年共通教材|（3年）/.test(txt)) return ["中3"];
-    if (g.indexOf("中・") === 0 || u.school === "中学校") {
-      return ["中1", "中2", "中3"];
-    }
+    if (g === "中・地理") return ["中1"];
+    if (g === "中・歴史") return ["中2"];
+    if (g.indexOf("中・") === 0 || u.school === "中学校") return ["中2"];
     return ALL_GRADES.slice();
   }
 
@@ -164,16 +159,44 @@ function rebuildQuizIndex(force) {
   }
 
   function getUnitDifficultyRank(u) {
-    var g = u.grade || "";
+    var ug = getUnitGrades(u);
+    var g = (ug && ug[0]) || (u && u.grade) || "";
     var idx = ALL_GRADES.indexOf(g);
     if (idx !== -1) {
       if (idx <= 1) return 1; // 小1・小2
       if (idx <= 3) return 2; // 小3・小4
       if (idx <= 5) return 3; // 小5・小6
-      return 4;               // 中1〜中3
+      return 4;               // 中1・中2・中3
     }
-    if (g === "中・地理" || g === "中・歴史") return 3;
     return 4;
+  }
+
+  // Phase 146: 9学年×全教科の公的資料基準（学習指導要領・解説／指導と評価の一体化／次期素案まとめ）を解説用ガイドとして取得
+  function getPublicCriterionGuideForQuiz(unit, tierObj) {
+    var ug = getUnitGrades(unit);
+    var gLbl = (ug && ug[0]) || (unit && unit.grade) || "中1";
+    var subj = (unit && unit.subject) || "各教科";
+    var tNum = (tierObj && tierObj.tier) ? Number(tierObj.tier) : 1;
+    var iq = window.SL && window.SL.V14StudyInquiry100;
+    var std = (iq && typeof iq.getGradeSubjectStandard === "function")
+      ? iq.getGradeSubjectStandard(gLbl, subj)
+      : null;
+    var gNum = (ALL_GRADES.indexOf(gLbl) >= 0) ? (ALL_GRADES.indexOf(gLbl) + 1) : 7;
+    var tTag = gNum <= 2
+      ? (tNum === 1 ? "きほんのちしき" : tNum === 2 ? "つながりのりかい" : tNum === 3 ? "かんがえてつたえる力" : "せいかつにいかす力")
+      : (tNum === 1 ? "基礎の知識・技能" : tNum === 2 ? "つながりの統合的理解" : tNum === 3 ? "根拠ある思考・判断・表現" : "実生活・未知場面への総合的発揮");
+    var body = std
+      ? std.subjectCriterion
+      : (gLbl + "・" + subj + "で大切にしたい「" + tTag + "」のポイントを確認しよう。");
+    if (iq && typeof iq.toGradeReadableText === "function" && gNum <= 4) {
+      body = iq.toGradeReadableText(body, gNum);
+    }
+    return {
+      gradeLabel: gLbl,
+      subject: subj,
+      tierLabel: tTag,
+      text: body
+    };
   }
 
   // 単元名と節名を分かりやすく分離表示用に変換
@@ -473,7 +496,7 @@ function rebuildQuizIndex(force) {
       st.acquiredCompetencies.push({
         key: compKey,
         unitId: unitId,
-        grade: unit ? unit.grade : "",
+        grade: unit ? ((getUnitGrades(unit)[0]) || unit.grade) : "",
         subject: unit ? unit.subject : "",
         domain: unit ? unit.domain : "",
         section: unit ? unit.item : "",
@@ -1628,9 +1651,15 @@ var choicesHtml = "";
               '<div style="font-size:clamp(20px,2.5vw,25px);font-weight:800;margin-bottom:8px;color:' + (picked.correct ? '#86efac' : '#fca5a5') + ';">' +
                 (picked.correct ? '⭕ 大正解！！' : '❌ 不正解… 正解は「' + esc(rightChoice.text) + '」') +
               '</div>' +
-              '<div style="font-size:clamp(16px,2vw,19px);line-height:1.7;color:#e0f2fe;margin-bottom:14px;">' +
+              '<div style="font-size:clamp(16px,2vw,19px);line-height:1.7;color:#e0f2fe;margin-bottom:10px;">' +
                 '📘 <strong>解説：</strong>' + esc(quiz.explain || "考え方の筋道を確認しよう。") +
               '</div>' +
+              (function () {
+                var _cg = getPublicCriterionGuideForQuiz(quiz.unit, tierObj);
+                return '<div class="sl-bq-std-guide" style="font-size:clamp(13px,1.5vw,15px);line-height:1.55;color:#fde68a;background:rgba(30,41,59,0.75);border-left:4px solid #f59e0b;border-radius:6px;padding:7px 10px;margin-bottom:12px;">' +
+                  '🎯 <strong>' + esc(_cg.gradeLabel) + '・' + esc(_cg.tierLabel) + 'の学びポイント：</strong>' + esc(_cg.text) +
+                '</div>';
+              })() +
               '<button type="button" id="sl-bq-next" style="' +
                 'display:block;width:100%;min-height:54px;padding:12px 18px;' +
                 'font-size:clamp(18px,2.1vw,21px);font-weight:800;' +
@@ -3280,6 +3309,8 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
     ALL_GRADES: ALL_GRADES,
     TIERS: HIRAMEKI_TIERS,
     getUnitGrades: getUnitGrades,
+    getPublicCriterionGuideForQuiz: getPublicCriterionGuideForQuiz,
+    JH_UNIT_GRADE_MAP_146: JH_UNIT_GRADE_MAP_146,
     getUnitsForSelection: getUnitsForSelection,
     openGradeSetupModal: openGradeSetupModal,
     pickNextUnitQuiz: pickNextUnitQuiz,

@@ -7457,7 +7457,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         window.SL.Audio.playSE("wrong");
         window.SL.State.discover(q.target.id);
         updateHUD();
-        var rightText = q.mode === "k2" ? q.target.k2 : q.target.t2;
+        var rightText = q.explain || (q.mode === "k2" ? q.target.k2 : q.target.t2);
         startDialogue("おしい！", [
           "ざんねん…！ 正しい答えと解説はこちらだ。",
           rightText,
@@ -9560,7 +9560,7 @@ window.addEventListener("unhandledrejection", function(ev) {
             wait(1250, checkAfterPlayerAction);
           } else {
             window.SL.State.discover(q.target.id);
-            var rightTxt = q.mode === "k2" ? q.target.k2 : q.target.t2;
+            var rightTxt = q.explain || (q.mode === "k2" ? q.target.k2 : q.target.t2);
             var weakDmg = Math.max(2, Math.floor(eff.atk * 0.6));
             enemy.hp = Math.max(0, enemy.hp - weakDmg);
             window.SL.Audio.playSE("wrong");
@@ -12143,7 +12143,7 @@ window.addEventListener("unhandledrejection", function(ev) {
 </script>
   <script src="v11_packs/v14_student_quiz.js?v=45"></script>
   <script src="v11_packs/v14_exp_ui.js?v=110"></script>
-  <script src="v11_packs/v11_core_engine.js?v=121"></script>
+  <script src="v11_packs/v11_core_engine.js?v=146"></script>
 
 <script src="v11_packs/v12_adaptive_director.js?v=52"></script>
 <script src="v11_packs/v12_battle_se_ux.js?v=45"></script>

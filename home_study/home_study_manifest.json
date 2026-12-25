@@ -2,48 +2,48 @@
   "schema": "SL_HOME_STUDY_MANIFEST_V2",
   "edition": "home-study-standalone",
   "shellVersion": 2,
-  "generatedAt": "2026-12-24T23:53:54.687Z",
-  "sourceIndexSha256": "0a004fc5de5941346e0afd3d4e563b2dbb6bcfcb77e3da79cb9b973c4cbc3546",
+  "generatedAt": "2026-12-25T01:32:47.797Z",
+  "sourceIndexSha256": "810f6d3bd4a5df06054d2fbd45b04efab76b1222b5df1a87ac75d2c15871f3a8",
   "webHtml": "home_study/index.html",
-  "webHtmlSha256": "8946ab2e1d209108283bd5e241503468f30b1007f46e7c589f52ca105240fe18",
+  "webHtmlSha256": "23dbbb410e0af079c1cb1101983ce3e0dbcfac3599506375bafdd180456a9642",
   "offlineHtml": "star_lineage_home_study_offline.html",
-  "offlineHtmlSha256": "69a75c278de4a7f8796f4b9603a1bb4966d0e49001325e7bac22a3ae5056b503",
+  "offlineHtmlSha256": "56c2ef1c8d1f66e39142f2db3fda6a01038a06daf0b7035c068fd8c5ad52906c",
   "keptCount": 60,
   "excludedCount": 62,
   "lazyPackCount": 35,
   "bundleStats": {
     "edition": "home-study-standalone-offline",
-    "rawBytes": 17698190,
-    "compactedBytes": 17301647,
-    "savedBytes": 396543,
-    "savedPct": 2.2,
+    "rawBytes": 17506805,
+    "compactedBytes": 17109904,
+    "savedBytes": 396901,
+    "savedPct": 2.3,
     "inlinedCount": 60,
     "lazyPackCount": 35,
     "topPacks": [
       {
         "file": "v11_packs/v11_pack_12.js",
-        "bytes": 628218
+        "bytes": 619851
       },
       {
         "file": "v11_packs/v11_pack_13.js",
-        "bytes": 572281
+        "bytes": 563320
       },
       {
         "file": "v11_packs/v11_pack_02.js",
-        "bytes": 550983
+        "bytes": 538086
       },
       {
-        "file": "v11_packs/v11_pack_25.js",
-        "bytes": 543675
+        "file": "v11_packs/v11_pack_01.js",
+        "bytes": 529856
       },
       {
         "file": "v11_packs/v11_pack_24.js",
-        "bytes": 543496
+        "bytes": 529618
       }
     ]
   },
   "sourceHashes": {
-    "v11_packs/v11_core_engine.js": "3120602635ad018d078e20b67507576ac9549e71d928a21e170ba3e307f9a456",
+    "v11_packs/v11_core_engine.js": "74dbe5d32b1949f4a735dfe4d7ae26a8b0bd28a0153610519a0580d4439a9b12",
     "v11_packs/v12_adaptive_director.js": "6f6ff01bab29ac8f3b4cb36c3f8b8e4bcf1b1ed611914a6b8c6248b8c6b40970",
     "v11_packs/v12_bgm_engine.js": "533adf943db05157c5aa45be5298bb04eda66aae292a15b1e509afae8df4e914",
     "v11_packs/v12_bgm_tracks.js": "7b3e1212942aa73f9e3a16612b8ac979829e1869bd68240f2c23291f34c606e7",
@@ -55,7 +55,7 @@
     "v11_packs/v14_park_core.js": "1a9cbad7bfcd1743a45308570b6693bede920cfa586e100011c81bf66b31a51f",
     "v11_packs/v14_quiz_bgm.js": "c1bd3eb58b0ef19c584a96d05a818163ddc27868c1ca85d7599b7f18ed30bcbb",
     "v11_packs/v14_quiz_tts.js": "b400e6ea643cb0b16f20ad357cc1c21eedb1ab94759ceb089fff0e23bba1196c",
-    "v11_packs/v14_student_quiz.js": "64e1adbd7b35afe264fce7b0871385d4216198b86914edce6bbc6208615b91fd",
+    "v11_packs/v14_student_quiz.js": "317c96779a08bcafacc903dd076f8d37fa4c79fbdf2509f1a6af4edfbac50df3",
     "v11_packs/v14_study_inquiry100.js": "0b93c2c43c7dc031f06026cfde24bb079d8ed21c79f5b47f53e56479e903d6c9",
     "v11_packs/v14_tabdori_quiz.js": "4eabf52491cba5aa9aae7cfd16edc6b73b21854f83b9ce6c933dc1bbb403bbb7",
     "v11_packs/v14_victory_fit.js": "5b9e8b3b9615ba9558cb53ccf00de278b88cce8083bd2cc4af59ebdb87dfa9f8",

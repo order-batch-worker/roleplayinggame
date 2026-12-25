@@ -6,7 +6,7 @@
   "phase56PackKb": 48.7,
   "phase57PackKb": 42.1,
   "phase58PackKb": 47.5,
-  "generatedAt": "2026-12-24T23:53:56.489Z",
+  "generatedAt": "2026-12-25T01:32:58.639Z",
   "all5HtmlExist": true,
   "main2HtmlSynced": true,
   "homeManifestSynced": true,
@@ -14,84 +14,84 @@
   "phaseTotalKb": 992.5,
   "homeBundleStats": {
     "edition": "home-study-standalone-offline",
-    "rawBytes": 17698190,
-    "compactedBytes": 17301647,
-    "savedBytes": 396543,
-    "savedPct": 2.2,
+    "rawBytes": 17506805,
+    "compactedBytes": 17109904,
+    "savedBytes": 396901,
+    "savedPct": 2.3,
     "inlinedCount": 60,
     "lazyPackCount": 35,
     "topPacks": [
       {
         "file": "v11_packs/v11_pack_12.js",
-        "bytes": 628218
+        "bytes": 619851
       },
       {
         "file": "v11_packs/v11_pack_13.js",
-        "bytes": 572281
+        "bytes": 563320
       },
       {
         "file": "v11_packs/v11_pack_02.js",
-        "bytes": 550983
+        "bytes": 538086
       },
       {
-        "file": "v11_packs/v11_pack_25.js",
-        "bytes": 543675
+        "file": "v11_packs/v11_pack_01.js",
+        "bytes": 529856
       },
       {
         "file": "v11_packs/v11_pack_24.js",
-        "bytes": 543496
+        "bytes": 529618
       }
     ]
   },
   "files": {
     "index.html": {
       "exists": true,
-      "bytes": 1443444,
+      "bytes": 1443474,
       "kb": 1409.6,
       "mb": 1.38,
-      "sha256": "0a004fc5de5941346e0afd3d4e563b2dbb6bcfcb77e3da79cb9b973c4cbc3546",
-      "deltaBytes": 0,
-      "deltaKb": 0,
-      "hashChanged": false
+      "sha256": "810f6d3bd4a5df06054d2fbd45b04efab76b1222b5df1a87ac75d2c15871f3a8",
+      "deltaBytes": 30,
+      "deltaKb": 0.03,
+      "hashChanged": true
     },
     "star_lineage_edu_original-v12.html": {
       "exists": true,
-      "bytes": 1443444,
+      "bytes": 1443474,
       "kb": 1409.6,
       "mb": 1.38,
-      "sha256": "0a004fc5de5941346e0afd3d4e563b2dbb6bcfcb77e3da79cb9b973c4cbc3546",
-      "deltaBytes": 0,
-      "deltaKb": 0,
-      "hashChanged": false
+      "sha256": "810f6d3bd4a5df06054d2fbd45b04efab76b1222b5df1a87ac75d2c15871f3a8",
+      "deltaBytes": 30,
+      "deltaKb": 0.03,
+      "hashChanged": true
     },
     "star_lineage_school_offline.html": {
       "exists": true,
-      "bytes": 20946955,
-      "kb": 20456,
-      "mb": 19.98,
-      "sha256": "d7bf25a5ce8ab1b491ab7a1b8c1c80d1bc28c4ad556a955f0d09dbc7eef6eb51",
-      "deltaBytes": 19673,
-      "deltaKb": 19.21,
+      "bytes": 20755242,
+      "kb": 20268.8,
+      "mb": 19.79,
+      "sha256": "9b84053afb746e0e4cf26b26f73435ac377f149562e7ff30680d3371da96f6c3",
+      "deltaBytes": -191713,
+      "deltaKb": -187.22,
       "hashChanged": true
     },
     "home_study/index.html": {
       "exists": true,
-      "bytes": 1440418,
+      "bytes": 1440448,
       "kb": 1406.7,
       "mb": 1.37,
-      "sha256": "8946ab2e1d209108283bd5e241503468f30b1007f46e7c589f52ca105240fe18",
-      "deltaBytes": 0,
-      "deltaKb": 0,
-      "hashChanged": false
+      "sha256": "23dbbb410e0af079c1cb1101983ce3e0dbcfac3599506375bafdd180456a9642",
+      "deltaBytes": 30,
+      "deltaKb": 0.03,
+      "hashChanged": true
     },
     "star_lineage_home_study_offline.html": {
       "exists": true,
-      "bytes": 18745917,
-      "kb": 18306.6,
-      "mb": 17.88,
-      "sha256": "69a75c278de4a7f8796f4b9603a1bb4966d0e49001325e7bac22a3ae5056b503",
-      "deltaBytes": 19673,
-      "deltaKb": 19.21,
+      "bytes": 18554204,
+      "kb": 18119.3,
+      "mb": 17.69,
+      "sha256": "56c2ef1c8d1f66e39142f2db3fda6a01038a06daf0b7035c068fd8c5ad52906c",
+      "deltaBytes": -191713,
+      "deltaKb": -187.22,
       "hashChanged": true
     }
   }

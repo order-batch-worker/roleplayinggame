@@ -132,12 +132,18 @@
       var rt = r.c[r.a] || r.c[0], ds = [];
       for (var i = 0; i < r.c.length; i++) if (i !== r.a) ds.push(r.c[i]);
       ds = shuf(ds).slice(0, nd);
-      var exp = r.e || ("せいかいは「" + rt + "」だよ。");
+      var strictG = (SL.HiramekiV9 && SL.HiramekiV9.getUnitGrades && uo) ? ((SL.HiramekiV9.getUnitGrades(uo)[0]) || uo.grade || "") : (uo && uo.grade || "");
+      var stdLine = "";
+      if (SL.HiramekiV9 && SL.HiramekiV9.getPublicCriterionGuideForQuiz && uo) {
+        var cg = SL.HiramekiV9.getPublicCriterionGuideForQuiz(uo, { tier: r.t || wt || 1 });
+        if (cg && cg.text) stdLine = "\n🎯【" + cg.gradeLabel + "の学び】" + cg.text;
+      }
+      var exp = (r.e || ("せいかいは「" + rt + "」だよ。")) + stdLine;
       var ch = [{ text: rt, full: rt + "\n【かいせつ】" + exp, correct: true, item: uo }];
       for (var d = 0; d < ds.length; d++) ch.push({ text: ds[d], full: ds[d], correct: false, item: uo });
       return {
         target: uo, mode: "student", diffId: dId,
-        prompt: "【" + (uo.subject || "クイズ") + (uo.grade ? "／" + uo.grade : "") + "】\n" + r.q,
+        prompt: "【" + (uo.subject || "クイズ") + (strictG ? "／" + strictG : "") + "】\n" + r.q,
         explain: "【せいかい】" + rt + "\n" + exp, choices: shuf(ch)
       };
     },
