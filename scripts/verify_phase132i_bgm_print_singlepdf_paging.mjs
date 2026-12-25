@@ -86,8 +86,8 @@ const renderedCards = (htmlAll.match(/data-v23-page-card="/g) || []).length;
 assert.equal(renderedCards, 53, "all 53 attached pages must be rendered initially, got " + renderedCards);
 assert.ok(htmlAll.includes("今回の添付ファイル 全 53 ページ"), "all-53 status text missing");
 assert.ok(htmlAll.includes("一覧に戻る（全53ページ）"), "back-to-list button missing");
-assert.ok(htmlAll.includes("P1だけPDF保存（1家庭学習・1枚）"), "top single PDF button missing");
-console.log("PASS [4]: 53P全ページ初期HTML（全53P表示・一覧に戻る・P1単体PDF保存）検証OK");
+assert.ok(htmlAll.includes("NO1だけPDF保存（1枚）"), "top single PDF button missing");
+console.log("PASS [4]: 53P全ページ初期HTML（全53P表示・一覧に戻る・NO1単体PDF保存）検証OK");
 
 // 5. 単ページ（1家庭学習）PDF保存出力の検証（表紙なし1枚・個別ファイル名）
 v23.state.lastBundle = bundle53;

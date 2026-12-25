@@ -120,6 +120,244 @@
     return { subject: "", autoDetected: false, needsSubjectConfirm: true, ratioPct: 0, subjectRatios: null };
   }
 
+  // ===== Phase 148: NOカタログ（画像Base64非保存・軽量メタのみ）＆NO範囲パーサ＆過去NO復元 =====
+  var P148_CATALOG_KEY = "sl_v23_home_study_no_catalog_v1";
+
+  function readNoCatalogP148() {
+    var map = {};
+    try {
+      if (typeof localStorage !== "undefined") {
+        var raw = localStorage.getItem(P148_CATALOG_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") map = parsed;
+        }
+      }
+    } catch (_) {}
+    return map;
+  }
+
+  function writeNoCatalogP148(map) {
+    try {
+      if (typeof localStorage === "undefined" || !map) return;
+      var keys = Object.keys(map).map(Number).filter(function (n) { return isFinite(n) && n > 0; }).sort(function (a, b) { return a - b; });
+      if (keys.length > 1000) {
+        var keep = {};
+        keys.slice(-1000).forEach(function (k) { keep[k] = map[k]; });
+        map = keep;
+      }
+      localStorage.setItem(P148_CATALOG_KEY, JSON.stringify(map));
+    } catch (_) {}
+  }
+
+  function recordCatalogEntriesP148(entries, bundle) {
+    if (!Array.isArray(entries) || !entries.length) return;
+    var cat = readNoCatalogP148();
+    var nowYmd = (new Date()).toISOString().slice(0, 10);
+    entries.forEach(function (e) {
+      if (!e) return;
+      var sNo = Number(e.serialNo || (e.evalResult && e.evalResult._v23SerialNo) || 0);
+      if (!sNo || sNo < 1) return;
+      var r = e.evalResult || {};
+      cat[sNo] = {
+        serialNo: sNo,
+        pageNo: Number(e.pageNo || 1),
+        date: String((cat[sNo] && cat[sNo].date) || nowYmd),
+        subject: String(e.subject || r.subject || ""),
+        rank: Number(r.rank || 0),
+        attainmentLevel: String(r.attainmentLevel || "L1"),
+        domain5Total: Number(r.domain5Total || 0),
+        grade: String((r._p74Meta && r._p74Meta.grade) || r.gradeLabel || (bundle && bundle.meta && bundle.meta.grade) || ""),
+        name: String((r._p74Meta && r._p74Meta.name) || (bundle && bundle.meta && bundle.meta.name) || ""),
+        fileName: String(e.fileName || ("NO" + sNo)).slice(0, 80),
+        snippet: String(e.extractedText || "").replace(/\s+/g, " ").trim().slice(0, 180),
+        archiveId: String(e._archiveId || (cat[sNo] && cat[sNo].archiveId) || "")
+      };
+    });
+    writeNoCatalogP148(cat);
+  }
+
+  function parseNoSelectionP148(rawTxt, maxNo, availableNos) {
+    var s = String(rawTxt || "").trim();
+    var out = [];
+    var seen = {};
+    var maxN = Math.max(1, Number(maxNo) || 1);
+    var avail = Array.isArray(availableNos) && availableNos.length ? availableNos : null;
+    if (!s) return out;
+    if (/^(all|全|すべて|ぜんぶ|全範囲|全no|全ｎｏ)$/i.test(s)) {
+      if (avail) {
+        avail.forEach(function (n) { var v = Number(n); if (v >= 1 && !seen[v]) { seen[v] = true; out.push(v); } });
+      } else {
+        for (var k = 1; k <= maxN; k++) { seen[k] = true; out.push(k); }
+      }
+      return out.sort(function (a, b) { return a - b; });
+    }
+    var half = s.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+      .replace(/[Ｎｎ][Ｏｏ]|no|NO|No/g, "")
+      .replace(/[、，\s]+/g, ",");
+    half.split(",").forEach(function (part) {
+      var p = part.trim();
+      if (!p) return;
+      var m = p.match(/^(\d+)\s*[-〜~ー－]\s*(\d+)$/);
+      if (m) {
+        var a = Math.max(1, Math.min(Number(m[1]), Number(m[2])));
+        var b = Math.min(maxN, Math.max(Number(m[1]), Number(m[2])));
+        for (var x = a; x <= b; x++) {
+          if (!seen[x]) { seen[x] = true; out.push(x); }
+        }
+      } else if (/^\d+$/.test(p)) {
+        var n = Number(p);
+        if (n >= 1 && n <= maxN && !seen[n]) { seen[n] = true; out.push(n); }
+      }
+    });
+    return out.sort(function (a, b) { return a - b; });
+  }
+
+  function blobToDataUrlP148(blob) {
+    return new Promise(function (resolve) {
+      if (!blob || typeof FileReader === "undefined") { resolve(""); return; }
+      try {
+        var fr = new FileReader();
+        fr.onload = function () { resolve(typeof fr.result === "string" ? fr.result : ""); };
+        fr.onerror = function () { resolve(""); };
+        fr.readAsDataURL(blob);
+      } catch (_) { resolve(""); }
+    });
+  }
+
+  function buildArchiveSerialMapP148(archiveList, currentBundle) {
+    var byNo = {};
+    var curMap = {};
+    var minCurNo = Infinity;
+    if (currentBundle && Array.isArray(currentBundle.pages)) {
+      currentBundle.pages.forEach(function (p) {
+        var sNo = Number(p && p.serialNo) || 0;
+        if (sNo > 0) {
+          curMap[sNo] = true;
+          if (sNo < minCurNo) minCurNo = sNo;
+        }
+      });
+    }
+    var asc = (archiveList || []).slice().sort(function (a, b) {
+      return String(a && a.createdAt || "").localeCompare(String(b && b.createdAt || ""));
+    });
+    var unassigned = [];
+    asc.forEach(function (rec) {
+      if (!rec) return;
+      var sn = Number(rec.serialNo) || 0;
+      if (sn > 0) byNo[sn] = rec;
+      else unassigned.push(rec);
+    });
+    if (unassigned.length) {
+      var upper = isFinite(minCurNo) && minCurNo > 1 ? (minCurNo - 1) : unassigned.length;
+      var startNo = Math.max(1, upper - unassigned.length + 1);
+      var cursor = startNo;
+      unassigned.forEach(function (rec) {
+        while (byNo[cursor] || curMap[cursor]) cursor++;
+        byNo[cursor] = rec;
+        cursor++;
+      });
+    }
+    return byNo;
+  }
+
+  function loadEntriesForSerialNosP148(serialNos, currentBundle) {
+    var reqNos = (serialNos || []).map(Number).filter(function (n) { return isFinite(n) && n >= 1; });
+    if (!reqNos.length) return Promise.resolve([]);
+    var curByNo = {};
+    if (currentBundle && Array.isArray(currentBundle.pages)) {
+      currentBundle.pages.forEach(function (e) {
+        var sn = Number(e && e.serialNo) || Number(e && e.pageNo) || 0;
+        if (sn > 0) curByNo[sn] = e;
+      });
+    }
+    if (currentBundle && currentBundle._pastCacheByNo) {
+      Object.keys(currentBundle._pastCacheByNo).forEach(function (k) {
+        if (!curByNo[Number(k)]) curByNo[Number(k)] = currentBundle._pastCacheByNo[k];
+      });
+    }
+    var missing = reqNos.filter(function (n) { return !curByNo[n]; });
+    if (!missing.length) {
+      return Promise.resolve(reqNos.map(function (n) { return curByNo[n]; }).filter(Boolean));
+    }
+    var cat = readNoCatalogP148();
+    var iq = SL.V14StudyInquiry100;
+    return listArchiveRecords().then(function (arcList) {
+      var arcByNo = buildArchiveSerialMapP148(arcList, currentBundle);
+      var tasks = missing.map(function (sNo) {
+        var rec = arcByNo[sNo] || null;
+        var cMeta = cat[sNo] || null;
+        var blobP = (rec && rec.blob) ? blobToDataUrlP148(rec.blob) : Promise.resolve("");
+        return blobP.then(function (dUrl) {
+          var rawSubj = String((rec && rec.subject) || (cMeta && cMeta.subject) || "");
+          if (rawSubj === "情報・総合・その他" || rawSubj === "複数教科") rawSubj = "";
+          var gradeVal = String((rec && rec.grade) || (cMeta && cMeta.grade) || (currentBundle && currentBundle.meta && currentBundle.meta.grade) || "");
+          var txtBody = String((rec && rec.extractedText) || (cMeta && cMeta.snippet) || "");
+          var baseEval = null;
+          if (iq && typeof iq.evaluateStudyNote === "function") {
+            try {
+              var origEval = iq._v23OrigEvaluateStudyNote || iq.evaluateStudyNote;
+              baseEval = origEval.call(iq, {
+                submitMode: dUrl ? "attach" : "text",
+                subject: rawSubj,
+                grade: gradeVal,
+                attachedText: txtBody || ("NO" + sNo + " 過去の家庭学習記録"),
+                studyBody: txtBody || ("NO" + sNo + " 過去の家庭学習記録")
+              });
+            } catch (_) { baseEval = null; }
+          }
+          if (!baseEval) {
+            baseEval = {
+              subject: rawSubj,
+              gradeLabel: gradeVal,
+              rank: Number((rec && rec.rank) || (cMeta && cMeta.rank) || 0),
+              attainmentLevel: String((rec && rec.attainmentLevel) || (cMeta && cMeta.attainmentLevel) || "L1"),
+              domain5Total: Number((cMeta && cMeta.domain5Total) || 0)
+            };
+          } else {
+            if (rec && rec.rank) baseEval.rank = Number(rec.rank);
+            else if (cMeta && cMeta.rank) baseEval.rank = Number(cMeta.rank);
+            if (rec && rec.attainmentLevel) baseEval.attainmentLevel = rec.attainmentLevel;
+            else if (cMeta && cMeta.attainmentLevel) baseEval.attainmentLevel = cMeta.attainmentLevel;
+            baseEval.subject = rawSubj;
+          }
+          baseEval._v23SerialNo = sNo;
+          var pseudoPageNo = 100000 + sNo;
+          var ent = {
+            order: pseudoPageNo,
+            serialNo: sNo,
+            pageNo: pseudoPageNo,
+            displayPageLabel: "NO" + sNo + "（過去記録）",
+            _isPastArchive: true,
+            _hasArchiveData: !!(rec || cMeta),
+            _archiveId: rec ? rec.id : (cMeta ? cMeta.archiveId : ""),
+            totalPages: 1,
+            fileName: String((rec && rec.fileName) || (cMeta && cMeta.fileName) || ("過去の家庭学習 NO" + sNo)),
+            kind: dUrl ? "image" : "text",
+            dataUrl: dUrl || "",
+            extractedText: txtBody || (rec || cMeta ? "" : "このNO（NO" + sNo + "）の添付画像は端末アーカイブに未保存です。"),
+            ocrText: "",
+            subject: rawSubj,
+            autoDetected: false,
+            subjectRatioPct: 0,
+            needsSubjectConfirm: !rawSubj,
+            imageMetrics: null,
+            evalResult: baseEval
+          };
+          if (currentBundle) {
+            currentBundle._pastCacheByNo = currentBundle._pastCacheByNo || {};
+            currentBundle._pastCacheByNo[sNo] = ent;
+          }
+          curByNo[sNo] = ent;
+          return ent;
+        });
+      });
+      return Promise.all(tasks).then(function () {
+        return reqNos.map(function (n) { return curByNo[n]; }).filter(Boolean);
+      });
+    });
+  }
+
   function syncRangeFromInput() {
     var v19 = getV19();
     if (!v19 || !v19.state || !Array.isArray(v19.state.stagedPages)) return;
@@ -326,14 +564,14 @@
         var oneRes = prevEval(effParams);
         oneRes.subject = oneDet.subject;
         oneRes._v23AutoSubject = !!oneDet.autoDetected;
-        if (singleSerial) oneRes._v23SerialNo = singleSerial;
+        if (singleSerial) { oneRes._v23SerialNo = singleSerial; recordCatalogEntriesP148([{ serialNo: singleSerial, pageNo: 1, subject: oneRes.subject, fileName: staged[0] && staged[0].fileName, evalResult: oneRes }], null); }
         if (staged[0] && staged[0].dataUrl && isArchiveEnabled()) {
           saveImageToArchive({ subject: oneRes.subject, rank: oneRes.rank, attainmentLevel: oneRes.attainmentLevel, pageNo: 1, serialNo: singleSerial, fileName: staged[0].fileName, grade: oneRes.gradeLabel }, staged[0].dataUrl).then(refreshArchiveButtonCount);
         }
         return oneRes;
       }
       var singleRes = prevEval(effParams);
-      if (singleSerial) singleRes._v23SerialNo = singleSerial;
+      if (singleSerial) { singleRes._v23SerialNo = singleSerial; recordCatalogEntriesP148([{ serialNo: singleSerial, pageNo: 1, subject: singleRes.subject, fileName: staged[0] && staged[0].fileName, evalResult: singleRes }], null); }
       if (attachMode && staged[0] && staged[0].dataUrl && isArchiveEnabled()) {
         saveImageToArchive({ subject: singleRes.subject, rank: singleRes.rank, attainmentLevel: singleRes.attainmentLevel, pageNo: 1, serialNo: singleSerial, fileName: staged[0].fileName, grade: singleRes.gradeLabel }, staged[0].dataUrl).then(refreshArchiveButtonCount);
       }
@@ -352,7 +590,9 @@
     for (var i = 0; i < targets.length; i++) {
       var pg = targets[i];
       var _gradeHint = String((params && params.grade) || readDomProfileFallback().grade || "");
-      var sInfo = resolvePageSubject(selectedSubj, pg, lastDetSubj, _gradeHint);
+      // Phase 148: 複数ページ時は1ページ目のみSTEP2の選択教科を適用し、2ページ目以降は自分で選択(空欄)
+      var _effSelSubj = (targets.length >= 2 && i > 0) ? "" : selectedSubj;
+      var sInfo = resolvePageSubject(_effSelSubj, pg, "", _gradeHint);
       if (sInfo.autoDetected) {
         lastDetSubj = sInfo.subject;
         pg.detectedSubject = sInfo.subject;
@@ -431,6 +671,7 @@
       return { pageNo: e.pageNo, fileName: e.fileName, dataUrl: e.dataUrl || "", kind: e.kind };
     });
     st.activePageIdx = 0;
+    recordCatalogEntriesP148(pageEntries, bundle);
     archiveBundlePagesAsync(bundle);
 
     return mainRes;
@@ -601,6 +842,7 @@
         rank: Number((meta && meta.rank) || 0),
         attainmentLevel: String((meta && meta.attainmentLevel) || "L1"),
         pageNo: Number((meta && meta.pageNo) || 1),
+        serialNo: Number((meta && meta.serialNo) || 0),
         fileName: String((meta && meta.fileName) || "ノート画像"),
         name: String((meta && meta.name) || ""),
         grade: String((meta && meta.grade) || ""),
@@ -758,6 +1000,8 @@
           rank: Number(r.rank || 0),
           attainmentLevel: String(r.attainmentLevel || "L1"),
           pageNo: Number(e.pageNo || idx),
+          serialNo: Number(e.serialNo || 0),
+          extractedText: String(e.extractedText || "").slice(0, 600),
           fileName: String(e.fileName || ("P" + idx)),
           name: String(domProf.name || (bundle.meta && bundle.meta.name) || ""),
           grade: String(domProf.grade || r.gradeLabel || ""),
@@ -1019,7 +1263,9 @@
         return '<option value="' + esc(sj) + '"' + (_hasValidSubj && sj === subj ? ' selected' : '') + '>' + esc(sj) + '</option>';
       }).join("");
     var badgeLabel = (entry.needsSubjectConfirm || !_hasValidSubj)
-      ? "⚠️ 教科：えらび待ち（リストから教科を選択）"
+      ? (Number(entry.pageNo) >= 2 && !entry._isPastArchive
+          ? "⚠️ 教科：えらび待ち（2ページ目以降はリストから自分で教科を選択）"
+          : "⚠️ 教科：えらび待ち（リストから教科を選択）")
       : ("教科：" + esc(subj));
     var selBorder = entry.needsSubjectConfirm ? "#facc15" : "#818cf8";
 
@@ -1061,14 +1307,14 @@
       '<article id="' + scopeId + '-p-' + entry.pageNo + '" data-v23-page-card="' + entry.pageNo + '" data-v23-serial-no="' + _serNo + '" class="v23-p132-page-sheet">' +
         '<div class="v23-p132-page-hd">' +
           '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">' +
-            '<span style="font-size:20px;font-weight:900;color:#fef08a;">📋 <span class="v23-p137-no-badge" style="display:inline-block;padding:1px 9px;margin-right:6px;border-radius:7px;background:#facc15;color:#0f172a;font-size:16px;font-weight:900;vertical-align:middle;">NO' + _serNo + '</span>' + entry.pageNo + 'ページ目 家庭学習 評価結果レポート</span>' +
+            '<span style="font-size:20px;font-weight:900;color:#fef08a;">📋 <span class="v23-p137-no-badge" style="display:inline-block;padding:1px 9px;margin-right:6px;border-radius:7px;background:#facc15;color:#0f172a;font-size:16px;font-weight:900;vertical-align:middle;">NO' + _serNo + '</span>' + (entry._isPastArchive ? '（過去の家庭学習記録）' : (entry.pageNo + 'ページ目 ')) + '家庭学習 評価結果レポート</span>' +
             subjBadge +
             '<span style="padding:3px 10px;border-radius:999px;font-size:13.5px;font-weight:800;background:' + lc.bg + ';color:' + lc.fg + ';">' + esc(lv) + '</span>' +
           '</div>' +
           '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
-            '<label style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:8px;border:1.5px solid #facc15;background:rgba(30,41,59,.92);color:#fef08a;font-size:13px;font-weight:800;cursor:pointer;"><input type="checkbox" data-v23-p139-pick="' + entry.pageNo + '" style="width:15px;height:15px;cursor:pointer;"><span>複数印刷に選ぶ</span></label>' +
-            '<button type="button" data-v23-print-one="' + entry.pageNo + '" class="v23-p132-mini-btn" style="background:#0369a1;border-color:#7dd3fc;color:#fff;">🖨️ このページだけ印刷（A4・1枚）</button>' +
-            '<button type="button" data-v23-pdf-one="' + entry.pageNo + '" class="v23-p132-mini-btn" style="background:#059669;border-color:#6ee7b7;color:#fff;">📄 このページだけPDF保存（1枚）</button>' +
+            '<label style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:8px;border:1.5px solid #facc15;background:rgba(30,41,59,.92);color:#fef08a;font-size:13px;font-weight:800;cursor:pointer;"><input type="checkbox" data-v23-p139-pick="' + entry.pageNo + '" data-v23-p139-pick-no="' + _serNo + '" style="width:15px;height:15px;cursor:pointer;"><span>印刷・PDFに選ぶ（NO' + _serNo + '）</span></label>' +
+            '<button type="button" data-v23-print-one="' + entry.pageNo + '" data-v23-print-no="' + _serNo + '" class="v23-p132-mini-btn" style="background:#0369a1;border-color:#7dd3fc;color:#fff;">🖨️ NO' + _serNo + 'だけ印刷（A4・1枚）</button>' +
+            '<button type="button" data-v23-pdf-one="' + entry.pageNo + '" data-v23-pdf-no="' + _serNo + '" class="v23-p132-mini-btn" style="background:#059669;border-color:#6ee7b7;color:#fff;">📄 NO' + _serNo + 'だけPDF保存（1枚）</button>' +
             '<button type="button" data-v23-card-back="' + entry.pageNo + '" class="v23-p132-mini-btn" style="background:#334155;border-color:#cbd5e1;color:#fff;">← 戻る</button>' +
           '</div>' +
         '</div>' +
@@ -1091,12 +1337,32 @@
       : "";
     var firstSer = (bundle.pages[0] && (bundle.pages[0].serialNo || bundle.pages[0].pageNo)) || 1;
     var lastSer = (bundle.pages[bundle.pages.length - 1] && (bundle.pages[bundle.pages.length - 1].serialNo || bundle.pages[bundle.pages.length - 1].pageNo)) || bundle.pages.length;
-    var navChips = bundle.pages.map(function (e) {
-      var rk = (e.evalResult && e.evalResult.rank) || 0;
-      var sNo = Number(e.serialNo) || Number(e.pageNo) || 1;
-      var sTag = (e.subject && e.subject !== "情報・総合・その他") ? ("・" + e.subject.replace(/・.*/, "")) : "・教科：えらび待ち";
-      return '<button type="button" class="v23-p132-chip" data-v23-p137-ui="1" data-v23-jump="' + scopeId + '-p-' + e.pageNo + '" data-v23-jump-pno="' + e.pageNo + '">NO' + sNo + '・P' + e.pageNo + esc(sTag) + '（R' + rk + '）</button>';
-    }).join("");
+    var curMapByNo = {};
+    bundle.pages.forEach(function (e) {
+      var sn = Number(e.serialNo) || Number(e.pageNo) || 1;
+      curMapByNo[sn] = e;
+      if (sn > lastSer) lastSer = sn;
+    });
+    var noCatalog = readNoCatalogP148();
+    Object.keys(noCatalog).forEach(function (k) {
+      var n = Number(k);
+      if (isFinite(n) && n > lastSer) lastSer = n;
+    });
+    var chipArr = [];
+    for (var cn = 1; cn <= lastSer; cn++) {
+      var ce = curMapByNo[cn];
+      if (ce) {
+        var rk = (ce.evalResult && ce.evalResult.rank) || 0;
+        var sTag = (ce.subject && ce.subject !== "情報・総合・その他") ? ("・" + ce.subject.replace(/・.*/, "")) : "・教科：えらび待ち";
+        chipArr.push('<button type="button" class="v23-p132-chip" data-v23-p137-ui="1" data-v23-jump="' + scopeId + '-p-' + ce.pageNo + '" data-v23-jump-pno="' + ce.pageNo + '" data-v23-jump-no="' + cn + '" data-v23-is-current="1">NO' + cn + '・P' + ce.pageNo + esc(sTag) + '（R' + rk + '）</button>');
+      } else {
+        var pm = noCatalog[cn];
+        var pSubj = (pm && pm.subject && pm.subject !== "情報・総合・その他") ? ("・" + pm.subject.replace(/・.*/, "")) : "";
+        var pRk = (pm && pm.rank) ? ("（R" + pm.rank + "）") : "";
+        chipArr.push('<button type="button" class="v23-p132-chip" data-v23-p137-ui="1" data-v23-jump-no="' + cn + '" data-v23-is-past="1" style="background:rgba(30,41,59,0.75);border-color:#64748b;color:#cbd5e1;" title="過去の家庭学習 NO' + cn + ' を表示">NO' + cn + esc(pSubj || "・過去") + esc(pRk) + '</button>');
+      }
+    }
+    var navChips = chipArr.join("");
     var cards = bundle.pages.map(function (e) { return buildPageCardHtml(e, scopeId, bundle); }).join("");
     var firstPno = (bundle.pages[0] && bundle.pages[0].pageNo) || 1;
     var toolbarHtml =
@@ -1128,6 +1394,13 @@
           '<button type="button" data-v23-p137-filter-refl="1" data-v23-p137-ui="1" style="padding:6px 10px;border-radius:999px;border:1.5px solid #64748b;background:#1e293b;color:#86efac;font-size:12.5px;font-weight:800;cursor:pointer;">✍️ ふりかえりあり</button>' +
           '<button type="button" data-v23-p137-reset="1" data-v23-p137-ui="1" style="padding:6px 11px;border-radius:8px;border:1.5px solid #94a3b8;background:#334155;color:#f8fafc;font-size:12.5px;font-weight:800;cursor:pointer;">↺ もとのNO順</button>' +
         '</div>' +
+        '<div data-v23-p148-view-bar="1" data-v23-p137-ui="1" style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding-top:6px;border-top:1px dashed rgba(56,189,248,.35);">' +
+          '<span style="font-size:13px;font-weight:900;color:#7dd3fc;">🔎 表示するNO指定：</span>' +
+          '<input type="text" data-v23-p148-view-no="1" data-v23-p137-ui="1" placeholder="例: 1-5,10,' + firstSer + '-' + lastSer + '（単独・範囲・とびとび・全）" style="width:270px;padding:5px 9px;border-radius:7px;border:1.5px solid #38bdf8;background:#020617;color:#f8fafc;font-size:13px;">' +
+          '<button type="button" data-v23-p148-apply-view-no="1" data-v23-p137-ui="1" style="padding:5px 11px;border-radius:7px;border:1.5px solid #38bdf8;background:#0369a1;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;">指定NOを表示</button>' +
+          '<button type="button" data-v23-p148-view-all-no="1" data-v23-p137-ui="1" style="padding:5px 11px;border-radius:7px;border:1.5px solid #a78bfa;background:#4c1d95;color:#ede9fe;font-size:12.5px;font-weight:800;cursor:pointer;">全NO表示（NO1〜' + lastSer + '）</button>' +
+          '<button type="button" data-v23-p148-view-cur-only="1" data-v23-p137-ui="1" style="padding:5px 11px;border-radius:7px;border:1.5px solid #94a3b8;background:#1e293b;color:#f8fafc;font-size:12.5px;font-weight:800;cursor:pointer;">今回分のみ（NO' + firstSer + '〜' + lastSer + '）</button>' +
+        '</div>' +
         '<div data-v23-p137-subrow="1" data-v23-p137-ui="1" style="display:none;flex-wrap:wrap;gap:6px;align-items:center;padding-top:4px;border-top:1px dashed rgba(148,163,184,.3);"></div>' +
         '<div data-v23-p137-status="1" style="font-size:12.5px;color:#cbd5e1;font-weight:700;">今回の添付ファイル 全 ' + bundle.pages.length + ' ページ（NO' + firstSer + '〜NO' + lastSer + '）をすべて表示中｜上の番号を押すとその1ページだけ開けます</div>' +
       '</div>';
@@ -1142,13 +1415,13 @@
       '</div>';
     var multiPrintBarHtml =
       '<div data-v23-p139-mprint-bar="1" data-v23-p137-ui="1" data-sl-p135-own="1" style="margin-top:8px;padding:8px 11px;border-radius:10px;background:rgba(30,41,59,.92);border:1.5px solid rgba(250,204,21,.55);display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
-        '<span style="font-size:13px;font-weight:900;color:#fef08a;">🖨️ 指定ページを複数印刷：</span>' +
-        '<input type="text" data-v23-p139-range="1" placeholder="例: 1-3,5,8（または各ページで選択）" style="width:235px;padding:5px 9px;border-radius:7px;border:1.5px solid #64748b;background:#020617;color:#f8fafc;font-size:13px;">' +
-        '<button type="button" data-v23-p139-apply-range="1" style="padding:5px 10px;border-radius:7px;border:1.5px solid #94a3b8;background:#334155;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;">範囲をチェック反映</button>' +
-        '<button type="button" data-v23-p139-sel-visible="1" style="padding:5px 10px;border-radius:7px;border:1.5px solid #38bdf8;background:#0f172a;color:#bae6fd;font-size:12.5px;font-weight:800;cursor:pointer;">表示中を全選択</button>' +
+        '<span style="font-size:13px;font-weight:900;color:#fef08a;">🖨️ NO指定で印刷・PDF保存：</span>' +
+        '<input type="text" data-v23-p139-range="1" placeholder="NOを入力（例: 1-3,5,' + firstSer + '-' + lastSer + '／全）" style="width:265px;padding:5px 9px;border-radius:7px;border:1.5px solid #64748b;background:#020617;color:#f8fafc;font-size:13px;">' +
+        '<button type="button" data-v23-p139-apply-range="1" style="padding:5px 10px;border-radius:7px;border:1.5px solid #94a3b8;background:#334155;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;">NO範囲をチェック反映</button>' +
+        '<button type="button" data-v23-p139-sel-visible="1" style="padding:5px 10px;border-radius:7px;border:1.5px solid #38bdf8;background:#0f172a;color:#bae6fd;font-size:12.5px;font-weight:800;cursor:pointer;">表示中NOを全選択</button>' +
         '<button type="button" data-v23-p139-sel-clear="1" style="padding:5px 10px;border-radius:7px;border:1.5px solid #64748b;background:#1e293b;color:#cbd5e1;font-size:12.5px;font-weight:800;cursor:pointer;">選択解除</button>' +
-        '<button type="button" data-v23-print-selected="1" style="padding:7px 13px;border-radius:9px;border:2px solid #fde047;background:#1d4ed8;color:#fff;font-size:13.5px;font-weight:900;cursor:pointer;">🖨️ 指定ページを複数印刷（0枚）</button>' +
-        '<button type="button" data-v23-pdf-selected="1" style="padding:7px 13px;border-radius:9px;border:2px solid #6ee7b7;background:#047857;color:#fff;font-size:13.5px;font-weight:900;cursor:pointer;">📄 指定ページをPDF保存（0枚）</button>' +
+        '<button type="button" data-v23-print-selected="1" style="padding:7px 13px;border-radius:9px;border:2px solid #fde047;background:#1d4ed8;color:#fff;font-size:13.5px;font-weight:900;cursor:pointer;">🖨️ 指定NOを複数印刷（0枚）</button>' +
+        '<button type="button" data-v23-pdf-selected="1" style="padding:7px 13px;border-radius:9px;border:2px solid #6ee7b7;background:#047857;color:#fff;font-size:13.5px;font-weight:900;cursor:pointer;">📄 指定NOをPDF保存（0枚）</button>' +
       '</div>';
     return (
       '<section class="v23-p131-multipage-report" data-v23-scope="' + scopeId + '" style="margin-top:8px;padding:12px 16px 16px;border-radius:14px;background:rgba(2,6,23,.86);border:2px solid #38bdf8;color:#f8fafc;">' +
@@ -1160,8 +1433,8 @@
               bdHtml +
             '</div>' +
             '<div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;">' +
-              '<button type="button" data-v23-print-current="1" style="padding:8px 12px;border-radius:9px;border:1.5px solid #bae6fd;background:#0369a1;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;">🖨️ P' + firstPno + 'だけ印刷（A4・1枚）</button>' +
-              '<button type="button" data-v23-pdf-current="1" style="padding:8px 12px;border-radius:9px;border:1.5px solid #a7f3d0;background:#047857;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;">📄 P' + firstPno + 'だけPDF保存（1家庭学習・1枚）</button>' +
+              '<button type="button" data-v23-print-current="1" style="padding:8px 12px;border-radius:9px;border:1.5px solid #bae6fd;background:#0369a1;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;">🖨️ NO' + firstSer + 'だけ印刷（A4・1枚）</button>' +
+              '<button type="button" data-v23-pdf-current="1" style="padding:8px 12px;border-radius:9px;border:1.5px solid #a7f3d0;background:#047857;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;">📄 NO' + firstSer + 'だけPDF保存（1枚）</button>' +
               '<button type="button" data-v23-print-all="1" style="padding:8px 12px;border-radius:9px;border:1.5px solid #7dd3fc;background:#0284c7;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;">🖨️ 全' + bundle.evaluatedCount + 'ページを1枚ずつ印刷（A4横）</button>' +
               '<button type="button" data-v23-pdf-all="1" style="padding:8px 12px;border-radius:9px;border:1.5px solid #6ee7b7;background:#059669;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;">📄 全' + bundle.evaluatedCount + 'ページを1つのPDFで保存</button>' +
               '<button type="button" data-v23-p139-toggle-deck="1" style="padding:7px 11px;border-radius:9px;border:1.5px solid #facc15;background:#1e293b;color:#fef08a;font-weight:900;font-size:12.5px;cursor:pointer;">📌 固定枠をコンパクト化</button>' +
@@ -1833,22 +2106,29 @@
   }
 
   function bindCardButtons(rootEl, bundle) {
+    function findEntryForCardBtn(pno, sNo) {
+      var hit = bundle.pages.filter(function (e) { return Number(e.pageNo) === pno; })[0];
+      if (!hit && sNo && bundle._pastCacheByNo && bundle._pastCacheByNo[sNo]) hit = bundle._pastCacheByNo[sNo];
+      return hit || null;
+    }
     rootEl.querySelectorAll("[data-v23-print-one]").forEach(function (b) {
       if (b._v23Bound) return; b._v23Bound = true;
       b.onclick = function () {
         var pno = Number(b.getAttribute("data-v23-print-one"));
-        var ent = bundle.pages.filter(function (e) { return Number(e.pageNo) === pno; })[0];
+        var sNo = Number(b.getAttribute("data-v23-print-no")) || 0;
+        var ent = findEntryForCardBtn(pno, sNo);
         if (!ent) return;
-        printMultiPageSheets(Object.assign({}, bundle, { pages: [ent], evaluatedCount: 1 }), bundle.parentResult, { onlyPageNo: pno });
+        printMultiPageSheets(Object.assign({}, bundle, { pages: [ent], evaluatedCount: 1 }), bundle.parentResult, { onlyPageNo: ent.pageNo });
       };
     });
     rootEl.querySelectorAll("[data-v23-pdf-one]").forEach(function (b) {
       if (b._v23Bound) return; b._v23Bound = true;
       b.onclick = function () {
         var pno = Number(b.getAttribute("data-v23-pdf-one"));
-        var ent = bundle.pages.filter(function (e) { return Number(e.pageNo) === pno; })[0];
+        var sNo = Number(b.getAttribute("data-v23-pdf-no")) || 0;
+        var ent = findEntryForCardBtn(pno, sNo);
         if (!ent) return;
-        downloadCombinedMultiPagePdf(Object.assign({}, bundle, { pages: [ent], evaluatedCount: 1 }), { onlyPageNo: pno });
+        downloadCombinedMultiPagePdf(Object.assign({}, bundle, { pages: [ent], evaluatedCount: 1 }), { onlyPageNo: ent.pageNo });
       };
     });
     function handlePageSubjectChange(sel, pno) {
@@ -2185,7 +2465,15 @@
     };
 
     function findEntryByPageNo(pno) {
-      return bundle.pages.filter(function (e) { return Number(e.pageNo) === Number(pno); })[0] || bundle.pages[0] || null;
+      var hit = bundle.pages.filter(function (e) { return Number(e.pageNo) === Number(pno); })[0];
+      if (!hit && bundle._pastCacheByNo) {
+        var ks = Object.keys(bundle._pastCacheByNo);
+        for (var ki = 0; ki < ks.length; ki++) {
+          var pe = bundle._pastCacheByNo[ks[ki]];
+          if (pe && Number(pe.pageNo) === Number(pno)) { hit = pe; break; }
+        }
+      }
+      return hit || bundle.pages[0] || null;
     }
 
     function toHalfDigits(s) {
@@ -2431,9 +2719,16 @@
         if (pno) cardMap[pno] = el;
       });
 
+      var allEntriesForView = bundle.pages.slice();
+      if (bundle._pastCacheByNo) {
+        Object.keys(bundle._pastCacheByNo).map(Number).sort(function (a, b) { return a - b; }).forEach(function (sn) {
+          var pe = bundle._pastCacheByNo[sn];
+          if (pe && cardMap[Number(pe.pageNo)]) allEntriesForView.push(pe);
+        });
+      }
       var records = [];
-      for (var i = 0; i < bundle.pages.length; i++) {
-        var ent = bundle.pages[i];
+      for (var i = 0; i < allEntriesForView.length; i++) {
+        var ent = allEntriesForView[i];
         var card = cardMap[Number(ent.pageNo)];
         if (!card) continue;
         records.push({ entry: ent, card: card, meta: extractP137EntryMeta(ent, card) });
@@ -2494,7 +2789,12 @@
         var rec = records[mi];
         rec.card.removeAttribute("data-v23-p137-focused");
         var ok = true;
-        if (uiState.onlyNeedSubj && !rec.meta.needSubj) ok = false;
+        if (uiState.viewNoSet) {
+          if (!uiState.viewNoSet[Number(rec.meta.serialNo)]) ok = false;
+        } else if (rec.entry && rec.entry._isPastArchive) {
+          ok = false;
+        }
+        if (ok && uiState.onlyNeedSubj && !rec.meta.needSubj) ok = false;
         if (ok && uiState.onlyRefl && !rec.meta.hasRefl) ok = false;
         if (ok && tokens.length) {
           for (var ti = 0; ti < tokens.length; ti++) {
@@ -2647,11 +2947,11 @@
       listEl.appendChild(frag);
 
       // チップ並びも一覧順に合わせて見やすくし、一致しないチップは薄くする
-      var matchedSet = {};
-      matched.forEach(function (m) { matchedSet[m.meta.pageNo] = true; });
-      sec.querySelectorAll("[data-v23-jump]").forEach(function (jb) {
-        var jp = Number(jb.getAttribute("data-v23-jump-pno"));
-        jb.style.opacity = matchedSet[jp] ? "1" : "0.35";
+      var matchedNoSet = {};
+      matched.forEach(function (m) { matchedNoSet[Number(m.meta.serialNo)] = true; });
+      sec.querySelectorAll("[data-v23-jump-no]").forEach(function (jb) {
+        var jn = Number(jb.getAttribute("data-v23-jump-no"));
+        jb.style.opacity = matchedNoSet[jn] ? "1" : (jb.getAttribute("data-v23-is-past") === "1" ? "0.62" : "0.35");
       });
 
       if (dirBtn) {
@@ -2718,7 +3018,9 @@
         uiState.onlyRefl = false;
         uiState.srlIdx = 0;
         uiState.phaseIdx = 0;
+        uiState.viewNoSet = null;
         focusedPageNo = null;
+        if (viewNoInp) viewNoInp.value = "";
         if (sortSel) sortSel.value = "serial";
         if (wordInp) wordInp.value = "";
         renderSubRow();
@@ -2755,24 +3057,154 @@
       };
     }
 
-    sec.querySelectorAll("[data-v23-jump]").forEach(function (btn) {
+    function getMaxSerialNoNow() {
+      var mx = 1;
+      bundle.pages.forEach(function (e) { var s = Number(e.serialNo || e.pageNo || 0); if (s > mx) mx = s; });
+      sec.querySelectorAll("[data-v23-jump-no]").forEach(function (b) { var s = Number(b.getAttribute("data-v23-jump-no") || 0); if (s > mx) mx = s; });
+      return mx;
+    }
+
+    function ensureCardsRenderedForEntries(entries) {
+      if (!listEl || !Array.isArray(entries) || !entries.length) return;
+      var added = false;
+      entries.forEach(function (ent) {
+        if (!ent) return;
+        var exist = listEl.querySelector("[data-v23-page-card='" + ent.pageNo + "']");
+        if (exist) return;
+        var tmp = _v23Doc.createElement("div");
+        tmp.innerHTML = buildPageCardHtml(ent, scopeId, bundle);
+        var card = tmp.firstElementChild;
+        if (card) {
+          listEl.appendChild(card);
+          added = true;
+        }
+      });
+      if (added) {
+        bindCardButtons(sec, bundle);
+        try {
+          if (SL.V14StudyPark && typeof SL.V14StudyPark.refreshSrlSuites === "function") {
+            SL.V14StudyPark.refreshSrlSuites(_v23Doc);
+          }
+        } catch (_) {}
+      }
+    }
+
+    try {
+      listArchiveRecords().then(function (arcList) {
+        if (!arcList || !arcList.length) return;
+        var arcByNo = buildArchiveSerialMapP148(arcList, bundle);
+        sec.querySelectorAll("[data-v23-jump-no][data-v23-is-past='1']").forEach(function (jb) {
+          var sn = Number(jb.getAttribute("data-v23-jump-no") || 0);
+          var rec = arcByNo[sn];
+          if (!rec) return;
+          var sj = (rec.subject && rec.subject !== "情報・総合・その他") ? ("・" + String(rec.subject).replace(/・.*/, "")) : "";
+          var rk = rec.rank ? ("（R" + rec.rank + "）") : "";
+          jb.textContent = "NO" + sn + (sj || "・保存済") + rk;
+          jb.style.borderColor = "#38bdf8";
+          jb.style.color = "#e0f2fe";
+        });
+      });
+    } catch (_) {}
+
+    sec.querySelectorAll("[data-v23-jump-no]").forEach(function (btn) {
       btn.onclick = function () {
-        var pno = Number(btn.getAttribute("data-v23-jump-pno"));
-        if (!pno) return;
-        // 同じ番号をもう一度押したら一覧に戻る
-        if (focusedPageNo !== null && Number(focusedPageNo) === pno) {
-          focusedPageNo = null;
+        var sNo = Number(btn.getAttribute("data-v23-jump-no") || 0);
+        var pno = Number(btn.getAttribute("data-v23-jump-pno") || 0);
+        if (!sNo) return;
+        if (pno) {
+          if (focusedPageNo !== null && Number(focusedPageNo) === pno) {
+            focusedPageNo = null;
+            applyListView();
+            return;
+          }
+          focusedPageNo = pno;
           applyListView();
+          var scrollTarget = focusBar || _v23Doc.getElementById(btn.getAttribute("data-v23-jump"));
+          if (scrollTarget && typeof scrollTarget.scrollIntoView === "function") {
+            scrollTarget.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
           return;
         }
-        focusedPageNo = pno;
-        applyListView();
-        var scrollTarget = focusBar || _v23Doc.getElementById(btn.getAttribute("data-v23-jump"));
-        if (scrollTarget && typeof scrollTarget.scrollIntoView === "function") {
-          scrollTarget.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
+        if (statusEl) statusEl.textContent = "⏳ NO" + sNo + " の過去データを読み込み中…";
+        loadEntriesForSerialNosP148([sNo], bundle).then(function (loaded) {
+          var ent = loaded && loaded[0];
+          if (!ent) return;
+          ensureCardsRenderedForEntries([ent]);
+          if (focusedPageNo !== null && Number(focusedPageNo) === Number(ent.pageNo)) {
+            focusedPageNo = null;
+            applyListView();
+            return;
+          }
+          focusedPageNo = Number(ent.pageNo);
+          applyListView();
+          if (focusBar && typeof focusBar.scrollIntoView === "function") {
+            focusBar.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        });
       };
     });
+
+    var viewNoInp = sec.querySelector("[data-v23-p148-view-no='1']");
+    var applyViewNoBtn = sec.querySelector("[data-v23-p148-apply-view-no='1']");
+    var viewAllNoBtn = sec.querySelector("[data-v23-p148-view-all-no='1']");
+    var viewCurOnlyBtn = sec.querySelector("[data-v23-p148-view-cur-only='1']");
+
+    function applyDisplayNoList(nos, labelNote) {
+      if (!nos || !nos.length) {
+        if (statusEl) statusEl.textContent = "⚠️ 表示するNOが見つかりません（例: 1-5,10,372-375 のように入力してください）";
+        return;
+      }
+      if (statusEl) statusEl.textContent = "⏳ 指定された " + nos.length + " 件のNOを読み込み中…";
+      loadEntriesForSerialNosP148(nos, bundle).then(function (entries) {
+        ensureCardsRenderedForEntries(entries);
+        var setMap = {};
+        nos.forEach(function (n) { setMap[n] = true; });
+        uiState.viewNoSet = setMap;
+        focusedPageNo = null;
+        applyListView();
+        if (statusEl && labelNote) {
+          statusEl.textContent = "🔎 " + labelNote + "（" + entries.length + "件を表示中）｜「今回分のみ」で今回の添付データ表示に戻ります";
+        }
+      });
+    }
+
+    if (applyViewNoBtn && viewNoInp) {
+      applyViewNoBtn.onclick = function () {
+        var maxN = getMaxSerialNoNow();
+        var nos = parseNoSelectionP148(viewNoInp.value, maxN);
+        applyDisplayNoList(nos, "指定NO（" + viewNoInp.value.trim() + "）");
+      };
+      viewNoInp.onkeydown = function (ev) {
+        if (ev && ev.key === "Enter") { ev.preventDefault(); applyViewNoBtn.click(); }
+      };
+    }
+    if (viewAllNoBtn) {
+      viewAllNoBtn.onclick = function () {
+        var maxN = getMaxSerialNoNow();
+        listArchiveRecords().then(function (arcList) {
+          var arcByNo = buildArchiveSerialMapP148(arcList, bundle);
+          var cat = readNoCatalogP148();
+          var nos = [];
+          var seen = {};
+          for (var n = 1; n <= maxN; n++) {
+            var inCur = bundle.pages.some(function (e) { return Number(e.serialNo || e.pageNo) === n; });
+            if (inCur || arcByNo[n] || cat[n]) {
+              if (!seen[n]) { seen[n] = true; nos.push(n); }
+            }
+          }
+          if (viewNoInp) viewNoInp.value = "1-" + maxN;
+          applyDisplayNoList(nos, "全NO表示（保存済み＋今回分 NO1〜" + maxN + "）");
+        });
+      };
+    }
+    if (viewCurOnlyBtn) {
+      viewCurOnlyBtn.onclick = function () {
+        uiState.viewNoSet = null;
+        focusedPageNo = null;
+        if (viewNoInp) viewNoInp.value = "";
+        applyListView();
+      };
+    }
 
     if (prCurBtn) {
       prCurBtn.onclick = function () {
@@ -2818,8 +3250,8 @@
       };
     }
 
-    // 指定ページ複数印刷＆PDF保存
-    var selectedPrintMap = {};
+    // Phase 148: NO指定 複数印刷＆PDF保存（過去NO・範囲・単独・とびとび・全範囲すべて対応）
+    var selectedPrintNoMap = {};
     var rangeInp = sec.querySelector("[data-v23-p139-range='1']");
     var applyRangeBtn = sec.querySelector("[data-v23-p139-apply-range='1']");
     var selVisBtn = sec.querySelector("[data-v23-p139-sel-visible='1']");
@@ -2827,36 +3259,14 @@
     var prSelBtn = sec.querySelector("[data-v23-print-selected='1']");
     var pdfSelBtn = sec.querySelector("[data-v23-pdf-selected='1']");
 
-    function parseRangeTextLocal(rawTxt) {
-      var out = [];
-      var seen = {};
-      var cleaned = toHalfDigits(String(rawTxt || "")).replace(/[、，\s]+/g, ",");
-      cleaned.split(",").forEach(function (part) {
-        var p = part.trim();
-        if (!p) return;
-        var m = p.match(/^(\d+)\s*[-〜~]\s*(\d+)$/);
-        if (m) {
-          var a = Math.min(Number(m[1]), Number(m[2]));
-          var b = Math.max(Number(m[1]), Number(m[2]));
-          for (var x = a; x <= b; x++) {
-            if (x >= 1 && x <= bundle.pages.length && !seen[x]) { seen[x] = true; out.push(x); }
-          }
-        } else if (/^\d+$/.test(p)) {
-          var n = Number(p);
-          if (n >= 1 && n <= bundle.pages.length && !seen[n]) { seen[n] = true; out.push(n); }
-        }
-      });
-      return out;
-    }
-
-    function getPickedEntries() {
-      var list = bundle.pages.filter(function (e) { return !!selectedPrintMap[Number(e.pageNo)]; });
+    function getSelectedSerialNosList() {
+      var list = Object.keys(selectedPrintNoMap).filter(function (k) { return !!selectedPrintNoMap[k]; }).map(Number).filter(function (n) { return isFinite(n) && n >= 1; }).sort(function (a, b) { return a - b; });
       if (!list.length && rangeInp && rangeInp.value.trim()) {
-        var nums = parseRangeTextLocal(rangeInp.value);
+        var nums = parseNoSelectionP148(rangeInp.value, getMaxSerialNoNow());
         if (nums.length) {
-          nums.forEach(function (n) { selectedPrintMap[n] = true; });
+          nums.forEach(function (n) { selectedPrintNoMap[n] = true; });
           syncPickCheckboxes();
-          list = bundle.pages.filter(function (e) { return !!selectedPrintMap[Number(e.pageNo)]; });
+          list = nums;
         }
       }
       return list;
@@ -2864,27 +3274,27 @@
 
     function syncPickCheckboxes() {
       sec.querySelectorAll("[data-v23-p139-pick]").forEach(function (ck) {
-        var pn = Number(ck.getAttribute("data-v23-p139-pick"));
-        ck.checked = !!selectedPrintMap[pn];
+        var sn = Number(ck.getAttribute("data-v23-p139-pick-no") || ck.getAttribute("data-v23-p139-pick"));
+        ck.checked = !!selectedPrintNoMap[sn];
       });
-      var cnt = bundle.pages.filter(function (e) { return !!selectedPrintMap[Number(e.pageNo)]; }).length;
-      if (prSelBtn) prSelBtn.textContent = "🖨️ 指定ページを複数印刷（" + cnt + "枚）";
-      if (pdfSelBtn) pdfSelBtn.textContent = "📄 指定ページをPDF保存（" + cnt + "枚）";
+      var cnt = Object.keys(selectedPrintNoMap).filter(function (k) { return !!selectedPrintNoMap[k]; }).length;
+      if (prSelBtn) prSelBtn.textContent = "🖨️ 指定NOを複数印刷（" + cnt + "枚）";
+      if (pdfSelBtn) pdfSelBtn.textContent = "📄 指定NOをPDF保存（" + cnt + "枚）";
     }
 
     sec.addEventListener("change", function (ev) {
       var ck = ev && ev.target && ev.target.closest ? ev.target.closest("[data-v23-p139-pick]") : null;
       if (!ck) return;
-      var pn = Number(ck.getAttribute("data-v23-p139-pick"));
-      if (ck.checked) selectedPrintMap[pn] = true; else delete selectedPrintMap[pn];
+      var sn = Number(ck.getAttribute("data-v23-p139-pick-no") || ck.getAttribute("data-v23-p139-pick"));
+      if (ck.checked) selectedPrintNoMap[sn] = true; else delete selectedPrintNoMap[sn];
       syncPickCheckboxes();
     });
 
     if (applyRangeBtn && rangeInp) {
       applyRangeBtn.onclick = function () {
-        var nums = parseRangeTextLocal(rangeInp.value);
-        selectedPrintMap = {};
-        nums.forEach(function (n) { selectedPrintMap[n] = true; });
+        var nums = parseNoSelectionP148(rangeInp.value, getMaxSerialNoNow());
+        selectedPrintNoMap = {};
+        nums.forEach(function (n) { selectedPrintNoMap[n] = true; });
         syncPickCheckboxes();
       };
     }
@@ -2892,45 +3302,51 @@
       selVisBtn.onclick = function () {
         sec.querySelectorAll("[data-v23-page-card]").forEach(function (card) {
           if (card.getAttribute("data-v23-p137-hidden") === "1") return;
-          var pn = Number(card.getAttribute("data-v23-page-card"));
-          if (pn) selectedPrintMap[pn] = true;
+          var sn = Number(card.getAttribute("data-v23-serial-no") || card.getAttribute("data-v23-page-card"));
+          if (sn) selectedPrintNoMap[sn] = true;
         });
         syncPickCheckboxes();
       };
     }
     if (selClrBtn) {
       selClrBtn.onclick = function () {
-        selectedPrintMap = {};
+        selectedPrintNoMap = {};
         if (rangeInp) rangeInp.value = "";
         syncPickCheckboxes();
       };
     }
     if (prSelBtn) {
       prSelBtn.onclick = function () {
-        var picked = getPickedEntries();
-        if (!picked.length) {
+        var nos = getSelectedSerialNosList();
+        if (!nos.length) {
           if (rangeInp) {
             rangeInp.focus();
             rangeInp.style.borderColor = "#facc15";
           }
-          if (statusEl) statusEl.textContent = "⚠️ 複数印刷するページをチェックするか、範囲（例: 1-3,5）を入力してください";
+          if (statusEl) statusEl.textContent = "⚠️ 印刷するNOをチェックするか、NO範囲（例: 1-3,5,372-375）を入力してください";
           return;
         }
-        printMultiPageSheets(Object.assign({}, bundle, { pages: picked, evaluatedCount: picked.length }), bundle.parentResult, { selectedPages: picked.map(function (e) { return e.pageNo; }) });
+        loadEntriesForSerialNosP148(nos, bundle).then(function (picked) {
+          if (!picked.length) return;
+          printMultiPageSheets(Object.assign({}, bundle, { pages: picked, evaluatedCount: picked.length }), bundle.parentResult, { selectedPages: picked.map(function (e) { return e.serialNo || e.pageNo; }) });
+        });
       };
     }
     if (pdfSelBtn) {
       pdfSelBtn.onclick = function () {
-        var picked = getPickedEntries();
-        if (!picked.length) {
+        var nos = getSelectedSerialNosList();
+        if (!nos.length) {
           if (rangeInp) {
             rangeInp.focus();
             rangeInp.style.borderColor = "#facc15";
           }
-          if (statusEl) statusEl.textContent = "⚠️ PDF保存するページをチェックするか、範囲（例: 1-3,5）を入力してください";
+          if (statusEl) statusEl.textContent = "⚠️ PDF保存するNOをチェックするか、NO範囲（例: 1-3,5,372-375）を入力してください";
           return;
         }
-        downloadCombinedMultiPagePdf(Object.assign({}, bundle, { pages: picked, evaluatedCount: picked.length }), { selectedPages: picked.map(function (e) { return e.pageNo; }) });
+        loadEntriesForSerialNosP148(nos, bundle).then(function (picked) {
+          if (!picked.length) return;
+          downloadCombinedMultiPagePdf(Object.assign({}, bundle, { pages: picked, evaluatedCount: picked.length }), { selectedPages: picked.map(function (e) { return e.serialNo || e.pageNo; }) });
+        });
       };
     }
 
@@ -3133,6 +3549,8 @@
     resolveTargetPages: resolveTargetPages,
     resolvePageSubject: resolvePageSubject,
     buildScrollReportHtml: buildScrollReportHtml,
+    parseNoSelectionP148: parseNoSelectionP148,
+    readNoCatalogP148: readNoCatalogP148,
     buildMultiPagePrintHtml: buildMultiPagePrintHtml,
     printMultiPageSheets: printMultiPageSheets,
     downloadCombinedMultiPagePdf: downloadCombinedMultiPagePdf,

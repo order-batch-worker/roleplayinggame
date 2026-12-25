@@ -607,7 +607,8 @@
     }else{
       var selCount=state.stagedPages.filter(function(p){return p&&p.selected!==false;}).length;
       var rangeHtml=cur==="selected"?('<div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>対象ページ指定（例 1-5,10）：</span><input id="v19-p127-range-input" type="text" value="'+esc(state.rangeText||("1-"+n))+'" style="width:150px;padding:2px 6px;border-radius:4px;border:1px solid #64748b;background:#0f172a;color:#f8fafc;font-size:12px;"><span style="color:#7dd3fc;">選択中 '+selCount+'/'+n+'P</span></div>'):"";
-      body.innerHTML='📑 '+n+'ページ検出：<button type="button" data-m="per_page" style="'+btnStyle("per_page")+'">1ページずつ評価</button><button type="button" data-m="combined" style="'+btnStyle("combined")+'">まとめて評価</button><button type="button" data-m="selected" style="'+btnStyle("selected")+'">指定ページのみ</button>'+rangeHtml;
+      var multiSubjNote='<div data-v19-p148-multisubj-note="1" style="margin-top:7px;padding:6px 10px;border-radius:7px;background:rgba(254,243,199,0.14);border:1.5px solid rgba(251,191,36,0.7);color:#fef08a;font-size:13px;font-weight:800;">📌 複数ページ添付中：上の「教科」欄には【1ページ目の教科】を選んでください。2ページ目からは評価画面の各ページで自分で選択できます。</div>';
+      body.innerHTML='📑 '+n+'ページ検出：<button type="button" data-m="per_page" style="'+btnStyle("per_page")+'">1ページずつ評価</button><button type="button" data-m="combined" style="'+btnStyle("combined")+'">まとめて評価</button><button type="button" data-m="selected" style="'+btnStyle("selected")+'">指定ページのみ</button>'+rangeHtml+multiSubjNote;
     }
     if(!panel.parentNode)fi.parentNode.insertBefore(panel,fi.nextSibling);
     body.querySelectorAll("[data-m]").forEach(function(b){b.onclick=function(){state._userPickedEvalMode=true;state.evalMode=b.getAttribute("data-m");renderMultiPagePanel();};});

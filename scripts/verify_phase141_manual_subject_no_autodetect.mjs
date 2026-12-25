@@ -76,9 +76,9 @@ iq.evaluateStudyNote({ submitMode: "attach", subject: "数学", grade: "中1" })
 const bMath = v23.state.lastBundle;
 assert.strictEqual(bMath.pages.length, 2);
 assert.strictEqual(bMath.pages[0].subject, "数学", "P1が自動判別で英語に上書きされず数学のまま");
-assert.strictEqual(bMath.pages[1].subject, "数学", "P2(手書き)もSTEP 2の数学がそのまま入る");
+assert.strictEqual(bMath.pages[1].subject, "", "Phase 148: 複数ページ時は2ページ目以降は空欄で各自選択");
 assert.strictEqual(bMath.pages[0].needsSubjectConfirm, false);
-assert.strictEqual(bMath.pages[1].needsSubjectConfirm, false);
+assert.strictEqual(bMath.pages[1].needsSubjectConfirm, true);
 const htmlMath = v23.buildScrollReportHtml(bMath, "test-scope");
 assert(htmlMath.includes('<option value="数学" selected>数学</option>'), "教科変更リストに数学が選択表示される");
 assert(!htmlMath.includes("自動判別："), "自動判別ラベルが出ない");

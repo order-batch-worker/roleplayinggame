@@ -532,10 +532,10 @@
       '  <div class="v18-hs-step">' +
       '    <div class="v18-hs-step-title"><span class="v18-hs-step-badge">STEP 2</span> 基本情報（添付資料に書かれていれば自動反映・事前入力を優先）</div>' +
       '    <div class="v18-hs-basic-row">' +
-      '      <div><label class="v18-hs-lbl" for="v14-n-subj">教科</label><select id="v14-n-subj" class="v18-hs-field">' +
+      '      <div><label class="v18-hs-lbl" for="v14-n-subj">教科（複数ページ時は1ページ目）</label><select id="v14-n-subj" class="v18-hs-field">' +
       subjects.map(function (sb) { return '<option value="' + esc(sb) + '"' + (sb === curSubj ? " selected" : "") + '>' + esc(sb) + '</option>'; }).join("") +
       '<option value=""' + (curSubj === "" ? " selected" : "") + '></option>' +
-      '      </select></div>' +
+      '      </select><div id="v14-n-subj-multi-hint" style="font-size:11.5px;color:#fde68a;margin-top:3px;line-height:1.35;">※ 複数ページ時は1ページ目の教科を選択（2ページ目からは評価画面で自分で選択）</div></div>' +
       '      <div><label class="v18-hs-lbl" for="v14-n-grade">学年</label><select id="v14-n-grade" class="v18-hs-field">' +
       gradeOpts.join("") +
       '      </select></div>' +
@@ -3509,35 +3509,84 @@
     );
   }
 
-  function openSimpleSummaryTab(ctx) {
+  function showSimpleSummaryOverlayFallback(data, html, hostWin) {
+    try {
+      var w = hostWin || window;
+      var doc = (w && w.document) || document;
+      if (!doc || !doc.body) return false;
+      var old = doc.getElementById("sl-p148-simple-overlay");
+      if (old) old.remove();
+      var ov = doc.createElement("div");
+      ov.id = "sl-p148-simple-overlay";
+      ov.setAttribute("data-sl-p135-own", "1");
+      ov.style.cssText = "position:fixed;inset:0;z-index:2147483645;background:rgba(15,23,42,0.82);display:flex;flex-direction:column;padding:12px;";
+      var bar = doc.createElement("div");
+      bar.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:#1e293b;border:2px solid #f59e0b;border-radius:12px 12px 0 0;color:#fef3c7;font-weight:900;font-size:15px;";
+      bar.innerHTML = '<span>✨ かんたんまとめ（ポップアップ制限のためこの画面に表示しています）</span><div style="display:flex;gap:8px;"><button type="button" data-p148-ov-tab="1" style="padding:6px 12px;border-radius:8px;border:1.5px solid #fde047;background:#d97706;color:#0f172a;font-weight:900;cursor:pointer;">↗ 別タブで開く</button><button type="button" data-p148-ov-close="1" style="padding:6px 14px;border-radius:8px;border:1.5px solid #cbd5e1;background:#334155;color:#fff;font-weight:900;cursor:pointer;">✕ とじる</button></div>';
+      var ifr = doc.createElement("iframe");
+      ifr.style.cssText = "flex:1;width:100%;border:2px solid #f59e0b;border-top:none;border-radius:0 0 12px 12px;background:#fffbeb;";
+      ifr.setAttribute("srcdoc", html);
+      ov.appendChild(bar);
+      ov.appendChild(ifr);
+      doc.body.appendChild(ov);
+      var cBtn = bar.querySelector("[data-p148-ov-close='1']");
+      if (cBtn) cBtn.onclick = function () { ov.remove(); };
+      var tBtn = bar.querySelector("[data-p148-ov-tab='1']");
+      if (tBtn) {
+        tBtn.onclick = function () {
+          try {
+            var b = new Blob([html], { type: "text/html;charset=utf-8" });
+            var u = URL.createObjectURL(b);
+            var w2 = w.open(u, "_blank");
+            if (w2) { try { w2.focus(); } catch (_) {} ov.remove(); }
+            setTimeout(function () { try { URL.revokeObjectURL(u); } catch (_) {} }, 60000);
+          } catch (_) {}
+        };
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function openSimpleSummaryTab(ctx, targetWin) {
     var data = buildSimpleSummaryData(ctx);
     var html = buildSimpleSummaryTabHtml(data);
+    var hostWin = targetWin || (typeof window !== "undefined" ? window : null);
     var win = null;
-    try { win = window.open("", "_blank"); } catch (_) { win = null; }
-    if (win && win.document) {
-      try {
-        win.document.open();
-        win.document.write(html);
-        win.document.close();
-        try { win.focus(); } catch (_) {}
-        return { ok: true, mode: "tab", data: data };
-      } catch (_) {}
+    // 1) クリック発生元のウィンドウ（別タブ内の場合はそのタブの window）から開く
+    if (hostWin && typeof hostWin.open === "function") {
+      try { win = hostWin.open("", "_blank"); } catch (_) { win = null; }
+      if (win && win.document) {
+        try {
+          win.document.open();
+          win.document.write(html);
+          win.document.close();
+          try { win.focus(); } catch (_) {}
+          return { ok: true, mode: "tab", data: data };
+        } catch (_) {}
+      }
     }
-    // ポップアップブロック時の安全なフォールバック（Blob URLで別タブを開く）
+    // 2) Blob URL で別タブを試行（クリック元ウィンドウ優先）
     try {
-      var blob = new Blob([html], { type: "text/html;charset=utf-8" });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url;
-      a.target = "_blank";
-      a.rel = "noopener";
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function () { try { a.remove(); URL.revokeObjectURL(url); } catch (_) {} }, 15000);
-      return { ok: true, mode: "blob_tab", data: data };
-    } catch (_) {
-      return { ok: false, mode: "blocked", data: data };
+      if (typeof Blob !== "undefined" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+        var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var wBlob = null;
+        try { if (hostWin && typeof hostWin.open === "function") wBlob = hostWin.open(url, "_blank"); } catch (_) {}
+        if (wBlob) {
+          try { wBlob.focus(); } catch (_) {}
+          setTimeout(function () { try { URL.revokeObjectURL(url); } catch (_) {} }, 60000);
+          return { ok: true, mode: "blob_tab", data: data };
+        }
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (_) {} }, 10000);
+      }
+    } catch (_) {}
+    // 3) 端末ポリシー等でポップアップ完全禁止の場合でも確実に表示するオーバーレイフォールバック
+    if (showSimpleSummaryOverlayFallback(data, html, hostWin)) {
+      return { ok: true, mode: "overlay", data: data };
     }
+    return { ok: false, mode: "blocked", data: data };
   }
 
   window.SL = window.SL || {};
@@ -3981,7 +4030,9 @@
 
     var simpleBtn = typeHost.querySelector("[data-p147-simple-open='1']");
     if (simpleBtn) {
-      simpleBtn.addEventListener("click", function () {
+      simpleBtn.onclick = function (ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        var clickWin = (simpleBtn.ownerDocument && simpleBtn.ownerDocument.defaultView) || (root && root.ownerDocument && root.ownerDocument.defaultView) || window;
         var imgEl = null;
         if (topBand) {
           imgEl = topBand.querySelector(".v23-p132-thumb img") || topBand.querySelector(".sl-p135-top-thumb img") || topBand.querySelector("img");
@@ -3994,7 +4045,8 @@
           safeImg = curEntForNo.dataUrl;
         }
         var noteSnip = "";
-        if (curEntForNo && curEntForNo.text) noteSnip = String(curEntForNo.text).trim().slice(0, 180);
+        if (curEntForNo && curEntForNo.extractedText) noteSnip = String(curEntForNo.extractedText).trim().slice(0, 180);
+        else if (curEntForNo && curEntForNo.text) noteSnip = String(curEntForNo.text).trim().slice(0, 180);
         openSimpleSummaryTab({
           sig: sig,
           learnType: learnType,
@@ -4006,8 +4058,8 @@
           prevTotal: prevTotal,
           imageSrc: safeImg,
           noteSnippet: noteSnip
-        });
-      });
+        }, clickWin);
+      };
     }
 
     var cp = existingWrap.querySelector("[data-p135-copy-shoken='1']");

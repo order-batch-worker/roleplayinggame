@@ -79,8 +79,8 @@ await test("4. 添付資料テキストから教科・学年・クラス・番�
   assert.strictEqual(prof.school, "久米南中学校");
 });
 
-// 5. Phase 141: 教科自動判別停止（複数教科は未選択・要確認維持、教科指定時はそのまま全ページ反映）
-await test("5. Phase 141: 自動判別せず複数教科は空欄維持＆指定教科はそのまま全ページ反映", () => {
+// 5. Phase 148: 教科自動判別停止（複数教科は全ページ空欄維持、単一教科指定時は1ページ目のみ反映・2ページ目以降は空欄）
+await test("5. Phase 148: 自動判別せず複数教科は空欄維持＆単一教科指定時は1ページ目のみ反映・2ページ目以降は空欄", () => {
   v19.state.stagedPages = [
     { pageNo: 1, fileName: "まとめ.pdf (P1/4)", kind: "pdf", dataUrl: "", extractedText: "連立方程式の加減法と代入法で x=3, y=2 の解を確かめ、一次関数のグラフの傾きを証明した。", imageMetrics: { hash: "m1" }, selected: true },
     { pageNo: 2, fileName: "まとめ.pdf (P2/4)", kind: "pdf", dataUrl: "", extractedText: "古文の敬語と物語文の登場人物の心情を段落ごとに要旨として漢字を確かめながらまとめた。", imageMetrics: { hash: "m2" }, selected: true },
@@ -94,7 +94,8 @@ await test("5. Phase 141: 自動判別せず複数教科は空欄維持＆指定
   assert.ok(pagesMulti.every(p => p.subject === "" && p.autoDetected === false && p.needsSubjectConfirm === true), "複数教科時は自動判別せず空欄維持");
   const resMath = iq.evaluateStudyNote({ submitMode: "attach", subject: "数学", grade: "中2" });
   const pagesMath = Array.from(resMath._v23MultiPage.pages);
-  assert.ok(pagesMath.every(p => p.subject === "数学" && p.needsSubjectConfirm === false), "数学指定時は全ページ数学を維持");
+  assert.ok(pagesMath[0].subject === "数学" && pagesMath[0].needsSubjectConfirm === false, "1ページ目は指定教科(数学)を維持");
+  assert.ok(pagesMath.slice(1).every(p => p.subject === "" && p.autoDetected === false && p.needsSubjectConfirm === true), "2ページ目以降は空欄・要確認を維持");
 });
 
 // 6. 同一形式レポート・1P1レポートA4横印刷HTML・統合PDF生成
