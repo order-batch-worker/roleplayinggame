@@ -31,3 +31,17 @@ chk_*.py
 diag_*.py
 build_zip.py
 sync_from_zip.py
+
+# --- Phase 150: Secret & Credential Guard ---
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*secret*.json
+*credential*.json
+serviceAccountKey*.json
+firebase-adminsdk*.json
+mcp.json
+.mcp.json

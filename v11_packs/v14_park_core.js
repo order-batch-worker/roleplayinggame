@@ -3534,6 +3534,7 @@
       bar.innerHTML = '<span>✨ かんたんまとめ（ポップアップ制限のためこの画面に表示しています）</span><div style="display:flex;gap:8px;"><button type="button" data-p148-ov-tab="1" style="padding:6px 12px;border-radius:8px;border:1.5px solid #fde047;background:#d97706;color:#0f172a;font-weight:900;cursor:pointer;">↗ 別タブで開く</button><button type="button" data-p148-ov-close="1" style="padding:6px 14px;border-radius:8px;border:1.5px solid #cbd5e1;background:#334155;color:#fff;font-weight:900;cursor:pointer;">✕ とじる</button></div>';
       var ifr = doc.createElement("iframe");
       ifr.style.cssText = "flex:1;width:100%;border:2px solid #f59e0b;border-top:none;border-radius:0 0 12px 12px;background:#fffbeb;";
+      ifr.setAttribute("sandbox", "allow-scripts allow-modals");
       ifr.setAttribute("srcdoc", html);
       ov.appendChild(bar);
       ov.appendChild(ifr);
@@ -3546,8 +3547,8 @@
           try {
             var b = new Blob([html], { type: "text/html;charset=utf-8" });
             var u = URL.createObjectURL(b);
-            var w2 = w.open(u, "_blank");
-            if (w2) { try { w2.focus(); } catch (_) {} ov.remove(); }
+            var w2 = w.open(u, "_blank", "noopener,noreferrer");
+            if (w2) { try { w2.opener = null; w2.focus(); } catch (_) {} ov.remove(); }
             setTimeout(function () { try { URL.revokeObjectURL(u); } catch (_) {} }, 60000);
           } catch (_) {}
         };
@@ -3571,7 +3572,7 @@
           win.document.open();
           win.document.write(html);
           win.document.close();
-          try { win.focus(); } catch (_) {}
+          try { win.opener = null; win.focus(); } catch (_) {}
           return { ok: true, mode: "tab", data: data };
         } catch (_) {}
       }

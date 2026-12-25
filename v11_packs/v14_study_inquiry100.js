@@ -1818,16 +1818,45 @@
 
   function isSheetConnected() { return !!(sheetConfig.enabled && sheetConfig.url); }
 
+  function sanitizeSheetPayloadP150(obj, depth) {
+    if (depth > 5 || obj == null) return obj;
+    if (typeof obj === "string") {
+      if (/^data:image\//i.test(obj) && obj.length > 256) return "[omitted_image_data]";
+      return obj.length > 4000 ? obj.slice(0, 4000) : obj;
+    }
+    if (Array.isArray(obj)) return obj.slice(0, 100).map(function (v) { return sanitizeSheetPayloadP150(v, depth + 1); });
+    if (typeof obj === "object") {
+      var out = {};
+      Object.keys(obj).forEach(function (k) {
+        if (/^(?:dataUrl|imageData|imageSrc|base64|shot|rawImage)$/i.test(k)) return;
+        out[k] = sanitizeSheetPayloadP150(obj[k], depth + 1);
+      });
+      return out;
+    }
+    return obj;
+  }
+
   function sendRecordToSheetIfConnected(payload) {
     if (!isSheetConnected()) return Promise.resolve({ saved: false, skipped: true, reason: "sheet_not_connected" });
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(String(sheetConfig.url || "").trim())) return Promise.resolve({ saved: false, skipped: true, reason: "invalid_endpoint" });
     if (typeof fetch !== "function") return Promise.resolve({ saved: false, skipped: true, reason: "no_fetch" });
+    var _nowP150 = Date.now();
+    sendRecordToSheetIfConnected._ts = (sendRecordToSheetIfConnected._ts || []).filter(function (t) { return _nowP150 - t < 60000; });
+    if (sendRecordToSheetIfConnected._ts.length >= 30) {
+      return Promise.resolve({ saved: false, skipped: true, reason: "rate_limited" });
+    }
+    sendRecordToSheetIfConnected._ts.push(_nowP150);
+    var _safeBodyP150 = JSON.stringify(sanitizeSheetPayloadP150(payload, 0));
+    if (_safeBodyP150.length > 100000) {
+      return Promise.resolve({ saved: false, skipped: true, reason: "payload_too_large" });
+    }
     var _sheetCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
     var _sheetTimer = _sheetCtrl ? setTimeout(function () { try { _sheetCtrl.abort(); } catch (_) {} }, 10000) : null;
     var _sheetOpts = {
       method: "POST",
       mode: "no-cors",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
+      body: _safeBodyP150
     };
     if (_sheetCtrl) _sheetOpts.signal = _sheetCtrl.signal;
     return fetch(sheetConfig.url, _sheetOpts)

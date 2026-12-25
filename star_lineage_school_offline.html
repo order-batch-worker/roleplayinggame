@@ -2423,7 +2423,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20096955,"compactedBytes":19359552,"savedBytes":737403,"savedPct":3.7,"inlinedCount":121,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20100407,"compactedBytes":19362640,"savedBytes":737767,"savedPct":3.7,"inlinedCount":121,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -29634,11 +29634,11 @@ return '<div class="sl-mp-row between" style="padding:5px 0;border-bottom:1px so
 }).join("");
 var qrHtml = "";
 if (U.showQr) {
-var qrSrc = "https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=" + encodeURIComponent(inviteUrl);
 qrHtml =
-'<div class="sl-mp-qr" id="sl-mp-qr-box">' +
-'<img id="sl-mp-qr-img" src="' + esc(qrSrc) + '" alt="招待QRコード">' +
-'<div style="font-size:11px;font-weight:700;">スマホのカメラで読み取って参加</div></div>';
+'<div class="sl-mp-qr" id="sl-mp-qr-box" style="padding:12px;border:2px dashed #38bdf8;border-radius:10px;background:#0f172a;color:#e2e8f0;text-align:center;">' +
+'<div style="font-size:12px;font-weight:800;color:#7dd3fc;">🔒 外部QRサーバー送信を停止中（設定・ルーム情報保護）</div>' +
+'<div style="font-size:22px;font-weight:900;letter-spacing:0.15em;color:#fef08a;margin:6px 0;">' + esc(st.roomCode || "") + '</div>' +
+'<div style="font-size:11px;font-weight:700;color:#cbd5e1;">「招待URLをコピー」または上のルームコードを共有して参加してください</div></div>';
 }
 var canShare = !!(global.navigator && typeof global.navigator.share === "function");
 return errHtml +
@@ -29679,6 +29679,7 @@ var fbBox = U.selectedMode === "firebase"
 '<div class="sl-mp-title"><span>Firebase RTDB 設定</span>' +
 (savedFb ? '<span class="sl-mp-badge on">保存済</span>' : '<span class="sl-mp-badge away">未設定</span>') + '</div>' +
 '<div class="sl-mp-muted">携帯回線(4G/5G)や制限の厳しいWi-Fi混在時におすすめです。<code>databaseURL</code>（https://〜.firebasedatabase.app）または設定JSONを貼り付けてください。</div>' +
+'<div style="margin:6px 0;padding:7px 9px;border-radius:8px;background:rgba(245,158,11,.15);border:1px solid #f59e0b;color:#fde68a;font-size:11.5px;font-weight:700;">⚠️ セキュリティ注意：Firebase を「テストモード（誰でも読み書き可能）」のまま公開しないでください。必ず Firebase Security Rules でアクセス制限を設定してください。</div>' +
 '<textarea id="sl-mp-fb-input" class="sl-mp-textarea" placeholder="https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app">' + esc(fbText) + '</textarea>' +
 '<div class="sl-mp-row">' +
 '<button type="button" class="sl-mp-btn sm primary" data-mp-act="save_fb">設定を保存</button>' +
@@ -49979,16 +49980,44 @@ try { if (typeof localStorage !== "undefined") localStorage.setItem(SHEET_URL_KE
 return { ok: true, connected: true, message: "スプレッドシート接続URLを設定しました。" };
 }
 function isSheetConnected() { return !!(sheetConfig.enabled && sheetConfig.url); }
+function sanitizeSheetPayloadP150(obj, depth) {
+if (depth > 5 || obj == null) return obj;
+if (typeof obj === "string") {
+if (/^data:image\//i.test(obj) && obj.length > 256) return "[omitted_image_data]";
+return obj.length > 4000 ? obj.slice(0, 4000) : obj;
+}
+if (Array.isArray(obj)) return obj.slice(0, 100).map(function (v) { return sanitizeSheetPayloadP150(v, depth + 1); });
+if (typeof obj === "object") {
+var out = {};
+Object.keys(obj).forEach(function (k) {
+if (/^(?:dataUrl|imageData|imageSrc|base64|shot|rawImage)$/i.test(k)) return;
+out[k] = sanitizeSheetPayloadP150(obj[k], depth + 1);
+});
+return out;
+}
+return obj;
+}
 function sendRecordToSheetIfConnected(payload) {
 if (!isSheetConnected()) return Promise.resolve({ saved: false, skipped: true, reason: "sheet_not_connected" });
+if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(String(sheetConfig.url || "").trim())) return Promise.resolve({ saved: false, skipped: true, reason: "invalid_endpoint" });
 if (typeof fetch !== "function") return Promise.resolve({ saved: false, skipped: true, reason: "no_fetch" });
+var _nowP150 = Date.now();
+sendRecordToSheetIfConnected._ts = (sendRecordToSheetIfConnected._ts || []).filter(function (t) { return _nowP150 - t < 60000; });
+if (sendRecordToSheetIfConnected._ts.length >= 30) {
+return Promise.resolve({ saved: false, skipped: true, reason: "rate_limited" });
+}
+sendRecordToSheetIfConnected._ts.push(_nowP150);
+var _safeBodyP150 = JSON.stringify(sanitizeSheetPayloadP150(payload, 0));
+if (_safeBodyP150.length > 100000) {
+return Promise.resolve({ saved: false, skipped: true, reason: "payload_too_large" });
+}
 var _sheetCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
 var _sheetTimer = _sheetCtrl ? setTimeout(function () { try { _sheetCtrl.abort(); } catch (_) {} }, 10000) : null;
 var _sheetOpts = {
 method: "POST",
 mode: "no-cors",
 headers: { "Content-Type": "text/plain;charset=utf-8" },
-body: JSON.stringify(payload)
+body: _safeBodyP150
 };
 if (_sheetCtrl) _sheetOpts.signal = _sheetCtrl.signal;
 return fetch(sheetConfig.url, _sheetOpts)
@@ -53408,6 +53437,7 @@ bar.style.cssText = "display:flex;align-items:center;justify-content:space-betwe
 bar.innerHTML = '<span>✨ かんたんまとめ（ポップアップ制限のためこの画面に表示しています）</span><div style="display:flex;gap:8px;"><button type="button" data-p148-ov-tab="1" style="padding:6px 12px;border-radius:8px;border:1.5px solid #fde047;background:#d97706;color:#0f172a;font-weight:900;cursor:pointer;">↗ 別タブで開く</button><button type="button" data-p148-ov-close="1" style="padding:6px 14px;border-radius:8px;border:1.5px solid #cbd5e1;background:#334155;color:#fff;font-weight:900;cursor:pointer;">✕ とじる</button></div>';
 var ifr = doc.createElement("iframe");
 ifr.style.cssText = "flex:1;width:100%;border:2px solid #f59e0b;border-top:none;border-radius:0 0 12px 12px;background:#fffbeb;";
+ifr.setAttribute("sandbox", "allow-scripts allow-modals");
 ifr.setAttribute("srcdoc", html);
 ov.appendChild(bar);
 ov.appendChild(ifr);
@@ -53420,8 +53450,8 @@ tBtn.onclick = function () {
 try {
 var b = new Blob([html], { type: "text/html;charset=utf-8" });
 var u = URL.createObjectURL(b);
-var w2 = w.open(u, "_blank");
-if (w2) { try { w2.focus(); } catch (_) {} ov.remove(); }
+var w2 = w.open(u, "_blank", "noopener,noreferrer");
+if (w2) { try { w2.opener = null; w2.focus(); } catch (_) {} ov.remove(); }
 setTimeout(function () { try { URL.revokeObjectURL(u); } catch (_) {} }, 60000);
 } catch (_) {}
 };
@@ -53443,7 +53473,7 @@ try {
 win.document.open();
 win.document.write(html);
 win.document.close();
-try { win.focus(); } catch (_) {}
+try { win.opener = null; win.focus(); } catch (_) {}
 return { ok: true, mode: "tab", data: data };
 } catch (_) {}
 }
@@ -67069,11 +67099,11 @@ function getTeacherEndpoint() {
 try {
 if (typeof localStorage !== "undefined") {
 var custom = localStorage.getItem(STORE_CHAT_GAS_KEY);
-if (custom && /^https?:\/\//.test(custom.trim())) return custom.trim();
+if (custom && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/i.test(custom.trim())) return custom.trim();
 }
 if (SL.V14StudyInquiry100 && typeof SL.V14StudyInquiry100.getSheetEndpoint === "function") {
 var ep = SL.V14StudyInquiry100.getSheetEndpoint();
-if (ep && /^https?:\/\//.test(String(ep).trim())) return String(ep).trim();
+if (ep && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/i.test(String(ep).trim())) return String(ep).trim();
 }
 } catch (_) {}
 return "";
@@ -67084,6 +67114,12 @@ var endpoint = getTeacherEndpoint();
 if (!endpoint || typeof fetch !== "function") {
 return { sentRemote: false, savedAudit: true };
 }
+var _nowP150 = Date.now();
+submitChatToTeacherImmediately._ts = (submitChatToTeacherImmediately._ts || []).filter(function (t) { return _nowP150 - t < 60000; });
+if (submitChatToTeacherImmediately._ts.length >= 20) {
+return { sentRemote: false, savedAudit: true, rateLimited: true };
+}
+submitChatToTeacherImmediately._ts.push(_nowP150);
 try {
 var _chatCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
 var _chatTimer = _chatCtrl ? setTimeout(function () { try { _chatCtrl.abort(); } catch (_) {} }, 10000) : null;
@@ -75536,15 +75572,26 @@ var SHEET_ADMIN_BTN_ID = "v18-title-sheet-admin-btn";
 var SHEET_ADMIN_MODAL_ID = "v18-sheet-admin-modal";
 var SHEET_TAB_LOCK_ID = "v18-sheet-tab-lock";
 var SHEET_TAB_UNLOCKED_BAR_ID = "v18-sheet-tab-unlocked-bar";
-var SHEET_ADMIN_KEY_CODES = [115, 101, 110, 115, 101, 105, 57, 48, 55];
+var SHEET_UI_LOCK_SALT = "SL_UI_GUARD_P150::";
+var SHEET_UI_LOCK_DIGEST = "855a201f9dbfa89f";
 var sheetTabUnlocked = false;
+function hashUiGuardP150(str, seed) {
+var h = seed >>> 0;
+for (var i = 0; i < str.length; i++) {
+h ^= str.charCodeAt(i);
+h = Math.imul(h, 16777619) >>> 0;
+}
+return ("00000000" + h.toString(16)).slice(-8);
+}
 function verifyAdminPass(input) {
 var s = String(input == null ? "" : input).trim();
-if (s.length !== SHEET_ADMIN_KEY_CODES.length) return false;
-for (var i = 0; i < SHEET_ADMIN_KEY_CODES.length; i++) {
-if (s.charCodeAt(i) !== SHEET_ADMIN_KEY_CODES[i]) return false;
+if (!s || s.length > 64) return false;
+var digest = hashUiGuardP150(SHEET_UI_LOCK_SALT + s, 2166136261) + hashUiGuardP150(s + "::" + SHEET_UI_LOCK_SALT, 3735928559);
+var diff = digest.length ^ SHEET_UI_LOCK_DIGEST.length;
+for (var i = 0; i < digest.length; i++) {
+diff |= digest.charCodeAt(i) ^ SHEET_UI_LOCK_DIGEST.charCodeAt(i);
 }
-return true;
+return diff === 0;
 }
 function esc(s) {
 return String(s == null ? "" : s)
@@ -110395,7 +110442,7 @@ if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
 try {
 var w = window.open("", "_blank", "width=1180,height=800");
 if (w && w.document) {
-w.document.open(); w.document.write(printHtml); w.document.close();
+w.document.open(); w.document.write(printHtml); w.document.close(); try { w.opener = null; } catch (_) {}
 try { w.focus(); } catch (_) {}
 try { w.print(); } catch (_) {}
 return true;
@@ -111027,7 +111074,9 @@ var finish = function (val) { if (!done) { done = true; resolve(val); } };
 var tid = setTimeout(function () { finish(null); }, 12000);
 try {
 var sc = document.createElement("script");
-sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+sc.crossOrigin = "anonymous";
+sc.referrerPolicy = "no-referrer";
 sc.async = true;
 sc.onload = function () {
 clearTimeout(tid);

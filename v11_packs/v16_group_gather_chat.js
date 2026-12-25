@@ -206,11 +206,11 @@
     try {
       if (typeof localStorage !== "undefined") {
         var custom = localStorage.getItem(STORE_CHAT_GAS_KEY);
-        if (custom && /^https?:\/\//.test(custom.trim())) return custom.trim();
+        if (custom && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/i.test(custom.trim())) return custom.trim();
       }
       if (SL.V14StudyInquiry100 && typeof SL.V14StudyInquiry100.getSheetEndpoint === "function") {
         var ep = SL.V14StudyInquiry100.getSheetEndpoint();
-        if (ep && /^https?:\/\//.test(String(ep).trim())) return String(ep).trim();
+        if (ep && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/i.test(String(ep).trim())) return String(ep).trim();
       }
     } catch (_) {}
     return "";
@@ -222,6 +222,12 @@
     if (!endpoint || typeof fetch !== "function") {
       return { sentRemote: false, savedAudit: true };
     }
+    var _nowP150 = Date.now();
+    submitChatToTeacherImmediately._ts = (submitChatToTeacherImmediately._ts || []).filter(function (t) { return _nowP150 - t < 60000; });
+    if (submitChatToTeacherImmediately._ts.length >= 20) {
+      return { sentRemote: false, savedAudit: true, rateLimited: true };
+    }
+    submitChatToTeacherImmediately._ts.push(_nowP150);
     try {
       var _chatCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
       var _chatTimer = _chatCtrl ? setTimeout(function () { try { _chatCtrl.abort(); } catch (_) {} }, 10000) : null;

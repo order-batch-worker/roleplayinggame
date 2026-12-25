@@ -537,11 +537,11 @@
 
       var qrHtml = "";
       if (U.showQr) {
-        var qrSrc = "https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=" + encodeURIComponent(inviteUrl);
         qrHtml =
-          '<div class="sl-mp-qr" id="sl-mp-qr-box">' +
-          '<img id="sl-mp-qr-img" src="' + esc(qrSrc) + '" alt="招待QRコード">' +
-          '<div style="font-size:11px;font-weight:700;">スマホのカメラで読み取って参加</div></div>';
+          '<div class="sl-mp-qr" id="sl-mp-qr-box" style="padding:12px;border:2px dashed #38bdf8;border-radius:10px;background:#0f172a;color:#e2e8f0;text-align:center;">' +
+          '<div style="font-size:12px;font-weight:800;color:#7dd3fc;">🔒 外部QRサーバー送信を停止中（設定・ルーム情報保護）</div>' +
+          '<div style="font-size:22px;font-weight:900;letter-spacing:0.15em;color:#fef08a;margin:6px 0;">' + esc(st.roomCode || "") + '</div>' +
+          '<div style="font-size:11px;font-weight:700;color:#cbd5e1;">「招待URLをコピー」または上のルームコードを共有して参加してください</div></div>';
       }
 
       var canShare = !!(global.navigator && typeof global.navigator.share === "function");
@@ -585,6 +585,7 @@
           '<div class="sl-mp-title"><span>Firebase RTDB 設定</span>' +
             (savedFb ? '<span class="sl-mp-badge on">保存済</span>' : '<span class="sl-mp-badge away">未設定</span>') + '</div>' +
           '<div class="sl-mp-muted">携帯回線(4G/5G)や制限の厳しいWi-Fi混在時におすすめです。<code>databaseURL</code>（https://〜.firebasedatabase.app）または設定JSONを貼り付けてください。</div>' +
+          '<div style="margin:6px 0;padding:7px 9px;border-radius:8px;background:rgba(245,158,11,.15);border:1px solid #f59e0b;color:#fde68a;font-size:11.5px;font-weight:700;">⚠️ セキュリティ注意：Firebase を「テストモード（誰でも読み書き可能）」のまま公開しないでください。必ず Firebase Security Rules でアクセス制限を設定してください。</div>' +
           '<textarea id="sl-mp-fb-input" class="sl-mp-textarea" placeholder="https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app">' + esc(fbText) + '</textarea>' +
           '<div class="sl-mp-row">' +
             '<button type="button" class="sl-mp-btn sm primary" data-mp-act="save_fb">設定を保存</button>' +

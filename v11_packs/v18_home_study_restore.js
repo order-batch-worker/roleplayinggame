@@ -18,17 +18,30 @@
   var SHEET_ADMIN_MODAL_ID = "v18-sheet-admin-modal";
   var SHEET_TAB_LOCK_ID = "v18-sheet-tab-lock";
   var SHEET_TAB_UNLOCKED_BAR_ID = "v18-sheet-tab-unlocked-bar";
-  var SHEET_ADMIN_KEY_CODES = [115, 101, 110, 115, 101, 105, 57, 48, 55];
+  // Phase 150: UI誤操作防止ロック用ハッシュ（重要な権限チェックは必ずGAS/サーバー側で実施）
+  var SHEET_UI_LOCK_SALT = "SL_UI_GUARD_P150::";
+  var SHEET_UI_LOCK_DIGEST = "855a201f9dbfa89f";
 
   var sheetTabUnlocked = false;
 
+  function hashUiGuardP150(str, seed) {
+    var h = seed >>> 0;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return ("00000000" + h.toString(16)).slice(-8);
+  }
+
   function verifyAdminPass(input) {
     var s = String(input == null ? "" : input).trim();
-    if (s.length !== SHEET_ADMIN_KEY_CODES.length) return false;
-    for (var i = 0; i < SHEET_ADMIN_KEY_CODES.length; i++) {
-      if (s.charCodeAt(i) !== SHEET_ADMIN_KEY_CODES[i]) return false;
+    if (!s || s.length > 64) return false;
+    var digest = hashUiGuardP150(SHEET_UI_LOCK_SALT + s, 2166136261) + hashUiGuardP150(s + "::" + SHEET_UI_LOCK_SALT, 3735928559);
+    var diff = digest.length ^ SHEET_UI_LOCK_DIGEST.length;
+    for (var i = 0; i < digest.length; i++) {
+      diff |= digest.charCodeAt(i) ^ SHEET_UI_LOCK_DIGEST.charCodeAt(i);
     }
-    return true;
+    return diff === 0;
   }
 
   function esc(s) {

@@ -1576,7 +1576,7 @@
     try {
       var w = window.open("", "_blank", "width=1180,height=800");
       if (w && w.document) {
-        w.document.open(); w.document.write(printHtml); w.document.close();
+        w.document.open(); w.document.write(printHtml); w.document.close(); try { w.opener = null; } catch (_) {}
         try { w.focus(); } catch (_) {}
         try { w.print(); } catch (_) {}
         return true;
@@ -2267,7 +2267,9 @@
       var tid = setTimeout(function () { finish(null); }, 12000);
       try {
         var sc = document.createElement("script");
-        sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+        sc.crossOrigin = "anonymous";
+        sc.referrerPolicy = "no-referrer";
         sc.async = true;
         sc.onload = function () {
           clearTimeout(tid);
