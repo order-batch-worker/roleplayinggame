@@ -39,13 +39,20 @@ zip -rq "$ZIP_NAME" \
 unzip -tq "$ZIP_NAME"
 ls -lh "$ZIP_NAME"
 
-echo "=== [6/7] 4エディション SHA-256確認 ==="
+echo "=== [6/7] 4エディション SHA-256確認＆チェックサム保存 ==="
+mkdir -p reports
+sha256sum \
+  index.html \
+  star_lineage_school_offline.html \
+  star_lineage_home_study_offline.html \
+  home_study/index.html > reports/release_checksums.sha256
 sha256sum \
   index.html \
   star_lineage_school_offline.html \
   star_lineage_home_study_offline.html \
   ~/kateigakusyu/index.html \
   ~/kateigakusyu/kateigakusyu_offline.html
+cp -f SECURITY.md ~/kateigakusyu/SECURITY.md 2>/dev/null || true
 
 if [ -n "$COMMIT_MSG" ]; then
   echo "=== [7/7] 両リポジトリ コミット＆反映 ==="
@@ -59,7 +66,10 @@ if [ -n "$COMMIT_MSG" ]; then
     v11_packs \
     scripts \
     reports/build_audit_latest.json \
-    reports/build_audit_latest.md
+    reports/build_audit_latest.md \
+    reports/release_checksums.sha256 \
+    SECURITY.md \
+    docs
   git diff --cached --quiet || git commit -m "$COMMIT_MSG"
 
   if [ "$DO_PUSH" = "--push" ]; then

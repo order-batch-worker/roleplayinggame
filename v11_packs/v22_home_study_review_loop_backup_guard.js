@@ -228,6 +228,9 @@
       if (BASE64_RE.test(input)) {
         return { ok: false, code: "ERR_BASE64_FORBIDDEN", reason: "画像Base64データが含まれているためインポートをブロックしました。" };
       }
+      if (input.length > 2 * 1024 * 1024 || /"(?:__proto__|constructor|prototype)"\s*:/i.test(input)) {
+        return { ok: false, code: "ERR_PROTOTYPE_POLLUTION", reason: "不正なJSONキーまたはサイズ超過を検出したためブロックしました。" };
+      }
       try { obj = JSON.parse(input); }
       catch (_) { return { ok: false, code: "ERR_INVALID_JSON", reason: "JSON形式が破損しています。" }; }
     } else if (input && typeof input === "object" && !Array.isArray(input)) {

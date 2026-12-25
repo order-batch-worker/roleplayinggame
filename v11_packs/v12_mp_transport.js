@@ -142,6 +142,13 @@
     return out;
   }
 
+  var SCRIPT_SRI_MAP = {
+    "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js": "sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR",
+    "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js": "sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR",
+    "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js": "sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9",
+    "https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js": "sha384-1/m+A1jVWbD3yiK3/vtFvm1+LjK1WLpSoDY+Kaxppwn/yP9BVSgdHTNQVOjrzUO5"
+  };
+
   function loadScriptOnce(cacheKey, urls, checkFn) {
     if (checkFn()) return Promise.resolve();
     if (scriptPromises[cacheKey]) return scriptPromises[cacheKey];
@@ -169,7 +176,9 @@
         }, 12000);
         el.src = url;
         el.async = true;
+        if (SCRIPT_SRI_MAP[url]) el.integrity = SCRIPT_SRI_MAP[url];
         el.crossOrigin = "anonymous";
+        el.referrerPolicy = "no-referrer";
         el.onload = function () {
           if (done) return;
           done = true;
@@ -581,8 +590,25 @@
     emit("peer_join", { peer: cleanJson(peerMeta), reconnected: existing });
   }
 
+  var _mpPktRatesP151 = {};
+  function validateIncomingPacketP151(from, pkt) {
+    if (!pkt || typeof pkt !== "object" || typeof pkt.type !== "string") return false;
+    if (!/^[a-zA-Z0-9_.:-]{1,48}$/.test(pkt.type)) return false;
+    var sender = String(from || "anon").slice(0, 64);
+    var tNow = now();
+    var arr = (_mpPktRatesP151[sender] || []).filter(function (ts) { return tNow - ts < 1000; });
+    if (arr.length >= 30) { _mpPktRatesP151[sender] = arr; return false; }
+    arr.push(tNow); _mpPktRatesP151[sender] = arr;
+    try {
+      var raw = JSON.stringify(pkt);
+      if (raw.length > 32768) return false;
+      if (/"(?:__proto__|constructor|prototype)"\s*:/i.test(raw)) return false;
+    } catch (_) { return false; }
+    return true;
+  }
+
   function handlePacket(from, pkt, onAck, onReject) {
-    if (!pkt || typeof pkt.type !== "string") return;
+    if (!validateIncomingPacketP151(from, pkt)) return;
     var t = pkt.type;
     var pl = pkt.payload;
     if (S.peers[from]) S.peers[from].lastSeen = now();
@@ -1323,11 +1349,12 @@
         } catch (_) {}
       }
     }
-    return base + "?" + params.join("&");
+    return base + "#" + params.join("&");
   }
 
   function parseInviteFromUrl(searchStr) {
-    var qs = searchStr !== undefined ? String(searchStr) : ((global.location && global.location.search) || "");
+    var rawLoc = searchStr !== undefined ? String(searchStr) : (((global.location && global.location.hash) || "") || ((global.location && global.location.search) || ""));
+    var qs = rawLoc.replace(/^[#?]/, "");
     if (!qs || qs.indexOf("mp_room=") === -1) return null;
     try {
       var sp = new URLSearchParams(qs);

@@ -1,0 +1,28 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "sl_mp_rooms": {
+      "$roomCode": {
+        ".read": "$roomCode.matches(/^[A-Z0-9]{6,10}$/)",
+        ".write": "$roomCode.matches(/^[A-Z0-9]{6,10}$/) && (!data.exists() || data.child('expiresAt').val() > now)",
+        "meta": {
+          ".validate": "newData.hasChildren(['hostId', 'createdAt', 'expiresAt']) && newData.child('hostId').isString() && newData.child('hostId').val().length <= 64"
+        },
+        "peers": {
+          "$clientId": {
+            ".validate": "$clientId.matches(/^[A-Za-z0-9_-]{8,40}$/) && newData.isObject()"
+          }
+        },
+        "packets": {
+          "$pktId": {
+            ".validate": "newData.hasChildren(['type', 'from']) && newData.child('type').isString() && newData.child('type').val().length <= 48"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

@@ -98,6 +98,11 @@
 
   function csvCell(v) {
     var s = String(v == null ? "" : v).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    var trimmed = s.replace(/^\s+/, "");
+    // Phase 151: Excel数式インジェクション防御（負の純数値のみ保持）
+    if (/^[=+@\t\r]/.test(s) || /^[=+@]/.test(trimmed) || (/^-/.test(trimmed) && !/^-\d+(\.\d+)?$/.test(trimmed))) {
+      s = "'" + s;
+    }
     if (/[",\n]/.test(s)) {
       return '"' + s.replace(/"/g, '""') + '"';
     }

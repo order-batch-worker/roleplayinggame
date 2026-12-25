@@ -178,6 +178,8 @@ webHtml = webHtml.replace(/var PACK_LIST\s*=\s*(\[[^\]]+\]);/, (m, jsonStr) => {
   const arr = JSON.parse(jsonStr).map(p => "../" + p);
   return `var PACK_LIST = ${JSON.stringify(arr)};`;
 });
+/* Phase 151 Home Study CSP */
+webHtml = webHtml.replace(/<meta\s+http-equiv="Content-Security-Policy"[^>]*>/i, () => "<meta http-equiv=\"Content-Security-Policy\" data-sl-csp=\"home-study-web\" content=\"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' blob: data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'; form-action 'none';\">");
 fs.writeFileSync(OUT_WEB_HTML, webHtml, "utf8");
 
 /* 2) 完全オフライン1ファイル版 star_lineage_home_study_offline.html */
@@ -256,6 +258,7 @@ const bundleStats = {
   inlinedCount, lazyPackCount, topPacks
 };
 offHtml = offHtml.replace(STATS_TOKEN, () => JSON.stringify(bundleStats));
+offHtml = offHtml.replace(/<meta\s+http-equiv="Content-Security-Policy"[^>]*>/i, () => "<meta http-equiv=\"Content-Security-Policy\" data-sl-csp=\"home-study-offline\" content=\"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';\">");
 fs.writeFileSync(OUT_OFFLINE_HTML, offHtml, "utf8");
 
 /* 3) 構文＆除外＆外部依存検証 */

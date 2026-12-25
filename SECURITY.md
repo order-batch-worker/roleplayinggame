@@ -1,0 +1,31 @@
+# セキュリティポリシー・教育現場向け安全説明書（SECURITY.md）
+
+『星渡りの系譜 ～知恵を継ぐ三代の旅路～ DX』および『家庭学習専用独立アプリ』は、学校端末（GIGAスクール構想端末）および家庭端末での安全な利用を前提として、**多層防御（Defense in Depth）** と **47項目の自動セキュリティゲート**（Phase 138 15項目＋Phase 149 5項目＋Phase 150 15項目＋Phase 151 12項目）を常時運用しています。
+
+## 1. エディション別 データフロー＆外部通信一覧
+
+| エディション | 学習記録・画像・氏名等の保存場所 | 外部通信（CSP強制） |
+| :--- | :--- | :--- |
+| **家庭学習（完全オフライン1ファイル版）**<br>`star_lineage_home_study_offline.html` / `kateigakusyu_offline.html` | **端末ブラウザ内のみ**（`localStorage` / `IndexedDB`） | **完全ゼロ**（`connect-src 'none'` でブラウザ層が全遮断） |
+| **RPG本編（完全オフライン1ファイル版）**<br>`star_lineage_school_offline.html` | **端末ブラウザ内のみ**（`localStorage` / `IndexedDB`） | **完全ゼロ**（`connect-src 'none'` でブラウザ層が全遮断） |
+| **家庭学習（Web版）**<br>`home_study/index.html` / `kateigakusyu` | **端末ブラウザ内のみ**（既定） | 教員が任意で Google Apps Script (`https://script.google.com/macros/s/.../exec`) を明示設定した場合のみテキスト記録をHTTPS送信（Base64画像は自動除去・レート制限付）。マルチプレイ／QR外部送信は完全除外。 |
+| **RPG本編（Web版）**<br>`index.html` | **端末ブラウザ内のみ**（既定） | 上記GAS任意連携のほか、ユーザーがマルチプレイを明示起動した場合のみ公式CDN（SHA-384 SRI検証済）から PeerJS / Firebase SDK を読込。 |
+
+## 2. 主な技術的防御策（Phase 138〜151）
+
+- **ブラウザ層**：エディション別厳格 CSP・`Referrer-Policy: no-referrer`・クリックジャッキングフレームバスター・外部CDN SHA-384 SRI検証・`iframe sandbox`・`noopener`/`opener=null`
+- **データ・ファイル層**：PDF圧縮爆弾対策（展開30MB上限・5秒タイムアウト）・マジックバイト検証・画像EXIF/GPS剥離・画像URLスキームホワイトリスト・`<script>`内JSON Unicodeエスケープ・CSV数式インジェクション全面防御・JSON Prototype Pollution遮断・PBKDF2＋AES-256-GCM端末暗号化・HMAC-SHA256署名・共有端末ワンクリック完全消去（セキュアワイプ）
+- **通信・サーバー側**：招待URLフラグメント(`#`)化・WebRTC受信パケット検証＆レート制限・安全なGAS/Firebase公式ルールテンプレート同梱（`docs/security/`）
+- **配布整合性**：毎リリース時に全4エディションの SHA-256 チェックサム（`reports/release_checksums.sha256`）を自動生成
+
+## 3. リポジトリ運用・GitHub保護チェックリスト（管理者向け）
+
+1. GitHub アカウントで **パスキーまたはハードウェア2FA** を有効化
+2. `roleplayinggame` / `kateigakusyu` 両リポジトリで **Secret Scanning** および **Push Protection** を有効化
+3. `main` ブランチで **Force Push 禁止**・**ブランチ削除禁止** を設定
+4. ローカル環境で `bash scripts/install_security_hooks.sh` を実行し、`pre-commit` 秘密鍵・構文・閉じタグ自動チェックを有効化
+5. 校内配布用オフラインHTMLは `sha256sum -c reports/release_checksums.sha256` で改ざんがないことを確認して配布
+
+## 4. 脆弱性の報告
+
+セキュリティ上の問題を発見された場合は、公開Issueへの機密記載を避け、リポジトリ管理者へ直接ご連絡ください。

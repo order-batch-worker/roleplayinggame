@@ -586,6 +586,7 @@
             (savedFb ? '<span class="sl-mp-badge on">保存済</span>' : '<span class="sl-mp-badge away">未設定</span>') + '</div>' +
           '<div class="sl-mp-muted">携帯回線(4G/5G)や制限の厳しいWi-Fi混在時におすすめです。<code>databaseURL</code>（https://〜.firebasedatabase.app）または設定JSONを貼り付けてください。</div>' +
           '<div style="margin:6px 0;padding:7px 9px;border-radius:8px;background:rgba(245,158,11,.15);border:1px solid #f59e0b;color:#fde68a;font-size:11.5px;font-weight:700;">⚠️ セキュリティ注意：Firebase を「テストモード（誰でも読み書き可能）」のまま公開しないでください。必ず Firebase Security Rules でアクセス制限を設定してください。</div>' +
+          '<div style="margin:4px 0 0;font-size:11px;color:#94a3b8;">ℹ️ P2P通信（PeerJS）では接続の仕組み上、同じルームの相手に通信経路情報（IPアドレス等）が通知されます。信頼できる相手とだけルームコードを共有してください。</div>' +
           '<textarea id="sl-mp-fb-input" class="sl-mp-textarea" placeholder="https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app">' + esc(fbText) + '</textarea>' +
           '<div class="sl-mp-row">' +
             '<button type="button" class="sl-mp-btn sm primary" data-mp-act="save_fb">設定を保存</button>' +

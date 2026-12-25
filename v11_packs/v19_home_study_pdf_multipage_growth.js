@@ -169,12 +169,37 @@
     var out=""; for(var i=0;i<u8.length;i+=16384){out+=String.fromCharCode.apply(null,u8.subarray(i,Math.min(u8.length,i+16384)));} return out;
   }
   function inflatePdfStream(bytes, fmt){
-    if(typeof DecompressionStream!=="function"||typeof Response!=="function") return Promise.resolve(null);
-    try{
-      var ds=new DecompressionStream(fmt), w=ds.writable.getWriter();
-      w.write(bytes).catch(function(){}); w.close().catch(function(){});
-      return new Response(ds.readable).arrayBuffer().then(function(ab){return new Uint8Array(ab);}).catch(function(){return null;});
-    }catch(_){return Promise.resolve(null);}
+    if(SL.V24SecurityDefense && typeof SL.V24SecurityDefense.safeInflateBytes === "function"){
+      return SL.V24SecurityDefense.safeInflateBytes(bytes, fmt, 30 * 1024 * 1024, 5000);
+    }
+    if(typeof DecompressionStream!=="function") return Promise.resolve(null);
+    return new Promise(function(resolve){
+      var done=false, limit=30*1024*1024;
+      var fin=function(v){ if(!done){ done=true; clearTimeout(tid); resolve(v); } };
+      var tid=setTimeout(function(){ fin(null); }, 5000);
+      try{
+        var ds=new DecompressionStream(fmt), w=ds.writable.getWriter();
+        w.write(bytes).catch(function(){}); w.close().catch(function(){});
+        var rd=ds.readable.getReader(), chunks=[], total=0;
+        function pump(){
+          rd.read().then(function(st){
+            if(done){ try{ rd.cancel(); }catch(_){} return; }
+            if(st.done){
+              var out=new Uint8Array(total), off=0;
+              for(var i=0;i<chunks.length;i++){ out.set(chunks[i], off); off+=chunks[i].length; }
+              fin(out); return;
+            }
+            if(st.value && st.value.byteLength){
+              total += st.value.byteLength;
+              if(total > limit){ try{ rd.cancel(); }catch(_){} fin(null); return; }
+              chunks.push(st.value);
+            }
+            pump();
+          }).catch(function(){ fin(null); });
+        }
+        pump();
+      }catch(_){ fin(null); }
+    });
   }
   function scanPdfChunk(txt, acc, skipBefore){
     var m=txt.match(/\/Linearized\b[\s\S]{0,400}?\/N\s+(\d+)/);
@@ -419,6 +444,7 @@
       chain=chain.then(function(){
         var isImg=(f.type||"").indexOf("image/")===0||/\.(png|jpe?g|webp|gif)$/i.test(f.name||"");
         var isPdf=(f.type||"").toLowerCase()==="application/pdf"||/\.pdf$/i.test(f.name||"");
+        if(/\.(?:html?|svg|xml|js|mjs|exe|bat|cmd|sh)$/i.test(f.name||"") || /svg\+xml|text\/html/i.test(f.type||"")) return;
         var p=isImg?compressFile(f,prof):Promise.resolve({dataUrl:"",width:900,height:1273,approxBytes:f.size||0});
         var a=(iq&&iq.analyzeAttachedFile)?iq.analyzeAttachedFile(f).catch(function(){return null;}):Promise.resolve(null);
         var pdfBufP=isPdf?readFileArrayBuffer(f):Promise.resolve(null);

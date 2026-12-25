@@ -172,8 +172,17 @@
     var o = opts || {};
     var parsed = input;
     if (typeof input === "string") {
-      try { parsed = JSON.parse(input); }
-      catch (_) { return { ok: false, error: "JSON解析エラー", added: 0, updated: 0, skipped: 0, total: 0, strippedCount: 0 }; }
+      if (input.length > 2 * 1024 * 1024 || /"(?:__proto__|constructor|prototype)"\s*:/i.test(input)) {
+        return { ok: false, error: "不正なJSON構造をブロックしました", added: 0, updated: 0, skipped: 0, total: 0, strippedCount: 0 };
+      }
+      if (SL.V24SecurityDefense && typeof SL.V24SecurityDefense.safeJsonParse === "function") {
+        var p151 = SL.V24SecurityDefense.safeJsonParse(input);
+        if (!p151.ok) return { ok: false, error: "JSON解析エラー(" + p151.code + ")", added: 0, updated: 0, skipped: 0, total: 0, strippedCount: 0 };
+        parsed = p151.value;
+      } else {
+        try { parsed = JSON.parse(input); }
+        catch (_) { return { ok: false, error: "JSON解析エラー", added: 0, updated: 0, skipped: 0, total: 0, strippedCount: 0 }; }
+      }
     }
     var incoming = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.records) ? parsed.records : null);
     if (!incoming) {

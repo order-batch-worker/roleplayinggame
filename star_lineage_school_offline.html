@@ -2,6 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" data-sl-csp="rpg-offline" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
@@ -2423,7 +2425,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20100407,"compactedBytes":19362640,"savedBytes":737767,"savedPct":3.7,"inlinedCount":121,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20127567,"compactedBytes":19384878,"savedBytes":742689,"savedPct":3.7,"inlinedCount":122,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -23988,6 +23990,12 @@ if (typeof obj[k] === "string" && obj[k].trim()) out[k] = obj[k].trim();
 }
 return out;
 }
+var SCRIPT_SRI_MAP = {
+"https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js": "sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR",
+"https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js": "sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR",
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js": "sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9",
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js": "sha384-1/m+A1jVWbD3yiK3/vtFvm1+LjK1WLpSoDY+Kaxppwn/yP9BVSgdHTNQVOjrzUO5"
+};
 function loadScriptOnce(cacheKey, urls, checkFn) {
 if (checkFn()) return Promise.resolve();
 if (scriptPromises[cacheKey]) return scriptPromises[cacheKey];
@@ -24015,7 +24023,9 @@ tryNext();
 }, 12000);
 el.src = url;
 el.async = true;
+if (SCRIPT_SRI_MAP[url]) el.integrity = SCRIPT_SRI_MAP[url];
 el.crossOrigin = "anonymous";
+el.referrerPolicy = "no-referrer";
 el.onload = function () {
 if (done) return;
 done = true;
@@ -24389,8 +24399,24 @@ peers: getPeersArray()
 hostBroadcastPeers();
 emit("peer_join", { peer: cleanJson(peerMeta), reconnected: existing });
 }
+var _mpPktRatesP151 = {};
+function validateIncomingPacketP151(from, pkt) {
+if (!pkt || typeof pkt !== "object" || typeof pkt.type !== "string") return false;
+if (!/^[a-zA-Z0-9_.:-]{1,48}$/.test(pkt.type)) return false;
+var sender = String(from || "anon").slice(0, 64);
+var tNow = now();
+var arr = (_mpPktRatesP151[sender] || []).filter(function (ts) { return tNow - ts < 1000; });
+if (arr.length >= 30) { _mpPktRatesP151[sender] = arr; return false; }
+arr.push(tNow); _mpPktRatesP151[sender] = arr;
+try {
+var raw = JSON.stringify(pkt);
+if (raw.length > 32768) return false;
+if (/"(?:__proto__|constructor|prototype)"\s*:/i.test(raw)) return false;
+} catch (_) { return false; }
+return true;
+}
 function handlePacket(from, pkt, onAck, onReject) {
-if (!pkt || typeof pkt.type !== "string") return;
+if (!validateIncomingPacketP151(from, pkt)) return;
 var t = pkt.type;
 var pl = pkt.payload;
 if (S.peers[from]) S.peers[from].lastSeen = now();
@@ -25089,10 +25115,11 @@ params.push("mp_fb=" + encodeURIComponent(b64UrlEncode(JSON.stringify(cfg))));
 } catch (_) {}
 }
 }
-return base + "?" + params.join("&");
+return base + "#" + params.join("&");
 }
 function parseInviteFromUrl(searchStr) {
-var qs = searchStr !== undefined ? String(searchStr) : ((global.location && global.location.search) || "");
+var rawLoc = searchStr !== undefined ? String(searchStr) : (((global.location && global.location.hash) || "") || ((global.location && global.location.search) || ""));
+var qs = rawLoc.replace(/^[#?]/, "");
 if (!qs || qs.indexOf("mp_room=") === -1) return null;
 try {
 var sp = new URLSearchParams(qs);
@@ -29680,6 +29707,7 @@ var fbBox = U.selectedMode === "firebase"
 (savedFb ? '<span class="sl-mp-badge on">保存済</span>' : '<span class="sl-mp-badge away">未設定</span>') + '</div>' +
 '<div class="sl-mp-muted">携帯回線(4G/5G)や制限の厳しいWi-Fi混在時におすすめです。<code>databaseURL</code>（https://〜.firebasedatabase.app）または設定JSONを貼り付けてください。</div>' +
 '<div style="margin:6px 0;padding:7px 9px;border-radius:8px;background:rgba(245,158,11,.15);border:1px solid #f59e0b;color:#fde68a;font-size:11.5px;font-weight:700;">⚠️ セキュリティ注意：Firebase を「テストモード（誰でも読み書き可能）」のまま公開しないでください。必ず Firebase Security Rules でアクセス制限を設定してください。</div>' +
+'<div style="margin:4px 0 0;font-size:11px;color:#94a3b8;">ℹ️ P2P通信（PeerJS）では接続の仕組み上、同じルームの相手に通信経路情報（IPアドレス等）が通知されます。信頼できる相手とだけルームコードを共有してください。</div>' +
 '<textarea id="sl-mp-fb-input" class="sl-mp-textarea" placeholder="https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app">' + esc(fbText) + '</textarea>' +
 '<div class="sl-mp-row">' +
 '<button type="button" class="sl-mp-btn sm primary" data-mp-act="save_fb">設定を保存</button>' +
@@ -88646,6 +88674,10 @@ return isFinite(t) ? t : 0;
 }
 function csvCell(v) {
 var s = String(v == null ? "" : v).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+var trimmed = s.replace(/^\s+/, "");
+if (/^[=+@\t\r]/.test(s) || /^[=+@]/.test(trimmed) || (/^-/.test(trimmed) && !/^-\d+(\.\d+)?$/.test(trimmed))) {
+s = "'" + s;
+}
 if (/[",\n]/.test(s)) {
 return '"' + s.replace(/"/g, '""') + '"';
 }
@@ -107080,12 +107112,37 @@ if(typeof TextDecoder==="function"){try{return new TextDecoder("latin1").decode(
 var out=""; for(var i=0;i<u8.length;i+=16384){out+=String.fromCharCode.apply(null,u8.subarray(i,Math.min(u8.length,i+16384)));} return out;
 }
 function inflatePdfStream(bytes, fmt){
-if(typeof DecompressionStream!=="function"||typeof Response!=="function") return Promise.resolve(null);
+if(SL.V24SecurityDefense && typeof SL.V24SecurityDefense.safeInflateBytes === "function"){
+return SL.V24SecurityDefense.safeInflateBytes(bytes, fmt, 30 * 1024 * 1024, 5000);
+}
+if(typeof DecompressionStream!=="function") return Promise.resolve(null);
+return new Promise(function(resolve){
+var done=false, limit=30*1024*1024;
+var fin=function(v){ if(!done){ done=true; clearTimeout(tid); resolve(v); } };
+var tid=setTimeout(function(){ fin(null); }, 5000);
 try{
 var ds=new DecompressionStream(fmt), w=ds.writable.getWriter();
 w.write(bytes).catch(function(){}); w.close().catch(function(){});
-return new Response(ds.readable).arrayBuffer().then(function(ab){return new Uint8Array(ab);}).catch(function(){return null;});
-}catch(_){return Promise.resolve(null);}
+var rd=ds.readable.getReader(), chunks=[], total=0;
+function pump(){
+rd.read().then(function(st){
+if(done){ try{ rd.cancel(); }catch(_){} return; }
+if(st.done){
+var out=new Uint8Array(total), off=0;
+for(var i=0;i<chunks.length;i++){ out.set(chunks[i], off); off+=chunks[i].length; }
+fin(out); return;
+}
+if(st.value && st.value.byteLength){
+total += st.value.byteLength;
+if(total > limit){ try{ rd.cancel(); }catch(_){} fin(null); return; }
+chunks.push(st.value);
+}
+pump();
+}).catch(function(){ fin(null); });
+}
+pump();
+}catch(_){ fin(null); }
+});
 }
 function scanPdfChunk(txt, acc, skipBefore){
 var m=txt.match(/\/Linearized\b[\s\S]{0,400}?\/N\s+(\d+)/);
@@ -107323,6 +107380,7 @@ files.forEach(function(f){
 chain=chain.then(function(){
 var isImg=(f.type||"").indexOf("image/")===0||/\.(png|jpe?g|webp|gif)$/i.test(f.name||"");
 var isPdf=(f.type||"").toLowerCase()==="application/pdf"||/\.pdf$/i.test(f.name||"");
+if(/\.(?:html?|svg|xml|js|mjs|exe|bat|cmd|sh)$/i.test(f.name||"") || /svg\+xml|text\/html/i.test(f.type||"")) return;
 var p=isImg?compressFile(f,prof):Promise.resolve({dataUrl:"",width:900,height:1273,approxBytes:f.size||0});
 var a=(iq&&iq.analyzeAttachedFile)?iq.analyzeAttachedFile(f).catch(function(){return null;}):Promise.resolve(null);
 var pdfBufP=isPdf?readFileArrayBuffer(f):Promise.resolve(null);
@@ -107903,8 +107961,17 @@ function importPortfolioBackup(input, opts) {
 var o = opts || {};
 var parsed = input;
 if (typeof input === "string") {
+if (input.length > 2 * 1024 * 1024 || /"(?:__proto__|constructor|prototype)"\s*:/i.test(input)) {
+return { ok: false, error: "不正なJSON構造をブロックしました", added: 0, updated: 0, skipped: 0, total: 0, strippedCount: 0 };
+}
+if (SL.V24SecurityDefense && typeof SL.V24SecurityDefense.safeJsonParse === "function") {
+var p151 = SL.V24SecurityDefense.safeJsonParse(input);
+if (!p151.ok) return { ok: false, error: "JSON解析エラー(" + p151.code + ")", added: 0, updated: 0, skipped: 0, total: 0, strippedCount: 0 };
+parsed = p151.value;
+} else {
 try { parsed = JSON.parse(input); }
 catch (_) { return { ok: false, error: "JSON解析エラー", added: 0, updated: 0, skipped: 0, total: 0, strippedCount: 0 }; }
+}
 }
 var incoming = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.records) ? parsed.records : null);
 if (!incoming) {
@@ -108714,6 +108781,9 @@ var obj = null;
 if (typeof input === "string") {
 if (BASE64_RE.test(input)) {
 return { ok: false, code: "ERR_BASE64_FORBIDDEN", reason: "画像Base64データが含まれているためインポートをブロックしました。" };
+}
+if (input.length > 2 * 1024 * 1024 || /"(?:__proto__|constructor|prototype)"\s*:/i.test(input)) {
+return { ok: false, code: "ERR_PROTOTYPE_POLLUTION", reason: "不正なJSONキーまたはサイズ超過を検出したためブロックしました。" };
 }
 try { obj = JSON.parse(input); }
 catch (_) { return { ok: false, code: "ERR_INVALID_JSON", reason: "JSON形式が破損しています。" }; }
@@ -111075,6 +111145,7 @@ var tid = setTimeout(function () { finish(null); }, 12000);
 try {
 var sc = document.createElement("script");
 sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+sc.integrity = "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F";
 sc.crossOrigin = "anonymous";
 sc.referrerPolicy = "no-referrer";
 sc.async = true;
@@ -112336,6 +112407,490 @@ var v19 = window.SL && window.SL.V19HomeStudyPdfMultiGrowth;
 if (v19 && v19.state && typeof v19.state.initialRenderLimit === "number") {
 v19.state.initialRenderLimit = Math.min(v19.state.initialRenderLimit, 3);
 }
+})();
+
+</script>
+<script data-bundled-file="v11_packs/v24_security_defense_in_depth.js">
+ (function () {
+"use strict";
+var G = typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : {});
+var SL = (G.SL = G.SL || {});
+if (SL.V24SecurityDefense && SL.V24SecurityDefense._ver >= 151) return;
+var MAX_JSON_BYTES = 2 * 1024 * 1024; 
+var MAX_JSON_DEPTH = 16;
+var MAX_PDF_INFLATE_BYTES = 30 * 1024 * 1024; 
+var MAX_IMAGE_PIXELS = 25000000; 
+var MAX_IMAGE_DIM = 8192;
+var FORBIDDEN_KEYS = { "__proto__": 1, "constructor": 1, "prototype": 1 };
+var trackedBlobUrls = [];
+function escHtml(s) {
+return String(s == null ? "" : s)
+.replace(/&/g, "&amp;")
+.replace(/</g, "&lt;")
+.replace(/>/g, "&gt;")
+.replace(/"/g, "&quot;")
+.replace(/'/g, "&#39;");
+}
+function createSafeEl(doc, tag, attrs, text) {
+var d = doc || (typeof document !== "undefined" ? document : null);
+if (!d || typeof d.createElement !== "function") return null;
+var safeTag = String(tag || "div").toLowerCase().replace(/[^a-z0-9-]/g, "");
+if (!safeTag || /^(script|iframe|object|embed|link|meta|base|form)$/.test(safeTag)) safeTag = "div";
+var el = d.createElement(safeTag);
+if (attrs && typeof attrs === "object") {
+Object.keys(attrs).forEach(function (k) {
+if (/^on/i.test(k) || k === "srcdoc" || k === "href" || k === "src") return;
+if (k === "style" || k === "class" || k === "id" || k === "type" || k === "role" || k.indexOf("data-") === 0 || k.indexOf("aria-") === 0) {
+el.setAttribute(k, String(attrs[k]));
+}
+});
+}
+if (text != null) el.textContent = String(text);
+return el;
+}
+function sanitizeHtmlWhitelist(rawHtml) {
+var s = String(rawHtml == null ? "" : rawHtml);
+s = s.replace(/<\s*(script|style|iframe|object|embed|svg|math|base|meta|link|form)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "");
+s = s.replace(/<\s*(script|style|iframe|object|embed|svg|math|base|meta|link|form)\b[^>]*\/?>/gi, "");
+s = s.replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+s = s.replace(/\b(?:javascript|vbscript)\s*:/gi, "blocked:");
+s = s.replace(/data\s*:\s*(?:text\/html|image\/svg\+xml)/gi, "blocked:");
+return s;
+}
+function csvSafeCell(v) {
+var s = String(v == null ? "" : v).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+var trimmed = s.replace(/^\s+/, "");
+if (/^[=+@\t\r]/.test(s) || /^[=+@]/.test(trimmed) || (/^-/.test(trimmed) && !/^-\d+(\.\d+)?$/.test(trimmed))) {
+s = "'" + s;
+}
+if (/[",\n]/.test(s)) {
+return '"' + s.replace(/"/g, '""') + '"';
+}
+return s;
+}
+function hasForbiddenKeyRecursive(obj, depth) {
+if (depth > MAX_JSON_DEPTH) return "ERR_JSON_DEPTH";
+if (!obj || typeof obj !== "object") return null;
+if (Array.isArray(obj)) {
+for (var i = 0; i < obj.length; i++) {
+var r = hasForbiddenKeyRecursive(obj[i], depth + 1);
+if (r) return r;
+}
+return null;
+}
+var keys = Object.keys(obj);
+for (var j = 0; j < keys.length; j++) {
+var k = keys[j];
+if (FORBIDDEN_KEYS[k]) return "ERR_PROTOTYPE_POLLUTION";
+var r2 = hasForbiddenKeyRecursive(obj[k], depth + 1);
+if (r2) return r2;
+}
+return null;
+}
+function stripForbiddenKeys(obj, depth) {
+if (depth > MAX_JSON_DEPTH) return null;
+if (!obj || typeof obj !== "object") return obj;
+if (Array.isArray(obj)) {
+return obj.map(function (item) { return stripForbiddenKeys(item, depth + 1); });
+}
+var out = {};
+Object.keys(obj).forEach(function (k) {
+if (FORBIDDEN_KEYS[k]) return;
+out[k] = stripForbiddenKeys(obj[k], depth + 1);
+});
+return out;
+}
+function safeJsonParse(rawStr, opts) {
+var o = opts || {};
+var maxBytes = Number(o.maxBytes) > 0 ? Number(o.maxBytes) : MAX_JSON_BYTES;
+if (typeof rawStr !== "string") return { ok: false, code: "ERR_NOT_STRING", value: null };
+if (rawStr.length > maxBytes) return { ok: false, code: "ERR_JSON_TOO_LARGE", value: null };
+if (/"(?:__proto__|constructor|prototype)"\s*:/i.test(rawStr) && !o.allowStripOnly) {
+return { ok: false, code: "ERR_PROTOTYPE_POLLUTION", value: null };
+}
+var parsed;
+try {
+parsed = JSON.parse(rawStr);
+} catch (_) {
+return { ok: false, code: "ERR_JSON_SYNTAX", value: null };
+}
+var checkErr = hasForbiddenKeyRecursive(parsed, 0);
+if (checkErr) {
+if (o.allowStripOnly && checkErr === "ERR_PROTOTYPE_POLLUTION") {
+return { ok: true, code: "STRIPPED", value: stripForbiddenKeys(parsed, 0) };
+}
+return { ok: false, code: checkErr, value: null };
+}
+return { ok: true, code: "OK", value: parsed };
+}
+function detectMagicMime(bytes) {
+var u8 = bytes instanceof Uint8Array ? bytes : (bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : null);
+if (!u8 || u8.length < 4) return "unknown";
+if (u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46) return "application/pdf";
+if (u8.length >= 8 && u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4E && u8[3] === 0x47) return "image/png";
+if (u8[0] === 0xFF && u8[1] === 0xD8 && u8[2] === 0xFF) return "image/jpeg";
+if (u8.length >= 6 && u8[0] === 0x47 && u8[1] === 0x49 && u8[2] === 0x46 && u8[3] === 0x38) return "image/gif";
+if (u8.length >= 12 && u8[0] === 0x52 && u8[1] === 0x49 && u8[2] === 0x46 && u8[3] === 0x46 &&
+u8[8] === 0x57 && u8[9] === 0x45 && u8[10] === 0x42 && u8[11] === 0x50) return "image/webp";
+var headStr = "";
+var lim = Math.min(u8.length, 128);
+for (var i = 0; i < lim; i++) headStr += String.fromCharCode(u8[i]);
+if (/^\s*(?:<\?xml|<!doctype\s+html|<html|<script|<svg)/i.test(headStr)) return "dangerous/markup";
+return "unknown";
+}
+function isSafeAttachmentMagic(bytes, expectKind) {
+var mime = detectMagicMime(bytes);
+if (mime === "dangerous/markup") return false;
+if (expectKind === "pdf") return mime === "application/pdf";
+if (expectKind === "image") return mime === "image/png" || mime === "image/jpeg" || mime === "image/webp" || mime === "image/gif";
+return mime !== "unknown";
+}
+function safeInflateBytes(bytes, fmt, maxBytes, timeoutMs) {
+if (typeof DecompressionStream !== "function") return Promise.resolve(null);
+var limit = Number(maxBytes) > 0 ? Number(maxBytes) : MAX_PDF_INFLATE_BYTES;
+var tMs = Number(timeoutMs) > 0 ? Number(timeoutMs) : 5000;
+return new Promise(function (resolve) {
+var settled = false;
+var finish = function (val) {
+if (!settled) { settled = true; clearTimeout(tid); resolve(val); }
+};
+var tid = setTimeout(function () { finish(null); }, tMs);
+try {
+var ds = new DecompressionStream(fmt);
+var w = ds.writable.getWriter();
+w.write(bytes).catch(function () {});
+w.close().catch(function () {});
+var reader = ds.readable.getReader();
+var chunks = [];
+var total = 0;
+function pump() {
+reader.read().then(function (step) {
+if (settled) { try { reader.cancel(); } catch (_) {} return; }
+if (step.done) {
+var out = new Uint8Array(total);
+var off = 0;
+for (var i = 0; i < chunks.length; i++) {
+out.set(chunks[i], off);
+off += chunks[i].length;
+}
+finish(out);
+return;
+}
+var val = step.value;
+if (val && val.byteLength) {
+total += val.byteLength;
+if (total > limit) {
+try { reader.cancel(); } catch (_) {}
+finish(null);
+return;
+}
+chunks.push(val);
+}
+pump();
+}).catch(function () { finish(null); });
+}
+pump();
+} catch (_) {
+finish(null);
+}
+});
+}
+function stripJpegExifBytes(input) {
+var u8 = input instanceof Uint8Array ? input : (input instanceof ArrayBuffer ? new Uint8Array(input) : null);
+if (!u8 || u8.length < 4 || u8[0] !== 0xFF || u8[1] !== 0xD8) return u8;
+var parts = [u8.subarray(0, 2)];
+var pos = 2;
+while (pos + 1 < u8.length) {
+if (u8[pos] !== 0xFF) {
+parts.push(u8.subarray(pos));
+break;
+}
+var marker = u8[pos + 1];
+if (marker === 0xDA || marker === 0xD9) {
+parts.push(u8.subarray(pos));
+break;
+}
+if ((marker >= 0xD0 && marker <= 0xD7) || marker === 0x01) {
+parts.push(u8.subarray(pos, pos + 2));
+pos += 2;
+continue;
+}
+if (pos + 3 >= u8.length) break;
+var segLen = (u8[pos + 2] << 8) | u8[pos + 3];
+if (segLen < 2 || pos + 2 + segLen > u8.length) {
+parts.push(u8.subarray(pos));
+break;
+}
+if (marker !== 0xE1 && marker !== 0xED && marker !== 0xFE) {
+parts.push(u8.subarray(pos, pos + 2 + segLen));
+}
+pos += 2 + segLen;
+}
+var total = 0;
+for (var i = 0; i < parts.length; i++) total += parts[i].length;
+var out = new Uint8Array(total);
+var offset = 0;
+for (var j = 0; j < parts.length; j++) {
+out.set(parts[j], offset);
+offset += parts[j].length;
+}
+return out;
+}
+function isSafeImageDimensions(w, h) {
+var nw = Number(w) || 0, nh = Number(h) || 0;
+if (nw <= 0 || nh <= 0) return false;
+return nw <= MAX_IMAGE_DIM && nh <= MAX_IMAGE_DIM && (nw * nh) <= MAX_IMAGE_PIXELS;
+}
+function getSubtleCrypto() {
+var c = G.crypto || (typeof crypto !== "undefined" ? crypto : null);
+return (c && c.subtle) ? c : null;
+}
+function u8ToB64(u8) {
+var bin = "";
+for (var i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+if (typeof btoa === "function") return btoa(bin);
+if (typeof Buffer !== "undefined") return Buffer.from(u8).toString("base64");
+return "";
+}
+function b64ToU8(b64) {
+if (typeof atob === "function") {
+var bin = atob(b64);
+var out = new Uint8Array(bin.length);
+for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+return out;
+}
+if (typeof Buffer !== "undefined") return new Uint8Array(Buffer.from(b64, "base64"));
+return new Uint8Array(0);
+}
+function u8ToHex(u8) {
+var s = "";
+for (var i = 0; i < u8.length; i++) s += ("0" + u8[i].toString(16)).slice(-2);
+return s;
+}
+function timingSafeEqualStr(a, b) {
+var sa = String(a || ""), sb = String(b || "");
+var diff = sa.length ^ sb.length;
+var len = Math.min(sa.length, sb.length);
+for (var i = 0; i < len; i++) diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+return diff === 0;
+}
+function encryptJsonWithPassphrase(dataObj, passphrase) {
+var c = getSubtleCrypto();
+if (!c || typeof TextEncoder === "undefined") return Promise.reject(new Error("Web Crypto API unavailable"));
+var pass = String(passphrase || "");
+if (pass.length < 4) return Promise.reject(new Error("Passphrase must be at least 4 characters"));
+var enc = new TextEncoder();
+var salt = new Uint8Array(16);
+var iv = new Uint8Array(12);
+c.getRandomValues(salt);
+c.getRandomValues(iv);
+return c.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveKey"])
+.then(function (baseKey) {
+return c.subtle.deriveKey(
+{ name: "PBKDF2", salt: salt, iterations: 100000, hash: "SHA-256" },
+baseKey,
+{ name: "AES-GCM", length: 256 },
+false,
+["encrypt"]
+);
+})
+.then(function (aesKey) {
+var plainBytes = enc.encode(JSON.stringify(dataObj));
+return c.subtle.encrypt({ name: "AES-GCM", iv: iv }, aesKey, plainBytes);
+})
+.then(function (cipherBuf) {
+return {
+v: "SL_ENC_V1",
+alg: "PBKDF2-SHA256-AES256GCM",
+iter: 100000,
+salt: u8ToB64(salt),
+iv: u8ToB64(iv),
+ct: u8ToB64(new Uint8Array(cipherBuf))
+};
+});
+}
+function decryptJsonWithPassphrase(envelope, passphrase) {
+var c = getSubtleCrypto();
+if (!c || typeof TextEncoder === "undefined" || typeof TextDecoder === "undefined") {
+return Promise.reject(new Error("Web Crypto API unavailable"));
+}
+if (!envelope || envelope.v !== "SL_ENC_V1" || !envelope.salt || !envelope.iv || !envelope.ct) {
+return Promise.reject(new Error("Invalid encrypted envelope"));
+}
+var enc = new TextEncoder();
+var salt = b64ToU8(envelope.salt);
+var iv = b64ToU8(envelope.iv);
+var ct = b64ToU8(envelope.ct);
+var iter = Math.min(500000, Math.max(100000, Number(envelope.iter) || 100000));
+return c.subtle.importKey("raw", enc.encode(String(passphrase || "")), "PBKDF2", false, ["deriveKey"])
+.then(function (baseKey) {
+return c.subtle.deriveKey(
+{ name: "PBKDF2", salt: salt, iterations: iter, hash: "SHA-256" },
+baseKey,
+{ name: "AES-GCM", length: 256 },
+false,
+["decrypt"]
+);
+})
+.then(function (aesKey) {
+return c.subtle.decrypt({ name: "AES-GCM", iv: iv }, aesKey, ct);
+})
+.then(function (plainBuf) {
+var txt = new TextDecoder().decode(new Uint8Array(plainBuf));
+var parsed = safeJsonParse(txt);
+if (!parsed.ok) throw new Error(parsed.code);
+return parsed.value;
+});
+}
+function signHmacSha256(payloadStr, secret) {
+var c = getSubtleCrypto();
+if (!c || typeof TextEncoder === "undefined") return Promise.reject(new Error("Web Crypto API unavailable"));
+var enc = new TextEncoder();
+return c.subtle.importKey("raw", enc.encode(String(secret || "")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"])
+.then(function (key) { return c.subtle.sign("HMAC", key, enc.encode(String(payloadStr || ""))); })
+.then(function (sig) { return u8ToHex(new Uint8Array(sig)); });
+}
+function verifyHmacSha256(payloadStr, expectedHex, secret) {
+return signHmacSha256(payloadStr, secret).then(function (actualHex) {
+return timingSafeEqualStr(actualHex, String(expectedHex || "").toLowerCase());
+});
+}
+function registerBlobUrl(url) {
+if (typeof url === "string" && url.indexOf("blob:") === 0) trackedBlobUrls.push(url);
+}
+function secureWipeAllLocalData(opts) {
+var o = opts || {};
+var ls = o.localStorage || (typeof localStorage !== "undefined" ? localStorage : null);
+var ss = o.sessionStorage || (typeof sessionStorage !== "undefined" ? sessionStorage : null);
+var removedKeys = 0;
+try {
+if (ls && typeof ls.length === "number" && typeof ls.key === "function") {
+var keys = [];
+for (var i = 0; i < ls.length; i++) keys.push(ls.key(i));
+keys.forEach(function (k) {
+if (k != null) {
+try { ls.removeItem(k); removedKeys++; } catch (_) {}
+}
+});
+} else if (ls && typeof ls.clear === "function") {
+ls.clear();
+}
+} catch (_) {}
+try { if (ss && typeof ss.clear === "function") ss.clear(); } catch (_) {}
+try {
+if (typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
+trackedBlobUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (_) {} });
+trackedBlobUrls = [];
+}
+} catch (_) {}
+var dbPromises = [];
+var idb = o.indexedDB || (typeof indexedDB !== "undefined" ? indexedDB : null);
+var dbNames = ["StarLineageSaveDB_v4", "SLHomeStudyArchiveDB_v1", "SLHomeStudyPdfArchive_v1"];
+if (idb && typeof idb.deleteDatabase === "function") {
+dbNames.forEach(function (name) {
+dbPromises.push(new Promise(function (resolve) {
+try {
+var req = idb.deleteDatabase(name);
+req.onsuccess = function () { resolve(true); };
+req.onerror = function () { resolve(false); };
+req.onblocked = function () { resolve(false); };
+} catch (_) { resolve(false); }
+}));
+});
+}
+return Promise.all(dbPromises).then(function (dbRes) {
+return { ok: true, removedLocalStorageKeys: removedKeys, deletedDatabases: dbRes.filter(Boolean).length };
+});
+}
+function openSecureWipeDialog() {
+if (typeof document === "undefined" || !document.body) return false;
+var existing = document.getElementById("v24-secure-wipe-modal");
+if (existing) existing.remove();
+var ov = createSafeEl(document, "div", {
+id: "v24-secure-wipe-modal",
+style: "position:fixed;inset:0;z-index:2147483645;background:rgba(2,6,23,.86);display:flex;align-items:center;justify-content:center;padding:16px;"
+});
+var card = createSafeEl(document, "div", {
+style: "max-width:460px;width:100%;background:#0f172a;border:2px solid #f43f5e;border-radius:14px;padding:18px;color:#f8fafc;font-family:sans-serif;"
+});
+var h = createSafeEl(document, "h3", { style: "margin:0 0 10px;color:#fda4af;font-size:17px;" }, "🧹 共有端末データ完全消去（セキュアワイプ）");
+var p = createSafeEl(document, "p", { style: "margin:0 0 14px;font-size:13.5px;line-height:1.6;color:#cbd5e1;" }, "このブラウザ内に保存されている学習記録・設定・IndexedDB画像アーカイブ・一時データをすべて完全消去します。学校の共有端末などで利用を終える際に使用してください。");
+var row = createSafeEl(document, "div", { style: "display:flex;gap:8px;justify-content:flex-end;" });
+var btnCancel = createSafeEl(document, "button", { type: "button", style: "padding:8px 14px;border-radius:8px;border:1px solid #64748b;background:#1e293b;color:#e2e8f0;font-weight:700;cursor:pointer;" }, "キャンセル");
+var btnExec = createSafeEl(document, "button", { type: "button", style: "padding:8px 14px;border-radius:8px;border:1px solid #fda4af;background:#be123c;color:#fff;font-weight:800;cursor:pointer;" }, "完全消去を実行");
+btnCancel.onclick = function () { ov.remove(); };
+btnExec.onclick = function () {
+secureWipeAllLocalData().then(function () {
+ov.remove();
+try { if (typeof location !== "undefined" && typeof location.reload === "function") location.reload(); } catch (_) {}
+});
+};
+row.appendChild(btnCancel);
+row.appendChild(btnExec);
+card.appendChild(h);
+card.appendChild(p);
+card.appendChild(row);
+ov.appendChild(card);
+document.body.appendChild(ov);
+return true;
+}
+function checkClickjacking(winObj) {
+var w = winObj || (typeof window !== "undefined" ? window : null);
+if (!w || !w.top || !w.self) return { framed: false, blocked: false };
+var isFramed = false;
+try {
+isFramed = (w.top !== w.self);
+} catch (_) {
+isFramed = true;
+}
+if (isFramed && w.document && w.document.body && !w.document.getElementById("v24-clickjack-guard")) {
+var shield = createSafeEl(w.document, "div", {
+id: "v24-clickjack-guard",
+style: "position:fixed;inset:0;z-index:2147483647;background:#020617;color:#fef08a;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:sans-serif;"
+});
+if (shield) {
+shield.appendChild(createSafeEl(w.document, "h2", { style: "margin:0 0 12px;" }, "🛡️ セキュリティ保護：外部フレーム内での表示をブロックしました"));
+shield.appendChild(createSafeEl(w.document, "p", { style: "margin:0;color:#cbd5e1;font-size:14px;" }, "クリックジャッキング防止のため、このアプリは必ずブラウザの通常タブで直接開いてご利用ください。"));
+w.document.body.appendChild(shield);
+}
+return { framed: true, blocked: true };
+}
+return { framed: isFramed, blocked: false };
+}
+if (typeof document !== "undefined") {
+if (document.readyState === "loading") {
+document.addEventListener("DOMContentLoaded", function () { checkClickjacking(); });
+} else {
+checkClickjacking();
+}
+}
+SL.V24SecurityDefense = {
+_ver: 151,
+MAX_JSON_BYTES: MAX_JSON_BYTES,
+MAX_JSON_DEPTH: MAX_JSON_DEPTH,
+MAX_PDF_INFLATE_BYTES: MAX_PDF_INFLATE_BYTES,
+MAX_IMAGE_PIXELS: MAX_IMAGE_PIXELS,
+MAX_IMAGE_DIM: MAX_IMAGE_DIM,
+escHtml: escHtml,
+createSafeEl: createSafeEl,
+sanitizeHtmlWhitelist: sanitizeHtmlWhitelist,
+csvSafeCell: csvSafeCell,
+safeJsonParse: safeJsonParse,
+stripForbiddenKeys: stripForbiddenKeys,
+detectMagicMime: detectMagicMime,
+isSafeAttachmentMagic: isSafeAttachmentMagic,
+safeInflateBytes: safeInflateBytes,
+stripJpegExifBytes: stripJpegExifBytes,
+isSafeImageDimensions: isSafeImageDimensions,
+encryptJsonWithPassphrase: encryptJsonWithPassphrase,
+decryptJsonWithPassphrase: decryptJsonWithPassphrase,
+signHmacSha256: signHmacSha256,
+verifyHmacSha256: verifyHmacSha256,
+registerBlobUrl: registerBlobUrl,
+secureWipeAllLocalData: secureWipeAllLocalData,
+openSecureWipeDialog: openSecureWipeDialog,
+checkClickjacking: checkClickjacking
+};
 })();
 
 </script>
