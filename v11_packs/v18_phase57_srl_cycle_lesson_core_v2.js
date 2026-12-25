@@ -190,7 +190,7 @@
       "<h1>", title, "</h1>", subtitle,
       bodyHtml,
       "<div class='a4-foot'>", footer, "</div>",
-      "</div></html>"
+      "</div><" + "/html>"
     ].join("");
   }
 

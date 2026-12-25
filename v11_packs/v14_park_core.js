@@ -3370,8 +3370,17 @@
     };
   }
 
+  function sanitizeImgSrcP149(raw) {
+    var str = String(raw == null ? "" : raw).trim();
+    if (!str) return "";
+    if (/^data:image\/(?:png|jpe?g|webp|gif|bmp|avif);base64,[A-Za-z0-9+\/=\s]+$/i.test(str)) return str;
+    if (/^blob:/i.test(str) && !/[\s"'<>]/.test(str)) return str;
+    return "";
+  }
+
   function buildSimpleSummaryTabHtml(data) {
     var d = data || {};
+    var _safeImgP149 = sanitizeImgSrcP149(d.imageSrc);
     var isLow = d.tier === "low";
     var medals = ["🥇", "🥈", "🥉", "🌟", "✨"];
     var goodHtml = (d.goodPoints || []).map(function (gp, idx) {
@@ -3393,11 +3402,11 @@
       );
     }).join("");
 
-    var imgBlock = d.imageSrc
+    var imgBlock = _safeImgP149
       ? (
           '<section class="card photo-card">' +
             '<h2 class="sec-h">' + escSimpleP147(isLow ? "📷 がんばった ノート" : "📷 取り組んだ家庭学習") + '</h2>' +
-            '<div class="photo-wrap"><img id="p147-note-img" src="' + escSimpleP147(d.imageSrc) + '" alt="取り組んだ家庭学習の画像"></div>' +
+            '<div class="photo-wrap"><img id="p147-note-img" src="' + escSimpleP147(_safeImgP149) + '" alt="取り組んだ家庭学習の画像"></div>' +
           '</section>'
         )
       : (
@@ -3414,7 +3423,7 @@
     if (rg.shortExample) {
       speechLines.push((isLow ? "ふりかえりの かきかたれい。" : "振り返りの書き方例。") + rg.shortExample);
     }
-    var speechPayload = JSON.stringify(speechLines.join(" "));
+    var speechPayload = JSON.stringify(speechLines.join(" ")).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 
     var headEnd = '<' + '/head>';
     var bodyEnd = '<' + '/body>';

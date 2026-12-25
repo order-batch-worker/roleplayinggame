@@ -417,7 +417,7 @@
       "<svg width='610' height='76' viewBox='0 0 610 76' role='img' aria-label='14日間スタンプカレンダー'>" + cellsSvg + "</svg>" +
       "<h2>さいきんの ふりかえり</h2><table><thead><tr><th>日付</th><th>単元</th><th>時間</th><th>ひとこと</th></tr></thead><tbody>" + recentHtml + "</tbody></table>" +
       "<h2>おうちの方・先生からのメッセージ</h2><ul>" + commentsHtml + "</ul>" +
-      "</bo" + "dy></html>";
+      "</bo" + "dy><" + "/html>";
   }
 
   /* === 3. Pillar B: Classroom Cross-Unit Portfolio Matrix & 3-Stage Remedial Scaffolding === */
@@ -690,7 +690,7 @@
       "<h2>単元別 Pre / Mid / Post マトリクス</h2><table><thead><tr><th>教科</th><th>単元</th><th>Pre</th><th>Mid</th><th>Post</th><th>変容</th></tr></thead><tbody>" + rows + "</tbody></table>" +
       "<h2>次時指導ポイント（自動抽出）</h2><ul>" + pts + "</ul>" +
       "<h2>机間指導・3段階スキャフォールディング優先リスト</h2><ul>" + pickHtml + "</ul>" +
-      "</bo" + "dy></html>";
+      "</bo" + "dy><" + "/html>";
   }
 
   /* === 4. Modal UI, Deep-Merge Hook & Teacher Memory Cleanup Hook === */

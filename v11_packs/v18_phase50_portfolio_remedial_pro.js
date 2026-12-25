@@ -296,7 +296,7 @@
       "<div class='box'>" + svg + "</div>" +
       "<table><thead><tr><th>年度</th><th>教科</th><th>単元</th><th>回数</th><th>平均</th><th>最新</th></tr></thead><tbody>" + rows + "</tbody></table>" +
       "<div class='box'><b>次へのめあて・三代の知恵メモ欄：</b><div style='height:48px;'></div></div>" +
-      endBody + "</html>";
+      endBody + "<" + "/html>";
   }
   function exportPortfolioCsv(opts) {
     var comp = computeCrossUnitComparison(opts);
@@ -437,7 +437,7 @@
       "<div class='card'><b>おすすめの復習トップ3</b><ul>" + remRows + "</ul></div>" +
       "<div class='card'><b>ご家庭での声かけヒント</b><ul>" + hints.slice(0, 4).map(function (h) { return "<li>" + esc(sanitizePii(typeof h === "string" ? h : (h.text || h.message || ""), 160)) + "</li>"; }).join("") + "</ul></div>" +
       "<div class='card'><b>家庭学習コード確認欄：</b>" + esc(teacherMemory.lastFamilyCode ? teacherMemory.lastFamilyCode.slice(0, 48) + "..." : "適用済 / 手入力可") + "</div>" +
-      endBody + "</html>";
+      endBody + "<" + "/html>";
   }
 
   /* === 3. Adaptive Remedial Engine (Error / Stall Pattern Analytics) === */

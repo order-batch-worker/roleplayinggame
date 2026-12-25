@@ -194,7 +194,7 @@
     var ori = o.orientation === "landscape" ? "landscape" : "portrait";
     return "<!DOCTYPE html><html lang='ja'><head><meta charset='utf-8'><title>" + esc(o.title || "") +
       "</title><style>@page{size:A4 " + ori + ";margin:10mm;}body{font-family:sans-serif;font-size:11px;}</style></head><body>" +
-      String(o.bodyHtml || "") + "<" + "/body></html>";
+      String(o.bodyHtml || "") + "<" + "/body><" + "/html>";
   }
 
   function isHomeStudyEdition() {

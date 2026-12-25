@@ -1233,7 +1233,7 @@
       "<br><br>先生コメント：" + escHtml(wb.teacherComment || "＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿") + "</div>" +
       "<p style='font-size:10px;color:#64748b;'>※解答・生成AIは「答えを写す道具」ではなく「自分の考えを確かめる相棒」。最後は必ず自分の言葉・式で書き直そう。</p>" +
       "<button class='no-print' onclick='window.print()'>印刷する</button>" +
-      "</bo" + "dy></html>";
+      "</bo" + "dy><" + "/html>";
   }
 
   /* --- 16. Non-Destructive Hooks into Existing Paper-Notebook Study Evaluation & UI --- */

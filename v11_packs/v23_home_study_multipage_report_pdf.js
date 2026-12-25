@@ -54,6 +54,14 @@
     }
   }
 
+  function sanitizeImgSrcP149(raw) {
+    var str = String(raw == null ? "" : raw).trim();
+    if (!str) return "";
+    if (/^data:image\/(?:png|jpe?g|webp|gif|bmp|avif);base64,[A-Za-z0-9+\/=\s]+$/i.test(str)) return str;
+    if (/^blob:/i.test(str) && !/[\s"'<>]/.test(str)) return str;
+    return "";
+  }
+
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;")
@@ -1079,7 +1087,7 @@
                     '<span style="font-weight:800;color:#fef08a;">' + esc(rec.date || "") + '｜' + esc(rec.subject || "") + '</span>' +
                     '<span style="color:#93c5fd;font-weight:700;">R' + (rec.rank || 0) + ' ' + esc(rec.attainmentLevel || "") + '</span>' +
                   '</div>' +
-                  (u ? ('<img data-arc-zoom="' + esc(u) + '" data-arc-cap="' + esc((rec.date || "") + "｜" + (rec.subject || "") + "｜ランク" + (rec.rank || 0) + "｜" + (rec.fileName || "")) + '" loading="lazy" src="' + esc(u) + '" style="width:100%;height:190px;object-fit:contain;background:#0f172a;border-radius:6px;cursor:zoom-in;">') : '') +
+                  (sanitizeImgSrcP149(u) ? ('<img data-arc-zoom="' + esc(sanitizeImgSrcP149(u)) + '" data-arc-cap="' + esc((rec.date || "") + "｜" + (rec.subject || "") + "｜ランク" + (rec.rank || 0) + "｜" + (rec.fileName || "")) + '" loading="lazy" src="' + esc(sanitizeImgSrcP149(u)) + '" style="width:100%;height:190px;object-fit:contain;background:#0f172a;border-radius:6px;cursor:zoom-in;">') : '') +
                   '<div style="font-size:12.5px;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
                     '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(rec.fileName || "") + '（' + kb + 'KB）</span>' +
                     '<button type="button" data-arc-del="' + esc(rec.id) + '" style="padding:4px 9px;border-radius:6px;border:1px solid #f87171;background:#7f1d1d;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;flex-shrink:0;">🔒 削除</button>' +
@@ -1157,7 +1165,7 @@
           imEl.onclick = function () {
             var z = document.createElement("div");
             z.style.cssText = "position:fixed;inset:0;z-index:2147483630;background:rgba(2,6,23,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:10px;";
-            z.innerHTML = '<div style="color:#fef08a;font-size:17px;font-weight:800;">' + esc(imEl.getAttribute("data-arc-cap") || "") + '</div><img src="' + esc(imEl.getAttribute("data-arc-zoom")) + '" style="max-width:94vw;max-height:82vh;object-fit:contain;border-radius:8px;border:2px solid #38bdf8;"><button type="button" style="' + closeStyle + '">✕ 閉じる</button>';
+            z.innerHTML = '<div style="color:#fef08a;font-size:17px;font-weight:800;">' + esc(imEl.getAttribute("data-arc-cap") || "") + '</div><img src="' + esc(sanitizeImgSrcP149(imEl.getAttribute("data-arc-zoom"))) + '" style="max-width:94vw;max-height:82vh;object-fit:contain;border-radius:8px;border:2px solid #38bdf8;"><button type="button" style="' + closeStyle + '">✕ 閉じる</button>';
             z.onclick = function () { z.remove(); };
             document.body.appendChild(z);
           };
@@ -1295,8 +1303,9 @@
 
     // Phase 139: 別タブ表示での blob: 失効・拡大リンク切れを防ぐため dataUrl を優先利用
     var imgSrc = (entry.dataUrl && /^data:image\//.test(entry.dataUrl)) ? entry.dataUrl : (entry.dataUrl ? dataUrlToBlobUrl(entry) : "");
-    var thumbHtml = imgSrc
-      ? ('<div class="v23-p132-thumb" data-p132-shot-wrap="' + entry.pageNo + '"><div style="font-size:13.5px;font-weight:800;color:#bae6fd;margin-bottom:6px;">📎 添付資料 P' + entry.pageNo + (isArchiveEnabled() ? '（端末アルバムに自動保存）' : '（保存・印刷・移動で自動削除）') + '</div><img data-p132-shot-img="' + entry.pageNo + '" data-v23-shot-pno="' + entry.pageNo + '" loading="lazy" decoding="async" src="' + esc(imgSrc) + '" alt="P' + entry.pageNo + '"></div>')
+    var safeThumbSrc = sanitizeImgSrcP149(imgSrc);
+    var thumbHtml = safeThumbSrc
+      ? ('<div class="v23-p132-thumb" data-p132-shot-wrap="' + entry.pageNo + '"><div style="font-size:13.5px;font-weight:800;color:#bae6fd;margin-bottom:6px;">📎 添付資料 P' + entry.pageNo + (isArchiveEnabled() ? '（端末アルバムに自動保存）' : '（保存・印刷・移動で自動削除）') + '</div><img data-p132-shot-img="' + entry.pageNo + '" data-v23-shot-pno="' + entry.pageNo + '" loading="lazy" decoding="async" src="' + esc(safeThumbSrc) + '" alt="P' + entry.pageNo + '"></div>')
       : "";
     var mainBodyHtml = entry.dataUrl
       ? ('<div class="v23-p132-split-view">' + thumbHtml + '<div data-v23-eval-body="' + entry.pageNo + '">' + evBoxHtml + '</div></div>')
@@ -1491,7 +1500,7 @@
         if (entry.dataUrl) {
           sheets.push(
             '<section class="v23-print-sheet"><div class="p-onepage-split">' +
-              '<div class="p-shot-pane"><div class="p-shot-cap">📎 提出資料 P' + entry.pageNo + '（' + esc(entry.fileName) + '）</div><img src="' + esc(entry.dataUrl) + '" alt="P' + entry.pageNo + '"></div>' +
+              '<div class="p-shot-pane"><div class="p-shot-cap">📎 提出資料 P' + entry.pageNo + '（' + esc(entry.fileName) + '）</div>' + (sanitizeImgSrcP149(entry.dataUrl) ? ('<img src="' + esc(sanitizeImgSrcP149(entry.dataUrl)) + '" alt="P' + entry.pageNo + '">') : '<div style="padding:16px;color:#64748b;font-size:12px;">（画像添付なし）</div>') + '</div>' +
               '<div class="p-eval-pane">' + evalBlock + '</div>' +
             '</div></section>'
           );
@@ -2697,8 +2706,10 @@
       var target = Number(pno) || activePageNo || 1;
       activePageNo = target;
       state.activePageNo = target;
-      if (prCurBtn) prCurBtn.textContent = "🖨️ P" + target + "だけ印刷（A4・1枚）";
-      if (pdfCurBtn) pdfCurBtn.textContent = "📄 P" + target + "だけPDF保存（1家庭学習・1枚）";
+      var _entP149 = (typeof bundle !== "undefined" && bundle && Array.isArray(bundle.pages)) ? bundle.pages.filter(function (e) { return e && Number(e.pageNo) === target; })[0] : null;
+      var _serP149 = (_entP149 && Number(_entP149.serialNo) > 0) ? Number(_entP149.serialNo) : target;
+      if (prCurBtn) prCurBtn.textContent = "🖨️ NO" + _serP149 + "だけ印刷（A4・1枚）";
+      if (pdfCurBtn) pdfCurBtn.textContent = "📄 NO" + _serP149 + "だけPDF保存（1枚）";
       sec.querySelectorAll("[data-v23-jump]").forEach(function (jb) {
         var jp = Number(jb.getAttribute("data-v23-jump-pno"));
         if (focusedPageNo !== null && jp === Number(focusedPageNo)) jb.classList.add("v23-p136c-chip-active");
@@ -3399,7 +3410,9 @@
           oneBtn.style.cssText = "margin-right:6px;padding:8px 14px;border-radius:8px;background:#047857;border:1.5px solid #a7f3d0;color:#fff;font-weight:800;cursor:pointer;";
           b.parentNode.insertBefore(oneBtn, b);
         }
-        oneBtn.textContent = "📄 P" + curPno + "だけPDF保存（1枚）";
+        var _topEntP149 = (bundle && Array.isArray(bundle.pages)) ? bundle.pages.filter(function (e) { return e && Number(e.pageNo) === Number(curPno); })[0] : null;
+        var _topSerP149 = (_topEntP149 && Number(_topEntP149.serialNo) > 0) ? Number(_topEntP149.serialNo) : curPno;
+        oneBtn.textContent = "📄 NO" + _topSerP149 + "だけPDF保存（1枚）";
         oneBtn.onclick = function () {
           var lb = ensureBundleFallback();
           if (!lb || !lb.pages || !lb.pages.length) return;
@@ -3549,6 +3562,7 @@
     resolveTargetPages: resolveTargetPages,
     resolvePageSubject: resolvePageSubject,
     buildScrollReportHtml: buildScrollReportHtml,
+    sanitizeImgSrcP149: sanitizeImgSrcP149,
     parseNoSelectionP148: parseNoSelectionP148,
     readNoCatalogP148: readNoCatalogP148,
     buildMultiPagePrintHtml: buildMultiPagePrintHtml,
