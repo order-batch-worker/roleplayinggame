@@ -2425,7 +2425,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20153967,"compactedBytes":19405899,"savedBytes":748068,"savedPct":3.7,"inlinedCount":122,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20180278,"compactedBytes":19428175,"savedBytes":752103,"savedPct":3.7,"inlinedCount":122,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -51113,11 +51113,65 @@ for (var j = 0; j < cNodes.length; j++) cNodes[j].textContent = "（印刷回数
 var bNodes = document.querySelectorAll("[data-v14-print-history-btn='1']");
 for (var k = 0; k < bNodes.length; k++) bNodes[k].textContent = "📋 印刷履歴（" + cnt + "回）";
 }
+function filterPrintHistory(list, opts) {
+var src = Array.isArray(list) ? list : getPrintHistory();
+var o = opts && typeof opts === "object" ? opts : {};
+var subj = String(o.subject || "").trim();
+var mode = String(o.mode || "").trim();
+var q = String(o.query || "").trim().toLowerCase();
+var desc = !!o.desc;
+var indexed = src.map(function (item, idx) {
+return { no: idx + 1, item: item || {} };
+});
+var filtered = indexed.filter(function (row) {
+var it = row.item;
+if (subj && String(it.subject || "") !== subj) return false;
+if (mode && String(it.mode || "印刷") !== mode) return false;
+if (q) {
+var blob = [it.printedAt || "", it.subject || "", it.pageLabel || "", it.fileName || "", it.mode || ""].join(" ").toLowerCase();
+if (blob.indexOf(q) === -1) return false;
+}
+return true;
+});
+if (desc) filtered.reverse();
+return filtered;
+}
+function sanitizePrintHistCsvCell(val) {
+var s = String(val == null ? "" : val).replace(/\r?\n/g, " ");
+var v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+if (v24 && typeof v24.sanitizeCsvCell === "function") {
+s = String(v24.sanitizeCsvCell(s));
+} else if (/^[=+\-@\t\r]/.test(s)) {
+s = "'" + s;
+}
+return '"' + s.replace(/"/g, '""') + '"';
+}
+function buildPrintHistoryCsv(rows) {
+var list = Array.isArray(rows) ? rows : filterPrintHistory(getPrintHistory(), {});
+var lines = [["回数", "印刷日時", "種別", "教科", "ページ", "ファイル名"].map(sanitizePrintHistCsvCell).join(",")];
+for (var i = 0; i < list.length; i++) {
+var r = list[i];
+var it = r && r.item ? r.item : (r || {});
+var no = (r && typeof r.no === "number") ? r.no : (i + 1);
+lines.push([
+"第" + no + "回",
+it.printedAt || "",
+it.mode || "印刷",
+it.subject || "",
+it.pageLabel || "",
+it.fileName || ""
+].map(sanitizePrintHistCsvCell).join(","));
+}
+return "\uFEFF" + lines.join("\r\n");
+}
 function openPrintHistoryModal() {
 if (typeof document === "undefined" || !document.body) return;
 var exist = document.getElementById("v14-p132m-print-history-modal");
 if (exist && exist.parentNode) exist.parentNode.removeChild(exist);
 var sortDesc = false;
+var filterSubj = "";
+var filterMode = "";
+var searchWord = "";
 var ov = document.createElement("div");
 ov.id = "v14-p132m-print-history-modal";
 ov.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:rgba(2,6,23,.84);display:flex;align-items:center;justify-content:center;padding:16px;";
@@ -51130,56 +51184,236 @@ if (ev && ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); clos
 }
 document.addEventListener("keydown", onEsc, true);
 ov.addEventListener("click", function (ev) { if (ev.target === ov) closeHist(); });
-function renderHist() {
-var list = getPrintHistory();
-var total = list.length;
-var latest = total ? list[total - 1].printedAt : "未印刷";
-var view = sortDesc ? list.slice().reverse() : list.slice();
-var rowsHtml = view.length
-? view.map(function (item, idx) {
-var no = sortDesc ? (total - idx) : (idx + 1);
-var subTxt = [item.subject, item.pageLabel, item.fileName].filter(Boolean).join(" ／ ") || "家庭学習 評価結果シート";
-return '<tr style="border-bottom:1px solid rgba(148,163,184,.25);">' +
-'<td style="padding:8px 10px;font-weight:800;color:#fef08a;white-space:nowrap;">第' + no + '回</td>' +
-'<td style="padding:8px 10px;font-weight:700;color:#f8fafc;white-space:nowrap;">' + esc(item.printedAt || "") + '</td>' +
-'<td style="padding:8px 10px;color:#bae6fd;font-size:13.5px;">' + esc(item.mode || "印刷") + '</td>' +
-'<td style="padding:8px 10px;color:#e2e8f0;font-size:13.5px;word-break:break-all;">' + esc(subTxt) + '</td>' +
-'</tr>';
-}).join("")
-: '<tr><td colspan="4" style="padding:22px;text-align:center;color:#cbd5e1;">まだ印刷履歴はありません。印刷を実行すると日時と回数が時系列で記録されます。</td></tr>';
-ov.innerHTML =
-'<div style="width:min(780px,95vw);max-height:86vh;display:flex;flex-direction:column;background:#0f172a;color:#f8fafc;border:2px solid #38bdf8;border-radius:14px;padding:18px 20px;box-sizing:border-box;box-shadow:0 18px 50px rgba(0,0,0,.6);">' +
-'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid rgba(148,163,184,.35);">' +
-'<div>' +
-'<strong style="font-size:20px;color:#fef08a;">🖨️ 印刷履歴一覧（時系列）</strong>' +
-'<div style="margin-top:4px;font-size:15px;color:#bae6fd;font-weight:700;">印刷合計回数：<span style="color:#4ade80;font-size:18px;font-weight:900;">' + total + '回</span> ／ 直近の印刷日時：' + esc(latest) + '</div>' +
-'</div>' +
-'<button type="button" id="v14-p132m-hist-close-top" style="padding:8px 16px;border-radius:8px;border:1.5px solid #fca5a5;background:#dc2626;color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;">✕ 閉じる</button>' +
-'</div>' +
-'<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 8px;gap:8px;flex-wrap:wrap;">' +
-'<span style="font-size:13.5px;color:#cbd5e1;">表示順：' + (sortDesc ? '新しい順（降順）' : '時系列順（古い順・第1回〜最新）') + '</span>' +
-'<button type="button" id="v14-p132m-hist-sort" style="padding:5px 12px;border-radius:7px;border:1px solid #38bdf8;background:#1e293b;color:#e0f2fe;font-size:13px;font-weight:700;cursor:pointer;">⇅ ' + (sortDesc ? '古い順（時系列）に切替' : '新しい順に切替') + '</button>' +
-'</div>' +
-'<div style="flex:1;overflow:auto;border:1px solid rgba(148,163,184,.3);border-radius:8px;background:rgba(15,23,42,.65);">' +
-'<table style="width:100%;border-collapse:collapse;font-size:14.5px;text-align:left;">' +
-'<thead><tr style="background:#1e293b;color:#7dd3fc;position:sticky;top:0;">' +
-'<th style="padding:8px 10px;white-space:nowrap;">回数</th>' +
-'<th style="padding:8px 10px;white-space:nowrap;">印刷日時</th>' +
-'<th style="padding:8px 10px;white-space:nowrap;">種別</th>' +
-'<th style="padding:8px 10px;">対象（教科・ページ・ファイル）</th>' +
-'</tr></thead>' +
-'<tbody>' + rowsHtml + '</tbody>' +
-'</table>' +
-'</div>' +
-'<div style="display:flex;justify-content:flex-end;margin-top:12px;">' +
-'<button type="button" id="v14-p132m-hist-close-btm" style="padding:8px 18px;border-radius:8px;border:1.5px solid #fca5a5;background:#dc2626;color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;">✕ 閉じる</button>' +
-'</div>' +
-'</div>';
-var c1 = ov.querySelector("#v14-p132m-hist-close-top"); if (c1) c1.onclick = closeHist;
-var c2 = ov.querySelector("#v14-p132m-hist-close-btm"); if (c2) c2.onclick = closeHist;
-var sb = ov.querySelector("#v14-p132m-hist-sort"); if (sb) sb.onclick = function () { sortDesc = !sortDesc; renderHist(); };
+var listInit = getPrintHistory();
+var totalInit = listInit.length;
+var latestInit = totalInit ? listInit[totalInit - 1].printedAt : "未印刷";
+var box = document.createElement("div");
+box.style.cssText = "width:min(860px,96vw);max-height:88vh;display:flex;flex-direction:column;background:#0f172a;color:#f8fafc;border:2px solid #38bdf8;border-radius:14px;padding:18px 20px;box-sizing:border-box;box-shadow:0 18px 50px rgba(0,0,0,.6);";
+var hdr = document.createElement("div");
+hdr.style.cssText = "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid rgba(148,163,184,.35);";
+var titleWrap = document.createElement("div");
+var titleEl = document.createElement("strong");
+titleEl.style.cssText = "font-size:20px;color:#fef08a;";
+titleEl.textContent = "🖨️ 印刷履歴一覧（時系列）";
+var statEl = document.createElement("div");
+statEl.style.cssText = "margin-top:4px;font-size:15px;color:#bae6fd;font-weight:700;";
+statEl.appendChild(document.createTextNode("印刷合計回数："));
+var cntSpan = document.createElement("span");
+cntSpan.style.cssText = "color:#4ade80;font-size:18px;font-weight:900;";
+cntSpan.textContent = totalInit + "回";
+statEl.appendChild(cntSpan);
+statEl.appendChild(document.createTextNode(" ／ 直近の印刷日時：" + String(latestInit || "未印刷")));
+titleWrap.appendChild(titleEl);
+titleWrap.appendChild(statEl);
+var closeTopBtn = document.createElement("button");
+closeTopBtn.type = "button";
+closeTopBtn.id = "v14-p132m-hist-close-top";
+closeTopBtn.style.cssText = "padding:8px 16px;border-radius:8px;border:1.5px solid #fca5a5;background:#dc2626;color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;";
+closeTopBtn.textContent = "✕ 閉じる";
+closeTopBtn.onclick = closeHist;
+hdr.appendChild(titleWrap);
+hdr.appendChild(closeTopBtn);
+box.appendChild(hdr);
+var ctrlBar = document.createElement("div");
+ctrlBar.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 6px;";
+var orderLabel = document.createElement("span");
+orderLabel.style.cssText = "font-size:13px;color:#cbd5e1;font-weight:700;";
+var sortBtn = document.createElement("button");
+sortBtn.type = "button";
+sortBtn.id = "v14-p132m-hist-sort";
+sortBtn.style.cssText = "padding:5px 11px;border-radius:7px;border:1px solid #38bdf8;background:#1e293b;color:#e0f2fe;font-size:12.5px;font-weight:700;cursor:pointer;";
+var subjSel = document.createElement("select");
+subjSel.id = "v14-p165-hist-subj";
+subjSel.style.cssText = "padding:5px 9px;border-radius:7px;border:1px solid #38bdf8;background:#020617;color:#f8fafc;font-size:12.5px;font-weight:700;";
+var subjOptAll = document.createElement("option");
+subjOptAll.value = "";
+subjOptAll.textContent = "教科：すべて";
+subjSel.appendChild(subjOptAll);
+var subjSet = {};
+listInit.forEach(function (it) { if (it && it.subject) subjSet[it.subject] = true; });
+Object.keys(subjSet).sort().forEach(function (s) {
+var o = document.createElement("option");
+o.value = s;
+o.textContent = s;
+subjSel.appendChild(o);
+});
+var modeSel = document.createElement("select");
+modeSel.id = "v14-p165-hist-mode";
+modeSel.style.cssText = "padding:5px 9px;border-radius:7px;border:1px solid #38bdf8;background:#020617;color:#f8fafc;font-size:12.5px;font-weight:700;";
+var modeOptAll = document.createElement("option");
+modeOptAll.value = "";
+modeOptAll.textContent = "種別：すべて";
+modeSel.appendChild(modeOptAll);
+var modeSet = {};
+listInit.forEach(function (it) { var m = (it && it.mode) || "印刷"; modeSet[m] = true; });
+Object.keys(modeSet).sort().forEach(function (m) {
+var o = document.createElement("option");
+o.value = m;
+o.textContent = m;
+modeSel.appendChild(o);
+});
+var qInp = document.createElement("input");
+qInp.type = "search";
+qInp.id = "v14-p165-hist-q";
+qInp.placeholder = "🔍 教科・ページ・ファイル名";
+qInp.style.cssText = "flex:1 1 170px;min-width:140px;padding:5px 9px;border-radius:7px;border:1px solid #64748b;background:#020617;color:#f8fafc;font-size:12.5px;";
+var resetBtn = document.createElement("button");
+resetBtn.type = "button";
+resetBtn.id = "v14-p165-hist-reset";
+resetBtn.style.cssText = "padding:5px 10px;border-radius:7px;border:1px solid #94a3b8;background:#334155;color:#f8fafc;font-size:12px;font-weight:700;cursor:pointer;";
+resetBtn.textContent = "↺ 解除";
+var csvBtn = document.createElement("button");
+csvBtn.type = "button";
+csvBtn.id = "v14-p165-hist-csv";
+csvBtn.style.cssText = "padding:5px 11px;border-radius:7px;border:1px solid #6ee7b7;background:#047857;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;";
+csvBtn.textContent = "📥 CSV保存";
+ctrlBar.appendChild(orderLabel);
+ctrlBar.appendChild(sortBtn);
+ctrlBar.appendChild(subjSel);
+ctrlBar.appendChild(modeSel);
+ctrlBar.appendChild(qInp);
+ctrlBar.appendChild(resetBtn);
+ctrlBar.appendChild(csvBtn);
+box.appendChild(ctrlBar);
+var sumBar = document.createElement("div");
+sumBar.id = "v14-p165-hist-summary";
+sumBar.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;font-size:12.5px;color:#cbd5e1;";
+box.appendChild(sumBar);
+var tblWrap = document.createElement("div");
+tblWrap.style.cssText = "flex:1;overflow:auto;border:1px solid rgba(148,163,184,.3);border-radius:8px;background:rgba(15,23,42,.65);";
+var tbl = document.createElement("table");
+tbl.style.cssText = "width:100%;border-collapse:collapse;font-size:14.5px;text-align:left;";
+var thead = document.createElement("thead");
+var hTr = document.createElement("tr");
+hTr.style.cssText = "background:#1e293b;color:#7dd3fc;position:sticky;top:0;";
+[
+["回数", "padding:8px 10px;white-space:nowrap;"],
+["印刷日時", "padding:8px 10px;white-space:nowrap;"],
+["種別", "padding:8px 10px;white-space:nowrap;"],
+["対象（教科・ページ・ファイル）", "padding:8px 10px;"]
+].forEach(function (col) {
+var th = document.createElement("th");
+th.style.cssText = col[1];
+th.textContent = col[0];
+hTr.appendChild(th);
+});
+thead.appendChild(hTr);
+var tbody = document.createElement("tbody");
+tbl.appendChild(thead);
+tbl.appendChild(tbody);
+tblWrap.appendChild(tbl);
+box.appendChild(tblWrap);
+var ftr = document.createElement("div");
+ftr.style.cssText = "display:flex;justify-content:flex-end;margin-top:12px;";
+var closeBtmBtn = document.createElement("button");
+closeBtmBtn.type = "button";
+closeBtmBtn.id = "v14-p132m-hist-close-btm";
+closeBtmBtn.style.cssText = "padding:8px 18px;border-radius:8px;border:1.5px solid #fca5a5;background:#dc2626;color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;";
+closeBtmBtn.textContent = "✕ 閉じる";
+closeBtmBtn.onclick = closeHist;
+ftr.appendChild(closeBtmBtn);
+box.appendChild(ftr);
+ov.appendChild(box);
+function renderRows() {
+var allList = getPrintHistory();
+var view = filterPrintHistory(allList, {
+subject: filterSubj,
+mode: filterMode,
+query: searchWord,
+desc: sortDesc
+});
+orderLabel.textContent = "表示順：" + (sortDesc ? "新しい順（降順）" : "時系列順（古い順・第1回〜最新）");
+sortBtn.textContent = "⇅ " + (sortDesc ? "古い順（時系列）に切替" : "新しい順に切替");
+while (sumBar.firstChild) sumBar.removeChild(sumBar.firstChild);
+var sumCount = document.createElement("span");
+sumCount.style.cssText = "font-weight:800;color:#e0f2fe;";
+sumCount.textContent = "表示中：" + view.length + "件 / 全" + allList.length + "件";
+sumBar.appendChild(sumCount);
+var bySubj = {};
+view.forEach(function (r) {
+var s = (r.item && r.item.subject) || "未設定";
+bySubj[s] = (bySubj[s] || 0) + 1;
+});
+Object.keys(bySubj).slice(0, 8).forEach(function (s) {
+var pill = document.createElement("span");
+pill.style.cssText = "padding:2px 8px;border-radius:999px;background:rgba(30,41,59,.9);border:1px solid rgba(56,189,248,.45);color:#bae6fd;font-size:11.5px;font-weight:700;";
+pill.textContent = s + "：" + bySubj[s] + "回";
+sumBar.appendChild(pill);
+});
+while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+if (!view.length) {
+var empTr = document.createElement("tr");
+var empTd = document.createElement("td");
+empTd.colSpan = 4;
+empTd.style.cssText = "padding:22px;text-align:center;color:#cbd5e1;";
+empTd.textContent = allList.length
+? "条件に一致する印刷履歴がありません。「↺ 解除」で全件表示に戻ります。"
+: "まだ印刷履歴はありません。印刷を実行すると日時と回数が時系列で記録されます。";
+empTr.appendChild(empTd);
+tbody.appendChild(empTr);
+return;
 }
-renderHist();
+for (var i = 0; i < view.length; i++) {
+var row = view[i];
+var item = row.item;
+var subTxt = [item.subject, item.pageLabel, item.fileName].filter(Boolean).join(" ／ ") || "家庭学習 評価結果シート";
+var tr = document.createElement("tr");
+tr.style.cssText = "border-bottom:1px solid rgba(148,163,184,.25);";
+var td1 = document.createElement("td");
+td1.style.cssText = "padding:8px 10px;font-weight:800;color:#fef08a;white-space:nowrap;";
+td1.textContent = "第" + row.no + "回";
+var td2 = document.createElement("td");
+td2.style.cssText = "padding:8px 10px;font-weight:700;color:#f8fafc;white-space:nowrap;";
+td2.textContent = String(item.printedAt || "");
+var td3 = document.createElement("td");
+td3.style.cssText = "padding:8px 10px;color:#bae6fd;font-size:13.5px;";
+td3.textContent = String(item.mode || "印刷");
+var td4 = document.createElement("td");
+td4.style.cssText = "padding:8px 10px;color:#e2e8f0;font-size:13.5px;word-break:break-all;";
+td4.textContent = subTxt;
+tr.appendChild(td1);
+tr.appendChild(td2);
+tr.appendChild(td3);
+tr.appendChild(td4);
+tbody.appendChild(tr);
+}
+}
+sortBtn.onclick = function () { sortDesc = !sortDesc; renderRows(); };
+subjSel.onchange = function () { filterSubj = subjSel.value || ""; renderRows(); };
+modeSel.onchange = function () { filterMode = modeSel.value || ""; renderRows(); };
+qInp.oninput = function () { searchWord = qInp.value || ""; renderRows(); };
+resetBtn.onclick = function () {
+filterSubj = "";
+filterMode = "";
+searchWord = "";
+subjSel.value = "";
+modeSel.value = "";
+qInp.value = "";
+renderRows();
+};
+csvBtn.onclick = function () {
+var rows = filterPrintHistory(getPrintHistory(), {
+subject: filterSubj,
+mode: filterMode,
+query: searchWord,
+desc: sortDesc
+});
+var csv = buildPrintHistoryCsv(rows);
+if (typeof Blob !== "undefined" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+var url = URL.createObjectURL(blob);
+var a = document.createElement("a");
+var dt = new Date();
+var ymd = String(dt.getFullYear()) + String(dt.getMonth() + 1).padStart(2, "0") + String(dt.getDate()).padStart(2, "0");
+a.href = url;
+a.download = "home_study_print_history_" + ymd + ".csv";
+document.body.appendChild(a);
+a.click();
+if (a.parentNode) a.parentNode.removeChild(a);
+setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+}
+};
+renderRows();
 document.body.appendChild(ov);
 }
 if (typeof document !== "undefined" && !SL.__SL_V14_P132M_HIST_DELEGATE__) {
@@ -52103,6 +52337,8 @@ applyExtractedProfile: applyExtractedProfile,
 getPrintHistory: getPrintHistory,
 recordPrintHistory: recordPrintHistory,
 refreshPrintHistoryDom: refreshPrintHistoryDom,
+filterPrintHistory: filterPrintHistory,
+buildPrintHistoryCsv: buildPrintHistoryCsv,
 openPrintHistoryModal: openPrintHistoryModal,
 getSubjects: function () { return subjects.slice(); }
 };
@@ -110991,9 +111227,12 @@ var toolbarHtml =
 '<input type="search" data-v23-p137-word="1" data-v23-p137-ui="1" placeholder="🔍 ことばでさがす（例：分数 漢字 実験）" style="width:100%;padding:6px 10px;border-radius:8px;border:1.5px solid #475569;background:#020617;color:#f8fafc;font-size:13.5px;">' +
 '</div>' +
 '<button type="button" data-v23-p137-filter-needsubj="1" data-v23-p137-ui="1" style="padding:6px 10px;border-radius:999px;border:1.5px solid #64748b;background:#1e293b;color:#fde68a;font-size:12.5px;font-weight:800;cursor:pointer;">⚠️ 教科：えらび待ち</button>' +
+'<button type="button" data-v23-p165-next-need="1" data-v23-p137-ui="1" style="padding:6px 10px;border-radius:999px;border:1.5px solid #f59e0b;background:#451a03;color:#fef08a;font-size:12.5px;font-weight:800;cursor:pointer;">⏭️ 次のえらび待ちへ</button>' +
 '<button type="button" data-v23-p137-filter-refl="1" data-v23-p137-ui="1" style="padding:6px 10px;border-radius:999px;border:1.5px solid #64748b;background:#1e293b;color:#86efac;font-size:12.5px;font-weight:800;cursor:pointer;">✍️ ふりかえりあり</button>' +
 '<button type="button" data-v23-p137-reset="1" data-v23-p137-ui="1" style="padding:6px 11px;border-radius:8px;border:1.5px solid #94a3b8;background:#334155;color:#f8fafc;font-size:12.5px;font-weight:800;cursor:pointer;">↺ もとのNO順</button>' +
 '</div>' +
+'<div data-v23-p165-subj-chips="1" data-v23-p137-ui="1" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:5px;border-top:1px dashed rgba(56,189,248,.3);"></div>' +
+'<div data-v23-p165-bulk-bar="1" data-v23-p137-ui="1" style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding-top:5px;border-top:1px dashed rgba(250,204,21,.35);"></div>' +
 '<div data-v23-p148-view-bar="1" data-v23-p137-ui="1" style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding-top:6px;border-top:1px dashed rgba(56,189,248,.35);">' +
 '<span style="font-size:13px;font-weight:900;color:#7dd3fc;">🔎 表示するNO指定：</span>' +
 '<input type="text" data-v23-p148-view-no="1" data-v23-p137-ui="1" placeholder="例: 1-5,10,' + firstSer + '-' + lastSer + '（単独・範囲・とびとび・全）" style="width:270px;padding:5px 9px;border-radius:7px;border:1.5px solid #38bdf8;background:#020617;color:#f8fafc;font-size:13px;">' +
@@ -111029,7 +111268,7 @@ return (
 '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1.5px solid rgba(148,163,184,.35);">' +
 '<div>' +
 '<div style="font-size:19px;font-weight:900;color:#fef08a;">📑 ページ別 評価結果レポート（NO' + firstSer + '〜NO' + lastSer + '・計 ' + bundle.evaluatedCount + ' ページ）</div>' +
-'<div style="font-size:14px;color:#e2e8f0;margin-top:2px;">今回の添付ファイルをすべて表示しています｜平均ランク ' + bundle.avgRank + '（最高 ' + bundle.maxRank + ' / 最低 ' + bundle.minRank + '）</div>' +
+'<div data-v23-p165-rank-summary="1" style="font-size:14px;color:#e2e8f0;margin-top:2px;">今回の添付ファイルをすべて表示しています｜平均ランク ' + bundle.avgRank + '（最高 ' + bundle.maxRank + ' / 最低 ' + bundle.minRank + '）</div>' +
 bdHtml +
 '</div>' +
 '<div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;">' +
@@ -111647,6 +111886,175 @@ evalResult: r
 state.lastBundle = buildAggregateSummary(pages, arr[0], st.evalMode || "per_page", arr.length, st.rangeText || "", (arr[0] && arr[0].subject) || "家庭学習");
 return state.lastBundle;
 }
+function renderBreakdownDomP165(bdEl, breakdown) {
+if (!bdEl || !Array.isArray(breakdown)) return;
+var doc = bdEl.ownerDocument || document;
+while (bdEl.firstChild) bdEl.removeChild(bdEl.firstChild);
+var headSpan = doc.createElement("span");
+var strong = doc.createElement("strong");
+strong.textContent = "教科内訳：";
+headSpan.appendChild(strong);
+bdEl.appendChild(headSpan);
+for (var i = 0; i < breakdown.length; i++) {
+var b = breakdown[i];
+var badge = doc.createElement("span");
+badge.className = "v23-p132-subj-badge";
+badge.textContent = String(b.subject || "") + "：" + String(b.count || 0) + "P";
+bdEl.appendChild(badge);
+}
+}
+function recomputeBundleStatsP165(bundle) {
+if (!bundle || !Array.isArray(bundle.pages)) return;
+bundle.subjectBreakdown = computeBreakdown(bundle.pages);
+var ranksNow = bundle.pages.map(function (p) { return Number(p && p.evalResult && p.evalResult.rank) || 0; });
+if (ranksNow.length) {
+bundle.avgRank = Math.round(ranksNow.reduce(function (a, b) { return a + b; }, 0) / ranksNow.length);
+bundle.maxRank = Math.max.apply(null, ranksNow);
+bundle.minRank = Math.min.apply(null, ranksNow);
+}
+}
+function syncRankSummaryDomP165(sec, bundle) {
+if (!sec || !bundle) return;
+var sumEl = sec.querySelector("[data-v23-p165-rank-summary='1']");
+if (sumEl) {
+sumEl.textContent = "今回の添付ファイルをすべて表示しています｜平均ランク " + bundle.avgRank + "（最高 " + bundle.maxRank + " / 最低 " + bundle.minRank + "）";
+}
+var bdEl = sec.querySelector("[data-v23-breakdown='1']");
+if (bdEl && Array.isArray(bundle.subjectBreakdown)) {
+renderBreakdownDomP165(bdEl, bundle.subjectBreakdown);
+}
+}
+function applySubjectToEntryP165(ent, newSubj, bundle) {
+var iq = SL.V14StudyInquiry100;
+if (!ent || !newSubj || !iq || typeof iq.evaluateStudyNote !== "function") return false;
+ent.subject = newSubj;
+ent.autoDetected = false;
+ent.needsSubjectConfirm = false;
+state.inMultiEval = true;
+try {
+var newRes = iq.evaluateStudyNote({
+submitMode: "attach",
+subject: newSubj,
+grade: (ent.evalResult && ent.evalResult.gradeLabel) || (bundle && bundle.meta && bundle.meta.grade) || "小5",
+attachedText: [ent.extractedText || "", ent.ocrText || ""].filter(Boolean).join("\n"),
+attachmentKind: ent.kind || "pdf",
+imageMetrics: ent.imageMetrics || (ent.evalResult && ent.evalResult._metrics) || null
+});
+newRes.subject = newSubj;
+ent.evalResult = newRes;
+ensureEntryMeta(ent, bundle, bundle && bundle.parentResult);
+} finally {
+state.inMultiEval = false;
+}
+if (ent._archiveId) {
+updateArchiveSubject(ent._archiveId, newSubj, ent.evalResult.rank, ent.evalResult.attainmentLevel);
+}
+try {
+var v19 = getV19();
+if (v19 && v19.state && Array.isArray(v19.state.activeEvalResults) && bundle && Array.isArray(bundle.pages)) {
+var rIdx = bundle.pages.indexOf(ent);
+if (rIdx >= 0) v19.state.activeEvalResults[rIdx] = ent.evalResult;
+}
+} catch (err) {
+void err;
+}
+return true;
+}
+function syncNoCatalogEntriesP165(entries) {
+if (!Array.isArray(entries) || !entries.length) return;
+try {
+var cat = readNoCatalogP148();
+var changed = false;
+for (var i = 0; i < entries.length; i++) {
+var ent = entries[i];
+var sn = Number(ent && (ent.serialNo || ent.pageNo));
+if (!sn) continue;
+var prev = cat[sn] || {};
+cat[sn] = Object.assign({}, prev, {
+subject: ent.subject || prev.subject || "",
+rank: Number(ent.evalResult && ent.evalResult.rank) || prev.rank || 0
+});
+changed = true;
+}
+if (changed) writeNoCatalogP148(cat);
+} catch (err) {
+void err;
+}
+}
+function bulkApplySubjectP165(bundleArg, targetPageNos, newSubj, secOpt) {
+var b = bundleArg || state.lastBundle;
+var avail = getAvailableSubjects();
+if (!b || !Array.isArray(b.pages) || !newSubj || avail.indexOf(newSubj) < 0) {
+return { ok: false, updatedCount: 0, pageNos: [] };
+}
+var pageSet = {};
+if (Array.isArray(targetPageNos)) {
+for (var i = 0; i < targetPageNos.length; i++) {
+var n = Number(targetPageNos[i]);
+if (isFinite(n) && n > 0) pageSet[n] = true;
+}
+}
+var updatedEntries = [];
+for (var pi = 0; pi < b.pages.length; pi++) {
+var ent = b.pages[pi];
+if (!ent || !pageSet[Number(ent.pageNo)]) continue;
+if (applySubjectToEntryP165(ent, newSubj, b)) {
+updatedEntries.push(ent);
+}
+}
+if (!updatedEntries.length) {
+return { ok: false, updatedCount: 0, pageNos: [] };
+}
+recomputeBundleStatsP165(b);
+syncNoCatalogEntriesP165(updatedEntries);
+if (secOpt) {
+var scopeId = secOpt.getAttribute("data-v23-scope") || "v23-pop";
+for (var ui = 0; ui < updatedEntries.length; ui++) {
+var uEnt = updatedEntries[ui];
+var pno = Number(uEnt.pageNo);
+var card = secOpt.querySelector("[data-v23-page-card='" + pno + "']");
+if (card && card.parentNode) {
+var _wasHidden = card.getAttribute("data-v23-p137-hidden");
+var _wasFocused = card.getAttribute("data-v23-p137-focused");
+var tmp = ((card && card.ownerDocument) || document).createElement("div");
+tmp.innerHTML = buildPageCardHtml(uEnt, scopeId, b);
+var nextCard = tmp.firstElementChild;
+if (nextCard) {
+if (_wasHidden) nextCard.setAttribute("data-v23-p137-hidden", _wasHidden);
+if (_wasFocused) nextCard.setAttribute("data-v23-p137-focused", _wasFocused);
+card.parentNode.replaceChild(nextCard, card);
+bindCardButtons(nextCard, b);
+var badge = nextCard.querySelector(".v23-p132-subj-badge");
+if (badge) badge.textContent = "✅ " + newSubj + " で再評価済み";
+var noteEl = nextCard.querySelector(".v14-p132n-subj-note");
+if (noteEl) {
+noteEl.textContent = "✅ " + newSubj + " で一括再評価済み（変更すると自動で再評価します）";
+noteEl.style.color = "#86efac";
+}
+}
+}
+var chip = secOpt.querySelector("[data-v23-jump-pno='" + pno + "']");
+var _serChip = Number(uEnt.serialNo) || pno || 1;
+if (chip) {
+chip.textContent = "NO" + _serChip + "・P" + pno + "・" + newSubj.replace(/・.*/, "") + "（R" + ((uEnt.evalResult && uEnt.evalResult.rank) || 0) + "）";
+}
+}
+syncRankSummaryDomP165(secOpt, b);
+if (typeof secOpt._p165RefreshSubjectUx === "function") {
+secOpt._p165RefreshSubjectUx();
+}
+}
+if (typeof window !== "undefined" && typeof window.__slPhase135RunAll === "function") {
+setTimeout(window.__slPhase135RunAll, 40);
+}
+return {
+ok: true,
+updatedCount: updatedEntries.length,
+pageNos: updatedEntries.map(function (e) { return Number(e.pageNo); }),
+avgRank: b.avgRank,
+subjectBreakdown: b.subjectBreakdown
+};
+}
 function bindCardButtons(rootEl, bundle) {
 function findEntryForCardBtn(pno, sNo) {
 var hit = bundle.pages.filter(function (e) { return Number(e.pageNo) === pno; })[0];
@@ -111677,31 +112085,9 @@ function handlePageSubjectChange(sel, pno) {
 var newSubj = sel.value;
 if (!newSubj) return;
 var ent = bundle.pages.filter(function (e) { return Number(e.pageNo) === pno; })[0];
-var iq = SL.V14StudyInquiry100;
-if (!ent || !iq || typeof iq.evaluateStudyNote !== "function") return;
-ent.subject = newSubj;
-ent.autoDetected = false;
-ent.needsSubjectConfirm = false;
-state.inMultiEval = true;
-try {
-var newRes = iq.evaluateStudyNote({
-submitMode: "attach",
-subject: newSubj,
-grade: (ent.evalResult && ent.evalResult.gradeLabel) || (bundle.meta && bundle.meta.grade) || "小5",
-attachedText: [ent.extractedText || "", ent.ocrText || ""].filter(Boolean).join("\n"),
-attachmentKind: ent.kind || "pdf",
-imageMetrics: ent.imageMetrics || (ent.evalResult && ent.evalResult._metrics) || null
-});
-newRes.subject = newSubj;
-ent.evalResult = newRes;
-ensureEntryMeta(ent, bundle, bundle.parentResult);
-} finally {
-state.inMultiEval = false;
-}
-bundle.subjectBreakdown = computeBreakdown(bundle.pages);
-if (ent._archiveId) {
-updateArchiveSubject(ent._archiveId, newSubj, ent.evalResult.rank, ent.evalResult.attainmentLevel);
-}
+if (!applySubjectToEntryP165(ent, newSubj, bundle)) return;
+recomputeBundleStatsP165(bundle);
+syncNoCatalogEntriesP165([ent]);
 var card = sel.closest("[data-v23-page-card]");
 var sec = sel.closest(".v23-p131-multipage-report");
 var scopeId = sec ? (sec.getAttribute("data-v23-scope") || "v23-pop") : "v23-pop";
@@ -111722,18 +112108,7 @@ if (sec) {
 var chip = sec.querySelector("[data-v23-jump-pno='" + pno + "']");
 var _serChip = Number(ent.serialNo) || Number(pno) || 1;
 if (chip) chip.textContent = "NO" + _serChip + "・P" + pno + "・" + newSubj.replace(/・.*/, "") + "（R" + (ent.evalResult.rank || 0) + "）";
-var ranksNow = bundle.pages.map(function (p) { return Number(p && p.evalResult && p.evalResult.rank) || 0; });
-if (ranksNow.length) {
-bundle.avgRank = Math.round(ranksNow.reduce(function (a, b) { return a + b; }, 0) / ranksNow.length);
-bundle.maxRank = Math.max.apply(null, ranksNow);
-bundle.minRank = Math.min.apply(null, ranksNow);
-}
-var bdEl = sec.querySelector("[data-v23-breakdown='1']");
-if (bdEl && Array.isArray(bundle.subjectBreakdown)) {
-bdEl.innerHTML = '<span><strong>教科内訳：</strong></span>' + bundle.subjectBreakdown.map(function (b) {
-return '<span class="v23-p132-subj-badge">' + esc(b.subject) + '：' + b.count + 'P</span>';
-}).join("");
-}
+syncRankSummaryDomP165(sec, bundle);
 var newCard = sec.querySelector("[data-v23-page-card='" + pno + "']");
 if (newCard) {
 var badge = newCard.querySelector(".v23-p132-subj-badge");
@@ -111744,14 +112119,10 @@ noteEl.textContent = "✅ " + newSubj + " で再評価済み（変更すると�
 noteEl.style.color = "#86efac";
 }
 }
+if (typeof sec._p165RefreshSubjectUx === "function") {
+sec._p165RefreshSubjectUx();
 }
-try {
-var v19 = getV19();
-if (v19 && v19.state && Array.isArray(v19.state.activeEvalResults)) {
-var rIdx = bundle.pages.indexOf(ent);
-if (rIdx >= 0) v19.state.activeEvalResults[rIdx] = ent.evalResult;
 }
-} catch (_) {}
 if (typeof window !== "undefined" && typeof window.__slPhase135RunAll === "function") {
 setTimeout(window.__slPhase135RunAll, 40);
 }
@@ -111987,6 +112358,7 @@ var uiState = {
 axis: "serial",
 desc: false,
 word: "",
+subjectFilter: "",
 onlyNeedSubj: false,
 onlyRefl: false,
 srlIdx: 0,
@@ -112296,6 +112668,14 @@ if (!uiState.viewNoSet[Number(rec.meta.serialNo)]) ok = false;
 } else if (rec.entry && rec.entry._isPastArchive) {
 ok = false;
 }
+if (ok && uiState.subjectFilter) {
+if (uiState.subjectFilter === "__NEED__") {
+if (!rec.meta.needSubj) ok = false;
+} else {
+var _fSubj = (rec.entry && rec.entry.subject) || (rec.entry && rec.entry.evalResult && rec.entry.evalResult.subject) || rec.meta.subject || "";
+if (rec.meta.needSubj || _fSubj !== uiState.subjectFilter) ok = false;
+}
+}
 if (ok && uiState.onlyNeedSubj && !rec.meta.needSubj) ok = false;
 if (ok && uiState.onlyRefl && !rec.meta.hasRefl) ok = false;
 if (ok && tokens.length) {
@@ -112453,8 +112833,12 @@ var modeTxt = sortSel && sortSel.options[sortSel.selectedIndex] ? sortSel.option
 if (tokens.length && uiState.axis === "serial") modeTxt = "ことば検索（日にち順）";
 if (effectiveAxis === "srl_item") modeTxt = SRL_LABELS[uiState.srlIdx] + "（日にち順）";
 if (effectiveAxis === "srl_phase") modeTxt = PHASE_LABELS[uiState.phaseIdx] + "（日にち順）";
+var _sfLabel = uiState.subjectFilter
+? (" ｜ 教科：「" + (uiState.subjectFilter === "__NEED__" ? "教科：えらび待ち" : uiState.subjectFilter) + "」")
+: "";
 statusEl.textContent =
 "表示中：" + matched.length + " / " + records.length + " ページ ｜ ならびかえ：" + modeTxt +
+_sfLabel +
 (tokens.length ? (" ｜ 検索：「" + uiState.word.trim() + "」") : "") +
 " ｜ 上の番号を押すとその1ページだけ開けます";
 }
@@ -112501,6 +112885,7 @@ resetBtn.onclick = function () {
 uiState.axis = "serial";
 uiState.desc = false;
 uiState.word = "";
+uiState.subjectFilter = "";
 uiState.onlyNeedSubj = false;
 uiState.onlyRefl = false;
 uiState.srlIdx = 0;
@@ -112831,9 +113216,197 @@ var _w = _v23Doc.defaultView || window;
 if (_w && typeof _w.scrollTo === "function") _w.scrollTo({ top: 0, behavior: "smooth" });
 } catch (_) {}
 });
+var subjChipsHost = sec.querySelector("[data-v23-p165-subj-chips='1']");
+var nextNeedBtn = sec.querySelector("[data-v23-p165-next-need='1']");
+var bulkBarHost = sec.querySelector("[data-v23-p165-bulk-bar='1']");
+function isEntryNeedSubjP165(e) {
+if (!e) return false;
+var avail = getAvailableSubjects();
+var s = e.subject || (e.evalResult && e.evalResult.subject) || "";
+return !!e.needsSubjectConfirm || !s || avail.indexOf(s) < 0 || s === "情報・総合・その他";
+}
+function updateNextNeedBtnP165() {
+if (!nextNeedBtn) return;
+var remain = 0;
+for (var i = 0; i < bundle.pages.length; i++) {
+if (isEntryNeedSubjP165(bundle.pages[i])) remain++;
+}
+if (remain > 0) {
+nextNeedBtn.disabled = false;
+nextNeedBtn.textContent = "⏭️ 次のえらび待ちへ（残" + remain + "P）";
+nextNeedBtn.style.opacity = "1";
+} else {
+nextNeedBtn.disabled = true;
+nextNeedBtn.textContent = "✅ 全ページ教科選択済み";
+nextNeedBtn.style.opacity = "0.65";
+}
+}
+function renderSubjectQuickChipsP165() {
+if (!subjChipsHost) return;
+var doc = subjChipsHost.ownerDocument || document;
+while (subjChipsHost.firstChild) subjChipsHost.removeChild(subjChipsHost.firstChild);
+var lbl = doc.createElement("span");
+lbl.style.cssText = "font-size:12.5px;font-weight:900;color:#bae6fd;";
+lbl.textContent = "📚 教科でしぼりこみ：";
+subjChipsHost.appendChild(lbl);
+function makeChip(key, label, isWarn) {
+var on = uiState.subjectFilter === key;
+var btn = doc.createElement("button");
+btn.type = "button";
+btn.setAttribute("data-v23-p165-subj-chip", key || "ALL");
+btn.setAttribute("data-v23-p137-ui", "1");
+btn.style.cssText =
+"padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;border:1.5px solid " +
+(on ? "#fde047" : (isWarn ? "#f59e0b" : "#475569")) +
+";background:" +
+(on ? "#0284c7" : (isWarn ? "rgba(120,53,15,.55)" : "#1e293b")) +
+";color:" +
+(on ? "#ffffff" : (isWarn ? "#fef08a" : "#e2e8f0")) + ";";
+btn.textContent = label;
+btn.onclick = function () {
+uiState.subjectFilter = (uiState.subjectFilter === key && key !== "") ? "" : key;
+focusedPageNo = null;
+renderSubjectQuickChipsP165();
+applyListView();
+};
+subjChipsHost.appendChild(btn);
+}
+makeChip("", "すべて（" + bundle.pages.length + "P）", false);
+var bdNow = computeBreakdown(bundle.pages);
+for (var bi = 0; bi < bdNow.length; bi++) {
+var item = bdNow[bi];
+var isNeed = item.subject === "教科：えらび待ち";
+makeChip(isNeed ? "__NEED__" : item.subject, item.subject + "（" + item.count + "P）", isNeed);
+}
+}
+if (nextNeedBtn) {
+nextNeedBtn.onclick = function () {
+var needList = bundle.pages.filter(isEntryNeedSubjP165);
+if (!needList.length) {
+updateNextNeedBtnP165();
+return;
+}
+var curPno = Number(focusedPageNo || activePageNo || 0);
+var nextEnt = needList.find(function (e) { return Number(e.pageNo) > curPno; }) || needList[0];
+focusedPageNo = Number(nextEnt.pageNo);
+applyListView();
+var card = sec.querySelector("[data-v23-page-card='" + nextEnt.pageNo + "']");
+if (card) {
+if (typeof card.scrollIntoView === "function") {
+card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+var subjSel = card.querySelector("[data-v23-page-subj]");
+if (subjSel && typeof subjSel.focus === "function") {
+setTimeout(function () { subjSel.focus(); }, 30);
+}
+}
+};
+}
+if (bulkBarHost) {
+var bDoc = bulkBarHost.ownerDocument || document;
+while (bulkBarHost.firstChild) bulkBarHost.removeChild(bulkBarHost.firstChild);
+var bLbl = bDoc.createElement("span");
+bLbl.style.cssText = "font-size:12.5px;font-weight:900;color:#fef08a;";
+bLbl.textContent = "⚡ 教科を一括変更＆再評価：";
+bulkBarHost.appendChild(bLbl);
+var bSel = bDoc.createElement("select");
+bSel.setAttribute("data-v23-p165-bulk-subj", "1");
+bSel.setAttribute("data-v23-p137-ui", "1");
+bSel.style.cssText = "padding:5px 9px;border-radius:7px;border:1.5px solid #facc15;background:#0f172a;color:#f8fafc;font-size:12.5px;font-weight:800;cursor:pointer;";
+var opt0 = bDoc.createElement("option");
+opt0.value = "";
+opt0.textContent = "── 反映する教科を選択 ──";
+bSel.appendChild(opt0);
+var allSubjs = getAvailableSubjects();
+for (var si = 0; si < allSubjs.length; si++) {
+var op = bDoc.createElement("option");
+op.value = allSubjs[si];
+op.textContent = allSubjs[si];
+bSel.appendChild(op);
+}
+bulkBarHost.appendChild(bSel);
+var btnBulkSel = bDoc.createElement("button");
+btnBulkSel.type = "button";
+btnBulkSel.setAttribute("data-v23-p165-bulk-apply-sel", "1");
+btnBulkSel.setAttribute("data-v23-p137-ui", "1");
+btnBulkSel.style.cssText = "padding:5px 10px;border-radius:7px;border:1.5px solid #facc15;background:#b45309;color:#fff;font-size:12px;font-weight:800;cursor:pointer;";
+btnBulkSel.textContent = "チェック済みNOへ反映";
+bulkBarHost.appendChild(btnBulkSel);
+var btnBulkVis = bDoc.createElement("button");
+btnBulkVis.type = "button";
+btnBulkVis.setAttribute("data-v23-p165-bulk-apply-vis", "1");
+btnBulkVis.setAttribute("data-v23-p137-ui", "1");
+btnBulkVis.style.cssText = "padding:5px 10px;border-radius:7px;border:1.5px solid #38bdf8;background:#0369a1;color:#fff;font-size:12px;font-weight:800;cursor:pointer;";
+btnBulkVis.textContent = "表示中ページへ反映";
+bulkBarHost.appendChild(btnBulkVis);
+var bMsg = bDoc.createElement("span");
+bMsg.setAttribute("data-v23-p165-bulk-msg", "1");
+bMsg.style.cssText = "font-size:12px;font-weight:700;color:#86efac;";
+bulkBarHost.appendChild(bMsg);
+function runBulkFromUi(mode) {
+var chosen = bSel.value;
+if (!chosen) {
+bMsg.style.color = "#fde68a";
+bMsg.textContent = "⚠️ 先に反映する教科を選んでください";
+if (typeof bSel.focus === "function") bSel.focus();
+return;
+}
+var targetPageNos = [];
+if (mode === "selected") {
+var selNos = getSelectedSerialNosList();
+var selMap = {};
+selNos.forEach(function (n) { selMap[n] = true; });
+bundle.pages.forEach(function (e) {
+var sn = Number(e.serialNo) || Number(e.pageNo);
+if (selMap[sn]) targetPageNos.push(Number(e.pageNo));
+});
+if (!targetPageNos.length) {
+bMsg.style.color = "#fde68a";
+bMsg.textContent = "⚠️ 今回分のNOがチェックされていません（「表示中NOを全選択」か個別チェック後に押してください）";
+return;
+}
+} else {
+sec.querySelectorAll("[data-v23-page-card]").forEach(function (card) {
+if (card.getAttribute("data-v23-p137-hidden") === "1") return;
+var pno = Number(card.getAttribute("data-v23-page-card"));
+if (pno) targetPageNos.push(pno);
+});
+if (!targetPageNos.length) {
+bMsg.style.color = "#fde68a";
+bMsg.textContent = "⚠️ 表示中のページがありません";
+return;
+}
+}
+var res = bulkApplySubjectP165(bundle, targetPageNos, chosen, sec);
+if (res.ok) {
+bMsg.style.color = "#86efac";
+bMsg.textContent = "✅ " + res.updatedCount + "ページを「" + chosen + "」で一括再評価しました（平均ランク R" + res.avgRank + "）";
+} else {
+bMsg.style.color = "#fca5a5";
+bMsg.textContent = "⚠️ 一括再評価の対象がありませんでした";
+}
+}
+btnBulkSel.onclick = function () { runBulkFromUi("selected"); };
+btnBulkVis.onclick = function () { runBulkFromUi("visible"); };
+}
+sec._p165RefreshSubjectUx = function () {
+renderSubjectQuickChipsP165();
+updateNextNeedBtnP165();
+applyListView();
+};
+if (resetBtn) {
+var _origResetClick = resetBtn.onclick;
+resetBtn.onclick = function () {
+if (typeof _origResetClick === "function") _origResetClick();
+renderSubjectQuickChipsP165();
+updateNextNeedBtnP165();
+};
+}
 bindCardButtons(sec, bundle);
 syncPickCheckboxes();
 renderSubRow();
+renderSubjectQuickChipsP165();
+updateNextNeedBtnP165();
 applyListView();
 sec._p137ApplyListView = applyListView;
 }
@@ -113025,6 +113598,7 @@ clearAllArchiveRecords: clearAllArchiveRecords,
 listArchiveRecords: listArchiveRecords,
 openArchiveGalleryModal: openArchiveGalleryModal,
 syncBundleMeta: syncBundleMeta,
+bulkApplySubject: bulkApplySubjectP165,
 ensureP132Styles: ensureP132Styles,
 initHooks: initHooks,
 tickInject: tickInject
