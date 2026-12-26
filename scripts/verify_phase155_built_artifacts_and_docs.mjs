@@ -2,8 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import crypto from "node:crypto";
+import { fileURLToPath } from "node:url";
 
-const ROOT = process.cwd();
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const KATEI_ROOT = path.join(os.homedir(), "kateigakusyu");
 const GAKUSYU_ONLY = process.argv.includes("--gakusyu-only");
 const failures = [];

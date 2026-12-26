@@ -1273,16 +1273,14 @@
       } catch (_) {}
 
       // 2) 別窓印刷フォールバック
-      var win = null;
-      try { win = window.open("", "_blank", "width=1120,height=780"); } catch (_) {}
-      try { if (win) win.opener = null; } catch (_) {} // Phase 152
-      if (win && win.document) {
-        win.document.open();
-        win.document.write(printHtml);
-        win.document.close();
-        try { win.focus(); } catch (_) {}
-        try { win.print(); } catch (_) {}
-        return;
+      var _v24P156 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+      if (_v24P156 && typeof _v24P156.openSafePrintWindow === "function") {
+        var win = _v24P156.openSafePrintWindow(printHtml, {
+          features: "width=1120,height=780",
+          focus: true,
+          autoPrint: true
+        }); // Phase 156
+        if (win) return;
       }
 
       // 3) 同一ウィンドウ印刷フォールバック（スタイル込み）
@@ -3568,8 +3566,13 @@
     var hostWin = targetWin || (typeof window !== "undefined" ? window : null);
     var win = null;
     // 1) クリック発生元のウィンドウ（別タブ内の場合はそのタブの window）から開く
-    if (hostWin && typeof hostWin.open === "function") {
+    var _v24Tab = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+    if (_v24Tab && typeof _v24Tab.openSafePrintWindow === "function") {
+      win = _v24Tab.openSafePrintWindow(html, { hostWin: hostWin, allowScript: true, focus: true }); // Phase 156: 音声読み上げ用<script>のみ正当許可
+      if (win) return { ok: true, mode: "tab", data: data };
+    } else if (hostWin && typeof hostWin.open === "function") {
       try { win = hostWin.open("", "_blank"); } catch (_) { win = null; }
+      try { if (win) win.opener = null; } catch (_) {} // Phase 153
       if (win && win.document) {
         try {
           win.document.open();

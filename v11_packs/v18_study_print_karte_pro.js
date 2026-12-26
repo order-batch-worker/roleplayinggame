@@ -900,18 +900,17 @@
   }
 
   function openPrintPreview(title, innerHtml, isTeacherDoc) {
-    var docHtml = wrapStandalonePrintDocument(title, innerHtml, true);
+    var docHtml = wrapStandalonePrintDocument(title, innerHtml, false);
     try {
-      if (typeof window !== "undefined" && typeof window.open === "function") {
-        var win = window.open("", "_blank", "width=900,height=980,scrollbars=yes");
-        try { if (win) win.opener = null; } catch (_) {} // Phase 152
-        if (win && win.document) {
-          win.document.open();
-          win.document.write(docHtml);
-          win.document.close();
-          try { win.focus(); } catch (e) {}
-          return { mode: "popup", ok: true };
-        }
+      var _v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+      if (_v24 && typeof _v24.openSafePrintWindow === "function") {
+        var win = _v24.openSafePrintWindow(docHtml, {
+          features: "width=900,height=980,scrollbars=yes",
+          focus: true,
+          autoPrint: true,
+          autoPrintDelayMs: 260
+        }); // Phase 156
+        if (win) return { mode: "popup", ok: true };
       }
     } catch (e) {}
     var ok = openInlinePrintOverlay(title, innerHtml, isTeacherDoc);

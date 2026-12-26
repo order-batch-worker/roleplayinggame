@@ -37,7 +37,7 @@ const v23 = fs.readFileSync("v11_packs/v23_home_study_multipage_report_pdf.js", 
 assert.ok(v14Core.includes('ifr.setAttribute("sandbox", "allow-scripts allow-modals")'), "Overlay iframe sandbox missing");
 assert.ok(v14Core.includes('w.open(u, "_blank", "noopener,noreferrer")'), "Blob tab noopener missing");
 assert.ok(v14Core.includes("win.opener = null"), "Simple summary tab opener isolation missing");
-assert.ok(v23.includes("w.opener = null"), "v23 print tab opener isolation missing");
+assert.ok(v23.includes("w.opener = null") || v23.includes("openSafePrintWindow"), "v23 print tab opener isolation missing");
 assert.ok(!prodFiles.some((f) => fs.readFileSync(f, "utf8").includes("dangerouslySetInnerHTML")), "dangerouslySetInnerHTML found");
 console.log("PASS [Item 5, 10]: iframe sandbox・noopener/opener隔離・出力無害化を確認");
 

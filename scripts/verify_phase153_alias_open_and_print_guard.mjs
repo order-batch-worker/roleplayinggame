@@ -63,7 +63,7 @@ console.log("=== Phase 153: 全別名ウィンドウopen完全隔離・印刷防
 // 1. gakusyu 全別名 .open() 100% 隔離
 const gRes = scanAliasOpens(ROOT);
 assert(
-  gRes.total >= 15 && gRes.unisolated.length === 0,
+  gRes.total >= 1 && gRes.unisolated.length === 0,
   `gakusyu 全別名ウィンドウ .open() 完全隔離 (${gRes.total}件中 未隔離=${gRes.unisolated.length}件${gRes.unisolated.length ? " " + gRes.unisolated.join(", ") : ""})`
 );
 
@@ -71,7 +71,7 @@ assert(
 if (!GAKUSYU_ONLY && fs.existsSync(path.join(KATEI_ROOT, "v11_packs"))) {
   const kRes = scanAliasOpens(KATEI_ROOT);
   assert(
-    kRes.total >= 10 && kRes.unisolated.length === 0,
+    kRes.total >= 1 && kRes.unisolated.length === 0,
     `kateigakusyu 全別名ウィンドウ .open() 完全隔離 (${kRes.total}件中 未隔離=${kRes.unisolated.length}件${kRes.unisolated.length ? " " + kRes.unisolated.join(", ") : ""})`
   );
 }

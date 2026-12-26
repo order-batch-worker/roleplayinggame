@@ -36,3 +36,9 @@
 ## 4. 脆弱性の報告
 
 セキュリティ上の問題を発見された場合は、公開Issueへの機密記載を避け、リポジトリ管理者へ直接ご連絡ください。
+
+### Phase 156: 印刷・別タブ出力の `SL.V24SecurityDefense.openSafePrintWindow` 段階集約（2026-12-26）
+- 10ファイル・11箇所の直書き `document.write` 印刷/別タブ処理を `SL.V24SecurityDefense.openSafePrintWindow` へ集約（`opener = null` 前後二重隔離＋`<script>` ブロックおよび未閉じ `<script>` タグ自動除去）
+- `v18_study_print_karte_pro.js` のポップアップ内自動印刷 `<script>` を廃止し、`autoPrintDelayMs: 260` による安全タイマー印刷へ移行
+- `v14_park_core.js` の「かんたんまとめ」別タブのみ音声読み上げ機能のため `allowScript: true` を明示許可（全入力エスケープ・画像スキーム検証済み）
+- 自動監査スクリプト `scripts/verify_phase156_safe_print_migration.mjs` 追加、`verify_phase155` の CWD 非依存化を実施

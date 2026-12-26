@@ -686,9 +686,8 @@
         downloadTextFile("star_lineage_portfolio_backup.json", ex.json);
       } else if (t.matches("[data-v21-print-filtered]")) {
         var docHtml = buildFilteredSubjectsPrintDocument(uiState);
-        var w = G.open ? G.open("", "_blank") : null;
-        try { if (w) w.opener = null; } catch (_) {} // Phase 153
-        if (w && w.document) { w.document.open(); w.document.write(docHtml); w.document.close(); }
+        var _v24 = G && G.SL && G.SL.V24SecurityDefense;
+        if (_v24 && typeof _v24.openSafePrintWindow === "function") _v24.openSafePrintWindow(docHtml, { hostWin: G }); // Phase 156
       } else if (t.matches("[data-v21-launch]")) {
         launchNextStepPractice(filterPortfolio(loadRecords(), uiState));
       } else if (t.matches("[data-v21-prune]")) {

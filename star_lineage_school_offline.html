@@ -2425,7 +2425,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20130985,"compactedBytes":19387610,"savedBytes":743375,"savedPct":3.7,"inlinedCount":122,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20131338,"compactedBytes":19387940,"savedBytes":743398,"savedPct":3.7,"inlinedCount":122,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -51353,16 +51353,14 @@ return;
 }
 if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
 } catch (_) {}
-var win = null;
-try { win = window.open("", "_blank", "width=1120,height=780"); } catch (_) {}
-try { if (win) win.opener = null; } catch (_) {} 
-if (win && win.document) {
-win.document.open();
-win.document.write(printHtml);
-win.document.close();
-try { win.focus(); } catch (_) {}
-try { win.print(); } catch (_) {}
-return;
+var _v24P156 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+if (_v24P156 && typeof _v24P156.openSafePrintWindow === "function") {
+var win = _v24P156.openSafePrintWindow(printHtml, {
+features: "width=1120,height=780",
+focus: true,
+autoPrint: true
+}); 
+if (win) return;
 }
 var oldStyle = document.getElementById("v14-p74-print-fb-style");
 var oldArea = document.getElementById("v14-p74-print-fb-area");
@@ -53497,8 +53495,13 @@ var data = buildSimpleSummaryData(ctx);
 var html = buildSimpleSummaryTabHtml(data);
 var hostWin = targetWin || (typeof window !== "undefined" ? window : null);
 var win = null;
-if (hostWin && typeof hostWin.open === "function") {
+var _v24Tab = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+if (_v24Tab && typeof _v24Tab.openSafePrintWindow === "function") {
+win = _v24Tab.openSafePrintWindow(html, { hostWin: hostWin, allowScript: true, focus: true }); 
+if (win) return { ok: true, mode: "tab", data: data };
+} else if (hostWin && typeof hostWin.open === "function") {
 try { win = hostWin.open("", "_blank"); } catch (_) { win = null; }
+try { if (win) win.opener = null; } catch (_) {} 
 if (win && win.document) {
 try {
 win.document.open();
@@ -87359,18 +87362,17 @@ if (cBtn) cBtn.addEventListener("click", function () { closeInlinePrintOverlay()
 return true;
 }
 function openPrintPreview(title, innerHtml, isTeacherDoc) {
-var docHtml = wrapStandalonePrintDocument(title, innerHtml, true);
+var docHtml = wrapStandalonePrintDocument(title, innerHtml, false);
 try {
-if (typeof window !== "undefined" && typeof window.open === "function") {
-var win = window.open("", "_blank", "width=900,height=980,scrollbars=yes");
-try { if (win) win.opener = null; } catch (_) {} 
-if (win && win.document) {
-win.document.open();
-win.document.write(docHtml);
-win.document.close();
-try { win.focus(); } catch (e) {}
-return { mode: "popup", ok: true };
-}
+var _v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+if (_v24 && typeof _v24.openSafePrintWindow === "function") {
+var win = _v24.openSafePrintWindow(docHtml, {
+features: "width=900,height=980,scrollbars=yes",
+focus: true,
+autoPrint: true,
+autoPrintDelayMs: 260
+}); 
+if (win) return { mode: "popup", ok: true };
 }
 } catch (e) {}
 var ok = openInlinePrintOverlay(title, innerHtml, isTeacherDoc);
@@ -94104,11 +94106,9 @@ var t = ev && ev.target;
 if (!t) return;
 if (t === wrap || (t.getAttribute && t.getAttribute("data-p47-close"))) { closeSrsCertModal(); return; }
 var pMode = t.getAttribute && t.getAttribute("data-p47-print");
-if (pMode && typeof g.open === "function") {
+if (pMode && g && g.SL && g.SL.V24SecurityDefense && typeof g.SL.V24SecurityDefense.openSafePrintWindow === "function") {
 var html = buildCompletionCertificateHtml({ mode: pMode, furigana: true });
-var w = g.open("", "_blank");
-try { if (w) w.opener = null; } catch (_) {} 
-if (w && w.document) { w.document.open(); w.document.write(html); w.document.close(); }
+g.SL.V24SecurityDefense.openSafePrintWindow(html, { hostWin: g }); 
 }
 });
 document.body.appendChild(wrap);
@@ -97562,9 +97562,8 @@ if (t2) t2.addEventListener("click", function () { render("family"); });
 if (t3) t3.addEventListener("click", function () { render("remedial"); });
 var bp = ov.querySelector("#v18-p50a-print-pf");
 if (bp) bp.addEventListener("click", function () {
-var w = typeof window.open === "function" ? window.open("", "_blank") : null;
-try { if (w) w.opener = null; } catch (_) {} 
-if (w && w.document) { w.document.write(buildCrossUnitPortfolioA4Html()); w.document.close(); }
+var _v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+if (_v24 && typeof _v24.openSafePrintWindow === "function") _v24.openSafePrintWindow(buildCrossUnitPortfolioA4Html()); 
 });
 var bc = ov.querySelector("#v18-p50a-dl-csv");
 if (bc) bc.addEventListener("click", function () {
@@ -97598,9 +97597,8 @@ if (msg) msg.textContent = "共有コードを発行しました (" + res.code.s
 });
 var bFam = ov.querySelector("#v18-p50a-print-fam");
 if (bFam) bFam.addEventListener("click", function () {
-var w = typeof window.open === "function" ? window.open("", "_blank") : null;
-try { if (w) w.opener = null; } catch (_) {} 
-if (w && w.document) { w.document.write(buildFamilyShareSummaryA4Html()); w.document.close(); }
+var _v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+if (_v24 && typeof _v24.openSafePrintWindow === "function") _v24.openSafePrintWindow(buildFamilyShareSummaryA4Html()); 
 });
 }
 render(activeTab);
@@ -100750,11 +100748,8 @@ var a4Btn = overlay.querySelector("#v18-p52-open-a4");
 if (a4Btn) {
 a4Btn.addEventListener("click", function () {
 var html = buildWeeklySheetA4Html();
-if (typeof window !== "undefined" && typeof window.open === "function") {
-var w = window.open("", "_blank");
-try { if (w) w.opener = null; } catch (_) {} 
-if (w && w.document) { w.document.open(); w.document.write(html); w.document.close(); }
-}
+var _v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+if (_v24 && typeof _v24.openSafePrintWindow === "function") _v24.openSafePrintWindow(html); 
 });
 }
 }
@@ -101414,15 +101409,9 @@ escHandler = null;
 }
 function openPrintPreview(opts) {
 var html = buildParentA4Html(opts);
-if (typeof window !== "undefined" && typeof window.open === "function") {
-var w = window.open("", "_blank");
-try { if (w) w.opener = null; } catch (_) {} 
-if (w && w.document) {
-w.document.open();
-w.document.write(html);
-w.document.close();
-return { ok: true, html: html };
-}
+var _v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+if (_v24 && typeof _v24.openSafePrintWindow === "function") {
+_v24.openSafePrintWindow(html); 
 }
 return { ok: true, html: html };
 }
@@ -102562,11 +102551,8 @@ bind("#p54-tab-gallery", function () { renderModal("gallery"); });
 bind("#p54-tab-rollover", function () { renderModal("rollover"); });
 if (!homeOnly) bind("#p54-tab-teacher", function () { renderModal("teacher"); });
 bind("#p54-btn-a4", function () {
-if (typeof window !== "undefined" && typeof window.open === "function") {
-var w = window.open("", "_blank");
-try { if (w) w.opener = null; } catch (_) {} 
-if (w && w.document) { w.document.write(buildTermAyumiA4Html({})); w.document.close(); }
-}
+var _v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+if (_v24 && typeof _v24.openSafePrintWindow === "function") _v24.openSafePrintWindow(buildTermAyumiA4Html({})); 
 });
 bind("#p54-btn-prune", function () { pruneOldOriginalImages({ keepLatest: 5, dryRun: false }); renderModal("gallery"); });
 bind("#p54-btn-export", function () {
@@ -103782,11 +103768,8 @@ if (!homeOnly) bind("#p55-tab-classhub", function () { renderModal("classhub"); 
 bind("#p55-btn-demo-start", function () { startDemoSession({}); renderModal("demo"); });
 bind("#p55-btn-demo-end", function () { endDemoSession(); renderModal("demo"); });
 bind("#p55-btn-annual-a4", function () {
-if (typeof window !== "undefined" && typeof window.open === "function") {
-var w = window.open("", "_blank");
-try { if (w) w.opener = null; } catch (_) {} 
-if (w && w.document) { w.document.write(buildAnnualReportA4Html({})); w.document.close(); }
-}
+var _v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+if (_v24 && typeof _v24.openSafePrintWindow === "function") _v24.openSafePrintWindow(buildAnnualReportA4Html({})); 
 });
 if (!homeOnly) {
 bind("#p55-btn-unlock", function () {
@@ -108486,9 +108469,8 @@ var ex = exportPortfolioBackup(uiState);
 downloadTextFile("star_lineage_portfolio_backup.json", ex.json);
 } else if (t.matches("[data-v21-print-filtered]")) {
 var docHtml = buildFilteredSubjectsPrintDocument(uiState);
-var w = G.open ? G.open("", "_blank") : null;
-try { if (w) w.opener = null; } catch (_) {} 
-if (w && w.document) { w.document.open(); w.document.write(docHtml); w.document.close(); }
+var _v24 = G && G.SL && G.SL.V24SecurityDefense;
+if (_v24 && typeof _v24.openSafePrintWindow === "function") _v24.openSafePrintWindow(docHtml, { hostWin: G }); 
 } else if (t.matches("[data-v21-launch]")) {
 launchNextStepPractice(filterPortfolio(loadRecords(), uiState));
 } else if (t.matches("[data-v21-prune]")) {
@@ -110531,12 +110513,14 @@ return true;
 if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
 } catch (_) {}
 try {
-var w = window.open("", "_blank", "width=1180,height=800");
-if (w && w.document) {
-w.document.open(); w.document.write(printHtml); w.document.close(); try { w.opener = null; } catch (_) {}
-try { w.focus(); } catch (_) {}
-try { w.print(); } catch (_) {}
-return true;
+var _v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+if (_v24 && typeof _v24.openSafePrintWindow === "function") {
+var w = _v24.openSafePrintWindow(printHtml, {
+features: "width=1180,height=800",
+focus: true,
+autoPrint: true
+}); 
+if (w) return true;
 }
 } catch (_) {}
 return false;
@@ -112902,7 +112886,9 @@ try { w.opener = null; } catch (_) {}
 if (w.document) {
 var safeDoc = String(html == null ? "" : html);
 if (o.allowScript !== true) {
-safeDoc = safeDoc.replace(new RegExp("<script\\b[\\s\\S]*?<" + "/script>", "gi"), "");
+safeDoc = safeDoc
+.replace(new RegExp("<script\\b[\\s\\S]*?<" + "/script>", "gi"), "")
+.replace(/<script\b[^>]*>/gi, "");
 }
 try {
 if (typeof w.document.open === "function") w.document.open();
@@ -112911,7 +112897,14 @@ if (typeof w.document.close === "function") w.document.close();
 } catch (_) {}
 try { w.opener = null; } catch (_) {}
 if (o.focus !== false) { try { if (typeof w.focus === "function") w.focus(); } catch (_) {} }
-if (o.autoPrint === true) { try { if (typeof w.print === "function") w.print(); } catch (_) {} }
+if (o.autoPrint === true) {
+var _pDelay = typeof o.autoPrintDelayMs === "number" && o.autoPrintDelayMs > 0 ? o.autoPrintDelayMs : 0;
+if (_pDelay > 0 && typeof setTimeout === "function") {
+setTimeout(function () { try { if (typeof w.print === "function") w.print(); } catch (_) {} }, _pDelay);
+} else {
+try { if (typeof w.print === "function") w.print(); } catch (_) {}
+}
+}
 }
 return w;
 }

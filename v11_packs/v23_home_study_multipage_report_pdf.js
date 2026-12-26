@@ -1575,12 +1575,14 @@
       if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
     } catch (_) {}
     try {
-      var w = window.open("", "_blank", "width=1180,height=800");
-      if (w && w.document) {
-        w.document.open(); w.document.write(printHtml); w.document.close(); try { w.opener = null; } catch (_) {}
-        try { w.focus(); } catch (_) {}
-        try { w.print(); } catch (_) {}
-        return true;
+      var _v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+      if (_v24 && typeof _v24.openSafePrintWindow === "function") {
+        var w = _v24.openSafePrintWindow(printHtml, {
+          features: "width=1180,height=800",
+          focus: true,
+          autoPrint: true
+        }); // Phase 156
+        if (w) return true;
       }
     } catch (_) {}
     return false;

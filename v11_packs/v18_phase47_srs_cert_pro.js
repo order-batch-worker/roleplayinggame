@@ -494,11 +494,9 @@
       if (!t) return;
       if (t === wrap || (t.getAttribute && t.getAttribute("data-p47-close"))) { closeSrsCertModal(); return; }
       var pMode = t.getAttribute && t.getAttribute("data-p47-print");
-      if (pMode && typeof g.open === "function") {
+      if (pMode && g && g.SL && g.SL.V24SecurityDefense && typeof g.SL.V24SecurityDefense.openSafePrintWindow === "function") {
         var html = buildCompletionCertificateHtml({ mode: pMode, furigana: true });
-        var w = g.open("", "_blank");
-        try { if (w) w.opener = null; } catch (_) {} // Phase 153
-        if (w && w.document) { w.document.open(); w.document.write(html); w.document.close(); }
+        g.SL.V24SecurityDefense.openSafePrintWindow(html, { hostWin: g }); // Phase 156
       }
     });
     document.body.appendChild(wrap);

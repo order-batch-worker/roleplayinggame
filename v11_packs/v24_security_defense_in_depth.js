@@ -519,7 +519,9 @@
     if (w.document) {
       var safeDoc = String(html == null ? "" : html);
       if (o.allowScript !== true) {
-        safeDoc = safeDoc.replace(new RegExp("<script\\b[\\s\\S]*?<" + "/script>", "gi"), "");
+        safeDoc = safeDoc
+          .replace(new RegExp("<script\\b[\\s\\S]*?<" + "/script>", "gi"), "")
+          .replace(/<script\b[^>]*>/gi, "");
       }
       try {
         if (typeof w.document.open === "function") w.document.open();
@@ -528,7 +530,14 @@
       } catch (_) {}
       try { w.opener = null; } catch (_) {}
       if (o.focus !== false) { try { if (typeof w.focus === "function") w.focus(); } catch (_) {} }
-      if (o.autoPrint === true) { try { if (typeof w.print === "function") w.print(); } catch (_) {} }
+      if (o.autoPrint === true) {
+        var _pDelay = typeof o.autoPrintDelayMs === "number" && o.autoPrintDelayMs > 0 ? o.autoPrintDelayMs : 0;
+        if (_pDelay > 0 && typeof setTimeout === "function") {
+          setTimeout(function () { try { if (typeof w.print === "function") w.print(); } catch (_) {} }, _pDelay);
+        } else {
+          try { if (typeof w.print === "function") w.print(); } catch (_) {}
+        }
+      }
     }
     return w;
   }

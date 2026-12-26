@@ -1484,11 +1484,8 @@
       if (a4Btn) {
         a4Btn.addEventListener("click", function () {
           var html = buildWeeklySheetA4Html();
-          if (typeof window !== "undefined" && typeof window.open === "function") {
-            var w = window.open("", "_blank");
-            try { if (w) w.opener = null; } catch (_) {} // Phase 152
-            if (w && w.document) { w.document.open(); w.document.write(html); w.document.close(); }
-          }
+          var _v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+          if (_v24 && typeof _v24.openSafePrintWindow === "function") _v24.openSafePrintWindow(html); // Phase 156
         });
       }
     }
