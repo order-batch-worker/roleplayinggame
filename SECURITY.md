@@ -66,3 +66,8 @@
 - `v11_packs/v18_full_save_transfer.js` の全セーブ移行モーダル＆外部JSONプレビュー（未エスケープ `exportedAt`/`source`/`tags` のXSS経路）を `createElement`＋`textContent` へ完全移行（DOMシンク 2件→0件）
 - `v11_packs/v22_home_study_review_loop_backup_guard.js`（1件→0件）・`v21_home_study_portfolio_nextstep_audit.js`（4件→1件）・`v12_mp_bridge.js`（5件→2件）・`v12_mp_ui.js`（20件→18件）・`v18_home_study_restore.js`（6件→5件）・`index.html`（35件→26件）の計20箇所をDOM APIへ移行
 - 4エディション再ビルド後に `scripts/security_audit_baseline.json` の `JS_DIRECT_DOM_SINK` 上限を引き下げ、`scripts/verify_phase160_dom_sink_reduction.mjs` を追加
+
+### Phase 161: ファイル単位ベースライン増加検知ゲート強化と決定論的監査（2026-12-26）
+- `scripts/sec_ast_audit.mjs` / `scripts/sec_toolchain_audit.mjs` のディレクトリ走査 `walk()` をファイル名昇順ソートへ統一し、重複排除・ファイル単位集計の決定論性を保証
+- `scripts/verify_phase159_csp_and_audit_baseline_gate.mjs` の差分判定をルール合計に加えて「既存ファイルでの増加・新規ファイルでの初出」も即 FAIL へ厳格化し、別ファイル削減との相殺を防止
+- `scripts/verify_phase161_per_file_baseline_gate.mjs` を追加し、既存ファイル間相殺・新規ファイル相殺・許可外CRITICAL混入の陰性テストをリリースゲートへ統合

@@ -347,7 +347,8 @@ function auditHTML(html, relPath, findings) {
 }
 
 function walk(dir, files = []) {
-  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+  const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  for (const ent of entries) {
     if (IGNORE_DIRS.has(ent.name)) continue;
     const full = path.join(dir, ent.name);
     const lstat = fs.lstatSync(full);

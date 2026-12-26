@@ -1,10 +1,11 @@
 {
   "schemaVersion": 1,
-  "phase": 160,
+  "phase": 161,
   "updatedAt": "2026-12-26",
   "policy": {
     "criticalMaxAllowedOutsideAllowlist": 0,
-    "allowRuleCountIncrease": false
+    "allowRuleCountIncrease": false,
+    "allowPerFileRuleIncrease": false
   },
   "allowedCriticals": {
     "sec_ast_audit": [
