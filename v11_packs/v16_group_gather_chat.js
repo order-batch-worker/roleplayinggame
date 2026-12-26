@@ -450,9 +450,16 @@
     if (!state.bc && typeof BroadcastChannel === "function") {
       try {
         state.bc = new BroadcastChannel("sl_v16_group_gather_chat_v1");
-        state.bc.onmessage = function (ev) {
+        state.bc.onmessage = function (ev) { // Phase 154
           var d = ev && ev.data;
-          if (d && d.type) handleIncomingPacket(d.type, d.payload);
+          if (!d || typeof d !== "object" || typeof d.type !== "string" || !d.type || d.type.length > 64) return;
+          if (d.type === "__proto__" || d.type === "constructor" || d.type === "prototype") return;
+          var payload = d.payload;
+          var sec = (typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense) ? window.SL.V24SecurityDefense : null;
+          if (payload && typeof payload === "object" && sec && typeof sec.stripForbiddenKeys === "function") {
+            payload = sec.stripForbiddenKeys(payload);
+          }
+          handleIncomingPacket(d.type, payload);
         };
       } catch (_) {}
     }

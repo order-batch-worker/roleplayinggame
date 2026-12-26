@@ -1240,12 +1240,13 @@
         var iframe = document.createElement("iframe");
         iframe.id = "v14-p75-print-iframe";
         iframe.setAttribute("aria-hidden", "true");
+        iframe.setAttribute("sandbox", "allow-same-origin allow-modals"); // Phase 154
         iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;";
         document.body.appendChild(iframe);
         var idoc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
         if (idoc && iframe.contentWindow && typeof iframe.contentWindow.print === "function") {
           idoc.open();
-          idoc.write(printHtml);
+          idoc.write(String(printHtml || "").replace(new RegExp("<script\\b[\\s\\S]*?<" + "/script>", "gi"), "")); // Phase 154
           idoc.close();
           var purgedAfterPrint = false;
           function triggerPurgeAfterPrint() {

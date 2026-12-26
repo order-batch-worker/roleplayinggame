@@ -2425,7 +2425,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20129930,"compactedBytes":19386713,"savedBytes":743217,"savedPct":3.7,"inlinedCount":122,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20130985,"compactedBytes":19387610,"savedBytes":743375,"savedPct":3.7,"inlinedCount":122,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -51322,12 +51322,13 @@ if (prevFrame && prevFrame.parentNode) prevFrame.parentNode.removeChild(prevFram
 var iframe = document.createElement("iframe");
 iframe.id = "v14-p75-print-iframe";
 iframe.setAttribute("aria-hidden", "true");
+iframe.setAttribute("sandbox", "allow-same-origin allow-modals"); 
 iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;";
 document.body.appendChild(iframe);
 var idoc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
 if (idoc && iframe.contentWindow && typeof iframe.contentWindow.print === "function") {
 idoc.open();
-idoc.write(printHtml);
+idoc.write(String(printHtml || "").replace(new RegExp("<script\\b[\\s\\S]*?<" + "/script>", "gi"), "")); 
 idoc.close();
 var purgedAfterPrint = false;
 function triggerPurgeAfterPrint() {
@@ -67352,9 +67353,16 @@ T.on("status", function () { refreshOpenModal(); });
 if (!state.bc && typeof BroadcastChannel === "function") {
 try {
 state.bc = new BroadcastChannel("sl_v16_group_gather_chat_v1");
-state.bc.onmessage = function (ev) {
+state.bc.onmessage = function (ev) { 
 var d = ev && ev.data;
-if (d && d.type) handleIncomingPacket(d.type, d.payload);
+if (!d || typeof d !== "object" || typeof d.type !== "string" || !d.type || d.type.length > 64) return;
+if (d.type === "__proto__" || d.type === "constructor" || d.type === "prototype") return;
+var payload = d.payload;
+var sec = (typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense) ? window.SL.V24SecurityDefense : null;
+if (payload && typeof payload === "object" && sec && typeof sec.stripForbiddenKeys === "function") {
+payload = sec.stripForbiddenKeys(payload);
+}
+handleIncomingPacket(d.type, payload);
 };
 } catch (_) {}
 }
@@ -92411,10 +92419,10 @@ if (typeof document === "undefined" || !document.body) return false;
 closePrintOverlay();
 var ov = document.createElement("div");
 ov.id = PRINT_OV_ID; ov.className = "v18-p45-modal-ov";
-ov.innerHTML = '<div class="v18-p45-modal-card" style="max-width:860px;width:94vw;"><div class="v18-p45-row" style="justify-content:space-between;margin-bottom:8px;"><strong>' + esc(title || "A4印刷プレビュー") + '</strong><div class="v18-p45-row"><button type="button" id="v18-p45-pr-go" class="v18-p45-btn v18-p45-btn-pri">印刷する</button><button type="button" id="v18-p45-pr-close" class="v18-p45-btn">閉じる</button></div></div><iframe id="v18-p45-pr-frame" style="width:100%;height:70vh;border:1px solid #475569;border-radius:8px;background:#fff;"></iframe></div>';
+ov.innerHTML = '<div class="v18-p45-modal-card" style="max-width:860px;width:94vw;"><div class="v18-p45-row" style="justify-content:space-between;margin-bottom:8px;"><strong>' + esc(title || "A4印刷プレビュー") + '</strong><div class="v18-p45-row"><button type="button" id="v18-p45-pr-go" class="v18-p45-btn v18-p45-btn-pri">印刷する</button><button type="button" id="v18-p45-pr-close" class="v18-p45-btn">閉じる</button></div></div><iframe id="v18-p45-pr-frame" sandbox="allow-same-origin allow-modals" style="width:100%;height:70vh;border:1px solid #475569;border-radius:8px;background:#fff;"></iframe></div>';
 document.body.appendChild(ov);
 var fr = document.getElementById("v18-p45-pr-frame");
-if (fr) fr.srcdoc = htmlStr;
+if (fr) fr.srcdoc = String(htmlStr || "").replace(new RegExp("<script\\b[\\s\\S]*?<" + "/script>", "gi"), ""); 
 var btnClose = document.getElementById("v18-p45-pr-close");
 if (btnClose) btnClose.addEventListener("click", closePrintOverlay);
 var btnGo = document.getElementById("v18-p45-pr-go");
@@ -110495,12 +110503,13 @@ if (prevFrame && prevFrame.parentNode) prevFrame.parentNode.removeChild(prevFram
 var iframe = document.createElement("iframe");
 iframe.id = "v23-p132-print-iframe";
 iframe.setAttribute("aria-hidden", "true");
+iframe.setAttribute("sandbox", "allow-same-origin allow-modals"); 
 iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;";
 document.body.appendChild(iframe);
 var idoc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
 if (idoc && iframe.contentWindow && typeof iframe.contentWindow.print === "function") {
 idoc.open();
-idoc.write(printHtml);
+idoc.write(String(printHtml || "").replace(new RegExp("<script\\b[\\s\\S]*?<" + "/script>", "gi"), "")); 
 idoc.close();
 try { iframe.contentWindow.focus(); } catch (_) {}
 var done = false;

@@ -746,10 +746,10 @@
     closePrintOverlay();
     var ov = document.createElement("div");
     ov.id = PRINT_OV_ID; ov.className = "v18-p45-modal-ov";
-    ov.innerHTML = '<div class="v18-p45-modal-card" style="max-width:860px;width:94vw;"><div class="v18-p45-row" style="justify-content:space-between;margin-bottom:8px;"><strong>' + esc(title || "A4印刷プレビュー") + '</strong><div class="v18-p45-row"><button type="button" id="v18-p45-pr-go" class="v18-p45-btn v18-p45-btn-pri">印刷する</button><button type="button" id="v18-p45-pr-close" class="v18-p45-btn">閉じる</button></div></div><iframe id="v18-p45-pr-frame" style="width:100%;height:70vh;border:1px solid #475569;border-radius:8px;background:#fff;"></iframe></div>';
+    ov.innerHTML = '<div class="v18-p45-modal-card" style="max-width:860px;width:94vw;"><div class="v18-p45-row" style="justify-content:space-between;margin-bottom:8px;"><strong>' + esc(title || "A4印刷プレビュー") + '</strong><div class="v18-p45-row"><button type="button" id="v18-p45-pr-go" class="v18-p45-btn v18-p45-btn-pri">印刷する</button><button type="button" id="v18-p45-pr-close" class="v18-p45-btn">閉じる</button></div></div><iframe id="v18-p45-pr-frame" sandbox="allow-same-origin allow-modals" style="width:100%;height:70vh;border:1px solid #475569;border-radius:8px;background:#fff;"></iframe></div>';
     document.body.appendChild(ov);
     var fr = document.getElementById("v18-p45-pr-frame");
-    if (fr) fr.srcdoc = htmlStr;
+    if (fr) fr.srcdoc = String(htmlStr || "").replace(new RegExp("<script\\b[\\s\\S]*?<" + "/script>", "gi"), ""); // Phase 154
     var btnClose = document.getElementById("v18-p45-pr-close");
     if (btnClose) btnClose.addEventListener("click", closePrintOverlay);
     var btnGo = document.getElementById("v18-p45-pr-go");
