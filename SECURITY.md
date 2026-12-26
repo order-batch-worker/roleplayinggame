@@ -71,3 +71,8 @@
 - `scripts/sec_ast_audit.mjs` / `scripts/sec_toolchain_audit.mjs` のディレクトリ走査 `walk()` をファイル名昇順ソートへ統一し、重複排除・ファイル単位集計の決定論性を保証
 - `scripts/verify_phase159_csp_and_audit_baseline_gate.mjs` の差分判定をルール合計に加えて「既存ファイルでの増加・新規ファイルでの初出」も即 FAIL へ厳格化し、別ファイル削減との相殺を防止
 - `scripts/verify_phase161_per_file_baseline_gate.mjs` を追加し、既存ファイル間相殺・新規ファイル相殺・許可外CRITICAL混入の陰性テストをリリースゲートへ統合
+
+### Phase 162: オフライン版・Web版 CSP（`worker-src` / `frame-src` / `'wasm-unsafe-eval'`）さらなる最小化（2026-12-26）
+- 全4エディションの `iframe` 4箇所が `about:blank` / `srcdoc` のみであることを実コード検証し、全6 HTMLの `frame-src` を `'self' blob: data:` から `'self'` へ最小化
+- オフライン2エディション（`rpg-offline` / `home-study-offline`）は Tesseract.js OCR 非動作かつアプリ本体 WebAssembly/Worker 0件のため、`script-src` から `'wasm-unsafe-eval'` を除去し `worker-src` を `'none'` へ厳格化（Web版2エディションは OCR 用に維持）
+- `scripts/verify_phase159_csp_and_audit_baseline_gate.mjs` をオフライン `worker-src 'none'` と整合させ、`scripts/verify_phase162_csp_worker_frame_wasm_minimization.mjs` をリリースゲートへ追加

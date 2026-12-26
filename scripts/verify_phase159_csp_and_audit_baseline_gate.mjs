@@ -142,10 +142,18 @@ function main() {
     const weakTokens = scriptTokens.filter((tok) => /^(blob:|data:|'unsafe-eval'|\*|https?:)$/i.test(tok));
 
     assert(weakTokens.length === 0, `${t.label}: CSP script-src に危険許可値なし (検出: ${weakTokens.join(",") || "0件"})`);
-    assert(
-      workerSrc.includes("'self'") && workerSrc.includes("blob:"),
-      `${t.label}: CSP worker-src 'self' blob: を分離維持`
-    );
+    const isOffline = t.expectedTag.endsWith("-offline");
+    if (isOffline) {
+      assert(
+        workerSrc.trim() === "'none'",
+        `${t.label}: オフライン版 CSP worker-src 'none' 最小化を確認`
+      );
+    } else {
+      assert(
+        workerSrc.includes("'self'") && workerSrc.includes("blob:"),
+        `${t.label}: Web版 CSP worker-src 'self' blob: を分離維持`
+      );
+    }
   }
 
   // 2. ビルダースクリプト内の CSP 定義にも script-src blob: が残っていないこと

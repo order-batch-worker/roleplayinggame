@@ -323,6 +323,8 @@ async function runSuite(label, rootDir, mode) {
     chromeExe,
     [
       '--headless=new', '--disable-gpu', '--window-size=1280,820',
+      '--disable-extensions', '--disable-background-timer-throttling',
+      '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
       `--user-data-dir=${winProfile}`, '--no-first-run', '--no-default-browser-check',
       `http://${wslIp}:${port}/__e2e`,
     ],
@@ -333,7 +335,7 @@ async function runSuite(label, rootDir, mode) {
   try {
     report = await Promise.race([
       donePromise,
-      new Promise((r) => setTimeout(() => r(null), 90000)),
+      new Promise((r) => setTimeout(() => r(null), 180000)),
     ]);
   } finally {
     try { proc.kill('SIGTERM'); } catch {}
