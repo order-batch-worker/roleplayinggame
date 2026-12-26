@@ -1466,7 +1466,57 @@
     );
   }
 
-  function buildMultiPagePrintHtml(bundle, parentRes) {
+  var PRINT_LAYOUT_KEY_P166 = "sl_v23_print_layout_mode_p166";
+
+  function isHomeStudyEditionP166() {
+    try {
+      if (SL.V14SimpleSummary && typeof SL.V14SimpleSummary.isHomeStudyStandaloneP166 === "function") {
+        return SL.V14SimpleSummary.isHomeStudyStandaloneP166();
+      }
+      if (SL.V18HomeStudyStandalone || (SL.V18HomeStudyRestore && SL.V18HomeStudyRestore._hsGuarded)) return true;
+    } catch (err) {
+      void err;
+    }
+    return false;
+  }
+
+  function normalizePrintLayoutModeP166(mode) {
+    var m = String(mode || "").trim().toLowerCase();
+    if (m !== "family" && m !== "teacher" && m !== "standard") m = "family";
+    if (m === "teacher" && isHomeStudyEditionP166()) return "family";
+    return m;
+  }
+
+  function getPrintLayoutModeP166() {
+    if (state.printLayoutMode) return normalizePrintLayoutModeP166(state.printLayoutMode);
+    try {
+      if (typeof localStorage !== "undefined") {
+        var saved = localStorage.getItem(PRINT_LAYOUT_KEY_P166);
+        if (saved) {
+          state.printLayoutMode = normalizePrintLayoutModeP166(saved);
+          return state.printLayoutMode;
+        }
+      }
+    } catch (err) {
+      void err;
+    }
+    state.printLayoutMode = "family";
+    return state.printLayoutMode;
+  }
+
+  function setPrintLayoutModeP166(mode) {
+    var next = normalizePrintLayoutModeP166(mode);
+    state.printLayoutMode = next;
+    try {
+      if (typeof localStorage !== "undefined") localStorage.setItem(PRINT_LAYOUT_KEY_P166, next);
+    } catch (err) {
+      void err;
+    }
+    return next;
+  }
+
+  function buildMultiPagePrintHtml(bundle, parentRes, opts) {
+    var layoutModeP166 = normalizePrintLayoutModeP166((opts && opts.layoutMode) || getPrintLayoutModeP166());
     syncBundleMeta(bundle, parentRes);
     var bridge = getBridge();
     var printedAt = fmtDateTime(new Date());
@@ -1482,7 +1532,7 @@
       r._p132ShotDataUrl = entry.dataUrl || "";
 
       if (bridge && typeof bridge.buildPrintableEvalHtml === "function") {
-        var oneHtml = bridge.buildPrintableEvalHtml(r, null);
+        var oneHtml = bridge.buildPrintableEvalHtml(r, null, { layoutMode: layoutModeP166 });
         if (!extraStyle) {
           var sm = oneHtml.match(/<style>([\s\S]*?)<\/style>/);
           if (sm) extraStyle = sm[1];
@@ -1497,9 +1547,15 @@
         var cols = items.slice(0, 5).map(function (ev, idx) {
           return '<div class="p-card"><div class="p-card-hd"><span>' + esc(ev.area || (DOMAIN_META[idx] && DOMAIN_META[idx].full) || "") + '</span><span>' + (ev.score || 0) + '/1000</span></div><div class="p-crit">' + esc(ev.criterionBody || ev.text || "") + '</div><div class="p-next">▶ ' + esc(ev.nextStepBody || "") + '</div></div>';
         }).join("");
+        var fbBandP166 = layoutModeP166 === "family"
+          ? '<div class="p-p166-band is-family" data-p166-print-mode="family"><span>🏠 おうちの方への声かけヒント：具体的に工夫した点を認めてあげてください。</span><span>おうちの人サイン：＿＿＿＿＿＿</span></div>'
+          : (layoutModeP166 === "teacher"
+              ? '<div class="p-p166-band is-teacher" data-p166-print-mode="teacher"><span>🏫 教員・指導メモ：到達規準を踏まえ次時へ接続</span><span>確認印：＿＿＿＿</span></div>'
+              : '');
         var evalBlock =
           '<div class="p-head"><div><div class="p-title">📓 家庭学習 評価結果シート（' + entry.pageNo + 'ページ目｜教科：' + esc(entry.subject || r.subject || "") + '）</div></div><div class="p-rank">ランク ' + (r.rank || 0) + '/100（' + esc(r.attainmentLevel || "L1") + '）</div></div>' +
-          '<div class="p-grid">' + cols + '</div>';
+          '<div class="p-grid">' + cols + '</div>' +
+          fbBandP166;
         if (entry.dataUrl) {
           sheets.push(
             '<section class="v23-print-sheet"><div class="p-onepage-split">' +
@@ -1594,8 +1650,8 @@
   function printMultiPageSheets(bundle, parentRes, opts) {
     var b = bundle || state.lastBundle;
     if (!b || !Array.isArray(b.pages) || !b.pages.length) return false;
-    var html = buildMultiPagePrintHtml(b, parentRes);
     var o = opts || {};
+    var html = buildMultiPagePrintHtml(b, parentRes, o);
     try {
       var bridge = getBridge();
       var firstEnt = b.pages[0] || {};
@@ -1844,13 +1900,43 @@
     });
   }
 
-  function renderCombinedSingleA4Page(entry, bundle) {
+  function resolvePdfFooterBandTextP166(entry, bundle, layoutMode) {
+    var m = normalizePrintLayoutModeP166(layoutMode || getPrintLayoutModeP166());
+    if (m === "standard") return null;
+    var r = (entry && entry.evalResult) || {};
+    var gNum = Number(r.gradeNum) || 5;
+    var subj = (entry && entry.subject) || r.subject || "";
+    var guide = (SL.V14SimpleSummary && typeof SL.V14SimpleSummary.buildGradeSubjectGuidesP166 === "function")
+      ? SL.V14SimpleSummary.buildGradeSubjectGuidesP166(gNum, subj, { audience: m, rank: Number(r.rank) || 0 })
+      : null;
+    if (m === "teacher") {
+      return {
+        mode: "teacher",
+        bg: "#eff6ff",
+        stroke: "#3b82f6",
+        color: "#1e3a8a",
+        label: "🏫 教員確認・指導メモ：" + ((guide && guide.teacherNote) || "到達規準を踏まえ次時へ接続"),
+        sign: "確認印：［   ］"
+      };
+    }
+    return {
+      mode: "family",
+      bg: "#fffbeb",
+      stroke: "#f59e0b",
+      color: "#78350f",
+      label: "🏠 保護者声かけ：" + ((guide && guide.guardianHint) || "「最後まで工夫できたね」と具体的に認めてあげてください。"),
+      sign: "おうちの人サイン：［    ］"
+    };
+  }
+
+  function renderCombinedSingleA4Page(entry, bundle, opts) {
     var W = 1403, H = 992, PW = 842, PH = 595;
+    var layoutModeP166 = normalizePrintLayoutModeP166((opts && opts.layoutMode) || getPrintLayoutModeP166());
     if (typeof document === "undefined") {
-      return Promise.resolve({ jpegBytes: new Uint8Array([255, 216, 255, 217]), width: W, height: H, pageW: PW, pageH: PH });
+      return Promise.resolve({ jpegBytes: new Uint8Array([255, 216, 255, 217]), width: W, height: H, pageW: PW, pageH: PH, layoutMode: layoutModeP166 });
     }
     if (!entry.dataUrl) {
-      return Promise.resolve(renderSinglePageReportA4(entry, bundle));
+      return Promise.resolve(renderSinglePageReportA4(entry, bundle, { layoutMode: layoutModeP166 }));
     }
     return loadImgForCanvas(entry.dataUrl).then(function (im) {
       if (!im) return renderSinglePageReportA4(entry, bundle);
@@ -1928,27 +2014,38 @@
         for (var nl = 0; nl < nLines.length; nl++) ctx.fillText(nLines[nl], cx + 14, nextBaseY + nl * 20);
       }
 
-      // 下段2列アドバイス
-      var fy = 828, fh = H - fy - 12, fw = Math.floor((rw - 10) / 2);
+      // 下段2列アドバイス＋Phase 166 保護者／教員フッター帯
+      var bandInfo = resolvePdfFooterBandTextP166(entry, bundle, layoutModeP166);
+      var bandH = bandInfo ? 34 : 0;
+      var fy = 828, fh = H - fy - 12 - (bandH ? (bandH + 6) : 0), fw = Math.floor((rw - 10) / 2);
       ctx.fillStyle = "#fefce8"; ctx.fillRect(rx, fy, fw, fh);
       ctx.strokeStyle = "#eab308"; ctx.strokeRect(rx, fy, fw, fh);
-      ctx.fillStyle = "#713f12"; ctx.font = "bold 14.5px sans-serif";
-      ctx.fillText("🔧 もっとこうすればよい・1行ヒント", rx + 10, fy + 24);
-      ctx.font = "13.5px sans-serif";
-      var a1 = wrapLines(ctx, r.scaffoldTemplate || r.improveAdvice || "", fw - 18, 5);
-      for (var i1 = 0; i1 < a1.length; i1++) ctx.fillText(a1[i1], rx + 10, fy + 48 + i1 * 20);
+      ctx.fillStyle = "#713f12"; ctx.font = "bold 14px sans-serif";
+      ctx.fillText("🔧 もっとこうすればよい・1行ヒント", rx + 10, fy + 22);
+      ctx.font = "13px sans-serif";
+      var a1 = wrapLines(ctx, r.scaffoldTemplate || r.improveAdvice || "", fw - 18, bandH ? 4 : 5);
+      for (var i1 = 0; i1 < a1.length; i1++) ctx.fillText(a1[i1], rx + 10, fy + 44 + i1 * 18);
 
       ctx.fillStyle = "#f0fdf4"; ctx.fillRect(rx + fw + 10, fy, fw, fh);
       ctx.strokeStyle = "#22c55e"; ctx.strokeRect(rx + fw + 10, fy, fw, fh);
-      ctx.fillStyle = "#14532d"; ctx.font = "bold 14.5px sans-serif";
-      ctx.fillText("🚀 次のチャレンジ・問いの種", rx + fw + 20, fy + 24);
-      ctx.font = "13.5px sans-serif";
-      var a2 = wrapLines(ctx, r.nextQuestionSeed || r.questionSeed || r.challengeAdvice || "", fw - 18, 5);
-      for (var i2 = 0; i2 < a2.length; i2++) ctx.fillText(a2[i2], rx + fw + 20, fy + 48 + i2 * 20);
+      ctx.fillStyle = "#14532d"; ctx.font = "bold 14px sans-serif";
+      ctx.fillText("🚀 次のチャレンジ・問いの種", rx + fw + 20, fy + 22);
+      ctx.font = "13px sans-serif";
+      var a2 = wrapLines(ctx, r.nextQuestionSeed || r.questionSeed || r.challengeAdvice || "", fw - 18, bandH ? 4 : 5);
+      for (var i2 = 0; i2 < a2.length; i2++) ctx.fillText(a2[i2], rx + fw + 20, fy + 44 + i2 * 18);
+
+      if (bandInfo) {
+        var by = fy + fh + 6;
+        ctx.fillStyle = bandInfo.bg; ctx.fillRect(rx, by, rw, bandH);
+        ctx.strokeStyle = bandInfo.stroke; ctx.lineWidth = 1.2; ctx.strokeRect(rx, by, rw, bandH);
+        ctx.fillStyle = bandInfo.color; ctx.font = "bold 12px sans-serif";
+        ctx.fillText(String(bandInfo.label || "").slice(0, 52), rx + 10, by + 22);
+        ctx.fillText(bandInfo.sign, rx + rw - 172, by + 22);
+      }
 
       var bytes = canvasToJpegBytes(cvs, 0.78);
       cvs.width = 0; cvs.height = 0;
-      return { jpegBytes: bytes, width: W, height: H, pageW: PW, pageH: PH };
+      return { jpegBytes: bytes, width: W, height: H, pageW: PW, pageH: PH, layoutMode: layoutModeP166 };
     });
   }
 
@@ -2087,7 +2184,7 @@
       }
       var entry = bundle.pages[idx++];
       setProgressText("📄 PDF生成中（添付＋評価1枚合成）...（" + idx + " / " + bundle.pages.length + " ページ目）");
-      return renderCombinedSingleA4Page(entry, bundle).then(function (pg) {
+      return renderCombinedSingleA4Page(entry, bundle, { layoutMode: o.layoutMode || getPrintLayoutModeP166() }).then(function (pg) {
         pdfPages.push(pg);
         return new Promise(function (res) { setTimeout(res, 40); }).then(nextStep);
       });
@@ -3538,6 +3635,41 @@
       } catch (_) {}
     });
 
+    // Phase 166: 印刷・PDFレイアウト切替（🏠 保護者・家庭向け ／ 📄 標準 ／ 🏫 教員・学校提出向け）
+    var mpBarP166 = sec.querySelector("[data-v23-p139-mprint-bar='1']");
+    if (mpBarP166 && !mpBarP166.querySelector("[data-v23-p166-layout-mode='1']")) {
+      var lDoc = mpBarP166.ownerDocument || document;
+      var lWrap = lDoc.createElement("label");
+      lWrap.style.cssText = "display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800;color:#fde68a;";
+      var lSpan = lDoc.createElement("span");
+      lSpan.textContent = "🖨️ レイアウト：";
+      var lSel = lDoc.createElement("select");
+      lSel.setAttribute("data-v23-p166-layout-mode", "1");
+      lSel.setAttribute("data-v23-p137-ui", "1");
+      lSel.style.cssText = "padding:5px 8px;border-radius:7px;border:1.5px solid #facc15;background:#0f172a;color:#f8fafc;font-size:12.5px;font-weight:800;cursor:pointer;";
+      var layoutOpts = [
+        { v: "family", t: "🏠 保護者・家庭向け（声かけ＆サイン欄）" },
+        { v: "standard", t: "📄 標準（シンプル）" }
+      ];
+      if (!isHomeStudyEditionP166()) {
+        layoutOpts.push({ v: "teacher", t: "🏫 教員・学校提出向け（到達規準＆所見欄）" });
+      }
+      var curLayout = getPrintLayoutModeP166();
+      layoutOpts.forEach(function (it) {
+        var op = lDoc.createElement("option");
+        op.value = it.v;
+        op.textContent = it.t;
+        if (it.v === curLayout) op.selected = true;
+        lSel.appendChild(op);
+      });
+      lSel.onchange = function () {
+        setPrintLayoutModeP166(lSel.value);
+      };
+      lWrap.appendChild(lSpan);
+      lWrap.appendChild(lSel);
+      mpBarP166.appendChild(lWrap);
+    }
+
     // Phase 165: 教科別クイック絞り込みチップ・次のえらび待ちへ移動・教科一括変更＆再評価
     var subjChipsHost = sec.querySelector("[data-v23-p165-subj-chips='1']");
     var nextNeedBtn = sec.querySelector("[data-v23-p165-next-need='1']");
@@ -3949,6 +4081,8 @@
     openArchiveGalleryModal: openArchiveGalleryModal,
     syncBundleMeta: syncBundleMeta,
     bulkApplySubject: bulkApplySubjectP165,
+    getPrintLayoutMode: getPrintLayoutModeP166,
+    setPrintLayoutMode: setPrintLayoutModeP166,
     ensureP132Styles: ensureP132Styles,
     initHooks: initHooks,
     tickInject: tickInject

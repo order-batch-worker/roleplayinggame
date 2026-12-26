@@ -1337,7 +1337,7 @@
       }
     }
 
-    function buildPrintableEvalHtml(r, liveEvBox) {
+    function buildPrintableEvalHtml(r, liveEvBox, opts) {
       var meta = buildP74MetaFields(r);
       var conv = (typeof window !== "undefined" && typeof window.__SL_TO_5DOMAIN_EVIDENCE__ === "function")
         ? window.__SL_TO_5DOMAIN_EVIDENCE__
@@ -1443,7 +1443,40 @@
         '.p-eval-pane .p-crit{font-size:9.5px;}' +
         '.p-eval-pane .p-box,.p-eval-pane .p-quote,.p-eval-pane .p-next,.p-eval-pane .p-note{font-size:8.9px;line-height:1.26;}' +
         '.p-eval-pane .p-meta{font-size:9.2px;margin-bottom:3.5px;}' +
-        '.p-eval-pane .p-adv{font-size:9.3px;padding:4px 6px;}';
+        '.p-eval-pane .p-adv{font-size:9.3px;padding:4px 6px;}' +
+        '.p-p166-band{margin-top:3px;border:1px solid #94a3b8;border-radius:4px;padding:3px 6px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:8.9px;line-height:1.25;}' +
+        '.p-p166-band.is-family{background:#fffbeb;border-color:#f59e0b;color:#78350f;}' +
+        '.p-p166-band.is-teacher{background:#eff6ff;border-color:#3b82f6;color:#1e3a8a;}' +
+        '.p-p166-sign{white-space:nowrap;border:1px dashed #94a3b8;border-radius:3px;padding:2px 7px;background:#fff;color:#334155;font-weight:800;}';
+
+      var p166SumApi = (typeof window !== "undefined" && window.SL && window.SL.V14SimpleSummary) ? window.SL.V14SimpleSummary : null;
+      var reqLayoutMode = (opts && opts.layoutMode) || (r && r._p166LayoutMode) || ((typeof window !== "undefined" && window.SL && window.SL.V23HomeStudyMultiPageReportPdf && typeof window.SL.V23HomeStudyMultiPageReportPdf.getPrintLayoutMode === "function") ? window.SL.V23HomeStudyMultiPageReportPdf.getPrintLayoutMode() : "family");
+      var resolvedLayoutMode = (p166SumApi && typeof p166SumApi.resolveAudienceModeP166 === "function")
+        ? p166SumApi.resolveAudienceModeP166(reqLayoutMode)
+        : (reqLayoutMode === "standard" ? "standard" : "family");
+      var p166BandHtml = "";
+      if (resolvedLayoutMode === "family" || resolvedLayoutMode === "teacher") {
+        var gNumPrint = Number(r && r.gradeNum) || (iq && typeof iq.parseGradeNum === "function" ? iq.parseGradeNum((meta && meta.grade) || (r && r.gradeLabel) || "") : 5) || 5;
+        var subjPrint = (r && r._p74Meta && r._p74Meta.subject) || (r && r.subject) || "";
+        var guidePrint = (p166SumApi && typeof p166SumApi.buildGradeSubjectGuidesP166 === "function")
+          ? p166SumApi.buildGradeSubjectGuidesP166(gNumPrint, subjPrint, { audience: resolvedLayoutMode, rank: Number(r && r.rank) || 0 })
+          : null;
+        if (resolvedLayoutMode === "family") {
+          var famTip = (guidePrint && guidePrint.guardianHint) || "「最後まで取り組めたね。どこが一番工夫できた？」と具体的に認める声かけが効果的です。";
+          p166BandHtml =
+            '<div class="p-p166-band is-family" data-p166-print-mode="family">' +
+              '<div><b>🏠 おうちの方への声かけヒント：</b>' + esc(famTip) + '</div>' +
+              '<div class="p-p166-sign">おうちの人確認・サイン：＿＿＿＿＿＿</div>' +
+            '</div>';
+        } else if (resolvedLayoutMode === "teacher") {
+          var tchTip = (guidePrint && guidePrint.teacherNote) || "到達規準を踏まえ、次時導入で本人の気づきや工夫を価値づけてつなぐ。";
+          p166BandHtml =
+            '<div class="p-p166-band is-teacher" data-p166-print-mode="teacher">' +
+              '<div><b>🏫 教員確認・指導メモ：</b>' + esc(tchTip) + '</div>' +
+              '<div class="p-p166-sign">確認印／所見メモ：＿＿＿＿＿＿</div>' +
+            '</div>';
+        }
+      }
 
       var evalCoreHtml =
         '<div class="p-head">' +
@@ -1459,7 +1492,8 @@
         '<div class="p-foot">' +
           '<div class="p-adv"><b>✏️ ' + esc(tAdv1) + '・1行ヒント：</b><br>' + esc(oneLineHint) + '</div>' +
           '<div class="p-adv"><b>🌱 ' + esc(tAdv2) + '・問いの種：</b><br>' + esc(questionSeed) + '</div>' +
-        '</div>';
+        '</div>' +
+        p166BandHtml;
 
       var bodyInner = hasShot
         ? ('<div class="p-onepage-split">' +
@@ -2816,22 +2850,127 @@
   }
 
   function getSubjectLens(subject, tier) {
-    var lo = tier === "low", md = tier === "mid";
+    var lo = tier === "low", md = tier === "mid", jh = tier === "jh";
     var map = {
-      "国語": lo ? "ことばの つかい方 や わけ" : md ? "言葉の工夫や 理由とのつながり" : "言葉の働き・表現の工夫と根拠のつながり",
+      "国語": lo ? "ことばの つかい方 や わけ" : md ? "言葉の工夫や 理由とのつながり" : jh ? "叙述の根拠・構成・表現効果のつながり" : "言葉の働き・表現の工夫と根拠のつながり",
       "算数": lo ? "かずや かたちの きまり" : md ? "数や図形のきまり・計算の理由" : "数量や図形の関係・きまりを筋道立てて考える見方",
-      "数学": "数量や図形の関係・性質を根拠をもって筋道立てて考える見方",
-      "理科": lo ? "くらべた ことや わけ" : md ? "予想と結果・ちがいの理由" : "予想と結果・原因と仕組みを条件をそろえて比べる見方",
-      "社会": lo ? "くらしの くふうや つながり" : md ? "場所や時代のくふう・くらしとのつながり" : "時期・場所・人々の工夫と現代社会とのつながり",
+      "数学": "数量や図形の関係・性質を文字や式・根拠を用いて筋道立てて考える見方",
+      "理科": lo ? "くらべた ことや わけ" : md ? "予想と結果・ちがいの理由" : jh ? "条件制御・規則性・因果関係を根拠で説明する見方" : "予想と結果・原因と仕組みを条件をそろえて比べる見方",
+      "社会": lo ? "くらしの くふうや つながり" : md ? "場所や時代のくふう・くらしとのつながり" : jh ? "時期・空間・多角的な視点から現代社会の課題をとらえる見方" : "時期・場所・人々の工夫と現代社会とのつながり",
+      "外国語": lo ? "つたえたい ことばと 音" : md ? "相手や場面に合ったことばと音のつながり" : "目的・場面・状況に応じた表現と語順・文化のつながり",
+      "英語": lo ? "つたえたい えいごの 音と ならび" : md ? "声に出して伝わる英語の語順と意味" : jh ? "語順・文法構造と場面に応じた伝え方の工夫" : "場面や相手に伝わる英語の表現・語順の工夫",
       "英語・外国語": lo ? "つたえたい ことばの つかい方" : "場面や相手に伝わる表現・語順の工夫",
-      "音楽": lo ? "おとの かんじや リズム" : "音色・リズム・強弱と曲の感じ方のつながり",
+      "音楽": lo ? "おとの かんじや リズム" : md ? "音色・リズム・強弱と曲の感じ方" : "音色・リズム・構成の工夫と曲想・表現意図のつながり",
+      "図画工作": lo ? "いろや かたち・ざいりょうの くふう" : md ? "色・形・材料の工夫と表したい思い" : "色・形・材料や構図の工夫と自分の表したい主題のつながり",
+      "美術": lo ? "いろや かたちの くふう" : md ? "色や形・かまえ方の工夫とよさ" : "形・色彩・構図・素材の働きと表現意図・鑑賞の視点",
       "美術・図工": lo ? "いろや かたちの くふう" : "色・形・材料の工夫と自分の表したい思い",
-      "保健体育": lo ? "うごきの コツや 元気なくらし" : "動きのコツ・作戦と健康で安全な生活のつながり",
-      "技術": "仕組みや設計の工夫・安全で便利な社会とのつながり",
-      "家庭": lo ? "くらしの くふう" : "生活の課題・手順の工夫とよりよい暮らしへの生かし方",
+      "保健体育": lo ? "うごきの コツや 元気なくらし" : md ? "動きのコツ・ルールと元気なくらし" : "動きの仕組み・作戦と健康で安全な生活の科学的つながり",
+      "技術": lo ? "ものづくりの くふう" : md ? "道具や仕組みの工夫と安全" : "材料・エネルギー・情報・設計の最適化と安全で持続可能な社会とのつながり",
+      "家庭": lo ? "くらしの くふう" : md ? "家族のくらしを助ける手順の工夫" : "生活課題の解決・手順や資源の工夫と自立した暮らしへの生かし方",
+      "情報": lo ? "しらべた ことの せいり" : md ? "集めた情報の整理と伝わるまとめ方" : "情報の比較・根拠と出典の確かめ・モデル化と表現の工夫",
+      "総合": lo ? "ぎもんを しらべて まとめる くふう" : md ? "自分の問いを調べてつなぐ工夫" : "課題設定・情報収集・整理分析と地域や社会への発信のつながり",
       "情報・総合・その他": lo ? "しらべた ことの せいり" : md ? "調べた情報の整理と 自分のぎもん" : "情報の比較・事実と意見の区別・根拠の確かめ"
     };
     return map[subject] || (lo ? "きょうの べんきょうの だいじな ところ" : "今日の学習で大切なポイントと理由のつながり");
+  }
+
+  function isHomeStudyStandaloneP166() {
+    try {
+      if (typeof window !== "undefined" && window.SL) {
+        if (window.SL.V18HomeStudyStandalone) return true;
+        if (window.SL.V18HomeStudyRestore && window.SL.V18HomeStudyRestore._hsGuarded) return true;
+      }
+      if (typeof document !== "undefined" && document.querySelector) {
+        var meta = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
+        var tag = meta ? String(meta.getAttribute("data-sl-csp") || "") : "";
+        if (tag.indexOf("home-study") === 0) return true;
+      }
+    } catch (err) {
+      void err;
+    }
+    return false;
+  }
+
+  function resolveAudienceModeP166(requested) {
+    var mode = String(requested || "family").trim().toLowerCase();
+    if (mode !== "family" && mode !== "teacher" && mode !== "standard") mode = "family";
+    if (mode === "teacher" && isHomeStudyStandaloneP166()) return "family";
+    return mode;
+  }
+
+  function buildGradeSubjectGuidesP166(gradeNum, subject, opts) {
+    var gNum = Math.max(1, Math.min(9, Math.floor(Number(gradeNum) || 5)));
+    var tier = gNum <= 2 ? "low" : (gNum <= 4 ? "mid" : (gNum <= 6 ? "high" : "jh"));
+    var gLabel = gNum <= 6 ? ("小" + gNum) : ("中" + (gNum - 6));
+    var gradeInfo = { gradeNum: gNum, tier: tier, label: gLabel };
+    var subj = String(subject || "").trim();
+    var subjDisp = subj || (tier === "low" ? "きょうの べんきょう" : "今日の家庭学習");
+    var lens = getSubjectLens(subj, tier);
+    var crit = getGradeCurriculumCriterion(gradeInfo, subj);
+    var o = opts && typeof opts === "object" ? opts : {};
+    var audience = resolveAudienceModeP166(o.audience || "family");
+    var rankVal = Number(o.rank) || 0;
+
+    var SUBJ_ACTIONS = {
+      "国語": tier === "low" ? "ことばの 意味や わけを 1ぶん たしかめる" : "本文の根拠となる言葉に線を引き、理由とつなげてまとめる",
+      "算数": tier === "low" ? "図や さくらんぼ計算で 考え方を かく" : "式だけでなく図や言葉で『なぜその計算になるか』を1行添える",
+      "数学": "途中式と使った性質・公式を横にメモし、別解や検算まで確認する",
+      "理科": tier === "low" ? "よそうと けっかを ならべて くらべる" : "予想・実験条件・結果・考察を分けて書き、ちがいの理由を説明する",
+      "社会": tier === "low" ? "くらしの くふうを 絵や 矢印で つなぐ" : "資料や地図から読み取った事実と『なぜそう工夫したか』を結び付ける",
+      "外国語": tier === "low" ? "声に だして 3回 読んでから 書く" : "声に出して発音と意味を確かめ、自分の身の回りの例に言い換えてみる",
+      "英語": tier === "low" ? "えいごの 音を まねして 3回 読む" : "音読しながら語順のまとまりを意識し、自分用の例文を1文つくってみる",
+      "音楽": tier === "low" ? "リズムや 強弱を しるしで かく" : "曲の特徴（強弱・速さ・音色）と感じたイメージをセットで言葉にする",
+      "図画工作": tier === "low" ? "いろや かたちの くふうを ひとこと 書く" : "工夫した色・形・材料と『一番表したかった思い』を1文で残す",
+      "美術": "構図・色彩・質感の工夫と、鑑賞・制作で狙った表現意図を関連づけて言語化する",
+      "保健体育": tier === "low" ? "うごきの コツを 矢印や 絵で かく" : "動きのポイントや健康習慣の理由を図解し、次の練習・生活での目標を決める",
+      "技術": "仕組み・構造の利点と安全面・効率化の改善案を図や箇条書きで整理する",
+      "家庭": tier === "low" ? "おうちで ためした くふうを 書く" : "手順の工夫や時間・資源の節約ポイントをまとめ、家庭生活での実践につなげる",
+      "情報": tier === "low" ? "わかった ことを じゅんばんに ならべる" : "集めた情報の出典・事実・自分の考えを分けて比較整理する",
+      "総合": tier === "low" ? "みつけた ぎもんと しらべた ことを 書く" : "立てた問い・調べた事実・次のアクションを1本の流れでつなげる"
+    };
+    var subjAction = SUBJ_ACTIONS[subj] || (tier === "low" ? "だいじな ところに しるしを つけて 1ぶん まとめる" : "大切なポイントを自分の言葉と具体例で1行まとめる");
+
+    var GRADE_STEP_TONE = {
+      1: "まいにち 1ページ・1もじでも ていねいに かけたら はなまる！",
+      2: "わかった ことを じぶんの ことばで 1ぶん のこせると ぐんと のびるよ！",
+      3: "『なぜかな？』と思ったことを 1つ書きそえると 学びが楽しくなるよ！",
+      4: "表や矢印で整理してから 気づきを書くと、あとで見返しやすいノートになるよ！",
+      5: "『理由』と『具体例』をセットにすると、授業でも発表しやすいノートになるよ！",
+      6: "前に学んだ内容とつなげてまとめると、中学校につながる確かな力になるよ！",
+      7: "『解けた根拠』と『つまずいた原因』を短く言語化すると、定期テスト対策に直結するよ！",
+      8: "複数の視点や解法を比較して共通点を抜き出すと、応用問題への対応力が一段上がるよ！",
+      9: "自分の弱点分析から次の演習メニューまで自己設計できると、入試本番で揺るがない力になるよ！"
+    }[gNum] || "自分の言葉でポイントと次の一歩を残すと定着が深まります。";
+
+    var guardianHint = "";
+    if (gNum <= 2) {
+      guardianHint = "まず「さいごまで がんばったね！」と取り組みを認め、「どの問題（言葉）が一番お気に入り？」と聞いてあげてください（" + subjDisp + "・" + gLabel + "）。";
+    } else if (gNum <= 4) {
+      guardianHint = "点数よりも「ここを見やすく工夫したね」とノートの跡をほめ、「次はどうやってみたい？」と1つ尋ねると意欲が続きます（" + subjDisp + "・" + gLabel + "）。";
+    } else if (gNum <= 6) {
+      guardianHint = "「" + lens + "」に触れながら「自分の言葉で説明するとどういうこと？」と聴き役になっていただくと理解が定着します（" + subjDisp + "・" + gLabel + "）。";
+    } else {
+      guardianHint = "管理や指摘より「自分で計画して振り返れているね」と自己調整の姿勢を認め、苦労した工夫を労う声かけが効果的です（" + subjDisp + "・" + gLabel + "）。";
+    }
+
+    var teacherNote = "";
+    if (audience === "teacher") {
+      teacherNote = "[" + gLabel + "・" + subjDisp + (rankVal ? ("・R" + rankVal) : "") + "] 到達規準：" + crit.goal + " ／ 次時支援：" + subjAction + "よう価値づけて導入へ接続。";
+    }
+
+    return {
+      gradeNum: gNum,
+      gradeLabel: gLabel,
+      tier: tier,
+      subject: subjDisp,
+      subjectLens: lens,
+      subjectAction: filterStudentText(subjAction, gradeInfo),
+      gradeStepTone: filterStudentText(GRADE_STEP_TONE, gradeInfo),
+      audience: audience,
+      guardianHint: guardianHint,
+      teacherNote: teacherNote,
+      curriculumGoal: audience === "teacher" ? crit.goal : ""
+    };
   }
 
   var LEGACY_DEFS = [
@@ -3392,6 +3531,8 @@
     var t = gradeInfo.tier || "high";
     var gCrit = getGradeCurriculumCriterion(gradeInfo, subject);
     var lens = getSubjectLens(subject, t);
+    var p166Audience = resolveAudienceModeP166(c.audience || "family");
+    var p166Guide = buildGradeSubjectGuidesP166(gCrit.gradeNum, subject, { audience: p166Audience, rank: Number(c.rank) || 0 });
     var f = function (s) { return filterStudentText(s, gradeInfo); };
     var subjDisp = subject ? subject : (t === "low" ? "きょうの べんきょう" : "今日の家庭学習");
     var facts = Array.isArray(sig.facts) ? sig.facts.filter(Boolean) : [];
@@ -3565,11 +3706,11 @@
         shortExample = "きょうは " + subjDisp + "の れんしゅうを さいごまで がんばったよ。まえより すらすら できて うれしかった。あしたも もう1かい やってみたい！";
         stepUpExample = "きょうは " + subjDisp + "の もんだいを さいごまで といたよ。まちがえた ところを もう1かい やりなおしたら わかって じしんが ついたよ。つぎは さいしょに れいだいを みてから といてみよう！";
       } else if (t === "jh") {
-        shortExample = "今日は" + subjDisp + "の基礎練習を最後までやり切った。解いてみて「" + lens + "」を意識するとミスが減ると気づいたので、次回は間違えた問題を自力で解き直して定着させたい。";
-        stepUpExample = "今日の" + subjDisp + "の練習では、" + bestItem.shortReason + "がうまくいった。つまずいた問題は「どこで手順がずれたか」を確かめると理解できたので、次はテスト前にすぐ見返せる印（★や？）をつけてから復習したい。";
+        shortExample = "今日は" + subjDisp + "の基礎練習を最後までやり切った。解いてみて「" + lens + "」を意識するとミスが減ると気づいたので、次回は" + p166Guide.subjectAction + "ようにしたい。";
+        stepUpExample = "今日の" + subjDisp + "の練習では、" + bestItem.shortReason + "がうまくいった。" + p166Guide.gradeStepTone + " 次はテスト前にすぐ見返せる印（★や？）をつけて復習したい。";
       } else {
-        shortExample = "今日は" + subjDisp + "の練習を最後までやり切れたよ。やり直してみたらコツが分かってうれしかった。次はまちがえた問題だけもう1回解いて、自分の力にしたい！";
-        stepUpExample = "今日の" + subjDisp + "では、" + bestItem.shortReason + "が自分のよい所だった。「" + lens + "」に気をつけると間違いが減ると気づいたので、明日は最初に教科書の例題を見てから解いてみよう！";
+        shortExample = "今日は" + subjDisp + "の練習を最後までやり切れたよ。やり直してみたらコツが分かってうれしかった。次は" + p166Guide.subjectAction + "ようにしたい！";
+        stepUpExample = "今日の" + subjDisp + "では、" + bestItem.shortReason + "が自分のよい所だった。「" + lens + "」に気をつけると間違いが減ると気づいたので、" + p166Guide.gradeStepTone;
       }
     } else if (learnType === "inquiry") {
       if (t === "low") {
@@ -3619,8 +3760,21 @@
       title: f(t === "low" ? "✨ きょうの べんきょう かんたんまとめ" : "✨ 今日の家庭学習 かんたんまとめ"),
       subtitle: f((gradeInfo.label || "") + "／" + subjDisp + (c.curSerialNo ? ("（NO" + c.curSerialNo + "）") : "")),
       subject: subjDisp,
-      gradeLabel: gradeInfo.label || "",
+      gradeLabel: gradeInfo.label || gCrit.gradeLabel || "",
+      gradeNum: gCrit.gradeNum,
       tier: t,
+      audience: p166Audience,
+      subjectLens: f(lens),
+      subjectAction: p166Guide.subjectAction,
+      gradeStepTone: p166Guide.gradeStepTone,
+      guardianGuide: {
+        hint: p166Guide.guardianHint,
+        signLabel: t === "low" ? "おうちの 人の サイン・ひとこと" : "保護者の方の確認サイン・ひと言"
+      },
+      teacherGuide: p166Audience === "teacher" ? {
+        note: p166Guide.teacherNote,
+        curriculumGoal: p166Guide.curriculumGoal
+      } : null,
       serialNo: c.curSerialNo || 0,
       imageSrc: c.imageSrc || "",
       noteSnippet: c.noteSnippet || "",
@@ -3739,7 +3893,14 @@
         '.tpl-step{font-size:14px;font-weight:900;color:#0f766e;}' +
         '.tpl-prompt{font-size:17px;font-weight:700;color:#1e293b;padding-left:8px;}' +
         '.why-box{background:#ecfeff;border:1.5px solid #67e8f9;border-radius:12px;padding:12px 15px;font-size:16px;font-weight:700;color:#155e75;}' +
-        '@media print{body{background:#fff;padding:6mm;}.actions{display:none!important;}.card,.topbar{box-shadow:none;break-inside:avoid;}.grid-top{grid-template-columns:38% 1fr;gap:10px;}.photo-wrap img{max-height:115mm;}}' +
+        '.guardian-card{margin-top:16px;border-color:#f59e0b;background:#fffbeb;}' +
+        '.guardian-grid{display:grid;grid-template-columns:1fr 240px;gap:12px;align-items:stretch;}' +
+        '@media(max-width:720px){.guardian-grid{grid-template-columns:1fr;}}' +
+        '.guardian-hint{background:#ffffff;border:1.5px solid #fcd34d;border-radius:11px;padding:11px 14px;font-size:16px;font-weight:700;color:#78350f;line-height:1.7;}' +
+        '.guardian-sign{background:#ffffff;border:2px dashed #f59e0b;border-radius:11px;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;min-height:76px;font-size:13.5px;font-weight:800;color:#92400e;}' +
+        '.teacher-card{margin-top:14px;border-color:#3b82f6;background:#eff6ff;}' +
+        '.teacher-body{background:#ffffff;border:1.5px solid #93c5fd;border-radius:11px;padding:11px 14px;font-size:15px;font-weight:700;color:#1e3a8a;line-height:1.65;}' +
+        '@media print{body{background:#fff;padding:5mm;}.actions{display:none!important;}.card,.topbar{box-shadow:none;break-inside:avoid;}.grid-top{grid-template-columns:38% 1fr;gap:10px;}.photo-wrap img{max-height:105mm;}.guardian-card,.teacher-card{margin-top:8px;padding:10px 12px;}}' +
       '</style>' + headEnd +
       '<body><div class="wrap">' +
         '<header class="topbar">' +
@@ -3769,6 +3930,25 @@
           '</div>' +
           '<div class="why-box">💡 <strong>' + escSimpleP147(isLow ? "どうして ふりかえりを かくと いいの？：" : "どうして振り返りを書くと自分の力になるの？（メタ認知・価値づけ）：") + '</strong>' + escSimpleP147(rg.valueWhy || "") + '</div>' +
         '</section>' +
+        (d.guardianGuide && d.guardianGuide.hint
+          ? (
+              '<section class="card guardian-card" data-p166-simple-section="family">' +
+                '<h2 class="sec-h">' + escSimpleP147(isLow ? "🏠 おうちの 人への ひとこと・サイン" : "🏠 保護者・おうちの方への声かけヒント＆確認欄") + '</h2>' +
+                '<div class="guardian-grid">' +
+                  '<div class="guardian-hint">💬 ' + escSimpleP147(d.guardianGuide.hint) + '</div>' +
+                  '<div class="guardian-sign"><span>' + escSimpleP147(d.guardianGuide.signLabel || "保護者サイン・ひと言") + '</span><span style="text-align:right;color:#94a3b8;">日付： ／  印・サイン</span></div>' +
+                '</div>' +
+              '</section>'
+            )
+          : '') +
+        (d.teacherGuide && d.teacherGuide.note && !isHomeStudyStandaloneP166()
+          ? (
+              '<section class="card teacher-card" data-p166-simple-section="teacher">' +
+                '<h2 class="sec-h">🏫 教員・学校提出向け 到達規準＆指導メモ</h2>' +
+                '<div class="teacher-body">' + escSimpleP147(d.teacherGuide.note) + '</div>' +
+              '</section>'
+            )
+          : '') +
       '</div>' +
       scriptOpen +
         '(function(){' +
@@ -3874,7 +4054,11 @@
   window.SL.V14SimpleSummary = {
     buildSimpleSummaryData: buildSimpleSummaryData,
     buildSimpleSummaryTabHtml: buildSimpleSummaryTabHtml,
-    openSimpleSummaryTab: openSimpleSummaryTab
+    openSimpleSummaryTab: openSimpleSummaryTab,
+    getSubjectLens: getSubjectLens,
+    isHomeStudyStandaloneP166: isHomeStudyStandaloneP166,
+    resolveAudienceModeP166: resolveAudienceModeP166,
+    buildGradeSubjectGuidesP166: buildGradeSubjectGuidesP166
   };
 
   function renderSrlSuite(root) {
