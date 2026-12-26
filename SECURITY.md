@@ -80,3 +80,7 @@
 ### Phase 163: 外部入力・通信・復元・共有コード境界の DOM API 移行（2026-12-26）
 - `v11_packs/v12_mp_bridge.js`（2件→0件）・`v11_packs/v18_home_study_restore.js`（5件→0件）・`v11_packs/v16_group_gather_chat.js`（6件→0件）・`v11_packs/v12_mp_ui.js`（18件→0件）の計31箇所を `createElement` / `textContent` ベースの DOM ビルダーへ移行
 - `scripts/verify_phase163_boundary_dom_sink_reduction.mjs` を追加し、境界4ファイルの `innerHTML` / `outerHTML` / `insertAdjacentHTML` 残件 0・禁止閉じタグ 0・ベースライン整合を検証
+
+### Phase 164: 実ブラウザ Chrome E2E による全4エディション CSP 違反・pageerror 0件ゲート化（2026-12-26）
+- 実ブラウザ E2E 検証により判明したオフライン2版遅延クイズパック展開ローダー `evalInlineNode` の `(0, eval)(code)` による `script-src` CSP 違反（35パック分）を解消し、`document.createElement("script")`＋`textContent` 実行へ移行（CSP 緩和なし・全35パック正常展開を確認）
+- `scripts/verify_phase164_e2e_csp_zero_violations.mjs` を追加し、陰性テスト（`connect-src 'none'` 違反の確実な捕捉）＋全4エディション（RPG Web/Offline・家庭学習 Web/Offline）の実起動・主要操作・印刷導線における `securitypolicyviolation` 0件・`pageerror` 0件をリリースゲートへ統合

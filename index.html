@@ -12039,7 +12039,16 @@ window.addEventListener("unhandledrejection", function(ev) {
     loadedMap[src] = true;
     try {
       var code = node.textContent || "";
-      if (code) (0, eval)(code);
+      if (code && typeof document !== "undefined") {
+        var host = document.head || document.documentElement || document.body;
+        if (host) {
+          var sc = document.createElement("script");
+          sc.setAttribute("data-sl-lazy-exec", src);
+          sc.textContent = code;
+          host.appendChild(sc);
+          if (sc.parentNode) sc.parentNode.removeChild(sc);
+        }
+      }
     } catch (e) {
       if (typeof console !== "undefined" && console.warn) console.warn("Lazy inline pack error:", src, e);
     }
