@@ -635,24 +635,46 @@
     if (!hl) return;
     if (!waitRemote) {
       hl.className = "";
-      hl.innerHTML = "";
+      hl.textContent = "";
       return;
     }
-    var actorLabel = info.isMonsterTurn
-      ? ("🐾 " + esc(info.actingName) + "（担当: " + esc(info.controllerName) + "）")
-      : esc(info.controllerName || info.actingName);
+    var actorText = info.isMonsterTurn
+      ? ("🐾 " + String(info.actingName || "") + "（担当: " + String(info.controllerName || "") + "）")
+      : String(info.controllerName || info.actingName || "");
     var phaseText = info.phase === "quiz" ? "クイズ回答中…" : "コマンド選択中…";
     hl.className = "open";
-    hl.innerHTML =
-      '<div>⏳ <b>' + actorLabel + "</b> が" + phaseText +
-        (info.remainingSec > 0 ? ' <span class="sl-mp-badge">' + info.remainingSec + "s</span>" : "") +
-      "</div>" +
-      '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
-        (info.isMonsterTurn
-          ? '<button type="button" class="sl-mp-btn sm gold" data-mpb-act="cycle_ctrl">🎮 担当交代</button>'
-          : "") +
-        '<button type="button" class="sl-mp-btn sm danger" data-mpb-act="takeover">⚡ ホストが代行</button>' +
-      "</div>";
+    hl.textContent = "";
+    var infoDiv = document.createElement("div");
+    infoDiv.appendChild(document.createTextNode("⏳ "));
+    var actorB = document.createElement("b");
+    actorB.textContent = actorText;
+    infoDiv.appendChild(actorB);
+    infoDiv.appendChild(document.createTextNode(" が" + phaseText));
+    if (info.remainingSec > 0) {
+      infoDiv.appendChild(document.createTextNode(" "));
+      var secSpan = document.createElement("span");
+      secSpan.className = "sl-mp-badge";
+      secSpan.textContent = String(info.remainingSec) + "s";
+      infoDiv.appendChild(secSpan);
+    }
+    var btnRow = document.createElement("div");
+    btnRow.style.cssText = "display:flex;gap:5px;flex-wrap:wrap;";
+    if (info.isMonsterTurn) {
+      var cycBtn = document.createElement("button");
+      cycBtn.type = "button";
+      cycBtn.className = "sl-mp-btn sm gold";
+      cycBtn.setAttribute("data-mpb-act", "cycle_ctrl");
+      cycBtn.textContent = "🎮 担当交代";
+      btnRow.appendChild(cycBtn);
+    }
+    var tkBtn = document.createElement("button");
+    tkBtn.type = "button";
+    tkBtn.className = "sl-mp-btn sm danger";
+    tkBtn.setAttribute("data-mpb-act", "takeover");
+    tkBtn.textContent = "⚡ ホストが代行";
+    btnRow.appendChild(tkBtn);
+    hl.appendChild(infoDiv);
+    hl.appendChild(btnRow);
   }
 
   function renderGuestCommandArea(bs, info) {
@@ -762,7 +784,7 @@
     var show = !!(isGuest() && B && B.isActive && B.isActive());
     if (!show) {
       gb.className = "";
-      gb.innerHTML = "";
+      gb.textContent = "";
       S.guestSubMenu = null;
       S.guestCustomMenu = null;
       S.guestMinimized = false;

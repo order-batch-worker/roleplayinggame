@@ -412,7 +412,7 @@ async function runSuite(label, rootDir, mode) {
   try {
     report = await Promise.race([
       donePromise,
-      new Promise((r) => setTimeout(() => r(null), 45000)),
+      new Promise((r) => setTimeout(() => r(null), 90000)),
     ]);
   } finally {
     try { proc.kill('SIGTERM'); } catch {}

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "phase": 159,
+  "phase": 160,
   "updatedAt": "2026-12-26",
   "policy": {
     "criticalMaxAllowedOutsideAllowlist": 0,
@@ -19,10 +19,10 @@
   },
   "tools": {
     "sec_ast_audit": {
-      "total": 4183,
+      "total": 4116,
       "rules": {
         "AI_FAIL_OPEN_EMPTY_CATCH": 3111,
-        "JS_DIRECT_DOM_SINK": 1023,
+        "JS_DIRECT_DOM_SINK": 956,
         "JS_DANGEROUS_URL_SCHEME": 5,
         "HTML_INLINE_EVENT": 44
       },
@@ -140,21 +140,21 @@
           "v11_packs/v24_security_defense_in_depth.js": 16
         },
         "JS_DIRECT_DOM_SINK": {
-          "home_study/index.html": 35,
-          "index.html": 35,
+          "home_study/index.html": 26,
+          "index.html": 26,
           "scripts/verify_phase116_title_recursion.mjs": 3,
           "scripts/verify_phase132n_tts_bgm_subjects_prefs.mjs": 1,
           "scripts/verify_regression_vm.mjs": 6,
           "star_lineage_edu_original-v11.html": 36,
-          "star_lineage_home_study_offline.html": 211,
-          "star_lineage_school_offline.html": 365,
+          "star_lineage_home_study_offline.html": 195,
+          "star_lineage_school_offline.html": 344,
           "v11_packs/v11_core_engine.js": 27,
           "v11_packs/v12_adaptive_director.js": 5,
           "v11_packs/v12_battle_avatars_fx.js": 1,
           "v11_packs/v12_enemy_hp_ui.js": 2,
           "v11_packs/v12_learned_quiz_swap.js": 3,
-          "v11_packs/v12_mp_bridge.js": 5,
-          "v11_packs/v12_mp_ui.js": 20,
+          "v11_packs/v12_mp_bridge.js": 2,
+          "v11_packs/v12_mp_ui.js": 18,
           "v11_packs/v12_party_save_zoom.js": 5,
           "v11_packs/v12_party_swap_ux.js": 2,
           "v11_packs/v12_party_ui.js": 2,
@@ -188,10 +188,9 @@
           "v11_packs/v17_park_100_engine.js": 16,
           "v11_packs/v17_puzzle_drop_rpg.js": 1,
           "v11_packs/v17_puzzle_jelly_vs.js": 1,
-          "v11_packs/v18_full_save_transfer.js": 2,
           "v11_packs/v18_fullscreen_battle_megahub_pro.js": 2,
           "v11_packs/v18_hero_skins_bonuses.js": 2,
-          "v11_packs/v18_home_study_restore.js": 6,
+          "v11_packs/v18_home_study_restore.js": 5,
           "v11_packs/v18_home_study_standalone_shell.js": 1,
           "v11_packs/v18_island_cozy_ux.js": 1,
           "v11_packs/v18_island_rich_ext.js": 1,
@@ -235,8 +234,7 @@
           "v11_packs/v19_poison_chain_fx.js": 5,
           "v11_packs/v19_retro100_ext_bgm_trophy.js": 7,
           "v11_packs/v19_retro_minigames100.js": 9,
-          "v11_packs/v21_home_study_portfolio_nextstep_audit.js": 4,
-          "v11_packs/v22_home_study_review_loop_backup_guard.js": 1,
+          "v11_packs/v21_home_study_portfolio_nextstep_audit.js": 1,
           "v11_packs/v23_home_study_multipage_report_pdf.js": 14,
           "v11_packs/v24_security_defense_in_depth.js": 2
         },

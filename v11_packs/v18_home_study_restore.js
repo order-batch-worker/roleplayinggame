@@ -780,7 +780,10 @@
     if (stage && stage.parentNode && !modal.querySelector("#" + PK_STAGE_BTN_ID)) {
       var bar = document.createElement("div");
       bar.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin:6px 0 8px;padding:6px 10px;border-radius:10px;background:rgba(14,116,144,.25);border:1px solid rgba(56,189,248,.4);";
-      bar.innerHTML = '<span style="font-size:11.5px;color:#e0f2fe;font-weight:700;">💡 家庭学習ノート提出でスターPt＆RPG・島ボーナスが貯まります！</span>';
+      var hintSp = document.createElement("span");
+      hintSp.style.cssText = "font-size:11.5px;color:#e0f2fe;font-weight:700;";
+      hintSp.textContent = "💡 家庭学習ノート提出でスターPt＆RPG・島ボーナスが貯まります！";
+      bar.appendChild(hintSp);
       var sBtn = document.createElement("button");
       sBtn.type = "button";
       sBtn.id = PK_STAGE_BTN_ID;

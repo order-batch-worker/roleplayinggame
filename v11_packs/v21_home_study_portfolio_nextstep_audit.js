@@ -354,18 +354,53 @@
             host.insertBefore(guide, host.firstChild);
           }
           guide.style.cssText = "margin:0 0 14px;padding:14px 16px;border-radius:12px;border:2px solid #38bdf8;background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#f8fafc;font-size:15.5px;line-height:1.65;box-shadow:0 8px 24px rgba(2,6,23,.45);";
-          guide.innerHTML = ""
-            + "<div style=\"display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;\">"
-            + "  <strong style=\"font-size:17px;color:#fef08a;\">🎯 今日の「次の一歩」ミッションをセットしました！</strong>"
-            + "  <button type=\"button\" data-v21-mission-close style=\"padding:6px 14px;border-radius:8px;border:1px solid #94a3b8;background:#334155;color:#fff;font-size:14px;font-weight:800;cursor:pointer;\">✕ 閉じる</button>"
-            + "</div>"
-            + "<div><strong>教科：</strong>" + esc(rec.subject) + " ／ <strong>目標：</strong>" + esc(rec.missionTitle) + "</div>"
-            + "<div style=\"margin-top:4px;color:#e0f2fe;\">💡 " + esc(rec.reason) + "</div>"
-            + "<div style=\"margin-top:4px;color:#fde68a;\">▶ ヒント：" + esc(rec.perspectiveHint) + "</div>"
-            + "<div style=\"display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;\">"
-            + "  <button type=\"button\" data-v21-fill-refl style=\"padding:8px 14px;border-radius:8px;border:1px solid #7dd3fc;background:#0284c7;color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;\">✏️ 振り返り欄に書き出しを入れる</button>"
-            + "  <button type=\"button\" data-v21-go-input style=\"padding:8px 14px;border-radius:8px;border:1px solid #6ee7b7;background:#059669;color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;\">⌨️ 入力モードで取り組む</button>"
-            + "</div>";
+          guide.textContent = "";
+          var gTop = document.createElement("div");
+          gTop.style.cssText = "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;";
+          var gTitle = document.createElement("strong");
+          gTitle.style.cssText = "font-size:17px;color:#fef08a;";
+          gTitle.textContent = "🎯 今日の「次の一歩」ミッションをセットしました！";
+          var gClose = document.createElement("button");
+          gClose.type = "button";
+          gClose.setAttribute("data-v21-mission-close", "");
+          gClose.style.cssText = "padding:6px 14px;border-radius:8px;border:1px solid #94a3b8;background:#334155;color:#fff;font-size:14px;font-weight:800;cursor:pointer;";
+          gClose.textContent = "✕ 閉じる";
+          gTop.appendChild(gTitle);
+          gTop.appendChild(gClose);
+          var gMeta = document.createElement("div");
+          var gSubjB = document.createElement("strong");
+          gSubjB.textContent = "教科：";
+          var gGoalB = document.createElement("strong");
+          gGoalB.textContent = "目標：";
+          gMeta.appendChild(gSubjB);
+          gMeta.appendChild(document.createTextNode(String(rec.subject || "") + " ／ "));
+          gMeta.appendChild(gGoalB);
+          gMeta.appendChild(document.createTextNode(String(rec.missionTitle || "")));
+          var gReason = document.createElement("div");
+          gReason.style.cssText = "margin-top:4px;color:#e0f2fe;";
+          gReason.textContent = "💡 " + String(rec.reason || "");
+          var gHint = document.createElement("div");
+          gHint.style.cssText = "margin-top:4px;color:#fde68a;";
+          gHint.textContent = "▶ ヒント：" + String(rec.perspectiveHint || "");
+          var gBtns = document.createElement("div");
+          gBtns.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;";
+          var gFill = document.createElement("button");
+          gFill.type = "button";
+          gFill.setAttribute("data-v21-fill-refl", "");
+          gFill.style.cssText = "padding:8px 14px;border-radius:8px;border:1px solid #7dd3fc;background:#0284c7;color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;";
+          gFill.textContent = "✏️ 振り返り欄に書き出しを入れる";
+          var gGo = document.createElement("button");
+          gGo.type = "button";
+          gGo.setAttribute("data-v21-go-input", "");
+          gGo.style.cssText = "padding:8px 14px;border-radius:8px;border:1px solid #6ee7b7;background:#059669;color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;";
+          gGo.textContent = "⌨️ 入力モードで取り組む";
+          gBtns.appendChild(gFill);
+          gBtns.appendChild(gGo);
+          guide.appendChild(gTop);
+          guide.appendChild(gMeta);
+          guide.appendChild(gReason);
+          guide.appendChild(gHint);
+          guide.appendChild(gBtns);
           var closeB = guide.querySelector("[data-v21-mission-close]");
           if (closeB) closeB.onclick = function () { guide.remove(); };
           var fillB = guide.querySelector("[data-v21-fill-refl]");
@@ -630,7 +665,11 @@
     }
     var nextEl = box.querySelector("[data-v21-next]");
     if (nextEl) {
-      nextEl.innerHTML = "<strong>次の一歩：</strong>" + esc(next.missionTitle) + " — " + esc(next.perspectiveHint);
+      nextEl.textContent = "";
+      var nextB = document.createElement("strong");
+      nextB.textContent = "次の一歩：";
+      nextEl.appendChild(nextB);
+      nextEl.appendChild(document.createTextNode(String(next.missionTitle || "") + " — " + String(next.perspectiveHint || "")));
     }
     var listEl = box.querySelector("[data-v21-list]");
     if (listEl) listEl.innerHTML = renderDeleteListHtml(filtered);
@@ -643,24 +682,76 @@
     box.id = "v21-p129-toolbar";
     box.style.cssText = "margin:10px 0 4px;padding:12px 14px;border:1.5px solid #94a3b8;border-radius:10px;background:#f8fafc;color:#0f172a;font-size:15px;flex-shrink:0;";
     var subjects = ["all", "国語", "算数", "数学", "理科", "社会", "英語"];
-    var subjOpts = subjects.map(function (s) {
-      return "<option value=\"" + esc(s) + "\">" + (s === "all" ? "全教科" : esc(s)) + "</option>";
-    }).join("");
-    box.innerHTML = ""
-      + "<div style=\"display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;\">"
-      + "<select data-v21-subj style=\"padding:4px;\">" + subjOpts + "</select>"
-      + "<select data-v21-period style=\"padding:4px;\"><option value=\"all\">全期間</option><option value=\"7d\">直近7日</option><option value=\"30d\">直近30日</option></select>"
-      + "<button type=\"button\" data-v21-print-filtered style=\"padding:4px 8px;background:#2563eb;color:#fff;border:none;border-radius:4px;cursor:pointer;\">条件でA4出力</button>"
-      + "<button type=\"button\" data-v21-export style=\"padding:4px 8px;background:#0f766e;color:#fff;border:none;border-radius:4px;cursor:pointer;\">JSON保存</button>"
-      + "<label style=\"padding:4px 8px;background:#475569;color:#fff;border-radius:4px;cursor:pointer;\">JSON復元<input type=\"file\" accept=\".json\" data-v21-import style=\"display:none;\"></label>"
-      + "<button type=\"button\" data-v21-prune style=\"padding:4px 8px;background:#b45309;color:#fff;border:none;border-radius:4px;cursor:pointer;\">安全整理</button>"
-      + "</div>"
-      + "<div data-v21-stat style=\"color:#334155;margin-bottom:6px;\"></div>"
-      + "<div style=\"display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;background:#eff6ff;color:#0f172a;border-left:4px solid #2563eb;border-radius:6px;margin-bottom:8px;font-size:15px;\">"
-      + "<div data-v21-next></div>"
-      + "<button type=\"button\" data-v21-launch style=\"padding:7px 14px;background:#1d4ed8;color:#fff;border:none;border-radius:6px;font-size:14.5px;font-weight:800;cursor:pointer;\">復習へ進む</button>"
-      + "</div>"
-      + "<details><summary style=\"cursor:pointer;color:#475569;\">🔒 記録の個別削除（誤保存メンテナンス・パスワード必須）</summary><div data-v21-list style=\"margin-top:6px;\"></div></details>";
+    var ctlRow = document.createElement("div");
+    ctlRow.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;";
+    var subjSel = document.createElement("select");
+    subjSel.setAttribute("data-v21-subj", "");
+    subjSel.style.cssText = "padding:4px;";
+    subjects.forEach(function (s) {
+      var opt = document.createElement("option");
+      opt.value = s;
+      opt.textContent = s === "all" ? "全教科" : s;
+      subjSel.appendChild(opt);
+    });
+    var perSel = document.createElement("select");
+    perSel.setAttribute("data-v21-period", "");
+    perSel.style.cssText = "padding:4px;";
+    [["all", "全期間"], ["7d", "直近7日"], ["30d", "直近30日"]].forEach(function (pair) {
+      var opt = document.createElement("option");
+      opt.value = pair[0];
+      opt.textContent = pair[1];
+      perSel.appendChild(opt);
+    });
+    var mkToolBtn = function (attr, bg, txt) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute(attr, "");
+      b.style.cssText = "padding:4px 8px;background:" + bg + ";color:#fff;border:none;border-radius:4px;cursor:pointer;";
+      b.textContent = txt;
+      return b;
+    };
+    var impLbl = document.createElement("label");
+    impLbl.style.cssText = "padding:4px 8px;background:#475569;color:#fff;border-radius:4px;cursor:pointer;";
+    impLbl.appendChild(document.createTextNode("JSON復元"));
+    var impFile = document.createElement("input");
+    impFile.type = "file";
+    impFile.accept = ".json";
+    impFile.setAttribute("data-v21-import", "");
+    impFile.style.display = "none";
+    impLbl.appendChild(impFile);
+    ctlRow.appendChild(subjSel);
+    ctlRow.appendChild(perSel);
+    ctlRow.appendChild(mkToolBtn("data-v21-print-filtered", "#2563eb", "条件でA4出力"));
+    ctlRow.appendChild(mkToolBtn("data-v21-export", "#0f766e", "JSON保存"));
+    ctlRow.appendChild(impLbl);
+    ctlRow.appendChild(mkToolBtn("data-v21-prune", "#b45309", "安全整理"));
+    var statDiv = document.createElement("div");
+    statDiv.setAttribute("data-v21-stat", "");
+    statDiv.style.cssText = "color:#334155;margin-bottom:6px;";
+    var nextRow = document.createElement("div");
+    nextRow.style.cssText = "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;background:#eff6ff;color:#0f172a;border-left:4px solid #2563eb;border-radius:6px;margin-bottom:8px;font-size:15px;";
+    var nextSlot = document.createElement("div");
+    nextSlot.setAttribute("data-v21-next", "");
+    var launchBtn = document.createElement("button");
+    launchBtn.type = "button";
+    launchBtn.setAttribute("data-v21-launch", "");
+    launchBtn.style.cssText = "padding:7px 14px;background:#1d4ed8;color:#fff;border:none;border-radius:6px;font-size:14.5px;font-weight:800;cursor:pointer;";
+    launchBtn.textContent = "復習へ進む";
+    nextRow.appendChild(nextSlot);
+    nextRow.appendChild(launchBtn);
+    var det = document.createElement("details");
+    var sum = document.createElement("summary");
+    sum.style.cssText = "cursor:pointer;color:#475569;";
+    sum.textContent = "🔒 記録の個別削除（誤保存メンテナンス・パスワード必須）";
+    var listSlot = document.createElement("div");
+    listSlot.setAttribute("data-v21-list", "");
+    listSlot.style.cssText = "margin-top:6px;";
+    det.appendChild(sum);
+    det.appendChild(listSlot);
+    box.appendChild(ctlRow);
+    box.appendChild(statDiv);
+    box.appendChild(nextRow);
+    box.appendChild(det);
     var host = modal.querySelector(".v19-modal-body") || modal.firstElementChild || modal;
     var sheet = modal.querySelector("#v19-p127-gm-sheet");
     if (sheet && sheet.parentNode === host) host.insertBefore(box, sheet);

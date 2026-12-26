@@ -61,3 +61,8 @@
 - 全4エディション（RPG Web/Offline・家庭学習 Web/Offline）の CSP `script-src` から `blob:` を除去し、`worker-src 'self' blob:` 分離を維持したまま `HTML_CSP_WEAK_SCRIPT_SRC` (CRITICAL) を 0 件化
 - `scripts/sec_ast_audit.mjs` / `scripts/sec_toolchain_audit.mjs` に機械読取用 `--json` 出力を追加し、現状の既知件数を `scripts/security_audit_baseline.json` として固定
 - `scripts/verify_phase159_csp_and_audit_baseline_gate.mjs` を `release_all_editions.sh` の自動ゲートへ組み込み（許可外 CRITICAL 0 件厳守・既存ルールの新規増加1件でも FAIL・`sec_mutation_selftest.mjs` 連動検証）
+
+### Phase 160: 高リスクDOMシンク（`.innerHTML`）優先箇所のDOM API移行とベースライン引き下げ（2026-12-26）
+- `v11_packs/v18_full_save_transfer.js` の全セーブ移行モーダル＆外部JSONプレビュー（未エスケープ `exportedAt`/`source`/`tags` のXSS経路）を `createElement`＋`textContent` へ完全移行（DOMシンク 2件→0件）
+- `v11_packs/v22_home_study_review_loop_backup_guard.js`（1件→0件）・`v21_home_study_portfolio_nextstep_audit.js`（4件→1件）・`v12_mp_bridge.js`（5件→2件）・`v12_mp_ui.js`（20件→18件）・`v18_home_study_restore.js`（6件→5件）・`index.html`（35件→26件）の計20箇所をDOM APIへ移行
+- 4エディション再ビルド後に `scripts/security_audit_baseline.json` の `JS_DIRECT_DOM_SINK` 上限を引き下げ、`scripts/verify_phase160_dom_sink_reduction.mjs` を追加

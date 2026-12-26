@@ -2425,7 +2425,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20134867,"compactedBytes":19390756,"savedBytes":744111,"savedPct":3.7,"inlinedCount":122,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20142344,"compactedBytes":19396927,"savedBytes":745417,"savedPct":3.7,"inlinedCount":122,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -6072,7 +6072,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     modalOpen = false;
     if (modalOverlay) {
       modalOverlay.classList.remove("open");
-      modalOverlay.innerHTML = "";
+      modalOverlay.textContent = "";
     }
     window.SL.Audio.playSE("cancel");
   }
@@ -6138,7 +6138,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       }
       modalOpen = false;
       modalOverlay.classList.remove("open");
-      modalOverlay.innerHTML = "";
+      modalOverlay.textContent = "";
       window.SL.Audio.playSE("confirm");
       if (isNew) {
         if (onConfirm) onConfirm(clean);
@@ -6520,7 +6520,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           if (mode === "save_exit") {
             modalOpen = false;
             modalOverlay.classList.remove("open");
-            modalOverlay.innerHTML = "";
+            modalOverlay.textContent = "";
             if (menuOpen) closeMenu();
             if (window.SL.Engine && window.SL.Engine.showTitle) {
               window.SL.Engine.showTitle("✅ スロット " + sNo + " に保存して終了しました（ブラウザを閉じても安心です）");
@@ -6550,7 +6550,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           }
           modalOpen = false;
           modalOverlay.classList.remove("open");
-          modalOverlay.innerHTML = "";
+          modalOverlay.textContent = "";
           if (menuOpen) {
             menuOpen = false;
             menuOverlay.classList.remove("open");
@@ -6625,7 +6625,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       if (window.SL.EventFX && window.SL.EventFX.playSaveFlash) window.SL.EventFX.playSaveFlash(); else window.SL.Audio.playSE("save");
       modalOpen = false;
       modalOverlay.classList.remove("open");
-      modalOverlay.innerHTML = "";
+      modalOverlay.textContent = "";
       if (menuOpen) closeMenu();
       window.SL.Engine.showTitle("✅ スロット " + curSlot + " に保存して終了しました（ブラウザを閉じても安心です）");
     });
@@ -6640,7 +6640,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       window.SL.State.clearDirty();
       modalOpen = false;
       modalOverlay.classList.remove("open");
-      modalOverlay.innerHTML = "";
+      modalOverlay.textContent = "";
       if (menuOpen) closeMenu();
       window.SL.Engine.showTitle("保存せずに終了しました");
     });
@@ -7549,7 +7549,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       if (choiceBox) choiceBox.classList.remove("open");
       if (menuOverlay) menuOverlay.classList.remove("open");
       if (diffOverlay) diffOverlay.classList.remove("open");
-      if (modalOverlay) { modalOverlay.classList.remove("open"); modalOverlay.innerHTML = ""; }
+      if (modalOverlay) { modalOverlay.classList.remove("open"); modalOverlay.textContent = ""; }
       try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stopForSceneChange) window.SL.V14QuizTTS.stopForSceneChange("ui_recover"); } catch (_) {}
       try { updateHUD(); } catch (e) {}
     }
@@ -9449,7 +9449,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     }
     turnLocked = false;
     subPanel.classList.remove("open");
-    subPanel.innerHTML = "";
+    subPanel.textContent = "";
     cmdBox.style.display = "grid";
     renderParty();
     setLog("▶ " + u.name + " は どうする？");
@@ -9966,7 +9966,14 @@ window.addEventListener("unhandledrejection", function(ev) {
   }
 
   function showContinueBtn(result) {
-    subPanel.innerHTML = '<button type="button" class="bcmd-btn spark" id="btl-done-btn" style="width:100%;">▼ つぎへすすむ（A / Enter）</button>';
+    subPanel.textContent = "";
+    var doneBtn = document.createElement("button");
+    doneBtn.type = "button";
+    doneBtn.className = "bcmd-btn spark";
+    doneBtn.id = "btl-done-btn";
+    doneBtn.style.width = "100%";
+    doneBtn.textContent = "▼ つぎへすすむ（A / Enter）";
+    subPanel.appendChild(doneBtn);
     subPanel.classList.add("open");
     document.getElementById("btl-done-btn").addEventListener("click", function() {
       window.SL.Audio.playSE("confirm");
@@ -29577,7 +29584,7 @@ var online = !!(T && T.isOnline && T.isOnline());
 var active = !!(B && B.isActive && B.isActive());
 if (!online || !active) {
 bb.className = "";
-bb.innerHTML = "";
+bb.textContent = "";
 U.showCtrlPicker = false;
 stopTick();
 return;
@@ -29998,7 +30005,11 @@ if (qrImg && !qrImg._mpErrBound) {
 qrImg._mpErrBound = true;
 qrImg.onerror = function () {
 if (qrImg.parentNode) {
-qrImg.parentNode.innerHTML = '<div style="font-size:11px;padding:6px;">QR画像を取得できませんでした。招待URLをコピーして共有してください。</div>';
+qrImg.parentNode.textContent = "";
+var qrMsg = document.createElement("div");
+qrMsg.style.cssText = "font-size:11px;padding:6px;";
+qrMsg.textContent = "QR画像を取得できませんでした。招待URLをコピーして共有してください。";
+qrImg.parentNode.appendChild(qrMsg);
 }
 };
 }
@@ -31377,24 +31388,46 @@ doc.body.classList.toggle("mp-wait-remote", waitRemote);
 if (!hl) return;
 if (!waitRemote) {
 hl.className = "";
-hl.innerHTML = "";
+hl.textContent = "";
 return;
 }
-var actorLabel = info.isMonsterTurn
-? ("🐾 " + esc(info.actingName) + "（担当: " + esc(info.controllerName) + "）")
-: esc(info.controllerName || info.actingName);
+var actorText = info.isMonsterTurn
+? ("🐾 " + String(info.actingName || "") + "（担当: " + String(info.controllerName || "") + "）")
+: String(info.controllerName || info.actingName || "");
 var phaseText = info.phase === "quiz" ? "クイズ回答中…" : "コマンド選択中…";
 hl.className = "open";
-hl.innerHTML =
-'<div>⏳ <b>' + actorLabel + "</b> が" + phaseText +
-(info.remainingSec > 0 ? ' <span class="sl-mp-badge">' + info.remainingSec + "s</span>" : "") +
-"</div>" +
-'<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
-(info.isMonsterTurn
-? '<button type="button" class="sl-mp-btn sm gold" data-mpb-act="cycle_ctrl">🎮 担当交代</button>'
-: "") +
-'<button type="button" class="sl-mp-btn sm danger" data-mpb-act="takeover">⚡ ホストが代行</button>' +
-"</div>";
+hl.textContent = "";
+var infoDiv = document.createElement("div");
+infoDiv.appendChild(document.createTextNode("⏳ "));
+var actorB = document.createElement("b");
+actorB.textContent = actorText;
+infoDiv.appendChild(actorB);
+infoDiv.appendChild(document.createTextNode(" が" + phaseText));
+if (info.remainingSec > 0) {
+infoDiv.appendChild(document.createTextNode(" "));
+var secSpan = document.createElement("span");
+secSpan.className = "sl-mp-badge";
+secSpan.textContent = String(info.remainingSec) + "s";
+infoDiv.appendChild(secSpan);
+}
+var btnRow = document.createElement("div");
+btnRow.style.cssText = "display:flex;gap:5px;flex-wrap:wrap;";
+if (info.isMonsterTurn) {
+var cycBtn = document.createElement("button");
+cycBtn.type = "button";
+cycBtn.className = "sl-mp-btn sm gold";
+cycBtn.setAttribute("data-mpb-act", "cycle_ctrl");
+cycBtn.textContent = "🎮 担当交代";
+btnRow.appendChild(cycBtn);
+}
+var tkBtn = document.createElement("button");
+tkBtn.type = "button";
+tkBtn.className = "sl-mp-btn sm danger";
+tkBtn.setAttribute("data-mpb-act", "takeover");
+tkBtn.textContent = "⚡ ホストが代行";
+btnRow.appendChild(tkBtn);
+hl.appendChild(infoDiv);
+hl.appendChild(btnRow);
 }
 function renderGuestCommandArea(bs, info) {
 if (!info.canLocalAct) {
@@ -31494,7 +31527,7 @@ var P = getP();
 var show = !!(isGuest() && B && B.isActive && B.isActive());
 if (!show) {
 gb.className = "";
-gb.innerHTML = "";
+gb.textContent = "";
 S.guestSubMenu = null;
 S.guestCustomMenu = null;
 S.guestMinimized = false;
@@ -71194,20 +71227,53 @@ pendingImportData = null;
 var wrap = document.createElement("div");
 wrap.id = MODAL_ID;
 wrap.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(15,23,42,0.78);display:flex;align-items:center;justify-content:center;padding:12px;";
-wrap.innerHTML =
-'<div style="background:#0f172a;color:#f8fafc;border:2px solid #38bdf8;border-radius:14px;max-width:520px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,0.6);font-family:sans-serif;">' +
-'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
-'<h3 style="margin:0;font-size:17px;color:#7dd3fc;">💾 全セーブデータ 一括移行（ネット版 ⇔ オフライン版）</h3>' +
-'<button type="button" id="v18-st-close" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer;">✕</button>' +
-'</div>' +
-'<p style="font-size:12px;color:#cbd5e1;margin:0 0 12px;">本編RPG全スロット（IndexedDB）＋ほしぞらアイランドEX・大型ゲーム館・設定等（localStorage）を1つのJSONファイルで一括バックアップ・復元できます。</p>' +
-'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
-'<button type="button" id="v18-st-export" style="flex:1;background:#0284c7;color:#fff;border:none;border-radius:8px;padding:10px;font-weight:bold;cursor:pointer;">⬇ 全データを書き出す(.json)</button>' +
-'<label style="flex:1;background:#16a34a;color:#fff;border-radius:8px;padding:10px;font-weight:bold;cursor:pointer;text-align:center;">⬆ ファイルを選んで読み込む<input type="file" id="v18-st-file" accept=".json,application/json" style="display:none;"></label>' +
-'</div>' +
-'<div id="v18-st-preview" style="display:none;background:#1e293b;border:1px solid #475569;border-radius:10px;padding:10px;font-size:12px;margin-bottom:10px;"></div>' +
-'<div id="v18-st-msg" style="font-size:12px;color:#fde047;min-height:18px;"></div>' +
-'</div>';
+var card = document.createElement("div");
+card.style.cssText = "background:#0f172a;color:#f8fafc;border:2px solid #38bdf8;border-radius:14px;max-width:520px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,0.6);font-family:sans-serif;";
+var hdr = document.createElement("div");
+hdr.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;";
+var h3 = document.createElement("h3");
+h3.style.cssText = "margin:0;font-size:17px;color:#7dd3fc;";
+h3.textContent = "💾 全セーブデータ 一括移行（ネット版 ⇔ オフライン版）";
+var cBtn = document.createElement("button");
+cBtn.type = "button";
+cBtn.id = "v18-st-close";
+cBtn.style.cssText = "background:#334155;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer;";
+cBtn.textContent = "✕";
+hdr.appendChild(h3);
+hdr.appendChild(cBtn);
+var descP = document.createElement("p");
+descP.style.cssText = "font-size:12px;color:#cbd5e1;margin:0 0 12px;";
+descP.textContent = "本編RPG全スロット（IndexedDB）＋ほしぞらアイランドEX・大型ゲーム館・設定等（localStorage）を1つのJSONファイルで一括バックアップ・復元できます。";
+var actRow = document.createElement("div");
+actRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;";
+var expBtn = document.createElement("button");
+expBtn.type = "button";
+expBtn.id = "v18-st-export";
+expBtn.style.cssText = "flex:1;background:#0284c7;color:#fff;border:none;border-radius:8px;padding:10px;font-weight:bold;cursor:pointer;";
+expBtn.textContent = "⬇ 全データを書き出す(.json)";
+var impLbl = document.createElement("label");
+impLbl.style.cssText = "flex:1;background:#16a34a;color:#fff;border-radius:8px;padding:10px;font-weight:bold;cursor:pointer;text-align:center;";
+impLbl.appendChild(document.createTextNode("⬆ ファイルを選んで読み込む"));
+var impInp = document.createElement("input");
+impInp.type = "file";
+impInp.id = "v18-st-file";
+impInp.accept = ".json,application/json";
+impInp.style.display = "none";
+impLbl.appendChild(impInp);
+actRow.appendChild(expBtn);
+actRow.appendChild(impLbl);
+var pvDiv = document.createElement("div");
+pvDiv.id = "v18-st-preview";
+pvDiv.style.cssText = "display:none;background:#1e293b;border:1px solid #475569;border-radius:10px;padding:10px;font-size:12px;margin-bottom:10px;";
+var mgDiv = document.createElement("div");
+mgDiv.id = "v18-st-msg";
+mgDiv.style.cssText = "font-size:12px;color:#fde047;min-height:18px;";
+card.appendChild(hdr);
+card.appendChild(descP);
+card.appendChild(actRow);
+card.appendChild(pvDiv);
+card.appendChild(mgDiv);
+wrap.appendChild(card);
 document.body.appendChild(wrap);
 var closeFn = function () { wrap.remove(); };
 wrap.querySelector("#v18-st-close").addEventListener("click", closeFn);
@@ -71235,17 +71301,67 @@ return;
 pendingImportData = parsed;
 var s = (SL.V18SaveTransfer && SL.V18SaveTransfer.summarizePayload ? SL.V18SaveTransfer.summarizePayload(parsed) : summarizePayload(parsed));
 prevEl.style.display = "block";
-prevEl.innerHTML =
-'<div><b>書き出し日時:</b> ' + s.exportedAt + '</div>' +
-'<div><b>書き出し元:</b> ' + s.source + '</div>' +
-'<div><b>本編DB件数:</b> ' + s.idbCount + '件 / <b>拡張・設定件数:</b> ' + s.lsCount + '件</div>' +
-'<div style="margin-bottom:8px;"><b>含まれる記録:</b> ' + s.tags + '</div>' +
-'<div style="margin-bottom:8px;">' +
-'<label style="margin-right:12px;"><input type="radio" name="v18stmode" value="merge" checked> マージ（既存を残して統合）</label>' +
-'<label><input type="radio" name="v18stmode" value="overwrite"> 完全上書き</label>' +
-'</div>' +
-'<div style="margin-bottom:10px;"><label><input type="checkbox" id="v18-st-autobk" checked> 取り込み前に現在データを自動バックアップする</label></div>' +
-'<button type="button" id="v18-st-apply" style="width:100%;background:#f59e0b;color:#0f172a;border:none;border-radius:8px;padding:9px;font-weight:bold;cursor:pointer;">✅ この内容で取り込んで再読み込み</button>';
+prevEl.textContent = "";
+var addKvRow = function (label, val, mb) {
+var row = document.createElement("div");
+if (mb) row.style.marginBottom = mb;
+var b = document.createElement("b");
+b.textContent = label;
+row.appendChild(b);
+row.appendChild(document.createTextNode(" " + String(val == null ? "" : val)));
+prevEl.appendChild(row);
+};
+addKvRow("書き出し日時:", s.exportedAt);
+addKvRow("書き出し元:", s.source);
+var cntRow = document.createElement("div");
+var bIdb = document.createElement("b");
+bIdb.textContent = "本編DB件数:";
+cntRow.appendChild(bIdb);
+cntRow.appendChild(document.createTextNode(" " + String(s.idbCount) + "件 / "));
+var bLs = document.createElement("b");
+bLs.textContent = "拡張・設定件数:";
+cntRow.appendChild(bLs);
+cntRow.appendChild(document.createTextNode(" " + String(s.lsCount) + "件"));
+prevEl.appendChild(cntRow);
+addKvRow("含まれる記録:", s.tags, "8px");
+var modeRow = document.createElement("div");
+modeRow.style.marginBottom = "8px";
+var mLbl1 = document.createElement("label");
+mLbl1.style.marginRight = "12px";
+var mRad1 = document.createElement("input");
+mRad1.type = "radio";
+mRad1.name = "v18stmode";
+mRad1.value = "merge";
+mRad1.checked = true;
+mLbl1.appendChild(mRad1);
+mLbl1.appendChild(document.createTextNode(" マージ（既存を残して統合）"));
+var mLbl2 = document.createElement("label");
+var mRad2 = document.createElement("input");
+mRad2.type = "radio";
+mRad2.name = "v18stmode";
+mRad2.value = "overwrite";
+mLbl2.appendChild(mRad2);
+mLbl2.appendChild(document.createTextNode(" 完全上書き"));
+modeRow.appendChild(mLbl1);
+modeRow.appendChild(mLbl2);
+prevEl.appendChild(modeRow);
+var bkRow = document.createElement("div");
+bkRow.style.marginBottom = "10px";
+var bkLbl = document.createElement("label");
+var bkChk = document.createElement("input");
+bkChk.type = "checkbox";
+bkChk.id = "v18-st-autobk";
+bkChk.checked = true;
+bkLbl.appendChild(bkChk);
+bkLbl.appendChild(document.createTextNode(" 取り込み前に現在データを自動バックアップする"));
+bkRow.appendChild(bkLbl);
+prevEl.appendChild(bkRow);
+var apBtn = document.createElement("button");
+apBtn.type = "button";
+apBtn.id = "v18-st-apply";
+apBtn.style.cssText = "width:100%;background:#f59e0b;color:#0f172a;border:none;border-radius:8px;padding:9px;font-weight:bold;cursor:pointer;";
+apBtn.textContent = "✅ この内容で取り込んで再読み込み";
+prevEl.appendChild(apBtn);
 prevEl.querySelector("#v18-st-apply").addEventListener("click", function () {
 var modeEl = prevEl.querySelector('input[name="v18stmode"]:checked');
 var autoBk = !!prevEl.querySelector("#v18-st-autobk").checked;
@@ -76380,7 +76496,10 @@ var stage = modal.querySelector("#v14-pk-game-stage");
 if (stage && stage.parentNode && !modal.querySelector("#" + PK_STAGE_BTN_ID)) {
 var bar = document.createElement("div");
 bar.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin:6px 0 8px;padding:6px 10px;border-radius:10px;background:rgba(14,116,144,.25);border:1px solid rgba(56,189,248,.4);";
-bar.innerHTML = '<span style="font-size:11.5px;color:#e0f2fe;font-weight:700;">💡 家庭学習ノート提出でスターPt＆RPG・島ボーナスが貯まります！</span>';
+var hintSp = document.createElement("span");
+hintSp.style.cssText = "font-size:11.5px;color:#e0f2fe;font-weight:700;";
+hintSp.textContent = "💡 家庭学習ノート提出でスターPt＆RPG・島ボーナスが貯まります！";
+bar.appendChild(hintSp);
 var sBtn = document.createElement("button");
 sBtn.type = "button";
 sBtn.id = PK_STAGE_BTN_ID;
@@ -108208,18 +108327,53 @@ guide.id = "v21-p129-active-mission";
 host.insertBefore(guide, host.firstChild);
 }
 guide.style.cssText = "margin:0 0 14px;padding:14px 16px;border-radius:12px;border:2px solid #38bdf8;background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#f8fafc;font-size:15.5px;line-height:1.65;box-shadow:0 8px 24px rgba(2,6,23,.45);";
-guide.innerHTML = ""
-+ "<div style=\"display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;\">"
-+ "  <strong style=\"font-size:17px;color:#fef08a;\">🎯 今日の「次の一歩」ミッションをセットしました！</strong>"
-+ "  <button type=\"button\" data-v21-mission-close style=\"padding:6px 14px;border-radius:8px;border:1px solid #94a3b8;background:#334155;color:#fff;font-size:14px;font-weight:800;cursor:pointer;\">✕ 閉じる</button>"
-+ "</div>"
-+ "<div><strong>教科：</strong>" + esc(rec.subject) + " ／ <strong>目標：</strong>" + esc(rec.missionTitle) + "</div>"
-+ "<div style=\"margin-top:4px;color:#e0f2fe;\">💡 " + esc(rec.reason) + "</div>"
-+ "<div style=\"margin-top:4px;color:#fde68a;\">▶ ヒント：" + esc(rec.perspectiveHint) + "</div>"
-+ "<div style=\"display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;\">"
-+ "  <button type=\"button\" data-v21-fill-refl style=\"padding:8px 14px;border-radius:8px;border:1px solid #7dd3fc;background:#0284c7;color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;\">✏️ 振り返り欄に書き出しを入れる</button>"
-+ "  <button type=\"button\" data-v21-go-input style=\"padding:8px 14px;border-radius:8px;border:1px solid #6ee7b7;background:#059669;color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;\">⌨️ 入力モードで取り組む</button>"
-+ "</div>";
+guide.textContent = "";
+var gTop = document.createElement("div");
+gTop.style.cssText = "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;";
+var gTitle = document.createElement("strong");
+gTitle.style.cssText = "font-size:17px;color:#fef08a;";
+gTitle.textContent = "🎯 今日の「次の一歩」ミッションをセットしました！";
+var gClose = document.createElement("button");
+gClose.type = "button";
+gClose.setAttribute("data-v21-mission-close", "");
+gClose.style.cssText = "padding:6px 14px;border-radius:8px;border:1px solid #94a3b8;background:#334155;color:#fff;font-size:14px;font-weight:800;cursor:pointer;";
+gClose.textContent = "✕ 閉じる";
+gTop.appendChild(gTitle);
+gTop.appendChild(gClose);
+var gMeta = document.createElement("div");
+var gSubjB = document.createElement("strong");
+gSubjB.textContent = "教科：";
+var gGoalB = document.createElement("strong");
+gGoalB.textContent = "目標：";
+gMeta.appendChild(gSubjB);
+gMeta.appendChild(document.createTextNode(String(rec.subject || "") + " ／ "));
+gMeta.appendChild(gGoalB);
+gMeta.appendChild(document.createTextNode(String(rec.missionTitle || "")));
+var gReason = document.createElement("div");
+gReason.style.cssText = "margin-top:4px;color:#e0f2fe;";
+gReason.textContent = "💡 " + String(rec.reason || "");
+var gHint = document.createElement("div");
+gHint.style.cssText = "margin-top:4px;color:#fde68a;";
+gHint.textContent = "▶ ヒント：" + String(rec.perspectiveHint || "");
+var gBtns = document.createElement("div");
+gBtns.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;";
+var gFill = document.createElement("button");
+gFill.type = "button";
+gFill.setAttribute("data-v21-fill-refl", "");
+gFill.style.cssText = "padding:8px 14px;border-radius:8px;border:1px solid #7dd3fc;background:#0284c7;color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;";
+gFill.textContent = "✏️ 振り返り欄に書き出しを入れる";
+var gGo = document.createElement("button");
+gGo.type = "button";
+gGo.setAttribute("data-v21-go-input", "");
+gGo.style.cssText = "padding:8px 14px;border-radius:8px;border:1px solid #6ee7b7;background:#059669;color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;";
+gGo.textContent = "⌨️ 入力モードで取り組む";
+gBtns.appendChild(gFill);
+gBtns.appendChild(gGo);
+guide.appendChild(gTop);
+guide.appendChild(gMeta);
+guide.appendChild(gReason);
+guide.appendChild(gHint);
+guide.appendChild(gBtns);
 var closeB = guide.querySelector("[data-v21-mission-close]");
 if (closeB) closeB.onclick = function () { guide.remove(); };
 var fillB = guide.querySelector("[data-v21-fill-refl]");
@@ -108479,7 +108633,11 @@ statEl.textContent = "表示 " + filtered.length + "/" + all.length + "件 ｜ �
 }
 var nextEl = box.querySelector("[data-v21-next]");
 if (nextEl) {
-nextEl.innerHTML = "<strong>次の一歩：</strong>" + esc(next.missionTitle) + " — " + esc(next.perspectiveHint);
+nextEl.textContent = "";
+var nextB = document.createElement("strong");
+nextB.textContent = "次の一歩：";
+nextEl.appendChild(nextB);
+nextEl.appendChild(document.createTextNode(String(next.missionTitle || "") + " — " + String(next.perspectiveHint || "")));
 }
 var listEl = box.querySelector("[data-v21-list]");
 if (listEl) listEl.innerHTML = renderDeleteListHtml(filtered);
@@ -108492,24 +108650,76 @@ var box = document.createElement("div");
 box.id = "v21-p129-toolbar";
 box.style.cssText = "margin:10px 0 4px;padding:12px 14px;border:1.5px solid #94a3b8;border-radius:10px;background:#f8fafc;color:#0f172a;font-size:15px;flex-shrink:0;";
 var subjects = ["all", "国語", "算数", "数学", "理科", "社会", "英語"];
-var subjOpts = subjects.map(function (s) {
-return "<option value=\"" + esc(s) + "\">" + (s === "all" ? "全教科" : esc(s)) + "</option>";
-}).join("");
-box.innerHTML = ""
-+ "<div style=\"display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;\">"
-+ "<select data-v21-subj style=\"padding:4px;\">" + subjOpts + "</select>"
-+ "<select data-v21-period style=\"padding:4px;\"><option value=\"all\">全期間</option><option value=\"7d\">直近7日</option><option value=\"30d\">直近30日</option></select>"
-+ "<button type=\"button\" data-v21-print-filtered style=\"padding:4px 8px;background:#2563eb;color:#fff;border:none;border-radius:4px;cursor:pointer;\">条件でA4出力</button>"
-+ "<button type=\"button\" data-v21-export style=\"padding:4px 8px;background:#0f766e;color:#fff;border:none;border-radius:4px;cursor:pointer;\">JSON保存</button>"
-+ "<label style=\"padding:4px 8px;background:#475569;color:#fff;border-radius:4px;cursor:pointer;\">JSON復元<input type=\"file\" accept=\".json\" data-v21-import style=\"display:none;\"></label>"
-+ "<button type=\"button\" data-v21-prune style=\"padding:4px 8px;background:#b45309;color:#fff;border:none;border-radius:4px;cursor:pointer;\">安全整理</button>"
-+ "</div>"
-+ "<div data-v21-stat style=\"color:#334155;margin-bottom:6px;\"></div>"
-+ "<div style=\"display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;background:#eff6ff;color:#0f172a;border-left:4px solid #2563eb;border-radius:6px;margin-bottom:8px;font-size:15px;\">"
-+ "<div data-v21-next></div>"
-+ "<button type=\"button\" data-v21-launch style=\"padding:7px 14px;background:#1d4ed8;color:#fff;border:none;border-radius:6px;font-size:14.5px;font-weight:800;cursor:pointer;\">復習へ進む</button>"
-+ "</div>"
-+ "<details><summary style=\"cursor:pointer;color:#475569;\">🔒 記録の個別削除（誤保存メンテナンス・パスワード必須）</summary><div data-v21-list style=\"margin-top:6px;\"></div></details>";
+var ctlRow = document.createElement("div");
+ctlRow.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;";
+var subjSel = document.createElement("select");
+subjSel.setAttribute("data-v21-subj", "");
+subjSel.style.cssText = "padding:4px;";
+subjects.forEach(function (s) {
+var opt = document.createElement("option");
+opt.value = s;
+opt.textContent = s === "all" ? "全教科" : s;
+subjSel.appendChild(opt);
+});
+var perSel = document.createElement("select");
+perSel.setAttribute("data-v21-period", "");
+perSel.style.cssText = "padding:4px;";
+[["all", "全期間"], ["7d", "直近7日"], ["30d", "直近30日"]].forEach(function (pair) {
+var opt = document.createElement("option");
+opt.value = pair[0];
+opt.textContent = pair[1];
+perSel.appendChild(opt);
+});
+var mkToolBtn = function (attr, bg, txt) {
+var b = document.createElement("button");
+b.type = "button";
+b.setAttribute(attr, "");
+b.style.cssText = "padding:4px 8px;background:" + bg + ";color:#fff;border:none;border-radius:4px;cursor:pointer;";
+b.textContent = txt;
+return b;
+};
+var impLbl = document.createElement("label");
+impLbl.style.cssText = "padding:4px 8px;background:#475569;color:#fff;border-radius:4px;cursor:pointer;";
+impLbl.appendChild(document.createTextNode("JSON復元"));
+var impFile = document.createElement("input");
+impFile.type = "file";
+impFile.accept = ".json";
+impFile.setAttribute("data-v21-import", "");
+impFile.style.display = "none";
+impLbl.appendChild(impFile);
+ctlRow.appendChild(subjSel);
+ctlRow.appendChild(perSel);
+ctlRow.appendChild(mkToolBtn("data-v21-print-filtered", "#2563eb", "条件でA4出力"));
+ctlRow.appendChild(mkToolBtn("data-v21-export", "#0f766e", "JSON保存"));
+ctlRow.appendChild(impLbl);
+ctlRow.appendChild(mkToolBtn("data-v21-prune", "#b45309", "安全整理"));
+var statDiv = document.createElement("div");
+statDiv.setAttribute("data-v21-stat", "");
+statDiv.style.cssText = "color:#334155;margin-bottom:6px;";
+var nextRow = document.createElement("div");
+nextRow.style.cssText = "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;background:#eff6ff;color:#0f172a;border-left:4px solid #2563eb;border-radius:6px;margin-bottom:8px;font-size:15px;";
+var nextSlot = document.createElement("div");
+nextSlot.setAttribute("data-v21-next", "");
+var launchBtn = document.createElement("button");
+launchBtn.type = "button";
+launchBtn.setAttribute("data-v21-launch", "");
+launchBtn.style.cssText = "padding:7px 14px;background:#1d4ed8;color:#fff;border:none;border-radius:6px;font-size:14.5px;font-weight:800;cursor:pointer;";
+launchBtn.textContent = "復習へ進む";
+nextRow.appendChild(nextSlot);
+nextRow.appendChild(launchBtn);
+var det = document.createElement("details");
+var sum = document.createElement("summary");
+sum.style.cssText = "cursor:pointer;color:#475569;";
+sum.textContent = "🔒 記録の個別削除（誤保存メンテナンス・パスワード必須）";
+var listSlot = document.createElement("div");
+listSlot.setAttribute("data-v21-list", "");
+listSlot.style.cssText = "margin-top:6px;";
+det.appendChild(sum);
+det.appendChild(listSlot);
+box.appendChild(ctlRow);
+box.appendChild(statDiv);
+box.appendChild(nextRow);
+box.appendChild(det);
 var host = modal.querySelector(".v19-modal-body") || modal.firstElementChild || modal;
 var sheet = modal.querySelector("#v19-p127-gm-sheet");
 if (sheet && sheet.parentNode === host) host.insertBefore(box, sheet);
@@ -109042,8 +109252,20 @@ var gens = listBackupGenerations();
 var box = document.createElement("div");
 box.setAttribute("data-sl-v22-box", "1");
 box.style.cssText = "margin-top:6px;padding:6px 8px;border-radius:6px;background:#f1f5f9;font-size:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;";
-box.innerHTML = '<span>復習完了率: <strong>' + stats.completionRate + '%</strong> (' + stats.completed + '/' + stats.total + ')</span>' +
-'<span>保護世代: <strong>' + gens.length + '</strong>/' + DEFAULT_MAX_GENS + '</span>';
+var sp1 = document.createElement("span");
+sp1.appendChild(document.createTextNode("復習完了率: "));
+var st1 = document.createElement("strong");
+st1.textContent = String(stats.completionRate) + "%";
+sp1.appendChild(st1);
+sp1.appendChild(document.createTextNode(" (" + String(stats.completed) + "/" + String(stats.total) + ")"));
+var sp2 = document.createElement("span");
+sp2.appendChild(document.createTextNode("保護世代: "));
+var st2 = document.createElement("strong");
+st2.textContent = String(gens.length);
+sp2.appendChild(st2);
+sp2.appendChild(document.createTextNode("/" + String(DEFAULT_MAX_GENS)));
+box.appendChild(sp1);
+box.appendChild(sp2);
 var rbBtn = document.createElement("button");
 rbBtn.type = "button";
 rbBtn.textContent = "直前世代へロールバック";

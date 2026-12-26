@@ -422,7 +422,7 @@
     var active = !!(B && B.isActive && B.isActive());
     if (!online || !active) {
       bb.className = "";
-      bb.innerHTML = "";
+      bb.textContent = "";
       U.showCtrlPicker = false;
       stopTick();
       return;
@@ -875,7 +875,11 @@
       qrImg._mpErrBound = true;
       qrImg.onerror = function () {
         if (qrImg.parentNode) {
-          qrImg.parentNode.innerHTML = '<div style="font-size:11px;padding:6px;">QR画像を取得できませんでした。招待URLをコピーして共有してください。</div>';
+          qrImg.parentNode.textContent = "";
+          var qrMsg = document.createElement("div");
+          qrMsg.style.cssText = "font-size:11px;padding:6px;";
+          qrMsg.textContent = "QR画像を取得できませんでした。招待URLをコピーして共有してください。";
+          qrImg.parentNode.appendChild(qrMsg);
         }
       };
     }

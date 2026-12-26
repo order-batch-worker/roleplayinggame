@@ -152,20 +152,53 @@
     var wrap = document.createElement("div");
     wrap.id = MODAL_ID;
     wrap.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(15,23,42,0.78);display:flex;align-items:center;justify-content:center;padding:12px;";
-    wrap.innerHTML =
-      '<div style="background:#0f172a;color:#f8fafc;border:2px solid #38bdf8;border-radius:14px;max-width:520px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,0.6);font-family:sans-serif;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
-          '<h3 style="margin:0;font-size:17px;color:#7dd3fc;">💾 全セーブデータ 一括移行（ネット版 ⇔ オフライン版）</h3>' +
-          '<button type="button" id="v18-st-close" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer;">✕</button>' +
-        '</div>' +
-        '<p style="font-size:12px;color:#cbd5e1;margin:0 0 12px;">本編RPG全スロット（IndexedDB）＋ほしぞらアイランドEX・大型ゲーム館・設定等（localStorage）を1つのJSONファイルで一括バックアップ・復元できます。</p>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
-          '<button type="button" id="v18-st-export" style="flex:1;background:#0284c7;color:#fff;border:none;border-radius:8px;padding:10px;font-weight:bold;cursor:pointer;">⬇ 全データを書き出す(.json)</button>' +
-          '<label style="flex:1;background:#16a34a;color:#fff;border-radius:8px;padding:10px;font-weight:bold;cursor:pointer;text-align:center;">⬆ ファイルを選んで読み込む<input type="file" id="v18-st-file" accept=".json,application/json" style="display:none;"></label>' +
-        '</div>' +
-        '<div id="v18-st-preview" style="display:none;background:#1e293b;border:1px solid #475569;border-radius:10px;padding:10px;font-size:12px;margin-bottom:10px;"></div>' +
-        '<div id="v18-st-msg" style="font-size:12px;color:#fde047;min-height:18px;"></div>' +
-      '</div>';
+    var card = document.createElement("div");
+    card.style.cssText = "background:#0f172a;color:#f8fafc;border:2px solid #38bdf8;border-radius:14px;max-width:520px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,0.6);font-family:sans-serif;";
+    var hdr = document.createElement("div");
+    hdr.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;";
+    var h3 = document.createElement("h3");
+    h3.style.cssText = "margin:0;font-size:17px;color:#7dd3fc;";
+    h3.textContent = "💾 全セーブデータ 一括移行（ネット版 ⇔ オフライン版）";
+    var cBtn = document.createElement("button");
+    cBtn.type = "button";
+    cBtn.id = "v18-st-close";
+    cBtn.style.cssText = "background:#334155;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer;";
+    cBtn.textContent = "✕";
+    hdr.appendChild(h3);
+    hdr.appendChild(cBtn);
+    var descP = document.createElement("p");
+    descP.style.cssText = "font-size:12px;color:#cbd5e1;margin:0 0 12px;";
+    descP.textContent = "本編RPG全スロット（IndexedDB）＋ほしぞらアイランドEX・大型ゲーム館・設定等（localStorage）を1つのJSONファイルで一括バックアップ・復元できます。";
+    var actRow = document.createElement("div");
+    actRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;";
+    var expBtn = document.createElement("button");
+    expBtn.type = "button";
+    expBtn.id = "v18-st-export";
+    expBtn.style.cssText = "flex:1;background:#0284c7;color:#fff;border:none;border-radius:8px;padding:10px;font-weight:bold;cursor:pointer;";
+    expBtn.textContent = "⬇ 全データを書き出す(.json)";
+    var impLbl = document.createElement("label");
+    impLbl.style.cssText = "flex:1;background:#16a34a;color:#fff;border-radius:8px;padding:10px;font-weight:bold;cursor:pointer;text-align:center;";
+    impLbl.appendChild(document.createTextNode("⬆ ファイルを選んで読み込む"));
+    var impInp = document.createElement("input");
+    impInp.type = "file";
+    impInp.id = "v18-st-file";
+    impInp.accept = ".json,application/json";
+    impInp.style.display = "none";
+    impLbl.appendChild(impInp);
+    actRow.appendChild(expBtn);
+    actRow.appendChild(impLbl);
+    var pvDiv = document.createElement("div");
+    pvDiv.id = "v18-st-preview";
+    pvDiv.style.cssText = "display:none;background:#1e293b;border:1px solid #475569;border-radius:10px;padding:10px;font-size:12px;margin-bottom:10px;";
+    var mgDiv = document.createElement("div");
+    mgDiv.id = "v18-st-msg";
+    mgDiv.style.cssText = "font-size:12px;color:#fde047;min-height:18px;";
+    card.appendChild(hdr);
+    card.appendChild(descP);
+    card.appendChild(actRow);
+    card.appendChild(pvDiv);
+    card.appendChild(mgDiv);
+    wrap.appendChild(card);
     document.body.appendChild(wrap);
 
     var closeFn = function () { wrap.remove(); };
@@ -197,17 +230,67 @@
           pendingImportData = parsed;
           var s = (SL.V18SaveTransfer && SL.V18SaveTransfer.summarizePayload ? SL.V18SaveTransfer.summarizePayload(parsed) : summarizePayload(parsed));
           prevEl.style.display = "block";
-          prevEl.innerHTML =
-            '<div><b>書き出し日時:</b> ' + s.exportedAt + '</div>' +
-            '<div><b>書き出し元:</b> ' + s.source + '</div>' +
-            '<div><b>本編DB件数:</b> ' + s.idbCount + '件 / <b>拡張・設定件数:</b> ' + s.lsCount + '件</div>' +
-            '<div style="margin-bottom:8px;"><b>含まれる記録:</b> ' + s.tags + '</div>' +
-            '<div style="margin-bottom:8px;">' +
-              '<label style="margin-right:12px;"><input type="radio" name="v18stmode" value="merge" checked> マージ（既存を残して統合）</label>' +
-              '<label><input type="radio" name="v18stmode" value="overwrite"> 完全上書き</label>' +
-            '</div>' +
-            '<div style="margin-bottom:10px;"><label><input type="checkbox" id="v18-st-autobk" checked> 取り込み前に現在データを自動バックアップする</label></div>' +
-            '<button type="button" id="v18-st-apply" style="width:100%;background:#f59e0b;color:#0f172a;border:none;border-radius:8px;padding:9px;font-weight:bold;cursor:pointer;">✅ この内容で取り込んで再読み込み</button>';
+          prevEl.textContent = "";
+          var addKvRow = function (label, val, mb) {
+            var row = document.createElement("div");
+            if (mb) row.style.marginBottom = mb;
+            var b = document.createElement("b");
+            b.textContent = label;
+            row.appendChild(b);
+            row.appendChild(document.createTextNode(" " + String(val == null ? "" : val)));
+            prevEl.appendChild(row);
+          };
+          addKvRow("書き出し日時:", s.exportedAt);
+          addKvRow("書き出し元:", s.source);
+          var cntRow = document.createElement("div");
+          var bIdb = document.createElement("b");
+          bIdb.textContent = "本編DB件数:";
+          cntRow.appendChild(bIdb);
+          cntRow.appendChild(document.createTextNode(" " + String(s.idbCount) + "件 / "));
+          var bLs = document.createElement("b");
+          bLs.textContent = "拡張・設定件数:";
+          cntRow.appendChild(bLs);
+          cntRow.appendChild(document.createTextNode(" " + String(s.lsCount) + "件"));
+          prevEl.appendChild(cntRow);
+          addKvRow("含まれる記録:", s.tags, "8px");
+          var modeRow = document.createElement("div");
+          modeRow.style.marginBottom = "8px";
+          var mLbl1 = document.createElement("label");
+          mLbl1.style.marginRight = "12px";
+          var mRad1 = document.createElement("input");
+          mRad1.type = "radio";
+          mRad1.name = "v18stmode";
+          mRad1.value = "merge";
+          mRad1.checked = true;
+          mLbl1.appendChild(mRad1);
+          mLbl1.appendChild(document.createTextNode(" マージ（既存を残して統合）"));
+          var mLbl2 = document.createElement("label");
+          var mRad2 = document.createElement("input");
+          mRad2.type = "radio";
+          mRad2.name = "v18stmode";
+          mRad2.value = "overwrite";
+          mLbl2.appendChild(mRad2);
+          mLbl2.appendChild(document.createTextNode(" 完全上書き"));
+          modeRow.appendChild(mLbl1);
+          modeRow.appendChild(mLbl2);
+          prevEl.appendChild(modeRow);
+          var bkRow = document.createElement("div");
+          bkRow.style.marginBottom = "10px";
+          var bkLbl = document.createElement("label");
+          var bkChk = document.createElement("input");
+          bkChk.type = "checkbox";
+          bkChk.id = "v18-st-autobk";
+          bkChk.checked = true;
+          bkLbl.appendChild(bkChk);
+          bkLbl.appendChild(document.createTextNode(" 取り込み前に現在データを自動バックアップする"));
+          bkRow.appendChild(bkLbl);
+          prevEl.appendChild(bkRow);
+          var apBtn = document.createElement("button");
+          apBtn.type = "button";
+          apBtn.id = "v18-st-apply";
+          apBtn.style.cssText = "width:100%;background:#f59e0b;color:#0f172a;border:none;border-radius:8px;padding:9px;font-weight:bold;cursor:pointer;";
+          apBtn.textContent = "✅ この内容で取り込んで再読み込み";
+          prevEl.appendChild(apBtn);
           prevEl.querySelector("#v18-st-apply").addEventListener("click", function () {
             var modeEl = prevEl.querySelector('input[name="v18stmode"]:checked');
             var autoBk = !!prevEl.querySelector("#v18-st-autobk").checked;

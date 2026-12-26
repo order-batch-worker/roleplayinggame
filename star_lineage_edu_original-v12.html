@@ -6064,7 +6064,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     modalOpen = false;
     if (modalOverlay) {
       modalOverlay.classList.remove("open");
-      modalOverlay.innerHTML = "";
+      modalOverlay.textContent = "";
     }
     window.SL.Audio.playSE("cancel");
   }
@@ -6130,7 +6130,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       }
       modalOpen = false;
       modalOverlay.classList.remove("open");
-      modalOverlay.innerHTML = "";
+      modalOverlay.textContent = "";
       window.SL.Audio.playSE("confirm");
       if (isNew) {
         if (onConfirm) onConfirm(clean);
@@ -6512,7 +6512,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           if (mode === "save_exit") {
             modalOpen = false;
             modalOverlay.classList.remove("open");
-            modalOverlay.innerHTML = "";
+            modalOverlay.textContent = "";
             if (menuOpen) closeMenu();
             if (window.SL.Engine && window.SL.Engine.showTitle) {
               window.SL.Engine.showTitle("✅ スロット " + sNo + " に保存して終了しました（ブラウザを閉じても安心です）");
@@ -6542,7 +6542,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           }
           modalOpen = false;
           modalOverlay.classList.remove("open");
-          modalOverlay.innerHTML = "";
+          modalOverlay.textContent = "";
           if (menuOpen) {
             menuOpen = false;
             menuOverlay.classList.remove("open");
@@ -6617,7 +6617,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       if (window.SL.EventFX && window.SL.EventFX.playSaveFlash) window.SL.EventFX.playSaveFlash(); else window.SL.Audio.playSE("save");
       modalOpen = false;
       modalOverlay.classList.remove("open");
-      modalOverlay.innerHTML = "";
+      modalOverlay.textContent = "";
       if (menuOpen) closeMenu();
       window.SL.Engine.showTitle("✅ スロット " + curSlot + " に保存して終了しました（ブラウザを閉じても安心です）");
     });
@@ -6632,7 +6632,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       window.SL.State.clearDirty();
       modalOpen = false;
       modalOverlay.classList.remove("open");
-      modalOverlay.innerHTML = "";
+      modalOverlay.textContent = "";
       if (menuOpen) closeMenu();
       window.SL.Engine.showTitle("保存せずに終了しました");
     });
@@ -7541,7 +7541,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       if (choiceBox) choiceBox.classList.remove("open");
       if (menuOverlay) menuOverlay.classList.remove("open");
       if (diffOverlay) diffOverlay.classList.remove("open");
-      if (modalOverlay) { modalOverlay.classList.remove("open"); modalOverlay.innerHTML = ""; }
+      if (modalOverlay) { modalOverlay.classList.remove("open"); modalOverlay.textContent = ""; }
       try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stopForSceneChange) window.SL.V14QuizTTS.stopForSceneChange("ui_recover"); } catch (_) {}
       try { updateHUD(); } catch (e) {}
     }
@@ -9441,7 +9441,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     }
     turnLocked = false;
     subPanel.classList.remove("open");
-    subPanel.innerHTML = "";
+    subPanel.textContent = "";
     cmdBox.style.display = "grid";
     renderParty();
     setLog("▶ " + u.name + " は どうする？");
@@ -9958,7 +9958,14 @@ window.addEventListener("unhandledrejection", function(ev) {
   }
 
   function showContinueBtn(result) {
-    subPanel.innerHTML = '<button type="button" class="bcmd-btn spark" id="btl-done-btn" style="width:100%;">▼ つぎへすすむ（A / Enter）</button>';
+    subPanel.textContent = "";
+    var doneBtn = document.createElement("button");
+    doneBtn.type = "button";
+    doneBtn.className = "bcmd-btn spark";
+    doneBtn.id = "btl-done-btn";
+    doneBtn.style.width = "100%";
+    doneBtn.textContent = "▼ つぎへすすむ（A / Enter）";
+    subPanel.appendChild(doneBtn);
     subPanel.classList.add("open");
     document.getElementById("btl-done-btn").addEventListener("click", function() {
       window.SL.Audio.playSE("confirm");

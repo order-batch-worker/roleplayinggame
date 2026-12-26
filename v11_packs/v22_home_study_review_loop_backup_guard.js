@@ -420,8 +420,20 @@
     var box = document.createElement("div");
     box.setAttribute("data-sl-v22-box", "1");
     box.style.cssText = "margin-top:6px;padding:6px 8px;border-radius:6px;background:#f1f5f9;font-size:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;";
-    box.innerHTML = '<span>復習完了率: <strong>' + stats.completionRate + '%</strong> (' + stats.completed + '/' + stats.total + ')</span>' +
-      '<span>保護世代: <strong>' + gens.length + '</strong>/' + DEFAULT_MAX_GENS + '</span>';
+    var sp1 = document.createElement("span");
+    sp1.appendChild(document.createTextNode("復習完了率: "));
+    var st1 = document.createElement("strong");
+    st1.textContent = String(stats.completionRate) + "%";
+    sp1.appendChild(st1);
+    sp1.appendChild(document.createTextNode(" (" + String(stats.completed) + "/" + String(stats.total) + ")"));
+    var sp2 = document.createElement("span");
+    sp2.appendChild(document.createTextNode("保護世代: "));
+    var st2 = document.createElement("strong");
+    st2.textContent = String(gens.length);
+    sp2.appendChild(st2);
+    sp2.appendChild(document.createTextNode("/" + String(DEFAULT_MAX_GENS)));
+    box.appendChild(sp1);
+    box.appendChild(sp2);
     var rbBtn = document.createElement("button");
     rbBtn.type = "button";
     rbBtn.textContent = "直前世代へロールバック";
