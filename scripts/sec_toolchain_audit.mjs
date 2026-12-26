@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const args = process.argv.slice(2);
 const SUMMARY_MODE = args.includes('--summary');
+const JSON_MODE = args.includes('--json');
 const targetArg = args.find(a => !a.startsWith('--')) || process.cwd();
 const TARGET_ROOT = fs.realpathSync(path.resolve(targetArg));
 
@@ -156,7 +157,10 @@ for (const file of walk(TARGET_ROOT)) {
   }
 }
 
-if (findings.length > 0) {
+if (JSON_MODE) {
+  process.exitCode = findings.length > 0 ? 1 : 0;
+  process.stdout.write(JSON.stringify({ tool: 'sec_toolchain_audit', total: findings.length, findings }) + '\n');
+} else if (findings.length > 0) {
   const byRule = new Map();
   for (const f of findings) {
     if (!byRule.has(f.ruleId)) byRule.set(f.ruleId, []);
@@ -174,5 +178,6 @@ if (findings.length > 0) {
     }
   }
   process.exit(1);
+} else {
+  console.log(`[PASS] 開発基盤・横断監査: 違反 0 件 (${TARGET_ROOT})`);
 }
-console.log(`[PASS] 開発基盤・横断監査: 違反 0 件 (${TARGET_ROOT})`);

@@ -56,3 +56,8 @@
 - E2E検証用ローカルサーバー2本（`verify_phase119` / `verify_phase126`）のパス境界チェックを `path.resolve`＋`path.sep` 厳密検証へ修正
 - `tools/kanji_filter/apply_grade_kanji_filter.py` に `os.path.commonpath` によるパス境界検証を追加
 - AST/HTML深層監査（`sec_ast_audit.mjs`）・開発基盤横断監査（`sec_toolchain_audit.mjs`）・ミューテーション陰性テスト（`sec_mutation_selftest.mjs`）および `verify_phase158_ast_toolchain_remediation.mjs` を整備
+
+### Phase 159: CSP `script-src` からの `blob:` 排除と AST/開発基盤ベースライン差分ゲート化（2026-12-26）
+- 全4エディション（RPG Web/Offline・家庭学習 Web/Offline）の CSP `script-src` から `blob:` を除去し、`worker-src 'self' blob:` 分離を維持したまま `HTML_CSP_WEAK_SCRIPT_SRC` (CRITICAL) を 0 件化
+- `scripts/sec_ast_audit.mjs` / `scripts/sec_toolchain_audit.mjs` に機械読取用 `--json` 出力を追加し、現状の既知件数を `scripts/security_audit_baseline.json` として固定
+- `scripts/verify_phase159_csp_and_audit_baseline_gate.mjs` を `release_all_editions.sh` の自動ゲートへ組み込み（許可外 CRITICAL 0 件厳守・既存ルールの新規増加1件でも FAIL・`sec_mutation_selftest.mjs` 連動検証）

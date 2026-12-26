@@ -223,7 +223,7 @@ const bundleStats = {
 html = html.replace(STATS_TOKEN, () => JSON.stringify(bundleStats));
 
 /* Phase 151 Offline CSP */
-html = html.replace(/<meta\s+http-equiv="Content-Security-Policy"[^>]*>/i, () => "<meta http-equiv=\"Content-Security-Policy\" data-sl-csp=\"rpg-offline\" content=\"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';\">");
+html = html.replace(/<meta\s+http-equiv="Content-Security-Policy"[^>]*>/i, () => "<meta http-equiv=\"Content-Security-Policy\" data-sl-csp=\"rpg-offline\" content=\"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';\">");
 fs.writeFileSync(OUT_HTML, html, "utf8");
 
 const outHtml = fs.readFileSync(OUT_HTML, "utf8");
