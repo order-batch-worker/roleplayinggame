@@ -2425,7 +2425,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20230515,"compactedBytes":19473270,"savedBytes":757245,"savedPct":3.7,"inlinedCount":122,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20247423,"compactedBytes":19487832,"savedBytes":759591,"savedPct":3.8,"inlinedCount":122,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -78432,11 +78432,60 @@ sleep:   { c1: "#dbeafe", c2: "#818cf8", c3: "#1e3a8a", glow: "#6366f1", bg: "rg
 paralyze:{ c1: "#fef9c3", c2: "#facc15", c3: "#854d0e", glow: "#eab308", bg: "rgba(113,63,18,0.42)", icon: "⚡" },
 burn:    { c1: "#ffedd5", c2: "#fb923c", c3: "#991b1b", glow: "#f97316", bg: "rgba(124,45,18,0.44)", icon: "🔥" }
 };
+var TEMPO_KEY_P168 = "sl_v18_battle_tempo_p168";
+var TEMPO_BTN_ID_P168 = "v18-p168-tempo-btn";
+function getBattleTempoP168() {
+var st = (SL.State && typeof SL.State.get === "function") ? SL.State.get() : null;
+if (st && isFinite(Number(st.battleSpeed)) && Number(st.battleSpeed) > 0) {
+return Math.max(1, Math.min(4, Math.round(Number(st.battleSpeed))));
+}
+try {
+if (typeof localStorage !== "undefined") {
+var saved = Number(localStorage.getItem(TEMPO_KEY_P168) || 0);
+if (isFinite(saved) && saved >= 1 && saved <= 4) return Math.round(saved);
+}
+} catch (err) { void err; }
+return 1;
+}
+function syncBattleTempoBtnP168() {
+if (typeof document === "undefined") return;
+var sp = getBattleTempoP168();
+var lbl = sp === 4 ? "⚡超速4x" : (sp === 3 ? "⏩高速3x" : (sp === 2 ? "▶快適2x" : "▶標準1x"));
+var tb = document.getElementById(TEMPO_BTN_ID_P168);
+if (tb) {
+tb.textContent = lbl;
+tb.style.borderColor = sp >= 4 ? "#facc15" : (sp > 1 ? "#38bdf8" : "#64748b");
+tb.style.background = sp >= 4 ? "rgba(180,83,9,.92)" : (sp > 1 ? "rgba(3,105,161,.90)" : "rgba(15,23,42,.88)");
+}
+var mainBtn = document.getElementById("btn-speed");
+if (mainBtn) {
+mainBtn.textContent = "速度:" + sp + "x";
+if (mainBtn.classList) mainBtn.classList.toggle("active", sp > 1);
+}
+}
+function setBattleTempoP168(nextSpd) {
+var v = Math.max(1, Math.min(4, Math.round(Number(nextSpd) || 1)));
+var st = (SL.State && typeof SL.State.get === "function") ? SL.State.get() : null;
+if (st) st.battleSpeed = v;
+try {
+if (typeof localStorage !== "undefined") localStorage.setItem(TEMPO_KEY_P168, String(v));
+} catch (err) { void err; }
+syncBattleTempoBtnP168();
+return v;
+}
+function cycleBattleTempoP168() {
+var cur = getBattleTempoP168();
+return setBattleTempoP168(cur >= 4 ? 1 : (cur + 1));
+}
 function getSpeed(optSpd) {
-var s = Number(optSpd || (SL.State && SL.State.get && SL.State.get().battleSpeed) || 1);
+var s = Number(optSpd || getBattleTempoP168() || 1);
 return (!isFinite(s) || s <= 0) ? 1 : Math.max(0.5, Math.min(4, s));
 }
-function scaleMs(baseMs, optSpd) { return Math.max(90, Math.floor(baseMs / getSpeed(optSpd))); }
+function scaleMs(baseMs, optSpd) {
+var sp = getSpeed(optSpd);
+var floorMs = sp >= 4 ? 60 : 90;
+return Math.max(floorMs, Math.floor(baseMs / sp));
+}
 function isBattleVisible() {
 if (typeof document === "undefined") return false;
 var ov = document.getElementById("battle-overlay");
@@ -78601,6 +78650,21 @@ btn = document.createElement("button"); btn.type = "button"; btn.id = FOLD_BTN_I
 btn.addEventListener("click", function (ev) { ev.stopPropagation(); _userTouchedFold = true; toggleBattleFold(!_battleFolded); });
 wrap.appendChild(btn);
 }
+var tBtn = document.getElementById(TEMPO_BTN_ID_P168);
+if (!tBtn) {
+tBtn = document.createElement("button");
+tBtn.type = "button";
+tBtn.id = TEMPO_BTN_ID_P168;
+tBtn.title = "バトル速度を切替（1x / 2x / 3x / 超速4x）";
+tBtn.style.cssText = "margin-left:6px;padding:3px 9px;border-radius:999px;border:1.5px solid #64748b;background:rgba(15,23,42,.88);color:#f8fafc;font-size:11px;font-weight:900;cursor:pointer;white-space:nowrap;";
+tBtn.addEventListener("click", function (ev) {
+if (ev && ev.stopPropagation) ev.stopPropagation();
+cycleBattleTempoP168();
+if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE("cursor");
+});
+wrap.appendChild(tBtn);
+}
+syncBattleTempoBtnP168();
 if (!_userTouchedFold) {
 var h = (typeof window !== "undefined" && window.innerHeight) || 800;
 var w = (typeof window !== "undefined" && window.innerWidth) || 1280;
@@ -78853,6 +78917,18 @@ kickRaf();
 function addCutinBanner(casterName, skillName, pal, side, dur) {
 _banners.push({ caster: String(casterName || ""), skill: String(skillName || ""), pal: pal, side: side, t0: Date.now(), dur: dur || 980 });
 kickRaf();
+}
+function playComboCutinP168(title, sub, elemKey) {
+var k = String(elemKey || "star").toLowerCase();
+var pal = PALETTES[k] || PALETTES.star || PALETTES.nova;
+var shown = false;
+if (typeof document !== "undefined" && isBattleVisible()) {
+addCutinBanner(String(title || "⚡ コンボ発動！"), String(sub || ""), pal, "ally", scaleMs(860));
+var pt = getEnemyTargetPoint(0);
+if (pt) spawnParts(pt.x, pt.y, 16, [pal.c1, pal.c2, pal.glow], 4.2, 0.08, 4.5, scaleMs(520));
+shown = true;
+}
+return { shown: shown, title: String(title || ""), sub: String(sub || ""), elem: k };
 }
 function playAllyMelee(opts) {
 opts = opts || {};
@@ -79314,7 +79390,7 @@ var rf = window.requestAnimationFrame || function (cb) { return setTimeout(funct
 _raf = rf(tick);
 } else { _raf = 0; if (_cv) _cv.classList.remove("open"); }
 }
-function syncAll() { injectStyles(); wrapLegacyBattleAvatars(); ensureBattleTopWrapAndFold(); upgradeAllyCanvasRes(); resizeCanvas(); }
+function syncAll() { injectStyles(); wrapLegacyBattleAvatars(); ensureBattleTopWrapAndFold(); syncBattleTempoBtnP168(); upgradeAllyCanvasRes(); resizeCanvas(); }
 function init() {
 syncAll();
 if (typeof window !== "undefined") {
@@ -79331,7 +79407,10 @@ SL.V18BattlePro = {
 _ver: 1, PALETTES: PALETTES, classifyElement: classifyElement, playAllyMelee: playAllyMelee,
 playSkillSequence: playSkillSequence, playEnemyAction: playEnemyAction, triggerEnemyHit: triggerEnemyHit,
 triggerAllyHit: triggerAllyHit, suppressLegacy: suppressLegacy, isLegacySuppressed: isLegacySuppressed, isAllyHidden: function (idx) { return !!_hiddenAllies[idx]; },
-toggleBattleFold: toggleBattleFold, clearFx: clearFx, syncAll: syncAll
+toggleBattleFold: toggleBattleFold, clearFx: clearFx, syncAll: syncAll,
+getBattleTempoP168: getBattleTempoP168, setBattleTempoP168: setBattleTempoP168,
+cycleBattleTempoP168: cycleBattleTempoP168, scaleMsP168: scaleMs,
+playComboCutinP168: playComboCutinP168
 };
 if (typeof document !== "undefined") { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
 try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p106-ally-hide-style")) { var _p106 = document.createElement("style"); _p106.id = "v18-p106-ally-hide-style"; _p106.textContent = "/* v18-p106-ally-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing *{opacity:0!important;visibility:hidden!important;animation:none!important;filter:none!important;}"; document.head.appendChild(_p106); } } catch (_) {}
@@ -80283,7 +80362,14 @@ mult *= 1.25; notes.push("❄️ 氷弱点ヒット！");
 mult *= 1.25; notes.push("⚡ 雷弱点ヒット！");
 }
 }
-if (synergy) playStatusSE("synergy");
+if (synergy) {
+playStatusSE("synergy");
+if (SL.V18BattlePro && typeof SL.V18BattlePro.playComboCutinP168 === "function") {
+var cutTitle = notes[0] || "⚡ 状態異常コンボ！";
+var cutElem = (s && s.burn > 0) ? (elem === "wind" || elem === "sonic" ? "wind" : "ice") : ((s && s.paralyze > 0) ? "thunder" : "star");
+SL.V18BattlePro.playComboCutinP168(cutTitle, "コンボ倍率 " + (Math.round(mult * 100) / 100) + "倍！", cutElem);
+}
+}
 return { mult: Math.round(mult * 100) / 100, notes: notes, synergy: synergy };
 }
 function getBurnAtkMult(unit) {
@@ -80478,12 +80564,18 @@ var activeK = !!(u && u.hp > 0 && hasStatus(u, k));
 pCards[i].classList.toggle(STATUS_META[k].cls, activeK);
 if (nmEl) {
 var oldT = nmEl.querySelector("." + STATUS_META[k].tagCls);
-if (activeK && !oldT) {
+if (activeK) {
+var remU = Number(u && u._status && u._status[k]) || 0;
+var badgeU = STATUS_META[k].badge + (remU > 0 ? (" " + remU + "T") : "");
+if (!oldT) {
 var tg = document.createElement("span");
 tg.className = "v19-st-tag " + STATUS_META[k].tagCls;
-tg.textContent = STATUS_META[k].badge;
+tg.textContent = badgeU;
 nmEl.appendChild(tg);
-} else if (!activeK && oldT) {
+} else if (oldT.textContent !== badgeU) {
+oldT.textContent = badgeU;
+}
+} else if (oldT) {
 oldT.remove();
 }
 }
@@ -80495,14 +80587,26 @@ var eNameEl = document.getElementById("enemy-info-pill") || document.getElementB
 if (eNameEl && enemies[0]) {
 for (var eki = 0; eki < keys.length; eki++) {
 k = keys[eki];
-var anyE = enemies.some(function (en) { return en && en.hp > 0 && hasStatus(en, k); });
+var maxRemE = 0;
+for (var ei2 = 0; ei2 < enemies.length; ei2++) {
+var en2 = enemies[ei2];
+if (en2 && en2.hp > 0 && hasStatus(en2, k)) {
+maxRemE = Math.max(maxRemE, Number(en2._status && en2._status[k]) || 0);
+}
+}
+var anyE = maxRemE > 0;
 var oldET = eNameEl.querySelector("." + STATUS_META[k].tagCls);
-if (anyE && !oldET) {
+if (anyE) {
+var badgeE = STATUS_META[k].badge + " " + maxRemE + "T";
+if (!oldET) {
 var etg = document.createElement("span");
 etg.className = "v19-st-tag " + STATUS_META[k].tagCls;
-etg.textContent = STATUS_META[k].badge;
+etg.textContent = badgeE;
 eNameEl.appendChild(etg);
-} else if (!anyE && oldET) {
+} else if (oldET.textContent !== badgeE) {
+oldET.textContent = badgeE;
+}
+} else if (oldET) {
 oldET.remove();
 }
 }
@@ -83050,6 +83154,137 @@ totalElitesCount: _p143AllEl.length,
 totalElitesCleared: _p143ClrEl, name: el.name, recLv: el.recLv, hint: el.hint, cleared: hasFlag(el.flag, s), rewardItem: el.rewardItem }; })
 };
 }
+function calcCompassDirP168(px, py, tx, ty) {
+var dx = Number(tx || 0) - Number(px || 0);
+var dy = Number(ty || 0) - Number(py || 0);
+var steps = Math.abs(dx) + Math.abs(dy);
+if (steps === 0) return { dir: "ここ", steps: 0 };
+var ns = dy < -1 ? "北" : (dy > 1 ? "南" : "");
+var ew = dx < -1 ? "西" : (dx > 1 ? "東" : "");
+if (!ns && !ew) {
+ns = dy < 0 ? "北" : (dy > 0 ? "南" : "");
+ew = dx < 0 ? "西" : (dx > 0 ? "東" : "");
+}
+return { dir: (ns + ew) || "近く", steps: steps };
+}
+function getExploreCompassAndHazardsP168(mapId, st) {
+var s = st || getState() || {};
+var mId = mapId || s.mapId || "field_start";
+var mObj = (SL.Maps && typeof SL.Maps.get === "function") ? SL.Maps.get(mId) : null;
+var px = Number(s.x || 0);
+var py = Number(s.y || 0);
+var heroLv = Number((s.party && s.party[0] && s.party[0].lv) || 1);
+var hiddenList = (HIDDEN_CHESTS[mId] || []).filter(function (c) { return !isChestOpened(c.id, s); });
+var nearestChest = null;
+hiddenList.forEach(function (c) {
+var cp = calcCompassDirP168(px, py, c.x, c.y);
+if (!nearestChest || cp.steps < nearestChest.steps) {
+nearestChest = { id: c.id, hint: c.hint, dir: cp.dir, steps: cp.steps };
+}
+});
+var eliteList = (ELITE_SYMBOLS[mId] || []).filter(function (el) { return !hasFlag(el.flag, s); });
+var nearestElite = null;
+eliteList.forEach(function (el) {
+var cp = calcCompassDirP168(px, py, el.x, el.y);
+var recLv = Number(el.recLv || 1);
+var diffLv = recLv - heroLv;
+var lvStatus = diffLv <= 0 ? "挑戦OK!" : ("推奨Lvまであと" + diffLv);
+if (!nearestElite || cp.steps < nearestElite.steps) {
+nearestElite = { name: el.name, recLv: recLv, lvStatus: lvStatus, hint: el.hint, rewardItem: el.rewardItem, dir: cp.dir, steps: cp.steps };
+}
+});
+var grid = (mObj && Array.isArray(mObj.grid)) ? mObj.grid : [];
+var hasIce = false, hasEmber = false, hasSpark = false, hasPoison = false;
+for (var gy = 0; gy < grid.length; gy++) {
+var rowStr = String(grid[gy] || "");
+if (!hasIce && rowStr.indexOf("i") >= 0) hasIce = true;
+if (!hasEmber && rowStr.indexOf("m") >= 0) hasEmber = true;
+if (!hasSpark && rowStr.indexOf("k") >= 0) hasSpark = true;
+if (!hasPoison && rowStr.indexOf("p") >= 0) hasPoison = true;
+}
+if (!grid.length) {
+if (mId === "tower_parallel") hasIce = true;
+if (mId === "tower_unique") hasEmber = true;
+if (mId === "tower_serial") hasSpark = true;
+if (mId === "field_start" || mId === "continent_main") hasPoison = true;
+}
+var hazards = [];
+if (hasEmber) {
+var emOk = hasFloorHazardImmunity(s, "ember");
+hazards.push({ kind: "ember", label: "🔥 灼熱床", ready: emOk, advice: emOk ? "対策OK（無効化中）" : "耐熱の氷織衣・水のはごろも・浄化の歩み推奨" });
+}
+if (hasSpark) {
+var spOk = hasFloorHazardImmunity(s, "spark");
+hazards.push({ kind: "spark", label: "⚡ 帯電床", ready: spOk, advice: spOk ? "対策OK（無効化中）" : "絶縁の雷マント・浄化の歩み推奨" });
+}
+if (hasPoison) {
+var poOk = !!(Number(s._v121PoisonFieldSteps || 0) > 0 || (SL.V19PoisonChain && typeof SL.V19PoisonChain.hasSwampImmunity === "function" && SL.V19PoisonChain.hasSwampImmunity(s)));
+hazards.push({ kind: "poison", label: "☠️ 毒沼", ready: poOk, advice: poOk ? "対策OK（無効化中）" : "どくけし草・浄化の歩み・毒無効防具推奨" });
+}
+if (hasIce) {
+hazards.push({ kind: "ice", label: "❄️ 氷床", ready: true, advice: "壁や通常床まで一直線に滑走（角度に注意）" });
+}
+var allEl = Object.keys(ELITE_SYMBOLS).reduce(function (acc, k) { return acc.concat(ELITE_SYMBOLS[k] || []); }, []);
+var clearedEl = allEl.filter(function (el) { return hasFlag(el.flag, s); }).length;
+return {
+mapId: mId,
+heroLv: heroLv,
+nearestChest: nearestChest,
+nearestElite: nearestElite,
+hazards: hazards,
+globalElitesCleared: clearedEl,
+globalElitesTotal: allEl.length
+};
+}
+function appendExploreCompassDomP168(cardEl, mapId, st) {
+if (!cardEl || typeof document === "undefined") return;
+var info = getExploreCompassAndHazardsP168(mapId, st);
+var sec = document.createElement("div");
+sec.className = "v19-p123-sec";
+sec.setAttribute("data-v19-p168-compass", "1");
+var head = document.createElement("div");
+head.style.cssText = "font-weight:900;font-size:13px;color:#38bdf8;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;";
+var hTitle = document.createElement("span");
+hTitle.textContent = "🧭 探索コンパス＆ギミック対策";
+var hCount = document.createElement("span");
+hCount.style.cssText = "font-size:11px;color:#fde68a;";
+hCount.textContent = "全強敵 " + info.globalElitesCleared + " / " + info.globalElitesTotal;
+head.appendChild(hTitle);
+head.appendChild(hCount);
+sec.appendChild(head);
+function addRow(leftText, badgeText, badgeBg) {
+var row = document.createElement("div");
+row.className = "v19-p123-row";
+var lSpan = document.createElement("span");
+lSpan.textContent = leftText;
+var rSpan = document.createElement("span");
+rSpan.className = "v19-p123-pill";
+rSpan.style.cssText = "background:" + badgeBg + ";color:#fff;";
+rSpan.textContent = badgeText;
+row.appendChild(lSpan);
+row.appendChild(rSpan);
+sec.appendChild(row);
+}
+if (info.nearestChest) {
+addRow("✨ 最寄り隠し宝箱：" + info.nearestChest.hint, info.nearestChest.dir + "・約" + info.nearestChest.steps + "歩", "#d97706");
+} else {
+addRow("✨ このマップの隠し宝箱", "全発見済", "#0284c7");
+}
+if (info.nearestElite) {
+addRow("👹 最寄り強敵：" + info.nearestElite.name + "（推奨Lv." + info.nearestElite.recLv + "）", info.nearestElite.dir + "約" + info.nearestElite.steps + "歩 / " + info.nearestElite.lvStatus, info.nearestElite.lvStatus === "挑戦OK!" ? "#16a34a" : "#b91c1c");
+} else {
+addRow("👹 このマップの強敵シンボル", "全撃破済", "#0284c7");
+}
+info.hazards.forEach(function (hz) {
+addRow(hz.label + "：" + hz.advice, hz.ready ? "対策OK" : "注意", hz.ready ? "#0f766e" : "#b45309");
+});
+var firstSec = cardEl.querySelector(".v19-p123-sec");
+if (firstSec && firstSec.parentNode) {
+firstSec.parentNode.insertBefore(sec, firstSec.nextSibling);
+} else {
+cardEl.appendChild(sec);
+}
+}
 function ensureStyles() {
 if (typeof document === "undefined" || document.getElementById(STYLE_ID)) return;
 var st = document.createElement("style");
@@ -83138,6 +83373,7 @@ html.push(SL.V19CompanionSynergy.buildNavSectionHtml(st));
 }
 html.push('</div>');
 ov.innerHTML = html.join("");
+appendExploreCompassDomP168(ov.querySelector(".v19-p123-card"), st.mapId, st);
 ov.addEventListener("click", function (ev) { if (ev.target === ov) closeNavModal(); });
 document.body.appendChild(ov);
 var cBtn = ov.querySelector("#v19-p123-close");
@@ -83220,6 +83456,7 @@ draw2D: draw2D,
 getUpcomingSkills: getUpcomingSkills,
 getRecommendedUpgrades: getRecommendedUpgrades,
 getMapExploreSummary: getMapExploreSummary,
+getExploreCompassAndHazardsP168: getExploreCompassAndHazardsP168,
 openNavModal: openNavModal,
 closeNavModal: closeNavModal
 };
@@ -83394,6 +83631,92 @@ else if (weak.length) tip = "💡 " + weak[0] + "を突こう！";
 else if (statusWeak.length) tip = "💡 " + statusWeak[0] + "が有効！";
 return { weak: weak, resist: resist, statusWeak: statusWeak, tip: tip };
 }
+function inferSkillElemP168(skillName, skillDef) {
+if (skillDef && skillDef.elem) return String(skillDef.elem).toLowerCase();
+var s = String(skillName || "");
+if (/どく|毒|ヴェノム|ポイズン/.test(s)) return "poison";
+if (/こおり|氷|ブリザ|フリーズ/.test(s)) return "ice";
+if (/かぜ|風|エアロ|トルネード|ソニック/.test(s)) return "wind";
+if (/かみなり|雷|スパーク|サンダー|しびれ/.test(s)) return "thunder";
+if (/炎|火|かえん|メラ|フレア|紅蓮/.test(s)) return "fire";
+if (/斬|キック|剣|連撃/.test(s)) return "slash";
+return "";
+}
+function inferSkillStatusP168(skillName, skillDef) {
+if (skillDef && skillDef.inflictStatus) return String(skillDef.inflictStatus).toLowerCase();
+var s = String(skillName || "");
+if (/星眠|ラリホー|ねむり/.test(s)) return "sleep";
+if (/しびれ|スパーク/.test(s)) return "paralyze";
+if (/かえん|紅蓮|やけど/.test(s)) return "burn";
+return "";
+}
+function recommendBattleActionsP168(enemy, stArg) {
+var st = stArg || getState();
+if (!enemy || !st || !Array.isArray(st.party)) return [];
+var aff = analyzeEnemyAffinities(enemy);
+var catSkills = (SL.DQCatalog && SL.DQCatalog.SKILLS) ? SL.DQCatalog.SKILLS : {};
+var active = st.party.slice(0, 4).filter(function (u) { return u && Number(u.hp || 0) > 0; });
+var recs = [];
+var seen = {};
+active.forEach(function (u) {
+var list = Array.isArray(u.spells) ? u.spells : (Array.isArray(u.skills) ? u.skills : []);
+var curMp = Number(u.mp != null ? u.mp : 999);
+list.forEach(function (skName) {
+var def = catSkills[skName] || {};
+var mp = Number(def.mp || 0);
+if (mp > curMp) return;
+var t = String(def.type || "").toLowerCase();
+if (/^heal|^buff|^cure|^ward|^revive/.test(t)) return;
+var elem = inferSkillElemP168(skName, def);
+var inflict = inferSkillStatusP168(skName, def);
+var prio = 0;
+var reason = "";
+if (enemy._status && enemy._status.burn > 0 && (elem === "ice" || elem === "water" || elem === "wind" || elem === "sonic")) {
+prio = 100;
+reason = elem === "ice" || elem === "water" ? "温度差1.35倍" : "烈風延焼1.35倍";
+} else if (enemy._status && enemy._status.sleep > 0 && (elem || t === "phys" || t === "mag" || t === "atk")) {
+prio = 96;
+reason = "不意打ち1.35倍";
+} else if (enemy._status && enemy._status.paralyze > 0 && (elem === "thunder" || elem === "slash" || elem === "combo" || t === "phys")) {
+prio = 94;
+reason = "感電追撃1.30倍";
+} else if (enemy._poisoned && elem === "poison") {
+prio = 95;
+reason = "毒追撃1.35倍";
+} else if (elem === "fire" && aff.weak.indexOf("🔥炎弱点") >= 0) {
+prio = 82;
+reason = "炎弱点1.25倍";
+} else if (elem === "ice" && aff.weak.indexOf("❄️氷弱点") >= 0) {
+prio = 82;
+reason = "氷弱点1.25倍";
+} else if (elem === "thunder" && aff.weak.indexOf("⚡雷弱点") >= 0) {
+prio = 82;
+reason = "雷弱点1.25倍";
+} else if (elem === "poison" && aff.weak.indexOf("☠️毒弱点") >= 0) {
+prio = 82;
+reason = "毒弱点1.35倍";
+} else if (inflict === "sleep" && !(enemy._status && enemy._status.sleep > 0) && aff.statusWeak.indexOf("💤ねむり○") >= 0) {
+prio = 72;
+reason = "ねむり有効";
+} else if (inflict === "paralyze" && !(enemy._status && enemy._status.paralyze > 0) && aff.statusWeak.indexOf("⚡まひ○") >= 0) {
+prio = 70;
+reason = "まひ有効";
+} else if (inflict === "burn" && !(enemy._status && enemy._status.burn > 0) && aff.statusWeak.indexOf("🔥やけど○") >= 0) {
+prio = 70;
+reason = "やけど有効";
+}
+if (prio > 0) {
+var key = String(u.name || "") + ":" + skName;
+if (!seen[key]) {
+seen[key] = true;
+recs.push({ unitName: u.name || "味方", skillName: skName, reason: reason, priority: prio, mpCost: mp });
+}
+}
+});
+});
+recs.sort(function (a, b) { return b.priority - a.priority || a.mpCost - b.mpCost; });
+return recs.slice(0, 3);
+}
 function ensureStyles() {
 if (typeof document === "undefined" || document.getElementById(STYLE_ID)) return;
 var st = document.createElement("style");
@@ -83404,7 +83727,8 @@ st.textContent = [
 ".v19-aff-weak{background:rgba(220,38,38,.82);color:#fef2f2;border-color:#fca5a5;}",
 ".v19-aff-st{background:rgba(37,99,235,.78);color:#eff6ff;border-color:#93c5fd;}",
 ".v19-aff-res{background:rgba(51,65,85,.82);color:#cbd5e1;border-color:#64748b;}",
-".v19-aff-tip{background:rgba(161,98,7,.88);color:#fefce8;border-color:#fde047;}"
+".v19-aff-tip{background:rgba(161,98,7,.88);color:#fefce8;border-color:#fde047;}",
+".v19-aff-combo{background:rgba(5,150,105,.90);color:#ecfdf5;border-color:#6ee7b7;}"
 ].join("\n");
 document.head.appendChild(st);
 }
@@ -83420,13 +83744,23 @@ bar.id = AFF_BAR_ID;
 pill.parentNode.insertBefore(bar, pill.nextSibling);
 }
 var aff = analyzeEnemyAffinities(enemy);
-var parts = [];
-aff.weak.slice(0, 2).forEach(function (w) { parts.push('<span class="v19-aff-pill v19-aff-weak">' + w + '</span>'); });
-aff.statusWeak.slice(0, 2).forEach(function (sw) { parts.push('<span class="v19-aff-pill v19-aff-st">' + sw + '</span>'); });
-aff.resist.slice(0, 2).forEach(function (r) { parts.push('<span class="v19-aff-pill v19-aff-res">' + r + '</span>'); });
-if (aff.tip) parts.push('<span class="v19-aff-pill v19-aff-tip">' + aff.tip + '</span>');
-bar.innerHTML = parts.join("");
-bar.style.display = parts.length ? "flex" : "none";
+var recs = recommendBattleActionsP168(enemy, getState());
+while (bar.firstChild) bar.removeChild(bar.firstChild);
+function addPill(cls, txt) {
+var sp = document.createElement("span");
+sp.className = "v19-aff-pill " + cls;
+sp.textContent = String(txt || "");
+bar.appendChild(sp);
+}
+aff.weak.slice(0, 2).forEach(function (w) { addPill("v19-aff-weak", w); });
+aff.statusWeak.slice(0, 2).forEach(function (sw) { addPill("v19-aff-st", sw); });
+aff.resist.slice(0, 2).forEach(function (r) { addPill("v19-aff-res", r); });
+if (aff.tip) addPill("v19-aff-tip", aff.tip);
+if (recs.length) {
+var top = recs[0];
+addPill("v19-aff-combo", "🎯 おすすめ：" + top.unitName + "『" + top.skillName + "』(" + top.reason + ")");
+}
+bar.style.display = bar.children.length ? "flex" : "none";
 }
 function ensurePresetStore(st) {
 var s = st || getState();
@@ -83630,6 +83964,7 @@ SUBJECT_COMPANION_SKILLS: SUBJECT_COMPANION_SKILLS,
 syncCompanionUniqueSkills: syncCompanionUniqueSkills,
 getCompanionUpcomingSkills: getCompanionUpcomingSkills,
 analyzeEnemyAffinities: analyzeEnemyAffinities,
+recommendBattleActionsP168: recommendBattleActionsP168,
 syncBattleAffinityBadge: syncBattleAffinityBadge,
 getPresets: getPresets,
 savePreset: savePreset,

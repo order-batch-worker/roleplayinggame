@@ -186,6 +186,100 @@
     return { weak: weak, resist: resist, statusWeak: statusWeak, tip: tip };
   }
 
+  // Phase 168: 敵の相性・状態異常と味方手持ちスキルを照合した「おすすめの一手」算出
+  function inferSkillElemP168(skillName, skillDef) {
+    if (skillDef && skillDef.elem) return String(skillDef.elem).toLowerCase();
+    var s = String(skillName || "");
+    if (/どく|毒|ヴェノム|ポイズン/.test(s)) return "poison";
+    if (/こおり|氷|ブリザ|フリーズ/.test(s)) return "ice";
+    if (/かぜ|風|エアロ|トルネード|ソニック/.test(s)) return "wind";
+    if (/かみなり|雷|スパーク|サンダー|しびれ/.test(s)) return "thunder";
+    if (/炎|火|かえん|メラ|フレア|紅蓮/.test(s)) return "fire";
+    if (/斬|キック|剣|連撃/.test(s)) return "slash";
+    return "";
+  }
+
+  function inferSkillStatusP168(skillName, skillDef) {
+    if (skillDef && skillDef.inflictStatus) return String(skillDef.inflictStatus).toLowerCase();
+    var s = String(skillName || "");
+    if (/星眠|ラリホー|ねむり/.test(s)) return "sleep";
+    if (/しびれ|スパーク/.test(s)) return "paralyze";
+    if (/かえん|紅蓮|やけど/.test(s)) return "burn";
+    return "";
+  }
+
+  function recommendBattleActionsP168(enemy, stArg) {
+    var st = stArg || getState();
+    if (!enemy || !st || !Array.isArray(st.party)) return [];
+    var aff = analyzeEnemyAffinities(enemy);
+    var catSkills = (SL.DQCatalog && SL.DQCatalog.SKILLS) ? SL.DQCatalog.SKILLS : {};
+    var active = st.party.slice(0, 4).filter(function (u) { return u && Number(u.hp || 0) > 0; });
+    var recs = [];
+    var seen = {};
+
+    active.forEach(function (u) {
+      var list = Array.isArray(u.spells) ? u.spells : (Array.isArray(u.skills) ? u.skills : []);
+      var curMp = Number(u.mp != null ? u.mp : 999);
+      list.forEach(function (skName) {
+        var def = catSkills[skName] || {};
+        var mp = Number(def.mp || 0);
+        if (mp > curMp) return;
+        var t = String(def.type || "").toLowerCase();
+        if (/^heal|^buff|^cure|^ward|^revive/.test(t)) return;
+        var elem = inferSkillElemP168(skName, def);
+        var inflict = inferSkillStatusP168(skName, def);
+        var prio = 0;
+        var reason = "";
+
+        if (enemy._status && enemy._status.burn > 0 && (elem === "ice" || elem === "water" || elem === "wind" || elem === "sonic")) {
+          prio = 100;
+          reason = elem === "ice" || elem === "water" ? "温度差1.35倍" : "烈風延焼1.35倍";
+        } else if (enemy._status && enemy._status.sleep > 0 && (elem || t === "phys" || t === "mag" || t === "atk")) {
+          prio = 96;
+          reason = "不意打ち1.35倍";
+        } else if (enemy._status && enemy._status.paralyze > 0 && (elem === "thunder" || elem === "slash" || elem === "combo" || t === "phys")) {
+          prio = 94;
+          reason = "感電追撃1.30倍";
+        } else if (enemy._poisoned && elem === "poison") {
+          prio = 95;
+          reason = "毒追撃1.35倍";
+        } else if (elem === "fire" && aff.weak.indexOf("🔥炎弱点") >= 0) {
+          prio = 82;
+          reason = "炎弱点1.25倍";
+        } else if (elem === "ice" && aff.weak.indexOf("❄️氷弱点") >= 0) {
+          prio = 82;
+          reason = "氷弱点1.25倍";
+        } else if (elem === "thunder" && aff.weak.indexOf("⚡雷弱点") >= 0) {
+          prio = 82;
+          reason = "雷弱点1.25倍";
+        } else if (elem === "poison" && aff.weak.indexOf("☠️毒弱点") >= 0) {
+          prio = 82;
+          reason = "毒弱点1.35倍";
+        } else if (inflict === "sleep" && !(enemy._status && enemy._status.sleep > 0) && aff.statusWeak.indexOf("💤ねむり○") >= 0) {
+          prio = 72;
+          reason = "ねむり有効";
+        } else if (inflict === "paralyze" && !(enemy._status && enemy._status.paralyze > 0) && aff.statusWeak.indexOf("⚡まひ○") >= 0) {
+          prio = 70;
+          reason = "まひ有効";
+        } else if (inflict === "burn" && !(enemy._status && enemy._status.burn > 0) && aff.statusWeak.indexOf("🔥やけど○") >= 0) {
+          prio = 70;
+          reason = "やけど有効";
+        }
+
+        if (prio > 0) {
+          var key = String(u.name || "") + ":" + skName;
+          if (!seen[key]) {
+            seen[key] = true;
+            recs.push({ unitName: u.name || "味方", skillName: skName, reason: reason, priority: prio, mpCost: mp });
+          }
+        }
+      });
+    });
+
+    recs.sort(function (a, b) { return b.priority - a.priority || a.mpCost - b.mpCost; });
+    return recs.slice(0, 3);
+  }
+
   function ensureStyles() {
     if (typeof document === "undefined" || document.getElementById(STYLE_ID)) return;
     var st = document.createElement("style");
@@ -196,7 +290,8 @@
       ".v19-aff-weak{background:rgba(220,38,38,.82);color:#fef2f2;border-color:#fca5a5;}",
       ".v19-aff-st{background:rgba(37,99,235,.78);color:#eff6ff;border-color:#93c5fd;}",
       ".v19-aff-res{background:rgba(51,65,85,.82);color:#cbd5e1;border-color:#64748b;}",
-      ".v19-aff-tip{background:rgba(161,98,7,.88);color:#fefce8;border-color:#fde047;}"
+      ".v19-aff-tip{background:rgba(161,98,7,.88);color:#fefce8;border-color:#fde047;}",
+      ".v19-aff-combo{background:rgba(5,150,105,.90);color:#ecfdf5;border-color:#6ee7b7;}"
     ].join("\n");
     document.head.appendChild(st);
   }
@@ -213,13 +308,24 @@
       pill.parentNode.insertBefore(bar, pill.nextSibling);
     }
     var aff = analyzeEnemyAffinities(enemy);
-    var parts = [];
-    aff.weak.slice(0, 2).forEach(function (w) { parts.push('<span class="v19-aff-pill v19-aff-weak">' + w + '</span>'); });
-    aff.statusWeak.slice(0, 2).forEach(function (sw) { parts.push('<span class="v19-aff-pill v19-aff-st">' + sw + '</span>'); });
-    aff.resist.slice(0, 2).forEach(function (r) { parts.push('<span class="v19-aff-pill v19-aff-res">' + r + '</span>'); });
-    if (aff.tip) parts.push('<span class="v19-aff-pill v19-aff-tip">' + aff.tip + '</span>');
-    bar.innerHTML = parts.join("");
-    bar.style.display = parts.length ? "flex" : "none";
+    var recs = recommendBattleActionsP168(enemy, getState());
+    while (bar.firstChild) bar.removeChild(bar.firstChild);
+
+    function addPill(cls, txt) {
+      var sp = document.createElement("span");
+      sp.className = "v19-aff-pill " + cls;
+      sp.textContent = String(txt || "");
+      bar.appendChild(sp);
+    }
+    aff.weak.slice(0, 2).forEach(function (w) { addPill("v19-aff-weak", w); });
+    aff.statusWeak.slice(0, 2).forEach(function (sw) { addPill("v19-aff-st", sw); });
+    aff.resist.slice(0, 2).forEach(function (r) { addPill("v19-aff-res", r); });
+    if (aff.tip) addPill("v19-aff-tip", aff.tip);
+    if (recs.length) {
+      var top = recs[0];
+      addPill("v19-aff-combo", "🎯 おすすめ：" + top.unitName + "『" + top.skillName + "』(" + top.reason + ")");
+    }
+    bar.style.display = bar.children.length ? "flex" : "none";
   }
 
   // ===== パーティー編成プリセット（3枠＋自動編成） =====
@@ -448,6 +554,7 @@
     syncCompanionUniqueSkills: syncCompanionUniqueSkills,
     getCompanionUpcomingSkills: getCompanionUpcomingSkills,
     analyzeEnemyAffinities: analyzeEnemyAffinities,
+    recommendBattleActionsP168: recommendBattleActionsP168,
     syncBattleAffinityBadge: syncBattleAffinityBadge,
     getPresets: getPresets,
     savePreset: savePreset,

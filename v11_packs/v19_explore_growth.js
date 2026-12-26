@@ -2561,6 +2561,154 @@
     };
   }
 
+  // Phase 168: 探索コンパス（方位・歩数）＆ダンジョンギミック対策診断
+  function calcCompassDirP168(px, py, tx, ty) {
+    var dx = Number(tx || 0) - Number(px || 0);
+    var dy = Number(ty || 0) - Number(py || 0);
+    var steps = Math.abs(dx) + Math.abs(dy);
+    if (steps === 0) return { dir: "ここ", steps: 0 };
+    var ns = dy < -1 ? "北" : (dy > 1 ? "南" : "");
+    var ew = dx < -1 ? "西" : (dx > 1 ? "東" : "");
+    if (!ns && !ew) {
+      ns = dy < 0 ? "北" : (dy > 0 ? "南" : "");
+      ew = dx < 0 ? "西" : (dx > 0 ? "東" : "");
+    }
+    return { dir: (ns + ew) || "近く", steps: steps };
+  }
+
+  function getExploreCompassAndHazardsP168(mapId, st) {
+    var s = st || getState() || {};
+    var mId = mapId || s.mapId || "field_start";
+    var mObj = (SL.Maps && typeof SL.Maps.get === "function") ? SL.Maps.get(mId) : null;
+    var px = Number(s.x || 0);
+    var py = Number(s.y || 0);
+    var heroLv = Number((s.party && s.party[0] && s.party[0].lv) || 1);
+
+    // 未発見隠し宝箱（最寄り）
+    var hiddenList = (HIDDEN_CHESTS[mId] || []).filter(function (c) { return !isChestOpened(c.id, s); });
+    var nearestChest = null;
+    hiddenList.forEach(function (c) {
+      var cp = calcCompassDirP168(px, py, c.x, c.y);
+      if (!nearestChest || cp.steps < nearestChest.steps) {
+        nearestChest = { id: c.id, hint: c.hint, dir: cp.dir, steps: cp.steps };
+      }
+    });
+
+    // 未撃破強敵（最寄り）
+    var eliteList = (ELITE_SYMBOLS[mId] || []).filter(function (el) { return !hasFlag(el.flag, s); });
+    var nearestElite = null;
+    eliteList.forEach(function (el) {
+      var cp = calcCompassDirP168(px, py, el.x, el.y);
+      var recLv = Number(el.recLv || 1);
+      var diffLv = recLv - heroLv;
+      var lvStatus = diffLv <= 0 ? "挑戦OK!" : ("推奨Lvまであと" + diffLv);
+      if (!nearestElite || cp.steps < nearestElite.steps) {
+        nearestElite = { name: el.name, recLv: recLv, lvStatus: lvStatus, hint: el.hint, rewardItem: el.rewardItem, dir: cp.dir, steps: cp.steps };
+      }
+    });
+
+    // マップのギミック床検出とパーティ対策状況
+    var grid = (mObj && Array.isArray(mObj.grid)) ? mObj.grid : [];
+    var hasIce = false, hasEmber = false, hasSpark = false, hasPoison = false;
+    for (var gy = 0; gy < grid.length; gy++) {
+      var rowStr = String(grid[gy] || "");
+      if (!hasIce && rowStr.indexOf("i") >= 0) hasIce = true;
+      if (!hasEmber && rowStr.indexOf("m") >= 0) hasEmber = true;
+      if (!hasSpark && rowStr.indexOf("k") >= 0) hasSpark = true;
+      if (!hasPoison && rowStr.indexOf("p") >= 0) hasPoison = true;
+    }
+    if (!grid.length) {
+      if (mId === "tower_parallel") hasIce = true;
+      if (mId === "tower_unique") hasEmber = true;
+      if (mId === "tower_serial") hasSpark = true;
+      if (mId === "field_start" || mId === "continent_main") hasPoison = true;
+    }
+
+    var hazards = [];
+    if (hasEmber) {
+      var emOk = hasFloorHazardImmunity(s, "ember");
+      hazards.push({ kind: "ember", label: "🔥 灼熱床", ready: emOk, advice: emOk ? "対策OK（無効化中）" : "耐熱の氷織衣・水のはごろも・浄化の歩み推奨" });
+    }
+    if (hasSpark) {
+      var spOk = hasFloorHazardImmunity(s, "spark");
+      hazards.push({ kind: "spark", label: "⚡ 帯電床", ready: spOk, advice: spOk ? "対策OK（無効化中）" : "絶縁の雷マント・浄化の歩み推奨" });
+    }
+    if (hasPoison) {
+      var poOk = !!(Number(s._v121PoisonFieldSteps || 0) > 0 || (SL.V19PoisonChain && typeof SL.V19PoisonChain.hasSwampImmunity === "function" && SL.V19PoisonChain.hasSwampImmunity(s)));
+      hazards.push({ kind: "poison", label: "☠️ 毒沼", ready: poOk, advice: poOk ? "対策OK（無効化中）" : "どくけし草・浄化の歩み・毒無効防具推奨" });
+    }
+    if (hasIce) {
+      hazards.push({ kind: "ice", label: "❄️ 氷床", ready: true, advice: "壁や通常床まで一直線に滑走（角度に注意）" });
+    }
+
+    var allEl = Object.keys(ELITE_SYMBOLS).reduce(function (acc, k) { return acc.concat(ELITE_SYMBOLS[k] || []); }, []);
+    var clearedEl = allEl.filter(function (el) { return hasFlag(el.flag, s); }).length;
+
+    return {
+      mapId: mId,
+      heroLv: heroLv,
+      nearestChest: nearestChest,
+      nearestElite: nearestElite,
+      hazards: hazards,
+      globalElitesCleared: clearedEl,
+      globalElitesTotal: allEl.length
+    };
+  }
+
+  function appendExploreCompassDomP168(cardEl, mapId, st) {
+    if (!cardEl || typeof document === "undefined") return;
+    var info = getExploreCompassAndHazardsP168(mapId, st);
+    var sec = document.createElement("div");
+    sec.className = "v19-p123-sec";
+    sec.setAttribute("data-v19-p168-compass", "1");
+
+    var head = document.createElement("div");
+    head.style.cssText = "font-weight:900;font-size:13px;color:#38bdf8;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;";
+    var hTitle = document.createElement("span");
+    hTitle.textContent = "🧭 探索コンパス＆ギミック対策";
+    var hCount = document.createElement("span");
+    hCount.style.cssText = "font-size:11px;color:#fde68a;";
+    hCount.textContent = "全強敵 " + info.globalElitesCleared + " / " + info.globalElitesTotal;
+    head.appendChild(hTitle);
+    head.appendChild(hCount);
+    sec.appendChild(head);
+
+    function addRow(leftText, badgeText, badgeBg) {
+      var row = document.createElement("div");
+      row.className = "v19-p123-row";
+      var lSpan = document.createElement("span");
+      lSpan.textContent = leftText;
+      var rSpan = document.createElement("span");
+      rSpan.className = "v19-p123-pill";
+      rSpan.style.cssText = "background:" + badgeBg + ";color:#fff;";
+      rSpan.textContent = badgeText;
+      row.appendChild(lSpan);
+      row.appendChild(rSpan);
+      sec.appendChild(row);
+    }
+
+    if (info.nearestChest) {
+      addRow("✨ 最寄り隠し宝箱：" + info.nearestChest.hint, info.nearestChest.dir + "・約" + info.nearestChest.steps + "歩", "#d97706");
+    } else {
+      addRow("✨ このマップの隠し宝箱", "全発見済", "#0284c7");
+    }
+    if (info.nearestElite) {
+      addRow("👹 最寄り強敵：" + info.nearestElite.name + "（推奨Lv." + info.nearestElite.recLv + "）", info.nearestElite.dir + "約" + info.nearestElite.steps + "歩 / " + info.nearestElite.lvStatus, info.nearestElite.lvStatus === "挑戦OK!" ? "#16a34a" : "#b91c1c");
+    } else {
+      addRow("👹 このマップの強敵シンボル", "全撃破済", "#0284c7");
+    }
+    info.hazards.forEach(function (hz) {
+      addRow(hz.label + "：" + hz.advice, hz.ready ? "対策OK" : "注意", hz.ready ? "#0f766e" : "#b45309");
+    });
+
+    var firstSec = cardEl.querySelector(".v19-p123-sec");
+    if (firstSec && firstSec.parentNode) {
+      firstSec.parentNode.insertBefore(sec, firstSec.nextSibling);
+    } else {
+      cardEl.appendChild(sec);
+    }
+  }
+
   // ===== フィールドUI：探索＆育成ナビボタン＋モーダル =====
   function ensureStyles() {
     if (typeof document === "undefined" || document.getElementById(STYLE_ID)) return;
@@ -2661,6 +2809,7 @@
     }
     html.push('</div>');
     ov.innerHTML = html.join("");
+    appendExploreCompassDomP168(ov.querySelector(".v19-p123-card"), st.mapId, st);
 
     ov.addEventListener("click", function (ev) { if (ev.target === ov) closeNavModal(); });
     document.body.appendChild(ov);
@@ -2747,6 +2896,7 @@
     getUpcomingSkills: getUpcomingSkills,
     getRecommendedUpgrades: getRecommendedUpgrades,
     getMapExploreSummary: getMapExploreSummary,
+    getExploreCompassAndHazardsP168: getExploreCompassAndHazardsP168,
     openNavModal: openNavModal,
     closeNavModal: closeNavModal
   };

@@ -239,7 +239,14 @@
       }
     }
 
-    if (synergy) playStatusSE("synergy");
+    if (synergy) {
+      playStatusSE("synergy");
+      if (SL.V18BattlePro && typeof SL.V18BattlePro.playComboCutinP168 === "function") {
+        var cutTitle = notes[0] || "⚡ 状態異常コンボ！";
+        var cutElem = (s && s.burn > 0) ? (elem === "wind" || elem === "sonic" ? "wind" : "ice") : ((s && s.paralyze > 0) ? "thunder" : "star");
+        SL.V18BattlePro.playComboCutinP168(cutTitle, "コンボ倍率 " + (Math.round(mult * 100) / 100) + "倍！", cutElem);
+      }
+    }
     return { mult: Math.round(mult * 100) / 100, notes: notes, synergy: synergy };
   }
 
@@ -453,12 +460,18 @@
           pCards[i].classList.toggle(STATUS_META[k].cls, activeK);
           if (nmEl) {
             var oldT = nmEl.querySelector("." + STATUS_META[k].tagCls);
-            if (activeK && !oldT) {
-              var tg = document.createElement("span");
-              tg.className = "v19-st-tag " + STATUS_META[k].tagCls;
-              tg.textContent = STATUS_META[k].badge;
-              nmEl.appendChild(tg);
-            } else if (!activeK && oldT) {
+            if (activeK) {
+              var remU = Number(u && u._status && u._status[k]) || 0;
+              var badgeU = STATUS_META[k].badge + (remU > 0 ? (" " + remU + "T") : "");
+              if (!oldT) {
+                var tg = document.createElement("span");
+                tg.className = "v19-st-tag " + STATUS_META[k].tagCls;
+                tg.textContent = badgeU;
+                nmEl.appendChild(tg);
+              } else if (oldT.textContent !== badgeU) {
+                oldT.textContent = badgeU;
+              }
+            } else if (oldT) {
               oldT.remove();
             }
           }
@@ -466,20 +479,32 @@
       }
     }
 
-    // 敵側の状態異常バッジ（単体・複数両対応）
+    // 敵側の状態異常バッジ（単体・複数両対応・残りターン表示）
     if (Array.isArray(enemies)) {
       var eNameEl = document.getElementById("enemy-info-pill") || document.getElementById("enemy-name");
       if (eNameEl && enemies[0]) {
         for (var eki = 0; eki < keys.length; eki++) {
           k = keys[eki];
-          var anyE = enemies.some(function (en) { return en && en.hp > 0 && hasStatus(en, k); });
+          var maxRemE = 0;
+          for (var ei2 = 0; ei2 < enemies.length; ei2++) {
+            var en2 = enemies[ei2];
+            if (en2 && en2.hp > 0 && hasStatus(en2, k)) {
+              maxRemE = Math.max(maxRemE, Number(en2._status && en2._status[k]) || 0);
+            }
+          }
+          var anyE = maxRemE > 0;
           var oldET = eNameEl.querySelector("." + STATUS_META[k].tagCls);
-          if (anyE && !oldET) {
-            var etg = document.createElement("span");
-            etg.className = "v19-st-tag " + STATUS_META[k].tagCls;
-            etg.textContent = STATUS_META[k].badge;
-            eNameEl.appendChild(etg);
-          } else if (!anyE && oldET) {
+          if (anyE) {
+            var badgeE = STATUS_META[k].badge + " " + maxRemE + "T";
+            if (!oldET) {
+              var etg = document.createElement("span");
+              etg.className = "v19-st-tag " + STATUS_META[k].tagCls;
+              etg.textContent = badgeE;
+              eNameEl.appendChild(etg);
+            } else if (oldET.textContent !== badgeE) {
+              oldET.textContent = badgeE;
+            }
+          } else if (oldET) {
             oldET.remove();
           }
         }

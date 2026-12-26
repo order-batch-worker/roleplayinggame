@@ -35,11 +35,60 @@
     burn:    { c1: "#ffedd5", c2: "#fb923c", c3: "#991b1b", glow: "#f97316", bg: "rgba(124,45,18,0.44)", icon: "🔥" }
   };
 
+  var TEMPO_KEY_P168 = "sl_v18_battle_tempo_p168";
+  var TEMPO_BTN_ID_P168 = "v18-p168-tempo-btn";
+  function getBattleTempoP168() {
+    var st = (SL.State && typeof SL.State.get === "function") ? SL.State.get() : null;
+    if (st && isFinite(Number(st.battleSpeed)) && Number(st.battleSpeed) > 0) {
+      return Math.max(1, Math.min(4, Math.round(Number(st.battleSpeed))));
+    }
+    try {
+      if (typeof localStorage !== "undefined") {
+        var saved = Number(localStorage.getItem(TEMPO_KEY_P168) || 0);
+        if (isFinite(saved) && saved >= 1 && saved <= 4) return Math.round(saved);
+      }
+    } catch (err) { void err; }
+    return 1;
+  }
+  function syncBattleTempoBtnP168() {
+    if (typeof document === "undefined") return;
+    var sp = getBattleTempoP168();
+    var lbl = sp === 4 ? "⚡超速4x" : (sp === 3 ? "⏩高速3x" : (sp === 2 ? "▶快適2x" : "▶標準1x"));
+    var tb = document.getElementById(TEMPO_BTN_ID_P168);
+    if (tb) {
+      tb.textContent = lbl;
+      tb.style.borderColor = sp >= 4 ? "#facc15" : (sp > 1 ? "#38bdf8" : "#64748b");
+      tb.style.background = sp >= 4 ? "rgba(180,83,9,.92)" : (sp > 1 ? "rgba(3,105,161,.90)" : "rgba(15,23,42,.88)");
+    }
+    var mainBtn = document.getElementById("btn-speed");
+    if (mainBtn) {
+      mainBtn.textContent = "速度:" + sp + "x";
+      if (mainBtn.classList) mainBtn.classList.toggle("active", sp > 1);
+    }
+  }
+  function setBattleTempoP168(nextSpd) {
+    var v = Math.max(1, Math.min(4, Math.round(Number(nextSpd) || 1)));
+    var st = (SL.State && typeof SL.State.get === "function") ? SL.State.get() : null;
+    if (st) st.battleSpeed = v;
+    try {
+      if (typeof localStorage !== "undefined") localStorage.setItem(TEMPO_KEY_P168, String(v));
+    } catch (err) { void err; }
+    syncBattleTempoBtnP168();
+    return v;
+  }
+  function cycleBattleTempoP168() {
+    var cur = getBattleTempoP168();
+    return setBattleTempoP168(cur >= 4 ? 1 : (cur + 1));
+  }
   function getSpeed(optSpd) {
-    var s = Number(optSpd || (SL.State && SL.State.get && SL.State.get().battleSpeed) || 1);
+    var s = Number(optSpd || getBattleTempoP168() || 1);
     return (!isFinite(s) || s <= 0) ? 1 : Math.max(0.5, Math.min(4, s));
   }
-  function scaleMs(baseMs, optSpd) { return Math.max(90, Math.floor(baseMs / getSpeed(optSpd))); }
+  function scaleMs(baseMs, optSpd) {
+    var sp = getSpeed(optSpd);
+    var floorMs = sp >= 4 ? 60 : 90;
+    return Math.max(floorMs, Math.floor(baseMs / sp));
+  }
   function isBattleVisible() {
     if (typeof document === "undefined") return false;
     var ov = document.getElementById("battle-overlay");
@@ -205,6 +254,21 @@
       btn.addEventListener("click", function (ev) { ev.stopPropagation(); _userTouchedFold = true; toggleBattleFold(!_battleFolded); });
       wrap.appendChild(btn);
     }
+    var tBtn = document.getElementById(TEMPO_BTN_ID_P168);
+    if (!tBtn) {
+      tBtn = document.createElement("button");
+      tBtn.type = "button";
+      tBtn.id = TEMPO_BTN_ID_P168;
+      tBtn.title = "バトル速度を切替（1x / 2x / 3x / 超速4x）";
+      tBtn.style.cssText = "margin-left:6px;padding:3px 9px;border-radius:999px;border:1.5px solid #64748b;background:rgba(15,23,42,.88);color:#f8fafc;font-size:11px;font-weight:900;cursor:pointer;white-space:nowrap;";
+      tBtn.addEventListener("click", function (ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        cycleBattleTempoP168();
+        if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE("cursor");
+      });
+      wrap.appendChild(tBtn);
+    }
+    syncBattleTempoBtnP168();
     if (!_userTouchedFold) {
       var h = (typeof window !== "undefined" && window.innerHeight) || 800;
       var w = (typeof window !== "undefined" && window.innerWidth) || 1280;
@@ -462,6 +526,18 @@
   function addCutinBanner(casterName, skillName, pal, side, dur) {
     _banners.push({ caster: String(casterName || ""), skill: String(skillName || ""), pal: pal, side: side, t0: Date.now(), dur: dur || 980 });
     kickRaf();
+  }
+  function playComboCutinP168(title, sub, elemKey) {
+    var k = String(elemKey || "star").toLowerCase();
+    var pal = PALETTES[k] || PALETTES.star || PALETTES.nova;
+    var shown = false;
+    if (typeof document !== "undefined" && isBattleVisible()) {
+      addCutinBanner(String(title || "⚡ コンボ発動！"), String(sub || ""), pal, "ally", scaleMs(860));
+      var pt = getEnemyTargetPoint(0);
+      if (pt) spawnParts(pt.x, pt.y, 16, [pal.c1, pal.c2, pal.glow], 4.2, 0.08, 4.5, scaleMs(520));
+      shown = true;
+    }
+    return { shown: shown, title: String(title || ""), sub: String(sub || ""), elem: k };
   }
   function playAllyMelee(opts) {
     opts = opts || {};
@@ -924,7 +1000,7 @@
       _raf = rf(tick);
     } else { _raf = 0; if (_cv) _cv.classList.remove("open"); }
   }
-  function syncAll() { injectStyles(); wrapLegacyBattleAvatars(); ensureBattleTopWrapAndFold(); upgradeAllyCanvasRes(); resizeCanvas(); }
+  function syncAll() { injectStyles(); wrapLegacyBattleAvatars(); ensureBattleTopWrapAndFold(); syncBattleTempoBtnP168(); upgradeAllyCanvasRes(); resizeCanvas(); }
   function init() {
     syncAll();
     if (typeof window !== "undefined") {
@@ -941,7 +1017,10 @@
     _ver: 1, PALETTES: PALETTES, classifyElement: classifyElement, playAllyMelee: playAllyMelee,
     playSkillSequence: playSkillSequence, playEnemyAction: playEnemyAction, triggerEnemyHit: triggerEnemyHit,
     triggerAllyHit: triggerAllyHit, suppressLegacy: suppressLegacy, isLegacySuppressed: isLegacySuppressed, isAllyHidden: function (idx) { return !!_hiddenAllies[idx]; },
-    toggleBattleFold: toggleBattleFold, clearFx: clearFx, syncAll: syncAll
+    toggleBattleFold: toggleBattleFold, clearFx: clearFx, syncAll: syncAll,
+    getBattleTempoP168: getBattleTempoP168, setBattleTempoP168: setBattleTempoP168,
+    cycleBattleTempoP168: cycleBattleTempoP168, scaleMsP168: scaleMs,
+    playComboCutinP168: playComboCutinP168
   };
   if (typeof document !== "undefined") { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
 
