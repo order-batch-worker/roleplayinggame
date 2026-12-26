@@ -1004,7 +1004,7 @@
           var gradeHintStr = String((opts && opts.grade) || "");
           var isJhGradeHint = /中\s*[1-3]|j[1-3]|jh/i.test(gradeHintStr);
           var algExprs = (text.match(/(?:^|[\s、。（(])(?:[0-9]*\s*[xyabmn]\s*[+＋\-−×÷=＝^²³]|\([xyab0-9+＋\-−\s]+\)\s*[=＝]|[xyab]\s*[=＝]\s*[-+＋−]?\s*[0-9]|△[A-Z]{2,3}|∠[A-Z0-9]+|√\s*[0-9a-zA-Z(]|[xyab][²³]|π)/gi) || []).length;
-          var vertEqs = (text.match(/(?:^|[\r\n])\s*[=＝]\s*[-+＋−]?\s*[0-9]+(?:\.[0-9]+)?(?:\s*[xyab])?(?:\s*[+＋\-−×÷\/]\s*[0-9xyab]+)*/gi) || []).length;
+          var vertEqs = (text.match(/(?:^|[\r\n])\s*[=＝]\s*[-+＋−]?\s*[0-9]+(?:\.[0-9]+)?(?:\s*[xyab])?(?:\s*[+＋\-−×÷\/]\s*[0-9xyab]+){0,16}/gi) || []).length;
           var arithExprs = (text.match(/(?:^|[\s、。（(])(?:[0-9]+(?:\.[0-9]+)?\s*[+＋\-−×÷=＝]\s*[-+＋−]?\s*[0-9]+(?:\.[0-9]+)?)(?:[\s、。）)=＝]|$)/gi) || []).length;
           var fracExprs = (text.match(/(?:^|[\s+＋\-−×÷=＝（(])[0-9]+\s*\/\s*[0-9]+\s*[+＋\-−×÷=＝]/g) || []).length;
           var degExprs = (text.match(/[0-9]+\s*°/g) || []).length;

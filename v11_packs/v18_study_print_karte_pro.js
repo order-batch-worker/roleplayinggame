@@ -904,6 +904,7 @@
     try {
       if (typeof window !== "undefined" && typeof window.open === "function") {
         var win = window.open("", "_blank", "width=900,height=980,scrollbars=yes");
+        try { if (win) win.opener = null; } catch (_) {} // Phase 152
         if (win && win.document) {
           win.document.open();
           win.document.write(docHtml);

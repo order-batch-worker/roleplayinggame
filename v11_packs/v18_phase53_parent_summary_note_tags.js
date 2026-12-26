@@ -670,6 +670,7 @@
     var html = buildParentA4Html(opts);
     if (typeof window !== "undefined" && typeof window.open === "function") {
       var w = window.open("", "_blank");
+      try { if (w) w.opener = null; } catch (_) {} // Phase 152
       if (w && w.document) {
         w.document.open();
         w.document.write(html);

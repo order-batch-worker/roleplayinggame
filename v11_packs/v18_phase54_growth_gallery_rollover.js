@@ -1023,6 +1023,7 @@
     bind("#p54-btn-a4", function () {
       if (typeof window !== "undefined" && typeof window.open === "function") {
         var w = window.open("", "_blank");
+        try { if (w) w.opener = null; } catch (_) {} // Phase 152
         if (w && w.document) { w.document.write(buildTermAyumiA4Html({})); w.document.close(); }
       }
     });

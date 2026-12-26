@@ -667,6 +667,7 @@
       var bp = ov.querySelector("#v18-p50a-print-pf");
       if (bp) bp.addEventListener("click", function () {
         var w = typeof window.open === "function" ? window.open("", "_blank") : null;
+        try { if (w) w.opener = null; } catch (_) {} // Phase 152
         if (w && w.document) { w.document.write(buildCrossUnitPortfolioA4Html()); w.document.close(); }
       });
       var bc = ov.querySelector("#v18-p50a-dl-csv");
@@ -702,6 +703,7 @@
       var bFam = ov.querySelector("#v18-p50a-print-fam");
       if (bFam) bFam.addEventListener("click", function () {
         var w = typeof window.open === "function" ? window.open("", "_blank") : null;
+        try { if (w) w.opener = null; } catch (_) {} // Phase 152
         if (w && w.document) { w.document.write(buildFamilyShareSummaryA4Html()); w.document.close(); }
       });
     }

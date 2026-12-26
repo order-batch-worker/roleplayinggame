@@ -1274,6 +1274,7 @@
       // 2) 別窓印刷フォールバック
       var win = null;
       try { win = window.open("", "_blank", "width=1120,height=780"); } catch (_) {}
+      try { if (win) win.opener = null; } catch (_) {} // Phase 152
       if (win && win.document) {
         win.document.open();
         win.document.write(printHtml);
@@ -1343,6 +1344,7 @@
         }
         var w = window.open("", "sl_home_study_report_tab");
         if (!canUseSeparateReportTab(w)) return null;
+        try { w.opener = null; } catch (_) {} // Phase 152
         window.__SL_REPORT_TAB_WIN = w;
         var d = w.document;
         d.open();
