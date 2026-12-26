@@ -117,8 +117,51 @@
     if (used.length !== exp.length || used.some(function (v, i) { return v !== exp[i]; })) {
       return { ok: false, reason: "表示された4つの数字 [" + targetNums.join(", ") + "] を1回ずつ使おう！" };
     }
+    function parseArithmetic(s) {
+      var pos = 0;
+      function parseExpr() {
+        var v = parseTerm();
+        while (pos < s.length && (s[pos] === "+" || s[pos] === "-")) {
+          var op = s[pos++];
+          var r = parseTerm();
+          v = op === "+" ? v + r : v - r;
+        }
+        return v;
+      }
+      function parseTerm() {
+        var v = parseFactor();
+        while (pos < s.length && (s[pos] === "*" || s[pos] === "/")) {
+          var op = s[pos++];
+          var r = parseFactor();
+          v = op === "*" ? v * r : v / r;
+        }
+        return v;
+      }
+      function parseFactor() {
+        if (s[pos] === "+") { pos++; return parseFactor(); }
+        if (s[pos] === "-") { pos++; return -parseFactor(); }
+        if (s[pos] === "(") {
+          pos++;
+          var v = parseExpr();
+          if (s[pos] !== ")") throw new Error("Unclosed paren");
+          pos++;
+          return v;
+        }
+        var start = pos;
+        var hasDot = false;
+        while (pos < s.length && ((s[pos] >= "0" && s[pos] <= "9") || (s[pos] === "." && !hasDot))) {
+          if (s[pos] === ".") hasDot = true;
+          pos++;
+        }
+        if (pos === start || (pos === start + 1 && s[start] === ".")) throw new Error("Expected number");
+        return Number(s.slice(start, pos));
+      }
+      var res = parseExpr();
+      if (pos !== s.length) throw new Error("Unexpected token");
+      return res;
+    }
     try {
-      var val = Function('"use strict";return (' + clean + ');')();
+      var val = parseArithmetic(clean);
       if (typeof val === "number" && isFinite(val) && Math.abs(val - 10) < 1e-6) return { ok: true, val: val };
       return { ok: false, reason: "計算結果は " + (Math.round(val * 100) / 100) + " でした。10を目指そう！" };
     } catch (_) {

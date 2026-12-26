@@ -2569,8 +2569,18 @@ window.onerror = function(msg, src, line) {
   var b = document.getElementById("err-banner");
   if (b) {
     b.style.display = "block";
-    b.innerHTML = '一時的なエラーを検出しました（続行できます）: ' + String(msg || '') +
-      ' <button type="button" style="margin-left:8px;padding:2px 8px;background:#fde047;color:#0f172a;border:none;border-radius:4px;font-weight:700;cursor:pointer;" onclick="if(window.SL&&window.SL.Engine&&window.SL.Engine.forceRecover){window.SL.Engine.forceRecover();}this.parentNode.style.display=\'none\';">画面を復帰して閉じる</button>';
+    b.textContent = "一時的なエラーを検出しました（続行できます）: " + String(msg || "") + " ";
+    var recBtn = document.createElement("button");
+    recBtn.type = "button";
+    recBtn.style.cssText = "margin-left:8px;padding:2px 8px;background:#fde047;color:#0f172a;border:none;border-radius:4px;font-weight:700;cursor:pointer;";
+    recBtn.textContent = "画面を復帰して閉じる";
+    recBtn.addEventListener("click", function() {
+      if (window.SL && window.SL.Engine && window.SL.Engine.forceRecover) {
+        window.SL.Engine.forceRecover();
+      }
+      b.style.display = "none";
+    });
+    b.appendChild(recBtn);
   }
   return true;
 };

@@ -372,8 +372,9 @@ async function runSuite(label, rootDir, mode) {
       return res.end(html);
     }
 
-    let filePath = path.join(rootDir, urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, ''));
-    if (!filePath.startsWith(rootDir)) {
+    const resolvedRoot = path.resolve(rootDir);
+    let filePath = path.resolve(resolvedRoot, urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, ''));
+    if (filePath !== resolvedRoot && !filePath.startsWith(resolvedRoot + path.sep)) {
       res.writeHead(403);
       return res.end('Forbidden');
     }

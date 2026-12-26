@@ -49,3 +49,10 @@
 - `v24_security_defense_in_depth.js` の `secureWipeAllLocalData` を強化し、`indexedDB.databases()` 動的列挙削除と Cache Storage（`caches.delete`）消去を追加
 - `v12_mp_transport.js` の `parseInviteFromUrl` / `validateFirebaseConfig` に 4KB 上限・`safeJsonParse` 優先・`hasOwnProperty`・フィールド長256文字上限および制御文字拒否を追加
 - 自動監査スクリプト `scripts/verify_phase157_hardening_wipe_hooks_invite.mjs` 追加
+
+### Phase 158: AST/開発基盤深層監査の導入と実リスク4件の解消（2026-12-26）
+- `v11_packs/v14_park_games_b.js` の数式評価から `Function(...)` を完全廃止し、安全な再帰下降四則演算パーサへ置換
+- `index.html` の `window.onerror` バナーを `innerHTML`＋インライン `onclick` から `textContent`＋`createElement`＋`addEventListener` へ置換
+- E2E検証用ローカルサーバー2本（`verify_phase119` / `verify_phase126`）のパス境界チェックを `path.resolve`＋`path.sep` 厳密検証へ修正
+- `tools/kanji_filter/apply_grade_kanji_filter.py` に `os.path.commonpath` によるパス境界検証を追加
+- AST/HTML深層監査（`sec_ast_audit.mjs`）・開発基盤横断監査（`sec_toolchain_audit.mjs`）・ミューテーション陰性テスト（`sec_mutation_selftest.mjs`）および `verify_phase158_ast_toolchain_remediation.mjs` を整備

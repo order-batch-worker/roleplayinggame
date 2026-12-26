@@ -304,8 +304,9 @@ async function runSuite(label, rootDir, mode) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       return res.end(html);
     }
-    let filePath = path.join(rootDir, urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, ''));
-    if (!filePath.startsWith(rootDir)) { res.writeHead(403); return res.end('Forbidden'); }
+    const resolvedRoot = path.resolve(rootDir);
+    let filePath = path.resolve(resolvedRoot, urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, ''));
+    if (filePath !== resolvedRoot && !filePath.startsWith(resolvedRoot + path.sep)) { res.writeHead(403); return res.end('Forbidden'); }
     if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) filePath = path.join(filePath, 'index.html');
     if (!fs.existsSync(filePath)) { res.writeHead(404); return res.end('Not Found'); }
     const ext = path.extname(filePath).toLowerCase();

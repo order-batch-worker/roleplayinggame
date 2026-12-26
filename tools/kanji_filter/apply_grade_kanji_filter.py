@@ -200,7 +200,13 @@ def main():
     args = parser.parse_args()
 
     root = os.path.abspath(args.root)
-    html_path = os.path.join(root, "star_lineage_edu_original-v12.html")
+    def _safe_join(base_dir: str, *parts: str) -> str:
+        base_abs = os.path.abspath(base_dir)
+        target = os.path.abspath(os.path.join(base_abs, *parts))
+        if os.path.commonpath([base_abs, target]) != base_abs:
+            raise ValueError(f"Path escapes base directory: {target}")
+        return target
+    html_path = _safe_join(root, "star_lineage_edu_original-v12.html")
     if not os.path.exists(html_path):
         html_path = os.path.join(root, "index.html")
     if not os.path.exists(html_path):
