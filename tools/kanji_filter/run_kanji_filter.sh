@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 cd "$(dirname "$0")/../.."
 echo "=== 学年・時期別 既習漢字フィルタ（全20,540問）を実行します ==="
 python3 -c "import fugashi" 2>/dev/null || pip install --quiet fugashi unidic-lite

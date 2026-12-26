@@ -2,20 +2,20 @@
   "schema": "SL_HOME_STUDY_MANIFEST_V2",
   "edition": "home-study-standalone",
   "shellVersion": 2,
-  "generatedAt": "2026-12-26T01:43:04.591Z",
+  "generatedAt": "2026-12-26T01:54:26.808Z",
   "sourceIndexSha256": "fef9e0650c9d17aa920e0cb51375530308e360fd34b13ce4cd234d66d5624db0",
   "webHtml": "home_study/index.html",
   "webHtmlSha256": "b8f4eac1d84064eb8ecc83bc1484909af52a85d24672e8d773d38539b2f115a1",
   "offlineHtml": "star_lineage_home_study_offline.html",
-  "offlineHtmlSha256": "58b6ed63954913a6cb5b1d33fa156e24e78edbcb77c4cb64db41226c12462b82",
+  "offlineHtmlSha256": "747378b423fcd2d7c0ed35b272d007ea01f6e92701601ec17a916f30e8207aeb",
   "keptCount": 61,
   "excludedCount": 62,
   "lazyPackCount": 35,
   "bundleStats": {
     "edition": "home-study-standalone-offline",
-    "rawBytes": 17598545,
-    "compactedBytes": 17187823,
-    "savedBytes": 410722,
+    "rawBytes": 17600059,
+    "compactedBytes": 17189088,
+    "savedBytes": 410971,
     "savedPct": 2.3,
     "inlinedCount": 61,
     "lazyPackCount": 35,
@@ -103,6 +103,6 @@
     "v11_packs/v21_home_study_portfolio_nextstep_audit.js": "81710f8ba723b9dd572eaf9c278369c23e37387806e2ce1ee48426939d143cdc",
     "v11_packs/v22_home_study_review_loop_backup_guard.js": "bce1c0c500c0ac3066353cd5f334985dc4fead350445b160a09b5a8a2b7574bd",
     "v11_packs/v23_home_study_multipage_report_pdf.js": "d652179c7b4ce9a2c5e636625c8ca916ca2fbbcda0d9f6fcd9ff2e819d2f41e7",
-    "v11_packs/v24_security_defense_in_depth.js": "dd2596f42a1eb577b84e09bd03e06c097a9eafb2f3cda9bd44a7e1e97f6b90c1"
+    "v11_packs/v24_security_defense_in_depth.js": "bdd9b606b8020345ff704e4e991ac338c739f276996ed858cc3fee73764b9d34"
   }
 }

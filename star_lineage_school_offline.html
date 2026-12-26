@@ -2425,7 +2425,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20131338,"compactedBytes":19387940,"savedBytes":743398,"savedPct":3.7,"inlinedCount":122,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20133457,"compactedBytes":19389688,"savedBytes":743769,"savedPct":3.7,"inlinedCount":122,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -23969,24 +23969,37 @@ if (!input) return null;
 var obj = null;
 if (typeof input === "string") {
 var t = input.trim();
-if (!t) return null;
+if (!t || t.length > 4096) return null;
 if (t.indexOf("https://") === 0 && t.indexOf("{") === -1) {
 obj = { databaseURL: t };
 } else {
-try { obj = JSON.parse(t); } catch (_) { return null; }
+try {
+var _v24 = global && global.SL && global.SL.V24SecurityDefense;
+if (_v24 && typeof _v24.safeJsonParse === "function") {
+var _pr = _v24.safeJsonParse(t, { maxBytes: 4096 });
+if (!_pr || !_pr.ok) return null;
+obj = _pr.value;
+} else {
+obj = JSON.parse(t);
 }
-} else if (typeof input === "object") {
+} catch (_) { return null; }
+}
+} else if (typeof input === "object" && !Array.isArray(input)) {
 obj = input;
 }
-if (!obj || typeof obj.databaseURL !== "string") return null;
+if (!obj || typeof obj !== "object" || typeof obj.databaseURL !== "string") return null;
 var url = obj.databaseURL.trim().replace(/\/+$/, "");
+if (url.length > 256) return null;
 var re = /^https:\/\/[a-zA-Z0-9._-]+(\.firebaseio\.com|\.firebasedatabase\.app)$/;
 if (!re.test(url)) return null;
 var out = { databaseURL: url };
 var keys = ["apiKey", "authDomain", "projectId", "appId"];
 for (var i = 0; i < keys.length; i++) {
 var k = keys[i];
-if (typeof obj[k] === "string" && obj[k].trim()) out[k] = obj[k].trim();
+if (Object.prototype.hasOwnProperty.call(obj, k) && typeof obj[k] === "string") {
+var val = obj[k].trim();
+if (val && val.length <= 256 && !/[\u0000-\u001F\u007F]/.test(val)) out[k] = val;
+}
 }
 return out;
 }
@@ -25128,7 +25141,7 @@ if (!code) return null;
 var mode = sp.get("mp_mode") === "firebase" ? "firebase" : "peer";
 var fbCfg = null;
 var fbRaw = sp.get("mp_fb");
-if (fbRaw) {
+if (fbRaw && fbRaw.length <= 4096) {
 try { fbCfg = validateFirebaseConfig(b64UrlDecode(fbRaw)); } catch (_) {}
 }
 return { roomCode: code, mode: mode, firebaseConfig: fbCfg };
@@ -112788,9 +112801,20 @@ trackedBlobUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (_)
 trackedBlobUrls = [];
 }
 } catch (_) {}
-var dbPromises = [];
 var idb = o.indexedDB || (typeof indexedDB !== "undefined" ? indexedDB : null);
-var dbNames = ["StarLineageSaveDB_v4", "SLHomeStudyArchiveDB_v1", "SLHomeStudyPdfArchive_v1"];
+var baseDbNames = ["StarLineageSaveDB_v4", "SLHomeStudyArchiveDB_v1", "SLHomeStudyPdfArchive_v1"];
+var collectDbs = (idb && typeof idb.databases === "function")
+? Promise.resolve().then(function () { return idb.databases(); }).then(function (list) {
+var set = Object.create(null);
+baseDbNames.forEach(function (n) { set[n] = true; });
+if (Array.isArray(list)) {
+list.forEach(function (d) { if (d && typeof d.name === "string" && d.name) set[d.name] = true; });
+}
+return Object.keys(set);
+}).catch(function () { return baseDbNames; })
+: Promise.resolve(baseDbNames);
+var deleteDbsPromise = collectDbs.then(function (dbNames) {
+var dbPromises = [];
 if (idb && typeof idb.deleteDatabase === "function") {
 dbNames.forEach(function (name) {
 dbPromises.push(new Promise(function (resolve) {
@@ -112803,8 +112827,26 @@ req.onblocked = function () { resolve(false); };
 }));
 });
 }
-return Promise.all(dbPromises).then(function (dbRes) {
-return { ok: true, removedLocalStorageKeys: removedKeys, deletedDatabases: dbRes.filter(Boolean).length };
+return Promise.all(dbPromises);
+});
+var cacheApi = o.caches || (typeof caches !== "undefined" ? caches : null);
+var deleteCachesPromise = (cacheApi && typeof cacheApi.keys === "function" && typeof cacheApi.delete === "function")
+? Promise.resolve().then(function () { return cacheApi.keys(); }).then(function (cNames) {
+if (!Array.isArray(cNames) || !cNames.length) return [];
+return Promise.all(cNames.map(function (cn) {
+return Promise.resolve().then(function () { return cacheApi.delete(cn); }).catch(function () { return false; });
+}));
+}).catch(function () { return []; })
+: Promise.resolve([]);
+return Promise.all([deleteDbsPromise, deleteCachesPromise]).then(function (pair) {
+var dbRes = pair[0] || [];
+var cacheRes = pair[1] || [];
+return {
+ok: true,
+removedLocalStorageKeys: removedKeys,
+deletedDatabases: dbRes.filter(Boolean).length,
+deletedCaches: cacheRes.filter(Boolean).length
+};
 });
 }
 function openSecureWipeDialog() {

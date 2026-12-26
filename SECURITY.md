@@ -42,3 +42,10 @@
 - `v18_study_print_karte_pro.js` のポップアップ内自動印刷 `<script>` を廃止し、`autoPrintDelayMs: 260` による安全タイマー印刷へ移行
 - `v14_park_core.js` の「かんたんまとめ」別タブのみ音声読み上げ機能のため `allowScript: true` を明示許可（全入力エスケープ・画像スキーム検証済み）
 - 自動監査スクリプト `scripts/verify_phase156_safe_print_migration.mjs` 追加、`verify_phase155` の CWD 非依存化を実施
+
+### Phase 157: シェル運用厳格化・pre-commit Bidi遮断・共有端末ワイプ完全化・招待URL境界防御（2026-12-26）
+- 全シェルスクリプト4本（`deploy_github_pages.sh` / `release_all_editions.sh` / `install_security_hooks.sh` / `run_kanji_filter.sh`）を `set -euo pipefail` 厳格モードへ統一
+- `scripts/install_security_hooks.sh` の pre-commit フックを NUL 区切り安全走査（`git diff --cached -z`）へ刷新し、Bidi/Trojan Source 制御文字のコミット前自動遮断を追加
+- `v24_security_defense_in_depth.js` の `secureWipeAllLocalData` を強化し、`indexedDB.databases()` 動的列挙削除と Cache Storage（`caches.delete`）消去を追加
+- `v12_mp_transport.js` の `parseInviteFromUrl` / `validateFirebaseConfig` に 4KB 上限・`safeJsonParse` 優先・`hasOwnProperty`・フィールド長256文字上限および制御文字拒否を追加
+- 自動監査スクリプト `scripts/verify_phase157_hardening_wipe_hooks_invite.mjs` 追加

@@ -2426,7 +2426,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17598545,"compactedBytes":17187823,"savedBytes":410722,"savedPct":2.3,"inlinedCount":61,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17600059,"compactedBytes":17189088,"savedBytes":410971,"savedPct":2.3,"inlinedCount":61,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -70957,9 +70957,20 @@ trackedBlobUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (_)
 trackedBlobUrls = [];
 }
 } catch (_) {}
-var dbPromises = [];
 var idb = o.indexedDB || (typeof indexedDB !== "undefined" ? indexedDB : null);
-var dbNames = ["StarLineageSaveDB_v4", "SLHomeStudyArchiveDB_v1", "SLHomeStudyPdfArchive_v1"];
+var baseDbNames = ["StarLineageSaveDB_v4", "SLHomeStudyArchiveDB_v1", "SLHomeStudyPdfArchive_v1"];
+var collectDbs = (idb && typeof idb.databases === "function")
+? Promise.resolve().then(function () { return idb.databases(); }).then(function (list) {
+var set = Object.create(null);
+baseDbNames.forEach(function (n) { set[n] = true; });
+if (Array.isArray(list)) {
+list.forEach(function (d) { if (d && typeof d.name === "string" && d.name) set[d.name] = true; });
+}
+return Object.keys(set);
+}).catch(function () { return baseDbNames; })
+: Promise.resolve(baseDbNames);
+var deleteDbsPromise = collectDbs.then(function (dbNames) {
+var dbPromises = [];
 if (idb && typeof idb.deleteDatabase === "function") {
 dbNames.forEach(function (name) {
 dbPromises.push(new Promise(function (resolve) {
@@ -70972,8 +70983,26 @@ req.onblocked = function () { resolve(false); };
 }));
 });
 }
-return Promise.all(dbPromises).then(function (dbRes) {
-return { ok: true, removedLocalStorageKeys: removedKeys, deletedDatabases: dbRes.filter(Boolean).length };
+return Promise.all(dbPromises);
+});
+var cacheApi = o.caches || (typeof caches !== "undefined" ? caches : null);
+var deleteCachesPromise = (cacheApi && typeof cacheApi.keys === "function" && typeof cacheApi.delete === "function")
+? Promise.resolve().then(function () { return cacheApi.keys(); }).then(function (cNames) {
+if (!Array.isArray(cNames) || !cNames.length) return [];
+return Promise.all(cNames.map(function (cn) {
+return Promise.resolve().then(function () { return cacheApi.delete(cn); }).catch(function () { return false; });
+}));
+}).catch(function () { return []; })
+: Promise.resolve([]);
+return Promise.all([deleteDbsPromise, deleteCachesPromise]).then(function (pair) {
+var dbRes = pair[0] || [];
+var cacheRes = pair[1] || [];
+return {
+ok: true,
+removedLocalStorageKeys: removedKeys,
+deletedDatabases: dbRes.filter(Boolean).length,
+deletedCaches: cacheRes.filter(Boolean).length
+};
 });
 }
 function openSecureWipeDialog() {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 cd ~/gakusyu
 
@@ -17,7 +17,8 @@ node scripts/generate_build_audit_report.mjs
 
 echo "=== [3/7] 全VM検証 ==="
 for vf in scripts/verify_phase*.mjs; do
-  [ -f "$vf" ] && node "$vf"
+  [ -f "$vf" ] || continue
+  node "$vf"
 done
 node scripts/verify_regression_vm.mjs
 

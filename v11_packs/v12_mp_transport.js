@@ -120,24 +120,37 @@
     var obj = null;
     if (typeof input === "string") {
       var t = input.trim();
-      if (!t) return null;
+      if (!t || t.length > 4096) return null;
       if (t.indexOf("https://") === 0 && t.indexOf("{") === -1) {
         obj = { databaseURL: t };
       } else {
-        try { obj = JSON.parse(t); } catch (_) { return null; }
+        try {
+          var _v24 = global && global.SL && global.SL.V24SecurityDefense;
+          if (_v24 && typeof _v24.safeJsonParse === "function") {
+            var _pr = _v24.safeJsonParse(t, { maxBytes: 4096 });
+            if (!_pr || !_pr.ok) return null;
+            obj = _pr.value;
+          } else {
+            obj = JSON.parse(t);
+          }
+        } catch (_) { return null; }
       }
-    } else if (typeof input === "object") {
+    } else if (typeof input === "object" && !Array.isArray(input)) {
       obj = input;
     }
-    if (!obj || typeof obj.databaseURL !== "string") return null;
+    if (!obj || typeof obj !== "object" || typeof obj.databaseURL !== "string") return null;
     var url = obj.databaseURL.trim().replace(/\/+$/, "");
+    if (url.length > 256) return null;
     var re = /^https:\/\/[a-zA-Z0-9._-]+(\.firebaseio\.com|\.firebasedatabase\.app)$/;
     if (!re.test(url)) return null;
     var out = { databaseURL: url };
     var keys = ["apiKey", "authDomain", "projectId", "appId"];
     for (var i = 0; i < keys.length; i++) {
       var k = keys[i];
-      if (typeof obj[k] === "string" && obj[k].trim()) out[k] = obj[k].trim();
+      if (Object.prototype.hasOwnProperty.call(obj, k) && typeof obj[k] === "string") {
+        var val = obj[k].trim();
+        if (val && val.length <= 256 && !/[\u0000-\u001F\u007F]/.test(val)) out[k] = val;
+      }
     }
     return out;
   }
@@ -1363,7 +1376,7 @@
       var mode = sp.get("mp_mode") === "firebase" ? "firebase" : "peer";
       var fbCfg = null;
       var fbRaw = sp.get("mp_fb");
-      if (fbRaw) {
+      if (fbRaw && fbRaw.length <= 4096) {
         try { fbCfg = validateFirebaseConfig(b64UrlDecode(fbRaw)); } catch (_) {}
       }
       return { roomCode: code, mode: mode, firebaseConfig: fbCfg };

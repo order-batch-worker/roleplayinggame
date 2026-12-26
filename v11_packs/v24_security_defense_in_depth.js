@@ -414,23 +414,55 @@
         trackedBlobUrls = [];
       }
     } catch (_) {}
-    var dbPromises = [];
     var idb = o.indexedDB || (typeof indexedDB !== "undefined" ? indexedDB : null);
-    var dbNames = ["StarLineageSaveDB_v4", "SLHomeStudyArchiveDB_v1", "SLHomeStudyPdfArchive_v1"];
-    if (idb && typeof idb.deleteDatabase === "function") {
-      dbNames.forEach(function (name) {
-        dbPromises.push(new Promise(function (resolve) {
-          try {
-            var req = idb.deleteDatabase(name);
-            req.onsuccess = function () { resolve(true); };
-            req.onerror = function () { resolve(false); };
-            req.onblocked = function () { resolve(false); };
-          } catch (_) { resolve(false); }
-        }));
-      });
-    }
-    return Promise.all(dbPromises).then(function (dbRes) {
-      return { ok: true, removedLocalStorageKeys: removedKeys, deletedDatabases: dbRes.filter(Boolean).length };
+    var baseDbNames = ["StarLineageSaveDB_v4", "SLHomeStudyArchiveDB_v1", "SLHomeStudyPdfArchive_v1"];
+    var collectDbs = (idb && typeof idb.databases === "function")
+      ? Promise.resolve().then(function () { return idb.databases(); }).then(function (list) {
+          var set = Object.create(null);
+          baseDbNames.forEach(function (n) { set[n] = true; });
+          if (Array.isArray(list)) {
+            list.forEach(function (d) { if (d && typeof d.name === "string" && d.name) set[d.name] = true; });
+          }
+          return Object.keys(set);
+        }).catch(function () { return baseDbNames; })
+      : Promise.resolve(baseDbNames);
+
+    var deleteDbsPromise = collectDbs.then(function (dbNames) {
+      var dbPromises = [];
+      if (idb && typeof idb.deleteDatabase === "function") {
+        dbNames.forEach(function (name) {
+          dbPromises.push(new Promise(function (resolve) {
+            try {
+              var req = idb.deleteDatabase(name);
+              req.onsuccess = function () { resolve(true); };
+              req.onerror = function () { resolve(false); };
+              req.onblocked = function () { resolve(false); };
+            } catch (_) { resolve(false); }
+          }));
+        });
+      }
+      return Promise.all(dbPromises);
+    });
+
+    var cacheApi = o.caches || (typeof caches !== "undefined" ? caches : null);
+    var deleteCachesPromise = (cacheApi && typeof cacheApi.keys === "function" && typeof cacheApi.delete === "function")
+      ? Promise.resolve().then(function () { return cacheApi.keys(); }).then(function (cNames) {
+          if (!Array.isArray(cNames) || !cNames.length) return [];
+          return Promise.all(cNames.map(function (cn) {
+            return Promise.resolve().then(function () { return cacheApi.delete(cn); }).catch(function () { return false; });
+          }));
+        }).catch(function () { return []; })
+      : Promise.resolve([]);
+
+    return Promise.all([deleteDbsPromise, deleteCachesPromise]).then(function (pair) {
+      var dbRes = pair[0] || [];
+      var cacheRes = pair[1] || [];
+      return {
+        ok: true,
+        removedLocalStorageKeys: removedKeys,
+        deletedDatabases: dbRes.filter(Boolean).length,
+        deletedCaches: cacheRes.filter(Boolean).length
+      };
     });
   }
 
