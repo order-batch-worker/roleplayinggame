@@ -497,6 +497,7 @@
       if (pMode && typeof g.open === "function") {
         var html = buildCompletionCertificateHtml({ mode: pMode, furigana: true });
         var w = g.open("", "_blank");
+        try { if (w) w.opener = null; } catch (_) {} // Phase 153
         if (w && w.document) { w.document.open(); w.document.write(html); w.document.close(); }
       }
     });

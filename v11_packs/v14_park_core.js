@@ -1298,7 +1298,7 @@
       dv.id = "v14-p74-print-fb-area";
       var bodyStart = printHtml.indexOf("<body>");
       var bodyEnd = printHtml.indexOf("<" + "/body>");
-      dv.innerHTML = (bodyStart >= 0 && bodyEnd > bodyStart) ? printHtml.slice(bodyStart + 6, bodyEnd) : printHtml;
+      var _p153Fb = (bodyStart >= 0 && bodyEnd > bodyStart) ? printHtml.slice(bodyStart + 6, bodyEnd) : printHtml; dv.innerHTML = String(_p153Fb || "").replace(new RegExp("<script\\b[\\s\\S]*?<" + "/script>", "gi"), ""); // Phase 153
       document.head.appendChild(st);
       document.body.appendChild(dv);
       try { window.print(); } catch (_) {}
@@ -3587,6 +3587,7 @@
         var wBlob = null;
         try { if (hostWin && typeof hostWin.open === "function") wBlob = hostWin.open(url, "_blank"); } catch (_) {}
         if (wBlob) {
+          try { wBlob.opener = null; } catch (_) {} // Phase 153
           try { wBlob.focus(); } catch (_) {}
           setTimeout(function () { try { URL.revokeObjectURL(url); } catch (_) {} }, 60000);
           return { ok: true, mode: "blob_tab", data: data };

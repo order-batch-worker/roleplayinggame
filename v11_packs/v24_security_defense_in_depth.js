@@ -501,6 +501,37 @@
     }
   }
 
+  // Phase 153: 段階移行用の共通安全印刷・別タブ出力ヘルパー（opener隔離＋<script>除去）
+  function openSafePrintWindow(html, opts) {
+    var o = opts && typeof opts === "object" ? opts : {};
+    var host = o.hostWin || (typeof window !== "undefined" ? window : null);
+    if (!host || typeof host.open !== "function") return null;
+    var target = o.target || "_blank";
+    var features = typeof o.features === "string" ? o.features : undefined;
+    var w = null;
+    try {
+      w = features !== undefined ? host.open("", target, features) : host.open("", target);
+    } catch (_) {
+      return null;
+    }
+    if (!w) return null;
+    try { w.opener = null; } catch (_) {}
+    if (w.document) {
+      var safeDoc = String(html == null ? "" : html);
+      if (o.allowScript !== true) {
+        safeDoc = safeDoc.replace(new RegExp("<script\\b[\\s\\S]*?<" + "/script>", "gi"), "");
+      }
+      try {
+        if (typeof w.document.open === "function") w.document.open();
+        w.document.write(safeDoc);
+        if (typeof w.document.close === "function") w.document.close();
+      } catch (_) {}
+      try { w.opener = null; } catch (_) {}
+      if (o.focus !== false) { try { if (typeof w.focus === "function") w.focus(); } catch (_) {} }
+      if (o.autoPrint === true) { try { if (typeof w.print === "function") w.print(); } catch (_) {} }
+    }
+    return w;
+  }
   SL.V24SecurityDefense = {
     _ver: 151,
     MAX_JSON_BYTES: MAX_JSON_BYTES,
@@ -526,6 +557,7 @@
     registerBlobUrl: registerBlobUrl,
     secureWipeAllLocalData: secureWipeAllLocalData,
     openSecureWipeDialog: openSecureWipeDialog,
-    checkClickjacking: checkClickjacking
+    checkClickjacking: checkClickjacking,
+    openSafePrintWindow: openSafePrintWindow
   };
 })();
