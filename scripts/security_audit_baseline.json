@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "phase": 162,
+  "phase": 163,
   "updatedAt": "2026-12-26",
   "policy": {
     "criticalMaxAllowedOutsideAllowlist": 0,
@@ -20,12 +20,12 @@
   },
   "tools": {
     "sec_ast_audit": {
-      "total": 4116,
+      "total": 4049,
       "rules": {
         "AI_FAIL_OPEN_EMPTY_CATCH": 3111,
-        "JS_DIRECT_DOM_SINK": 956,
+        "HTML_INLINE_EVENT": 44,
         "JS_DANGEROUS_URL_SCHEME": 5,
-        "HTML_INLINE_EVENT": 44
+        "JS_DIRECT_DOM_SINK": 889
       },
       "byRuleFile": {
         "AI_FAIL_OPEN_EMPTY_CATCH": {
@@ -140,6 +140,14 @@
           "v11_packs/v23_home_study_multipage_report_pdf.js": 29,
           "v11_packs/v24_security_defense_in_depth.js": 16
         },
+        "HTML_INLINE_EVENT": {
+          "star_lineage_edu_original-v11.html": 36,
+          "star_lineage_home_study_offline.html": 4,
+          "star_lineage_school_offline.html": 4
+        },
+        "JS_DANGEROUS_URL_SCHEME": {
+          "scripts/verify_phase149_security_hardening.mjs": 5
+        },
         "JS_DIRECT_DOM_SINK": {
           "home_study/index.html": 26,
           "index.html": 26,
@@ -147,15 +155,13 @@
           "scripts/verify_phase132n_tts_bgm_subjects_prefs.mjs": 1,
           "scripts/verify_regression_vm.mjs": 6,
           "star_lineage_edu_original-v11.html": 36,
-          "star_lineage_home_study_offline.html": 195,
-          "star_lineage_school_offline.html": 344,
+          "star_lineage_home_study_offline.html": 190,
+          "star_lineage_school_offline.html": 313,
           "v11_packs/v11_core_engine.js": 27,
           "v11_packs/v12_adaptive_director.js": 5,
           "v11_packs/v12_battle_avatars_fx.js": 1,
           "v11_packs/v12_enemy_hp_ui.js": 2,
           "v11_packs/v12_learned_quiz_swap.js": 3,
-          "v11_packs/v12_mp_bridge.js": 2,
-          "v11_packs/v12_mp_ui.js": 18,
           "v11_packs/v12_party_save_zoom.js": 5,
           "v11_packs/v12_party_swap_ux.js": 2,
           "v11_packs/v12_party_ui.js": 2,
@@ -177,7 +183,6 @@
           "v11_packs/v16_animal_island.js": 1,
           "v11_packs/v16_epilogue.js": 1,
           "v11_packs/v16_event_fx.js": 2,
-          "v11_packs/v16_group_gather_chat.js": 6,
           "v11_packs/v16_login_gacha.js": 4,
           "v11_packs/v16_mobile_zoom.js": 1,
           "v11_packs/v16_park_games_c.js": 12,
@@ -191,7 +196,6 @@
           "v11_packs/v17_puzzle_jelly_vs.js": 1,
           "v11_packs/v18_fullscreen_battle_megahub_pro.js": 2,
           "v11_packs/v18_hero_skins_bonuses.js": 2,
-          "v11_packs/v18_home_study_restore.js": 5,
           "v11_packs/v18_home_study_standalone_shell.js": 1,
           "v11_packs/v18_island_cozy_ux.js": 1,
           "v11_packs/v18_island_rich_ext.js": 1,
@@ -238,14 +242,6 @@
           "v11_packs/v21_home_study_portfolio_nextstep_audit.js": 1,
           "v11_packs/v23_home_study_multipage_report_pdf.js": 14,
           "v11_packs/v24_security_defense_in_depth.js": 2
-        },
-        "JS_DANGEROUS_URL_SCHEME": {
-          "scripts/verify_phase149_security_hardening.mjs": 5
-        },
-        "HTML_INLINE_EVENT": {
-          "star_lineage_edu_original-v11.html": 36,
-          "star_lineage_home_study_offline.html": 4,
-          "star_lineage_school_offline.html": 4
         }
       }
     },

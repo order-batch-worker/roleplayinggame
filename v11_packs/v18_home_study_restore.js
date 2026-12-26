@@ -265,16 +265,17 @@
       if (!body.querySelector("#" + SHEET_TAB_LOCK_ID)) {
         var lockBox = document.createElement("div");
         lockBox.id = SHEET_TAB_LOCK_ID;
-        lockBox.innerHTML =
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">' +
-          '  <strong style="font-size:15px;color:#fde047;">🔒 シート連携設定（管理者パスワード保護）</strong>' +
-          '</div>' +
-          '<div style="font-size:12.5px;color:#cbd5e1;line-height:1.6;">家庭学習用スプレッドシート（GAS ウェブアプリURL）の確認・登録・変更には、管理者パスワードが必要です。</div>' +
-          '<input type="password" id="v18-st-pass" class="v18-sa-input" placeholder="パスワードを入力" autocomplete="off">' +
-          '<div id="v18-st-msg" style="font-size:12px;margin-top:8px;min-height:16px;color:#fca5a5;"></div>' +
-          '<div class="v18-sa-row">' +
-          '  <button type="button" id="v18-st-unlock" class="v18-sa-btn">🔓 認証してシート連携設定を開く</button>' +
-          '</div>';
+        _setContent(lockBox, [
+          _el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;" }, [
+            _el("strong", { style: "font-size:15px;color:#fde047;" }, "🔒 シート連携設定（管理者パスワード保護）")
+          ]),
+          _el("div", { style: "font-size:12.5px;color:#cbd5e1;line-height:1.6;" }, "家庭学習用スプレッドシート（GAS ウェブアプリURL）の確認・登録・変更には、管理者パスワードが必要です。"),
+          _el("input", { type: "password", id: "v18-st-pass", className: "v18-sa-input", placeholder: "パスワードを入力", autocomplete: "off" }),
+          _el("div", { id: "v18-st-msg", style: "font-size:12px;margin-top:8px;min-height:16px;color:#fca5a5;" }),
+          _el("div", { className: "v18-sa-row" }, [
+            _el("button", { type: "button", id: "v18-st-unlock", className: "v18-sa-btn" }, "🔓 認証してシート連携設定を開く")
+          ])
+        ]);
 
         if (body.firstChild) body.insertBefore(lockBox, body.firstChild);
         else body.appendChild(lockBox);
@@ -317,15 +318,62 @@
     if (!body.querySelector("#" + SHEET_TAB_UNLOCKED_BAR_ID)) {
       var ubar = document.createElement("div");
       ubar.id = SHEET_TAB_UNLOCKED_BAR_ID;
-      ubar.innerHTML =
-        '<span>🔓 管理者認証済み（タブ切替または画面を閉じると自動で再ロックされます）</span>' +
-        '<button type="button" id="v18-st-relock" class="v18-sa-btn sec" style="padding:4px 10px;font-size:11.5px;">🔒 今すぐロック</button>';
+      _setContent(ubar, [
+        _el("span", null, "🔓 管理者認証済み（タブ切替または画面を閉じると自動で再ロックされます）"),
+        _el("button", { type: "button", id: "v18-st-relock", className: "v18-sa-btn sec", style: "padding:4px 10px;font-size:11.5px;" }, "🔒 今すぐロック")
+      ]);
       if (body.firstChild) body.insertBefore(ubar, body.firstChild);
       else body.appendChild(ubar);
       var rl = ubar.querySelector("#v18-st-relock");
       if (rl) rl.addEventListener("click", function () { playSE("cursor"); lockSheetTab(); });
     }
     return true;
+  }
+
+  function _el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (!Object.prototype.hasOwnProperty.call(attrs, k)) continue;
+        var v = attrs[k];
+        if (v === null || v === undefined || v === false) continue;
+        if (k === "className") node.className = v;
+        else if (k === "style") node.style.cssText = v;
+        else if (k === "value") node.value = String(v);
+        else if (k === "checked") node.checked = !!v;
+        else if (k === "disabled") node.disabled = !!v;
+        else if (k === "selected") node.selected = !!v;
+        else if (v === true) node.setAttribute(k, "");
+        else node.setAttribute(k, String(v));
+      }
+    }
+    function add(c) {
+      if (c === null || c === undefined || c === false) return;
+      if (Array.isArray(c)) {
+        for (var i = 0; i < c.length; i++) add(c[i]);
+      } else if (typeof c === "string" || typeof c === "number") {
+        node.appendChild(document.createTextNode(String(c)));
+      } else if (c.nodeType) {
+        node.appendChild(c);
+      }
+    }
+    add(children);
+    return node;
+  }
+  function _setContent(el, children) {
+    el.textContent = "";
+    function add(c) {
+      if (c === null || c === undefined || c === false) return;
+      if (Array.isArray(c)) {
+        for (var i = 0; i < c.length; i++) add(c[i]);
+      } else if (typeof c === "string" || typeof c === "number") {
+        el.appendChild(document.createTextNode(String(c)));
+      } else if (c.nodeType) {
+        el.appendChild(c);
+      }
+    }
+    add(children);
+    return el;
   }
 
   function openSheetAdminModal() {
@@ -338,20 +386,19 @@
     ov.id = SHEET_ADMIN_MODAL_ID;
 
     function renderAuthStep(errMsg) {
-      ov.innerHTML =
-        '<div class="v18-sa-box">' +
-        '  <div class="v18-sa-head">' +
-        '    <strong style="font-size:14.5px;color:#fde047;">🔒 管理者設定（家庭学習シート連携）</strong>' +
-        '    <button type="button" id="v18-sa-close" class="v18-sa-btn sec" style="padding:4px 10px;">✕</button>' +
-        '  </div>' +
-        '  <div style="font-size:12.5px;color:#cbd5e1;line-height:1.55;">家庭学習用スプレッドシート（GAS ウェブアプリURL）を登録・変更するには、管理者パスワードを入力してください。</div>' +
-        '  <input type="password" id="v18-sa-pass" class="v18-sa-input" placeholder="パスワードを入力" autocomplete="off">' +
-        '  <div id="v18-sa-msg" style="font-size:12px;margin-top:8px;min-height:16px;color:#fca5a5;">' + esc(errMsg || "") + '</div>' +
-        '  <div class="v18-sa-row">' +
-        '    <button type="button" id="v18-sa-cancel" class="v18-sa-btn sec">キャンセル</button>' +
-        '    <button type="button" id="v18-sa-unlock" class="v18-sa-btn">🔓 認証して設定を開く</button>' +
-        '  </div>' +
-        '</div>';
+      _setContent(ov, _el("div", { className: "v18-sa-box" }, [
+        _el("div", { className: "v18-sa-head" }, [
+          _el("strong", { style: "font-size:14.5px;color:#fde047;" }, "🔒 管理者設定（家庭学習シート連携）"),
+          _el("button", { type: "button", id: "v18-sa-close", className: "v18-sa-btn sec", style: "padding:4px 10px;" }, "✕")
+        ]),
+        _el("div", { style: "font-size:12.5px;color:#cbd5e1;line-height:1.55;" }, "家庭学習用スプレッドシート（GAS ウェブアプリURL）を登録・変更するには、管理者パスワードを入力してください。"),
+        _el("input", { type: "password", id: "v18-sa-pass", className: "v18-sa-input", placeholder: "パスワードを入力", autocomplete: "off" }),
+        _el("div", { id: "v18-sa-msg", style: "font-size:12px;margin-top:8px;min-height:16px;color:#fca5a5;" }, errMsg || ""),
+        _el("div", { className: "v18-sa-row" }, [
+          _el("button", { type: "button", id: "v18-sa-cancel", className: "v18-sa-btn sec" }, "キャンセル"),
+          _el("button", { type: "button", id: "v18-sa-unlock", className: "v18-sa-btn" }, "🔓 認証して設定を開く")
+        ])
+      ]));
 
       var cl = ov.querySelector("#v18-sa-close");
       var cn = ov.querySelector("#v18-sa-cancel");
@@ -388,22 +435,25 @@
     function renderConfigStep(statusMsg, statusColor) {
       var curUrl = getCurrentSheetUrl();
       var connected = !!(curUrl && ((SL.V14StudyInquiry100 && SL.V14StudyInquiry100.isSheetConnected) ? SL.V14StudyInquiry100.isSheetConnected() : true));
-      ov.innerHTML =
-        '<div class="v18-sa-box">' +
-        '  <div class="v18-sa-head">' +
-        '    <strong style="font-size:14.5px;color:#4ade80;">📊 家庭学習用スプレッドシートURL設定</strong>' +
-        '    <button type="button" id="v18-sa-close" class="v18-sa-btn sec" style="padding:4px 10px;">✕ とじる</button>' +
-        '  </div>' +
-        '  <div style="font-size:12px;color:#cbd5e1;line-height:1.55;margin-bottom:8px;">Google スプレッドシートに紐づく GAS ウェブアプリURLを登録すると、家庭学習ノート提出時に記録が自動送信されます。未接続時は端末外へ送信されません。</div>' +
-        '  <div style="font-size:12.5px;margin-bottom:6px;">現在の連携状態：<strong style="color:' + (connected ? "#4ade80" : "#fbbf24") + ';">' + (connected ? "接続済み（自動保存ON）" : "未接続（保存OFF）") + '</strong></div>' +
-        '  <label for="v18-sa-url" style="font-size:11.5px;color:#93c5fd;font-weight:700;">GAS ウェブアプリURL</label>' +
-        '  <input type="url" id="v18-sa-url" class="v18-sa-input" value="' + esc(curUrl) + '" placeholder="https://script.google.com/macros/s/....../exec">' +
-        '  <div id="v18-sa-msg" style="font-size:12px;margin-top:8px;min-height:16px;color:' + esc(statusColor || "#93c5fd") + ';">' + esc(statusMsg || "") + '</div>' +
-        '  <div class="v18-sa-row">' +
-        '    <button type="button" id="v18-sa-clear" class="v18-sa-btn warn">連携解除</button>' +
-        '    <button type="button" id="v18-sa-save" class="v18-sa-btn">💾 URLを登録して保存</button>' +
-        '  </div>' +
-        '</div>';
+      var safeColor = /^#[0-9a-fA-F]{3,8}$/.test(String(statusColor || "")) ? statusColor : "#93c5fd";
+      _setContent(ov, _el("div", { className: "v18-sa-box" }, [
+        _el("div", { className: "v18-sa-head" }, [
+          _el("strong", { style: "font-size:14.5px;color:#4ade80;" }, "📊 家庭学習用スプレッドシートURL設定"),
+          _el("button", { type: "button", id: "v18-sa-close", className: "v18-sa-btn sec", style: "padding:4px 10px;" }, "✕ とじる")
+        ]),
+        _el("div", { style: "font-size:12px;color:#cbd5e1;line-height:1.55;margin-bottom:8px;" }, "Google スプレッドシートに紐づく GAS ウェブアプリURLを登録すると、家庭学習ノート提出時に記録が自動送信されます。未接続時は端末外へ送信されません。"),
+        _el("div", { style: "font-size:12.5px;margin-bottom:6px;" }, [
+          "現在の連携状態：",
+          _el("strong", { style: "color:" + (connected ? "#4ade80" : "#fbbf24") + ";" }, connected ? "接続済み（自動保存ON）" : "未接続（保存OFF）")
+        ]),
+        _el("label", { "for": "v18-sa-url", style: "font-size:11.5px;color:#93c5fd;font-weight:700;" }, "GAS ウェブアプリURL"),
+        _el("input", { type: "url", id: "v18-sa-url", className: "v18-sa-input", value: curUrl || "", placeholder: "https://script.google.com/macros/s/....../exec" }),
+        _el("div", { id: "v18-sa-msg", style: "font-size:12px;margin-top:8px;min-height:16px;color:" + safeColor + ";" }, statusMsg || ""),
+        _el("div", { className: "v18-sa-row" }, [
+          _el("button", { type: "button", id: "v18-sa-clear", className: "v18-sa-btn warn" }, "連携解除"),
+          _el("button", { type: "button", id: "v18-sa-save", className: "v18-sa-btn" }, "💾 URLを登録して保存")
+        ])
+      ]));
 
       var cl = ov.querySelector("#v18-sa-close");
       var urlInp = ov.querySelector("#v18-sa-url");
@@ -506,19 +556,20 @@
     var s = getStudySnapshot();
     var bar = document.createElement("div");
     bar.id = SUMMARY_ID;
-    bar.innerHTML =
-      '<div class="v18-hs-stats">' +
-      '  <span class="v18-hs-badge">📘 提出回数: ' + esc(s.noteCount) + '回</span>' +
-      '  <span class="v18-hs-badge">🏅 最高探究ランク: ' + (s.bestRank > 0 ? esc(s.bestRank) + '/100' : '未挑戦') + '</span>' +
-      '  <span class="v18-hs-badge">⭐ 所持: ' + esc(s.points.toLocaleString()) + ' pt</span>' +
-      '  <span class="v18-hs-badge">🌟 連動経験値: ×' + esc(s.expMult.toFixed(2)) + '</span>' +
-      '  <span class="v18-hs-badge">' + (s.connected ? '📊 シート保存: ON' : '🔒 シート未接続') + '</span>' +
-      '</div>' +
-      '<div class="v18-hs-actions">' +
-      '  <button type="button" class="v18-hs-qbtn" data-v18-jump="prizes">🎁 秘宝・ごほうび交換</button>' +
-      '  <button type="button" class="v18-hs-qbtn" data-v18-jump="synergy">🌟 学び連動ボーナス</button>' +
-      '  <button type="button" class="v18-hs-qbtn" data-v18-jump="sheet">🔒 シート連携設定</button>' +
-      '</div>';
+    _setContent(bar, [
+      _el("div", { className: "v18-hs-stats" }, [
+        _el("span", { className: "v18-hs-badge" }, "📘 提出回数: " + String(s.noteCount) + "回"),
+        _el("span", { className: "v18-hs-badge" }, "🏅 最高探究ランク: " + (s.bestRank > 0 ? String(s.bestRank) + "/100" : "未挑戦")),
+        _el("span", { className: "v18-hs-badge" }, "⭐ 所持: " + String(s.points.toLocaleString()) + " pt"),
+        _el("span", { className: "v18-hs-badge" }, "🌟 連動経験値: ×" + String(s.expMult.toFixed(2))),
+        _el("span", { className: "v18-hs-badge" }, s.connected ? "📊 シート保存: ON" : "🔒 シート未接続")
+      ]),
+      _el("div", { className: "v18-hs-actions" }, [
+        _el("button", { type: "button", className: "v18-hs-qbtn", "data-v18-jump": "prizes" }, "🎁 秘宝・ごほうび交換"),
+        _el("button", { type: "button", className: "v18-hs-qbtn", "data-v18-jump": "synergy" }, "🌟 学び連動ボーナス"),
+        _el("button", { type: "button", className: "v18-hs-qbtn", "data-v18-jump": "sheet" }, "🔒 シート連携設定")
+      ])
+    ]);
     if (body.firstChild) body.insertBefore(bar, body.firstChild);
     else body.appendChild(bar);
 

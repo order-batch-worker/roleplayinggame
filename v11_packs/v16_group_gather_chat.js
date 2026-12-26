@@ -324,18 +324,20 @@
     var ov = document.createElement("div");
     ov.id = REQ_MODAL_ID;
     ov.className = "v16-grp-ov";
-    ov.innerHTML =
-      '<div class="v16-grp-card" style="max-width:440px;">' +
-      '  <div class="v16-grp-head"><strong>📍 メンバー集合のお知らせ（任意）</strong></div>' +
-      '  <div style="font-size:13.5px;line-height:1.7;margin:8px 0 12px;color:#f1f5f9;">' +
-      '    <strong>' + esc(req.fromName || "リーダー") + '</strong> さんから集合のお誘いが届きました。<br>' +
-      '    集合場所：<strong style="color:#fde047;">' + esc(req.mapName || getMapLabel(req.mapId)) + '</strong>' +
-      '  </div>' +
-      '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">' +
-      '    <button type="button" id="v16-greq-yes" class="v16-grp-btn primary">✅ 集合する</button>' +
-      '    <button type="button" id="v16-greq-no" class="v16-grp-btn sec">✕ いまはやめておく</button>' +
-      '  </div>' +
-      '</div>';
+    _setContent(ov, _el("div", { className: "v16-grp-card", style: "max-width:440px;" }, [
+      _el("div", { className: "v16-grp-head" }, [_el("strong", null, "📍 メンバー集合のお知らせ（任意）")]),
+      _el("div", { style: "font-size:13.5px;line-height:1.7;margin:8px 0 12px;color:#f1f5f9;" }, [
+        _el("strong", null, req.fromName || "リーダー"),
+        " さんから集合のお誘いが届きました。",
+        _el("br"),
+        "集合場所：",
+        _el("strong", { style: "color:#fde047;" }, req.mapName || getMapLabel(req.mapId))
+      ]),
+      _el("div", { style: "display:flex;gap:8px;justify-content:center;flex-wrap:wrap;" }, [
+        _el("button", { type: "button", id: "v16-greq-yes", className: "v16-grp-btn primary" }, "✅ 集合する"),
+        _el("button", { type: "button", id: "v16-greq-no", className: "v16-grp-btn sec" }, "✕ いまはやめておく")
+      ])
+    ]));
     document.body.appendChild(ov);
 
     var bYes = ov.querySelector("#v16-greq-yes");
@@ -733,6 +735,52 @@
     }
   }
 
+  function _el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (!Object.prototype.hasOwnProperty.call(attrs, k)) continue;
+        var v = attrs[k];
+        if (v === null || v === undefined || v === false) continue;
+        if (k === "className") node.className = v;
+        else if (k === "style") node.style.cssText = v;
+        else if (k === "value") node.value = String(v);
+        else if (k === "checked") node.checked = !!v;
+        else if (k === "disabled") node.disabled = !!v;
+        else if (k === "selected") node.selected = !!v;
+        else if (v === true) node.setAttribute(k, "");
+        else node.setAttribute(k, String(v));
+      }
+    }
+    function add(c) {
+      if (c === null || c === undefined || c === false) return;
+      if (Array.isArray(c)) {
+        for (var i = 0; i < c.length; i++) add(c[i]);
+      } else if (typeof c === "string" || typeof c === "number") {
+        node.appendChild(document.createTextNode(String(c)));
+      } else if (c.nodeType) {
+        node.appendChild(c);
+      }
+    }
+    add(children);
+    return node;
+  }
+  function _setContent(el, children) {
+    el.textContent = "";
+    function add(c) {
+      if (c === null || c === undefined || c === false) return;
+      if (Array.isArray(c)) {
+        for (var i = 0; i < c.length; i++) add(c[i]);
+      } else if (typeof c === "string" || typeof c === "number") {
+        el.appendChild(document.createTextNode(String(c)));
+      } else if (c.nodeType) {
+        el.appendChild(c);
+      }
+    }
+    add(children);
+    return el;
+  }
+
   function openMainModal(tab) {
     if (typeof document === "undefined" || !document.body) return false;
     bindNetwork();
@@ -745,94 +793,117 @@
     var leader = getLeaderInfo();
     var mapName = getMapLabel(me.mapId);
 
-    var memberListHtml = members.map(function (m) {
-      var isL = m.clientId === leader.clientId;
-      var checked = !!state.selectedMemberIds[m.clientId];
-      return '<div class="v16-mem-row">' +
-        '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;">' +
-        '  <input type="checkbox" class="v16-mem-chk" data-cid="' + esc(m.clientId) + '"' + (checked ? ' checked' : '') + (m.isSelf ? ' disabled' : '') + '>' +
-        '  <span><strong>' + esc(m.name) + '</strong>' + (m.isSelf ? '（自分）' : '') + (isL ? ' <span style="color:#fde047;">👑リーダー</span>' : '') + '</span>' +
-        '</label>' +
-        '<button type="button" class="v16-grp-btn gold" style="padding:4px 9px;font-size:11.5px;" data-set-leader="' + esc(m.clientId) + '"' + (isL ? ' disabled' : '') + '>' +
-          (isL ? '👑 現リーダー' : '👑 リーダーにする') +
-        '</button>' +
-      '</div>';
-    }).join("");
-
-    var bodyHtml = "";
-    if (currentModalTab === "group") {
-      bodyHtml =
-        '<div class="v16-grp-box">' +
-        '  <div style="font-weight:800;color:#fde047;margin-bottom:6px;">🆕 グループを作成する</div>' +
-        '  <div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-        '    <input id="v16-grp-name-in" class="v16-grp-in" style="flex:1;min-width:170px;" value="' + esc(state.groupName) + '" placeholder="グループ名（例：1班・星チーム）">' +
-        '    <button type="button" id="v16-btn-create-grp" class="v16-grp-btn primary">👥 グループを作成</button>' +
-        '  </div>' +
-        (me.roomCode ? '<div style="margin-top:6px;font-size:12px;color:#7dd3fc;">現在のグループコード：<strong style="color:#fef08a;font-size:14px;">' + esc(me.roomCode) + '</strong>（オンライン：' + (me.online ? '接続中' : '待機中') + '）</div>' : '') +
-        '</div>' +
-        '<div class="v16-grp-box">' +
-        '  <div style="font-weight:800;color:#93c5fd;margin-bottom:6px;">🔗 グループに参加する（コード入力）</div>' +
-        '  <div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-        '    <input id="v16-grp-code-in" class="v16-grp-in" style="flex:1;min-width:150px;" value="" placeholder="グループコードを入力">' +
-        '    <button type="button" id="v16-btn-join-grp" class="v16-grp-btn">🔗 参加する</button>' +
-        '  </div>' +
-        '</div>' +
-        '<div class="v16-grp-box">' +
-        '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' +
-        '    <strong style="color:#fde047;">👑 現在のリーダー：' + esc(leader.name) + '（メンバー ' + members.length + '名）</strong>' +
-        '    <button type="button" id="v16-go-leader-tab" class="v16-grp-btn gold" style="padding:5px 10px;font-size:12px;">👑 リーダーを決める</button>' +
-        '  </div>' +
-        memberListHtml +
-        '</div>';
-    } else if (currentModalTab === "gather") {
-      bodyHtml =
-        '<div class="v16-grp-box">' +
-        '  <div style="font-size:12.5px;color:#bae6fd;margin-bottom:6px;">集合先：<strong>' + esc(mapName) + '</strong>（現在地） ／ リーダー：<strong style="color:#fde047;">' + esc(leader.name) + '</strong></div>' +
-        '  <div class="v16-gather-grid">' +
-        '    <button type="button" id="v16-g-all-force" class="v16-grp-btn warn">⚡ 全員を強制的に集合させる</button>' +
-        '    <button type="button" id="v16-g-sel-force" class="v16-grp-btn warn">🎯 指定メンバーを強制的に集合</button>' +
-        '    <button type="button" id="v16-g-all-opt" class="v16-grp-btn primary">🔔 全員に任意で集合を呼びかける</button>' +
-        '    <button type="button" id="v16-g-sel-opt" class="v16-grp-btn">✉️ 指定メンバーに任意で集合を呼ぶ</button>' +
-        '  </div>' +
-        '  <div style="margin-top:8px;display:flex;justify-content:center;">' +
-        '    <button type="button" id="v16-g-leader-btn" class="v16-grp-btn gold">👑 リーダーを決める</button>' +
-        '  </div>' +
-        '</div>' +
-        '<div class="v16-grp-box">' +
-        '  <div style="font-size:12px;font-weight:800;color:#fde047;margin-bottom:6px;">☑️ 指定集合するメンバーを選択（チェックを入れて上の「指定メンバー」ボタンを押す）</div>' +
-        memberListHtml +
-        '</div>';
-    } else {
-      bodyHtml =
-        '<div class="v16-grp-box">' +
-        '  <div style="font-weight:800;color:#fde047;margin-bottom:6px;">👑 グループリーダーを決める</div>' +
-        '  <div style="font-size:12px;color:#cbd5e1;margin-bottom:8px;">現在のリーダー：<strong>' + esc(leader.name) + '</strong><br>メンバー右側の「リーダーにする」ボタンを押すと全メンバーへ反映されます。</div>' +
-        memberListHtml +
-        '</div>';
+    function buildMemberRows() {
+      return members.map(function (m) {
+        var isL = m.clientId === leader.clientId;
+        var checked = !!state.selectedMemberIds[m.clientId];
+        return _el("div", { className: "v16-mem-row" }, [
+          _el("label", { style: "display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;" }, [
+            _el("input", { type: "checkbox", className: "v16-mem-chk", "data-cid": m.clientId, checked: checked, disabled: !!m.isSelf }),
+            _el("span", null, [
+              _el("strong", null, m.name || ""),
+              m.isSelf ? "（自分）" : null,
+              isL ? " " : null,
+              isL ? _el("span", { style: "color:#fde047;" }, "👑リーダー") : null
+            ])
+          ]),
+          _el("button", { type: "button", className: "v16-grp-btn gold", style: "padding:4px 9px;font-size:11.5px;", "data-set-leader": m.clientId, disabled: isL }, isL ? "👑 現リーダー" : "👑 リーダーにする")
+        ]);
+      });
     }
 
-    // ※チャットボタンは通常時一切表示しない（pass123 で解放したセッション中のみ表示）
+    var bodyNodes = [];
+    if (currentModalTab === "group") {
+      bodyNodes = [
+        _el("div", { className: "v16-grp-box" }, [
+          _el("div", { style: "font-weight:800;color:#fde047;margin-bottom:6px;" }, "🆕 グループを作成する"),
+          _el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;" }, [
+            _el("input", { id: "v16-grp-name-in", className: "v16-grp-in", style: "flex:1;min-width:170px;", value: state.groupName || "", placeholder: "グループ名（例：1班・星チーム）" }),
+            _el("button", { type: "button", id: "v16-btn-create-grp", className: "v16-grp-btn primary" }, "👥 グループを作成")
+          ]),
+          me.roomCode ? _el("div", { style: "margin-top:6px;font-size:12px;color:#7dd3fc;" }, [
+            "現在のグループコード：",
+            _el("strong", { style: "color:#fef08a;font-size:14px;" }, me.roomCode),
+            "（オンライン：" + (me.online ? "接続中" : "待機中") + "）"
+          ]) : null
+        ]),
+        _el("div", { className: "v16-grp-box" }, [
+          _el("div", { style: "font-weight:800;color:#93c5fd;margin-bottom:6px;" }, "🔗 グループに参加する（コード入力）"),
+          _el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;" }, [
+            _el("input", { id: "v16-grp-code-in", className: "v16-grp-in", style: "flex:1;min-width:150px;", value: "", placeholder: "グループコードを入力" }),
+            _el("button", { type: "button", id: "v16-btn-join-grp", className: "v16-grp-btn" }, "🔗 参加する")
+          ])
+        ]),
+        _el("div", { className: "v16-grp-box" }, [
+          _el("div", { style: "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;" }, [
+            _el("strong", { style: "color:#fde047;" }, "👑 現在のリーダー：" + (leader.name || "") + "（メンバー " + members.length + "名）"),
+            _el("button", { type: "button", id: "v16-go-leader-tab", className: "v16-grp-btn gold", style: "padding:5px 10px;font-size:12px;" }, "👑 リーダーを決める")
+          ]),
+          buildMemberRows()
+        ])
+      ];
+    } else if (currentModalTab === "gather") {
+      bodyNodes = [
+        _el("div", { className: "v16-grp-box" }, [
+          _el("div", { style: "font-size:12.5px;color:#bae6fd;margin-bottom:6px;" }, [
+            "集合先：",
+            _el("strong", null, mapName),
+            "（現在地） ／ リーダー：",
+            _el("strong", { style: "color:#fde047;" }, leader.name || "")
+          ]),
+          _el("div", { className: "v16-gather-grid" }, [
+            _el("button", { type: "button", id: "v16-g-all-force", className: "v16-grp-btn warn" }, "⚡ 全員を強制的に集合させる"),
+            _el("button", { type: "button", id: "v16-g-sel-force", className: "v16-grp-btn warn" }, "🎯 指定メンバーを強制的に集合"),
+            _el("button", { type: "button", id: "v16-g-all-opt", className: "v16-grp-btn primary" }, "🔔 全員に任意で集合を呼びかける"),
+            _el("button", { type: "button", id: "v16-g-sel-opt", className: "v16-grp-btn" }, "✉️ 指定メンバーに任意で集合を呼ぶ")
+          ]),
+          _el("div", { style: "margin-top:8px;display:flex;justify-content:center;" }, [
+            _el("button", { type: "button", id: "v16-g-leader-btn", className: "v16-grp-btn gold" }, "👑 リーダーを決める")
+          ])
+        ]),
+        _el("div", { className: "v16-grp-box" }, [
+          _el("div", { style: "font-size:12px;font-weight:800;color:#fde047;margin-bottom:6px;" }, "☑️ 指定集合するメンバーを選択（チェックを入れて上の「指定メンバー」ボタンを押す）"),
+          buildMemberRows()
+        ])
+      ];
+    } else {
+      bodyNodes = [
+        _el("div", { className: "v16-grp-box" }, [
+          _el("div", { style: "font-weight:800;color:#fde047;margin-bottom:6px;" }, "👑 グループリーダーを決める"),
+          _el("div", { style: "font-size:12px;color:#cbd5e1;margin-bottom:8px;" }, [
+            "現在のリーダー：",
+            _el("strong", null, leader.name || ""),
+            _el("br"),
+            "メンバー右側の「リーダーにする」ボタンを押すと全メンバーへ反映されます。"
+          ]),
+          buildMemberRows()
+        ])
+      ];
+    }
+
     var unlockedChatBtn = state.chatUnlocked
-      ? '<button type="button" id="v16-open-unlocked-chat" class="v16-grp-btn" style="padding:5px 10px;font-size:11.5px;">💬 チャットを開く</button>'
-      : '';
+      ? _el("button", { type: "button", id: "v16-open-unlocked-chat", className: "v16-grp-btn", style: "padding:5px 10px;font-size:11.5px;" }, "💬 チャットを開く")
+      : null;
 
     var ov = document.createElement("div");
     ov.id = MODAL_ID;
     ov.className = "v16-grp-ov";
-    ov.innerHTML =
-      '<div class="v16-grp-card">' +
-      '  <div class="v16-grp-head">' +
-      '    <strong id="v16-grp-modal-title" style="font-size:16px;color:#fef08a;cursor:default;">👥 グループ作成・メンバー集合</strong>' +
-      '    <div style="display:flex;gap:6px;align-items:center;">' + unlockedChatBtn + '<button type="button" id="v16-grp-close" class="v16-grp-btn sec">✕ とじる</button></div>' +
-      '  </div>' +
-      '  <div class="v16-grp-tabs">' +
-      '    <button type="button" class="v16-grp-tab' + (currentModalTab === "group" ? ' active' : '') + '" data-gtab="group">👥 グループ作成・参加</button>' +
-      '    <button type="button" class="v16-grp-tab' + (currentModalTab === "gather" ? ' active' : '') + '" data-gtab="gather">📍 メンバー集合</button>' +
-      '    <button type="button" class="v16-grp-tab' + (currentModalTab === "leader" ? ' active' : '') + '" data-gtab="leader">👑 リーダー決定</button>' +
-      '  </div>' +
-      (state.statusMsg ? '<div style="padding:7px 10px;border-radius:9px;background:rgba(14,116,144,.32);border:1px solid #38bdf8;color:#fef08a;font-size:12px;font-weight:700;margin-bottom:8px;">' + esc(state.statusMsg) + '</div>' : '') +
-      bodyHtml +
-      '</div>';
+    _setContent(ov, _el("div", { className: "v16-grp-card" }, [
+      _el("div", { className: "v16-grp-head" }, [
+        _el("strong", { id: "v16-grp-modal-title", style: "font-size:16px;color:#fef08a;cursor:default;" }, "👥 グループ作成・メンバー集合"),
+        _el("div", { style: "display:flex;gap:6px;align-items:center;" }, [
+          unlockedChatBtn,
+          _el("button", { type: "button", id: "v16-grp-close", className: "v16-grp-btn sec" }, "✕ とじる")
+        ])
+      ]),
+      _el("div", { className: "v16-grp-tabs" }, [
+        _el("button", { type: "button", className: "v16-grp-tab" + (currentModalTab === "group" ? " active" : ""), "data-gtab": "group" }, "👥 グループ作成・参加"),
+        _el("button", { type: "button", className: "v16-grp-tab" + (currentModalTab === "gather" ? " active" : ""), "data-gtab": "gather" }, "📍 メンバー集合"),
+        _el("button", { type: "button", className: "v16-grp-tab" + (currentModalTab === "leader" ? " active" : ""), "data-gtab": "leader" }, "👑 リーダー決定")
+      ]),
+      state.statusMsg ? _el("div", { style: "padding:7px 10px;border-radius:9px;background:rgba(14,116,144,.32);border:1px solid #38bdf8;color:#fef08a;font-size:12px;font-weight:700;margin-bottom:8px;" }, state.statusMsg) : null,
+      bodyNodes
+    ]));
 
     document.body.appendChild(ov);
 
@@ -927,16 +998,18 @@
     var ov = document.createElement("div");
     ov.id = PASS_MODAL_ID;
     ov.className = "v16-grp-ov";
-    ov.innerHTML =
-      '<div class="v16-grp-card" style="max-width:380px;">' +
-      '  <div class="v16-grp-head"><strong>🔒 チャット機能パスワード認証</strong><button type="button" id="v16-pw-close" class="v16-grp-btn sec">✕</button></div>' +
-      '  <div style="font-size:12.5px;color:#cbd5e1;margin-bottom:8px;">チャット機能を利用するにはパスワードを入力してください。</div>' +
-      '  <input id="v16-pw-in" type="password" class="v16-grp-in" placeholder="パスワードを入力">' +
-      '  <div id="v16-pw-err" style="font-size:12px;color:#fca5a5;margin-top:6px;min-height:16px;"></div>' +
-      '  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;">' +
-      '    <button type="button" id="v16-pw-ok" class="v16-grp-btn primary">認証して開く</button>' +
-      '  </div>' +
-      '</div>';
+    _setContent(ov, _el("div", { className: "v16-grp-card", style: "max-width:380px;" }, [
+      _el("div", { className: "v16-grp-head" }, [
+        _el("strong", null, "🔒 チャット機能パスワード認証"),
+        _el("button", { type: "button", id: "v16-pw-close", className: "v16-grp-btn sec" }, "✕")
+      ]),
+      _el("div", { style: "font-size:12.5px;color:#cbd5e1;margin-bottom:8px;" }, "チャット機能を利用するにはパスワードを入力してください。"),
+      _el("input", { id: "v16-pw-in", type: "password", className: "v16-grp-in", placeholder: "パスワードを入力" }),
+      _el("div", { id: "v16-pw-err", style: "font-size:12px;color:#fca5a5;margin-top:6px;min-height:16px;" }),
+      _el("div", { style: "display:flex;gap:8px;justify-content:flex-end;margin-top:8px;" }, [
+        _el("button", { type: "button", id: "v16-pw-ok", className: "v16-grp-btn primary" }, "認証して開く")
+      ])
+    ]));
     document.body.appendChild(ov);
 
     var cl = ov.querySelector("#v16-pw-close");
@@ -963,17 +1036,14 @@
     var ov = document.createElement("div");
     ov.id = WARN_MODAL_ID;
     ov.className = "v16-grp-ov";
-    ov.innerHTML =
-      '<div class="v16-grp-card" style="max-width:480px;border-color:#f97316;">' +
-      '  <div class="v16-grp-head"><strong style="color:#fde047;">⚠️ チャット利用前の大切な確認</strong></div>' +
-      '  <div id="v16-chat-warn-body" style="font-size:14px;line-height:1.8;color:#fff;background:rgba(124,45,18,.45);border:1px solid #fb923c;border-radius:10px;padding:12px;margin-bottom:14px;">' +
-           esc(WARN_TEXT) +
-      '  </div>' +
-      '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">' +
-      '    <button type="button" id="v16-warn-agree" class="v16-grp-btn primary">責任をもって投稿します</button>' +
-      '    <button type="button" id="v16-warn-cancel" class="v16-grp-btn sec">やめる</button>' +
-      '  </div>' +
-      '</div>';
+    _setContent(ov, _el("div", { className: "v16-grp-card", style: "max-width:480px;border-color:#f97316;" }, [
+      _el("div", { className: "v16-grp-head" }, [_el("strong", { style: "color:#fde047;" }, "⚠️ チャット利用前の大切な確認")]),
+      _el("div", { id: "v16-chat-warn-body", style: "font-size:14px;line-height:1.8;color:#fff;background:rgba(124,45,18,.45);border:1px solid #fb923c;border-radius:10px;padding:12px;margin-bottom:14px;" }, WARN_TEXT),
+      _el("div", { style: "display:flex;gap:8px;justify-content:center;flex-wrap:wrap;" }, [
+        _el("button", { type: "button", id: "v16-warn-agree", className: "v16-grp-btn primary" }, "責任をもって投稿します"),
+        _el("button", { type: "button", id: "v16-warn-cancel", className: "v16-grp-btn sec" }, "やめる")
+      ])
+    ]));
     document.body.appendChild(ov);
 
     var agreeB = ov.querySelector("#v16-warn-agree");
@@ -1005,39 +1075,45 @@
     var endpoint = getTeacherEndpoint();
     var auditCount = loadSubmittedAuditLog().length;
 
-    var msgsHtml = filtered.length
+    var msgNodes = filtered.length
       ? filtered.map(function (m) {
           var canDel = m.senderId === me.clientId;
-          return '<div class="v16-chat-item">' +
-            '<div style="display:flex;justify-content:space-between;gap:6px;font-size:11px;color:#93c5fd;margin-bottom:2px;">' +
-            '  <span><strong>' + esc(m.senderName) + '</strong>' + (m.scope === "inter" ? ' [' + esc(m.groupName || m.groupCode) + ']' : '') + ' ／ ' + esc(m.displayTime || m.submittedAt) + '</span>' +
-            (canDel ? '<button type="button" data-del-msg="' + esc(m.id) + '" style="background:none;border:none;color:#fca5a5;cursor:pointer;font-size:11px;">削除</button>' : '') +
-            '</div>' +
-            '<div style="color:#f8fafc;white-space:pre-wrap;word-break:break-word;">' + esc(m.text) + '</div>' +
-          '</div>';
-        }).join("")
-      : '<div style="text-align:center;color:#94a3b8;padding:30px 8px;font-size:12.5px;">まだコメントはありません。</div>';
+          return _el("div", { className: "v16-chat-item" }, [
+            _el("div", { style: "display:flex;justify-content:space-between;gap:6px;font-size:11px;color:#93c5fd;margin-bottom:2px;" }, [
+              _el("span", null, [
+                _el("strong", null, m.senderName || ""),
+                m.scope === "inter" ? " [" + String(m.groupName || m.groupCode || "") + "]" : null,
+                " ／ " + String(m.displayTime || m.submittedAt || "")
+              ]),
+              canDel ? _el("button", { type: "button", "data-del-msg": m.id, style: "background:none;border:none;color:#fca5a5;cursor:pointer;font-size:11px;" }, "削除") : null
+            ]),
+            _el("div", { style: "color:#f8fafc;white-space:pre-wrap;word-break:break-word;" }, m.text || "")
+          ]);
+        })
+      : [_el("div", { style: "text-align:center;color:#94a3b8;padding:30px 8px;font-size:12.5px;" }, "まだコメントはありません。")];
 
     var ov = document.createElement("div");
     ov.id = CHAT_MODAL_ID;
     ov.className = "v16-grp-ov";
-    ov.innerHTML =
-      '<div class="v16-grp-card">' +
-      '  <div class="v16-grp-head">' +
-      '    <strong style="color:#fef08a;">💬 グループチャット（提出記録：' + auditCount + '件）</strong>' +
-      '    <div style="display:flex;gap:6px;"><button type="button" id="v16-chat-lock" class="v16-grp-btn sec">🔒 非表示に戻す</button><button type="button" id="v16-chat-close" class="v16-grp-btn sec">✕</button></div>' +
-      '  </div>' +
-      '  <div class="v16-grp-tabs">' +
-      '    <button type="button" class="v16-grp-tab' + (state.chatScope === "intra" ? ' active' : '') + '" data-cscope="intra">👥 グループ内チャット</button>' +
-      '    <button type="button" class="v16-grp-tab' + (state.chatScope === "inter" ? ' active' : '') + '" data-cscope="inter">🌐 グループ間チャット</button>' +
-      '  </div>' +
-      '  <div style="font-size:11px;color:#fde68a;margin-bottom:6px;">※すべての投稿は送信した瞬間に先生へ自動提出されます（シート連携：' + (endpoint ? '接続済' : 'ローカル監査保存中') + '）。</div>' +
-      '  <div class="v16-chat-log" id="v16-chat-log">' + msgsHtml + '</div>' +
-      '  <div style="display:flex;gap:6px;">' +
-      '    <input id="v16-chat-in" class="v16-grp-in" placeholder="メッセージを入力…">' +
-      '    <button type="button" id="v16-chat-send" class="v16-grp-btn primary" style="white-space:nowrap;">送信</button>' +
-      '  </div>' +
-      '</div>';
+    _setContent(ov, _el("div", { className: "v16-grp-card" }, [
+      _el("div", { className: "v16-grp-head" }, [
+        _el("strong", { style: "color:#fef08a;" }, "💬 グループチャット（提出記録：" + String(auditCount) + "件）"),
+        _el("div", { style: "display:flex;gap:6px;" }, [
+          _el("button", { type: "button", id: "v16-chat-lock", className: "v16-grp-btn sec" }, "🔒 非表示に戻す"),
+          _el("button", { type: "button", id: "v16-chat-close", className: "v16-grp-btn sec" }, "✕")
+        ])
+      ]),
+      _el("div", { className: "v16-grp-tabs" }, [
+        _el("button", { type: "button", className: "v16-grp-tab" + (state.chatScope === "intra" ? " active" : ""), "data-cscope": "intra" }, "👥 グループ内チャット"),
+        _el("button", { type: "button", className: "v16-grp-tab" + (state.chatScope === "inter" ? " active" : ""), "data-cscope": "inter" }, "🌐 グループ間チャット")
+      ]),
+      _el("div", { style: "font-size:11px;color:#fde68a;margin-bottom:6px;" }, "※すべての投稿は送信した瞬間に先生へ自動提出されます（シート連携：" + (endpoint ? "接続済" : "ローカル監査保存中") + "）。"),
+      _el("div", { className: "v16-chat-log", id: "v16-chat-log" }, msgNodes),
+      _el("div", { style: "display:flex;gap:6px;" }, [
+        _el("input", { id: "v16-chat-in", className: "v16-grp-in", placeholder: "メッセージを入力…" }),
+        _el("button", { type: "button", id: "v16-chat-send", className: "v16-grp-btn primary", style: "white-space:nowrap;" }, "送信")
+      ])
+    ]));
     document.body.appendChild(ov);
 
     var cl = ov.querySelector("#v16-chat-close");
@@ -1099,9 +1175,10 @@
       var host = document.querySelector(".stage-wrap") || document.body;
       var dock = document.createElement("div");
       dock.id = DOCK_ID;
-      dock.innerHTML =
-        '<button type="button" id="v16-btn-field-group" class="v16-dock-btn" title="グループ作成・参加・リーダー設定">👥 グループ作成</button>' +
-        '<button type="button" id="v16-btn-field-gather" class="v16-dock-btn gather" title="メンバーを1か所に集める（強制／任意／リーダー決定）">📍 メンバー集合</button>';
+      _setContent(dock, [
+        _el("button", { type: "button", id: "v16-btn-field-group", className: "v16-dock-btn", title: "グループ作成・参加・リーダー設定" }, "👥 グループ作成"),
+        _el("button", { type: "button", id: "v16-btn-field-gather", className: "v16-dock-btn gather", title: "メンバーを1か所に集める（強制／任意／リーダー決定）" }, "📍 メンバー集合")
+      ]);
       host.appendChild(dock);
 
       var bGrp = dock.querySelector("#v16-btn-field-group");

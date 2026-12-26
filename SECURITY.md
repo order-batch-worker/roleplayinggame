@@ -76,3 +76,7 @@
 - 全4エディションの `iframe` 4箇所が `about:blank` / `srcdoc` のみであることを実コード検証し、全6 HTMLの `frame-src` を `'self' blob: data:` から `'self'` へ最小化
 - オフライン2エディション（`rpg-offline` / `home-study-offline`）は Tesseract.js OCR 非動作かつアプリ本体 WebAssembly/Worker 0件のため、`script-src` から `'wasm-unsafe-eval'` を除去し `worker-src` を `'none'` へ厳格化（Web版2エディションは OCR 用に維持）
 - `scripts/verify_phase159_csp_and_audit_baseline_gate.mjs` をオフライン `worker-src 'none'` と整合させ、`scripts/verify_phase162_csp_worker_frame_wasm_minimization.mjs` をリリースゲートへ追加
+
+### Phase 163: 外部入力・通信・復元・共有コード境界の DOM API 移行（2026-12-26）
+- `v11_packs/v12_mp_bridge.js`（2件→0件）・`v11_packs/v18_home_study_restore.js`（5件→0件）・`v11_packs/v16_group_gather_chat.js`（6件→0件）・`v11_packs/v12_mp_ui.js`（18件→0件）の計31箇所を `createElement` / `textContent` ベースの DOM ビルダーへ移行
+- `scripts/verify_phase163_boundary_dom_sink_reduction.mjs` を追加し、境界4ファイルの `innerHTML` / `outerHTML` / `insertAdjacentHTML` 残件 0・禁止閉じタグ 0・ベースライン整合を検証

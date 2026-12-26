@@ -677,102 +677,172 @@
     hl.appendChild(btnRow);
   }
 
+  function _el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (!Object.prototype.hasOwnProperty.call(attrs, k)) continue;
+        var v = attrs[k];
+        if (v === null || v === undefined || v === false) continue;
+        if (k === "className") node.className = v;
+        else if (k === "style") node.style.cssText = v;
+        else if (k === "value") node.value = String(v);
+        else if (k === "checked") node.checked = !!v;
+        else if (k === "disabled") node.disabled = !!v;
+        else if (k === "selected") node.selected = !!v;
+        else if (v === true) node.setAttribute(k, "");
+        else node.setAttribute(k, String(v));
+      }
+    }
+    function add(c) {
+      if (c === null || c === undefined || c === false) return;
+      if (Array.isArray(c)) {
+        for (var i = 0; i < c.length; i++) add(c[i]);
+      } else if (typeof c === "string" || typeof c === "number") {
+        node.appendChild(document.createTextNode(String(c)));
+      } else if (c.nodeType) {
+        node.appendChild(c);
+      }
+    }
+    add(children);
+    return node;
+  }
+  function _setContent(el, children) {
+    el.textContent = "";
+    function add(c) {
+      if (c === null || c === undefined || c === false) return;
+      if (Array.isArray(c)) {
+        for (var i = 0; i < c.length; i++) add(c[i]);
+      } else if (typeof c === "string" || typeof c === "number") {
+        el.appendChild(document.createTextNode(String(c)));
+      } else if (c.nodeType) {
+        el.appendChild(c);
+      }
+    }
+    add(children);
+    return el;
+  }
+
   function renderGuestCommandArea(bs, info) {
     if (!info.canLocalAct) {
-      var wText = info.phase === "enemy"
-        ? "👾 敵のターン…"
-        : (info.phase === "animating"
-            ? "⚔ アクション実行中…"
-            : ("⏳ <b>" + esc(info.controllerName || info.actingName || "友達") + "</b> の操作を待っています…"));
-      return '<div class="sl-mpb-cmdbox">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">' +
-          "<span>" + wText + "</span>" +
-          '<button type="button" class="sl-mp-btn sm gold" data-mpb-act="cycle_ctrl">🎮 魔物担当交代</button>' +
-        "</div></div>";
+      var wSpan;
+      if (info.phase === "enemy") {
+        wSpan = _el("span", null, "👾 敵のターン…");
+      } else if (info.phase === "animating") {
+        wSpan = _el("span", null, "⚔ アクション実行中…");
+      } else {
+        wSpan = _el("span", null, [
+          "⏳ ",
+          _el("b", null, info.controllerName || info.actingName || "友達"),
+          " の操作を待っています…"
+        ]);
+      }
+      return _el("div", { className: "sl-mpb-cmdbox" }, [
+        _el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;" }, [
+          wSpan,
+          _el("button", { type: "button", className: "sl-mp-btn sm gold", "data-mpb-act": "cycle_ctrl" }, "🎮 魔物担当交代")
+        ])
+      ]);
     }
 
     if (info.phase === "quiz") {
-      return '<div class="sl-mpb-cmdbox my-turn">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
-          "<span>✨ あなたのクイズ回答ターン！</span>" +
-          '<button type="button" class="sl-mp-btn sm gold" data-mpb-act="open_quiz">❓ クイズ画面を開く</button>' +
-        "</div></div>";
+      return _el("div", { className: "sl-mpb-cmdbox my-turn" }, [
+        _el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:6px;" }, [
+          _el("span", null, "✨ あなたのクイズ回答ターン！"),
+          _el("button", { type: "button", className: "sl-mp-btn sm gold", "data-mpb-act": "open_quiz" }, "❓ クイズ画面を開く")
+        ])
+      ]);
     }
 
     var actingUnit = (bs.party && bs.party[bs.actingIdx]) || null;
-    var turnHeader =
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">' +
-        '<span style="color:#fde047;font-weight:900;">★ ' +
-          (info.isMonsterTurn ? "🐾 " + esc(info.actingName) + " のコマンド（あなたが操作）" : esc(info.actingName) + " のコマンド") +
-        "</span>" +
-        (S.guestSubMenu ? '<button type="button" class="sl-mp-btn sm" data-mpb-act="sub_back">← もどる</button>' : "") +
-      "</div>";
+    var turnHeader = _el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;" }, [
+      _el("span", { style: "color:#fde047;font-weight:900;" }, "★ " + (info.isMonsterTurn ? "🐾 " + (info.actingName || "") + " のコマンド（あなたが操作）" : (info.actingName || "") + " のコマンド")),
+      S.guestSubMenu ? _el("button", { type: "button", className: "sl-mp-btn sm", "data-mpb-act": "sub_back" }, "← もどる") : null
+    ]);
 
     if (S.guestSubMenu === "custom" && S.guestCustomMenu) {
       var opts = (S.guestCustomMenu.options || []).map(function (o, i) {
-        return '<button type="button" class="sl-mpb-cmdbtn" data-mpb-act="custom_pick" data-idx="' + i + '"' + (o.disabled ? " disabled" : "") + ">" +
-          esc(o.label) + (o.sub ? '<div style="font-size:10px;color:#cbd5e1;">' + esc(o.sub) + "</div>" : "") + "</button>";
-      }).join("");
-      return '<div class="sl-mpb-cmdbox my-turn">' + turnHeader +
-        '<div style="font-size:12px;color:#7dd3fc;">' + esc(S.guestCustomMenu.title || "選択してください") + "</div>" +
-        '<div class="sl-mpb-subgrid">' + opts + "</div></div>";
+        return _el("button", { type: "button", className: "sl-mpb-cmdbtn", "data-mpb-act": "custom_pick", "data-idx": String(i), disabled: !!o.disabled }, [
+          o.label || "",
+          o.sub ? _el("div", { style: "font-size:10px;color:#cbd5e1;" }, o.sub) : null
+        ]);
+      });
+      return _el("div", { className: "sl-mpb-cmdbox my-turn" }, [
+        turnHeader,
+        _el("div", { style: "font-size:12px;color:#7dd3fc;" }, S.guestCustomMenu.title || "選択してください"),
+        _el("div", { className: "sl-mpb-subgrid" }, opts)
+      ]);
     }
 
     if (S.guestSubMenu === "subject") {
       var subs = (S.guestCatalog.subjects || DEFAULT_SUBJECTS).slice();
       var sBtns = subs.map(function (sb) {
-        return '<button type="button" class="sl-mpb-cmdbtn pri" data-mpb-act="pick_subject" data-val="' + esc(sb) + '">' + esc(sb) + "</button>";
-      }).join("");
-      return '<div class="sl-mpb-cmdbox my-turn">' + turnHeader +
-        '<div style="font-size:12px;color:#fde047;">✨ ひらめき：教科を選んでください</div>' +
-        '<div class="sl-mpb-subgrid">' + sBtns + "</div></div>";
+        return _el("button", { type: "button", className: "sl-mpb-cmdbtn pri", "data-mpb-act": "pick_subject", "data-val": sb }, sb);
+      });
+      return _el("div", { className: "sl-mpb-cmdbox my-turn" }, [
+        turnHeader,
+        _el("div", { style: "font-size:12px;color:#fde047;" }, "✨ ひらめき：教科を選んでください"),
+        _el("div", { className: "sl-mpb-subgrid" }, sBtns)
+      ]);
     }
 
     if (S.guestSubMenu === "tier") {
       var tiers = S.guestCatalog.tiers || DEFAULT_TIERS;
       var tBtns = tiers.map(function (tr) {
-        return '<button type="button" class="sl-mpb-cmdbtn spark" data-mpb-act="pick_tier" data-val="' + esc(tr.id) + '">' +
-          esc(tr.label) + (tr.short ? '<div style="font-size:10px;opacity:.85;">' + esc(tr.short) + "</div>" : "") + "</button>";
-      }).join("");
-      return '<div class="sl-mpb-cmdbox my-turn">' + turnHeader +
-        '<div style="font-size:12px;color:#fde047;">✨ ' + esc(S.guestSelectedSubject) + "：問題の区分を選択</div>" +
-        '<div class="sl-mpb-subgrid">' + tBtns + "</div></div>";
+        return _el("button", { type: "button", className: "sl-mpb-cmdbtn spark", "data-mpb-act": "pick_tier", "data-val": tr.id }, [
+          tr.label || "",
+          tr.short ? _el("div", { style: "font-size:10px;opacity:.85;" }, tr.short) : null
+        ]);
+      });
+      return _el("div", { className: "sl-mpb-cmdbox my-turn" }, [
+        turnHeader,
+        _el("div", { style: "font-size:12px;color:#fde047;" }, "✨ " + (S.guestSelectedSubject || "") + "：問題の区分を選択"),
+        _el("div", { className: "sl-mpb-subgrid" }, tBtns)
+      ]);
     }
 
     if (S.guestSubMenu === "skill") {
       var sks = (actingUnit && Array.isArray(actingUnit.skills)) ? actingUnit.skills : [];
-      var skHtml = sks.length === 0
-        ? '<div class="sl-mp-muted">使えるとくぎがありません。</div>'
-        : '<div class="sl-mpb-subgrid">' + sks.map(function (sn) {
-            return '<button type="button" class="sl-mpb-cmdbtn pri" data-mpb-act="pick_skill" data-val="' + esc(sn) + '">' + esc(sn) + "</button>";
-          }).join("") + "</div>";
-      return '<div class="sl-mpb-cmdbox my-turn">' + turnHeader +
-        '<div style="font-size:12px;color:#7dd3fc;">🪄 とくぎを選択</div>' + skHtml + "</div>";
+      var skNode = sks.length === 0
+        ? _el("div", { className: "sl-mp-muted" }, "使えるとくぎがありません。")
+        : _el("div", { className: "sl-mpb-subgrid" }, sks.map(function (sn) {
+            return _el("button", { type: "button", className: "sl-mpb-cmdbtn pri", "data-mpb-act": "pick_skill", "data-val": sn }, sn);
+          }));
+      return _el("div", { className: "sl-mpb-cmdbox my-turn" }, [
+        turnHeader,
+        _el("div", { style: "font-size:12px;color:#7dd3fc;" }, "🪄 とくぎを選択"),
+        skNode
+      ]);
     }
 
     if (S.guestSubMenu === "item") {
       var its = S.guestCatalog.items || [];
-      var itHtml = its.length === 0
-        ? '<div class="sl-mp-muted">使えるどうぐがありません。</div>'
-        : '<div class="sl-mpb-subgrid">' + its.map(function (it) {
+      var itNode = its.length === 0
+        ? _el("div", { className: "sl-mp-muted" }, "使えるどうぐがありません。")
+        : _el("div", { className: "sl-mpb-subgrid" }, its.map(function (it) {
             var nm = typeof it === "string" ? it : (it.name || it.key);
             var key = typeof it === "string" ? it : (it.key || it.name);
             var cnt = (typeof it === "object" && it.count !== undefined) ? (" ×" + it.count) : "";
-            return '<button type="button" class="sl-mpb-cmdbtn" data-mpb-act="pick_item" data-val="' + esc(key) + '">' + esc(nm + cnt) + "</button>";
-          }).join("") + "</div>";
-      return '<div class="sl-mpb-cmdbox my-turn">' + turnHeader +
-        '<div style="font-size:12px;color:#7dd3fc;">🎒 どうぐを選択</div>' + itHtml + "</div>";
+            return _el("button", { type: "button", className: "sl-mpb-cmdbtn", "data-mpb-act": "pick_item", "data-val": key }, nm + cnt);
+          }));
+      return _el("div", { className: "sl-mpb-cmdbox my-turn" }, [
+        turnHeader,
+        _el("div", { style: "font-size:12px;color:#7dd3fc;" }, "🎒 どうぐを選択"),
+        itNode
+      ]);
     }
 
-    return '<div class="sl-mpb-cmdbox my-turn">' + turnHeader +
-      '<div class="sl-mpb-cmdgrid">' +
-        '<button type="button" class="sl-mpb-cmdbtn spark" data-mpb-act="cmd_hirameki">✨ ひらめき</button>' +
-        '<button type="button" class="sl-mpb-cmdbtn atk" data-mpb-act="cmd" data-act="attack">⚔ たたかう</button>' +
-        '<button type="button" class="sl-mpb-cmdbtn pri" data-mpb-act="cmd_skill">🪄 とくぎ</button>' +
-        '<button type="button" class="sl-mpb-cmdbtn" data-mpb-act="cmd_item">🎒 どうぐ</button>' +
-        '<button type="button" class="sl-mpb-cmdbtn" data-mpb-act="cmd" data-act="defend">🛡 ぼうぎょ</button>' +
-        '<button type="button" class="sl-mpb-cmdbtn" data-mpb-act="cmd" data-act="run">🏃 にげる</button>' +
-      "</div></div>";
+    return _el("div", { className: "sl-mpb-cmdbox my-turn" }, [
+      turnHeader,
+      _el("div", { className: "sl-mpb-cmdgrid" }, [
+        _el("button", { type: "button", className: "sl-mpb-cmdbtn spark", "data-mpb-act": "cmd_hirameki" }, "✨ ひらめき"),
+        _el("button", { type: "button", className: "sl-mpb-cmdbtn atk", "data-mpb-act": "cmd", "data-act": "attack" }, "⚔ たたかう"),
+        _el("button", { type: "button", className: "sl-mpb-cmdbtn pri", "data-mpb-act": "cmd_skill" }, "🪄 とくぎ"),
+        _el("button", { type: "button", className: "sl-mpb-cmdbtn", "data-mpb-act": "cmd_item" }, "🎒 どうぐ"),
+        _el("button", { type: "button", className: "sl-mpb-cmdbtn", "data-mpb-act": "cmd", "data-act": "defend" }, "🛡 ぼうぎょ"),
+        _el("button", { type: "button", className: "sl-mpb-cmdbtn", "data-mpb-act": "cmd", "data-act": "run" }, "🏃 にげる")
+      ])
+    ]);
   }
 
   function renderGuestBattleOverlay() {
@@ -800,12 +870,15 @@
 
     if (S.guestMinimized) {
       gb.className = "open minimized";
-      gb.innerHTML =
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-          '<span>⚔ オンライン戦闘中: <b>' + esc((bs.enemy && bs.enemy.name) || "モンスター") + "</b>" +
-            (info.canLocalAct ? ' <span class="sl-mp-badge ctrl">あなたの番！</span>' : "") + "</span>" +
-          '<button type="button" class="sl-mp-btn sm primary" data-mpb-act="toggle_min">戦闘画面を開く</button>' +
-        "</div>";
+      _setContent(gb, _el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:8px;" }, [
+        _el("span", null, [
+          "⚔ オンライン戦闘中: ",
+          _el("b", null, (bs.enemy && bs.enemy.name) || "モンスター"),
+          info.canLocalAct ? " " : null,
+          info.canLocalAct ? _el("span", { className: "sl-mp-badge ctrl" }, "あなたの番！") : null
+        ]),
+        _el("button", { type: "button", className: "sl-mp-btn sm primary", "data-mpb-act": "toggle_min" }, "戦闘画面を開く")
+      ]));
       return;
     }
 
@@ -823,42 +896,46 @@
       var ipP = u.maxIp > 0 ? Math.max(0, Math.min(100, Math.round((u.ip / u.maxIp) * 100))) : 0;
       var cls = "sl-mpb-pcard" + (isMon ? " mon" : "") + (acting ? " acting" : "") + (dead ? " dead" : "");
       var badge = isMon
-        ? '<span class="sl-mp-badge mon">魔物</span>'
-        : ((u.ownerId && u.ownerId === effCtrlId) ? '<span class="sl-mp-badge ctrl">🎮</span>' : '<span class="sl-mp-badge human">人</span>');
-      return '<div class="' + cls + '">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:3px;">' +
-          '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><b>' + (i + 1) + "." + esc(u.name) + "</b></span>" +
-          badge +
-        "</div>" +
-        '<div style="display:flex;justify-content:space-between;font-size:10px;color:#cbd5e1;"><span>Lv.' + esc(u.lv) + "</span><span>HP " + esc(u.hp) + "/" + esc(u.maxHp) + "</span></div>" +
-        '<div class="sl-mpb-mbar"><div class="sl-mpb-mfill" style="width:' + hpP + '%;"></div></div>' +
-        (u.maxMp > 0 ? '<div class="sl-mpb-mbar"><div class="sl-mpb-mfill mp" style="width:' + mpP + '%;"></div></div>' : "") +
-        '<div class="sl-mpb-mbar"><div class="sl-mpb-mfill ip" style="width:' + ipP + '%;"></div></div>' +
-      "</div>";
-    }).join("");
+        ? _el("span", { className: "sl-mp-badge mon" }, "魔物")
+        : ((u.ownerId && u.ownerId === effCtrlId) ? _el("span", { className: "sl-mp-badge ctrl" }, "🎮") : _el("span", { className: "sl-mp-badge human" }, "人"));
+      return _el("div", { className: cls }, [
+        _el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:3px;" }, [
+          _el("span", { style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" }, [
+            _el("b", null, (i + 1) + "." + (u.name || ""))
+          ]),
+          badge
+        ]),
+        _el("div", { style: "display:flex;justify-content:space-between;font-size:10px;color:#cbd5e1;" }, [
+          _el("span", null, "Lv." + String(u.lv)),
+          _el("span", null, "HP " + String(u.hp) + "/" + String(u.maxHp))
+        ]),
+        _el("div", { className: "sl-mpb-mbar" }, [_el("div", { className: "sl-mpb-mfill", style: "width:" + hpP + "%;" })]),
+        u.maxMp > 0 ? _el("div", { className: "sl-mpb-mbar" }, [_el("div", { className: "sl-mpb-mfill mp", style: "width:" + mpP + "%;" })]) : null,
+        _el("div", { className: "sl-mpb-mbar" }, [_el("div", { className: "sl-mpb-mfill ip", style: "width:" + ipP + "%;" })])
+      ]);
+    });
 
     var logs = (bs.logs || []).slice(-4);
-    var logHtml = logs.length
-      ? logs.map(function (l) { return "<div>" + esc(l.text) + "</div>"; }).join("")
-      : "<div>" + esc(bs.lastLog || "戦闘開始！") + "</div>";
+    var logNodes = logs.length
+      ? logs.map(function (l) { return _el("div", null, l.text || ""); })
+      : [_el("div", null, bs.lastLog || "戦闘開始！")];
 
     gb.className = "open";
-    gb.innerHTML =
-      '<div class="sl-mpb-wrap">' +
-        '<div class="sl-mpb-enemy">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
-            '<span class="sl-mp-badge">' + (en.isBoss ? "👑 BOSS" : "⚔ 共有バトル") + " Lv." + esc(en.lv) + "</span>" +
-            (en.attr ? '<span class="sl-mp-badge human">属性: ' + esc(en.attr) + "</span>" : "<span></span>") +
-            '<button type="button" class="sl-mp-mini-btn" data-mpb-act="toggle_min">最小化</button>' +
-          "</div>" +
-          '<div style="font-size:20px;font-weight:900;letter-spacing:1px;">' + esc(en.name) + "</div>" +
-          '<div class="sl-mpb-hpbar"><div class="sl-mpb-hpfill" style="width:' + enPct + '%;"></div></div>' +
-          '<div style="font-size:12px;font-weight:800;color:#fde047;">残りHP: ' + esc(en.hp) + " / " + esc(en.maxHp) + " (" + enPct + "%)</div>" +
-        "</div>" +
-        '<div class="sl-mpb-party">' + partyCards + "</div>" +
-        '<div class="sl-mpb-log">' + logHtml + "</div>" +
-        renderGuestCommandArea(bs, info) +
-      "</div>";
+    _setContent(gb, _el("div", { className: "sl-mpb-wrap" }, [
+      _el("div", { className: "sl-mpb-enemy" }, [
+        _el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:6px;" }, [
+          _el("span", { className: "sl-mp-badge" }, (en.isBoss ? "👑 BOSS" : "⚔ 共有バトル") + " Lv." + String(en.lv)),
+          en.attr ? _el("span", { className: "sl-mp-badge human" }, "属性: " + String(en.attr)) : _el("span"),
+          _el("button", { type: "button", className: "sl-mp-mini-btn", "data-mpb-act": "toggle_min" }, "最小化")
+        ]),
+        _el("div", { style: "font-size:20px;font-weight:900;letter-spacing:1px;" }, en.name || ""),
+        _el("div", { className: "sl-mpb-hpbar" }, [_el("div", { className: "sl-mpb-hpfill", style: "width:" + enPct + "%;" })]),
+        _el("div", { style: "font-size:12px;font-weight:800;color:#fde047;" }, "残りHP: " + String(en.hp) + " / " + String(en.maxHp) + " (" + enPct + "%)")
+      ]),
+      _el("div", { className: "sl-mpb-party" }, partyCards),
+      _el("div", { className: "sl-mpb-log" }, logNodes),
+      renderGuestCommandArea(bs, info)
+    ]));
   }
 
   function onDocClick(ev) {

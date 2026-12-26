@@ -2425,7 +2425,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20142344,"compactedBytes":19396927,"savedBytes":745417,"savedPct":3.7,"inlinedCount":122,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20153967,"compactedBytes":19405899,"savedBytes":748068,"savedPct":3.7,"inlinedCount":122,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -29391,6 +29391,51 @@ st.textContent = [
 ].join("\n");
 (doc.head || doc.documentElement || doc.body).appendChild(st);
 }
+function _el(tag, attrs, children) {
+var node = document.createElement(tag);
+if (attrs) {
+for (var k in attrs) {
+if (!Object.prototype.hasOwnProperty.call(attrs, k)) continue;
+var v = attrs[k];
+if (v === null || v === undefined || v === false) continue;
+if (k === "className") node.className = v;
+else if (k === "style") node.style.cssText = v;
+else if (k === "value") node.value = String(v);
+else if (k === "checked") node.checked = !!v;
+else if (k === "disabled") node.disabled = !!v;
+else if (k === "selected") node.selected = !!v;
+else if (v === true) node.setAttribute(k, "");
+else node.setAttribute(k, String(v));
+}
+}
+function add(c) {
+if (c === null || c === undefined || c === false) return;
+if (Array.isArray(c)) {
+for (var i = 0; i < c.length; i++) add(c[i]);
+} else if (typeof c === "string" || typeof c === "number") {
+node.appendChild(document.createTextNode(String(c)));
+} else if (c.nodeType) {
+node.appendChild(c);
+}
+}
+add(children);
+return node;
+}
+function _setContent(el, children) {
+el.textContent = "";
+function add(c) {
+if (c === null || c === undefined || c === false) return;
+if (Array.isArray(c)) {
+for (var i = 0; i < c.length; i++) add(c[i]);
+} else if (typeof c === "string" || typeof c === "number") {
+el.appendChild(document.createTextNode(String(c)));
+} else if (c.nodeType) {
+el.appendChild(c);
+}
+}
+add(children);
+return el;
+}
 function ensureDom() {
 var doc = global.document;
 if (!doc || !doc.body || !doc.createElement) return false;
@@ -29422,12 +29467,14 @@ var md = doc.createElement("div");
 md.id = "sl-mp-modal";
 md.className = "sl-mp-backdrop";
 md.setAttribute("data-mp-backdrop", "main");
-md.innerHTML =
-'<div class="sl-mp-dialog" role="dialog" aria-label="オンラインマルチプレイ">' +
-'<div class="sl-mp-head"><h3 id="sl-mp-modal-title">🌐 オンラインマルチプレイ（最大6人）</h3>' +
-'<button type="button" class="sl-mp-close" data-mp-act="close_modal" aria-label="閉じる">✕</button></div>' +
-'<div class="sl-mp-tabs" id="sl-mp-tabs"></div>' +
-'<div class="sl-mp-body" id="sl-mp-body"></div></div>';
+_setContent(md, _el("div", { className: "sl-mp-dialog", role: "dialog", "aria-label": "オンラインマルチプレイ" }, [
+_el("div", { className: "sl-mp-head" }, [
+_el("h3", { id: "sl-mp-modal-title" }, "🌐 オンラインマルチプレイ（最大6人）"),
+_el("button", { type: "button", className: "sl-mp-close", "data-mp-act": "close_modal", "aria-label": "閉じる" }, "✕")
+]),
+_el("div", { className: "sl-mp-tabs", id: "sl-mp-tabs" }),
+_el("div", { className: "sl-mp-body", id: "sl-mp-body" })
+]));
 doc.body.appendChild(md);
 }
 if (!byId("sl-mp-exp-modal")) {
@@ -29435,22 +29482,26 @@ var em = doc.createElement("div");
 em.id = "sl-mp-exp-modal";
 em.className = "sl-mp-backdrop";
 em.setAttribute("data-mp-backdrop", "exp");
-em.innerHTML =
-'<div class="sl-mp-dialog" role="dialog" aria-label="経験値分配結果">' +
-'<div class="sl-mp-head"><h3>🏆 オンライン経験値 分配結果</h3>' +
-'<button type="button" class="sl-mp-close" data-mp-act="close_exp" aria-label="閉じる">✕</button></div>' +
-'<div class="sl-mp-body" id="sl-mp-exp-body"></div></div>';
+_setContent(em, _el("div", { className: "sl-mp-dialog", role: "dialog", "aria-label": "経験値分配結果" }, [
+_el("div", { className: "sl-mp-head" }, [
+_el("h3", null, "🏆 オンライン経験値 分配結果"),
+_el("button", { type: "button", className: "sl-mp-close", "data-mp-act": "close_exp", "aria-label": "閉じる" }, "✕")
+]),
+_el("div", { className: "sl-mp-body", id: "sl-mp-exp-body" })
+]));
 doc.body.appendChild(em);
 }
 if (!byId("sl-mp-quiz-modal")) {
 var qm = doc.createElement("div");
 qm.id = "sl-mp-quiz-modal";
 qm.className = "sl-mp-backdrop";
-qm.innerHTML =
-'<div class="sl-mp-dialog" role="dialog" aria-label="オンラインクイズ">' +
-'<div class="sl-mp-head"><h3 id="sl-mp-quiz-title">✨ オンラインクイズ</h3>' +
-'<button type="button" class="sl-mp-close" data-mp-act="hide_quiz" aria-label="最小化">－</button></div>' +
-'<div class="sl-mp-body" id="sl-mp-quiz-body"></div></div>';
+_setContent(qm, _el("div", { className: "sl-mp-dialog", role: "dialog", "aria-label": "オンラインクイズ" }, [
+_el("div", { className: "sl-mp-head" }, [
+_el("h3", { id: "sl-mp-quiz-title" }, "✨ オンラインクイズ"),
+_el("button", { type: "button", className: "sl-mp-close", "data-mp-act": "hide_quiz", "aria-label": "最小化" }, "－")
+]),
+_el("div", { className: "sl-mp-body", id: "sl-mp-quiz-body" })
+]));
 doc.body.appendChild(qm);
 }
 if (!byId("sl-mp-summon-modal")) {
@@ -29458,22 +29509,26 @@ var sm = doc.createElement("div");
 sm.id = "sl-mp-summon-modal";
 sm.className = "sl-mp-backdrop";
 sm.setAttribute("data-mp-backdrop", "summon");
-sm.innerHTML =
-'<div class="sl-mp-dialog" role="dialog" aria-label="全員を呼ぶ">' +
-'<div class="sl-mp-head"><h3>📣 全員を自分の位置へ呼ぶ</h3>' +
-'<button type="button" class="sl-mp-close" data-mp-act="close_summon_modal" aria-label="閉じる">✕</button></div>' +
-'<div class="sl-mp-body" id="sl-mp-summon-body"></div></div>';
+_setContent(sm, _el("div", { className: "sl-mp-dialog", role: "dialog", "aria-label": "全員を呼ぶ" }, [
+_el("div", { className: "sl-mp-head" }, [
+_el("h3", null, "📣 全員を自分の位置へ呼ぶ"),
+_el("button", { type: "button", className: "sl-mp-close", "data-mp-act": "close_summon_modal", "aria-label": "閉じる" }, "✕")
+]),
+_el("div", { className: "sl-mp-body", id: "sl-mp-summon-body" })
+]));
 doc.body.appendChild(sm);
 }
 if (!byId("sl-mp-warp-modal")) {
 var wm = doc.createElement("div");
 wm.id = "sl-mp-warp-modal";
 wm.className = "sl-mp-backdrop";
-wm.innerHTML =
-'<div class="sl-mp-dialog" role="dialog" aria-label="移動の確認">' +
-'<div class="sl-mp-head"><h3 id="sl-mp-warp-title">🧭 移動の確認</h3>' +
-'<button type="button" class="sl-mp-close" data-mp-act="warp_decline" aria-label="拒否して閉じる">✕</button></div>' +
-'<div class="sl-mp-body" id="sl-mp-warp-body"></div></div>';
+_setContent(wm, _el("div", { className: "sl-mp-dialog", role: "dialog", "aria-label": "移動の確認" }, [
+_el("div", { className: "sl-mp-head" }, [
+_el("h3", { id: "sl-mp-warp-title" }, "🧭 移動の確認"),
+_el("button", { type: "button", className: "sl-mp-close", "data-mp-act": "warp_decline", "aria-label": "拒否して閉じる" }, "✕")
+]),
+_el("div", { className: "sl-mp-body", id: "sl-mp-warp-body" })
+]));
 doc.body.appendChild(wm);
 }
 if (!byId("sl-mp-toast-wrap")) {
@@ -29519,16 +29574,19 @@ var cls = "";
 var label = "オンライン";
 if (ts.status === "connected") {
 cls = "is-online";
-label = esc(ts.roomCode) + " (" + (ts.peers ? ts.peers.length : 1) + "/" + (T.MAX_PLAYERS || 6) + ")";
+label = String(ts.roomCode || "") + " (" + (ts.peers ? ts.peers.length : 1) + "/" + (T.MAX_PLAYERS || 6) + ")";
 } else if (ts.status === "connecting" || ts.status === "reconnecting") {
 cls = "is-warn";
 label = ts.status === "reconnecting" ? "再接続中..." : "接続中...";
 } else if (U.pendingInvite) {
 cls = "has-invite";
-label = "招待: " + esc(U.pendingInvite.roomCode);
+label = "招待: " + String(U.pendingInvite.roomCode || "");
 }
 fab.className = cls;
-fab.innerHTML = '<span class="dot"></span><span>' + label + '</span>';
+_setContent(fab, [
+_el("span", { className: "dot" }),
+_el("span", null, label)
+]);
 }
 function renderFieldBar() {
 var fb = byId("sl-mp-field-bar");
@@ -29548,28 +29606,30 @@ var canSummon = (F && F.canLocalSummon) ? !!F.canLocalSummon() : !!(T && T.isHos
 var localCid = (T && T.getState) ? T.getState().clientId : "";
 var leaderCid = (F && F.getLeaderClientId) ? F.getLeaderClientId() : "";
 var isLeader = !!(localCid && leaderCid && localCid === leaderCid);
-fb.innerHTML =
-'<button type="button" class="sl-mp-mini-btn" data-mp-act="open_party">👥 編成</button>' +
-'<button type="button" class="sl-mp-mini-btn" data-mp-act="toggle_emote">💬 合図</button>' +
-(canSummon
-? '<button type="button" class="sl-mp-mini-btn accent" data-mp-act="open_summon_modal">📣 集合</button>'
-: '') +
-(!isLeader
-? '<button type="button" class="sl-mp-mini-btn accent" data-mp-act="warp_leader">🧭 合流</button>'
-: '');
+_setContent(fb, [
+_el("button", { type: "button", className: "sl-mp-mini-btn", "data-mp-act": "open_party" }, "👥 編成"),
+_el("button", { type: "button", className: "sl-mp-mini-btn", "data-mp-act": "toggle_emote" }, "💬 合図"),
+canSummon ? _el("button", { type: "button", className: "sl-mp-mini-btn accent", "data-mp-act": "open_summon_modal" }, "📣 集合") : null,
+!isLeader ? _el("button", { type: "button", className: "sl-mp-mini-btn accent", "data-mp-act": "warp_leader" }, "🧭 合流") : null
+]);
 if (ep) {
 ep.className = U.showEmotePop ? "open" : "";
 if (U.showEmotePop && !isInputFocusedInside(ep)) {
 var ems = (F && F.QUICK_EMOTES) || ["よろしく！", "ここ来て！", "ナイス！"];
 var chips = ems.map(function (t) {
-return '<button type="button" class="sl-mp-mini-btn" data-mp-act="send_emote" data-text="' + esc(t) + '">' + esc(t) + '</button>';
-}).join("");
-ep.innerHTML =
-'<div class="sl-mp-title"><span>吹き出しスタンプ</span>' +
-'<button type="button" class="sl-mp-mini-btn" data-mp-act="toggle_emote">✕</button></div>' +
-'<div class="sl-mp-emote-grid">' + chips + '</div>' +
-'<div class="sl-mp-row"><input id="sl-mp-emote-input" class="sl-mp-input" maxlength="24" placeholder="ひとこと送信..." style="padding:5px 8px;font-size:11px;flex:1;">' +
-'<button type="button" class="sl-mp-mini-btn accent" data-mp-act="send_emote_custom">送信</button></div>';
+return _el("button", { type: "button", className: "sl-mp-mini-btn", "data-mp-act": "send_emote", "data-text": t }, t);
+});
+_setContent(ep, [
+_el("div", { className: "sl-mp-title" }, [
+_el("span", null, "吹き出しスタンプ"),
+_el("button", { type: "button", className: "sl-mp-mini-btn", "data-mp-act": "toggle_emote" }, "✕")
+]),
+_el("div", { className: "sl-mp-emote-grid" }, chips),
+_el("div", { className: "sl-mp-row" }, [
+_el("input", { id: "sl-mp-emote-input", className: "sl-mp-input", maxlength: "24", placeholder: "ひとこと送信...", style: "padding:5px 8px;font-size:11px;flex:1;" }),
+_el("button", { type: "button", className: "sl-mp-mini-btn accent", "data-mp-act": "send_emote_custom" }, "送信")
+])
+]);
 }
 }
 }
@@ -29594,64 +29654,73 @@ var info = B.getTurnInfo();
 var bs = B.getState();
 var myTurn = !!info.canLocalAct;
 bb.className = "open" + (myTurn ? " my-turn" : "");
-var actorTag = info.actingName
-? ((info.isMonsterTurn ? '<span class="sl-mp-badge mon">魔物</span> ' : '<span class="sl-mp-badge human">人</span> ') + esc(info.actingName) + 'の番')
-: (info.phase === "enemy" ? "敵のターン" : "進行中");
-var ctrlText = info.controllerName
-? (myTurn ? '<span class="sl-mp-badge ctrl">★ あなたの操作</span>' : '操作: <b>' + esc(info.controllerName) + '</b>')
-: '';
-var timerHtml = info.remainingSec > 0
-? '<span id="sl-mp-bat-timer" class="sl-mp-badge">' + info.remainingSec + 's</span>'
-: '<span id="sl-mp-bat-timer"></span>';
+var actorNodes = info.actingName
+? [
+info.isMonsterTurn ? _el("span", { className: "sl-mp-badge mon" }, "魔物") : _el("span", { className: "sl-mp-badge human" }, "人"),
+" " + String(info.actingName) + "の番"
+]
+: [info.phase === "enemy" ? "敵のターン" : "進行中"];
+var ctrlNodes = info.controllerName
+? (myTurn ? [_el("span", { className: "sl-mp-badge ctrl" }, "★ あなたの操作")] : ["操作: ", _el("b", null, info.controllerName)])
+: [];
+var timerNode = info.remainingSec > 0
+? _el("span", { id: "sl-mp-bat-timer", className: "sl-mp-badge" }, String(info.remainingSec) + "s")
+: _el("span", { id: "sl-mp-bat-timer" });
 var hasQuiz = !!(bs.activeQuiz && info.phase === "quiz");
 var ctrlSum = P && P.getControllerSummary ? P.getControllerSummary() : null;
-var pickerHtml = "";
+var pickerNode = null;
 if (U.showCtrlPicker && ctrlSum) {
-var btns =
-'<button type="button" class="sl-mp-mini-btn' + (ctrlSum.mode === "auto_first" ? " gold" : "") + '" data-mp-act="ctrl_auto">先頭自動(' + esc(ctrlSum.firstInOrderName || "-") + ')</button>';
+var pBtns = [
+_el("span", { className: "sl-mp-muted", style: "width:100%;" }, "魔物の攻撃操作担当を選択（即時切替）："),
+_el("button", { type: "button", className: "sl-mp-mini-btn" + (ctrlSum.mode === "auto_first" ? " gold" : ""), "data-mp-act": "ctrl_auto" }, "先頭自動(" + (ctrlSum.firstInOrderName || "-") + ")")
+];
 for (var i = 0; i < ctrlSum.candidates.length; i++) {
 var c = ctrlSum.candidates[i];
 var isCur = ctrlSum.mode === "manual" && ctrlSum.assignedClientId === c.clientId;
-btns +=
-'<button type="button" class="sl-mp-mini-btn' + (isCur ? " gold" : "") + '" data-mp-act="ctrl_set" data-cid="' + esc(c.clientId) + '">' +
-esc(c.name) + (c.status !== "online" ? "💤" : "") + '</button>';
+pBtns.push(_el("button", { type: "button", className: "sl-mp-mini-btn" + (isCur ? " gold" : ""), "data-mp-act": "ctrl_set", "data-cid": c.clientId }, String(c.name || "") + (c.status !== "online" ? "💤" : "")));
 }
-pickerHtml =
-'<div class="sl-mp-ctrl-pop">' +
-'<span class="sl-mp-muted" style="width:100%;">魔物の攻撃操作担当を選択（即時切替）：</span>' + btns + '</div>';
+pickerNode = _el("div", { className: "sl-mp-ctrl-pop" }, pBtns);
 }
-var ratioHtml = "";
+var ratioNode = null;
 if (U.showRatioDetail && E && E.getProgressList) {
 var prog = E.getProgressList();
 if (prog && prog.items && prog.items.length) {
-var chips = prog.items.map(function (it) {
+var rChips = prog.items.map(function (it) {
 var cls = "sl-mp-rchip" + (it.kind === "monster" ? " mon" : "");
-return '<span class="' + cls + '">' + (it.kind === "monster" ? "🐾" : "") +
-esc(it.name) + ':<b>' + it.correct + '</b>(' + it.estimatedPercent + '%)</span>';
-}).join("");
-ratioHtml = '<div class="sl-mp-bbar-ratios"><span class="sl-mp-muted">EXP比(計' + prog.totalCorrect + '問):</span>' + chips + '</div>';
+return _el("span", { className: cls }, [
+(it.kind === "monster" ? "🐾" : "") + String(it.name || "") + ":",
+_el("b", null, String(it.correct)),
+"(" + String(it.estimatedPercent) + "%)"
+]);
+});
+ratioNode = _el("div", { className: "sl-mp-bbar-ratios" }, [
+_el("span", { className: "sl-mp-muted" }, "EXP比(計" + String(prog.totalCorrect) + "問):"),
+rChips
+]);
 }
 }
-bb.innerHTML =
-'<div class="sl-mp-bbar-top">' +
-'<div class="sl-mp-bbar-turn">' +
-'<span>R' + esc(info.round) + '</span>' + actorTag + ' ' + ctrlText + ' ' + timerHtml +
-(info.isTakeover ? '<span class="sl-mp-badge away">代行中</span>' : '') +
-'</div>' +
-'<div class="sl-mp-bbar-acts">' +
-(hasQuiz && !U.quizModalVisible && T.isGuest && T.isGuest()
-? '<button type="button" class="sl-mp-mini-btn gold" data-mp-act="show_quiz">❓クイズ</button>'
-: '') +
-'<button type="button" class="sl-mp-mini-btn gold" data-mp-act="toggle_ctrl_picker" title="仲間モンスターの攻撃操作プレイヤーを変更">🎮 魔物担当:' + esc((ctrlSum && ctrlSum.effectiveName) || "-") + '</button>' +
-'<button type="button" class="sl-mp-mini-btn" data-mp-act="open_party">↕ 並び</button>' +
-'<button type="button" class="sl-mp-mini-btn" data-mp-act="toggle_ratio">' + (U.showRatioDetail ? "比▲" : "比▼") + '</button>' +
-(info.isLocalHost && !myTurn && (info.phase === "command" || info.phase === "quiz")
-? '<button type="button" class="sl-mp-mini-btn danger" data-mp-act="host_takeover">⚡代行</button>'
-: '') +
-'</div>' +
-'</div>' +
-pickerHtml +
-ratioHtml;
+_setContent(bb, [
+_el("div", { className: "sl-mp-bbar-top" }, [
+_el("div", { className: "sl-mp-bbar-turn" }, [
+_el("span", null, "R" + String(info.round)),
+actorNodes,
+" ",
+ctrlNodes,
+" ",
+timerNode,
+info.isTakeover ? _el("span", { className: "sl-mp-badge away" }, "代行中") : null
+]),
+_el("div", { className: "sl-mp-bbar-acts" }, [
+(hasQuiz && !U.quizModalVisible && T.isGuest && T.isGuest()) ? _el("button", { type: "button", className: "sl-mp-mini-btn gold", "data-mp-act": "show_quiz" }, "❓クイズ") : null,
+_el("button", { type: "button", className: "sl-mp-mini-btn gold", "data-mp-act": "toggle_ctrl_picker", title: "仲間モンスターの攻撃操作プレイヤーを変更" }, "🎮 魔物担当:" + ((ctrlSum && ctrlSum.effectiveName) || "-")),
+_el("button", { type: "button", className: "sl-mp-mini-btn", "data-mp-act": "open_party" }, "↕ 並び"),
+_el("button", { type: "button", className: "sl-mp-mini-btn", "data-mp-act": "toggle_ratio" }, U.showRatioDetail ? "比▲" : "比▼"),
+(info.isLocalHost && !myTurn && (info.phase === "command" || info.phase === "quiz")) ? _el("button", { type: "button", className: "sl-mp-mini-btn danger", "data-mp-act": "host_takeover" }, "⚡代行") : null
+])
+]),
+pickerNode,
+ratioNode
+]);
 }
 function renderTabs() {
 var tabsEl = byId("sl-mp-tabs");
@@ -29661,124 +29730,144 @@ var list = [
 { id: "party", label: "👥 編成・魔物担当" },
 { id: "field", label: "🗺 探索・設定" }
 ];
-tabsEl.innerHTML = list.map(function (t) {
-return '<button type="button" class="sl-mp-tab' + (U.activeTab === t.id ? " active" : "") +
-'" data-mp-act="tab" data-tab="' + t.id + '">' + t.label + '</button>';
-}).join("");
+_setContent(tabsEl, list.map(function (t) {
+return _el("button", { type: "button", className: "sl-mp-tab" + (U.activeTab === t.id ? " active" : ""), "data-mp-act": "tab", "data-tab": t.id }, t.label);
+}));
 }
 function renderLobbyTab() {
 var T = getT();
-if (!T) return '<div class="sl-mp-err">通信モジュールが読み込まれていません。</div>';
+if (!T) return [_el("div", { className: "sl-mp-err" }, "通信モジュールが読み込まれていません。")];
 var st = T.getState();
-var errHtml = U.lastError ? '<div class="sl-mp-err">⚠ ' + esc(U.lastError) + '</div>' : '';
+var errNode = U.lastError ? _el("div", { className: "sl-mp-err" }, "⚠ " + String(U.lastError)) : null;
 if (st.status === "connected" || st.status === "reconnecting") {
-var inviteUrl = T.buildInviteUrl();
 var peers = st.peers || [];
 var isHost = st.role === "host";
 var peerRows = peers.map(function (p) {
 var me = p.clientId === st.clientId;
 var stBadge = p.status === "online"
-? '<span class="sl-mp-badge on">オンライン</span>'
-: '<span class="sl-mp-badge away">' + (p.status === "away" ? "離席/スリープ" : "オフライン") + '</span>';
-return '<div class="sl-mp-row between" style="padding:5px 0;border-bottom:1px solid rgba(148,163,184,.18);">' +
-'<div class="sl-mp-row">' +
-(p.role === "host" ? '<span class="sl-mp-badge host">ホスト</span>' : '<span class="sl-mp-badge">参加</span>') +
-'<b>' + esc(p.name) + (me ? "（あなた）" : "") + '</b>' +
-'</div>' +
-'<div class="sl-mp-row">' + stBadge +
-(isHost && !me ? '<button type="button" class="sl-mp-btn sm danger" data-mp-act="kick" data-cid="' + esc(p.clientId) + '">退出</button>' : '') +
-'</div></div>';
-}).join("");
-var qrHtml = "";
-if (U.showQr) {
-qrHtml =
-'<div class="sl-mp-qr" id="sl-mp-qr-box" style="padding:12px;border:2px dashed #38bdf8;border-radius:10px;background:#0f172a;color:#e2e8f0;text-align:center;">' +
-'<div style="font-size:12px;font-weight:800;color:#7dd3fc;">🔒 外部QRサーバー送信を停止中（設定・ルーム情報保護）</div>' +
-'<div style="font-size:22px;font-weight:900;letter-spacing:0.15em;color:#fef08a;margin:6px 0;">' + esc(st.roomCode || "") + '</div>' +
-'<div style="font-size:11px;font-weight:700;color:#cbd5e1;">「招待URLをコピー」または上のルームコードを共有して参加してください</div></div>';
-}
+? _el("span", { className: "sl-mp-badge on" }, "オンライン")
+: _el("span", { className: "sl-mp-badge away" }, p.status === "away" ? "離席/スリープ" : "オフライン");
+return _el("div", { className: "sl-mp-row between", style: "padding:5px 0;border-bottom:1px solid rgba(148,163,184,.18);" }, [
+_el("div", { className: "sl-mp-row" }, [
+p.role === "host" ? _el("span", { className: "sl-mp-badge host" }, "ホスト") : _el("span", { className: "sl-mp-badge" }, "参加"),
+_el("b", null, String(p.name || "") + (me ? "（あなた）" : ""))
+]),
+_el("div", { className: "sl-mp-row" }, [
+stBadge,
+(isHost && !me) ? _el("button", { type: "button", className: "sl-mp-btn sm danger", "data-mp-act": "kick", "data-cid": p.clientId }, "退出") : null
+])
+]);
+});
+var qrNode = U.showQr
+? _el("div", { className: "sl-mp-qr", id: "sl-mp-qr-box", style: "padding:12px;border:2px dashed #38bdf8;border-radius:10px;background:#0f172a;color:#e2e8f0;text-align:center;" }, [
+_el("div", { style: "font-size:12px;font-weight:800;color:#7dd3fc;" }, "🔒 外部QRサーバー送信を停止中（設定・ルーム情報保護）"),
+_el("div", { style: "font-size:22px;font-weight:900;letter-spacing:0.15em;color:#fef08a;margin:6px 0;" }, st.roomCode || ""),
+_el("div", { style: "font-size:11px;font-weight:700;color:#cbd5e1;" }, "「招待URLをコピー」または上のルームコードを共有して参加してください")
+])
+: null;
 var canShare = !!(global.navigator && typeof global.navigator.share === "function");
-return errHtml +
-'<div class="sl-mp-card info">' +
-'<div class="sl-mp-title"><span>接続中のルーム（' + (st.mode === "firebase" ? "Firebase RTDB" : "PeerJS P2P") + '）</span>' +
-'<span class="sl-mp-badge ' + (st.status === "connected" ? "on" : "away") + '">' + esc(st.status === "connected" ? "接続済" : "再接続中") + '</span></div>' +
-'<div class="sl-mp-code-box">' + esc(st.roomCode) + '</div>' +
-'<div class="sl-mp-row">' +
-'<button type="button" class="sl-mp-btn sm primary" data-mp-act="copy_code">📋 コードコピー</button>' +
-'<button type="button" class="sl-mp-btn sm primary" data-mp-act="copy_url">🔗 招待URLコピー</button>' +
-(canShare ? '<button type="button" class="sl-mp-btn sm success" data-mp-act="share_url">📤 共有</button>' : '') +
-'<button type="button" class="sl-mp-btn sm" data-mp-act="toggle_qr">' + (U.showQr ? "QRを隠す" : "📱 QR表示") + '</button>' +
-'</div>' +
-qrHtml +
-'<div class="sl-mp-muted">別のPC・スマホ・タブレットから同じコードまたは招待URLで参加できます（最大' + (T.MAX_PLAYERS || 6) + '人）。</div>' +
-'</div>' +
-'<div class="sl-mp-card">' +
-'<div class="sl-mp-title"><span>参加メンバー（' + peers.length + ' / ' + (T.MAX_PLAYERS || 6) + '）</span>' +
-'<button type="button" class="sl-mp-btn sm gold" data-mp-act="tab" data-tab="party">編成・魔物担当へ →</button></div>' +
-peerRows +
-'</div>' +
-'<div class="sl-mp-row between">' +
-'<button type="button" class="sl-mp-btn sm" data-mp-act="reconnect">🔄 再接続</button>' +
-'<button type="button" class="sl-mp-btn danger" data-mp-act="leave">' + (isHost ? "ルームを閉じる" : "ルームから退出") + '</button>' +
-'</div>';
+return [
+errNode,
+_el("div", { className: "sl-mp-card info" }, [
+_el("div", { className: "sl-mp-title" }, [
+_el("span", null, "接続中のルーム（" + (st.mode === "firebase" ? "Firebase RTDB" : "PeerJS P2P") + "）"),
+_el("span", { className: "sl-mp-badge " + (st.status === "connected" ? "on" : "away") }, st.status === "connected" ? "接続済" : "再接続中")
+]),
+_el("div", { className: "sl-mp-code-box" }, st.roomCode || ""),
+_el("div", { className: "sl-mp-row" }, [
+_el("button", { type: "button", className: "sl-mp-btn sm primary", "data-mp-act": "copy_code" }, "📋 コードコピー"),
+_el("button", { type: "button", className: "sl-mp-btn sm primary", "data-mp-act": "copy_url" }, "🔗 招待URLコピー"),
+canShare ? _el("button", { type: "button", className: "sl-mp-btn sm success", "data-mp-act": "share_url" }, "📤 共有") : null,
+_el("button", { type: "button", className: "sl-mp-btn sm", "data-mp-act": "toggle_qr" }, U.showQr ? "QRを隠す" : "📱 QR表示")
+]),
+qrNode,
+_el("div", { className: "sl-mp-muted" }, "別のPC・スマホ・タブレットから同じコードまたは招待URLで参加できます（最大" + String(T.MAX_PLAYERS || 6) + "人）。")
+]),
+_el("div", { className: "sl-mp-card" }, [
+_el("div", { className: "sl-mp-title" }, [
+_el("span", null, "参加メンバー（" + String(peers.length) + " / " + String(T.MAX_PLAYERS || 6) + "）"),
+_el("button", { type: "button", className: "sl-mp-btn sm gold", "data-mp-act": "tab", "data-tab": "party" }, "編成・魔物担当へ →")
+]),
+peerRows
+]),
+_el("div", { className: "sl-mp-row between" }, [
+_el("button", { type: "button", className: "sl-mp-btn sm", "data-mp-act": "reconnect" }, "🔄 再接続"),
+_el("button", { type: "button", className: "sl-mp-btn danger", "data-mp-act": "leave" }, isHost ? "ルームを閉じる" : "ルームから退出")
+])
+];
 }
 var savedName = st.playerName || T.getSavedPlayerName();
 var savedFb = T.getSavedFirebaseConfig();
 var fbText = savedFb ? JSON.stringify(savedFb) : "";
 var inviteCode = U.pendingInvite ? U.pendingInvite.roomCode : "";
 var inviteBanner = U.pendingInvite
-? '<div class="sl-mp-card highlight"><div class="sl-mp-title"><span>📩 招待リンクを検出しました</span>' +
-'<span class="sl-mp-badge">' + esc(U.pendingInvite.mode === "firebase" ? "Firebase" : "PeerJS") + '</span></div>' +
-'<div>ルームコード <b>' + esc(inviteCode) + '</b> が自動入力されています。名前を確認して「参加する」を押してください。</div></div>'
-: '';
+? _el("div", { className: "sl-mp-card highlight" }, [
+_el("div", { className: "sl-mp-title" }, [
+_el("span", null, "📩 招待リンクを検出しました"),
+_el("span", { className: "sl-mp-badge" }, U.pendingInvite.mode === "firebase" ? "Firebase" : "PeerJS")
+]),
+_el("div", null, [
+"ルームコード ",
+_el("b", null, inviteCode),
+" が自動入力されています。名前を確認して「参加する」を押してください。"
+])
+])
+: null;
 var fbBox = U.selectedMode === "firebase"
-? '<div class="sl-mp-card">' +
-'<div class="sl-mp-title"><span>Firebase RTDB 設定</span>' +
-(savedFb ? '<span class="sl-mp-badge on">保存済</span>' : '<span class="sl-mp-badge away">未設定</span>') + '</div>' +
-'<div class="sl-mp-muted">携帯回線(4G/5G)や制限の厳しいWi-Fi混在時におすすめです。<code>databaseURL</code>（https://〜.firebasedatabase.app）または設定JSONを貼り付けてください。</div>' +
-'<div style="margin:6px 0;padding:7px 9px;border-radius:8px;background:rgba(245,158,11,.15);border:1px solid #f59e0b;color:#fde68a;font-size:11.5px;font-weight:700;">⚠️ セキュリティ注意：Firebase を「テストモード（誰でも読み書き可能）」のまま公開しないでください。必ず Firebase Security Rules でアクセス制限を設定してください。</div>' +
-'<div style="margin:4px 0 0;font-size:11px;color:#94a3b8;">ℹ️ P2P通信（PeerJS）では接続の仕組み上、同じルームの相手に通信経路情報（IPアドレス等）が通知されます。信頼できる相手とだけルームコードを共有してください。</div>' +
-'<textarea id="sl-mp-fb-input" class="sl-mp-textarea" placeholder="https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app">' + esc(fbText) + '</textarea>' +
-'<div class="sl-mp-row">' +
-'<button type="button" class="sl-mp-btn sm primary" data-mp-act="save_fb">設定を保存</button>' +
-(savedFb ? '<button type="button" class="sl-mp-btn sm danger" data-mp-act="clear_fb">削除</button>' : '') +
-'</div></div>'
-: '';
-var dis = U.busy ? " disabled" : "";
-return errHtml + inviteBanner +
-'<div class="sl-mp-card">' +
-'<div class="sl-mp-title"><span>あなたの名前（最大12文字）</span></div>' +
-'<input id="sl-mp-name-input" class="sl-mp-input" maxlength="12" value="' + esc(savedName) + '" placeholder="ゆうしゃ">' +
-'<div class="sl-mp-title" style="margin-top:4px;"><span>通信方式</span></div>' +
-'<div class="sl-mp-seg">' +
-'<button type="button" class="sl-mp-btn' + (U.selectedMode === "peer" ? " active" : "") + '" data-mp-act="set_mode" data-mode="peer">PeerJS（標準・設定不要）</button>' +
-'<button type="button" class="sl-mp-btn' + (U.selectedMode === "firebase" ? " active" : "") + '" data-mp-act="set_mode" data-mode="firebase">Firebase（安定・要設定）</button>' +
-'</div>' +
-'<div class="sl-mp-muted">' +
-(U.selectedMode === "peer"
+? _el("div", { className: "sl-mp-card" }, [
+_el("div", { className: "sl-mp-title" }, [
+_el("span", null, "Firebase RTDB 設定"),
+savedFb ? _el("span", { className: "sl-mp-badge on" }, "保存済") : _el("span", { className: "sl-mp-badge away" }, "未設定")
+]),
+_el("div", { className: "sl-mp-muted" }, [
+"携帯回線(4G/5G)や制限の厳しいWi-Fi混在時におすすめです。",
+_el("code", null, "databaseURL"),
+"（https://〜.firebasedatabase.app）または設定JSONを貼り付けてください。"
+]),
+_el("div", { style: "margin:6px 0;padding:7px 9px;border-radius:8px;background:rgba(245,158,11,.15);border:1px solid #f59e0b;color:#fde68a;font-size:11.5px;font-weight:700;" }, "⚠️ セキュリティ注意：Firebase を「テストモード（誰でも読み書き可能）」のまま公開しないでください。必ず Firebase Security Rules でアクセス制限を設定してください。"),
+_el("div", { style: "margin:4px 0 0;font-size:11px;color:#94a3b8;" }, "ℹ️ P2P通信（PeerJS）では接続の仕組み上、同じルームの相手に通信経路情報（IPアドレス等）が通知されます。信頼できる相手とだけルームコードを共有してください。"),
+_el("textarea", { id: "sl-mp-fb-input", className: "sl-mp-textarea", placeholder: "https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app", value: fbText }),
+_el("div", { className: "sl-mp-row" }, [
+_el("button", { type: "button", className: "sl-mp-btn sm primary", "data-mp-act": "save_fb" }, "設定を保存"),
+savedFb ? _el("button", { type: "button", className: "sl-mp-btn sm danger", "data-mp-act": "clear_fb" }, "削除") : null
+])
+])
+: null;
+return [
+errNode,
+inviteBanner,
+_el("div", { className: "sl-mp-card" }, [
+_el("div", { className: "sl-mp-title" }, [_el("span", null, "あなたの名前（最大12文字）")]),
+_el("input", { id: "sl-mp-name-input", className: "sl-mp-input", maxlength: "12", value: savedName || "", placeholder: "ゆうしゃ" }),
+_el("div", { className: "sl-mp-title", style: "margin-top:4px;" }, [_el("span", null, "通信方式")]),
+_el("div", { className: "sl-mp-seg" }, [
+_el("button", { type: "button", className: "sl-mp-btn" + (U.selectedMode === "peer" ? " active" : ""), "data-mp-act": "set_mode", "data-mode": "peer" }, "PeerJS（標準・設定不要）"),
+_el("button", { type: "button", className: "sl-mp-btn" + (U.selectedMode === "firebase" ? " active" : ""), "data-mp-act": "set_mode", "data-mode": "firebase" }, "Firebase（安定・要設定）")
+]),
+_el("div", { className: "sl-mp-muted" }, U.selectedMode === "peer"
 ? "GitHub Pages公開後すぐ使えます。繋がりにくい回線同士の場合はFirebaseへ切り替えてください。"
-: "招待URLに設定を自動添付できるため、友達はリンクを開くだけで同じFirebaseルームに参加できます。") +
-'</div>' +
-'</div>' +
-fbBox +
-'<div class="sl-mp-card">' +
-'<div class="sl-mp-title"><span>① ルームを作る（ホスト）</span></div>' +
-'<div class="sl-mp-muted">あなたが進行役となり、最大5人の友達（計6人）を招待します。</div>' +
-'<button type="button" class="sl-mp-btn success" data-mp-act="create_room"' + dis + '>' + (U.busy ? "接続中..." : "🏠 新しいルームを作成") + '</button>' +
-'</div>' +
-'<div class="sl-mp-card">' +
-'<div class="sl-mp-title"><span>② 友達のルームに入る（ゲスト）</span></div>' +
-'<div class="sl-mp-row">' +
-'<input id="sl-mp-code-input" class="sl-mp-input" maxlength="10" value="' + esc(inviteCode) + '" placeholder="6文字コード（例: K7M4PX）" style="flex:1;text-transform:uppercase;letter-spacing:2px;">' +
-'<button type="button" class="sl-mp-btn primary" data-mp-act="join_room"' + dis + '>🚪 参加する</button>' +
-'</div>' +
-'</div>';
+: "招待URLに設定を自動添付できるため、友達はリンクを開くだけで同じFirebaseルームに参加できます。")
+]),
+fbBox,
+_el("div", { className: "sl-mp-card" }, [
+_el("div", { className: "sl-mp-title" }, [_el("span", null, "① ルームを作る（ホスト）")]),
+_el("div", { className: "sl-mp-muted" }, "あなたが進行役となり、最大5人の友達（計6人）を招待します。"),
+_el("button", { type: "button", className: "sl-mp-btn success", "data-mp-act": "create_room", disabled: !!U.busy }, U.busy ? "接続中..." : "🏠 新しいルームを作成")
+]),
+_el("div", { className: "sl-mp-card" }, [
+_el("div", { className: "sl-mp-title" }, [_el("span", null, "② 友達のルームに入る（ゲスト）")]),
+_el("div", { className: "sl-mp-row" }, [
+_el("input", { id: "sl-mp-code-input", className: "sl-mp-input", maxlength: "10", value: inviteCode || "", placeholder: "6文字コード（例: K7M4PX）", style: "flex:1;text-transform:uppercase;letter-spacing:2px;" }),
+_el("button", { type: "button", className: "sl-mp-btn primary", "data-mp-act": "join_room", disabled: !!U.busy }, "🚪 参加する")
+])
+])
+];
 }
 function renderPartyTab() {
 var P = getP();
 var T = getT();
 var E = getE();
-if (!P) return '<div class="sl-mp-err">パーティ管理モジュールが読み込まれていません。</div>';
+if (!P) return [_el("div", { className: "sl-mp-err" }, "パーティ管理モジュールが読み込まれていません。")];
 var snap = P.getSnapshot();
 var party = snap.party || [];
 var wagon = snap.wagon || [];
@@ -29788,118 +29877,148 @@ var isHost = !online || !!(T && T.isHost && T.isHost());
 var canReorder = isHost || snap.allowGuestReorder;
 var canCtrl = isHost || snap.allowGuestControllerChange;
 if (!party.length && !wagon.length) {
-return '<div class="sl-mp-card"><div class="sl-mp-muted">まだオンライン編成が初期化されていません。ルームを作成または参加すると、ここに友達と仲間モンスターが表示されます。</div></div>';
+return [_el("div", { className: "sl-mp-card" }, [_el("div", { className: "sl-mp-muted" }, "まだオンライン編成が初期化されていません。ルームを作成または参加すると、ここに友達と仲間モンスターが表示されます。")])];
 }
 var candBtns = ctrl.candidates.map(function (c) {
 var active = ctrl.mode === "manual" && ctrl.assignedClientId === c.clientId;
-return '<button type="button" class="sl-mp-btn sm' + (active ? " gold" : "") + '" data-mp-act="ctrl_set" data-cid="' + esc(c.clientId) + '"' + (canCtrl ? "" : " disabled") + '>' +
-esc(c.name) + (c.isFirstInOrder ? "（先頭）" : "") + (c.status !== "online" ? " 💤" : "") + '</button>';
-}).join("");
-var ctrlCard =
-'<div class="sl-mp-card highlight">' +
-'<div class="sl-mp-title"><span>🎮 仲間モンスターの攻撃操作担当</span>' +
-'<span class="sl-mp-badge ctrl">' + (ctrl.mode === "auto_first" ? "先頭自動" : "手動指定") + '</span></div>' +
-'<div class="sl-mp-row between">' +
-'<div>現在の担当: <b style="color:#fde047;font-size:14px;">' + esc(ctrl.effectiveName || "未定") + '</b>' +
-(ctrl.isFallback ? ' <span class="sl-mp-badge away">離席代行中</span>' : '') + '</div>' +
-'<div class="sl-mp-row">' +
-'<button type="button" class="sl-mp-btn sm gold" data-mp-act="ctrl_cycle"' + (canCtrl ? "" : " disabled") + '>🔄 次の人へ</button>' +
-'<button type="button" class="sl-mp-btn sm' + (ctrl.mode === "auto_first" ? " active" : "") + '" data-mp-act="ctrl_auto"' + (canCtrl ? "" : " disabled") + '>先頭自動</button>' +
-'</div>' +
-'</div>' +
-'<div class="sl-mp-row">' + candBtns + '</div>' +
-'<div class="sl-mp-muted">基本は並び順の先頭の人間プレイヤーが担当します。ボタンでいつでも別のプレイヤーへ変更できます（戦闘中も即時反映）。</div>' +
-'</div>';
+return _el("button", { type: "button", className: "sl-mp-btn sm" + (active ? " gold" : ""), "data-mp-act": "ctrl_set", "data-cid": c.clientId, disabled: !canCtrl },
+String(c.name || "") + (c.isFirstInOrder ? "（先頭）" : "") + (c.status !== "online" ? " 💤" : ""));
+});
+var ctrlCard = _el("div", { className: "sl-mp-card highlight" }, [
+_el("div", { className: "sl-mp-title" }, [
+_el("span", null, "🎮 仲間モンスターの攻撃操作担当"),
+_el("span", { className: "sl-mp-badge ctrl" }, ctrl.mode === "auto_first" ? "先頭自動" : "手動指定")
+]),
+_el("div", { className: "sl-mp-row between" }, [
+_el("div", null, [
+"現在の担当: ",
+_el("b", { style: "color:#fde047;font-size:14px;" }, ctrl.effectiveName || "未定"),
+ctrl.isFallback ? " " : null,
+ctrl.isFallback ? _el("span", { className: "sl-mp-badge away" }, "離席代行中") : null
+]),
+_el("div", { className: "sl-mp-row" }, [
+_el("button", { type: "button", className: "sl-mp-btn sm gold", "data-mp-act": "ctrl_cycle", disabled: !canCtrl }, "🔄 次の人へ"),
+_el("button", { type: "button", className: "sl-mp-btn sm" + (ctrl.mode === "auto_first" ? " active" : ""), "data-mp-act": "ctrl_auto", disabled: !canCtrl }, "先頭自動")
+])
+]),
+_el("div", { className: "sl-mp-row" }, candBtns),
+_el("div", { className: "sl-mp-muted" }, "基本は並び順の先頭の人間プレイヤーが担当します。ボタンでいつでも別のプレイヤーへ変更できます（戦闘中も即時反映）。")
+]);
 var swapNotice = U.swapWagonMpId
-? '<div class="sl-mp-card info"><div class="sl-mp-row between">' +
-'<span>⇄ 入れ替える<b>戦闘メンバー</b>を選んでください</span>' +
-'<button type="button" class="sl-mp-btn sm" data-mp-act="swap_cancel">キャンセル</button>' +
-'</div></div>'
-: '';
-var partyHtml = party.map(function (u, idx) {
+? _el("div", { className: "sl-mp-card info" }, [
+_el("div", { className: "sl-mp-row between" }, [
+_el("span", null, ["⇄ 入れ替える", _el("b", null, "戦闘メンバー"), "を選んでください"]),
+_el("button", { type: "button", className: "sl-mp-btn sm", "data-mp-act": "swap_cancel" }, "キャンセル")
+])
+])
+: null;
+var partyNodes = party.map(function (u, idx) {
 var isMon = u.kind === "monster";
 var hpPct = Math.round((Math.max(0, u.hp) / Math.max(1, u.maxHp)) * 100);
-var badges = '<span class="sl-mp-badge">#' + (idx + 1) + '</span>' +
-(isMon ? '<span class="sl-mp-badge mon">魔物</span>' : '<span class="sl-mp-badge human">プレイヤー</span>');
-if (!isMon && u.status !== "online") badges += '<span class="sl-mp-badge away">離席</span>';
-if (!isMon && ctrl.effectiveClientId === u.ownerId) badges += '<span class="sl-mp-badge ctrl">魔物担当</span>';
-var perMonHtml = "";
+var badges = [
+_el("span", { className: "sl-mp-badge" }, "#" + String(idx + 1)),
+isMon ? _el("span", { className: "sl-mp-badge mon" }, "魔物") : _el("span", { className: "sl-mp-badge human" }, "プレイヤー")
+];
+if (!isMon && u.status !== "online") badges.push(_el("span", { className: "sl-mp-badge away" }, "離席"));
+if (!isMon && ctrl.effectiveClientId === u.ownerId) badges.push(_el("span", { className: "sl-mp-badge ctrl" }, "魔物担当"));
+var perMonNode = null;
 if (isMon && ctrl.candidates.length > 0) {
 var curPer = (ctrl.perMonster && ctrl.perMonster[u.mpId]) || "auto";
-var opts = '<option value="auto"' + (curPer === "auto" ? " selected" : "") + '>全体担当に従う（' + esc(ctrl.effectiveName || "-") + '）</option>';
+var optNodes = [
+_el("option", { value: "auto", selected: curPer === "auto" }, "全体担当に従う（" + (ctrl.effectiveName || "-") + "）")
+];
 for (var k = 0; k < ctrl.candidates.length; k++) {
 var cc = ctrl.candidates[k];
-opts += '<option value="' + esc(cc.clientId) + '"' + (curPer === cc.clientId ? " selected" : "") + '>' + esc(cc.name) + ' が個別操作</option>';
+optNodes.push(_el("option", { value: cc.clientId, selected: curPer === cc.clientId }, String(cc.name || "") + " が個別操作"));
 }
-perMonHtml =
-'<div class="sl-mp-row" style="font-size:11px;">' +
-'<span class="sl-mp-muted">個別操作:</span>' +
-'<select class="sl-mp-select" style="width:auto;padding:3px 6px;font-size:11px;" data-mp-change="mon_ctrl" data-id="' + esc(u.mpId) + '"' + (canCtrl ? "" : " disabled") + '>' + opts + '</select></div>';
+perMonNode = _el("div", { className: "sl-mp-row", style: "font-size:11px;" }, [
+_el("span", { className: "sl-mp-muted" }, "個別操作:"),
+_el("select", { className: "sl-mp-select", style: "width:auto;padding:3px 6px;font-size:11px;", "data-mp-change": "mon_ctrl", "data-id": u.mpId, disabled: !canCtrl }, optNodes)
+]);
 }
 var actionBtns = U.swapWagonMpId
-? '<button type="button" class="sl-mp-btn sm gold" data-mp-act="swap_confirm" data-bid="' + esc(u.mpId) + '">⇄ ここに入替</button>'
-: '<button type="button" class="sl-mp-btn sm" data-mp-act="move_up" data-id="' + esc(u.mpId) + '"' + (!canReorder || idx === 0 ? " disabled" : "") + '>↑</button>' +
-'<button type="button" class="sl-mp-btn sm" data-mp-act="move_down" data-id="' + esc(u.mpId) + '"' + (!canReorder || idx === party.length - 1 ? " disabled" : "") + '>↓</button>' +
-'<button type="button" class="sl-mp-btn sm" data-mp-act="to_wagon" data-id="' + esc(u.mpId) + '"' + (!canReorder || party.length <= 1 ? " disabled" : "") + '>待機へ</button>';
-return '<div class="sl-mp-unit' + (U.swapWagonMpId ? " swap-target" : "") + '">' +
-'<div class="sl-mp-unit-top">' +
-'<div class="sl-mp-row">' + badges + '<b>' + esc(u.name) + '</b>' +
-'<span class="sl-mp-muted">Lv.' + esc(u.lv) + ' HP ' + esc(u.hp) + '/' + esc(u.maxHp) + ' (' + hpPct + '%)</span></div>' +
-'<div class="sl-mp-row">' + actionBtns + '</div>' +
-'</div>' +
-(isMon && u.ownerName ? '<div class="sl-mp-muted">持ち主: ' + esc(u.ownerName) + '</div>' : '') +
-perMonHtml +
-'</div>';
-}).join("");
+? [_el("button", { type: "button", className: "sl-mp-btn sm gold", "data-mp-act": "swap_confirm", "data-bid": u.mpId }, "⇄ ここに入替")]
+: [
+_el("button", { type: "button", className: "sl-mp-btn sm", "data-mp-act": "move_up", "data-id": u.mpId, disabled: !canReorder || idx === 0 }, "↑"),
+_el("button", { type: "button", className: "sl-mp-btn sm", "data-mp-act": "move_down", "data-id": u.mpId, disabled: !canReorder || idx === party.length - 1 }, "↓"),
+_el("button", { type: "button", className: "sl-mp-btn sm", "data-mp-act": "to_wagon", "data-id": u.mpId, disabled: !canReorder || party.length <= 1 }, "待機へ")
+];
+return _el("div", { className: "sl-mp-unit" + (U.swapWagonMpId ? " swap-target" : "") }, [
+_el("div", { className: "sl-mp-unit-top" }, [
+_el("div", { className: "sl-mp-row" }, [
+badges,
+_el("b", null, u.name || ""),
+_el("span", { className: "sl-mp-muted" }, "Lv." + String(u.lv) + " HP " + String(u.hp) + "/" + String(u.maxHp) + " (" + String(hpPct) + "%)")
+]),
+_el("div", { className: "sl-mp-row" }, actionBtns)
+]),
+(isMon && u.ownerName) ? _el("div", { className: "sl-mp-muted" }, "持ち主: " + String(u.ownerName)) : null,
+perMonNode
+]);
+});
 var isFull = party.length >= snap.maxBattleSize;
-var wagonHtml = wagon.length === 0
-? '<div class="sl-mp-muted">待機メンバーはいません。</div>'
+var wagonNodes = wagon.length === 0
+? [_el("div", { className: "sl-mp-muted" }, "待機メンバーはいません。")]
 : wagon.map(function (u) {
 var isMon = u.kind === "monster";
 var picked = U.swapWagonMpId === u.mpId;
 var btn = isFull
-? '<button type="button" class="sl-mp-btn sm ' + (picked ? "active" : "gold") + '" data-mp-act="swap_pick" data-wid="' + esc(u.mpId) + '"' + (canReorder ? "" : " disabled") + '>' + (picked ? "選択中" : "⇄ 入替") + '</button>'
-: '<button type="button" class="sl-mp-btn sm primary" data-mp-act="to_battle" data-id="' + esc(u.mpId) + '"' + (canReorder ? "" : " disabled") + '>戦闘へ ↑</button>';
-return '<div class="sl-mp-unit' + (picked ? " swap-picked" : "") + '">' +
-'<div class="sl-mp-unit-top">' +
-'<div class="sl-mp-row">' +
-(isMon ? '<span class="sl-mp-badge mon">魔物</span>' : '<span class="sl-mp-badge human">プレイヤー</span>') +
-'<b>' + esc(u.name) + '</b>' +
-'<span class="sl-mp-muted">Lv.' + esc(u.lv) + ' HP ' + esc(u.hp) + '/' + esc(u.maxHp) + '</span>' +
-'</div>' +
-'<div class="sl-mp-row">' + btn + '</div>' +
-'</div></div>';
-}).join("");
+? _el("button", { type: "button", className: "sl-mp-btn sm " + (picked ? "active" : "gold"), "data-mp-act": "swap_pick", "data-wid": u.mpId, disabled: !canReorder }, picked ? "選択中" : "⇄ 入替")
+: _el("button", { type: "button", className: "sl-mp-btn sm primary", "data-mp-act": "to_battle", "data-id": u.mpId, disabled: !canReorder }, "戦闘へ ↑");
+return _el("div", { className: "sl-mp-unit" + (picked ? " swap-picked" : "") }, [
+_el("div", { className: "sl-mp-unit-top" }, [
+_el("div", { className: "sl-mp-row" }, [
+isMon ? _el("span", { className: "sl-mp-badge mon" }, "魔物") : _el("span", { className: "sl-mp-badge human" }, "プレイヤー"),
+_el("b", null, u.name || ""),
+_el("span", { className: "sl-mp-muted" }, "Lv." + String(u.lv) + " HP " + String(u.hp) + "/" + String(u.maxHp))
+]),
+_el("div", { className: "sl-mp-row" }, [btn])
+])
+]);
+});
 var attrMode = (E && E.getAttributionMode) ? E.getAttributionMode() : "monster";
 var hostPanel = isHost
-? '<div class="sl-mp-card">' +
-'<div class="sl-mp-title"><span>⚙ 編成・経験値ルール（ホスト）</span></div>' +
-'<div class="sl-mp-row between"><span>戦闘参加の最大人数</span><div class="sl-mp-row">' +
-[4, 5, 6].map(function (n) {
-return '<button type="button" class="sl-mp-btn sm' + (snap.maxBattleSize === n ? " active" : "") + '" data-mp-act="set_max_size" data-n="' + n + '">' + n + '人</button>';
-}).join("") +
-'</div></div>' +
-'<div class="sl-mp-row between"><span>ゲストの並び替え・入替</span>' +
-'<button type="button" class="sl-mp-btn sm' + (snap.allowGuestReorder ? " active" : "") + '" data-mp-act="toggle_guest_reorder">' + (snap.allowGuestReorder ? "許可 ON" : "ホストのみ") + '</button></div>' +
-'<div class="sl-mp-row between"><span>ゲストの魔物操作担当変更</span>' +
-'<button type="button" class="sl-mp-btn sm' + (snap.allowGuestControllerChange ? " active" : "") + '" data-mp-act="toggle_guest_ctrl">' + (snap.allowGuestControllerChange ? "許可 ON" : "ホストのみ") + '</button></div>' +
-'<div class="sl-mp-row between"><span>魔物攻撃のクイズ正解先</span><div class="sl-mp-row">' +
-'<button type="button" class="sl-mp-btn sm' + (attrMode === "monster" ? " active" : "") + '" data-mp-act="set_exp_attr" data-mode="monster">魔物本体（標準）</button>' +
-'<button type="button" class="sl-mp-btn sm' + (attrMode === "controller" ? " active" : "") + '" data-mp-act="set_exp_attr" data-mode="controller">操作担当</button>' +
-'</div></div>' +
-'</div>'
-: '<div class="sl-mp-muted">経験値は戦闘参加メンバーのみへ、クイズ正解数の比率で分配されます（魔物正解先: ' + (attrMode === "monster" ? "魔物本体" : "操作担当") + '）。</div>';
-return ctrlCard + swapNotice +
-'<div class="sl-mp-card">' +
-'<div class="sl-mp-title"><span>⚔ 戦闘参加メンバー（' + party.length + ' / ' + snap.maxBattleSize + '・経験値対象）</span>' +
-'<span class="sl-mp-muted">友達＋魔物 混在OK</span></div>' +
-partyHtml +
-'</div>' +
-'<div class="sl-mp-card">' +
-'<div class="sl-mp-title"><span>🚌 待機メンバー / 馬車（' + wagon.length + '・経験値 0）</span></div>' +
-wagonHtml +
-'</div>' +
-hostPanel;
+? _el("div", { className: "sl-mp-card" }, [
+_el("div", { className: "sl-mp-title" }, [_el("span", null, "⚙ 編成・経験値ルール（ホスト）")]),
+_el("div", { className: "sl-mp-row between" }, [
+_el("span", null, "戦闘参加の最大人数"),
+_el("div", { className: "sl-mp-row" }, [4, 5, 6].map(function (n) {
+return _el("button", { type: "button", className: "sl-mp-btn sm" + (snap.maxBattleSize === n ? " active" : ""), "data-mp-act": "set_max_size", "data-n": String(n) }, String(n) + "人");
+}))
+]),
+_el("div", { className: "sl-mp-row between" }, [
+_el("span", null, "ゲストの並び替え・入替"),
+_el("button", { type: "button", className: "sl-mp-btn sm" + (snap.allowGuestReorder ? " active" : ""), "data-mp-act": "toggle_guest_reorder" }, snap.allowGuestReorder ? "許可 ON" : "ホストのみ")
+]),
+_el("div", { className: "sl-mp-row between" }, [
+_el("span", null, "ゲストの魔物操作担当変更"),
+_el("button", { type: "button", className: "sl-mp-btn sm" + (snap.allowGuestControllerChange ? " active" : ""), "data-mp-act": "toggle_guest_ctrl" }, snap.allowGuestControllerChange ? "許可 ON" : "ホストのみ")
+]),
+_el("div", { className: "sl-mp-row between" }, [
+_el("span", null, "魔物攻撃のクイズ正解先"),
+_el("div", { className: "sl-mp-row" }, [
+_el("button", { type: "button", className: "sl-mp-btn sm" + (attrMode === "monster" ? " active" : ""), "data-mp-act": "set_exp_attr", "data-mode": "monster" }, "魔物本体（標準）"),
+_el("button", { type: "button", className: "sl-mp-btn sm" + (attrMode === "controller" ? " active" : ""), "data-mp-act": "set_exp_attr", "data-mode": "controller" }, "操作担当")
+])
+])
+])
+: _el("div", { className: "sl-mp-muted" }, "経験値は戦闘参加メンバーのみへ、クイズ正解数の比率で分配されます（魔物正解先: " + (attrMode === "monster" ? "魔物本体" : "操作担当") + "）。");
+return [
+ctrlCard,
+swapNotice,
+_el("div", { className: "sl-mp-card" }, [
+_el("div", { className: "sl-mp-title" }, [
+_el("span", null, "⚔ 戦闘参加メンバー（" + String(party.length) + " / " + String(snap.maxBattleSize) + "・経験値対象）"),
+_el("span", { className: "sl-mp-muted" }, "友達＋魔物 混在OK")
+]),
+partyNodes
+]),
+_el("div", { className: "sl-mp-card" }, [
+_el("div", { className: "sl-mp-title" }, [_el("span", null, "🚌 待機メンバー / 馬車（" + String(wagon.length) + "・経験値 0）")]),
+wagonNodes
+]),
+hostPanel
+];
 }
 function renderFieldTab() {
 var T = getT();
@@ -29915,22 +30034,25 @@ var fCfg = (F && F.getConfig) ? F.getConfig() : { followMode: "free", guestCanTr
 var bState = (B && B.getState) ? B.getState() : { timeoutEnabled: true };
 var players = (F && F.getAllPlayers) ? F.getAllPlayers() : [];
 var pRows = players.length === 0
-? '<div class="sl-mp-muted">オンライン接続後に友達の位置が表示されます。</div>'
+? [_el("div", { className: "sl-mp-muted" }, "オンライン接続後に友達の位置が表示されます。")]
 : players.map(function (p) {
-return '<div class="sl-mp-row between" style="padding:5px 0;border-bottom:1px solid rgba(148,163,184,.18);">' +
-'<div class="sl-mp-row">' +
-'<span style="width:10px;height:10px;border-radius:50%;background:' + esc((p.color && p.color.body) || "#38bdf8") + ';display:inline-block;"></span>' +
-'<b>' + esc(p.name) + (p.isLocal ? "（自分）" : "") + '</b>' +
-(p.isHost ? '<span class="sl-mp-badge host">ホスト</span>' : '') +
-(p.status === "away" ? '<span class="sl-mp-badge away">💤</span>' : '') +
-'</div>' +
-'<div class="sl-mp-row">' +
-'<span class="sl-mp-muted">' + esc(p.mapId || "-") + ' (' + Math.round(p.x) + ',' + Math.round(p.y) + ')</span>' +
-(!p.isLocal && online ? '<button type="button" class="sl-mp-btn sm" data-mp-act="warp_player" data-cid="' + esc(p.clientId) + '">合流</button>' : '') +
-'</div></div>';
-}).join("");
+var rawBg = (p.color && p.color.body) || "#38bdf8";
+var safeBg = /^#[0-9a-fA-F]{3,8}$/.test(String(rawBg)) ? rawBg : "#38bdf8";
+return _el("div", { className: "sl-mp-row between", style: "padding:5px 0;border-bottom:1px solid rgba(148,163,184,.18);" }, [
+_el("div", { className: "sl-mp-row" }, [
+_el("span", { style: "width:10px;height:10px;border-radius:50%;background:" + safeBg + ";display:inline-block;" }),
+_el("b", null, String(p.name || "") + (p.isLocal ? "（自分）" : "")),
+p.isHost ? _el("span", { className: "sl-mp-badge host" }, "ホスト") : null,
+p.status === "away" ? _el("span", { className: "sl-mp-badge away" }, "💤") : null
+]),
+_el("div", { className: "sl-mp-row" }, [
+_el("span", { className: "sl-mp-muted" }, String(p.mapId || "-") + " (" + String(Math.round(p.x)) + "," + String(Math.round(p.y)) + ")"),
+(!p.isLocal && online) ? _el("button", { type: "button", className: "sl-mp-btn sm", "data-mp-act": "warp_player", "data-cid": p.clientId }, "合流") : null
+])
+]);
+});
 var lastSum = (F && F.getLastSummonStatus) ? F.getLastSummonStatus() : null;
-var sumReplyHtml = "";
+var sumReplyNodes = [];
 if (lastSum && lastSum.replies) {
 var rKeys = Object.keys(lastSum.replies);
 if (rKeys.length > 0) {
@@ -29938,56 +30060,70 @@ var rBadges = rKeys.map(function (k) {
 var r = lastSum.replies[k];
 var cls = r.status === "accepted" ? "on" : (r.status === "forced" ? "ctrl" : "away");
 var icon = r.status === "accepted" ? "✅" : (r.status === "forced" ? "⚡強制" : "🙅拒否");
-var note = r.reason ? "(" + esc(r.reason) + ")" : "";
-return '<span class="sl-mp-badge ' + cls + '">' + esc(r.name) + ': ' + icon + note + '</span>';
-}).join("");
-sumReplyHtml =
-'<div class="sl-mp-muted" style="margin-top:4px;">直近の呼び出し応答（' +
-(lastSum.force ? "強制" : "確認あり") + '）:</div><div class="sl-mp-reply-list">' + rBadges + '</div>';
+var note = r.reason ? "(" + String(r.reason) + ")" : "";
+return _el("span", { className: "sl-mp-badge " + cls }, String(r.name || "") + ": " + icon + note);
+});
+sumReplyNodes = [
+_el("div", { className: "sl-mp-muted", style: "margin-top:4px;" }, "直近の呼び出し応答（" + (lastSum.force ? "強制" : "確認あり") + "）:"),
+_el("div", { className: "sl-mp-reply-list" }, rBadges)
+];
 }
 }
 var summonControls = canSummon
-? '<label class="sl-mp-chk' + (U.summonForce ? " is-force" : "") + '">' +
-'<input type="checkbox" data-mp-change="summon_force"' + (U.summonForce ? " checked" : "") + (online ? "" : " disabled") + '>' +
-'<span>強制する（相手は拒否できず即時ワープ）</span></label>' +
-'<div class="sl-mp-row">' +
-'<button type="button" class="sl-mp-btn sm ' + (U.summonForce ? "danger" : "primary") + '" data-mp-act="summon_all"' + (online ? "" : " disabled") + '>' +
-(U.summonForce ? "⚡ 全員を強制的に呼ぶ" : "📣 全員を呼ぶ（拒否可）") + '</button>' +
-(!isLeader
-? '<button type="button" class="sl-mp-btn sm" data-mp-act="warp_leader"' + (online ? "" : " disabled") + '>🧭 リーダーの位置へ合流</button>'
-: '') +
-'</div>' + sumReplyHtml
-: '<div class="sl-mp-row">' +
-'<button type="button" class="sl-mp-btn sm primary" data-mp-act="warp_leader"' + (online ? "" : " disabled") + '>🧭 リーダーの位置へ合流</button>' +
-'</div>';
+? [
+_el("label", { className: "sl-mp-chk" + (U.summonForce ? " is-force" : "") }, [
+_el("input", { type: "checkbox", "data-mp-change": "summon_force", checked: !!U.summonForce, disabled: !online }),
+_el("span", null, "強制する（相手は拒否できず即時ワープ）")
+]),
+_el("div", { className: "sl-mp-row" }, [
+_el("button", { type: "button", className: "sl-mp-btn sm " + (U.summonForce ? "danger" : "primary"), "data-mp-act": "summon_all", disabled: !online },
+U.summonForce ? "⚡ 全員を強制的に呼ぶ" : "📣 全員を呼ぶ（拒否可）"),
+!isLeader ? _el("button", { type: "button", className: "sl-mp-btn sm", "data-mp-act": "warp_leader", disabled: !online }, "🧭 リーダーの位置へ合流") : null
+]),
+sumReplyNodes
+]
+: [
+_el("div", { className: "sl-mp-row" }, [
+_el("button", { type: "button", className: "sl-mp-btn sm primary", "data-mp-act": "warp_leader", disabled: !online }, "🧭 リーダーの位置へ合流")
+])
+];
 var ems = (F && F.QUICK_EMOTES) || [];
-var emHtml = ems.map(function (t) {
-return '<button type="button" class="sl-mp-btn sm" data-mp-act="send_emote" data-text="' + esc(t) + '"' + (online ? "" : " disabled") + '>' + esc(t) + '</button>';
-}).join("");
-return '<div class="sl-mp-card">' +
-'<div class="sl-mp-title"><span>🗺 みんなの現在位置</span></div>' +
-pRows +
-summonControls +
-'</div>' +
-'<div class="sl-mp-card">' +
-'<div class="sl-mp-title"><span>💬 フィールド合図（吹き出し）</span></div>' +
-'<div class="sl-mp-row">' + emHtml + '</div>' +
-'</div>' +
-'<div class="sl-mp-card">' +
-'<div class="sl-mp-title"><span>⚙ 探索・戦闘進行設定' + (isHost ? "（ホスト）" : "（閲覧のみ）") + '</span></div>' +
-'<div class="sl-mp-row between"><span>移動モード</span><div class="sl-mp-row">' +
-'<button type="button" class="sl-mp-btn sm' + (fCfg.followMode === "free" ? " active" : "") + '" data-mp-act="set_follow" data-mode="free"' + (isHost ? "" : " disabled") + '>自由探索</button>' +
-'<button type="button" class="sl-mp-btn sm' + (fCfg.followMode === "party_lead" ? " active" : "") + '" data-mp-act="set_follow" data-mode="party_lead"' + (isHost ? "" : " disabled") + '>リーダー追従</button>' +
-'</div></div>' +
-'<div class="sl-mp-row between"><span>ゲストの敵遭遇で戦闘開始</span>' +
-'<button type="button" class="sl-mp-btn sm' + (fCfg.guestCanTriggerEncounter ? " active" : "") + '" data-mp-act="toggle_guest_enc"' + (isHost ? "" : " disabled") + '>' + (fCfg.guestCanTriggerEncounter ? "ON" : "ホストのみ") + '</button></div>' +
-'<div class="sl-mp-row between"><span>離席時タイムアウト自動代行</span>' +
-'<button type="button" class="sl-mp-btn sm' + (bState.timeoutEnabled ? " active" : "") + '" data-mp-act="toggle_timeout"' + (isHost ? "" : " disabled") + '>' + (bState.timeoutEnabled ? "ON（止まり防止）" : "OFF") + '</button></div>' +
-'</div>' +
-'<div class="sl-mp-card">' +
-'<div class="sl-mp-title"><span>📜 直近の経験値分配</span></div>' +
-'<button type="button" class="sl-mp-btn sm" data-mp-act="show_last_exp">前回の分配結果を見る</button>' +
-'</div>';
+var emNodes = ems.map(function (t) {
+return _el("button", { type: "button", className: "sl-mp-btn sm", "data-mp-act": "send_emote", "data-text": t, disabled: !online }, t);
+});
+return [
+_el("div", { className: "sl-mp-card" }, [
+_el("div", { className: "sl-mp-title" }, [_el("span", null, "🗺 みんなの現在位置")]),
+pRows,
+summonControls
+]),
+_el("div", { className: "sl-mp-card" }, [
+_el("div", { className: "sl-mp-title" }, [_el("span", null, "💬 フィールド合図（吹き出し）")]),
+_el("div", { className: "sl-mp-row" }, emNodes)
+]),
+_el("div", { className: "sl-mp-card" }, [
+_el("div", { className: "sl-mp-title" }, [_el("span", null, "⚙ 探索・戦闘進行設定" + (isHost ? "（ホスト）" : "（閲覧のみ）"))]),
+_el("div", { className: "sl-mp-row between" }, [
+_el("span", null, "移動モード"),
+_el("div", { className: "sl-mp-row" }, [
+_el("button", { type: "button", className: "sl-mp-btn sm" + (fCfg.followMode === "free" ? " active" : ""), "data-mp-act": "set_follow", "data-mode": "free", disabled: !isHost }, "自由探索"),
+_el("button", { type: "button", className: "sl-mp-btn sm" + (fCfg.followMode === "party_lead" ? " active" : ""), "data-mp-act": "set_follow", "data-mode": "party_lead", disabled: !isHost }, "リーダー追従")
+])
+]),
+_el("div", { className: "sl-mp-row between" }, [
+_el("span", null, "ゲストの敵遭遇で戦闘開始"),
+_el("button", { type: "button", className: "sl-mp-btn sm" + (fCfg.guestCanTriggerEncounter ? " active" : ""), "data-mp-act": "toggle_guest_enc", disabled: !isHost }, fCfg.guestCanTriggerEncounter ? "ON" : "ホストのみ")
+]),
+_el("div", { className: "sl-mp-row between" }, [
+_el("span", null, "離席時タイムアウト自動代行"),
+_el("button", { type: "button", className: "sl-mp-btn sm" + (bState.timeoutEnabled ? " active" : ""), "data-mp-act": "toggle_timeout", disabled: !isHost }, bState.timeoutEnabled ? "ON（止まり防止）" : "OFF")
+])
+]),
+_el("div", { className: "sl-mp-card" }, [
+_el("div", { className: "sl-mp-title" }, [_el("span", null, "📜 直近の経験値分配")]),
+_el("button", { type: "button", className: "sl-mp-btn sm", "data-mp-act": "show_last_exp" }, "前回の分配結果を見る")
+])
+];
 }
 function renderModal(force) {
 var md = byId("sl-mp-modal");
@@ -29997,9 +30133,9 @@ md.className = "sl-mp-backdrop" + (U.modalOpen ? " open" : "");
 if (!U.modalOpen) return;
 if (!force && isInputFocusedInside(body)) return;
 renderTabs();
-if (U.activeTab === "party") body.innerHTML = renderPartyTab();
-else if (U.activeTab === "field") body.innerHTML = renderFieldTab();
-else body.innerHTML = renderLobbyTab();
+if (U.activeTab === "party") _setContent(body, renderPartyTab());
+else if (U.activeTab === "field") _setContent(body, renderFieldTab());
+else _setContent(body, renderLobbyTab());
 var qrImg = byId("sl-mp-qr-img");
 if (qrImg && !qrImg._mpErrBound) {
 qrImg._mpErrBound = true;
@@ -30032,7 +30168,7 @@ if (T && T.getPeers) {
 var ps = T.getPeers();
 for (var p = 0; p < ps.length; p++) nameByCid[ps[p].clientId] = ps[p].name;
 }
-var rowsHtml = (res.rows || []).map(function (r) {
+var rowNodes = (res.rows || []).map(function (r) {
 var isMon = r.kind === "monster";
 var assistParts = [];
 if (isMon && r.assistedBy) {
@@ -30042,34 +30178,44 @@ assistParts.push((nameByCid[ak[j]] || "操作担当") + ":" + r.assistedBy[ak[j]
 }
 }
 var pct = Math.max(0, Math.min(100, Number(r.percent || 0)));
-return '<div class="sl-mp-exp-row">' +
-'<div class="sl-mp-row between">' +
-'<div class="sl-mp-row">' +
-(isMon ? '<span class="sl-mp-badge mon">魔物</span>' : '<span class="sl-mp-badge human">人</span>') +
-'<b>' + esc(r.name) + '</b>' +
-(r.levelUps > 0 ? '<span class="sl-mp-badge ctrl">★ Lv.' + esc(r.lvAfter) + ' UP!</span>' : '') +
-'</div>' +
-'<div style="font-weight:900;color:#4ade80;font-size:14px;">+' + esc(r.exp) + ' EXP</div>' +
-'</div>' +
-'<div class="sl-mp-bar-bg"><div class="sl-mp-bar-fill' + (isMon ? " mon" : "") + '" style="width:' + pct + '%;"></div></div>' +
-'<div class="sl-mp-row between sl-mp-muted">' +
-'<span>正解 <b>' + esc(r.correct) + '</b>問' + (r.wrong > 0 ? '（不正解 ' + esc(r.wrong) + '）' : '') +
-(assistParts.length ? ' / 操作: ' + esc(assistParts.join(", ")) : '') + '</span>' +
-'<span>' + pct + '%</span>' +
-'</div></div>';
-}).join("");
-var standbyHtml = (res.standby && res.standby.length)
-? '<div class="sl-mp-card"><div class="sl-mp-title"><span>待機メンバー（戦闘不参加 = 0 EXP）</span></div>' +
-'<div class="sl-mp-muted">' + res.standby.map(function (s) { return esc(s.name) + " (+0)"; }).join(" / ") + '</div></div>'
-: '';
-body.innerHTML =
-'<div class="sl-mp-card info">' +
-'<div class="sl-mp-row between"><span>総獲得経験値</span><b style="font-size:20px;color:#fde047;">' + esc(res.totalExp) + ' EXP</b></div>' +
-'<div class="sl-mp-muted">' + esc(methodLabel) + '</div>' +
-'</div>' +
-rowsHtml +
-standbyHtml +
-'<button type="button" class="sl-mp-btn primary" data-mp-act="close_exp">OK（とじる）</button>';
+return _el("div", { className: "sl-mp-exp-row" }, [
+_el("div", { className: "sl-mp-row between" }, [
+_el("div", { className: "sl-mp-row" }, [
+isMon ? _el("span", { className: "sl-mp-badge mon" }, "魔物") : _el("span", { className: "sl-mp-badge human" }, "人"),
+_el("b", null, r.name || ""),
+r.levelUps > 0 ? _el("span", { className: "sl-mp-badge ctrl" }, "★ Lv." + String(r.lvAfter) + " UP!") : null
+]),
+_el("div", { style: "font-weight:900;color:#4ade80;font-size:14px;" }, "+" + String(r.exp) + " EXP")
+]),
+_el("div", { className: "sl-mp-bar-bg" }, [_el("div", { className: "sl-mp-bar-fill" + (isMon ? " mon" : ""), style: "width:" + String(pct) + "%;" })]),
+_el("div", { className: "sl-mp-row between sl-mp-muted" }, [
+_el("span", null, [
+"正解 ",
+_el("b", null, String(r.correct)),
+"問" + (r.wrong > 0 ? "（不正解 " + String(r.wrong) + "）" : "") + (assistParts.length ? " / 操作: " + assistParts.join(", ") : "")
+]),
+_el("span", null, String(pct) + "%")
+])
+]);
+});
+var standbyNode = (res.standby && res.standby.length)
+? _el("div", { className: "sl-mp-card" }, [
+_el("div", { className: "sl-mp-title" }, [_el("span", null, "待機メンバー（戦闘不参加 = 0 EXP）")]),
+_el("div", { className: "sl-mp-muted" }, res.standby.map(function (s) { return String(s.name || "") + " (+0)"; }).join(" / "))
+])
+: null;
+_setContent(body, [
+_el("div", { className: "sl-mp-card info" }, [
+_el("div", { className: "sl-mp-row between" }, [
+_el("span", null, "総獲得経験値"),
+_el("b", { style: "font-size:20px;color:#fde047;" }, String(res.totalExp) + " EXP")
+]),
+_el("div", { className: "sl-mp-muted" }, methodLabel)
+]),
+rowNodes,
+standbyNode,
+_el("button", { type: "button", className: "sl-mp-btn primary", "data-mp-act": "close_exp" }, "OK（とじる）")
+]);
 md.className = "sl-mp-backdrop open";
 }
 function closeExpResultModal() {
@@ -30104,21 +30250,25 @@ return;
 var F = getF();
 var loc = (F && F.getLocalPosition) ? F.getLocalPosition() : { mapId: "", x: 0, y: 0 };
 var posLabel = (loc && loc.mapId)
-? (esc(loc.mapId) + " (" + Math.round(loc.x) + ", " + Math.round(loc.y) + ")")
+? (String(loc.mapId) + " (" + Math.round(loc.x) + ", " + Math.round(loc.y) + ")")
 : "現在地";
-body.innerHTML =
-'<div class="sl-mp-card info">' +
-'<div class="sl-mp-row between"><span>集合場所</span><b>' + posLabel + '</b></div>' +
-'<div class="sl-mp-muted">通常は各プレイヤーの確認画面が開き、相手が「拒否する」を選べます。</div>' +
-'</div>' +
-'<label class="sl-mp-chk' + (U.summonForce ? " is-force" : "") + '">' +
-'<input type="checkbox" data-mp-change="summon_force"' + (U.summonForce ? " checked" : "") + '>' +
-'<span><b>強制する</b>（全員を拒否不可で今すぐ自分の位置へ移動）</span></label>' +
-'<div class="sl-mp-seg">' +
-'<button type="button" class="sl-mp-btn" data-mp-act="close_summon_modal">キャンセル</button>' +
-'<button type="button" class="sl-mp-btn ' + (U.summonForce ? "danger" : "primary") + '" data-mp-act="summon_exec">' +
-(U.summonForce ? "⚡ 強制的に全員を呼ぶ" : "📣 全員を呼ぶ") + '</button>' +
-'</div>';
+_setContent(body, [
+_el("div", { className: "sl-mp-card info" }, [
+_el("div", { className: "sl-mp-row between" }, [
+_el("span", null, "集合場所"),
+_el("b", null, posLabel)
+]),
+_el("div", { className: "sl-mp-muted" }, "通常は各プレイヤーの確認画面が開き、相手が「拒否する」を選べます。")
+]),
+_el("label", { className: "sl-mp-chk" + (U.summonForce ? " is-force" : "") }, [
+_el("input", { type: "checkbox", "data-mp-change": "summon_force", checked: !!U.summonForce }),
+_el("span", null, [_el("b", null, "強制する"), "（全員を拒否不可で今すぐ自分の位置へ移動）"])
+]),
+_el("div", { className: "sl-mp-seg" }, [
+_el("button", { type: "button", className: "sl-mp-btn", "data-mp-act": "close_summon_modal" }, "キャンセル"),
+_el("button", { type: "button", className: "sl-mp-btn " + (U.summonForce ? "danger" : "primary"), "data-mp-act": "summon_exec" }, U.summonForce ? "⚡ 強制的に全員を呼ぶ" : "📣 全員を呼ぶ")
+])
+]);
 sm.className = "sl-mp-backdrop open";
 }
 function openSummonModal() {
@@ -30141,43 +30291,43 @@ var isLocal = !!req.isLocalPrompt;
 var isToLeader = req.kind === "warp_to_leader";
 var isToPlayer = req.kind === "warp_to_player";
 var roleTag = req.fromIsLeader ? "リーダー" : (req.fromIsHost ? "ホスト" : "メンバー");
-var destLabel = esc(req.mapId || "-") + " (" + Math.round(Number(req.x || 0)) + ", " + Math.round(Number(req.y || 0)) + ")";
+var destLabel = String(req.mapId || "-") + " (" + Math.round(Number(req.x || 0)) + ", " + Math.round(Number(req.y || 0)) + ")";
 var remSec = req.expiresAt ? Math.max(0, Math.ceil((req.expiresAt - Date.now()) / 1000)) : 30;
-var rid = esc(req.requestId || "");
+var rid = String(req.requestId || "");
 if (title) {
 title.textContent = isLocal
 ? (isToLeader ? "🧭 リーダーへ合流しますか？" : "🧭 友達へ合流しますか？")
 : "📣 集合の呼び出し";
 }
-var headline = isLocal
+var headlineNodes = isLocal
 ? (isToLeader
-? 'リーダー <b>' + esc(req.fromName) + '</b> の位置へ移動しますか？'
+? ["リーダー ", _el("b", null, req.fromName || ""), " の位置へ移動しますか？"]
 : (isToPlayer
-? '<b>' + esc(req.fromName) + '</b> の位置へ移動しますか？'
-: '指定の位置へ移動しますか？'))
-: (roleTag + ' <b>' + esc(req.fromName) + '</b> が全員を呼んでいます。移動しますか？');
-var quickDeclineHtml = !isLocal
-? '<div class="sl-mp-row" style="justify-content:center;">' +
-'<span class="sl-mp-muted">理由を添えて拒否:</span>' +
+? [_el("b", null, req.fromName || ""), " の位置へ移動しますか？"]
+: ["指定の位置へ移動しますか？"]))
+: [roleTag + " ", _el("b", null, req.fromName || ""), " が全員を呼んでいます。移動しますか？"];
+var quickDeclineNode = !isLocal
+? _el("div", { className: "sl-mp-row", style: "justify-content:center;" }, [
+_el("span", { className: "sl-mp-muted" }, "理由を添えて拒否:"),
 ["あとで行く", "探索中", "買い物中"].map(function (r) {
-return '<button type="button" class="sl-mp-btn sm" data-mp-act="warp_decline" data-rid="' + rid + '" data-reason="' + esc(r) + '">' + esc(r) + '</button>';
-}).join("") +
-'</div>'
-: '';
-body.innerHTML =
-'<div class="sl-mp-card highlight">' +
-'<div style="font-size:14px;line-height:1.5;">' + headline + '</div>' +
-'<div class="sl-mp-row between sl-mp-muted">' +
-'<span>移動先: <b style="color:#f8fafc;">' + destLabel + '</b></span>' +
-'<span id="sl-mp-warp-timer" class="sl-mp-badge">残り ' + remSec + '秒</span>' +
-'</div>' +
-'</div>' +
-'<div class="sl-mp-seg">' +
-'<button type="button" class="sl-mp-btn danger" data-mp-act="warp_decline" data-rid="' + rid + '">' +
-(isLocal ? "🙅 拒否（やめる）" : "🙅 拒否する") + '</button>' +
-'<button type="button" class="sl-mp-btn success" data-mp-act="warp_accept" data-rid="' + rid + '">✅ 移動する</button>' +
-'</div>' +
-quickDeclineHtml;
+return _el("button", { type: "button", className: "sl-mp-btn sm", "data-mp-act": "warp_decline", "data-rid": rid, "data-reason": r }, r);
+})
+])
+: null;
+_setContent(body, [
+_el("div", { className: "sl-mp-card highlight" }, [
+_el("div", { style: "font-size:14px;line-height:1.5;" }, headlineNodes),
+_el("div", { className: "sl-mp-row between sl-mp-muted" }, [
+_el("span", null, ["移動先: ", _el("b", { style: "color:#f8fafc;" }, destLabel)]),
+_el("span", { id: "sl-mp-warp-timer", className: "sl-mp-badge" }, "残り " + String(remSec) + "秒")
+])
+]),
+_el("div", { className: "sl-mp-seg" }, [
+_el("button", { type: "button", className: "sl-mp-btn danger", "data-mp-act": "warp_decline", "data-rid": rid }, isLocal ? "🙅 拒否（やめる）" : "🙅 拒否する"),
+_el("button", { type: "button", className: "sl-mp-btn success", "data-mp-act": "warp_accept", "data-rid": rid }, "✅ 移動する")
+]),
+quickDeclineNode
+]);
 wm.className = "sl-mp-backdrop open";
 stopWarpConfirmTimer();
 U.warpConfirmTimer = setInterval(function () {
@@ -30211,15 +30361,13 @@ var canAct = !!(B && B.canLocalAct && B.canLocalAct());
 if (result) {
 title.textContent = result.correct ? "⭕ 正解！" : "❌ ざんねん…";
 var creditNote = result.isMonsterTurn
-? esc(result.actingName) + " の正解数に加算（操作: " + esc(result.answeredByName) + "）"
-: esc(result.answeredByName) + " の正解数に加算";
-body.innerHTML =
-'<div class="sl-mp-card ' + (result.correct ? "info" : "") + '">' +
-'<div style="font-size:15px;font-weight:800;color:' + (result.correct ? "#4ade80" : "#f87171") + ';">' +
-(result.correct ? "⭕ 正解！ " + creditNote : "❌ 不正解（" + esc(result.answeredByName) + "）") +
-'</div>' +
-(result.explanation ? '<div style="margin-top:4px;">' + esc(result.explanation) + '</div>' : '') +
-'</div>';
+? String(result.actingName || "") + " の正解数に加算（操作: " + String(result.answeredByName || "") + "）"
+: String(result.answeredByName || "") + " の正解数に加算";
+_setContent(body, _el("div", { className: "sl-mp-card" + (result.correct ? " info" : "") }, [
+_el("div", { style: "font-size:15px;font-weight:800;color:" + (result.correct ? "#4ade80" : "#f87171") + ";" },
+result.correct ? "⭕ 正解！ " + creditNote : "❌ 不正解（" + String(result.answeredByName || "") + "）"),
+result.explanation ? _el("div", { style: "margin-top:4px;" }, result.explanation) : null
+]));
 U.quizModalVisible = true;
 qm.className = "sl-mp-backdrop open";
 setTimeout(function () {
@@ -30235,29 +30383,28 @@ return;
 var isMon = !!quiz.isMonsterTurn;
 title.textContent = canAct ? "✨ あなたのクイズ！" : "👀 クイズ観戦中（担当: " + quiz.controllerName + "）";
 var choiceBtns = (quiz.choices || []).map(function (c, i) {
-return '<button type="button" class="sl-mp-quiz-choice" data-mp-act="quiz_answer" data-idx="' + i + '"' + (canAct ? "" : " disabled") + '>' +
-(i + 1) + '. ' + esc(c) + '</button>';
-}).join("");
-body.innerHTML =
-'<div class="sl-mp-row between">' +
-'<div class="sl-mp-row">' +
-(quiz.subject ? '<span class="sl-mp-badge human">' + esc(quiz.subject) + '</span>' : '') +
-(quiz.tier ? '<span class="sl-mp-badge">' + esc(quiz.tier) + '</span>' : '') +
-(quiz.grade ? '<span class="sl-mp-badge">' + esc(quiz.grade) + '</span>' : '') +
-'</div>' +
-'<span class="sl-mp-badge ' + (isMon ? "mon" : "human") + '">' +
-(isMon ? "🐾 " + esc(quiz.actingName) + "（担当:" + esc(quiz.controllerName) + "）" : esc(quiz.actingName)) +
-'</span>' +
-'</div>' +
-(quiz.unitLabel ? '<div class="sl-mp-muted">' + esc(quiz.unitLabel) + '</div>' : '') +
-'<div class="sl-mp-card" style="font-size:15px;font-weight:700;line-height:1.6;">' + esc(quiz.question) + '</div>' +
-'<div style="display:flex;flex-direction:column;gap:6px;">' + choiceBtns + '</div>' +
-'<div class="sl-mp-row between">' +
-(canAct && quiz.canSwap
-? '<button type="button" class="sl-mp-btn sm" data-mp-act="quiz_swap">🔄 習った問題へ入替</button>'
-: '<span class="sl-mp-muted">' + (canAct ? "選択肢をタップして回答" : esc(quiz.controllerName) + " の回答を待っています...") + '</span>') +
-'<button type="button" class="sl-mp-btn sm gold" data-mp-act="ctrl_cycle">🎮 魔物担当切替</button>' +
-'</div>';
+return _el("button", { type: "button", className: "sl-mp-quiz-choice", "data-mp-act": "quiz_answer", "data-idx": String(i), disabled: !canAct }, String(i + 1) + ". " + String(c || ""));
+});
+_setContent(body, [
+_el("div", { className: "sl-mp-row between" }, [
+_el("div", { className: "sl-mp-row" }, [
+quiz.subject ? _el("span", { className: "sl-mp-badge human" }, quiz.subject) : null,
+quiz.tier ? _el("span", { className: "sl-mp-badge" }, quiz.tier) : null,
+quiz.grade ? _el("span", { className: "sl-mp-badge" }, quiz.grade) : null
+]),
+_el("span", { className: "sl-mp-badge " + (isMon ? "mon" : "human") },
+isMon ? "🐾 " + String(quiz.actingName || "") + "（担当:" + String(quiz.controllerName || "") + "）" : String(quiz.actingName || ""))
+]),
+quiz.unitLabel ? _el("div", { className: "sl-mp-muted" }, quiz.unitLabel) : null,
+_el("div", { className: "sl-mp-card", style: "font-size:15px;font-weight:700;line-height:1.6;" }, quiz.question || ""),
+_el("div", { style: "display:flex;flex-direction:column;gap:6px;" }, choiceBtns),
+_el("div", { className: "sl-mp-row between" }, [
+(canAct && quiz.canSwap)
+? _el("button", { type: "button", className: "sl-mp-btn sm", "data-mp-act": "quiz_swap" }, "🔄 習った問題へ入替")
+: _el("span", { className: "sl-mp-muted" }, canAct ? "選択肢をタップして回答" : String(quiz.controllerName || "") + " の回答を待っています..."),
+_el("button", { type: "button", className: "sl-mp-btn sm gold", "data-mp-act": "ctrl_cycle" }, "🎮 魔物担当切替")
+])
+]);
 U.quizModalVisible = true;
 qm.className = "sl-mp-backdrop open";
 }
@@ -31429,94 +31576,163 @@ btnRow.appendChild(tkBtn);
 hl.appendChild(infoDiv);
 hl.appendChild(btnRow);
 }
+function _el(tag, attrs, children) {
+var node = document.createElement(tag);
+if (attrs) {
+for (var k in attrs) {
+if (!Object.prototype.hasOwnProperty.call(attrs, k)) continue;
+var v = attrs[k];
+if (v === null || v === undefined || v === false) continue;
+if (k === "className") node.className = v;
+else if (k === "style") node.style.cssText = v;
+else if (k === "value") node.value = String(v);
+else if (k === "checked") node.checked = !!v;
+else if (k === "disabled") node.disabled = !!v;
+else if (k === "selected") node.selected = !!v;
+else if (v === true) node.setAttribute(k, "");
+else node.setAttribute(k, String(v));
+}
+}
+function add(c) {
+if (c === null || c === undefined || c === false) return;
+if (Array.isArray(c)) {
+for (var i = 0; i < c.length; i++) add(c[i]);
+} else if (typeof c === "string" || typeof c === "number") {
+node.appendChild(document.createTextNode(String(c)));
+} else if (c.nodeType) {
+node.appendChild(c);
+}
+}
+add(children);
+return node;
+}
+function _setContent(el, children) {
+el.textContent = "";
+function add(c) {
+if (c === null || c === undefined || c === false) return;
+if (Array.isArray(c)) {
+for (var i = 0; i < c.length; i++) add(c[i]);
+} else if (typeof c === "string" || typeof c === "number") {
+el.appendChild(document.createTextNode(String(c)));
+} else if (c.nodeType) {
+el.appendChild(c);
+}
+}
+add(children);
+return el;
+}
 function renderGuestCommandArea(bs, info) {
 if (!info.canLocalAct) {
-var wText = info.phase === "enemy"
-? "👾 敵のターン…"
-: (info.phase === "animating"
-? "⚔ アクション実行中…"
-: ("⏳ <b>" + esc(info.controllerName || info.actingName || "友達") + "</b> の操作を待っています…"));
-return '<div class="sl-mpb-cmdbox">' +
-'<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">' +
-"<span>" + wText + "</span>" +
-'<button type="button" class="sl-mp-btn sm gold" data-mpb-act="cycle_ctrl">🎮 魔物担当交代</button>' +
-"</div></div>";
+var wSpan;
+if (info.phase === "enemy") {
+wSpan = _el("span", null, "👾 敵のターン…");
+} else if (info.phase === "animating") {
+wSpan = _el("span", null, "⚔ アクション実行中…");
+} else {
+wSpan = _el("span", null, [
+"⏳ ",
+_el("b", null, info.controllerName || info.actingName || "友達"),
+" の操作を待っています…"
+]);
+}
+return _el("div", { className: "sl-mpb-cmdbox" }, [
+_el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;" }, [
+wSpan,
+_el("button", { type: "button", className: "sl-mp-btn sm gold", "data-mpb-act": "cycle_ctrl" }, "🎮 魔物担当交代")
+])
+]);
 }
 if (info.phase === "quiz") {
-return '<div class="sl-mpb-cmdbox my-turn">' +
-'<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
-"<span>✨ あなたのクイズ回答ターン！</span>" +
-'<button type="button" class="sl-mp-btn sm gold" data-mpb-act="open_quiz">❓ クイズ画面を開く</button>' +
-"</div></div>";
+return _el("div", { className: "sl-mpb-cmdbox my-turn" }, [
+_el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:6px;" }, [
+_el("span", null, "✨ あなたのクイズ回答ターン！"),
+_el("button", { type: "button", className: "sl-mp-btn sm gold", "data-mpb-act": "open_quiz" }, "❓ クイズ画面を開く")
+])
+]);
 }
 var actingUnit = (bs.party && bs.party[bs.actingIdx]) || null;
-var turnHeader =
-'<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">' +
-'<span style="color:#fde047;font-weight:900;">★ ' +
-(info.isMonsterTurn ? "🐾 " + esc(info.actingName) + " のコマンド（あなたが操作）" : esc(info.actingName) + " のコマンド") +
-"</span>" +
-(S.guestSubMenu ? '<button type="button" class="sl-mp-btn sm" data-mpb-act="sub_back">← もどる</button>' : "") +
-"</div>";
+var turnHeader = _el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;" }, [
+_el("span", { style: "color:#fde047;font-weight:900;" }, "★ " + (info.isMonsterTurn ? "🐾 " + (info.actingName || "") + " のコマンド（あなたが操作）" : (info.actingName || "") + " のコマンド")),
+S.guestSubMenu ? _el("button", { type: "button", className: "sl-mp-btn sm", "data-mpb-act": "sub_back" }, "← もどる") : null
+]);
 if (S.guestSubMenu === "custom" && S.guestCustomMenu) {
 var opts = (S.guestCustomMenu.options || []).map(function (o, i) {
-return '<button type="button" class="sl-mpb-cmdbtn" data-mpb-act="custom_pick" data-idx="' + i + '"' + (o.disabled ? " disabled" : "") + ">" +
-esc(o.label) + (o.sub ? '<div style="font-size:10px;color:#cbd5e1;">' + esc(o.sub) + "</div>" : "") + "</button>";
-}).join("");
-return '<div class="sl-mpb-cmdbox my-turn">' + turnHeader +
-'<div style="font-size:12px;color:#7dd3fc;">' + esc(S.guestCustomMenu.title || "選択してください") + "</div>" +
-'<div class="sl-mpb-subgrid">' + opts + "</div></div>";
+return _el("button", { type: "button", className: "sl-mpb-cmdbtn", "data-mpb-act": "custom_pick", "data-idx": String(i), disabled: !!o.disabled }, [
+o.label || "",
+o.sub ? _el("div", { style: "font-size:10px;color:#cbd5e1;" }, o.sub) : null
+]);
+});
+return _el("div", { className: "sl-mpb-cmdbox my-turn" }, [
+turnHeader,
+_el("div", { style: "font-size:12px;color:#7dd3fc;" }, S.guestCustomMenu.title || "選択してください"),
+_el("div", { className: "sl-mpb-subgrid" }, opts)
+]);
 }
 if (S.guestSubMenu === "subject") {
 var subs = (S.guestCatalog.subjects || DEFAULT_SUBJECTS).slice();
 var sBtns = subs.map(function (sb) {
-return '<button type="button" class="sl-mpb-cmdbtn pri" data-mpb-act="pick_subject" data-val="' + esc(sb) + '">' + esc(sb) + "</button>";
-}).join("");
-return '<div class="sl-mpb-cmdbox my-turn">' + turnHeader +
-'<div style="font-size:12px;color:#fde047;">✨ ひらめき：教科を選んでください</div>' +
-'<div class="sl-mpb-subgrid">' + sBtns + "</div></div>";
+return _el("button", { type: "button", className: "sl-mpb-cmdbtn pri", "data-mpb-act": "pick_subject", "data-val": sb }, sb);
+});
+return _el("div", { className: "sl-mpb-cmdbox my-turn" }, [
+turnHeader,
+_el("div", { style: "font-size:12px;color:#fde047;" }, "✨ ひらめき：教科を選んでください"),
+_el("div", { className: "sl-mpb-subgrid" }, sBtns)
+]);
 }
 if (S.guestSubMenu === "tier") {
 var tiers = S.guestCatalog.tiers || DEFAULT_TIERS;
 var tBtns = tiers.map(function (tr) {
-return '<button type="button" class="sl-mpb-cmdbtn spark" data-mpb-act="pick_tier" data-val="' + esc(tr.id) + '">' +
-esc(tr.label) + (tr.short ? '<div style="font-size:10px;opacity:.85;">' + esc(tr.short) + "</div>" : "") + "</button>";
-}).join("");
-return '<div class="sl-mpb-cmdbox my-turn">' + turnHeader +
-'<div style="font-size:12px;color:#fde047;">✨ ' + esc(S.guestSelectedSubject) + "：問題の区分を選択</div>" +
-'<div class="sl-mpb-subgrid">' + tBtns + "</div></div>";
+return _el("button", { type: "button", className: "sl-mpb-cmdbtn spark", "data-mpb-act": "pick_tier", "data-val": tr.id }, [
+tr.label || "",
+tr.short ? _el("div", { style: "font-size:10px;opacity:.85;" }, tr.short) : null
+]);
+});
+return _el("div", { className: "sl-mpb-cmdbox my-turn" }, [
+turnHeader,
+_el("div", { style: "font-size:12px;color:#fde047;" }, "✨ " + (S.guestSelectedSubject || "") + "：問題の区分を選択"),
+_el("div", { className: "sl-mpb-subgrid" }, tBtns)
+]);
 }
 if (S.guestSubMenu === "skill") {
 var sks = (actingUnit && Array.isArray(actingUnit.skills)) ? actingUnit.skills : [];
-var skHtml = sks.length === 0
-? '<div class="sl-mp-muted">使えるとくぎがありません。</div>'
-: '<div class="sl-mpb-subgrid">' + sks.map(function (sn) {
-return '<button type="button" class="sl-mpb-cmdbtn pri" data-mpb-act="pick_skill" data-val="' + esc(sn) + '">' + esc(sn) + "</button>";
-}).join("") + "</div>";
-return '<div class="sl-mpb-cmdbox my-turn">' + turnHeader +
-'<div style="font-size:12px;color:#7dd3fc;">🪄 とくぎを選択</div>' + skHtml + "</div>";
+var skNode = sks.length === 0
+? _el("div", { className: "sl-mp-muted" }, "使えるとくぎがありません。")
+: _el("div", { className: "sl-mpb-subgrid" }, sks.map(function (sn) {
+return _el("button", { type: "button", className: "sl-mpb-cmdbtn pri", "data-mpb-act": "pick_skill", "data-val": sn }, sn);
+}));
+return _el("div", { className: "sl-mpb-cmdbox my-turn" }, [
+turnHeader,
+_el("div", { style: "font-size:12px;color:#7dd3fc;" }, "🪄 とくぎを選択"),
+skNode
+]);
 }
 if (S.guestSubMenu === "item") {
 var its = S.guestCatalog.items || [];
-var itHtml = its.length === 0
-? '<div class="sl-mp-muted">使えるどうぐがありません。</div>'
-: '<div class="sl-mpb-subgrid">' + its.map(function (it) {
+var itNode = its.length === 0
+? _el("div", { className: "sl-mp-muted" }, "使えるどうぐがありません。")
+: _el("div", { className: "sl-mpb-subgrid" }, its.map(function (it) {
 var nm = typeof it === "string" ? it : (it.name || it.key);
 var key = typeof it === "string" ? it : (it.key || it.name);
 var cnt = (typeof it === "object" && it.count !== undefined) ? (" ×" + it.count) : "";
-return '<button type="button" class="sl-mpb-cmdbtn" data-mpb-act="pick_item" data-val="' + esc(key) + '">' + esc(nm + cnt) + "</button>";
-}).join("") + "</div>";
-return '<div class="sl-mpb-cmdbox my-turn">' + turnHeader +
-'<div style="font-size:12px;color:#7dd3fc;">🎒 どうぐを選択</div>' + itHtml + "</div>";
+return _el("button", { type: "button", className: "sl-mpb-cmdbtn", "data-mpb-act": "pick_item", "data-val": key }, nm + cnt);
+}));
+return _el("div", { className: "sl-mpb-cmdbox my-turn" }, [
+turnHeader,
+_el("div", { style: "font-size:12px;color:#7dd3fc;" }, "🎒 どうぐを選択"),
+itNode
+]);
 }
-return '<div class="sl-mpb-cmdbox my-turn">' + turnHeader +
-'<div class="sl-mpb-cmdgrid">' +
-'<button type="button" class="sl-mpb-cmdbtn spark" data-mpb-act="cmd_hirameki">✨ ひらめき</button>' +
-'<button type="button" class="sl-mpb-cmdbtn atk" data-mpb-act="cmd" data-act="attack">⚔ たたかう</button>' +
-'<button type="button" class="sl-mpb-cmdbtn pri" data-mpb-act="cmd_skill">🪄 とくぎ</button>' +
-'<button type="button" class="sl-mpb-cmdbtn" data-mpb-act="cmd_item">🎒 どうぐ</button>' +
-'<button type="button" class="sl-mpb-cmdbtn" data-mpb-act="cmd" data-act="defend">🛡 ぼうぎょ</button>' +
-'<button type="button" class="sl-mpb-cmdbtn" data-mpb-act="cmd" data-act="run">🏃 にげる</button>' +
-"</div></div>";
+return _el("div", { className: "sl-mpb-cmdbox my-turn" }, [
+turnHeader,
+_el("div", { className: "sl-mpb-cmdgrid" }, [
+_el("button", { type: "button", className: "sl-mpb-cmdbtn spark", "data-mpb-act": "cmd_hirameki" }, "✨ ひらめき"),
+_el("button", { type: "button", className: "sl-mpb-cmdbtn atk", "data-mpb-act": "cmd", "data-act": "attack" }, "⚔ たたかう"),
+_el("button", { type: "button", className: "sl-mpb-cmdbtn pri", "data-mpb-act": "cmd_skill" }, "🪄 とくぎ"),
+_el("button", { type: "button", className: "sl-mpb-cmdbtn", "data-mpb-act": "cmd_item" }, "🎒 どうぐ"),
+_el("button", { type: "button", className: "sl-mpb-cmdbtn", "data-mpb-act": "cmd", "data-act": "defend" }, "🛡 ぼうぎょ"),
+_el("button", { type: "button", className: "sl-mpb-cmdbtn", "data-mpb-act": "cmd", "data-act": "run" }, "🏃 にげる")
+])
+]);
 }
 function renderGuestBattleOverlay() {
 if (!ensureDom()) return;
@@ -31541,12 +31757,15 @@ S.guestCustomMenu = null;
 }
 if (S.guestMinimized) {
 gb.className = "open minimized";
-gb.innerHTML =
-'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-'<span>⚔ オンライン戦闘中: <b>' + esc((bs.enemy && bs.enemy.name) || "モンスター") + "</b>" +
-(info.canLocalAct ? ' <span class="sl-mp-badge ctrl">あなたの番！</span>' : "") + "</span>" +
-'<button type="button" class="sl-mp-btn sm primary" data-mpb-act="toggle_min">戦闘画面を開く</button>' +
-"</div>";
+_setContent(gb, _el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:8px;" }, [
+_el("span", null, [
+"⚔ オンライン戦闘中: ",
+_el("b", null, (bs.enemy && bs.enemy.name) || "モンスター"),
+info.canLocalAct ? " " : null,
+info.canLocalAct ? _el("span", { className: "sl-mp-badge ctrl" }, "あなたの番！") : null
+]),
+_el("button", { type: "button", className: "sl-mp-btn sm primary", "data-mpb-act": "toggle_min" }, "戦闘画面を開く")
+]));
 return;
 }
 var en = bs.enemy || { name: "モンスター", lv: 1, hp: 1, maxHp: 1 };
@@ -31562,40 +31781,44 @@ var mpP = u.maxMp > 0 ? Math.max(0, Math.min(100, Math.round((u.mp / u.maxMp) * 
 var ipP = u.maxIp > 0 ? Math.max(0, Math.min(100, Math.round((u.ip / u.maxIp) * 100))) : 0;
 var cls = "sl-mpb-pcard" + (isMon ? " mon" : "") + (acting ? " acting" : "") + (dead ? " dead" : "");
 var badge = isMon
-? '<span class="sl-mp-badge mon">魔物</span>'
-: ((u.ownerId && u.ownerId === effCtrlId) ? '<span class="sl-mp-badge ctrl">🎮</span>' : '<span class="sl-mp-badge human">人</span>');
-return '<div class="' + cls + '">' +
-'<div style="display:flex;align-items:center;justify-content:space-between;gap:3px;">' +
-'<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><b>' + (i + 1) + "." + esc(u.name) + "</b></span>" +
-badge +
-"</div>" +
-'<div style="display:flex;justify-content:space-between;font-size:10px;color:#cbd5e1;"><span>Lv.' + esc(u.lv) + "</span><span>HP " + esc(u.hp) + "/" + esc(u.maxHp) + "</span></div>" +
-'<div class="sl-mpb-mbar"><div class="sl-mpb-mfill" style="width:' + hpP + '%;"></div></div>' +
-(u.maxMp > 0 ? '<div class="sl-mpb-mbar"><div class="sl-mpb-mfill mp" style="width:' + mpP + '%;"></div></div>' : "") +
-'<div class="sl-mpb-mbar"><div class="sl-mpb-mfill ip" style="width:' + ipP + '%;"></div></div>' +
-"</div>";
-}).join("");
+? _el("span", { className: "sl-mp-badge mon" }, "魔物")
+: ((u.ownerId && u.ownerId === effCtrlId) ? _el("span", { className: "sl-mp-badge ctrl" }, "🎮") : _el("span", { className: "sl-mp-badge human" }, "人"));
+return _el("div", { className: cls }, [
+_el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:3px;" }, [
+_el("span", { style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" }, [
+_el("b", null, (i + 1) + "." + (u.name || ""))
+]),
+badge
+]),
+_el("div", { style: "display:flex;justify-content:space-between;font-size:10px;color:#cbd5e1;" }, [
+_el("span", null, "Lv." + String(u.lv)),
+_el("span", null, "HP " + String(u.hp) + "/" + String(u.maxHp))
+]),
+_el("div", { className: "sl-mpb-mbar" }, [_el("div", { className: "sl-mpb-mfill", style: "width:" + hpP + "%;" })]),
+u.maxMp > 0 ? _el("div", { className: "sl-mpb-mbar" }, [_el("div", { className: "sl-mpb-mfill mp", style: "width:" + mpP + "%;" })]) : null,
+_el("div", { className: "sl-mpb-mbar" }, [_el("div", { className: "sl-mpb-mfill ip", style: "width:" + ipP + "%;" })])
+]);
+});
 var logs = (bs.logs || []).slice(-4);
-var logHtml = logs.length
-? logs.map(function (l) { return "<div>" + esc(l.text) + "</div>"; }).join("")
-: "<div>" + esc(bs.lastLog || "戦闘開始！") + "</div>";
+var logNodes = logs.length
+? logs.map(function (l) { return _el("div", null, l.text || ""); })
+: [_el("div", null, bs.lastLog || "戦闘開始！")];
 gb.className = "open";
-gb.innerHTML =
-'<div class="sl-mpb-wrap">' +
-'<div class="sl-mpb-enemy">' +
-'<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
-'<span class="sl-mp-badge">' + (en.isBoss ? "👑 BOSS" : "⚔ 共有バトル") + " Lv." + esc(en.lv) + "</span>" +
-(en.attr ? '<span class="sl-mp-badge human">属性: ' + esc(en.attr) + "</span>" : "<span></span>") +
-'<button type="button" class="sl-mp-mini-btn" data-mpb-act="toggle_min">最小化</button>' +
-"</div>" +
-'<div style="font-size:20px;font-weight:900;letter-spacing:1px;">' + esc(en.name) + "</div>" +
-'<div class="sl-mpb-hpbar"><div class="sl-mpb-hpfill" style="width:' + enPct + '%;"></div></div>' +
-'<div style="font-size:12px;font-weight:800;color:#fde047;">残りHP: ' + esc(en.hp) + " / " + esc(en.maxHp) + " (" + enPct + "%)</div>" +
-"</div>" +
-'<div class="sl-mpb-party">' + partyCards + "</div>" +
-'<div class="sl-mpb-log">' + logHtml + "</div>" +
-renderGuestCommandArea(bs, info) +
-"</div>";
+_setContent(gb, _el("div", { className: "sl-mpb-wrap" }, [
+_el("div", { className: "sl-mpb-enemy" }, [
+_el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:6px;" }, [
+_el("span", { className: "sl-mp-badge" }, (en.isBoss ? "👑 BOSS" : "⚔ 共有バトル") + " Lv." + String(en.lv)),
+en.attr ? _el("span", { className: "sl-mp-badge human" }, "属性: " + String(en.attr)) : _el("span"),
+_el("button", { type: "button", className: "sl-mp-mini-btn", "data-mpb-act": "toggle_min" }, "最小化")
+]),
+_el("div", { style: "font-size:20px;font-weight:900;letter-spacing:1px;" }, en.name || ""),
+_el("div", { className: "sl-mpb-hpbar" }, [_el("div", { className: "sl-mpb-hpfill", style: "width:" + enPct + "%;" })]),
+_el("div", { style: "font-size:12px;font-weight:800;color:#fde047;" }, "残りHP: " + String(en.hp) + " / " + String(en.maxHp) + " (" + enPct + "%)")
+]),
+_el("div", { className: "sl-mpb-party" }, partyCards),
+_el("div", { className: "sl-mpb-log" }, logNodes),
+renderGuestCommandArea(bs, info)
+]));
 }
 function onDocClick(ev) {
 var btn = findAttrEl(ev.target, "data-mpb-act");
@@ -67340,18 +67563,20 @@ ensureStyles();
 var ov = document.createElement("div");
 ov.id = REQ_MODAL_ID;
 ov.className = "v16-grp-ov";
-ov.innerHTML =
-'<div class="v16-grp-card" style="max-width:440px;">' +
-'  <div class="v16-grp-head"><strong>📍 メンバー集合のお知らせ（任意）</strong></div>' +
-'  <div style="font-size:13.5px;line-height:1.7;margin:8px 0 12px;color:#f1f5f9;">' +
-'    <strong>' + esc(req.fromName || "リーダー") + '</strong> さんから集合のお誘いが届きました。<br>' +
-'    集合場所：<strong style="color:#fde047;">' + esc(req.mapName || getMapLabel(req.mapId)) + '</strong>' +
-'  </div>' +
-'  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">' +
-'    <button type="button" id="v16-greq-yes" class="v16-grp-btn primary">✅ 集合する</button>' +
-'    <button type="button" id="v16-greq-no" class="v16-grp-btn sec">✕ いまはやめておく</button>' +
-'  </div>' +
-'</div>';
+_setContent(ov, _el("div", { className: "v16-grp-card", style: "max-width:440px;" }, [
+_el("div", { className: "v16-grp-head" }, [_el("strong", null, "📍 メンバー集合のお知らせ（任意）")]),
+_el("div", { style: "font-size:13.5px;line-height:1.7;margin:8px 0 12px;color:#f1f5f9;" }, [
+_el("strong", null, req.fromName || "リーダー"),
+" さんから集合のお誘いが届きました。",
+_el("br"),
+"集合場所：",
+_el("strong", { style: "color:#fde047;" }, req.mapName || getMapLabel(req.mapId))
+]),
+_el("div", { style: "display:flex;gap:8px;justify-content:center;flex-wrap:wrap;" }, [
+_el("button", { type: "button", id: "v16-greq-yes", className: "v16-grp-btn primary" }, "✅ 集合する"),
+_el("button", { type: "button", id: "v16-greq-no", className: "v16-grp-btn sec" }, "✕ いまはやめておく")
+])
+]));
 document.body.appendChild(ov);
 var bYes = ov.querySelector("#v16-greq-yes");
 var bNo = ov.querySelector("#v16-greq-no");
@@ -67703,6 +67928,51 @@ if (typeof document !== "undefined" && document.getElementById(MODAL_ID)) {
 openMainModal(currentModalTab);
 }
 }
+function _el(tag, attrs, children) {
+var node = document.createElement(tag);
+if (attrs) {
+for (var k in attrs) {
+if (!Object.prototype.hasOwnProperty.call(attrs, k)) continue;
+var v = attrs[k];
+if (v === null || v === undefined || v === false) continue;
+if (k === "className") node.className = v;
+else if (k === "style") node.style.cssText = v;
+else if (k === "value") node.value = String(v);
+else if (k === "checked") node.checked = !!v;
+else if (k === "disabled") node.disabled = !!v;
+else if (k === "selected") node.selected = !!v;
+else if (v === true) node.setAttribute(k, "");
+else node.setAttribute(k, String(v));
+}
+}
+function add(c) {
+if (c === null || c === undefined || c === false) return;
+if (Array.isArray(c)) {
+for (var i = 0; i < c.length; i++) add(c[i]);
+} else if (typeof c === "string" || typeof c === "number") {
+node.appendChild(document.createTextNode(String(c)));
+} else if (c.nodeType) {
+node.appendChild(c);
+}
+}
+add(children);
+return node;
+}
+function _setContent(el, children) {
+el.textContent = "";
+function add(c) {
+if (c === null || c === undefined || c === false) return;
+if (Array.isArray(c)) {
+for (var i = 0; i < c.length; i++) add(c[i]);
+} else if (typeof c === "string" || typeof c === "number") {
+el.appendChild(document.createTextNode(String(c)));
+} else if (c.nodeType) {
+el.appendChild(c);
+}
+}
+add(children);
+return el;
+}
 function openMainModal(tab) {
 if (typeof document === "undefined" || !document.body) return false;
 bindNetwork();
@@ -67713,90 +67983,114 @@ var me = getLocalInfo();
 var members = getMembers();
 var leader = getLeaderInfo();
 var mapName = getMapLabel(me.mapId);
-var memberListHtml = members.map(function (m) {
+function buildMemberRows() {
+return members.map(function (m) {
 var isL = m.clientId === leader.clientId;
 var checked = !!state.selectedMemberIds[m.clientId];
-return '<div class="v16-mem-row">' +
-'<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;">' +
-'  <input type="checkbox" class="v16-mem-chk" data-cid="' + esc(m.clientId) + '"' + (checked ? ' checked' : '') + (m.isSelf ? ' disabled' : '') + '>' +
-'  <span><strong>' + esc(m.name) + '</strong>' + (m.isSelf ? '（自分）' : '') + (isL ? ' <span style="color:#fde047;">👑リーダー</span>' : '') + '</span>' +
-'</label>' +
-'<button type="button" class="v16-grp-btn gold" style="padding:4px 9px;font-size:11.5px;" data-set-leader="' + esc(m.clientId) + '"' + (isL ? ' disabled' : '') + '>' +
-(isL ? '👑 現リーダー' : '👑 リーダーにする') +
-'</button>' +
-'</div>';
-}).join("");
-var bodyHtml = "";
+return _el("div", { className: "v16-mem-row" }, [
+_el("label", { style: "display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;" }, [
+_el("input", { type: "checkbox", className: "v16-mem-chk", "data-cid": m.clientId, checked: checked, disabled: !!m.isSelf }),
+_el("span", null, [
+_el("strong", null, m.name || ""),
+m.isSelf ? "（自分）" : null,
+isL ? " " : null,
+isL ? _el("span", { style: "color:#fde047;" }, "👑リーダー") : null
+])
+]),
+_el("button", { type: "button", className: "v16-grp-btn gold", style: "padding:4px 9px;font-size:11.5px;", "data-set-leader": m.clientId, disabled: isL }, isL ? "👑 現リーダー" : "👑 リーダーにする")
+]);
+});
+}
+var bodyNodes = [];
 if (currentModalTab === "group") {
-bodyHtml =
-'<div class="v16-grp-box">' +
-'  <div style="font-weight:800;color:#fde047;margin-bottom:6px;">🆕 グループを作成する</div>' +
-'  <div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-'    <input id="v16-grp-name-in" class="v16-grp-in" style="flex:1;min-width:170px;" value="' + esc(state.groupName) + '" placeholder="グループ名（例：1班・星チーム）">' +
-'    <button type="button" id="v16-btn-create-grp" class="v16-grp-btn primary">👥 グループを作成</button>' +
-'  </div>' +
-(me.roomCode ? '<div style="margin-top:6px;font-size:12px;color:#7dd3fc;">現在のグループコード：<strong style="color:#fef08a;font-size:14px;">' + esc(me.roomCode) + '</strong>（オンライン：' + (me.online ? '接続中' : '待機中') + '）</div>' : '') +
-'</div>' +
-'<div class="v16-grp-box">' +
-'  <div style="font-weight:800;color:#93c5fd;margin-bottom:6px;">🔗 グループに参加する（コード入力）</div>' +
-'  <div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-'    <input id="v16-grp-code-in" class="v16-grp-in" style="flex:1;min-width:150px;" value="" placeholder="グループコードを入力">' +
-'    <button type="button" id="v16-btn-join-grp" class="v16-grp-btn">🔗 参加する</button>' +
-'  </div>' +
-'</div>' +
-'<div class="v16-grp-box">' +
-'  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' +
-'    <strong style="color:#fde047;">👑 現在のリーダー：' + esc(leader.name) + '（メンバー ' + members.length + '名）</strong>' +
-'    <button type="button" id="v16-go-leader-tab" class="v16-grp-btn gold" style="padding:5px 10px;font-size:12px;">👑 リーダーを決める</button>' +
-'  </div>' +
-memberListHtml +
-'</div>';
+bodyNodes = [
+_el("div", { className: "v16-grp-box" }, [
+_el("div", { style: "font-weight:800;color:#fde047;margin-bottom:6px;" }, "🆕 グループを作成する"),
+_el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;" }, [
+_el("input", { id: "v16-grp-name-in", className: "v16-grp-in", style: "flex:1;min-width:170px;", value: state.groupName || "", placeholder: "グループ名（例：1班・星チーム）" }),
+_el("button", { type: "button", id: "v16-btn-create-grp", className: "v16-grp-btn primary" }, "👥 グループを作成")
+]),
+me.roomCode ? _el("div", { style: "margin-top:6px;font-size:12px;color:#7dd3fc;" }, [
+"現在のグループコード：",
+_el("strong", { style: "color:#fef08a;font-size:14px;" }, me.roomCode),
+"（オンライン：" + (me.online ? "接続中" : "待機中") + "）"
+]) : null
+]),
+_el("div", { className: "v16-grp-box" }, [
+_el("div", { style: "font-weight:800;color:#93c5fd;margin-bottom:6px;" }, "🔗 グループに参加する（コード入力）"),
+_el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;" }, [
+_el("input", { id: "v16-grp-code-in", className: "v16-grp-in", style: "flex:1;min-width:150px;", value: "", placeholder: "グループコードを入力" }),
+_el("button", { type: "button", id: "v16-btn-join-grp", className: "v16-grp-btn" }, "🔗 参加する")
+])
+]),
+_el("div", { className: "v16-grp-box" }, [
+_el("div", { style: "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;" }, [
+_el("strong", { style: "color:#fde047;" }, "👑 現在のリーダー：" + (leader.name || "") + "（メンバー " + members.length + "名）"),
+_el("button", { type: "button", id: "v16-go-leader-tab", className: "v16-grp-btn gold", style: "padding:5px 10px;font-size:12px;" }, "👑 リーダーを決める")
+]),
+buildMemberRows()
+])
+];
 } else if (currentModalTab === "gather") {
-bodyHtml =
-'<div class="v16-grp-box">' +
-'  <div style="font-size:12.5px;color:#bae6fd;margin-bottom:6px;">集合先：<strong>' + esc(mapName) + '</strong>（現在地） ／ リーダー：<strong style="color:#fde047;">' + esc(leader.name) + '</strong></div>' +
-'  <div class="v16-gather-grid">' +
-'    <button type="button" id="v16-g-all-force" class="v16-grp-btn warn">⚡ 全員を強制的に集合させる</button>' +
-'    <button type="button" id="v16-g-sel-force" class="v16-grp-btn warn">🎯 指定メンバーを強制的に集合</button>' +
-'    <button type="button" id="v16-g-all-opt" class="v16-grp-btn primary">🔔 全員に任意で集合を呼びかける</button>' +
-'    <button type="button" id="v16-g-sel-opt" class="v16-grp-btn">✉️ 指定メンバーに任意で集合を呼ぶ</button>' +
-'  </div>' +
-'  <div style="margin-top:8px;display:flex;justify-content:center;">' +
-'    <button type="button" id="v16-g-leader-btn" class="v16-grp-btn gold">👑 リーダーを決める</button>' +
-'  </div>' +
-'</div>' +
-'<div class="v16-grp-box">' +
-'  <div style="font-size:12px;font-weight:800;color:#fde047;margin-bottom:6px;">☑️ 指定集合するメンバーを選択（チェックを入れて上の「指定メンバー」ボタンを押す）</div>' +
-memberListHtml +
-'</div>';
+bodyNodes = [
+_el("div", { className: "v16-grp-box" }, [
+_el("div", { style: "font-size:12.5px;color:#bae6fd;margin-bottom:6px;" }, [
+"集合先：",
+_el("strong", null, mapName),
+"（現在地） ／ リーダー：",
+_el("strong", { style: "color:#fde047;" }, leader.name || "")
+]),
+_el("div", { className: "v16-gather-grid" }, [
+_el("button", { type: "button", id: "v16-g-all-force", className: "v16-grp-btn warn" }, "⚡ 全員を強制的に集合させる"),
+_el("button", { type: "button", id: "v16-g-sel-force", className: "v16-grp-btn warn" }, "🎯 指定メンバーを強制的に集合"),
+_el("button", { type: "button", id: "v16-g-all-opt", className: "v16-grp-btn primary" }, "🔔 全員に任意で集合を呼びかける"),
+_el("button", { type: "button", id: "v16-g-sel-opt", className: "v16-grp-btn" }, "✉️ 指定メンバーに任意で集合を呼ぶ")
+]),
+_el("div", { style: "margin-top:8px;display:flex;justify-content:center;" }, [
+_el("button", { type: "button", id: "v16-g-leader-btn", className: "v16-grp-btn gold" }, "👑 リーダーを決める")
+])
+]),
+_el("div", { className: "v16-grp-box" }, [
+_el("div", { style: "font-size:12px;font-weight:800;color:#fde047;margin-bottom:6px;" }, "☑️ 指定集合するメンバーを選択（チェックを入れて上の「指定メンバー」ボタンを押す）"),
+buildMemberRows()
+])
+];
 } else {
-bodyHtml =
-'<div class="v16-grp-box">' +
-'  <div style="font-weight:800;color:#fde047;margin-bottom:6px;">👑 グループリーダーを決める</div>' +
-'  <div style="font-size:12px;color:#cbd5e1;margin-bottom:8px;">現在のリーダー：<strong>' + esc(leader.name) + '</strong><br>メンバー右側の「リーダーにする」ボタンを押すと全メンバーへ反映されます。</div>' +
-memberListHtml +
-'</div>';
+bodyNodes = [
+_el("div", { className: "v16-grp-box" }, [
+_el("div", { style: "font-weight:800;color:#fde047;margin-bottom:6px;" }, "👑 グループリーダーを決める"),
+_el("div", { style: "font-size:12px;color:#cbd5e1;margin-bottom:8px;" }, [
+"現在のリーダー：",
+_el("strong", null, leader.name || ""),
+_el("br"),
+"メンバー右側の「リーダーにする」ボタンを押すと全メンバーへ反映されます。"
+]),
+buildMemberRows()
+])
+];
 }
 var unlockedChatBtn = state.chatUnlocked
-? '<button type="button" id="v16-open-unlocked-chat" class="v16-grp-btn" style="padding:5px 10px;font-size:11.5px;">💬 チャットを開く</button>'
-: '';
+? _el("button", { type: "button", id: "v16-open-unlocked-chat", className: "v16-grp-btn", style: "padding:5px 10px;font-size:11.5px;" }, "💬 チャットを開く")
+: null;
 var ov = document.createElement("div");
 ov.id = MODAL_ID;
 ov.className = "v16-grp-ov";
-ov.innerHTML =
-'<div class="v16-grp-card">' +
-'  <div class="v16-grp-head">' +
-'    <strong id="v16-grp-modal-title" style="font-size:16px;color:#fef08a;cursor:default;">👥 グループ作成・メンバー集合</strong>' +
-'    <div style="display:flex;gap:6px;align-items:center;">' + unlockedChatBtn + '<button type="button" id="v16-grp-close" class="v16-grp-btn sec">✕ とじる</button></div>' +
-'  </div>' +
-'  <div class="v16-grp-tabs">' +
-'    <button type="button" class="v16-grp-tab' + (currentModalTab === "group" ? ' active' : '') + '" data-gtab="group">👥 グループ作成・参加</button>' +
-'    <button type="button" class="v16-grp-tab' + (currentModalTab === "gather" ? ' active' : '') + '" data-gtab="gather">📍 メンバー集合</button>' +
-'    <button type="button" class="v16-grp-tab' + (currentModalTab === "leader" ? ' active' : '') + '" data-gtab="leader">👑 リーダー決定</button>' +
-'  </div>' +
-(state.statusMsg ? '<div style="padding:7px 10px;border-radius:9px;background:rgba(14,116,144,.32);border:1px solid #38bdf8;color:#fef08a;font-size:12px;font-weight:700;margin-bottom:8px;">' + esc(state.statusMsg) + '</div>' : '') +
-bodyHtml +
-'</div>';
+_setContent(ov, _el("div", { className: "v16-grp-card" }, [
+_el("div", { className: "v16-grp-head" }, [
+_el("strong", { id: "v16-grp-modal-title", style: "font-size:16px;color:#fef08a;cursor:default;" }, "👥 グループ作成・メンバー集合"),
+_el("div", { style: "display:flex;gap:6px;align-items:center;" }, [
+unlockedChatBtn,
+_el("button", { type: "button", id: "v16-grp-close", className: "v16-grp-btn sec" }, "✕ とじる")
+])
+]),
+_el("div", { className: "v16-grp-tabs" }, [
+_el("button", { type: "button", className: "v16-grp-tab" + (currentModalTab === "group" ? " active" : ""), "data-gtab": "group" }, "👥 グループ作成・参加"),
+_el("button", { type: "button", className: "v16-grp-tab" + (currentModalTab === "gather" ? " active" : ""), "data-gtab": "gather" }, "📍 メンバー集合"),
+_el("button", { type: "button", className: "v16-grp-tab" + (currentModalTab === "leader" ? " active" : ""), "data-gtab": "leader" }, "👑 リーダー決定")
+]),
+state.statusMsg ? _el("div", { style: "padding:7px 10px;border-radius:9px;background:rgba(14,116,144,.32);border:1px solid #38bdf8;color:#fef08a;font-size:12px;font-weight:700;margin-bottom:8px;" }, state.statusMsg) : null,
+bodyNodes
+]));
 document.body.appendChild(ov);
 var closeB = ov.querySelector("#v16-grp-close");
 if (closeB) closeB.addEventListener("click", function () { closeById(MODAL_ID); });
@@ -67875,16 +68169,18 @@ closeById(PASS_MODAL_ID);
 var ov = document.createElement("div");
 ov.id = PASS_MODAL_ID;
 ov.className = "v16-grp-ov";
-ov.innerHTML =
-'<div class="v16-grp-card" style="max-width:380px;">' +
-'  <div class="v16-grp-head"><strong>🔒 チャット機能パスワード認証</strong><button type="button" id="v16-pw-close" class="v16-grp-btn sec">✕</button></div>' +
-'  <div style="font-size:12.5px;color:#cbd5e1;margin-bottom:8px;">チャット機能を利用するにはパスワードを入力してください。</div>' +
-'  <input id="v16-pw-in" type="password" class="v16-grp-in" placeholder="パスワードを入力">' +
-'  <div id="v16-pw-err" style="font-size:12px;color:#fca5a5;margin-top:6px;min-height:16px;"></div>' +
-'  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;">' +
-'    <button type="button" id="v16-pw-ok" class="v16-grp-btn primary">認証して開く</button>' +
-'  </div>' +
-'</div>';
+_setContent(ov, _el("div", { className: "v16-grp-card", style: "max-width:380px;" }, [
+_el("div", { className: "v16-grp-head" }, [
+_el("strong", null, "🔒 チャット機能パスワード認証"),
+_el("button", { type: "button", id: "v16-pw-close", className: "v16-grp-btn sec" }, "✕")
+]),
+_el("div", { style: "font-size:12.5px;color:#cbd5e1;margin-bottom:8px;" }, "チャット機能を利用するにはパスワードを入力してください。"),
+_el("input", { id: "v16-pw-in", type: "password", className: "v16-grp-in", placeholder: "パスワードを入力" }),
+_el("div", { id: "v16-pw-err", style: "font-size:12px;color:#fca5a5;margin-top:6px;min-height:16px;" }),
+_el("div", { style: "display:flex;gap:8px;justify-content:flex-end;margin-top:8px;" }, [
+_el("button", { type: "button", id: "v16-pw-ok", className: "v16-grp-btn primary" }, "認証して開く")
+])
+]));
 document.body.appendChild(ov);
 var cl = ov.querySelector("#v16-pw-close");
 if (cl) cl.addEventListener("click", function () { closeById(PASS_MODAL_ID); });
@@ -67909,17 +68205,14 @@ closeById(WARN_MODAL_ID);
 var ov = document.createElement("div");
 ov.id = WARN_MODAL_ID;
 ov.className = "v16-grp-ov";
-ov.innerHTML =
-'<div class="v16-grp-card" style="max-width:480px;border-color:#f97316;">' +
-'  <div class="v16-grp-head"><strong style="color:#fde047;">⚠️ チャット利用前の大切な確認</strong></div>' +
-'  <div id="v16-chat-warn-body" style="font-size:14px;line-height:1.8;color:#fff;background:rgba(124,45,18,.45);border:1px solid #fb923c;border-radius:10px;padding:12px;margin-bottom:14px;">' +
-esc(WARN_TEXT) +
-'  </div>' +
-'  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">' +
-'    <button type="button" id="v16-warn-agree" class="v16-grp-btn primary">責任をもって投稿します</button>' +
-'    <button type="button" id="v16-warn-cancel" class="v16-grp-btn sec">やめる</button>' +
-'  </div>' +
-'</div>';
+_setContent(ov, _el("div", { className: "v16-grp-card", style: "max-width:480px;border-color:#f97316;" }, [
+_el("div", { className: "v16-grp-head" }, [_el("strong", { style: "color:#fde047;" }, "⚠️ チャット利用前の大切な確認")]),
+_el("div", { id: "v16-chat-warn-body", style: "font-size:14px;line-height:1.8;color:#fff;background:rgba(124,45,18,.45);border:1px solid #fb923c;border-radius:10px;padding:12px;margin-bottom:14px;" }, WARN_TEXT),
+_el("div", { style: "display:flex;gap:8px;justify-content:center;flex-wrap:wrap;" }, [
+_el("button", { type: "button", id: "v16-warn-agree", className: "v16-grp-btn primary" }, "責任をもって投稿します"),
+_el("button", { type: "button", id: "v16-warn-cancel", className: "v16-grp-btn sec" }, "やめる")
+])
+]));
 document.body.appendChild(ov);
 var agreeB = ov.querySelector("#v16-warn-agree");
 if (agreeB) agreeB.addEventListener("click", function () {
@@ -67947,38 +68240,44 @@ return m.scope === "inter";
 });
 var endpoint = getTeacherEndpoint();
 var auditCount = loadSubmittedAuditLog().length;
-var msgsHtml = filtered.length
+var msgNodes = filtered.length
 ? filtered.map(function (m) {
 var canDel = m.senderId === me.clientId;
-return '<div class="v16-chat-item">' +
-'<div style="display:flex;justify-content:space-between;gap:6px;font-size:11px;color:#93c5fd;margin-bottom:2px;">' +
-'  <span><strong>' + esc(m.senderName) + '</strong>' + (m.scope === "inter" ? ' [' + esc(m.groupName || m.groupCode) + ']' : '') + ' ／ ' + esc(m.displayTime || m.submittedAt) + '</span>' +
-(canDel ? '<button type="button" data-del-msg="' + esc(m.id) + '" style="background:none;border:none;color:#fca5a5;cursor:pointer;font-size:11px;">削除</button>' : '') +
-'</div>' +
-'<div style="color:#f8fafc;white-space:pre-wrap;word-break:break-word;">' + esc(m.text) + '</div>' +
-'</div>';
-}).join("")
-: '<div style="text-align:center;color:#94a3b8;padding:30px 8px;font-size:12.5px;">まだコメントはありません。</div>';
+return _el("div", { className: "v16-chat-item" }, [
+_el("div", { style: "display:flex;justify-content:space-between;gap:6px;font-size:11px;color:#93c5fd;margin-bottom:2px;" }, [
+_el("span", null, [
+_el("strong", null, m.senderName || ""),
+m.scope === "inter" ? " [" + String(m.groupName || m.groupCode || "") + "]" : null,
+" ／ " + String(m.displayTime || m.submittedAt || "")
+]),
+canDel ? _el("button", { type: "button", "data-del-msg": m.id, style: "background:none;border:none;color:#fca5a5;cursor:pointer;font-size:11px;" }, "削除") : null
+]),
+_el("div", { style: "color:#f8fafc;white-space:pre-wrap;word-break:break-word;" }, m.text || "")
+]);
+})
+: [_el("div", { style: "text-align:center;color:#94a3b8;padding:30px 8px;font-size:12.5px;" }, "まだコメントはありません。")];
 var ov = document.createElement("div");
 ov.id = CHAT_MODAL_ID;
 ov.className = "v16-grp-ov";
-ov.innerHTML =
-'<div class="v16-grp-card">' +
-'  <div class="v16-grp-head">' +
-'    <strong style="color:#fef08a;">💬 グループチャット（提出記録：' + auditCount + '件）</strong>' +
-'    <div style="display:flex;gap:6px;"><button type="button" id="v16-chat-lock" class="v16-grp-btn sec">🔒 非表示に戻す</button><button type="button" id="v16-chat-close" class="v16-grp-btn sec">✕</button></div>' +
-'  </div>' +
-'  <div class="v16-grp-tabs">' +
-'    <button type="button" class="v16-grp-tab' + (state.chatScope === "intra" ? ' active' : '') + '" data-cscope="intra">👥 グループ内チャット</button>' +
-'    <button type="button" class="v16-grp-tab' + (state.chatScope === "inter" ? ' active' : '') + '" data-cscope="inter">🌐 グループ間チャット</button>' +
-'  </div>' +
-'  <div style="font-size:11px;color:#fde68a;margin-bottom:6px;">※すべての投稿は送信した瞬間に先生へ自動提出されます（シート連携：' + (endpoint ? '接続済' : 'ローカル監査保存中') + '）。</div>' +
-'  <div class="v16-chat-log" id="v16-chat-log">' + msgsHtml + '</div>' +
-'  <div style="display:flex;gap:6px;">' +
-'    <input id="v16-chat-in" class="v16-grp-in" placeholder="メッセージを入力…">' +
-'    <button type="button" id="v16-chat-send" class="v16-grp-btn primary" style="white-space:nowrap;">送信</button>' +
-'  </div>' +
-'</div>';
+_setContent(ov, _el("div", { className: "v16-grp-card" }, [
+_el("div", { className: "v16-grp-head" }, [
+_el("strong", { style: "color:#fef08a;" }, "💬 グループチャット（提出記録：" + String(auditCount) + "件）"),
+_el("div", { style: "display:flex;gap:6px;" }, [
+_el("button", { type: "button", id: "v16-chat-lock", className: "v16-grp-btn sec" }, "🔒 非表示に戻す"),
+_el("button", { type: "button", id: "v16-chat-close", className: "v16-grp-btn sec" }, "✕")
+])
+]),
+_el("div", { className: "v16-grp-tabs" }, [
+_el("button", { type: "button", className: "v16-grp-tab" + (state.chatScope === "intra" ? " active" : ""), "data-cscope": "intra" }, "👥 グループ内チャット"),
+_el("button", { type: "button", className: "v16-grp-tab" + (state.chatScope === "inter" ? " active" : ""), "data-cscope": "inter" }, "🌐 グループ間チャット")
+]),
+_el("div", { style: "font-size:11px;color:#fde68a;margin-bottom:6px;" }, "※すべての投稿は送信した瞬間に先生へ自動提出されます（シート連携：" + (endpoint ? "接続済" : "ローカル監査保存中") + "）。"),
+_el("div", { className: "v16-chat-log", id: "v16-chat-log" }, msgNodes),
+_el("div", { style: "display:flex;gap:6px;" }, [
+_el("input", { id: "v16-chat-in", className: "v16-grp-in", placeholder: "メッセージを入力…" }),
+_el("button", { type: "button", id: "v16-chat-send", className: "v16-grp-btn primary", style: "white-space:nowrap;" }, "送信")
+])
+]));
 document.body.appendChild(ov);
 var cl = ov.querySelector("#v16-chat-close");
 if (cl) cl.addEventListener("click", function () { closeById(CHAT_MODAL_ID); });
@@ -68030,9 +68329,10 @@ if (!document.getElementById(DOCK_ID)) {
 var host = document.querySelector(".stage-wrap") || document.body;
 var dock = document.createElement("div");
 dock.id = DOCK_ID;
-dock.innerHTML =
-'<button type="button" id="v16-btn-field-group" class="v16-dock-btn" title="グループ作成・参加・リーダー設定">👥 グループ作成</button>' +
-'<button type="button" id="v16-btn-field-gather" class="v16-dock-btn gather" title="メンバーを1か所に集める（強制／任意／リーダー決定）">📍 メンバー集合</button>';
+_setContent(dock, [
+_el("button", { type: "button", id: "v16-btn-field-group", className: "v16-dock-btn", title: "グループ作成・参加・リーダー設定" }, "👥 グループ作成"),
+_el("button", { type: "button", id: "v16-btn-field-gather", className: "v16-dock-btn gather", title: "メンバーを1か所に集める（強制／任意／リーダー決定）" }, "📍 メンバー集合")
+]);
 host.appendChild(dock);
 var bGrp = dock.querySelector("#v16-btn-field-group");
 var bGat = dock.querySelector("#v16-btn-field-gather");
@@ -76022,16 +76322,17 @@ if (oldBar2 && oldBar2.parentNode) oldBar2.parentNode.removeChild(oldBar2);
 if (!body.querySelector("#" + SHEET_TAB_LOCK_ID)) {
 var lockBox = document.createElement("div");
 lockBox.id = SHEET_TAB_LOCK_ID;
-lockBox.innerHTML =
-'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">' +
-'  <strong style="font-size:15px;color:#fde047;">🔒 シート連携設定（管理者パスワード保護）</strong>' +
-'</div>' +
-'<div style="font-size:12.5px;color:#cbd5e1;line-height:1.6;">家庭学習用スプレッドシート（GAS ウェブアプリURL）の確認・登録・変更には、管理者パスワードが必要です。</div>' +
-'<input type="password" id="v18-st-pass" class="v18-sa-input" placeholder="パスワードを入力" autocomplete="off">' +
-'<div id="v18-st-msg" style="font-size:12px;margin-top:8px;min-height:16px;color:#fca5a5;"></div>' +
-'<div class="v18-sa-row">' +
-'  <button type="button" id="v18-st-unlock" class="v18-sa-btn">🔓 認証してシート連携設定を開く</button>' +
-'</div>';
+_setContent(lockBox, [
+_el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;" }, [
+_el("strong", { style: "font-size:15px;color:#fde047;" }, "🔒 シート連携設定（管理者パスワード保護）")
+]),
+_el("div", { style: "font-size:12.5px;color:#cbd5e1;line-height:1.6;" }, "家庭学習用スプレッドシート（GAS ウェブアプリURL）の確認・登録・変更には、管理者パスワードが必要です。"),
+_el("input", { type: "password", id: "v18-st-pass", className: "v18-sa-input", placeholder: "パスワードを入力", autocomplete: "off" }),
+_el("div", { id: "v18-st-msg", style: "font-size:12px;margin-top:8px;min-height:16px;color:#fca5a5;" }),
+_el("div", { className: "v18-sa-row" }, [
+_el("button", { type: "button", id: "v18-st-unlock", className: "v18-sa-btn" }, "🔓 認証してシート連携設定を開く")
+])
+]);
 if (body.firstChild) body.insertBefore(lockBox, body.firstChild);
 else body.appendChild(lockBox);
 var passInp = lockBox.querySelector("#v18-st-pass");
@@ -76068,15 +76369,61 @@ if (existingLock && existingLock.parentNode) existingLock.parentNode.removeChild
 if (!body.querySelector("#" + SHEET_TAB_UNLOCKED_BAR_ID)) {
 var ubar = document.createElement("div");
 ubar.id = SHEET_TAB_UNLOCKED_BAR_ID;
-ubar.innerHTML =
-'<span>🔓 管理者認証済み（タブ切替または画面を閉じると自動で再ロックされます）</span>' +
-'<button type="button" id="v18-st-relock" class="v18-sa-btn sec" style="padding:4px 10px;font-size:11.5px;">🔒 今すぐロック</button>';
+_setContent(ubar, [
+_el("span", null, "🔓 管理者認証済み（タブ切替または画面を閉じると自動で再ロックされます）"),
+_el("button", { type: "button", id: "v18-st-relock", className: "v18-sa-btn sec", style: "padding:4px 10px;font-size:11.5px;" }, "🔒 今すぐロック")
+]);
 if (body.firstChild) body.insertBefore(ubar, body.firstChild);
 else body.appendChild(ubar);
 var rl = ubar.querySelector("#v18-st-relock");
 if (rl) rl.addEventListener("click", function () { playSE("cursor"); lockSheetTab(); });
 }
 return true;
+}
+function _el(tag, attrs, children) {
+var node = document.createElement(tag);
+if (attrs) {
+for (var k in attrs) {
+if (!Object.prototype.hasOwnProperty.call(attrs, k)) continue;
+var v = attrs[k];
+if (v === null || v === undefined || v === false) continue;
+if (k === "className") node.className = v;
+else if (k === "style") node.style.cssText = v;
+else if (k === "value") node.value = String(v);
+else if (k === "checked") node.checked = !!v;
+else if (k === "disabled") node.disabled = !!v;
+else if (k === "selected") node.selected = !!v;
+else if (v === true) node.setAttribute(k, "");
+else node.setAttribute(k, String(v));
+}
+}
+function add(c) {
+if (c === null || c === undefined || c === false) return;
+if (Array.isArray(c)) {
+for (var i = 0; i < c.length; i++) add(c[i]);
+} else if (typeof c === "string" || typeof c === "number") {
+node.appendChild(document.createTextNode(String(c)));
+} else if (c.nodeType) {
+node.appendChild(c);
+}
+}
+add(children);
+return node;
+}
+function _setContent(el, children) {
+el.textContent = "";
+function add(c) {
+if (c === null || c === undefined || c === false) return;
+if (Array.isArray(c)) {
+for (var i = 0; i < c.length; i++) add(c[i]);
+} else if (typeof c === "string" || typeof c === "number") {
+el.appendChild(document.createTextNode(String(c)));
+} else if (c.nodeType) {
+el.appendChild(c);
+}
+}
+add(children);
+return el;
 }
 function openSheetAdminModal() {
 if (typeof document === "undefined" || !document.body) return false;
@@ -76086,20 +76433,19 @@ playSE("cursor");
 var ov = document.createElement("div");
 ov.id = SHEET_ADMIN_MODAL_ID;
 function renderAuthStep(errMsg) {
-ov.innerHTML =
-'<div class="v18-sa-box">' +
-'  <div class="v18-sa-head">' +
-'    <strong style="font-size:14.5px;color:#fde047;">🔒 管理者設定（家庭学習シート連携）</strong>' +
-'    <button type="button" id="v18-sa-close" class="v18-sa-btn sec" style="padding:4px 10px;">✕</button>' +
-'  </div>' +
-'  <div style="font-size:12.5px;color:#cbd5e1;line-height:1.55;">家庭学習用スプレッドシート（GAS ウェブアプリURL）を登録・変更するには、管理者パスワードを入力してください。</div>' +
-'  <input type="password" id="v18-sa-pass" class="v18-sa-input" placeholder="パスワードを入力" autocomplete="off">' +
-'  <div id="v18-sa-msg" style="font-size:12px;margin-top:8px;min-height:16px;color:#fca5a5;">' + esc(errMsg || "") + '</div>' +
-'  <div class="v18-sa-row">' +
-'    <button type="button" id="v18-sa-cancel" class="v18-sa-btn sec">キャンセル</button>' +
-'    <button type="button" id="v18-sa-unlock" class="v18-sa-btn">🔓 認証して設定を開く</button>' +
-'  </div>' +
-'</div>';
+_setContent(ov, _el("div", { className: "v18-sa-box" }, [
+_el("div", { className: "v18-sa-head" }, [
+_el("strong", { style: "font-size:14.5px;color:#fde047;" }, "🔒 管理者設定（家庭学習シート連携）"),
+_el("button", { type: "button", id: "v18-sa-close", className: "v18-sa-btn sec", style: "padding:4px 10px;" }, "✕")
+]),
+_el("div", { style: "font-size:12.5px;color:#cbd5e1;line-height:1.55;" }, "家庭学習用スプレッドシート（GAS ウェブアプリURL）を登録・変更するには、管理者パスワードを入力してください。"),
+_el("input", { type: "password", id: "v18-sa-pass", className: "v18-sa-input", placeholder: "パスワードを入力", autocomplete: "off" }),
+_el("div", { id: "v18-sa-msg", style: "font-size:12px;margin-top:8px;min-height:16px;color:#fca5a5;" }, errMsg || ""),
+_el("div", { className: "v18-sa-row" }, [
+_el("button", { type: "button", id: "v18-sa-cancel", className: "v18-sa-btn sec" }, "キャンセル"),
+_el("button", { type: "button", id: "v18-sa-unlock", className: "v18-sa-btn" }, "🔓 認証して設定を開く")
+])
+]));
 var cl = ov.querySelector("#v18-sa-close");
 var cn = ov.querySelector("#v18-sa-cancel");
 var inp = ov.querySelector("#v18-sa-pass");
@@ -76132,22 +76478,25 @@ setTimeout(function () { try { if (typeof inp.focus === "function") inp.focus();
 function renderConfigStep(statusMsg, statusColor) {
 var curUrl = getCurrentSheetUrl();
 var connected = !!(curUrl && ((SL.V14StudyInquiry100 && SL.V14StudyInquiry100.isSheetConnected) ? SL.V14StudyInquiry100.isSheetConnected() : true));
-ov.innerHTML =
-'<div class="v18-sa-box">' +
-'  <div class="v18-sa-head">' +
-'    <strong style="font-size:14.5px;color:#4ade80;">📊 家庭学習用スプレッドシートURL設定</strong>' +
-'    <button type="button" id="v18-sa-close" class="v18-sa-btn sec" style="padding:4px 10px;">✕ とじる</button>' +
-'  </div>' +
-'  <div style="font-size:12px;color:#cbd5e1;line-height:1.55;margin-bottom:8px;">Google スプレッドシートに紐づく GAS ウェブアプリURLを登録すると、家庭学習ノート提出時に記録が自動送信されます。未接続時は端末外へ送信されません。</div>' +
-'  <div style="font-size:12.5px;margin-bottom:6px;">現在の連携状態：<strong style="color:' + (connected ? "#4ade80" : "#fbbf24") + ';">' + (connected ? "接続済み（自動保存ON）" : "未接続（保存OFF）") + '</strong></div>' +
-'  <label for="v18-sa-url" style="font-size:11.5px;color:#93c5fd;font-weight:700;">GAS ウェブアプリURL</label>' +
-'  <input type="url" id="v18-sa-url" class="v18-sa-input" value="' + esc(curUrl) + '" placeholder="https://script.google.com/macros/s/....../exec">' +
-'  <div id="v18-sa-msg" style="font-size:12px;margin-top:8px;min-height:16px;color:' + esc(statusColor || "#93c5fd") + ';">' + esc(statusMsg || "") + '</div>' +
-'  <div class="v18-sa-row">' +
-'    <button type="button" id="v18-sa-clear" class="v18-sa-btn warn">連携解除</button>' +
-'    <button type="button" id="v18-sa-save" class="v18-sa-btn">💾 URLを登録して保存</button>' +
-'  </div>' +
-'</div>';
+var safeColor = /^#[0-9a-fA-F]{3,8}$/.test(String(statusColor || "")) ? statusColor : "#93c5fd";
+_setContent(ov, _el("div", { className: "v18-sa-box" }, [
+_el("div", { className: "v18-sa-head" }, [
+_el("strong", { style: "font-size:14.5px;color:#4ade80;" }, "📊 家庭学習用スプレッドシートURL設定"),
+_el("button", { type: "button", id: "v18-sa-close", className: "v18-sa-btn sec", style: "padding:4px 10px;" }, "✕ とじる")
+]),
+_el("div", { style: "font-size:12px;color:#cbd5e1;line-height:1.55;margin-bottom:8px;" }, "Google スプレッドシートに紐づく GAS ウェブアプリURLを登録すると、家庭学習ノート提出時に記録が自動送信されます。未接続時は端末外へ送信されません。"),
+_el("div", { style: "font-size:12.5px;margin-bottom:6px;" }, [
+"現在の連携状態：",
+_el("strong", { style: "color:" + (connected ? "#4ade80" : "#fbbf24") + ";" }, connected ? "接続済み（自動保存ON）" : "未接続（保存OFF）")
+]),
+_el("label", { "for": "v18-sa-url", style: "font-size:11.5px;color:#93c5fd;font-weight:700;" }, "GAS ウェブアプリURL"),
+_el("input", { type: "url", id: "v18-sa-url", className: "v18-sa-input", value: curUrl || "", placeholder: "https://script.google.com/macros/s/....../exec" }),
+_el("div", { id: "v18-sa-msg", style: "font-size:12px;margin-top:8px;min-height:16px;color:" + safeColor + ";" }, statusMsg || ""),
+_el("div", { className: "v18-sa-row" }, [
+_el("button", { type: "button", id: "v18-sa-clear", className: "v18-sa-btn warn" }, "連携解除"),
+_el("button", { type: "button", id: "v18-sa-save", className: "v18-sa-btn" }, "💾 URLを登録して保存")
+])
+]));
 var cl = ov.querySelector("#v18-sa-close");
 var urlInp = ov.querySelector("#v18-sa-url");
 var saveBtn = ov.querySelector("#v18-sa-save");
@@ -76243,19 +76592,20 @@ if (old && old.parentNode) old.parentNode.removeChild(old);
 var s = getStudySnapshot();
 var bar = document.createElement("div");
 bar.id = SUMMARY_ID;
-bar.innerHTML =
-'<div class="v18-hs-stats">' +
-'  <span class="v18-hs-badge">📘 提出回数: ' + esc(s.noteCount) + '回</span>' +
-'  <span class="v18-hs-badge">🏅 最高探究ランク: ' + (s.bestRank > 0 ? esc(s.bestRank) + '/100' : '未挑戦') + '</span>' +
-'  <span class="v18-hs-badge">⭐ 所持: ' + esc(s.points.toLocaleString()) + ' pt</span>' +
-'  <span class="v18-hs-badge">🌟 連動経験値: ×' + esc(s.expMult.toFixed(2)) + '</span>' +
-'  <span class="v18-hs-badge">' + (s.connected ? '📊 シート保存: ON' : '🔒 シート未接続') + '</span>' +
-'</div>' +
-'<div class="v18-hs-actions">' +
-'  <button type="button" class="v18-hs-qbtn" data-v18-jump="prizes">🎁 秘宝・ごほうび交換</button>' +
-'  <button type="button" class="v18-hs-qbtn" data-v18-jump="synergy">🌟 学び連動ボーナス</button>' +
-'  <button type="button" class="v18-hs-qbtn" data-v18-jump="sheet">🔒 シート連携設定</button>' +
-'</div>';
+_setContent(bar, [
+_el("div", { className: "v18-hs-stats" }, [
+_el("span", { className: "v18-hs-badge" }, "📘 提出回数: " + String(s.noteCount) + "回"),
+_el("span", { className: "v18-hs-badge" }, "🏅 最高探究ランク: " + (s.bestRank > 0 ? String(s.bestRank) + "/100" : "未挑戦")),
+_el("span", { className: "v18-hs-badge" }, "⭐ 所持: " + String(s.points.toLocaleString()) + " pt"),
+_el("span", { className: "v18-hs-badge" }, "🌟 連動経験値: ×" + String(s.expMult.toFixed(2))),
+_el("span", { className: "v18-hs-badge" }, s.connected ? "📊 シート保存: ON" : "🔒 シート未接続")
+]),
+_el("div", { className: "v18-hs-actions" }, [
+_el("button", { type: "button", className: "v18-hs-qbtn", "data-v18-jump": "prizes" }, "🎁 秘宝・ごほうび交換"),
+_el("button", { type: "button", className: "v18-hs-qbtn", "data-v18-jump": "synergy" }, "🌟 学び連動ボーナス"),
+_el("button", { type: "button", className: "v18-hs-qbtn", "data-v18-jump": "sheet" }, "🔒 シート連携設定")
+])
+]);
 if (body.firstChild) body.insertBefore(bar, body.firstChild);
 else body.appendChild(bar);
 bar.querySelectorAll("[data-v18-jump]").forEach(function (btn) {
