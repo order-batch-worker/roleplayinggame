@@ -18,6 +18,13 @@
 - **通信・サーバー側**：招待URLフラグメント(`#`)化・WebRTC受信パケット検証＆レート制限・安全なGAS/Firebase公式ルールテンプレート同梱（`docs/security/`）
 - **配布整合性**：毎リリース時に全4エディションの SHA-256 チェックサム（`reports/release_checksums.sha256`）を自動生成
 
+### 横断バイパス監査・ビルド実体検証（Phase 152〜155）
+
+- **Phase 152（全パック横断バイパス・Bidi・ReDoS・CDN/SRI監査）**：全パックの `window.open` 隔離、Unicode 双方向制御文字（Trojan Source / Bidi）0件スキャン、ReDoS 危険パターン（ネスト量指定子）0件・数式正規表現の反復上限明示、CSP 許可オリジンと外部CDN全5種（PeerJS / Firebase / Tesseract.js）の SHA-384 SRI 整合を自動検証
+- **Phase 153（全別名ウィンドウopen完全隔離・印刷防御・共通印刷ヘルパー）**：`g` / `G` / `hostWin` 等の別名を含む全16件のウィンドウ `.open()` を 100% `opener = null` 隔離、印刷フォールバック描画時の `<script>` 除去防御、段階移行用共通ヘルパー `SL.V24SecurityDefense.openSafePrintWindow` を実装
+- **Phase 154（全iframe sandbox隔離・BroadcastChannel検証・残存バイパス0件）**：印刷用・プレビュー用を含む全 `iframe` に `sandbox` を強制（印刷系3箇所は `allow-scripts` なしの `allow-same-origin allow-modals`＋`<script>` 除去）、`BroadcastChannel` 受信パケットの型検証・Prototype Pollution 浄化、`target="_blank"`（`noopener`欠落）・`eval`/`new Function`・`location` 動的遷移の 0件監査を自動化
+- **Phase 155（ビルド後4エディション全6HTML実体監査）**：Web版・オフライン1ファイル版（`~/gakusyu` / `~/kateigakusyu` 計6HTML）の実体に対し、エディション別 CSP・`no-referrer`・オフライン版 `connect-src 'none'`＆外部 `<script src>` 0件・家庭学習Web版の最小権限CSP・Bidi制御文字 0件・`SECURITY.md` 同期整合を毎リリース自動検証
+
 ## 3. リポジトリ運用・GitHub保護チェックリスト（管理者向け）
 
 1. GitHub アカウントで **パスキーまたはハードウェア2FA** を有効化

@@ -1,6 +1,6 @@
 # Star Lineage DX Build & SHA-256 Audit Report
 
-- Generated: `2026-12-26T00:31:03.271Z`
+- Generated: `2026-12-26T00:34:26.088Z`
 - 5HTML Presence: **OK**
 - 2HTML Sync (`index.html` == `star_lineage_edu_original-v12.html`): **OK**
 - Home-Study Manifest SHA-256 Sync: **OK**
@@ -10,9 +10,9 @@
 |---|---:|---:|:---:|---|
 | `index.html` | 1.38 MB | +0.00 | SAME | `fef9e0650c9d17aa...` |
 | `star_lineage_edu_original-v12.html` | 1.38 MB | +0.00 | SAME | `fef9e0650c9d17aa...` |
-| `star_lineage_school_offline.html` | 19.87 MB | +0.88 | CHANGED | `b12f184a96c1ba38...` |
+| `star_lineage_school_offline.html` | 19.87 MB | +0.00 | SAME | `b12f184a96c1ba38...` |
 | `home_study/index.html` | 1.37 MB | +0.00 | SAME | `b8f4eac1d84064eb...` |
-| `star_lineage_home_study_offline.html` | 17.77 MB | +0.41 | CHANGED | `a3de6b3a3b3e45d0...` |
+| `star_lineage_home_study_offline.html` | 17.77 MB | +0.00 | SAME | `a3de6b3a3b3e45d0...` |
 
 ## Full SHA-256
 - `fef9e0650c9d17aa920e0cb51375530308e360fd34b13ce4cd234d66d5624db0`  `index.html`
