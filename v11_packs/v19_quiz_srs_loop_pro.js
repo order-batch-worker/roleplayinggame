@@ -1109,6 +1109,20 @@
     clearChildren(body);
     var filterRow = makeEl("div", { className: "p169-filters" });
 
+    var sSel = makeEl("select", {
+      id: "p169-subject-filter",
+      attrs: { "aria-label": "教科フィルタ" },
+      onChange: function () { filters.subject = sSel.value; renderQueueTab(body, filters, switchTab); }
+    });
+    var subjOpts = ["", "国語", "算数・数学", "理科", "社会", "英語", "音楽", "美術", "保健体育", "技術・家庭", "総合"];
+    for (var si = 0; si < subjOpts.length; si++) {
+      var sv = subjOpts[si];
+      var sOpt = makeEl("option", { value: sv, text: sv || "全教科" });
+      if (filters.subject === sv) sOpt.selected = true;
+      sSel.appendChild(sOpt);
+    }
+    filterRow.appendChild(sSel);
+
     var gSel = makeEl("select", {
       attrs: { "aria-label": "学年フィルタ" },
       onChange: function () { filters.grade = gSel.value; renderQueueTab(body, filters, switchTab); }

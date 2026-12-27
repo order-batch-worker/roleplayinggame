@@ -2426,7 +2426,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17752292,"compactedBytes":17320308,"savedBytes":431984,"savedPct":2.4,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17755894,"compactedBytes":17323484,"savedBytes":432410,"savedPct":2.4,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -59600,7 +59600,7 @@ if (SL.V18Phase52HomeEvalFeedbackPro && typeof SL.V18Phase52HomeEvalFeedbackPro.
 try {
 var r = SL.V18Phase52HomeEvalFeedbackPro.normalizeSubject10(raw);
 if (SUBJECT_VIEWPOINTS_10[r]) return r;
-} catch (_) {}
+} catch (err) { void err; }
 }
 var s = String(raw || "").trim();
 if (SUBJECT_VIEWPOINTS_10[s]) return s;
@@ -59665,13 +59665,13 @@ try {
 if (typeof localStorage !== "undefined") {
 localStorage.setItem(P53_STORAGE_KEY, JSON.stringify(st));
 }
-} catch (_) {}
+} catch (err) { void err; }
 return st;
 }
 function clearP53State() {
 try {
 if (typeof localStorage !== "undefined") localStorage.removeItem(P53_STORAGE_KEY);
-} catch (_) {}
+} catch (err) { void err; }
 }
 function readP52StateReadOnly() {
 try {
@@ -60075,7 +60075,7 @@ autoDraft: true
 });
 }
 }
-} catch (_) {}
+} catch (err) { void err; }
 return res;
 };
 p52._p53Hooked = true;
@@ -60113,91 +60113,130 @@ wrap.style.cssText = "position:fixed;inset:0;z-index:2147482000;background:rgba(
 document.body.appendChild(wrap);
 }
 var snap = collectHomeStudySnapshot({});
-var bodyHtml = "";
+while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
+var mk53 = function (tag, props, text) {
+var el = document.createElement(tag);
+if (props) {
+for (var pk in props) {
+if (!Object.prototype.hasOwnProperty.call(props, pk)) continue;
+if (pk === "style") el.style.cssText = props[pk];
+else if (pk === "className") el.className = props[pk];
+else if (pk === "checked") el.checked = !!props[pk];
+else if (pk === "readOnly") el.readOnly = !!props[pk];
+else if (pk === "value") el.value = String(props[pk]);
+else if (typeof el.setAttribute === "function") el.setAttribute(pk, String(props[pk]));
+}
+}
+if (text !== undefined) el.textContent = String(text);
+return el;
+};
+var panel = mk53("div", { style: "width:min(760px,100%);max-height:90vh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:16px;font-family:sans-serif;" });
+var head = mk53("div", { style: "display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;" });
+head.appendChild(mk53("b", { style: "font-size:16px;" }, "📄 おうちの人へのまとめ＆ノート記録"));
+head.appendChild(mk53("button", { type: "button", id: "p53-close-btn", style: "background:#334155;color:#f8fafc;border:0;border-radius:8px;padding:4px 10px;cursor:pointer;" }, "閉じる (Esc)"));
+panel.appendChild(head);
+var tabBar = mk53("div", { style: "display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;" });
+tabBar.appendChild(mk53("button", { type: "button", id: "p53-tab-summary", style: "padding:6px 12px;border-radius:8px;border:1px solid #475569;cursor:pointer;background:" + (tab === "summary" ? "#059669" : "#1e293b") + ";color:#fff;" }, "保護者A4サマリー"));
+tabBar.appendChild(mk53("button", { type: "button", id: "p53-tab-notetags", style: "padding:6px 12px;border-radius:8px;border:1px solid #475569;cursor:pointer;background:" + (tab === "notetags" ? "#0284c7" : "#1e293b") + ";color:#fff;" }, "紙ノート写真タグ"));
+tabBar.appendChild(mk53("button", { type: "button", id: "p53-tab-share53", style: "padding:6px 12px;border-radius:8px;border:1px solid #475569;cursor:pointer;background:" + (tab === "share53" ? "#d97706" : "#1e293b") + ";color:#fff;" }, "SLCFG53 共有"));
+panel.appendChild(tabBar);
 if (tab === "summary") {
-var domHtml = snap.domainSummary.map(function (d) {
-return "<div style='display:flex;justify-content:space-between;padding:4px 8px;border-bottom:1px solid #334155;'>" +
-"<span>" + escHtml(d.label) + "</span><b>" + escHtml(d.level ? ("Lv." + d.level + " " + d.levelLabel) : "記録待ち") + "</b></div>";
-}).join("");
-var hintsHtml = snap.parentHints.map(function (h) {
-return "<li style='margin:4px 0;'>" + escHtml(h) + "</li>";
-}).join("");
-bodyHtml =
-"<div style='font-size:12px;color:#a7f3d0;margin-bottom:8px;'>完全ローカル集計・教員所見は自動除外（家庭・三者面談向け）</div>" +
-"<div style='display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;'>" +
-"<div style='background:#1e293b;padding:8px;border-radius:8px;'>取組回数<br><b style='font-size:16px;'>" + snap.logCount + "回</b></div>" +
-"<div style='background:#1e293b;padding:8px;border-radius:8px;'>学習時間<br><b style='font-size:16px;'>" + snap.totalMinutes + "分</b></div>" +
-"<div style='background:#1e293b;padding:8px;border-radius:8px;'>紙ノート<br><b style='font-size:16px;'>" + (snap.photoFairCount + snap.noteTagSummary.photoTaggedCount) + "件</b></div>" +
-"<div style='background:#1e293b;padding:8px;border-radius:8px;'>ゆとり提案<br><b style='font-size:16px;'>" + snap.yutoriCount + "回</b></div>" +
-"</div>" +
-"<div style='background:#1e293b;border-radius:8px;padding:8px;margin-bottom:10px;'>" + domHtml + "</div>" +
-"<div style='background:#1e293b;border-radius:8px;padding:8px;margin-bottom:10px;'><b>おうちでの声かけヒント</b><ul style='margin:6px 0 0 18px;padding:0;font-size:12px;'>" + hintsHtml + "</ul></div>" +
-"<div style='display:flex;gap:8px;flex-wrap:wrap;'>" +
-"<input id='p53-student-name' placeholder='表示名（任意：例 2学期の記録）' style='flex:1;min-width:160px;padding:6px 8px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#f8fafc;'>" +
-"<input id='p53-family-msg' placeholder='応援メッセージ（任意）' style='flex:1;min-width:180px;padding:6px 8px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#f8fafc;'>" +
-"<button type='button' id='p53-open-a4' style='padding:8px 14px;border:0;border-radius:8px;background:#10b981;color:#052e16;font-weight:700;cursor:pointer;'>🖨️ A4サマリーを開く</button>" +
-"</div>";
+panel.appendChild(mk53("div", { style: "font-size:12px;color:#a7f3d0;margin-bottom:8px;" }, "完全ローカル集計・教員所見は自動除外（家庭・三者面談向け）"));
+var kpiGrid = mk53("div", { style: "display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;" });
+[
+["取組回数", snap.logCount + "回"],
+["学習時間", snap.totalMinutes + "分"],
+["紙ノート", (snap.photoFairCount + snap.noteTagSummary.photoTaggedCount) + "件"],
+["ゆとり提案", snap.yutoriCount + "回"]
+].forEach(function (kv) {
+var box = mk53("div", { style: "background:#1e293b;padding:8px;border-radius:8px;" });
+box.appendChild(mk53("span", null, kv[0]));
+box.appendChild(document.createElement("br"));
+box.appendChild(mk53("b", { style: "font-size:16px;" }, kv[1]));
+kpiGrid.appendChild(box);
+});
+panel.appendChild(kpiGrid);
+var domCard = mk53("div", { style: "background:#1e293b;border-radius:8px;padding:8px;margin-bottom:10px;" });
+snap.domainSummary.forEach(function (d) {
+var row = mk53("div", { style: "display:flex;justify-content:space-between;padding:4px 8px;border-bottom:1px solid #334155;" });
+row.appendChild(mk53("span", null, d.label));
+row.appendChild(mk53("b", null, d.level ? ("Lv." + d.level + " " + d.levelLabel) : "記録待ち"));
+domCard.appendChild(row);
+});
+panel.appendChild(domCard);
+var hintCard = mk53("div", { style: "background:#1e293b;border-radius:8px;padding:8px;margin-bottom:10px;" });
+hintCard.appendChild(mk53("b", null, "おうちでの声かけヒント"));
+var ul = mk53("ul", { style: "margin:6px 0 0 18px;padding:0;font-size:12px;" });
+snap.parentHints.forEach(function (h) { ul.appendChild(mk53("li", { style: "margin:4px 0;" }, h)); });
+hintCard.appendChild(ul);
+panel.appendChild(hintCard);
+var foot = mk53("div", { style: "display:flex;gap:8px;flex-wrap:wrap;" });
+foot.appendChild(mk53("input", { id: "p53-student-name", placeholder: "表示名（任意：例 2学期の記録）", style: "flex:1;min-width:160px;padding:6px 8px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#f8fafc;" }));
+foot.appendChild(mk53("input", { id: "p53-family-msg", placeholder: "応援メッセージ（任意）", style: "flex:1;min-width:180px;padding:6px 8px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#f8fafc;" }));
+foot.appendChild(mk53("button", { type: "button", id: "p53-open-a4", style: "padding:8px 14px;border:0;border-radius:8px;background:#10b981;color:#052e16;font-weight:700;cursor:pointer;" }, "🖨️ A4サマリーを開く"));
+panel.appendChild(foot);
 } else if (tab === "notetags") {
 var curSubj = normalizeSubject10(ui.subject || "数学");
-var subjOpts = Object.keys(SUBJECT_VIEWPOINTS_10).map(function (k) {
-return "<option value='" + escHtml(k) + "'" + (k === curSubj ? " selected" : "") + ">" + escHtml(k) + "</option>";
-}).join("");
-var presets = getViewpointPresets(curSubj).map(function (p, idx) {
-return "<label style='display:inline-flex;align-items:center;gap:4px;margin:2px 6px 2px 0;font-size:12px;'>" +
-"<input type='checkbox' class='p53-vp-chk' value='" + escHtml(p) + "'" + (idx === 0 ? " checked" : "") + ">" + escHtml(p) + "</label>";
-}).join("");
+var formBox = mk53("div", { style: "background:#1e293b;padding:10px;border-radius:8px;margin-bottom:10px;" });
+var r1 = mk53("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;" });
+var sSel = mk53("select", { id: "p53-tag-subj", style: "padding:6px;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid #475569;" });
+Object.keys(SUBJECT_VIEWPOINTS_10).forEach(function (k) {
+var opt = mk53("option", { value: k }, k);
+if (k === curSubj) opt.selected = true;
+sSel.appendChild(opt);
+});
+r1.appendChild(sSel);
+r1.appendChild(mk53("input", { id: "p53-tag-unit", placeholder: "単元・ページ（例：一次関数 p.64）", style: "flex:1;min-width:160px;padding:6px 8px;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid #475569;" }));
+var photoLbl = mk53("label", { style: "display:inline-flex;align-items:center;gap:4px;font-size:12px;" });
+photoLbl.appendChild(mk53("input", { type: "checkbox", id: "p53-tag-photo", checked: true }));
+photoLbl.appendChild(mk53("span", null, " 紙ノート写真あり"));
+r1.appendChild(photoLbl);
+formBox.appendChild(r1);
+var r2 = mk53("div", { style: "margin-bottom:6px;" });
+getViewpointPresets(curSubj).forEach(function (p, idx) {
+var lbl = mk53("label", { style: "display:inline-flex;align-items:center;gap:4px;margin:2px 6px 2px 0;font-size:12px;" });
+lbl.appendChild(mk53("input", { type: "checkbox", className: "p53-vp-chk", value: p, checked: idx === 0 }));
+lbl.appendChild(mk53("span", null, p));
+r2.appendChild(lbl);
+});
+formBox.appendChild(r2);
+var r3 = mk53("div", { style: "display:flex;gap:8px;" });
+r3.appendChild(mk53("input", { id: "p53-tag-memo", placeholder: "ふり返り一言（工夫した点・気づき）", style: "flex:1;padding:6px 8px;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid #475569;" }));
+r3.appendChild(mk53("button", { type: "button", id: "p53-tag-save", style: "padding:6px 14px;border:0;border-radius:8px;background:#38bdf8;color:#082f49;font-weight:700;cursor:pointer;" }, "タグ保存"));
+formBox.appendChild(r3);
+panel.appendChild(formBox);
+var listBox = mk53("div", { style: "max-height:220px;overflow:auto;" });
 var list = listNoteTags({ subject: ui.filterSubj || "ALL", keyword: ui.filterKw || "" });
-var listHtml = list.length
-? list.slice(0, 12).map(function (item) {
-return "<div style='background:#1e293b;padding:8px;border-radius:8px;margin-bottom:6px;font-size:12px;'>" +
-"<div style='display:flex;justify-content:space-between;'><b>[" + escHtml(item.date) + " / " + escHtml(item.subject) + "] " + escHtml(item.unit) + "</b>" +
-"<button type='button' data-p53-del='" + escHtml(item.id) + "' style='background:#334155;color:#fca5a5;border:0;border-radius:4px;padding:2px 6px;cursor:pointer;'>削除</button></div>" +
-"<div style='color:#93c5fd;margin-top:2px;'>タグ：" + escHtml((item.viewpointTags || []).join(" ／ ")) + "</div>" +
-(item.oneLineMemo ? ("<div style='color:#e2e8f0;margin-top:2px;'>" + escHtml(item.oneLineMemo) + "</div>") : "") +
-"</div>";
-}).join("")
-: "<div style='color:#94a3b8;font-size:12px;'>登録済みの紙ノートタグはありません。</div>";
-bodyHtml =
-"<div style='background:#1e293b;padding:10px;border-radius:8px;margin-bottom:10px;'>" +
-"<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;'>" +
-"<select id='p53-tag-subj' style='padding:6px;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid #475569;'>" + subjOpts + "</select>" +
-"<input id='p53-tag-unit' placeholder='単元・ページ（例：一次関数 p.64）' style='flex:1;min-width:160px;padding:6px 8px;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid #475569;'>" +
-"<label style='display:inline-flex;align-items:center;gap:4px;font-size:12px;'><input type='checkbox' id='p53-tag-photo' checked> 紙ノート写真あり</label>" +
-"</div>" +
-"<div style='margin-bottom:6px;'>" + presets + "</div>" +
-"<div style='display:flex;gap:8px;'>" +
-"<input id='p53-tag-memo' placeholder='ふり返り一言（工夫した点・気づき）' style='flex:1;padding:6px 8px;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid #475569;'>" +
-"<button type='button' id='p53-tag-save' style='padding:6px 14px;border:0;border-radius:8px;background:#38bdf8;color:#082f49;font-weight:700;cursor:pointer;'>タグ保存</button>" +
-"</div></div>" +
-"<div style='max-height:220px;overflow:auto;'>" + listHtml + "</div>";
+if (!list.length) {
+listBox.appendChild(mk53("div", { style: "color:#94a3b8;font-size:12px;" }, "登録済みの紙ノートタグはありません。"));
+} else {
+list.slice(0, 12).forEach(function (item) {
+var row = mk53("div", { style: "background:#1e293b;padding:8px;border-radius:8px;margin-bottom:6px;font-size:12px;" });
+var top = mk53("div", { style: "display:flex;justify-content:space-between;" });
+top.appendChild(mk53("b", null, "[" + item.date + " / " + item.subject + "] " + item.unit));
+top.appendChild(mk53("button", { type: "button", "data-p53-del": item.id, style: "background:#334155;color:#fca5a5;border:0;border-radius:4px;padding:2px 6px;cursor:pointer;" }, "削除"));
+row.appendChild(top);
+row.appendChild(mk53("div", { style: "color:#93c5fd;margin-top:2px;" }, "タグ：" + (item.viewpointTags || []).join(" ／ ")));
+if (item.oneLineMemo) row.appendChild(mk53("div", { style: "color:#e2e8f0;margin-top:2px;" }, item.oneLineMemo));
+listBox.appendChild(row);
+});
+}
+panel.appendChild(listBox);
 } else {
 var codeOut = ui.generatedCode || encodeShareCode53({ familyMessage: ui.shareMsg || "" });
-bodyHtml =
-"<div style='font-size:12px;color:#cbd5e1;margin-bottom:8px;'>チェックサム検証付きのローカル共有コード（SLCFG53）です。教員所見は含まれません。</div>" +
-"<div style='display:flex;gap:8px;margin-bottom:8px;'>" +
-"<input id='p53-share-msg' value='" + escHtml(ui.shareMsg || "") + "' placeholder='保護者・家族からの応援メッセージ（任意）' style='flex:1;padding:6px 8px;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid #475569;'>" +
-"<button type='button' id='p53-gen-code' style='padding:6px 12px;border:0;border-radius:8px;background:#10b981;color:#052e16;font-weight:700;cursor:pointer;'>コード更新</button>" +
-"</div>" +
-"<textarea id='p53-code-out' readonly rows='3' style='width:100%;box-sizing:border-box;padding:8px;border-radius:6px;background:#0f172a;color:#a7f3d0;border:1px solid #334155;font-family:monospace;font-size:11px;'>" + escHtml(codeOut) + "</textarea>" +
-"<div style='margin-top:10px;display:flex;gap:8px;'>" +
-"<input id='p53-code-in' placeholder='受け取った SLCFG53:... コードを貼り付け' style='flex:1;padding:6px 8px;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid #475569;'>" +
-"<button type='button' id='p53-import-code' style='padding:6px 12px;border:0;border-radius:8px;background:#f59e0b;color:#451a03;font-weight:700;cursor:pointer;'>検証＆取込</button>" +
-"</div>" +
-"<div id='p53-import-status' style='margin-top:6px;font-size:12px;color:#fde68a;'>" + escHtml(ui.importStatus || "") + "</div>";
+panel.appendChild(mk53("div", { style: "font-size:12px;color:#cbd5e1;margin-bottom:8px;" }, "チェックサム検証付きのローカル共有コード（SLCFG53）です。教員所見は含まれません。"));
+var gRow = mk53("div", { style: "display:flex;gap:8px;margin-bottom:8px;" });
+gRow.appendChild(mk53("input", { id: "p53-share-msg", value: ui.shareMsg || "", placeholder: "保護者・家族からの応援メッセージ（任意）", style: "flex:1;padding:6px 8px;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid #475569;" }));
+gRow.appendChild(mk53("button", { type: "button", id: "p53-gen-code", style: "padding:6px 12px;border:0;border-radius:8px;background:#10b981;color:#052e16;font-weight:700;cursor:pointer;" }, "コード更新"));
+panel.appendChild(gRow);
+panel.appendChild(mk53("textarea", { id: "p53-code-out", readOnly: true, rows: 3, style: "width:100%;box-sizing:border-box;padding:8px;border-radius:6px;background:#0f172a;color:#a7f3d0;border:1px solid #334155;font-family:monospace;font-size:11px;" }, codeOut));
+var iRow = mk53("div", { style: "margin-top:10px;display:flex;gap:8px;" });
+iRow.appendChild(mk53("input", { id: "p53-code-in", placeholder: "受け取った SLCFG53:... コードを貼り付け", style: "flex:1;padding:6px 8px;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid #475569;" }));
+iRow.appendChild(mk53("button", { type: "button", id: "p53-import-code", style: "padding:6px 12px;border:0;border-radius:8px;background:#f59e0b;color:#451a03;font-weight:700;cursor:pointer;" }, "検証＆取込"));
+panel.appendChild(iRow);
+panel.appendChild(mk53("div", { id: "p53-import-status", style: "margin-top:6px;font-size:12px;color:#fde68a;" }, ui.importStatus || ""));
 }
-wrap.innerHTML =
-"<div style='width:min(760px,100%);max-height:90vh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:16px;font-family:sans-serif;'>" +
-"<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" +
-"<b style='font-size:16px;'>📄 おうちの人へのまとめ＆ノート記録</b>" +
-"<button type='button' id='p53-close-btn' style='background:#334155;color:#f8fafc;border:0;border-radius:8px;padding:4px 10px;cursor:pointer;'>閉じる (Esc)</button>" +
-"</div>" +
-"<div style='display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;'>" +
-"<button type='button' id='p53-tab-summary' style='padding:6px 12px;border-radius:8px;border:1px solid #475569;cursor:pointer;background:" + (tab === "summary" ? "#059669" : "#1e293b") + ";color:#fff;'>保護者A4サマリー</button>" +
-"<button type='button' id='p53-tab-notetags' style='padding:6px 12px;border-radius:8px;border:1px solid #475569;cursor:pointer;background:" + (tab === "notetags" ? "#0284c7" : "#1e293b") + ";color:#fff;'>紙ノート写真タグ</button>" +
-"<button type='button' id='p53-tab-share53' style='padding:6px 12px;border-radius:8px;border:1px solid #475569;cursor:pointer;background:" + (tab === "share53" ? "#d97706" : "#1e293b") + ";color:#fff;'>SLCFG53 共有</button>" +
-"</div>" +
-bodyHtml +
-"</div>";
+wrap.appendChild(panel);
 var bind = function (sel, fn) {
 var el = wrap.querySelector(sel);
 if (el) el.addEventListener("click", fn);
@@ -65336,39 +65375,77 @@ var sum = buildZukanSummary();
 var seeds = getInheritedNextMoveSeeds().slice(0, 5);
 var entries = getZukanEntries().slice(0, 6);
 var adopt = shared.auditSharedCoreAdoption();
-var bodyHtml = "";
-if (tab === "core") {
-bodyHtml = "<div class='p58-card'><b>SL.V18SharedCore v" + adopt.coreVersion + "." + adopt.coreRevision + " 診断</b><br>" +
-"登録フェーズ: " + esc((adopt.registeredPhases || []).join(", ")) + "<br>" +
-"検出フェーズ: " + esc((adopt.detectedPhases || []).join(", ")) + "<br>" +
-"共通整理ヘルパー: " + esc((adopt.consolidatedHelpers || []).join(", ")) + "</div>";
-} else if (tab === "share58") {
-bodyHtml = "<div class='p58-card'><b>SLCFG58 引き継ぎ＆A4図鑑印刷</b><br>" +
-"登録作戦: " + sum.totalEntries + "件 ／ 紙ノート根拠率: " + sum.evidenceBackedRate + "% ／ 次の一手候補: " + sum.pendingSeeds + "件</div>";
-} else if (tab === "unit" && !homeOnly) {
-bodyHtml = "<div class='p58-card' data-v18-teacher-only='1'><b>単元横断「見方・考え方」統合（教員専用）</b><br>" +
-"ロック状態: " + (_teacherUnlocked ? "解除中（統合ソース " + _ingestedLessons.length + "件）" : "ロック中（PIN解除が必要）") + "</div>";
-} else {
-bodyHtml = "<div class='p58-card'><b>効いた作戦マイ図鑑（登録 " + sum.totalEntries + "件 / 再活用 " + sum.totalReuses + "回）</b><br>" +
-"次の一手候補: " + seeds.length + "件" +
-(entries.length > 0 ? "<br>最新作戦: " + esc(entries[0].moveTitle) : "<br>サイクルをふり返ると自動で図鑑にたまります。") + "</div>";
-}
-var tabsHtml =
-"<button type='button' class='p58-tab v18-touch-btn" + (tab === "zukan" ? " active" : "") + "' id='p58-tab-zukan'>作戦マイ図鑑＆次の一手</button>" +
-"<button type='button' class='p58-tab v18-touch-btn" + (tab === "share58" ? " active" : "") + "' id='p58-tab-share58'>SLCFG58＆A4印刷</button>" +
-(!homeOnly ? "<button type='button' class='p58-tab v18-touch-btn" + (tab === "unit" ? " active" : "") + "' id='p58-tab-unit' data-v18-teacher-only='1'>単元横断統合（教員）</button>" : "") +
-"<button type='button' class='p58-tab v18-touch-btn" + (tab === "core" ? " active" : "") + "' id='p58-tab-core'>SharedCore診断</button>";
+var mk58 = function (tag, cls, text) {
+var el = document.createElement(tag);
+if (cls) el.className = cls;
+if (text !== undefined) el.textContent = String(text);
+return el;
+};
+var addTxt58 = function (parent, txt) {
+parent.appendChild(typeof document.createTextNode === "function" ? document.createTextNode(String(txt)) : mk58("span", "", txt));
+};
 var modal = document.createElement("div");
 modal.id = MODAL_ID;
-modal.innerHTML =
-"<div class='p58-box'>" +
-"<div style='display:flex;justify-content:space-between;align-items:center;'>" +
-"<b>📘 効いた作戦マイ図鑑</b>" +
-"<button type='button' id='p58-close-btn' class='v18-touch-btn'>閉じる</button>" +
-"</div>" +
-"<div class='p58-tabs'>" + tabsHtml + "</div>" +
-"<div id='p58-body'>" + bodyHtml + "</div>" +
-"</div>";
+var box = mk58("div", "p58-box");
+var head = mk58("div");
+if (head.style) head.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+head.appendChild(mk58("b", "", "📘 効いた作戦マイ図鑑"));
+var closeBtn = mk58("button", "v18-touch-btn", "閉じる");
+closeBtn.type = "button";
+closeBtn.id = "p58-close-btn";
+if (typeof closeBtn.addEventListener === "function") closeBtn.addEventListener("click", closeModal);
+head.appendChild(closeBtn);
+box.appendChild(head);
+var tabsRow = mk58("div", "p58-tabs");
+var tabDefs = [
+["zukan", "作戦マイ図鑑＆次の一手", false],
+["share58", "SLCFG58＆A4印刷", false]
+];
+if (!homeOnly) tabDefs.push(["unit", "単元横断統合（教員）", true]);
+tabDefs.push(["core", "SharedCore診断", false]);
+tabDefs.forEach(function (td) {
+var b = mk58("button", "p58-tab v18-touch-btn" + (tab === td[0] ? " active" : ""), td[1]);
+b.type = "button";
+b.id = "p58-tab-" + td[0];
+if (td[2] && typeof b.setAttribute === "function") b.setAttribute("data-v18-teacher-only", "1");
+if (typeof b.addEventListener === "function") b.addEventListener("click", function () { openModal(td[0]); });
+tabsRow.appendChild(b);
+});
+box.appendChild(tabsRow);
+var bodyEl = mk58("div");
+bodyEl.id = "p58-body";
+var card = mk58("div", "p58-card");
+var fillCard = function (title, lines, teacherOnly) {
+if (teacherOnly && typeof card.setAttribute === "function") card.setAttribute("data-v18-teacher-only", "1");
+card.appendChild(mk58("b", "", title));
+lines.forEach(function (ln) {
+card.appendChild(document.createElement("br"));
+addTxt58(card, ln);
+});
+};
+if (tab === "core") {
+fillCard("SL.V18SharedCore v" + adopt.coreVersion + "." + adopt.coreRevision + " 診断", [
+"登録フェーズ: " + (adopt.registeredPhases || []).join(", "),
+"検出フェーズ: " + (adopt.detectedPhases || []).join(", "),
+"共通整理ヘルパー: " + (adopt.consolidatedHelpers || []).join(", ")
+], false);
+} else if (tab === "share58") {
+fillCard("SLCFG58 引き継ぎ＆A4図鑑印刷", [
+"登録作戦: " + sum.totalEntries + "件 ／ 紙ノート根拠率: " + sum.evidenceBackedRate + "% ／ 次の一手候補: " + sum.pendingSeeds + "件"
+], false);
+} else if (tab === "unit" && !homeOnly) {
+fillCard("単元横断「見方・考え方」統合（教員専用）", [
+"ロック状態: " + (_teacherUnlocked ? "解除中（統合ソース " + _ingestedLessons.length + "件）" : "ロック中（PIN解除が必要）")
+], true);
+} else {
+fillCard("効いた作戦マイ図鑑（登録 " + sum.totalEntries + "件 / 再活用 " + sum.totalReuses + "回）", [
+"次の一手候補: " + seeds.length + "件",
+entries.length > 0 ? ("最新作戦: " + entries[0].moveTitle) : "サイクルをふり返ると自動で図鑑にたまります。"
+], false);
+}
+bodyEl.appendChild(card);
+box.appendChild(bodyEl);
+modal.appendChild(box);
 document.body.appendChild(modal);
 _escHandler = function (e) {
 if (e && e.key === "Escape") {
@@ -74050,6 +74127,19 @@ refreshLauncherPill();
 function renderQueueTab(body, filters, switchTab) {
 clearChildren(body);
 var filterRow = makeEl("div", { className: "p169-filters" });
+var sSel = makeEl("select", {
+id: "p169-subject-filter",
+attrs: { "aria-label": "教科フィルタ" },
+onChange: function () { filters.subject = sSel.value; renderQueueTab(body, filters, switchTab); }
+});
+var subjOpts = ["", "国語", "算数・数学", "理科", "社会", "英語", "音楽", "美術", "保健体育", "技術・家庭", "総合"];
+for (var si = 0; si < subjOpts.length; si++) {
+var sv = subjOpts[si];
+var sOpt = makeEl("option", { value: sv, text: sv || "全教科" });
+if (filters.subject === sv) sOpt.selected = true;
+sSel.appendChild(sOpt);
+}
+filterRow.appendChild(sSel);
 var gSel = makeEl("select", {
 attrs: { "aria-label": "学年フィルタ" },
 onChange: function () { filters.grade = gSel.value; renderQueueTab(body, filters, switchTab); }

@@ -106,3 +106,9 @@
 - `scripts/security_audit_baseline.json` を Phase 173 実測値へ引き下げ（AST total: 3956 → 3930, `JS_DIRECT_DOM_SINK`: 852 → 845, `AI_FAIL_OPEN_EMPTY_CATCH`: 3055 → 3036）。
 - `v11_packs/v19_quiz_srs_loop_pro.js` に DOM API ベースのセッション進捗・連続正解バッジ（`#p169-session-badge`）を追加。
 - `scripts/verify_phase173_all4_editions_chrome_e2e.mjs` を新設し、RPG本編（Web/Offline）＋家庭学習版（Web/Offline）の全4エディション実ブラウザ Chrome E2E を常時検証。
+
+## Phase 174 (3パック DOM API 移行＆空 catch 0化・P169 教科フィルタ・拡張実 Chrome E2E)
+- `v11_packs/v18_phase58_srl_zukan_unit_synthesis.js`・`v11_packs/v12_virtual_joystick.js`・`v11_packs/v18_phase53_parent_summary_note_tags.js` の直接 DOM シンクおよび空 `catch` を 0 件化。
+- `scripts/security_audit_baseline.json` を Phase 174 実測値へ引き下げ（AST total: 3930 → 3900, `JS_DIRECT_DOM_SINK`: 845 → 837, `AI_FAIL_OPEN_EMPTY_CATCH`: 3036 → 3014）。
+- `v11_packs/v19_quiz_srs_loop_pro.js` の復習キューに教科フィルタ（`#p169-subject-filter`）を DOM API で追加。
+- `scripts/verify_phase174_dom_p169_and_extended_e2e.mjs` を新設し、大型ゲーム館・全セーブ移行・P169 教科フィルタ・P58/P53 モーダルの実ブラウザ Chrome E2E を追加。

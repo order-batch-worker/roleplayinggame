@@ -1058,41 +1058,79 @@
     var entries = getZukanEntries().slice(0, 6);
     var adopt = shared.auditSharedCoreAdoption();
 
-    var bodyHtml = "";
-    if (tab === "core") {
-      bodyHtml = "<div class='p58-card'><b>SL.V18SharedCore v" + adopt.coreVersion + "." + adopt.coreRevision + " 診断</b><br>" +
-        "登録フェーズ: " + esc((adopt.registeredPhases || []).join(", ")) + "<br>" +
-        "検出フェーズ: " + esc((adopt.detectedPhases || []).join(", ")) + "<br>" +
-        "共通整理ヘルパー: " + esc((adopt.consolidatedHelpers || []).join(", ")) + "</div>";
-    } else if (tab === "share58") {
-      bodyHtml = "<div class='p58-card'><b>SLCFG58 引き継ぎ＆A4図鑑印刷</b><br>" +
-        "登録作戦: " + sum.totalEntries + "件 ／ 紙ノート根拠率: " + sum.evidenceBackedRate + "% ／ 次の一手候補: " + sum.pendingSeeds + "件</div>";
-    } else if (tab === "unit" && !homeOnly) {
-      bodyHtml = "<div class='p58-card' data-v18-teacher-only='1'><b>単元横断「見方・考え方」統合（教員専用）</b><br>" +
-        "ロック状態: " + (_teacherUnlocked ? "解除中（統合ソース " + _ingestedLessons.length + "件）" : "ロック中（PIN解除が必要）") + "</div>";
-    } else {
-      bodyHtml = "<div class='p58-card'><b>効いた作戦マイ図鑑（登録 " + sum.totalEntries + "件 / 再活用 " + sum.totalReuses + "回）</b><br>" +
-        "次の一手候補: " + seeds.length + "件" +
-        (entries.length > 0 ? "<br>最新作戦: " + esc(entries[0].moveTitle) : "<br>サイクルをふり返ると自動で図鑑にたまります。") + "</div>";
-    }
-
-    var tabsHtml =
-      "<button type='button' class='p58-tab v18-touch-btn" + (tab === "zukan" ? " active" : "") + "' id='p58-tab-zukan'>作戦マイ図鑑＆次の一手</button>" +
-      "<button type='button' class='p58-tab v18-touch-btn" + (tab === "share58" ? " active" : "") + "' id='p58-tab-share58'>SLCFG58＆A4印刷</button>" +
-      (!homeOnly ? "<button type='button' class='p58-tab v18-touch-btn" + (tab === "unit" ? " active" : "") + "' id='p58-tab-unit' data-v18-teacher-only='1'>単元横断統合（教員）</button>" : "") +
-      "<button type='button' class='p58-tab v18-touch-btn" + (tab === "core" ? " active" : "") + "' id='p58-tab-core'>SharedCore診断</button>";
-
+    var mk58 = function (tag, cls, text) {
+      var el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text !== undefined) el.textContent = String(text);
+      return el;
+    };
+    var addTxt58 = function (parent, txt) {
+      parent.appendChild(typeof document.createTextNode === "function" ? document.createTextNode(String(txt)) : mk58("span", "", txt));
+    };
     var modal = document.createElement("div");
     modal.id = MODAL_ID;
-    modal.innerHTML =
-      "<div class='p58-box'>" +
-      "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
-      "<b>📘 効いた作戦マイ図鑑</b>" +
-      "<button type='button' id='p58-close-btn' class='v18-touch-btn'>閉じる</button>" +
-      "</div>" +
-      "<div class='p58-tabs'>" + tabsHtml + "</div>" +
-      "<div id='p58-body'>" + bodyHtml + "</div>" +
-      "</div>";
+    var box = mk58("div", "p58-box");
+    var head = mk58("div");
+    if (head.style) head.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+    head.appendChild(mk58("b", "", "📘 効いた作戦マイ図鑑"));
+    var closeBtn = mk58("button", "v18-touch-btn", "閉じる");
+    closeBtn.type = "button";
+    closeBtn.id = "p58-close-btn";
+    if (typeof closeBtn.addEventListener === "function") closeBtn.addEventListener("click", closeModal);
+    head.appendChild(closeBtn);
+    box.appendChild(head);
+
+    var tabsRow = mk58("div", "p58-tabs");
+    var tabDefs = [
+      ["zukan", "作戦マイ図鑑＆次の一手", false],
+      ["share58", "SLCFG58＆A4印刷", false]
+    ];
+    if (!homeOnly) tabDefs.push(["unit", "単元横断統合（教員）", true]);
+    tabDefs.push(["core", "SharedCore診断", false]);
+    tabDefs.forEach(function (td) {
+      var b = mk58("button", "p58-tab v18-touch-btn" + (tab === td[0] ? " active" : ""), td[1]);
+      b.type = "button";
+      b.id = "p58-tab-" + td[0];
+      if (td[2] && typeof b.setAttribute === "function") b.setAttribute("data-v18-teacher-only", "1");
+      if (typeof b.addEventListener === "function") b.addEventListener("click", function () { openModal(td[0]); });
+      tabsRow.appendChild(b);
+    });
+    box.appendChild(tabsRow);
+
+    var bodyEl = mk58("div");
+    bodyEl.id = "p58-body";
+    var card = mk58("div", "p58-card");
+    var fillCard = function (title, lines, teacherOnly) {
+      if (teacherOnly && typeof card.setAttribute === "function") card.setAttribute("data-v18-teacher-only", "1");
+      card.appendChild(mk58("b", "", title));
+      lines.forEach(function (ln) {
+        card.appendChild(document.createElement("br"));
+        addTxt58(card, ln);
+      });
+    };
+    if (tab === "core") {
+      fillCard("SL.V18SharedCore v" + adopt.coreVersion + "." + adopt.coreRevision + " 診断", [
+        "登録フェーズ: " + (adopt.registeredPhases || []).join(", "),
+        "検出フェーズ: " + (adopt.detectedPhases || []).join(", "),
+        "共通整理ヘルパー: " + (adopt.consolidatedHelpers || []).join(", ")
+      ], false);
+    } else if (tab === "share58") {
+      fillCard("SLCFG58 引き継ぎ＆A4図鑑印刷", [
+        "登録作戦: " + sum.totalEntries + "件 ／ 紙ノート根拠率: " + sum.evidenceBackedRate + "% ／ 次の一手候補: " + sum.pendingSeeds + "件"
+      ], false);
+    } else if (tab === "unit" && !homeOnly) {
+      fillCard("単元横断「見方・考え方」統合（教員専用）", [
+        "ロック状態: " + (_teacherUnlocked ? "解除中（統合ソース " + _ingestedLessons.length + "件）" : "ロック中（PIN解除が必要）")
+      ], true);
+    } else {
+      fillCard("効いた作戦マイ図鑑（登録 " + sum.totalEntries + "件 / 再活用 " + sum.totalReuses + "回）", [
+        "次の一手候補: " + seeds.length + "件",
+        entries.length > 0 ? ("最新作戦: " + entries[0].moveTitle) : "サイクルをふり返ると自動で図鑑にたまります。"
+      ], false);
+    }
+    bodyEl.appendChild(card);
+    box.appendChild(bodyEl);
+    modal.appendChild(box);
     document.body.appendChild(modal);
 
     _escHandler = function (e) {

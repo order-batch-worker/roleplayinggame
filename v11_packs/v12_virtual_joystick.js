@@ -22,7 +22,7 @@
   function writeStyle(val) {
     try {
       localStorage.setItem(STYLE_KEY, val);
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   function injectCss() {
@@ -132,7 +132,7 @@
           isPrimary: true
         }));
         return;
-      } catch (err) {}
+      } catch (err) { void err; }
     }
     try {
       btn.dispatchEvent(new MouseEvent(isDown ? "mousedown" : "mouseup", {
@@ -150,7 +150,7 @@
     try { return localStorage.getItem(HIDE_KEY) === "1"; } catch (_) { return false; }
   }
   function writeHiddenPref(hide) {
-    try { localStorage.setItem(HIDE_KEY, hide ? "1" : "0"); } catch (_) {}
+    try { localStorage.setItem(HIDE_KEY, hide ? "1" : "0"); } catch (_) { void _; }
   }
   function syncPadUi(gp, pb, hide, markUser) {
     if (!gp) return;
@@ -167,7 +167,7 @@
     var reopen = document.getElementById("v12-pad-reopen-btn");
     if (reopen) reopen.style.display = wantHide ? "inline-flex" : "none";
     if (window.SL && typeof window.SL.syncViewport === "function") {
-      try { window.SL.syncViewport(); } catch (_) {}
+      try { window.SL.syncViewport(); } catch (_) { void _; }
     }
   }
   function ensureVisibleOnBoot(gp, pb) {
@@ -203,14 +203,19 @@
     base.className = "v12-joy-base";
     base.setAttribute("role", "application");
     base.setAttribute("aria-label", "バーチャルジョイスティック");
-    base.innerHTML = [
-      "<div class='v12-joy-ring'></div>",
-      "<span class='v12-joy-arrow' data-jdir='up'>▲</span>",
-      "<span class='v12-joy-arrow' data-jdir='down'>▼</span>",
-      "<span class='v12-joy-arrow' data-jdir='left'>◀</span>",
-      "<span class='v12-joy-arrow' data-jdir='right'>▶</span>",
-      "<div class='v12-joy-knob'></div>"
-    ].join("");
+    var ring = document.createElement("div");
+    ring.className = "v12-joy-ring";
+    base.appendChild(ring);
+    [["up", "▲"], ["down", "▼"], ["left", "◀"], ["right", "▶"]].forEach(function (a) {
+      var sp = document.createElement("span");
+      sp.className = "v12-joy-arrow";
+      sp.setAttribute("data-jdir", a[0]);
+      sp.textContent = a[1];
+      base.appendChild(sp);
+    });
+    var knobEl = document.createElement("div");
+    knobEl.className = "v12-joy-knob";
+    base.appendChild(knobEl);
     dpad.parentNode.insertBefore(base, dpad);
 
     var knob = base.querySelector(".v12-joy-knob");
@@ -314,7 +319,7 @@
         e.preventDefault();
         activePointerId = e.pointerId;
         base.classList.add("is-active");
-        try { base.setPointerCapture(e.pointerId); } catch (err) {}
+        try { base.setPointerCapture(e.pointerId); } catch (err) { void err; }
         updateFromClientXY(e.clientX, e.clientY);
       });
       base.addEventListener("pointermove", function (e) {
