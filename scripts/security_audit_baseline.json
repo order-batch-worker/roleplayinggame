@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "phase": 171,
-  "updatedAt": "2026-12-27",
+  "phase": 172,
+  "updatedAt": "2026-12-27T13:55:13.005Z",
   "policy": {
     "criticalMaxAllowedOutsideAllowlist": 0,
     "allowRuleCountIncrease": false,
@@ -20,12 +20,12 @@
   },
   "tools": {
     "sec_ast_audit": {
-      "total": 3962,
+      "total": 3956,
       "rules": {
-        "AI_FAIL_OPEN_EMPTY_CATCH": 3058,
+        "AI_FAIL_OPEN_EMPTY_CATCH": 3055,
         "HTML_INLINE_EVENT": 44,
         "JS_DANGEROUS_URL_SCHEME": 5,
-        "JS_DIRECT_DOM_SINK": 855
+        "JS_DIRECT_DOM_SINK": 852
       },
       "byRuleFile": {
         "AI_FAIL_OPEN_EMPTY_CATCH": {
@@ -58,7 +58,6 @@
           "v11_packs/v12_virtual_joystick.js": 5,
           "v11_packs/v14_boss_defeat_hint.js": 10,
           "v11_packs/v14_choice_pos_fix.js": 1,
-          "v11_packs/v14_inventory.js": 2,
           "v11_packs/v14_park_core.js": 70,
           "v11_packs/v14_quiz_bgm.js": 61,
           "v11_packs/v14_quiz_tts.js": 92,
@@ -114,7 +113,6 @@
           "v11_packs/v18_phase56_lesson_srl_shared_core.js": 5,
           "v11_packs/v18_phase58_srl_zukan_unit_synthesis.js": 3,
           "v11_packs/v18_quality_polish_pro.js": 9,
-          "v11_packs/v18_quiz_diagrams.js": 1,
           "v11_packs/v18_story_battle_town_pro.js": 2,
           "v11_packs/v18_story_living_world.js": 2,
           "v11_packs/v18_study_inquiry_next_curriculum.js": 6,
@@ -177,11 +175,9 @@
           "v11_packs/v16_study_synergy.js": 2,
           "v11_packs/v17_craft_verse.js": 9,
           "v11_packs/v17_hoshimon_league.js": 1,
-          "v11_packs/v17_jump_action_suite.js": 1,
           "v11_packs/v17_mega_hub.js": 4,
           "v11_packs/v17_park_100_engine.js": 16,
           "v11_packs/v17_puzzle_drop_rpg.js": 1,
-          "v11_packs/v17_puzzle_jelly_vs.js": 1,
           "v11_packs/v18_fullscreen_battle_megahub_pro.js": 2,
           "v11_packs/v18_hero_skins_bonuses.js": 2,
           "v11_packs/v18_island_rich_ext.js": 1,
@@ -211,7 +207,6 @@
           "v11_packs/v18_phase56_lesson_srl_shared_core.js": 1,
           "v11_packs/v18_phase57_srl_cycle_lesson_core_v2.js": 1,
           "v11_packs/v18_phase58_srl_zukan_unit_synthesis.js": 1,
-          "v11_packs/v18_quiz_diagrams.js": 1,
           "v11_packs/v18_story_battle_town_pro.js": 2,
           "v11_packs/v18_study_portfolio_teacher_pro.js": 2,
           "v11_packs/v18_study_print_karte_pro.js": 3,

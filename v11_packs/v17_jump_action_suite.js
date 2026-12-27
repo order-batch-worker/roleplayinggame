@@ -855,26 +855,43 @@
         }
       };
 
-      stageEl.innerHTML =
-        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' +
-        '  <strong style="color:#fde047;">' + def.icon + ' ' + Hub.esc(def.name) + '</strong>' +
-        '  <span id="v17-ja-hud" class="v17-mh-pill"></span>' +
-        '  <button type="button" id="v17-ja-retry" class="v17-mh-btn sec" style="font-size:11px;padding:3px 9px;">🔄 リトライ</button>' +
-        '</div>' +
-        '<canvas id="v17-ja-cv" width="' + VIEW_W + '" height="' + VIEW_H + '" style="width:100%;max-width:100%;height:auto;display:block;margin:0 auto;border-radius:10px;border:2px solid #38bdf8;touch-action:none;"></canvas>' +
-        '<div id="v17-ja-msg" style="margin-top:6px;padding:6px 10px;border-radius:8px;background:rgba(15,23,42,.85);border:1px solid rgba(250,204,21,.45);font-size:12px;color:#fef08a;text-align:center;">' + Hub.esc(st.msg) + '</div>' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;">' +
-        '  <div style="display:flex;gap:6px;">' +
-        '    <button type="button" class="v17-mh-btn sec" data-jk="left" style="min-width:54px;min-height:40px;">◀ 左</button>' +
-        '    <button type="button" class="v17-mh-btn sec" data-jk="down" style="min-width:54px;min-height:40px;">▼ 潜る</button>' +
-        '    <button type="button" class="v17-mh-btn sec" data-jk="right" style="min-width:54px;min-height:40px;">右 ▶</button>' +
-        '  </div>' +
-        '  <div style="font-size:11px;color:#93c5fd;">PC操作：←→移動 / ↑・Spaceジャンプ / ↓土管 / F星弾</div>' +
-        '  <div style="display:flex;gap:6px;">' +
-        '    <button type="button" class="v17-mh-btn" id="v17-ja-fire" style="min-height:40px;">🔥 星弾</button>' +
-        '    <button type="button" class="v17-mh-btn pri" data-jk="jump" style="min-width:84px;min-height:40px;">⬆ ジャンプ</button>' +
-        '  </div>' +
-        '</div>';
+      while (stageEl.firstChild) stageEl.removeChild(stageEl.firstChild);
+      var mkJa = function (tag, props, text) {
+        var el = document.createElement(tag);
+        if (props) {
+          for (var k in props) {
+            if (!Object.prototype.hasOwnProperty.call(props, k)) continue;
+            if (k === "style") el.style.cssText = props[k];
+            else if (k === "className") el.className = props[k];
+            else el.setAttribute(k, String(props[k]));
+          }
+        }
+        if (text !== undefined) el.textContent = String(text);
+        return el;
+      };
+      var jaHead = mkJa("div", { style: "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;" });
+      jaHead.appendChild(mkJa("strong", { style: "color:#fde047;" }, String(def.icon || "") + " " + String(def.name || "")));
+      jaHead.appendChild(mkJa("span", { id: "v17-ja-hud", className: "v17-mh-pill" }));
+      jaHead.appendChild(mkJa("button", { type: "button", id: "v17-ja-retry", className: "v17-mh-btn sec", style: "font-size:11px;padding:3px 9px;" }, "🔄 リトライ"));
+      stageEl.appendChild(jaHead);
+
+      var jaCv = mkJa("canvas", { id: "v17-ja-cv", width: VIEW_W, height: VIEW_H, style: "width:100%;max-width:100%;height:auto;display:block;margin:0 auto;border-radius:10px;border:2px solid #38bdf8;touch-action:none;" });
+      stageEl.appendChild(jaCv);
+
+      stageEl.appendChild(mkJa("div", { id: "v17-ja-msg", style: "margin-top:6px;padding:6px 10px;border-radius:8px;background:rgba(15,23,42,.85);border:1px solid rgba(250,204,21,.45);font-size:12px;color:#fef08a;text-align:center;" }, String(st.msg || "")));
+
+      var jaCtrl = mkJa("div", { style: "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;" });
+      var jaMove = mkJa("div", { style: "display:flex;gap:6px;" });
+      jaMove.appendChild(mkJa("button", { type: "button", className: "v17-mh-btn sec", "data-jk": "left", style: "min-width:54px;min-height:40px;" }, "◀ 左"));
+      jaMove.appendChild(mkJa("button", { type: "button", className: "v17-mh-btn sec", "data-jk": "down", style: "min-width:54px;min-height:40px;" }, "▼ 潜る"));
+      jaMove.appendChild(mkJa("button", { type: "button", className: "v17-mh-btn sec", "data-jk": "right", style: "min-width:54px;min-height:40px;" }, "右 ▶"));
+      jaCtrl.appendChild(jaMove);
+      jaCtrl.appendChild(mkJa("div", { style: "font-size:11px;color:#93c5fd;" }, "PC操作：←→移動 / ↑・Spaceジャンプ / ↓土管 / F星弾"));
+      var jaAct = mkJa("div", { style: "display:flex;gap:6px;" });
+      jaAct.appendChild(mkJa("button", { type: "button", className: "v17-mh-btn", id: "v17-ja-fire", style: "min-height:40px;" }, "🔥 星弾"));
+      jaAct.appendChild(mkJa("button", { type: "button", className: "v17-mh-btn pri", "data-jk": "jump", style: "min-width:84px;min-height:40px;" }, "⬆ ジャンプ"));
+      jaCtrl.appendChild(jaAct);
+      stageEl.appendChild(jaCtrl);
 
       var cv = stageEl.querySelector("#v17-ja-cv");
       var onKeyDown = function (ev) {

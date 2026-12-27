@@ -21,8 +21,8 @@
   }
   function getDefs(){return (SL.State&&SL.State.ITEM_DEFS)||{};}
   function getSt(){return (SL.State&&SL.State.get)?SL.State.get():null;}
-  function se(k){try{SL.Audio&&SL.Audio.playSE&&SL.Audio.playSE(k);}catch(_){}}
-  function toast(m){try{SL.UI&&SL.UI.showToast&&SL.UI.showToast(m);}catch(_){}}
+  function se(k){try{SL.Audio&&SL.Audio.playSE&&SL.Audio.playSE(k);}catch(err){void err;}}
+  function toast(m){try{SL.UI&&SL.UI.showToast&&SL.UI.showToast(m);}catch(err){void err;}}
   function catOf(d){
     if(!d)return "buff";
     var t=d.type;

@@ -2426,7 +2426,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17750760,"compactedBytes":17319073,"savedBytes":431687,"savedPct":2.4,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17751213,"compactedBytes":17319454,"savedBytes":431759,"savedPct":2.4,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -37831,7 +37831,17 @@ bar.appendChild(ttl);
 bar.appendChild(btn);
 var stage = document.createElement("span");
 stage.className = "v18-qd-stage";
-stage.innerHTML = info.svg;
+if (info && info.svg && typeof DOMParser !== "undefined") {
+try {
+var parsedSvg = new DOMParser().parseFromString(String(info.svg), "image/svg+xml");
+var svgRoot = parsedSvg && parsedSvg.documentElement;
+if (svgRoot && String(svgRoot.nodeName || "").toLowerCase() === "svg") {
+stage.appendChild(document.importNode ? document.importNode(svgRoot, true) : svgRoot);
+}
+} catch (err) {
+void err;
+}
+}
 fig.appendChild(bar);
 fig.appendChild(stage);
 if (targetPromptEl.nextSibling) parent.insertBefore(fig, targetPromptEl.nextSibling);
@@ -37890,7 +37900,7 @@ function scheduleScan() {
 if (scanTimer) return;
 scanTimer = setTimeout(function () {
 scanTimer = 0;
-try { scanNow(); } catch (_) {}
+try { scanNow(); } catch (err) { void err; }
 }, 90);
 if (scanTimer && scanTimer.unref) scanTimer.unref();
 }

@@ -95,3 +95,8 @@
 - RPG本編の仲間シナジー（3〜4教科共鳴・緊急回復/浄化提案・強敵弱点対応 `counter` 自動編成）を DOM API・空 `catch` 0 件で追加
 - `scripts/security_audit_baseline.json` を Phase 171 実測値へ引き下げ（`JS_DIRECT_DOM_SINK: 867 -> 855`、`AI_FAIL_OPEN_EMPTY_CATCH: 3088 -> 3058`、合計 `4004 -> 3962`）
 - `scripts/verify_phase171_home_study_e2e_and_dom_baseline.mjs` を追加し、家庭学習版（Web/Offline）の実ブラウザ Chrome E2E（単独シェル `#hs-go-p169` 復習キュー→ドリル→9学年タブ・`#hs-go-p59`・ノート＆印刷履歴・教員/RPG遮断・CSP違反/pageerror 0件）をリリースゲートへ統合
+
+## Phase 172 (DOM API 移行・ベースライン引き下げ・RPG/家庭学習 Chrome E2E 拡充)
+- `v11_packs/v17_jump_action_suite.js`・`v11_packs/v17_puzzle_jelly_vs.js`・`v11_packs/v18_quiz_diagrams.js` の直接 DOM シンクを 0 件化（`DOMParser` / `createElement` 移行）、`v11_packs/v18_quiz_diagrams.js`・`v11_packs/v14_inventory.js` の空 `catch` を 0 件化。
+- `scripts/security_audit_baseline.json` を Phase 172 実測値へ引き下げ（AST total: 3962 → 3956, `JS_DIRECT_DOM_SINK`: 855 → 852, `AI_FAIL_OPEN_EMPTY_CATCH`: 3058 → 3055）。
+- `scripts/verify_phase172_rpg_and_home_study_e2e.mjs` を新設し、RPG本編（探索コンパス・4xテンポ・仲間シナジー・強敵対策自動編成）および家庭学習版（Phase 169 実出題〜解答〜SRS更新・多ページ印刷ブリッジ）の実ブラウザ Chrome E2E を追加。

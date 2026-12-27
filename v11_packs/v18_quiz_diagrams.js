@@ -1243,7 +1243,17 @@
 
     var stage = document.createElement("span");
     stage.className = "v18-qd-stage";
-    stage.innerHTML = info.svg;
+    if (info && info.svg && typeof DOMParser !== "undefined") {
+      try {
+        var parsedSvg = new DOMParser().parseFromString(String(info.svg), "image/svg+xml");
+        var svgRoot = parsedSvg && parsedSvg.documentElement;
+        if (svgRoot && String(svgRoot.nodeName || "").toLowerCase() === "svg") {
+          stage.appendChild(document.importNode ? document.importNode(svgRoot, true) : svgRoot);
+        }
+      } catch (err) {
+        void err;
+      }
+    }
 
     fig.appendChild(bar);
     fig.appendChild(stage);
@@ -1307,7 +1317,7 @@
     if (scanTimer) return;
     scanTimer = setTimeout(function () {
       scanTimer = 0;
-      try { scanNow(); } catch (_) {}
+      try { scanNow(); } catch (err) { void err; }
     }, 90);
     if (scanTimer && scanTimer.unref) scanTimer.unref();
   }

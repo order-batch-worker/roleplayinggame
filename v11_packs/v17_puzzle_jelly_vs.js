@@ -388,38 +388,74 @@
     }
 
     function buildUI() {
-      stageEl.innerHTML =
-        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
-        '  <strong style="color:#fde047;">🫧 ぷるぷる星ゼリー連鎖バトル</strong>' +
-        '  <span id="v17-jl-hud" class="v17-mh-pill"></span>' +
-        '  <div style="display:flex;gap:4px;">' +
-        DIFFS.map(function (d) {
-          return '<button type="button" class="v17-mh-btn sec ' + (st.diff.id === d.id ? "active" : "") + '" style="font-size:10.5px;padding:3px 7px;" data-jdiff="' + d.id + '">' + Hub.esc(d.name) + '</button>';
-        }).join("") +
-        '  </div>' +
-        '</div>' +
-        '<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:flex-start;">' +
-        '  <canvas id="v17-jl-cv" width="216" height="432" style="width:216px;height:432px;max-width:62vw;border-radius:10px;border:2px solid #38bdf8;background:#020617;"></canvas>' +
-        '  <div style="flex:1 1 240px;max-width:340px;display:flex;flex-direction:column;gap:8px;">' +
-        '    <div style="padding:9px 11px;border-radius:10px;background:rgba(15,23,42,0.9);border:1.5px solid #f87171;">' +
-        '      <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;"><span>🤖 ' + Hub.esc(st.diff.name) + '</span><span id="v17-jl-chp"></span></div>' +
-        '      <div style="height:8px;border-radius:999px;background:#334155;overflow:hidden;margin-top:4px;"><div id="v17-jl-cbar" style="height:100%;width:100%;background:#ef4444;"></div></div>' +
-        '    </div>' +
-        '    <div style="padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.85);border:1px solid #38bdf8;font-size:12.5px;">NEXT：<strong id="v17-jl-next"></strong></div>' +
-        '    <button type="button" id="v17-jl-fever" class="v17-mh-btn" style="padding:9px;font-size:12px;"></button>' +
-        '    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">' +
-        '      <button type="button" class="v17-mh-btn sec" data-jact="rotL" style="min-height:42px;">↺ 左回転</button>' +
-        '      <button type="button" class="v17-mh-btn sec" data-jact="drop" style="min-height:42px;">⬇ 即落とし</button>' +
-        '      <button type="button" class="v17-mh-btn sec" data-jact="rotR" style="min-height:42px;">↻ 右回転</button>' +
-        '      <button type="button" class="v17-mh-btn pri" data-jact="left" style="min-height:44px;">◀ 左</button>' +
-        '      <button type="button" class="v17-mh-btn sec" data-jact="down" style="min-height:44px;">▼ 落下</button>' +
-        '      <button type="button" class="v17-mh-btn pri" data-jact="right" style="min-height:44px;">右 ▶</button>' +
-        '    </div>' +
-        '    <div style="font-size:11px;color:#93c5fd;">PC操作：←→移動 / Z・X・↑回転 / ↓落下 / Space即落とし</div>' +
-        '    <button type="button" id="v17-jl-retry" class="v17-mh-btn sec">🔄 リトライ</button>' +
-        '  </div>' +
-        '</div>' +
-        '<div id="v17-jl-msg" style="margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(15,23,42,0.85);border:1px solid rgba(250,204,21,0.45);font-size:12px;color:#fef08a;text-align:center;"></div>';
+      while (stageEl.firstChild) stageEl.removeChild(stageEl.firstChild);
+      var mkJl = function (tag, props, text) {
+        var el = document.createElement(tag);
+        if (props) {
+          for (var k in props) {
+            if (!Object.prototype.hasOwnProperty.call(props, k)) continue;
+            if (k === "style") el.style.cssText = props[k];
+            else if (k === "className") el.className = props[k];
+            else el.setAttribute(k, String(props[k]));
+          }
+        }
+        if (text !== undefined) el.textContent = String(text);
+        return el;
+      };
+      var head = mkJl("div", { style: "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;" });
+      head.appendChild(mkJl("strong", { style: "color:#fde047;" }, "🫧 ぷるぷる星ゼリー連鎖バトル"));
+      head.appendChild(mkJl("span", { id: "v17-jl-hud", className: "v17-mh-pill" }));
+      var diffRow = mkJl("div", { style: "display:flex;gap:4px;" });
+      DIFFS.forEach(function (d) {
+        diffRow.appendChild(mkJl("button", {
+          type: "button",
+          className: "v17-mh-btn sec " + (st.diff.id === d.id ? "active" : ""),
+          style: "font-size:10.5px;padding:3px 7px;",
+          "data-jdiff": d.id
+        }, String(d.name || "")));
+      });
+      head.appendChild(diffRow);
+      stageEl.appendChild(head);
+
+      var main = mkJl("div", { style: "display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:flex-start;" });
+      main.appendChild(mkJl("canvas", { id: "v17-jl-cv", width: 216, height: 432, style: "width:216px;height:432px;max-width:62vw;border-radius:10px;border:2px solid #38bdf8;background:#020617;" }));
+
+      var side = mkJl("div", { style: "flex:1 1 240px;max-width:340px;display:flex;flex-direction:column;gap:8px;" });
+      var cpuBox = mkJl("div", { style: "padding:9px 11px;border-radius:10px;background:rgba(15,23,42,0.9);border:1.5px solid #f87171;" });
+      var cpuTop = mkJl("div", { style: "display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;" });
+      cpuTop.appendChild(mkJl("span", null, "🤖 " + String(st.diff.name || "")));
+      cpuTop.appendChild(mkJl("span", { id: "v17-jl-chp" }));
+      cpuBox.appendChild(cpuTop);
+      var cpuBarWrap = mkJl("div", { style: "height:8px;border-radius:999px;background:#334155;overflow:hidden;margin-top:4px;" });
+      cpuBarWrap.appendChild(mkJl("div", { id: "v17-jl-cbar", style: "height:100%;width:100%;background:#ef4444;" }));
+      cpuBox.appendChild(cpuBarWrap);
+      side.appendChild(cpuBox);
+
+      var nextBox = mkJl("div", { style: "padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.85);border:1px solid #38bdf8;font-size:12.5px;" });
+      nextBox.appendChild(document.createTextNode("NEXT："));
+      nextBox.appendChild(mkJl("strong", { id: "v17-jl-next" }));
+      side.appendChild(nextBox);
+
+      side.appendChild(mkJl("button", { type: "button", id: "v17-jl-fever", className: "v17-mh-btn", style: "padding:9px;font-size:12px;" }));
+
+      var grid = mkJl("div", { style: "display:grid;grid-template-columns:repeat(3,1fr);gap:6px;" });
+      [
+        ["sec", "rotL", "min-height:42px;", "↺ 左回転"],
+        ["sec", "drop", "min-height:42px;", "⬇ 即落とし"],
+        ["sec", "rotR", "min-height:42px;", "↻ 右回転"],
+        ["pri", "left", "min-height:44px;", "◀ 左"],
+        ["sec", "down", "min-height:44px;", "▼ 落下"],
+        ["pri", "right", "min-height:44px;", "右 ▶"]
+      ].forEach(function (b) {
+        grid.appendChild(mkJl("button", { type: "button", className: "v17-mh-btn " + b[0], "data-jact": b[1], style: b[2] }, b[3]));
+      });
+      side.appendChild(grid);
+      side.appendChild(mkJl("div", { style: "font-size:11px;color:#93c5fd;" }, "PC操作：←→移動 / Z・X・↑回転 / ↓落下 / Space即落とし"));
+      side.appendChild(mkJl("button", { type: "button", id: "v17-jl-retry", className: "v17-mh-btn sec" }, "🔄 リトライ"));
+
+      main.appendChild(side);
+      stageEl.appendChild(main);
+      stageEl.appendChild(mkJl("div", { id: "v17-jl-msg", style: "margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(15,23,42,0.85);border:1px solid rgba(250,204,21,0.45);font-size:12px;color:#fef08a;text-align:center;" }));
 
       stageEl.querySelectorAll("[data-jdiff]").forEach(function (b) {
         b.addEventListener("click", function () {
