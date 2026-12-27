@@ -62,7 +62,7 @@
       if (!AC) return;
       var ctx = (SL._getSharedAudioCtx && SL._getSharedAudioCtx()) || (SL._p121AudioCtx || (SL._p121AudioCtx = new AC()));
       if (!ctx) return;
-      if (ctx.state === "suspended" && typeof ctx.resume === "function") ctx.resume().catch(function () {});
+      if (ctx.state === "suspended" && typeof ctx.resume === "function") ctx.resume().catch(function (err) { void err; });
       var t0 = ctx.currentTime + 0.01;
       function tone(freq, start, dur, type, gainVal, endFreq) {
         var o = ctx.createOscillator(), g = ctx.createGain();
@@ -94,7 +94,7 @@
           tone(n[0], n[1], 0.18, "sine", 0.10);
         });
       }
-    } catch (_) {}
+    } catch (err) { void err; }
   }
 
   function ensureStyles() {

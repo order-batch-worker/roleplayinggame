@@ -208,6 +208,35 @@
     return "";
   }
 
+  function evaluatePartySynergyP171(stArg) {
+    var st = stArg || getState();
+    if (!st || !Array.isArray(st.party)) return { dmgMult: 1.0, uniqueSubjects: [], pairs: [], label: "", badges: [] };
+    var active = st.party.slice(0, 4).filter(function (u) { return u && Number(u.hp || 0) > 0; });
+    var subjCounts = {};
+    var uniqueSubjects = [];
+    active.forEach(function (u) {
+      var subj = getUnitSubject(u);
+      if (!subj || subj === "総合") return;
+      if (!subjCounts[subj]) uniqueSubjects.push(subj);
+      subjCounts[subj] = (subjCounts[subj] || 0) + 1;
+    });
+    var pairs = Object.keys(subjCounts).filter(function (k) { return subjCounts[k] >= 2; });
+    var dmgMult = 1.0;
+    var badges = [];
+    if (uniqueSubjects.length >= 4) {
+      dmgMult = 1.15;
+      badges.push("🌟 4教科共鳴(攻+15%)");
+    } else if (uniqueSubjects.length >= 3) {
+      dmgMult = 1.08;
+      badges.push("🌈 3教科リンク(攻+8%)");
+    }
+    if (pairs.length > 0) {
+      dmgMult = Math.round(dmgMult * 1.05 * 100) / 100;
+      badges.push("📘 " + pairs[0] + "ダブル共鳴");
+    }
+    return { dmgMult: dmgMult, uniqueSubjects: uniqueSubjects, pairs: pairs, label: badges.join(" ／ "), badges: badges };
+  }
+
   function recommendBattleActionsP168(enemy, stArg) {
     var st = stArg || getState();
     if (!enemy || !st || !Array.isArray(st.party)) return [];
@@ -225,7 +254,21 @@
         var mp = Number(def.mp || 0);
         if (mp > curMp) return;
         var t = String(def.type || "").toLowerCase();
-        if (/^heal|^buff|^cure|^ward|^revive/.test(t)) return;
+        var isHealSkill = /^heal|^revive/.test(t) || /いやし|回復|ホイミ|ベホマ/.test(skName);
+        var isCureSkill = /^cure|^ward/.test(t) || /きよめ|浄化|めざめ|星護/.test(skName);
+        if (isHealSkill || isCureSkill) {
+          var hasLowHp = active.some(function (m) { var mx = Math.max(1, Number(m.maxHp || 1)); return Number(m.hp || 0) / mx <= 0.35; });
+          var hasBadSt = active.some(function (m) { return !!(m._poisoned || (m._status && (m._status.burn > 0 || m._status.sleep > 0 || m._status.paralyze > 0))); });
+          if (isHealSkill && hasLowHp) {
+            var hKey = String(u.name || "") + ":" + skName;
+            if (!seen[hKey]) { seen[hKey] = true; recs.push({ unitName: u.name || "味方", skillName: skName, reason: "HPピンチ緊急回復", priority: 115, mpCost: mp }); }
+          } else if (isCureSkill && hasBadSt) {
+            var cKey = String(u.name || "") + ":" + skName;
+            if (!seen[cKey]) { seen[cKey] = true; recs.push({ unitName: u.name || "味方", skillName: skName, reason: "状態異常を即浄化", priority: 110, mpCost: mp }); }
+          }
+          return;
+        }
+        if (/^buff/.test(t)) return;
         var elem = inferSkillElemP168(skName, def);
         var inflict = inferSkillStatusP168(skName, def);
         var prio = 0;
@@ -321,6 +364,10 @@
     aff.statusWeak.slice(0, 2).forEach(function (sw) { addPill("v19-aff-st", sw); });
     aff.resist.slice(0, 2).forEach(function (r) { addPill("v19-aff-res", r); });
     if (aff.tip) addPill("v19-aff-tip", aff.tip);
+    var syn = evaluatePartySynergyP171(getState());
+    if (syn.badges && syn.badges.length) {
+      addPill("v19-aff-st", syn.badges[0]);
+    }
     if (recs.length) {
       var top = recs[0];
       addPill("v19-aff-combo", "🎯 おすすめ：" + top.unitName + "『" + top.skillName + "』(" + top.reason + ")");
@@ -339,7 +386,7 @@
           var raw = localStorage.getItem(LS_PRESET_KEY);
           if (raw) loaded = JSON.parse(raw);
         }
-      } catch (_) {}
+      } catch (err) { void err; }
       s._v125PartyPresets = Array.isArray(loaded) && loaded.length === 3
         ? loaded
         : [
@@ -357,7 +404,7 @@
   function persistPresets(presets) {
     try {
       if (typeof localStorage !== "undefined") localStorage.setItem(LS_PRESET_KEY, JSON.stringify(presets));
-    } catch (_) {}
+    } catch (err) { void err; }
   }
 
   function getPresets(st) {
@@ -377,7 +424,7 @@
       savedAt: Date.now()
     };
     persistPresets(presets);
-    if (SL.State && SL.State.markDirty) try { SL.State.markDirty(); } catch (_) {}
+    if (SL.State && SL.State.markDirty) try { SL.State.markDirty(); } catch (err) { void err; }
     if (SL.UI && SL.UI.showToast) SL.UI.showToast("💾 " + presets[idx].name + " を保存した！", 2000);
     return { ok: true, preset: presets[idx] };
   }
@@ -422,9 +469,9 @@
     }
     s.party = nextParty;
     s.wagon = nextWagon;
-    if (SL.State && SL.State.markDirty) try { SL.State.markDirty(); } catch (_) {}
-    if (SL.UI && SL.UI.updateHUD) try { SL.UI.updateHUD(); } catch (_) {}
-    if (SL.PartySwapUX && SL.PartySwapUX.refresh) try { SL.PartySwapUX.refresh(); } catch (_) {}
+    if (SL.State && SL.State.markDirty) try { SL.State.markDirty(); } catch (err) { void err; }
+    if (SL.UI && SL.UI.updateHUD) try { SL.UI.updateHUD(); } catch (err) { void err; }
+    if (SL.PartySwapUX && SL.PartySwapUX.refresh) try { SL.PartySwapUX.refresh(); } catch (err) { void err; }
     return { ok: true, count: nextParty.length, names: nextParty.map(function (u) { return u.name; }) };
   }
 
@@ -458,14 +505,21 @@
       var hasHeal = sks.some(function (n) { return /いやし|きよめ|浄化|めざめ|星護/.test(n); });
       var hasStatus = sks.some(function (n) { return /どく|毒|ポイズン|ヴェノム|かえん|しびれ|スパーク|まどろみ|星眠|紅蓮/.test(n); });
       var score = lv * 5 + atk + wis + hp * 0.2;
+      var eliteSubj = "";
+      if (mode === "counter" && SL.V19ExploreGrowth && typeof SL.V19ExploreGrowth.getExploreCompassAndHazardsP168 === "function") {
+        var comp = SL.V19ExploreGrowth.getExploreCompassAndHazardsP168(s.mapId, s);
+        if (comp && comp.nearestElite && comp.nearestElite.subject) eliteSubj = String(comp.nearestElite.subject);
+      }
+      var uSubj = getUnitSubject(u);
       if (mode === "status") score += (hasStatus ? 180 : 0) + (hasHeal ? 50 : 0);
       else if (mode === "boss") score += (atk + wis) * 2.2 + hp * 0.5 + (hasHeal ? 90 : 0);
+      else if (mode === "counter") score += (eliteSubj && uSubj === eliteSubj ? 260 : 0) + (hasHeal ? 130 : 0) + (hasStatus ? 75 : 0);
       else score += (hasHeal ? 120 : 0) + (hasStatus ? 60 : 0); // balanced
       return { key: getMemberKey(u), score: score };
     });
     scored.sort(function (a, b) { return b.score - a.score; });
     var res = rebuildPartyByOrder(s, scored.map(function (x) { return x.key; }));
-    var label = mode === "status" ? "☠️ 状態異常特化" : (mode === "boss" ? "👑 ボス高火力" : "⚖️ バランス");
+    var label = mode === "status" ? "☠️ 状態異常特化" : (mode === "boss" ? "👑 ボス高火力" : (mode === "counter" ? "🛡️ 強敵対策" : "⚖️ バランス"));
     if (res.ok && SL.UI && SL.UI.showToast) {
       SL.UI.showToast("✨ " + label + "で自動編成した！（" + res.names.join("・") + "）", 2400);
     }
@@ -505,6 +559,7 @@
     out.push('<button type="button" data-p125-auto="balanced" style="padding:4px 8px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#bae6fd;font-size:11px;font-weight:800;cursor:pointer;">⚖️ 自動:バランス</button>');
     out.push('<button type="button" data-p125-auto="status" style="padding:4px 8px;border-radius:8px;border:1px solid #c084fc;background:#0f172a;color:#f3e8ff;font-size:11px;font-weight:800;cursor:pointer;">☠️ 自動:状態異常</button>');
     out.push('<button type="button" data-p125-auto="boss" style="padding:4px 8px;border-radius:8px;border:1px solid #fbbf24;background:#0f172a;color:#fef3c7;font-size:11px;font-weight:800;cursor:pointer;">👑 自動:ボス火力</button>');
+    out.push('<button type="button" data-p125-auto="counter" style="padding:4px 8px;border-radius:8px;border:1px solid #34d399;background:#0f172a;color:#d1fae5;font-size:11px;font-weight:800;cursor:pointer;">🛡️ 自動:強敵対策</button>');
     out.push('</div>');
     presets.forEach(function (pr, idx) {
       var info = (pr.memberNames && pr.memberNames.length) ? pr.memberNames.join("・") : "（未保存）";
@@ -554,6 +609,7 @@
     syncCompanionUniqueSkills: syncCompanionUniqueSkills,
     getCompanionUpcomingSkills: getCompanionUpcomingSkills,
     analyzeEnemyAffinities: analyzeEnemyAffinities,
+    evaluatePartySynergyP171: evaluatePartySynergyP171,
     recommendBattleActionsP168: recommendBattleActionsP168,
     syncBattleAffinityBadge: syncBattleAffinityBadge,
     getPresets: getPresets,

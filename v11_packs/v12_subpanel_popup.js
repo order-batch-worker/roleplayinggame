@@ -155,7 +155,7 @@
     var clean = String(textWithoutArrow || "").replace(/^[▼▽▸▶]\s*/, "").trim();
     if (btn.dataset.v13Label === clean) return;
     btn.dataset.v13Label = clean;
-    btn.innerHTML = "";
+    while (btn.firstChild) btn.removeChild(btn.firstChild);
     var ar = document.createElement("span");
     ar.className = "v13-inline-adv-arrow";
     ar.setAttribute("aria-hidden", "true");

@@ -67,11 +67,18 @@
     if (!hud) {
       hud = document.createElement("div");
       hud.id = HUD_ID;
-      hud.innerHTML =
-        '<span id="v16-zoom-lbl">🔍 100%</span>' +
-        '<button type="button" id="v16-zoom-out" title="縮小 (Ctrl+↓)">−</button>' +
-        '<button type="button" id="v16-zoom-rst" title="リセット (Ctrl+0)">100%</button>' +
-        '<button type="button" id="v16-zoom-in" title="拡大 (Ctrl+↑)">＋</button>';
+      var lbl = document.createElement("span");
+      lbl.id = "v16-zoom-lbl";
+      lbl.textContent = "🔍 100%";
+      hud.appendChild(lbl);
+      [["v16-zoom-out", "縮小 (Ctrl+↓)", "−"], ["v16-zoom-rst", "リセット (Ctrl+0)", "100%"], ["v16-zoom-in", "拡大 (Ctrl+↑)", "＋"]].forEach(function (spec) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.id = spec[0];
+        b.title = spec[1];
+        b.textContent = spec[2];
+        hud.appendChild(b);
+      });
       document.body.appendChild(hud);
       var bOut = hud.querySelector("#v16-zoom-out");
       var bRst = hud.querySelector("#v16-zoom-rst");

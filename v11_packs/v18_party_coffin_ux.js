@@ -125,27 +125,49 @@
       st._v18OrigLeaderKey = unitKey(st.party[0]);
     }
     if (SL.Engine && SL.Engine.clearAllInputs) {
-      try { SL.Engine.clearAllInputs(); } catch (_) {}
+      try { SL.Engine.clearAllInputs(); } catch (err) { void err; }
     }
 
     var ov = document.createElement("div");
     ov.id = MODAL_ID;
     ov.style.cssText = "position:fixed;inset:0;z-index:2147483200;background:rgba(2,6,23,0.84);display:flex;align-items:center;justify-content:center;padding:14px;";
     var fallenName = st.party[0] ? st.party[0].name : "リーダー";
-    var btns = aliveChoices.map(function (c) {
-      return '<button type="button" data-v18-pl="' + c.idx + '" style="width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid #38bdf8;background:#1e293b;color:#f8fafc;font-size:13.5px;font-weight:800;cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">' +
-        '<span>👑 ' + esc(c.unit.name) + '（Lv.' + (c.unit.lv || 1) + '）</span>' +
-        '<span style="font-size:12px;color:#86efac;">HP ' + c.unit.hp + '/' + c.unit.maxHp + '</span>' +
-      '</button>';
-    }).join("");
-    ov.innerHTML =
-      '<div style="width:min(440px,94vw);background:linear-gradient(180deg,#0f172a,#1e293b);border:2px solid #facc15;border-radius:16px;padding:16px;color:#f8fafc;box-shadow:0 18px 46px rgba(0,0,0,0.75);">' +
-      '  <div style="font-size:16px;font-weight:900;color:#fef08a;margin-bottom:6px;">⚰️ リーダーが倒れました</div>' +
-      '  <div style="font-size:13px;line-height:1.6;color:#e2e8f0;margin-bottom:12px;">' +
-           esc(fallenName) + ' が復活するまでのあいだ、先頭を歩く<strong>代理リーダー</strong>を選んでください。<br>' +
-      '    <span style="font-size:11.5px;color:#94a3b8;">（※復活すると自動で元のリーダーに戻ります）</span></div>' +
-      '  <div>' + btns + '</div>' +
-      '</div>';
+    var box = document.createElement("div");
+    box.style.cssText = "width:min(440px,94vw);background:linear-gradient(180deg,#0f172a,#1e293b);border:2px solid #facc15;border-radius:16px;padding:16px;color:#f8fafc;box-shadow:0 18px 46px rgba(0,0,0,0.75);";
+    var ttl = document.createElement("div");
+    ttl.style.cssText = "font-size:16px;font-weight:900;color:#fef08a;margin-bottom:6px;";
+    ttl.textContent = "⚰️ リーダーが倒れました";
+    box.appendChild(ttl);
+    var desc = document.createElement("div");
+    desc.style.cssText = "font-size:13px;line-height:1.6;color:#e2e8f0;margin-bottom:12px;";
+    desc.appendChild(document.createTextNode(String(fallenName || "リーダー") + " が復活するまでのあいだ、先頭を歩く"));
+    var stLbl = document.createElement("strong");
+    stLbl.textContent = "代理リーダー";
+    desc.appendChild(stLbl);
+    desc.appendChild(document.createTextNode("を選んでください。"));
+    desc.appendChild(document.createElement("br"));
+    var subNote = document.createElement("span");
+    subNote.style.cssText = "font-size:11.5px;color:#94a3b8;";
+    subNote.textContent = "（※復活すると自動で元のリーダーに戻ります）";
+    desc.appendChild(subNote);
+    box.appendChild(desc);
+    var btnWrap = document.createElement("div");
+    aliveChoices.forEach(function (c) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("data-v18-pl", String(c.idx));
+      b.style.cssText = "width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid #38bdf8;background:#1e293b;color:#f8fafc;font-size:13.5px;font-weight:800;cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;";
+      var spL = document.createElement("span");
+      spL.textContent = "👑 " + String(c.unit.name || "") + "（Lv." + (c.unit.lv || 1) + "）";
+      var spR = document.createElement("span");
+      spR.style.cssText = "font-size:12px;color:#86efac;";
+      spR.textContent = "HP " + c.unit.hp + "/" + c.unit.maxHp;
+      b.appendChild(spL);
+      b.appendChild(spR);
+      btnWrap.appendChild(b);
+    });
+    box.appendChild(btnWrap);
+    ov.appendChild(box);
     document.body.appendChild(ov);
 
     ov.querySelectorAll("[data-v18-pl]").forEach(function (b) {
@@ -171,7 +193,7 @@
         var hasAlive = st.party.some(function (u) { return u && (u.hp || 0) > 0; });
         if (hasAlive) openProxyLeaderModal(st);
       }
-    } catch (_) {}
+    } catch (err) { void err; }
   }
 
   if (typeof setInterval === "function") {

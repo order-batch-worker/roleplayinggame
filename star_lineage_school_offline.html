@@ -2425,7 +2425,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20315729,"compactedBytes":19545944,"savedBytes":769785,"savedPct":3.8,"inlinedCount":123,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20320623,"compactedBytes":19550362,"savedBytes":770261,"savedPct":3.8,"inlinedCount":123,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -32501,7 +32501,7 @@ function setInlineBtnLabel(btn, textWithoutArrow) {
 var clean = String(textWithoutArrow || "").replace(/^[▼▽▸▶]\s*/, "").trim();
 if (btn.dataset.v13Label === clean) return;
 btn.dataset.v13Label = clean;
-btn.innerHTML = "";
+while (btn.firstChild) btn.removeChild(btn.firstChild);
 var ar = document.createElement("span");
 ar.className = "v13-inline-adv-arrow";
 ar.setAttribute("aria-hidden", "true");
@@ -35368,15 +35368,15 @@ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
 .replace(/>/g,"&gt;").replace(/\x22/g,"&quot;");
 }
 function getSt(){return SL.State&&SL.State.get?SL.State.get():null;}
-function se(k){try{SL.Audio&&SL.Audio.playSE&&SL.Audio.playSE(k);}catch(_){}}
-function toast(m){try{SL.UI&&SL.UI.showToast&&SL.UI.showToast(m);}catch(_){}}
+function se(k){try{SL.Audio&&SL.Audio.playSE&&SL.Audio.playSE(k);}catch(err){void err;}}
+function toast(m){try{SL.UI&&SL.UI.showToast&&SL.UI.showToast(m);}catch(err){void err;}}
 function emit(r){
 try{
 if(window.dispatchEvent){
 window.dispatchEvent(typeof CustomEvent==="function"
 ?new CustomEvent("v14:wagonChanged",{detail:r}):{type:"v14:wagonChanged"});
 }
-}catch(_){}
+}catch(err){void err;}
 }
 function blocked(){
 if(SL.Battle&&SL.Battle.isActive&&SL.Battle.isActive())return "バトル中は外せません。";
@@ -35387,7 +35387,7 @@ var tr=SL.MP&&SL.MP.Transport,ts=tr&&tr.getState?tr.getState():null;
 if((tr&&tr.isInRoom&&tr.isInRoom())||(ts&&ts.roomId&&
 (ts.connected||ts.isHost||ts.status==="connected"||ts.status==="open")))
 return "マルチプレイ接続中は外せません。";
-}catch(_){}
+}catch(err){void err;}
 return "";
 }
 function getSpId(u){
@@ -35448,14 +35448,18 @@ if(!isMon(u)){se("wrong");toast("ストーリーの仲間は外せません。")
 css();closeModal();
 var g=[];if(u.weapon)g.push(u.weapon);if(u.armor)g.push(u.armor);
 var ov=document.createElement("div");ov.id="v14-rel-ov";ov.className="v14-rel-ov";
-ov.innerHTML='<div class="v14-rel-box" role="dialog" aria-modal="true">'+
-'<div class="v14-rel-ttl">なかまから外す（逃がす）</div>'+
-'<strong>'+esc(u.name||"モンスター")+'</strong>（Lv.'+esc(u.lv||1)+
-'）を外して逃がしますか？<br><small style="color:#fca5a5">※ 元に戻せません。</small>'+
-'<div style="color:#93c5fd;font-size:11px;margin-top:6px">※ 図鑑登録・収集数は残ります。</div>'+
-(g.length?'<div style="color:#fde68a;font-size:11px;margin-top:4px">※ 装備「'+esc(g.join("・"))+'」はバッグに戻ります。</div>':'')+
-'<div class="v14-rel-btns"><button type="button" class="top-btn" id="v14-rel-no">やめる</button>'+
-'<button type="button" class="top-btn v14-rel-btn" id="v14-rel-yes">外す（逃がす）</button></div></div>';
+var box=document.createElement("div");box.className="v14-rel-box";box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");
+var ttl=document.createElement("div");ttl.className="v14-rel-ttl";ttl.textContent="なかまから外す（逃がす）";box.appendChild(ttl);
+var nm=document.createElement("strong");nm.textContent=String(u.name||"モンスター");box.appendChild(nm);
+box.appendChild(document.createTextNode("（Lv."+String(u.lv||1)+"）を外して逃がしますか？"));
+box.appendChild(document.createElement("br"));
+var warn=document.createElement("small");warn.style.color="#fca5a5";warn.textContent="※ 元に戻せません。";box.appendChild(warn);
+var info=document.createElement("div");info.style.cssText="color:#93c5fd;font-size:11px;margin-top:6px";info.textContent="※ 図鑑登録・収集数は残ります。";box.appendChild(info);
+if(g.length){var gDiv=document.createElement("div");gDiv.style.cssText="color:#fde68a;font-size:11px;margin-top:4px";gDiv.textContent="※ 装備「"+g.join("・")+"」はバッグに戻ります。";box.appendChild(gDiv);}
+var btns=document.createElement("div");btns.className="v14-rel-btns";
+var bNo=document.createElement("button");bNo.type="button";bNo.className="top-btn";bNo.id="v14-rel-no";bNo.textContent="やめる";
+var bYes=document.createElement("button");bYes.type="button";bYes.className="top-btn v14-rel-btn";bYes.id="v14-rel-yes";bYes.textContent="外す（逃がす）";
+btns.appendChild(bNo);btns.appendChild(bYes);box.appendChild(btns);ov.appendChild(box);
 var onKey=function(ev){if(ev&&ev.key==="Escape")end();};
 var end=function(){if(window.removeEventListener)window.removeEventListener("keydown",onKey,true);closeModal();};
 ov.onclick=function(ev){if(ev.target===ov)end();};
@@ -67289,11 +67293,18 @@ var hud = document.getElementById(HUD_ID);
 if (!hud) {
 hud = document.createElement("div");
 hud.id = HUD_ID;
-hud.innerHTML =
-'<span id="v16-zoom-lbl">🔍 100%</span>' +
-'<button type="button" id="v16-zoom-out" title="縮小 (Ctrl+↓)">−</button>' +
-'<button type="button" id="v16-zoom-rst" title="リセット (Ctrl+0)">100%</button>' +
-'<button type="button" id="v16-zoom-in" title="拡大 (Ctrl+↑)">＋</button>';
+var lbl = document.createElement("span");
+lbl.id = "v16-zoom-lbl";
+lbl.textContent = "🔍 100%";
+hud.appendChild(lbl);
+[["v16-zoom-out", "縮小 (Ctrl+↓)", "−"], ["v16-zoom-rst", "リセット (Ctrl+0)", "100%"], ["v16-zoom-in", "拡大 (Ctrl+↑)", "＋"]].forEach(function (spec) {
+var b = document.createElement("button");
+b.type = "button";
+b.id = spec[0];
+b.title = spec[1];
+b.textContent = spec[2];
+hud.appendChild(b);
+});
 document.body.appendChild(hud);
 var bOut = hud.querySelector("#v16-zoom-out");
 var bRst = hud.querySelector("#v16-zoom-rst");
@@ -71855,26 +71866,48 @@ if (!st._v18OrigLeaderKey && st.party[0]) {
 st._v18OrigLeaderKey = unitKey(st.party[0]);
 }
 if (SL.Engine && SL.Engine.clearAllInputs) {
-try { SL.Engine.clearAllInputs(); } catch (_) {}
+try { SL.Engine.clearAllInputs(); } catch (err) { void err; }
 }
 var ov = document.createElement("div");
 ov.id = MODAL_ID;
 ov.style.cssText = "position:fixed;inset:0;z-index:2147483200;background:rgba(2,6,23,0.84);display:flex;align-items:center;justify-content:center;padding:14px;";
 var fallenName = st.party[0] ? st.party[0].name : "リーダー";
-var btns = aliveChoices.map(function (c) {
-return '<button type="button" data-v18-pl="' + c.idx + '" style="width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid #38bdf8;background:#1e293b;color:#f8fafc;font-size:13.5px;font-weight:800;cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">' +
-'<span>👑 ' + esc(c.unit.name) + '（Lv.' + (c.unit.lv || 1) + '）</span>' +
-'<span style="font-size:12px;color:#86efac;">HP ' + c.unit.hp + '/' + c.unit.maxHp + '</span>' +
-'</button>';
-}).join("");
-ov.innerHTML =
-'<div style="width:min(440px,94vw);background:linear-gradient(180deg,#0f172a,#1e293b);border:2px solid #facc15;border-radius:16px;padding:16px;color:#f8fafc;box-shadow:0 18px 46px rgba(0,0,0,0.75);">' +
-'  <div style="font-size:16px;font-weight:900;color:#fef08a;margin-bottom:6px;">⚰️ リーダーが倒れました</div>' +
-'  <div style="font-size:13px;line-height:1.6;color:#e2e8f0;margin-bottom:12px;">' +
-esc(fallenName) + ' が復活するまでのあいだ、先頭を歩く<strong>代理リーダー</strong>を選んでください。<br>' +
-'    <span style="font-size:11.5px;color:#94a3b8;">（※復活すると自動で元のリーダーに戻ります）</span></div>' +
-'  <div>' + btns + '</div>' +
-'</div>';
+var box = document.createElement("div");
+box.style.cssText = "width:min(440px,94vw);background:linear-gradient(180deg,#0f172a,#1e293b);border:2px solid #facc15;border-radius:16px;padding:16px;color:#f8fafc;box-shadow:0 18px 46px rgba(0,0,0,0.75);";
+var ttl = document.createElement("div");
+ttl.style.cssText = "font-size:16px;font-weight:900;color:#fef08a;margin-bottom:6px;";
+ttl.textContent = "⚰️ リーダーが倒れました";
+box.appendChild(ttl);
+var desc = document.createElement("div");
+desc.style.cssText = "font-size:13px;line-height:1.6;color:#e2e8f0;margin-bottom:12px;";
+desc.appendChild(document.createTextNode(String(fallenName || "リーダー") + " が復活するまでのあいだ、先頭を歩く"));
+var stLbl = document.createElement("strong");
+stLbl.textContent = "代理リーダー";
+desc.appendChild(stLbl);
+desc.appendChild(document.createTextNode("を選んでください。"));
+desc.appendChild(document.createElement("br"));
+var subNote = document.createElement("span");
+subNote.style.cssText = "font-size:11.5px;color:#94a3b8;";
+subNote.textContent = "（※復活すると自動で元のリーダーに戻ります）";
+desc.appendChild(subNote);
+box.appendChild(desc);
+var btnWrap = document.createElement("div");
+aliveChoices.forEach(function (c) {
+var b = document.createElement("button");
+b.type = "button";
+b.setAttribute("data-v18-pl", String(c.idx));
+b.style.cssText = "width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid #38bdf8;background:#1e293b;color:#f8fafc;font-size:13.5px;font-weight:800;cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;";
+var spL = document.createElement("span");
+spL.textContent = "👑 " + String(c.unit.name || "") + "（Lv." + (c.unit.lv || 1) + "）";
+var spR = document.createElement("span");
+spR.style.cssText = "font-size:12px;color:#86efac;";
+spR.textContent = "HP " + c.unit.hp + "/" + c.unit.maxHp;
+b.appendChild(spL);
+b.appendChild(spR);
+btnWrap.appendChild(b);
+});
+box.appendChild(btnWrap);
+ov.appendChild(box);
 document.body.appendChild(ov);
 ov.querySelectorAll("[data-v18-pl]").forEach(function (b) {
 b.addEventListener("click", function () {
@@ -71898,7 +71931,7 @@ if (st.party[0] && (st.party[0].hp || 0) <= 0) {
 var hasAlive = st.party.some(function (u) { return u && (u.hp || 0) > 0; });
 if (hasAlive) openProxyLeaderModal(st);
 }
-} catch (_) {}
+} catch (err) { void err; }
 }
 if (typeof setInterval === "function") {
 var iv = setInterval(checkLeaderState, 450);
@@ -72267,7 +72300,7 @@ return raw ? JSON.parse(raw) : {};
 } catch (e) { return {}; }
 }
 function saveIsland(st) {
-try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch (e) {}
+try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch (err) { void err; }
 }
 function ensureCozyBag(st) {
 st.cozyBag = st.cozyBag || { wood: 0, stone: 0, fruit: 0, fish: 0, diyCrafted: 0, watered: 0, npcTalks: 0 };
@@ -72329,16 +72362,22 @@ if (document.getElementById(DOCK_ID)) return;
 var dock = document.createElement("div");
 dock.id = DOCK_ID;
 dock.style.cssText = "position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:2147482500;background:rgba(15,23,42,0.88);border:2px solid #4ade80;border-radius:14px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:5px;max-width:96vw;box-shadow:0 8px 24px rgba(0,0,0,0.45);font-family:sans-serif;";
-dock.innerHTML =
-'<div id="v18-cozy-toast" style="font-size:11px;color:#fef08a;min-height:15px;text-align:center;">🌿 スローライフ生活バー：ワンクリックで採集・交流・DIY・釣り・水やり！</div>' +
-'<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;">' +
-'<button type="button" data-cozy="chop"  style="background:#15803d;color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;">🪵木を切る</button>' +
-'<button type="button" data-cozy="camp"  style="background:#b45309;color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;">⛺キャンプ交流</button>' +
-'<button type="button" data-cozy="shop"  style="background:#0369a1;color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;">🛍️マルシェ出荷</button>' +
-'<button type="button" data-cozy="diy"   style="background:#7c3aed;color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;">🔨作業台DIY</button>' +
-'<button type="button" data-cozy="fish"  style="background:#0284c7;color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;">🎣川・桟橋釣り</button>' +
-'<button type="button" data-cozy="water" style="background:#db2777;color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;">💧お花水やり</button>' +
-'</div>';
+var toastEl = document.createElement("div");
+toastEl.id = "v18-cozy-toast";
+toastEl.style.cssText = "font-size:11px;color:#fef08a;min-height:15px;text-align:center;";
+toastEl.textContent = "🌿 スローライフ生活バー：ワンクリックで採集・交流・DIY・釣り・水やり！";
+dock.appendChild(toastEl);
+var row = document.createElement("div");
+row.style.cssText = "display:flex;gap:5px;flex-wrap:wrap;justify-content:center;";
+[["chop","#15803d","🪵木を切る"],["camp","#b45309","⛺キャンプ交流"],["shop","#0369a1","🛍️マルシェ出荷"],["diy","#7c3aed","🔨作業台DIY"],["fish","#0284c7","🎣川・桟橋釣り"],["water","#db2777","💧お花水やり"]].forEach(function (spec) {
+var b = document.createElement("button");
+b.type = "button";
+b.setAttribute("data-cozy", spec[0]);
+b.style.cssText = "background:" + spec[1] + ";color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;";
+b.textContent = spec[2];
+row.appendChild(b);
+});
+dock.appendChild(row);
 modal.appendChild(dock);
 var toast = dock.querySelector("#v18-cozy-toast");
 dock.querySelectorAll("button[data-cozy]").forEach(function (btn) {
@@ -80310,7 +80349,7 @@ var AC = window.AudioContext || window.webkitAudioContext;
 if (!AC) return;
 var ctx = (SL._getSharedAudioCtx && SL._getSharedAudioCtx()) || (SL._p121AudioCtx || (SL._p121AudioCtx = new AC()));
 if (!ctx) return;
-if (ctx.state === "suspended" && typeof ctx.resume === "function") ctx.resume().catch(function () {});
+if (ctx.state === "suspended" && typeof ctx.resume === "function") ctx.resume().catch(function (err) { void err; });
 var t0 = ctx.currentTime + 0.01;
 function tone(freq, start, dur, type, gainVal, endFreq) {
 var o = ctx.createOscillator(), g = ctx.createGain();
@@ -80342,7 +80381,7 @@ tone(n[0], n[1], 0.16, "triangle", 0.11);
 tone(n[0], n[1], 0.18, "sine", 0.10);
 });
 }
-} catch (_) {}
+} catch (err) { void err; }
 }
 function ensureStyles() {
 if (typeof document === "undefined" || document.getElementById(STYLE_ID)) return;
@@ -83818,6 +83857,34 @@ if (/しびれ|スパーク/.test(s)) return "paralyze";
 if (/かえん|紅蓮|やけど/.test(s)) return "burn";
 return "";
 }
+function evaluatePartySynergyP171(stArg) {
+var st = stArg || getState();
+if (!st || !Array.isArray(st.party)) return { dmgMult: 1.0, uniqueSubjects: [], pairs: [], label: "", badges: [] };
+var active = st.party.slice(0, 4).filter(function (u) { return u && Number(u.hp || 0) > 0; });
+var subjCounts = {};
+var uniqueSubjects = [];
+active.forEach(function (u) {
+var subj = getUnitSubject(u);
+if (!subj || subj === "総合") return;
+if (!subjCounts[subj]) uniqueSubjects.push(subj);
+subjCounts[subj] = (subjCounts[subj] || 0) + 1;
+});
+var pairs = Object.keys(subjCounts).filter(function (k) { return subjCounts[k] >= 2; });
+var dmgMult = 1.0;
+var badges = [];
+if (uniqueSubjects.length >= 4) {
+dmgMult = 1.15;
+badges.push("🌟 4教科共鳴(攻+15%)");
+} else if (uniqueSubjects.length >= 3) {
+dmgMult = 1.08;
+badges.push("🌈 3教科リンク(攻+8%)");
+}
+if (pairs.length > 0) {
+dmgMult = Math.round(dmgMult * 1.05 * 100) / 100;
+badges.push("📘 " + pairs[0] + "ダブル共鳴");
+}
+return { dmgMult: dmgMult, uniqueSubjects: uniqueSubjects, pairs: pairs, label: badges.join(" ／ "), badges: badges };
+}
 function recommendBattleActionsP168(enemy, stArg) {
 var st = stArg || getState();
 if (!enemy || !st || !Array.isArray(st.party)) return [];
@@ -83834,7 +83901,21 @@ var def = catSkills[skName] || {};
 var mp = Number(def.mp || 0);
 if (mp > curMp) return;
 var t = String(def.type || "").toLowerCase();
-if (/^heal|^buff|^cure|^ward|^revive/.test(t)) return;
+var isHealSkill = /^heal|^revive/.test(t) || /いやし|回復|ホイミ|ベホマ/.test(skName);
+var isCureSkill = /^cure|^ward/.test(t) || /きよめ|浄化|めざめ|星護/.test(skName);
+if (isHealSkill || isCureSkill) {
+var hasLowHp = active.some(function (m) { var mx = Math.max(1, Number(m.maxHp || 1)); return Number(m.hp || 0) / mx <= 0.35; });
+var hasBadSt = active.some(function (m) { return !!(m._poisoned || (m._status && (m._status.burn > 0 || m._status.sleep > 0 || m._status.paralyze > 0))); });
+if (isHealSkill && hasLowHp) {
+var hKey = String(u.name || "") + ":" + skName;
+if (!seen[hKey]) { seen[hKey] = true; recs.push({ unitName: u.name || "味方", skillName: skName, reason: "HPピンチ緊急回復", priority: 115, mpCost: mp }); }
+} else if (isCureSkill && hasBadSt) {
+var cKey = String(u.name || "") + ":" + skName;
+if (!seen[cKey]) { seen[cKey] = true; recs.push({ unitName: u.name || "味方", skillName: skName, reason: "状態異常を即浄化", priority: 110, mpCost: mp }); }
+}
+return;
+}
+if (/^buff/.test(t)) return;
 var elem = inferSkillElemP168(skName, def);
 var inflict = inferSkillStatusP168(skName, def);
 var prio = 0;
@@ -83924,6 +84005,10 @@ aff.weak.slice(0, 2).forEach(function (w) { addPill("v19-aff-weak", w); });
 aff.statusWeak.slice(0, 2).forEach(function (sw) { addPill("v19-aff-st", sw); });
 aff.resist.slice(0, 2).forEach(function (r) { addPill("v19-aff-res", r); });
 if (aff.tip) addPill("v19-aff-tip", aff.tip);
+var syn = evaluatePartySynergyP171(getState());
+if (syn.badges && syn.badges.length) {
+addPill("v19-aff-st", syn.badges[0]);
+}
 if (recs.length) {
 var top = recs[0];
 addPill("v19-aff-combo", "🎯 おすすめ：" + top.unitName + "『" + top.skillName + "』(" + top.reason + ")");
@@ -83940,7 +84025,7 @@ if (typeof localStorage !== "undefined") {
 var raw = localStorage.getItem(LS_PRESET_KEY);
 if (raw) loaded = JSON.parse(raw);
 }
-} catch (_) {}
+} catch (err) { void err; }
 s._v125PartyPresets = Array.isArray(loaded) && loaded.length === 3
 ? loaded
 : [
@@ -83957,7 +84042,7 @@ return s._v125PartyPresets;
 function persistPresets(presets) {
 try {
 if (typeof localStorage !== "undefined") localStorage.setItem(LS_PRESET_KEY, JSON.stringify(presets));
-} catch (_) {}
+} catch (err) { void err; }
 }
 function getPresets(st) {
 return ensurePresetStore(st);
@@ -83975,7 +84060,7 @@ memberNames: s.party.map(function (u) { return u ? u.name : ""; }).filter(Boolea
 savedAt: Date.now()
 };
 persistPresets(presets);
-if (SL.State && SL.State.markDirty) try { SL.State.markDirty(); } catch (_) {}
+if (SL.State && SL.State.markDirty) try { SL.State.markDirty(); } catch (err) { void err; }
 if (SL.UI && SL.UI.showToast) SL.UI.showToast("💾 " + presets[idx].name + " を保存した！", 2000);
 return { ok: true, preset: presets[idx] };
 }
@@ -84012,9 +84097,9 @@ if (!used[w]) nextWagon.push(all[w]);
 }
 s.party = nextParty;
 s.wagon = nextWagon;
-if (SL.State && SL.State.markDirty) try { SL.State.markDirty(); } catch (_) {}
-if (SL.UI && SL.UI.updateHUD) try { SL.UI.updateHUD(); } catch (_) {}
-if (SL.PartySwapUX && SL.PartySwapUX.refresh) try { SL.PartySwapUX.refresh(); } catch (_) {}
+if (SL.State && SL.State.markDirty) try { SL.State.markDirty(); } catch (err) { void err; }
+if (SL.UI && SL.UI.updateHUD) try { SL.UI.updateHUD(); } catch (err) { void err; }
+if (SL.PartySwapUX && SL.PartySwapUX.refresh) try { SL.PartySwapUX.refresh(); } catch (err) { void err; }
 return { ok: true, count: nextParty.length, names: nextParty.map(function (u) { return u.name; }) };
 }
 function applyPreset(slotIdx, st) {
@@ -84045,14 +84130,21 @@ var sks = Array.isArray(u.skills) ? u.skills : [];
 var hasHeal = sks.some(function (n) { return /いやし|きよめ|浄化|めざめ|星護/.test(n); });
 var hasStatus = sks.some(function (n) { return /どく|毒|ポイズン|ヴェノム|かえん|しびれ|スパーク|まどろみ|星眠|紅蓮/.test(n); });
 var score = lv * 5 + atk + wis + hp * 0.2;
+var eliteSubj = "";
+if (mode === "counter" && SL.V19ExploreGrowth && typeof SL.V19ExploreGrowth.getExploreCompassAndHazardsP168 === "function") {
+var comp = SL.V19ExploreGrowth.getExploreCompassAndHazardsP168(s.mapId, s);
+if (comp && comp.nearestElite && comp.nearestElite.subject) eliteSubj = String(comp.nearestElite.subject);
+}
+var uSubj = getUnitSubject(u);
 if (mode === "status") score += (hasStatus ? 180 : 0) + (hasHeal ? 50 : 0);
 else if (mode === "boss") score += (atk + wis) * 2.2 + hp * 0.5 + (hasHeal ? 90 : 0);
+else if (mode === "counter") score += (eliteSubj && uSubj === eliteSubj ? 260 : 0) + (hasHeal ? 130 : 0) + (hasStatus ? 75 : 0);
 else score += (hasHeal ? 120 : 0) + (hasStatus ? 60 : 0); 
 return { key: getMemberKey(u), score: score };
 });
 scored.sort(function (a, b) { return b.score - a.score; });
 var res = rebuildPartyByOrder(s, scored.map(function (x) { return x.key; }));
-var label = mode === "status" ? "☠️ 状態異常特化" : (mode === "boss" ? "👑 ボス高火力" : "⚖️ バランス");
+var label = mode === "status" ? "☠️ 状態異常特化" : (mode === "boss" ? "👑 ボス高火力" : (mode === "counter" ? "🛡️ 強敵対策" : "⚖️ バランス"));
 if (res.ok && SL.UI && SL.UI.showToast) {
 SL.UI.showToast("✨ " + label + "で自動編成した！（" + res.names.join("・") + "）", 2400);
 }
@@ -84086,6 +84178,7 @@ out.push('<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;">')
 out.push('<button type="button" data-p125-auto="balanced" style="padding:4px 8px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#bae6fd;font-size:11px;font-weight:800;cursor:pointer;">⚖️ 自動:バランス</button>');
 out.push('<button type="button" data-p125-auto="status" style="padding:4px 8px;border-radius:8px;border:1px solid #c084fc;background:#0f172a;color:#f3e8ff;font-size:11px;font-weight:800;cursor:pointer;">☠️ 自動:状態異常</button>');
 out.push('<button type="button" data-p125-auto="boss" style="padding:4px 8px;border-radius:8px;border:1px solid #fbbf24;background:#0f172a;color:#fef3c7;font-size:11px;font-weight:800;cursor:pointer;">👑 自動:ボス火力</button>');
+out.push('<button type="button" data-p125-auto="counter" style="padding:4px 8px;border-radius:8px;border:1px solid #34d399;background:#0f172a;color:#d1fae5;font-size:11px;font-weight:800;cursor:pointer;">🛡️ 自動:強敵対策</button>');
 out.push('</div>');
 presets.forEach(function (pr, idx) {
 var info = (pr.memberNames && pr.memberNames.length) ? pr.memberNames.join("・") : "（未保存）";
@@ -84132,6 +84225,7 @@ SUBJECT_COMPANION_SKILLS: SUBJECT_COMPANION_SKILLS,
 syncCompanionUniqueSkills: syncCompanionUniqueSkills,
 getCompanionUpcomingSkills: getCompanionUpcomingSkills,
 analyzeEnemyAffinities: analyzeEnemyAffinities,
+evaluatePartySynergyP171: evaluatePartySynergyP171,
 recommendBattleActionsP168: recommendBattleActionsP168,
 syncBattleAffinityBadge: syncBattleAffinityBadge,
 getPresets: getPresets,

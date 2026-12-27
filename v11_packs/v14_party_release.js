@@ -7,15 +7,15 @@
       .replace(/>/g,"&gt;").replace(/\x22/g,"&quot;");
   }
   function getSt(){return SL.State&&SL.State.get?SL.State.get():null;}
-  function se(k){try{SL.Audio&&SL.Audio.playSE&&SL.Audio.playSE(k);}catch(_){}}
-  function toast(m){try{SL.UI&&SL.UI.showToast&&SL.UI.showToast(m);}catch(_){}}
+  function se(k){try{SL.Audio&&SL.Audio.playSE&&SL.Audio.playSE(k);}catch(err){void err;}}
+  function toast(m){try{SL.UI&&SL.UI.showToast&&SL.UI.showToast(m);}catch(err){void err;}}
   function emit(r){
     try{
       if(window.dispatchEvent){
         window.dispatchEvent(typeof CustomEvent==="function"
           ?new CustomEvent("v14:wagonChanged",{detail:r}):{type:"v14:wagonChanged"});
       }
-    }catch(_){}
+    }catch(err){void err;}
   }
   function blocked(){
     if(SL.Battle&&SL.Battle.isActive&&SL.Battle.isActive())return "バトル中は外せません。";
@@ -26,7 +26,7 @@
       if((tr&&tr.isInRoom&&tr.isInRoom())||(ts&&ts.roomId&&
         (ts.connected||ts.isHost||ts.status==="connected"||ts.status==="open")))
         return "マルチプレイ接続中は外せません。";
-    }catch(_){}
+    }catch(err){void err;}
     return "";
   }
   function getSpId(u){
@@ -87,14 +87,18 @@
     css();closeModal();
     var g=[];if(u.weapon)g.push(u.weapon);if(u.armor)g.push(u.armor);
     var ov=document.createElement("div");ov.id="v14-rel-ov";ov.className="v14-rel-ov";
-    ov.innerHTML='<div class="v14-rel-box" role="dialog" aria-modal="true">'+
-      '<div class="v14-rel-ttl">なかまから外す（逃がす）</div>'+
-      '<strong>'+esc(u.name||"モンスター")+'</strong>（Lv.'+esc(u.lv||1)+
-      '）を外して逃がしますか？<br><small style="color:#fca5a5">※ 元に戻せません。</small>'+
-      '<div style="color:#93c5fd;font-size:11px;margin-top:6px">※ 図鑑登録・収集数は残ります。</div>'+
-      (g.length?'<div style="color:#fde68a;font-size:11px;margin-top:4px">※ 装備「'+esc(g.join("・"))+'」はバッグに戻ります。</div>':'')+
-      '<div class="v14-rel-btns"><button type="button" class="top-btn" id="v14-rel-no">やめる</button>'+
-      '<button type="button" class="top-btn v14-rel-btn" id="v14-rel-yes">外す（逃がす）</button></div></div>';
+    var box=document.createElement("div");box.className="v14-rel-box";box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");
+    var ttl=document.createElement("div");ttl.className="v14-rel-ttl";ttl.textContent="なかまから外す（逃がす）";box.appendChild(ttl);
+    var nm=document.createElement("strong");nm.textContent=String(u.name||"モンスター");box.appendChild(nm);
+    box.appendChild(document.createTextNode("（Lv."+String(u.lv||1)+"）を外して逃がしますか？"));
+    box.appendChild(document.createElement("br"));
+    var warn=document.createElement("small");warn.style.color="#fca5a5";warn.textContent="※ 元に戻せません。";box.appendChild(warn);
+    var info=document.createElement("div");info.style.cssText="color:#93c5fd;font-size:11px;margin-top:6px";info.textContent="※ 図鑑登録・収集数は残ります。";box.appendChild(info);
+    if(g.length){var gDiv=document.createElement("div");gDiv.style.cssText="color:#fde68a;font-size:11px;margin-top:4px";gDiv.textContent="※ 装備「"+g.join("・")+"」はバッグに戻ります。";box.appendChild(gDiv);}
+    var btns=document.createElement("div");btns.className="v14-rel-btns";
+    var bNo=document.createElement("button");bNo.type="button";bNo.className="top-btn";bNo.id="v14-rel-no";bNo.textContent="やめる";
+    var bYes=document.createElement("button");bYes.type="button";bYes.className="top-btn v14-rel-btn";bYes.id="v14-rel-yes";bYes.textContent="外す（逃がす）";
+    btns.appendChild(bNo);btns.appendChild(bYes);box.appendChild(btns);ov.appendChild(box);
     var onKey=function(ev){if(ev&&ev.key==="Escape")end();};
     var end=function(){if(window.removeEventListener)window.removeEventListener("keydown",onKey,true);closeModal();};
     ov.onclick=function(ev){if(ev.target===ov)end();};

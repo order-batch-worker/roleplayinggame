@@ -16,7 +16,7 @@
   }
 
   function saveIsland(st) {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch (e) {}
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch (err) { void err; }
   }
 
   function ensureCozyBag(st) {
@@ -82,16 +82,22 @@
     var dock = document.createElement("div");
     dock.id = DOCK_ID;
     dock.style.cssText = "position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:2147482500;background:rgba(15,23,42,0.88);border:2px solid #4ade80;border-radius:14px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:5px;max-width:96vw;box-shadow:0 8px 24px rgba(0,0,0,0.45);font-family:sans-serif;";
-    dock.innerHTML =
-      '<div id="v18-cozy-toast" style="font-size:11px;color:#fef08a;min-height:15px;text-align:center;">🌿 スローライフ生活バー：ワンクリックで採集・交流・DIY・釣り・水やり！</div>' +
-      '<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;">' +
-        '<button type="button" data-cozy="chop"  style="background:#15803d;color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;">🪵木を切る</button>' +
-        '<button type="button" data-cozy="camp"  style="background:#b45309;color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;">⛺キャンプ交流</button>' +
-        '<button type="button" data-cozy="shop"  style="background:#0369a1;color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;">🛍️マルシェ出荷</button>' +
-        '<button type="button" data-cozy="diy"   style="background:#7c3aed;color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;">🔨作業台DIY</button>' +
-        '<button type="button" data-cozy="fish"  style="background:#0284c7;color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;">🎣川・桟橋釣り</button>' +
-        '<button type="button" data-cozy="water" style="background:#db2777;color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;">💧お花水やり</button>' +
-      '</div>';
+    var toastEl = document.createElement("div");
+    toastEl.id = "v18-cozy-toast";
+    toastEl.style.cssText = "font-size:11px;color:#fef08a;min-height:15px;text-align:center;";
+    toastEl.textContent = "🌿 スローライフ生活バー：ワンクリックで採集・交流・DIY・釣り・水やり！";
+    dock.appendChild(toastEl);
+    var row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:5px;flex-wrap:wrap;justify-content:center;";
+    [["chop","#15803d","🪵木を切る"],["camp","#b45309","⛺キャンプ交流"],["shop","#0369a1","🛍️マルシェ出荷"],["diy","#7c3aed","🔨作業台DIY"],["fish","#0284c7","🎣川・桟橋釣り"],["water","#db2777","💧お花水やり"]].forEach(function (spec) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("data-cozy", spec[0]);
+      b.style.cssText = "background:" + spec[1] + ";color:#fff;border:none;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:bold;cursor:pointer;";
+      b.textContent = spec[2];
+      row.appendChild(b);
+    });
+    dock.appendChild(row);
     modal.appendChild(dock);
 
     var toast = dock.querySelector("#v18-cozy-toast");

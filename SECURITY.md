@@ -89,3 +89,9 @@
 - `v11_packs/v18_home_study_standalone_shell.js`（1件→0件）・`v11_packs/v12_learned_quiz_swap.js`（3件→0件）・`v11_packs/v18_phase59_home_review_guardian_a4.js`（1件→0件）の直接DOMシンクと空 `catch` を DOM API（`createElement` / `textContent`）＋診断ログへ移行し、Phase 59 保護者サマリーHTML出力にも HTML エスケープを追加
 - 家庭学習単独版シェルへ `hs-go-p169`（9学年・弱点復習キュー）導線を追加し、RPG本編の探索＆育成ナビ（強敵50体の弱点教科予習）および知恵の図鑑から Phase 169 即復習ループへ DOM API のみで直結
 - `scripts/security_audit_baseline.json` を Phase 170 実測値へ引き下げ（`JS_DIRECT_DOM_SINK: 889 -> 867`、`AI_FAIL_OPEN_EMPTY_CATCH: 3111 -> 3088`、合計 `4049 -> 4004`、移行3ファイルのファイル別上限 `0`）、`scripts/verify_phase170_rpg_home_dom_baseline.mjs` をリリースゲートへ統合
+
+### Phase 171: 残存 DOM シンク5パック完全0化・RPG仲間シナジー強化・家庭学習版 実Chrome E2E拡充（2026-12-27）
+- `v11_packs/v12_subpanel_popup.js`・`v16_mobile_zoom.js`・`v18_island_cozy_ux.js`・`v18_party_coffin_ux.js`・`v14_party_release.js` の直接 DOM シンクおよび空 `catch` をすべて `0` 件化、`v19_companion_synergy.js`・`v19_status_tactics.js` の空 `catch` も `0` 件化
+- RPG本編の仲間シナジー（3〜4教科共鳴・緊急回復/浄化提案・強敵弱点対応 `counter` 自動編成）を DOM API・空 `catch` 0 件で追加
+- `scripts/security_audit_baseline.json` を Phase 171 実測値へ引き下げ（`JS_DIRECT_DOM_SINK: 867 -> 855`、`AI_FAIL_OPEN_EMPTY_CATCH: 3088 -> 3058`、合計 `4004 -> 3962`）
+- `scripts/verify_phase171_home_study_e2e_and_dom_baseline.mjs` を追加し、家庭学習版（Web/Offline）の実ブラウザ Chrome E2E（単独シェル `#hs-go-p169` 復習キュー→ドリル→9学年タブ・`#hs-go-p59`・ノート＆印刷履歴・教員/RPG遮断・CSP違反/pageerror 0件）をリリースゲートへ統合
