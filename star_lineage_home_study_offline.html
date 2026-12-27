@@ -2426,7 +2426,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17755894,"compactedBytes":17323484,"savedBytes":432410,"savedPct":2.4,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17757717,"compactedBytes":17325068,"savedBytes":432649,"savedPct":2.4,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -12262,7 +12262,7 @@ return b;
 var _pool = null, _byS = null, _byP = null, _byU = null, _poolSig = "";
 function buildPool(force){
 if (SL.QuizPackLoader && typeof SL.QuizPackLoader.ensureAllLoadedSync === "function") {
-try { SL.QuizPackLoader.ensureAllLoadedSync(); } catch (_) {}
+try { SL.QuizPackLoader.ensureAllLoadedSync(); } catch (_) { void _; }
 }
 var _v11Len = Array.isArray(SL.V11_PACKS) ? SL.V11_PACKS.length : 0;
 var _v10Len = Array.isArray(SL.QUIZ_PACKS) ? SL.QUIZ_PACKS.length : 0;
@@ -12371,7 +12371,7 @@ explain: "【せいかい】" + rt + "\n" + exp, choices: shuf(ch)
 rebuild: function(){ buildPool(true); }
 };
 if (SL.HiramekiV9 && SL.HiramekiV9.rebuildQuizIndex) {
-try { SL.HiramekiV9.rebuildQuizIndex(true); } catch (e) {}
+try { SL.HiramekiV9.rebuildQuizIndex(true); } catch (e) { void e; }
 }
 })();
 
@@ -38582,9 +38582,9 @@ var req = st.openCursor();
 req.onsuccess = function (e) {
 var cur = e.target.result;
 if (cur) { out[String(cur.key)] = cur.value; cur.continue(); }
-else { try { db.close(); } catch (_) {} resolve(out); }
+else { try { db.close(); } catch (_) { void _; } resolve(out); }
 };
-req.onerror = function () { try { db.close(); } catch (_) {} resolve(out); };
+req.onerror = function () { try { db.close(); } catch (_) { void _; } resolve(out); };
 } catch (e) { resolve({}); }
 });
 });
@@ -38599,8 +38599,8 @@ var st = tx.objectStore(STORE_NAME);
 if (overwrite) st.clear();
 var keys = Object.keys(entries || {});
 for (var i = 0; i < keys.length; i++) st.put(entries[keys[i]], keys[i]);
-tx.oncomplete = function () { try { db.close(); } catch (_) {} resolve(keys.length); };
-tx.onerror = function () { try { db.close(); } catch (_) {} resolve(0); };
+tx.oncomplete = function () { try { db.close(); } catch (_) { void _; } resolve(keys.length); };
+tx.onerror = function () { try { db.close(); } catch (_) { void _; } resolve(0); };
 } catch (e) { resolve(0); }
 });
 });
@@ -38612,7 +38612,7 @@ for (var i = 0; i < localStorage.length; i++) {
 var k = localStorage.key(i);
 if (k) out[k] = localStorage.getItem(k);
 }
-} catch (e) {}
+} catch (e) { void e; }
 return out;
 }
 function buildPayload() {
@@ -38668,7 +38668,7 @@ try {
 if (overwrite) localStorage.clear();
 var ls = (data && data.localStorage) || {};
 Object.keys(ls).forEach(function (k) { localStorage.setItem(k, ls[k]); });
-} catch (e) {}
+} catch (e) { void e; }
 var entries = (data && data.indexedDB && data.indexedDB.entries) || {};
 return writeAllIDB(entries, overwrite).then(function (cnt) {
 return { ok: true, idbCount: cnt, lsCount: Object.keys((data && data.localStorage) || {}).length };
@@ -74020,6 +74020,7 @@ for (var j = 0; j < sk.length; j++) el.style[sk[j]] = opts.style[sk[j]];
 }
 if (opts.onClick) el.addEventListener("click", opts.onClick);
 if (opts.onChange) el.addEventListener("change", opts.onChange);
+if (opts.onInput) el.addEventListener("input", opts.onInput);
 return el;
 }
 function ensureStyles() {
@@ -74174,6 +74175,37 @@ text: filters.onlyDue ? "期限・弱点のみ" : "すべて表示",
 onClick: function () { filters.onlyDue = !filters.onlyDue; renderQueueTab(body, filters, switchTab); }
 });
 filterRow.appendChild(dueBtn);
+var kwInp = makeEl("input", {
+id: "p169-keyword-filter",
+type: "search",
+value: filters.keyword || "",
+attrs: { placeholder: "単元名で検索...", "aria-label": "単元名キーワード検索" },
+style: { padding: "4px 8px", borderRadius: "6px", border: "1px solid #475569", background: "#0f172a", color: "#f8fafc", fontSize: "12px", minWidth: "130px" },
+onInput: function () {
+filters.keyword = kwInp.value;
+renderQueueTab(body, filters, switchTab);
+var re = document.getElementById("p169-keyword-filter");
+if (re) { re.focus(); try { re.setSelectionRange(re.value.length, re.value.length); } catch (e) { void e; } }
+}
+});
+filterRow.appendChild(kwInp);
+var hasFilter = !!(filters.subject || filters.grade || filters.tier || filters.onlyDue || (filters.keyword && filters.keyword.trim()));
+var resetBtn = makeEl("button", {
+id: "p169-filter-reset",
+type: "button",
+className: "p169-btn",
+text: "↺ リセット",
+style: { opacity: hasFilter ? "1" : "0.55" },
+onClick: function () {
+filters.subject = "";
+filters.grade = "";
+filters.tier = "";
+filters.onlyDue = false;
+filters.keyword = "";
+renderQueueTab(body, filters, switchTab);
+}
+});
+filterRow.appendChild(resetBtn);
 body.appendChild(filterRow);
 var queue = getUnifiedReviewQueue({
 limit: 20,
@@ -74183,6 +74215,13 @@ tier: filters.tier,
 onlyDue: filters.onlyDue,
 strictGrade: false
 });
+var kwNorm = String(filters.keyword || "").trim().toLowerCase();
+if (kwNorm) {
+queue = queue.filter(function (it) {
+var hay = (String(it.unitName || "") + " " + String(it.subject || "") + " " + String(it.grade || "")).toLowerCase();
+return hay.indexOf(kwNorm) !== -1;
+});
+}
 if (queue.length === 0) {
 var empty = makeEl("div", { className: "p169-card" });
 empty.appendChild(makeEl("div", { text: "条件に一致する復習単元はありません。クイズに取り組むと、SRS（Phase 47）と弱点分析（Phase 50）へ自動で記録されます。" }));

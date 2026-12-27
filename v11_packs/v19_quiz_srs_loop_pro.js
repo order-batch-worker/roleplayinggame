@@ -994,6 +994,7 @@
     }
     if (opts.onClick) el.addEventListener("click", opts.onClick);
     if (opts.onChange) el.addEventListener("change", opts.onChange);
+    if (opts.onInput) el.addEventListener("input", opts.onInput);
     return el;
   }
 
@@ -1159,6 +1160,39 @@
       onClick: function () { filters.onlyDue = !filters.onlyDue; renderQueueTab(body, filters, switchTab); }
     });
     filterRow.appendChild(dueBtn);
+
+    var kwInp = makeEl("input", {
+      id: "p169-keyword-filter",
+      type: "search",
+      value: filters.keyword || "",
+      attrs: { placeholder: "単元名で検索...", "aria-label": "単元名キーワード検索" },
+      style: { padding: "4px 8px", borderRadius: "6px", border: "1px solid #475569", background: "#0f172a", color: "#f8fafc", fontSize: "12px", minWidth: "130px" },
+      onInput: function () {
+        filters.keyword = kwInp.value;
+        renderQueueTab(body, filters, switchTab);
+        var re = document.getElementById("p169-keyword-filter");
+        if (re) { re.focus(); try { re.setSelectionRange(re.value.length, re.value.length); } catch (e) { void e; } }
+      }
+    });
+    filterRow.appendChild(kwInp);
+
+    var hasFilter = !!(filters.subject || filters.grade || filters.tier || filters.onlyDue || (filters.keyword && filters.keyword.trim()));
+    var resetBtn = makeEl("button", {
+      id: "p169-filter-reset",
+      type: "button",
+      className: "p169-btn",
+      text: "↺ リセット",
+      style: { opacity: hasFilter ? "1" : "0.55" },
+      onClick: function () {
+        filters.subject = "";
+        filters.grade = "";
+        filters.tier = "";
+        filters.onlyDue = false;
+        filters.keyword = "";
+        renderQueueTab(body, filters, switchTab);
+      }
+    });
+    filterRow.appendChild(resetBtn);
     body.appendChild(filterRow);
 
     var queue = getUnifiedReviewQueue({
@@ -1169,6 +1203,14 @@
       onlyDue: filters.onlyDue,
       strictGrade: false
     });
+
+    var kwNorm = String(filters.keyword || "").trim().toLowerCase();
+    if (kwNorm) {
+      queue = queue.filter(function (it) {
+        var hay = (String(it.unitName || "") + " " + String(it.subject || "") + " " + String(it.grade || "")).toLowerCase();
+        return hay.indexOf(kwNorm) !== -1;
+      });
+    }
 
     if (queue.length === 0) {
       var empty = makeEl("div", { className: "p169-card" });

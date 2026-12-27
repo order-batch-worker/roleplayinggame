@@ -88,7 +88,7 @@
     }
     if(typeof ResizeObserver==="function"){
       if(!ro)ro=new ResizeObserver(function(){if(!busy)sched();});
-      try{if(d)ro.observe(d);if(c)ro.observe(c);}catch(_){}
+      try{if(d)ro.observe(d);if(c)ro.observe(c);}catch (_) { void _; }
     }
   }
   function adjustNow(){

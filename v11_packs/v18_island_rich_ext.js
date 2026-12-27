@@ -733,45 +733,85 @@
     var tr = extState.tourney;
     var visitedCnt = Object.keys(extState.visitedBiomes).length;
 
-    host.innerHTML =
-      '<div class="v16-isl-card" style="border-color:#38bdf8;background:rgba(15,23,42,0.96);">' +
-      '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
-      '    <div><strong style="font-size:15px;color:#fde047;">🧭 ほしぞらアイランド 探索＆季節大会</strong>' +
-      '      <div style="font-size:12px;color:#7dd3fc;">現在地バイオーム：<strong>' + curB.icon + ' ' + esc(curB.name) + '</strong> ／ スタンプ：<strong>' + visitedCnt + '/' + BIOME_DEFS.length + '</strong> ／ 図鑑：<strong>' + dex.totalHave + '/' + dex.totalAll + ' (' + dex.totalPct + '%)</strong></div></div>' +
-      '    <button type="button" class="v16-isl-btn sec" id="v18-ex-close">✕ EXパネルを閉じる</button>' +
-      '  </div>' +
-      '  <div style="padding:8px;border-radius:8px;background:rgba(30,58,138,0.38);border:1px solid #60a5fa;margin-bottom:10px;">' +
-      '    <div style="font-weight:800;font-size:12.5px;color:#fef08a;margin-bottom:5px;">🌿 9大バイオーム探索＆発見スタンプラリー（144×96広域対応）</div>' +
-      '    <div style="font-size:11.5px;color:#cbd5e1;margin-bottom:6px;">' + esc(curB.tip) + '</div>' +
-      '    <div style="display:flex;flex-wrap:wrap;gap:5px;">' +
-      BIOME_DEFS.map(function (b) {
-        var done = !!extState.visitedBiomes[b.id];
-        return '<button type="button" class="v16-isl-btn ' + (done ? "sec" : "") + '" style="font-size:11px;padding:4px 8px;" data-v18b="' + b.id + '">' + b.icon + ' ' + esc(b.name) + (done ? ' ✓' : ' (未発見)') + '</button>';
-      }).join("") +
-      '    </div>' +
-      '  </div>' +
-      '  <div style="padding:8px;border-radius:8px;background:rgba(6,78,59,0.35);border:1px solid #34d399;">' +
-      '    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">' +
-      '      <strong style="font-size:12.5px;color:#86efac;">🏆 季節のつり・虫とり大会（目押しアクション＋学習ブースト）</strong>' +
-      '      <span style="font-size:11px;color:#fde68a;">最高記録：🎣' + tr.bestFish + 'pt / 🦋' + tr.bestBug + 'pt ｜ トロフィー 👑' + tr.trophies.star + ' 🥇' + tr.trophies.gold + ' 🥈' + tr.trophies.silver + ' 🥉' + tr.trophies.bronze + '</span>' +
-      '    </div>' +
-      (tr.active
-        ? ('<div style="font-size:12px;color:#f8fafc;margin-bottom:6px;">' + esc(tr.lastLog) + '（現在スコア：<strong>' + tr.score + 'pt</strong>）</div>' +
-           '<div style="position:relative;height:24px;border-radius:999px;background:#1e293b;border:1px solid #475569;overflow:hidden;margin-bottom:8px;">' +
-           '  <div style="position:absolute;left:28%;width:44%;top:0;bottom:0;background:rgba(52,211,153,0.35);"></div>' +
-           '  <div style="position:absolute;left:41%;width:18%;top:0;bottom:0;background:rgba(250,204,21,0.72);"></div>' +
-           '  <div id="v18-ex-cursor" style="position:absolute;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;background:#fff;box-shadow:0 0 8px #fff;"></div>' +
-           '</div>' +
-           '<button type="button" class="v16-isl-btn gold" id="v18-ex-hit" style="width:100%;font-size:13.5px;padding:8px;">⚡ 今だ！中央の金色ゾーンでストップ！（Round ' + (tr.round + 1) + '/' + tr.maxRounds + '）</button>')
-        : ('<div style="font-size:12px;color:#cbd5e1;margin-bottom:6px;">' + esc(tr.lastLog || "5ラウンドのタイミング目押しで大会トロフィーと大量ほしベルを目指そう！") + '</div>' +
-           '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
-           '  <button type="button" class="v16-isl-btn" id="v18-ex-tfish">🎣 季節のつり大会を開始</button>' +
-           '  <button type="button" class="v16-isl-btn" id="v18-ex-tbug">🦋 季節の虫とり大会を開始</button>' +
-           '  <button type="button" class="v16-isl-btn gold" id="v18-ex-tboost">📖 学習ブースト2倍でつり大会</button>' +
-           '</div>')) +
-      '  </div>' +
-      '  <div id="v18-ex-msg" style="margin-top:7px;font-size:12px;color:#fef08a;font-weight:700;"></div>' +
-      '</div>';
+    while (host.firstChild) host.removeChild(host.firstChild);
+    var mkEx = function (tag, props, text) {
+      var el = document.createElement(tag);
+      if (props) {
+        for (var k in props) {
+          if (!Object.prototype.hasOwnProperty.call(props, k)) continue;
+          if (k === "style" && el.style) el.style.cssText = props[k];
+          else if (k === "className") el.className = props[k];
+          else el.setAttribute(k, String(props[k]));
+        }
+      }
+      if (text !== undefined) el.textContent = String(text);
+      return el;
+    };
+
+    var card = mkEx("div", { className: "v16-isl-card", style: "border-color:#38bdf8;background:rgba(15,23,42,0.96);" });
+    var topRow = mkEx("div", { style: "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;" });
+    var titleBox = mkEx("div");
+    titleBox.appendChild(mkEx("strong", { style: "font-size:15px;color:#fde047;" }, "🧭 ほしぞらアイランド 探索＆季節大会"));
+    var subInfo = mkEx("div", { style: "font-size:12px;color:#7dd3fc;" });
+    subInfo.appendChild(document.createTextNode("現在地バイオーム："));
+    subInfo.appendChild(mkEx("strong", null, curB.icon + " " + String(curB.name || "")));
+    subInfo.appendChild(document.createTextNode(" ／ スタンプ："));
+    subInfo.appendChild(mkEx("strong", null, visitedCnt + "/" + BIOME_DEFS.length));
+    subInfo.appendChild(document.createTextNode(" ／ 図鑑："));
+    subInfo.appendChild(mkEx("strong", null, dex.totalHave + "/" + dex.totalAll + " (" + dex.totalPct + "%)"));
+    titleBox.appendChild(subInfo);
+    topRow.appendChild(titleBox);
+    topRow.appendChild(mkEx("button", { type: "button", className: "v16-isl-btn sec", id: "v18-ex-close" }, "✕ EXパネルを閉じる"));
+    card.appendChild(topRow);
+
+    var bioBox = mkEx("div", { style: "padding:8px;border-radius:8px;background:rgba(30,58,138,0.38);border:1px solid #60a5fa;margin-bottom:10px;" });
+    bioBox.appendChild(mkEx("div", { style: "font-weight:800;font-size:12.5px;color:#fef08a;margin-bottom:5px;" }, "🌿 9大バイオーム探索＆発見スタンプラリー（144×96広域対応）"));
+    bioBox.appendChild(mkEx("div", { style: "font-size:11.5px;color:#cbd5e1;margin-bottom:6px;" }, String(curB.tip || "")));
+    var bioRow = mkEx("div", { style: "display:flex;flex-wrap:wrap;gap:5px;" });
+    BIOME_DEFS.forEach(function (b) {
+      var done = !!extState.visitedBiomes[b.id];
+      bioRow.appendChild(mkEx("button", {
+        type: "button",
+        className: "v16-isl-btn " + (done ? "sec" : ""),
+        style: "font-size:11px;padding:4px 8px;",
+        "data-v18b": b.id
+      }, b.icon + " " + String(b.name || "") + (done ? " ✓" : " (未発見)")));
+    });
+    bioBox.appendChild(bioRow);
+    card.appendChild(bioBox);
+
+    var trBox = mkEx("div", { style: "padding:8px;border-radius:8px;background:rgba(6,78,59,0.35);border:1px solid #34d399;" });
+    var trHd = mkEx("div", { style: "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;" });
+    trHd.appendChild(mkEx("strong", { style: "font-size:12.5px;color:#86efac;" }, "🏆 季節のつり・虫とり大会（目押しアクション＋学習ブースト）"));
+    trHd.appendChild(mkEx("span", { style: "font-size:11px;color:#fde68a;" },
+      "最高記録：🎣" + tr.bestFish + "pt / 🦋" + tr.bestBug + "pt ｜ トロフィー 👑" + tr.trophies.star + " 🥇" + tr.trophies.gold + " 🥈" + tr.trophies.silver + " 🥉" + tr.trophies.bronze));
+    trBox.appendChild(trHd);
+
+    if (tr.active) {
+      var logEl = mkEx("div", { style: "font-size:12px;color:#f8fafc;margin-bottom:6px;" });
+      logEl.appendChild(document.createTextNode(String(tr.lastLog || "") + "（現在スコア："));
+      logEl.appendChild(mkEx("strong", null, tr.score + "pt"));
+      logEl.appendChild(document.createTextNode("）"));
+      trBox.appendChild(logEl);
+      var gauge = mkEx("div", { style: "position:relative;height:24px;border-radius:999px;background:#1e293b;border:1px solid #475569;overflow:hidden;margin-bottom:8px;" });
+      gauge.appendChild(mkEx("div", { style: "position:absolute;left:28%;width:44%;top:0;bottom:0;background:rgba(52,211,153,0.35);" }));
+      gauge.appendChild(mkEx("div", { style: "position:absolute;left:41%;width:18%;top:0;bottom:0;background:rgba(250,204,21,0.72);" }));
+      gauge.appendChild(mkEx("div", { id: "v18-ex-cursor", style: "position:absolute;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;background:#fff;box-shadow:0 0 8px #fff;" }));
+      trBox.appendChild(gauge);
+      trBox.appendChild(mkEx("button", { type: "button", className: "v16-isl-btn gold", id: "v18-ex-hit", style: "width:100%;font-size:13.5px;padding:8px;" },
+        "⚡ 今だ！中央の金色ゾーンでストップ！（Round " + (tr.round + 1) + "/" + tr.maxRounds + "）"));
+    } else {
+      trBox.appendChild(mkEx("div", { style: "font-size:12px;color:#cbd5e1;margin-bottom:6px;" },
+        String(tr.lastLog || "5ラウンドのタイミング目押しで大会トロフィーと大量ほしベルを目指そう！")));
+      var btnRow = mkEx("div", { style: "display:flex;flex-wrap:wrap;gap:6px;" });
+      btnRow.appendChild(mkEx("button", { type: "button", className: "v16-isl-btn", id: "v18-ex-tfish" }, "🎣 季節のつり大会を開始"));
+      btnRow.appendChild(mkEx("button", { type: "button", className: "v16-isl-btn", id: "v18-ex-tbug" }, "🦋 季節の虫とり大会を開始"));
+      btnRow.appendChild(mkEx("button", { type: "button", className: "v16-isl-btn gold", id: "v18-ex-tboost" }, "📖 学習ブースト2倍でつり大会"));
+      trBox.appendChild(btnRow);
+    }
+    card.appendChild(trBox);
+    card.appendChild(mkEx("div", { id: "v18-ex-msg", style: "margin-top:7px;font-size:12px;color:#fef08a;font-weight:700;" }));
+    host.appendChild(card);
 
     var cl = host.querySelector("#v18-ex-close");
     if (cl) cl.addEventListener("click", function () { exPanelOpen = false; renderExPanel(modal); });

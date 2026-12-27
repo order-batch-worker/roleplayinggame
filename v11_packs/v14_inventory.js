@@ -307,55 +307,151 @@
     var sel=null;
     for(i=0;i<list.length;i++)if(list[i].name===selName){sel=list[i];break;}
     if(!sel&&list.length){sel=list[0];selName=sel.name;}
-    var pH='<div class="pkb-party">';
+    while(mb.firstChild)mb.removeChild(mb.firstChild);
+    var mkBg=function(tag,props,text){
+      var el=document.createElement(tag);
+      if(props){
+        for(var k in props){
+          if(!Object.prototype.hasOwnProperty.call(props,k))continue;
+          if(k==="style"&&el.style)el.style.cssText=props[k];
+          else if(k==="className")el.className=props[k];
+          else el.setAttribute(k,String(props[k]));
+        }
+      }
+      if(text!==undefined)el.textContent=String(text);
+      return el;
+    };
+    var mkDiffCell=function(lbl,val){
+      var d=mkBg("div",{className:"pkb-dc"});
+      d.appendChild(mkBg("span",{style:"font-size:9.5px;color:#94a3b8;"},lbl));
+      var col=val>0?"#4ade80":(val<0?"#f87171":"#cbd5e1");
+      var txt=val>0?("+"+val):(val<0?String(val):"±0");
+      d.appendChild(mkBg("b",{style:"color:"+col+";"},txt));
+      return d;
+    };
+    var wrap=mkBg("div",{className:"pkb-wrap"});
+    var partyEl=mkBg("div",{className:"pkb-party"});
     for(i=0;i<st.party.length;i++){
       u=st.party[i];
       var hr=u.maxHp>0?Math.max(0,Math.min(100,Math.round(u.hp*100/u.maxHp))):0;
       var mr=u.maxMp>0?Math.max(0,Math.min(100,Math.round(u.mp*100/u.maxMp))):0;
       var hc=hr<=25?"#ef4444":(hr<=50?"#facc15":"#4ade80");
-      pH+='<button type="button" class="pkb-mem'+(i===tgtIdx?" sel":"")+(u.hp<=0?" dead":"")+
-        '" data-pm="'+i+'"><div class="pkb-mh"><span>'+esc(u.name)+'</span>'+
-        '<span style="color:#fde68a;">Lv.'+u.lv+'</span></div>'+
-        '<div class="pkb-bar"><i style="width:'+hr+'%;background:'+hc+';"></i></div>'+
-        '<div class="pkb-bar"><i style="width:'+mr+'%;background:#38bdf8;"></i></div>'+
-        '<div class="pkb-eqrow">⚔ '+esc(u.weapon||"なし")+'</div>'+
-        '<div class="pkb-eqrow">🛡 '+esc(u.armor||"なし")+'</div></button>';
+      var pb=mkBg("button",{type:"button",className:"pkb-mem"+(i===tgtIdx?" sel":"")+(u.hp<=0?" dead":""),"data-pm":i});
+      var mh=mkBg("div",{className:"pkb-mh"});
+      mh.appendChild(mkBg("span",null,String(u.name||"")));
+      mh.appendChild(mkBg("span",{style:"color:#fde68a;"},"Lv."+u.lv));
+      pb.appendChild(mh);
+      var hb=mkBg("div",{className:"pkb-bar"});
+      hb.appendChild(mkBg("i",{style:"width:"+hr+"%;background:"+hc+";"}));
+      pb.appendChild(hb);
+      var mbBar=mkBg("div",{className:"pkb-bar"});
+      mbBar.appendChild(mkBg("i",{style:"width:"+mr+"%;background:#38bdf8;"}));
+      pb.appendChild(mbBar);
+      pb.appendChild(mkBg("div",{className:"pkb-eqrow"},"⚔ "+String(u.weapon||"なし")));
+      pb.appendChild(mkBg("div",{className:"pkb-eqrow"},"🛡 "+String(u.armor||"なし")));
+      partyEl.appendChild(pb);
     }
-    var gH='</div><div class="pkb-gear">';
+    wrap.appendChild(partyEl);
+
+    var gearEl=mkBg("div",{className:"pkb-gear"});
     if(tu&&SL.V14Balance){
       var si=curStageInfo(st),gs=SL.V14Balance.unitGearScore(tu);
       var eg=SL.V14Balance.expectedGear(si?si.no:1);
-      gH+='<b>'+esc(tu.name)+'</b> 装備:<span style="color:'+
-        (eg<=0||gs>=eg?"#4ade80":"#f87171")+';font-weight:700;">'+gs+'</span>'+(eg>0?'/推奨'+eg:'');
+      gearEl.appendChild(mkBg("b",null,String(tu.name||"")));
+      gearEl.appendChild(document.createTextNode(" 装備:"));
+      gearEl.appendChild(mkBg("span",{style:"color:"+(eg<=0||gs>=eg?"#4ade80":"#f87171")+";font-weight:700;"},String(gs)));
+      if(eg>0)gearEl.appendChild(document.createTextNode("/推奨"+eg));
     }
-    if(tu&&tu.weapon)gH+='<button type="button" class="pkb-btn sub" data-un="weapon">武器外す</button>';
-    if(tu&&tu.armor)gH+='<button type="button" class="pkb-btn sub" data-un="armor">防具外す</button>';
-    if(tu)gH+='<button type="button" class="pkb-btn sub gold" id="pkb-auto">✨最強そうび</button>';
-    var tH='</div><div class="pkb-tabs">';
+    if(tu&&tu.weapon)gearEl.appendChild(mkBg("button",{type:"button",className:"pkb-btn sub","data-un":"weapon"},"武器外す"));
+    if(tu&&tu.armor)gearEl.appendChild(mkBg("button",{type:"button",className:"pkb-btn sub","data-un":"armor"},"防具外す"));
+    if(tu)gearEl.appendChild(mkBg("button",{type:"button",className:"pkb-btn sub gold",id:"pkb-auto"},"✨最強そうび"));
+    wrap.appendChild(gearEl);
+
+    var tabsEl=mkBg("div",{className:"pkb-tabs"});
     for(i=0;i<POCKETS.length;i++){
       pk=POCKETS[i];
-      tH+='<button type="button" class="pkb-tab'+(curPocket===pk.id?" act":"")+
-        '" data-pk="'+pk.id+'">'+pk.icon+' '+pk.label+
-        '<span class="pkb-cnt">'+cnt[pk.id]+'</span></button>';
+      var tb=mkBg("button",{type:"button",className:"pkb-tab"+(curPocket===pk.id?" act":""),"data-pk":pk.id});
+      tb.appendChild(document.createTextNode(pk.icon+" "+pk.label));
+      tb.appendChild(mkBg("span",{className:"pkb-cnt"},String(cnt[pk.id])));
+      tabsEl.appendChild(tb);
     }
-    var sH='</div><div class="pkb-bar2"><span>所持金 <b style="color:#fde047;">'+
-      st.gold+'G</b> / '+list.length+'種</span><span>';
+    wrap.appendChild(tabsEl);
+
+    var bar2=mkBg("div",{className:"pkb-bar2"});
+    var goldSp=mkBg("span");
+    goldSp.appendChild(document.createTextNode("所持金 "));
+    goldSp.appendChild(mkBg("b",{style:"color:#fde047;"},st.gold+"G"));
+    goldSp.appendChild(document.createTextNode(" / "+list.length+"種"));
+    bar2.appendChild(goldSp);
+    var sortSp=mkBg("span");
     for(i=0;i<SORTS.length;i++){
       sr=SORTS[i];
-      sH+='<button type="button" class="pkb-btn sub'+(curSort===sr.id?" pri":"")+
-        '" data-so="'+sr.id+'">'+sr.label+'</button> ';
+      sortSp.appendChild(mkBg("button",{type:"button",className:"pkb-btn sub"+(curSort===sr.id?" pri":""),"data-so":sr.id},sr.label));
+      sortSp.appendChild(document.createTextNode(" "));
     }
-    var lH='</span></div><div class="pkb-main"><div class="pkb-list">';
-    if(!list.length)lH+='<div style="padding:18px;text-align:center;color:#64748b;">からっぽ</div>';
-    else for(i=0;i<list.length;i++){
-      it=list[i];var rq=reqStageTag(it.name);
-      lH+='<button type="button" class="pkb-row'+(sel&&sel.name===it.name?" sel":"")+
-        '" data-it="'+esc(it.name)+'"><span class="pkb-ico">'+iconOf(it.name,defs[it.name])+'</span>'+
-        '<span class="pkb-nm">'+esc(it.name)+(rq?'<span class="pkb-req">'+rq+'</span>':'')+'</span>'+
-        '<span class="pkb-qty">×'+it.qty+'</span></button>';
+    bar2.appendChild(sortSp);
+    wrap.appendChild(bar2);
+
+    var mainEl=mkBg("div",{className:"pkb-main"});
+    var listEl=mkBg("div",{className:"pkb-list"});
+    if(!list.length){
+      listEl.appendChild(mkBg("div",{style:"padding:18px;text-align:center;color:#64748b;"},"からっぽ"));
+    }else{
+      for(i=0;i<list.length;i++){
+        it=list[i];var rq=reqStageTag(it.name);
+        var rb=mkBg("button",{type:"button",className:"pkb-row"+(sel&&sel.name===it.name?" sel":""),"data-it":it.name});
+        rb.appendChild(mkBg("span",{className:"pkb-ico"},String(iconOf(it.name,defs[it.name])||"")));
+        var nmSp=mkBg("span",{className:"pkb-nm"});
+        nmSp.appendChild(document.createTextNode(String(it.name||"")));
+        if(rq)nmSp.appendChild(mkBg("span",{className:"pkb-req"},String(rq)));
+        rb.appendChild(nmSp);
+        rb.appendChild(mkBg("span",{className:"pkb-qty"},"×"+it.qty));
+        listEl.appendChild(rb);
+      }
     }
-    mb.innerHTML='<div class="pkb-wrap">'+pH+gH+tH+sH+lH+'</div><div class="pkb-det">'+
-      buildDetailHtml(sel,tu,defs)+'</div></div></div>';
+    mainEl.appendChild(listEl);
+
+    var detEl=mkBg("div",{className:"pkb-det"});
+    if(!sel){
+      detEl.appendChild(mkBg("div",{style:"color:#94a3b8;padding:12px;"},"どうぐを選ぶと説明が表示されます。"));
+    }else{
+      var sd=defs[sel.name],srq=reqStageTag(sel.name),cat=catOf(sd);
+      var cMap={heal:"かいふく",weapon:"ぶき",armor:"ぼうぐ",buff:"強化",key:"たいせつなもの"};
+      var cLbl=cMap[cat]||"どうぐ";
+      var dh=mkBg("div",{className:"pkb-dh"});
+      dh.appendChild(mkBg("div",{className:"pkb-dico"},String(iconOf(sel.name,sd)||"")));
+      var dhInfo=mkBg("div");
+      var dhNm=mkBg("div",{style:"font-weight:700;font-size:13.5px;color:#fde68a;"});
+      dhNm.appendChild(document.createTextNode(String(sel.name||"")));
+      if(srq)dhNm.appendChild(mkBg("span",{className:"pkb-req"},String(srq)));
+      dhInfo.appendChild(dhNm);
+      dhInfo.appendChild(mkBg("div",{style:"font-size:10.5px;color:#93c5fd;"},cLbl+" ／ ×"+sel.qty+(sd&&sd.price>0?" ／ "+sd.price+"G":"")));
+      dh.appendChild(dhInfo);
+      detEl.appendChild(dh);
+      detEl.appendChild(mkBg("div",{className:"pkb-desc"},String((sd&&sd.desc)||sel.desc||"冒険に役立つどうぐ。")));
+      var dfv=tu?statDiff(tu,sd,defs):null;
+      if(dfv){
+        detEl.appendChild(mkBg("div",{style:"font-size:10px;color:#cbd5e1;"},String(tu.name||"")+" 装備時の変化："));
+        var diffRow=mkBg("div",{className:"pkb-diff"});
+        diffRow.appendChild(mkDiffCell("こうげき",dfv.atk));
+        diffRow.appendChild(mkDiffCell("しゅび",dfv.def));
+        diffRow.appendChild(mkDiffCell("ちえ",dfv.wis));
+        detEl.appendChild(diffRow);
+      }
+      var acts=mkBg("div",{className:"pkb-acts"});
+      if(sd&&(sd.type==="weapon"||sd.type==="armor")){
+        acts.appendChild(mkBg("button",{type:"button",className:"pkb-btn pri",id:"pkb-eq"},"⚔ "+String(tu.name||"")+" にそうび"));
+      }else if(sd&&sd.usableField){
+        var ul=sd.type==="elixir_all"?"全員に つかう":(String(tu.name||"")+" に つかう");
+        acts.appendChild(mkBg("button",{type:"button",className:"pkb-btn pri",id:"pkb-use"},"✨ "+ul));
+      }else{
+        acts.appendChild(mkBg("div",{style:"font-size:10.5px;color:#94a3b8;"},"※ 持っているだけで役立つ大切な品"));
+      }
+      detEl.appendChild(acts);
+    }
+    mainEl.appendChild(detEl);
+    wrap.appendChild(mainEl);
+    mb.appendChild(wrap);
     var rer=function(){renderBag(mb,mt);};
     var upd=function(){SL.UI&&SL.UI.updateHUD&&SL.UI.updateHUD();};
     bindAll(mb,"[data-pm]",function(b){tgtIdx=+b.getAttribute("data-pm");se("cursor");rer();});

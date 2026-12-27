@@ -37,9 +37,9 @@
           req.onsuccess = function (e) {
             var cur = e.target.result;
             if (cur) { out[String(cur.key)] = cur.value; cur.continue(); }
-            else { try { db.close(); } catch (_) {} resolve(out); }
+            else { try { db.close(); } catch (_) { void _; } resolve(out); }
           };
-          req.onerror = function () { try { db.close(); } catch (_) {} resolve(out); };
+          req.onerror = function () { try { db.close(); } catch (_) { void _; } resolve(out); };
         } catch (e) { resolve({}); }
       });
     });
@@ -55,8 +55,8 @@
           if (overwrite) st.clear();
           var keys = Object.keys(entries || {});
           for (var i = 0; i < keys.length; i++) st.put(entries[keys[i]], keys[i]);
-          tx.oncomplete = function () { try { db.close(); } catch (_) {} resolve(keys.length); };
-          tx.onerror = function () { try { db.close(); } catch (_) {} resolve(0); };
+          tx.oncomplete = function () { try { db.close(); } catch (_) { void _; } resolve(keys.length); };
+          tx.onerror = function () { try { db.close(); } catch (_) { void _; } resolve(0); };
         } catch (e) { resolve(0); }
       });
     });
@@ -69,7 +69,7 @@
         var k = localStorage.key(i);
         if (k) out[k] = localStorage.getItem(k);
       }
-    } catch (e) {}
+    } catch (e) { void e; }
     return out;
   }
 
@@ -129,7 +129,7 @@
         if (overwrite) localStorage.clear();
         var ls = (data && data.localStorage) || {};
         Object.keys(ls).forEach(function (k) { localStorage.setItem(k, ls[k]); });
-      } catch (e) {}
+      } catch (e) { void e; }
       var entries = (data && data.indexedDB && data.indexedDB.entries) || {};
       return writeAllIDB(entries, overwrite).then(function (cnt) {
         return { ok: true, idbCount: cnt, lsCount: Object.keys((data && data.localStorage) || {}).length };

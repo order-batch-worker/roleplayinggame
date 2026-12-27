@@ -315,46 +315,103 @@
       var ePct = Math.round((st.enemy.hp / Math.max(1, st.enemy.maxHp)) * 100);
       var pPct = Math.round((st.hp / Math.max(1, st.maxHp)) * 100);
 
-      var boardHtml = '<div id="v17-dr-grid" style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;max-width:360px;margin:0 auto;user-select:none;touch-action:none;">' +
-        st.board.map(function (v, idx) {
-          var orb = ORBS[v] || ORBS[0];
-          var isAct = idx === st.draggingIdx || idx === st.selIdx;
-          return '<div data-dorb="' + idx + '" style="aspect-ratio:1/1;border-radius:50%;background:' + orb.bg + ';border:2.5px solid ' + (isAct ? "#fef08a" : "rgba(255,255,255,0.35)") + ';display:flex;align-items:center;justify-content:center;font-size:21px;cursor:grab;transform:' + (isAct ? "scale(1.12)" : "scale(1)") + ';box-shadow:' + (isAct ? "0 0 12px #facc15" : "inset 0 -3px 6px rgba(0,0,0,0.35)") + ';">' + orb.icon + '</div>';
-        }).join("") + '</div>';
+      while (stageEl.firstChild) stageEl.removeChild(stageEl.firstChild);
+      var mkDr = function (tag, props, text) {
+        var el = document.createElement(tag);
+        if (props) {
+          for (var k in props) {
+            if (!Object.prototype.hasOwnProperty.call(props, k)) continue;
+            if (k === "style" && el.style) el.style.cssText = props[k];
+            else if (k === "className") el.className = props[k];
+            else if (k === "disabled") el.disabled = !!props[k];
+            else el.setAttribute(k, String(props[k]));
+          }
+        }
+        if (text !== undefined) el.textContent = String(text);
+        return el;
+      };
 
-      var skillsHtml = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:8px;">' +
-        SKILLS.map(function (sk) {
-          var ready = !st.ended && !st.busy && st.charge >= sk.need;
-          return '<button type="button" class="v17-mh-btn ' + (ready ? "" : "sec") + '" style="font-size:11px;padding:6px 8px;text-align:left;" data-dsk="' + sk.id + '"' + (ready ? "" : " disabled") + '>' +
-            '<strong>' + sk.icon + ' ' + Hub.esc(sk.name) + '</strong> (' + sk.need + 'pt)<br><span style="font-size:10px;opacity:0.9;">' + Hub.esc(sk.desc) + '</span></button>';
-        }).join("") + '</div>';
+      var topBar = mkDr("div", { style: "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;" });
+      topBar.appendChild(mkDr("strong", { style: "color:#fde047;" }, "💎 星玉ドロップ・チェインRPG（Wave " + Math.min(WAVES.length, st.wave + 1) + "/" + WAVES.length + "）"));
+      topBar.appendChild(mkDr("span", { className: "v17-mh-pill" }, "🏆 " + st.score + "点 ｜ 最大" + st.maxCombo + "連鎖 ｜ スキル⚡" + st.charge + "/" + st.maxCharge));
+      topBar.appendChild(mkDr("button", { type: "button", id: "v17-dr-retry", className: "v17-mh-btn sec", style: "font-size:11px;padding:3px 9px;" }, "🔄 リトライ"));
+      stageEl.appendChild(topBar);
 
-      stageEl.innerHTML =
-        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
-        '  <strong style="color:#fde047;">💎 星玉ドロップ・チェインRPG（Wave ' + Math.min(WAVES.length, st.wave + 1) + '/' + WAVES.length + '）</strong>' +
-        '  <span class="v17-mh-pill">🏆 ' + st.score + '点 ｜ 最大' + st.maxCombo + '連鎖 ｜ スキル⚡' + st.charge + '/' + st.maxCharge + '</span>' +
-        '  <button type="button" id="v17-dr-retry" class="v17-mh-btn sec" style="font-size:11px;padding:3px 9px;">🔄 リトライ</button>' +
-        '</div>' +
-        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;align-items:start;">' +
-        '  <div>' +
-        '    <div style="padding:10px;border-radius:10px;background:rgba(15,23,42,0.9);border:1.5px solid ' + eAttr.col + ';text-align:center;margin-bottom:8px;">' +
-        '      <div style="font-size:38px;line-height:1.1;">' + st.enemy.icon + '</div>' +
-        '      <div style="font-weight:900;font-size:14px;color:#fef08a;">' + Hub.esc(st.enemy.name) + ' <span style="font-size:11px;color:' + eAttr.col + ';">[' + eAttr.icon + eAttr.name + '属性]</span></div>' +
-        '      <div style="font-size:11.5px;color:#cbd5e1;">HP ' + st.enemy.hp + '/' + st.enemy.maxHp + ' ｜ 次の攻撃まで あと <strong style="color:#fca5a5;">' + st.enemy.cd + '</strong> ターン</div>' +
-        '      <div style="height:8px;border-radius:999px;background:#334155;overflow:hidden;margin-top:4px;"><div style="height:100%;width:' + ePct + '%;background:' + eAttr.col + ';"></div></div>' +
-        '    </div>' +
-        '    <div style="padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.85);border:1px solid #34d399;margin-bottom:6px;">' +
-        '      <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;"><span>💚 パーティHP</span><span>' + st.hp + ' / ' + st.maxHp + '</span></div>' +
-        '      <div style="height:8px;border-radius:999px;background:#334155;overflow:hidden;margin-top:3px;"><div style="height:100%;width:' + pPct + '%;background:#22c55e;"></div></div>' +
-        '      <div style="font-size:11px;color:#7dd3fc;margin-top:4px;">属性相性：🔥火→🌿木→💧水→🔥火 ／ ✨光⇔🌙闇（弱点1.8倍）</div>' +
-        '    </div>' +
-        '    <div style="font-size:11.5px;color:#fde68a;margin-bottom:3px;">⏱️ 操作時間バー（なぞり中 <span id="v17-dr-tnum">' + st.moveSec.toFixed(1) + '</span>秒）</div>' +
-        '    <div style="height:7px;border-radius:999px;background:#334155;overflow:hidden;"><div id="v17-dr-tbar" style="height:100%;width:100%;background:linear-gradient(90deg,#38bdf8,#facc15);"></div></div>' +
-        '  </div>' +
-        '  <div>' + boardHtml + '</div>' +
-        '</div>' +
-        skillsHtml +
-        '<div style="margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(15,23,42,0.85);border:1px solid rgba(250,204,21,0.45);font-size:12px;color:#fef08a;text-align:center;">' + Hub.esc(st.msg) + '</div>';
+      var mainGrid = mkDr("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;align-items:start;" });
+      var leftCol = mkDr("div");
+
+      var enemyBox = mkDr("div", { style: "padding:10px;border-radius:10px;background:rgba(15,23,42,0.9);border:1.5px solid " + eAttr.col + ";text-align:center;margin-bottom:8px;" });
+      enemyBox.appendChild(mkDr("div", { style: "font-size:38px;line-height:1.1;" }, String(st.enemy.icon || "")));
+      var eNameRow = mkDr("div", { style: "font-weight:900;font-size:14px;color:#fef08a;" });
+      eNameRow.appendChild(document.createTextNode(String(st.enemy.name || "") + " "));
+      eNameRow.appendChild(mkDr("span", { style: "font-size:11px;color:" + eAttr.col + ";" }, "[" + eAttr.icon + eAttr.name + "属性]"));
+      enemyBox.appendChild(eNameRow);
+      var eHpRow = mkDr("div", { style: "font-size:11.5px;color:#cbd5e1;" });
+      eHpRow.appendChild(document.createTextNode("HP " + st.enemy.hp + "/" + st.enemy.maxHp + " ｜ 次の攻撃まで あと "));
+      eHpRow.appendChild(mkDr("strong", { style: "color:#fca5a5;" }, String(st.enemy.cd)));
+      eHpRow.appendChild(document.createTextNode(" ターン"));
+      enemyBox.appendChild(eHpRow);
+      var eBarWrap = mkDr("div", { style: "height:8px;border-radius:999px;background:#334155;overflow:hidden;margin-top:4px;" });
+      eBarWrap.appendChild(mkDr("div", { style: "height:100%;width:" + ePct + "%;background:" + eAttr.col + ";" }));
+      enemyBox.appendChild(eBarWrap);
+      leftCol.appendChild(enemyBox);
+
+      var partyBox = mkDr("div", { style: "padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.85);border:1px solid #34d399;margin-bottom:6px;" });
+      var pRow = mkDr("div", { style: "display:flex;justify-content:space-between;font-size:12px;font-weight:800;" });
+      pRow.appendChild(mkDr("span", null, "💚 パーティHP"));
+      pRow.appendChild(mkDr("span", null, st.hp + " / " + st.maxHp));
+      partyBox.appendChild(pRow);
+      var pBarWrap = mkDr("div", { style: "height:8px;border-radius:999px;background:#334155;overflow:hidden;margin-top:3px;" });
+      pBarWrap.appendChild(mkDr("div", { style: "height:100%;width:" + pPct + "%;background:#22c55e;" }));
+      partyBox.appendChild(pBarWrap);
+      partyBox.appendChild(mkDr("div", { style: "font-size:11px;color:#7dd3fc;margin-top:4px;" }, "属性相性：🔥火→🌿木→💧水→🔥火 ／ ✨光⇔🌙闇（弱点1.8倍）"));
+      leftCol.appendChild(partyBox);
+
+      var tLbl = mkDr("div", { style: "font-size:11.5px;color:#fde68a;margin-bottom:3px;" });
+      tLbl.appendChild(document.createTextNode("⏱️ 操作時間バー（なぞり中 "));
+      tLbl.appendChild(mkDr("span", { id: "v17-dr-tnum" }, st.moveSec.toFixed(1)));
+      tLbl.appendChild(document.createTextNode("秒）"));
+      leftCol.appendChild(tLbl);
+      var tBarWrap = mkDr("div", { style: "height:7px;border-radius:999px;background:#334155;overflow:hidden;" });
+      tBarWrap.appendChild(mkDr("div", { id: "v17-dr-tbar", style: "height:100%;width:100%;background:linear-gradient(90deg,#38bdf8,#facc15);" }));
+      leftCol.appendChild(tBarWrap);
+      mainGrid.appendChild(leftCol);
+
+      var rightCol = mkDr("div");
+      var gridEl = mkDr("div", { id: "v17-dr-grid", style: "display:grid;grid-template-columns:repeat(6,1fr);gap:5px;max-width:360px;margin:0 auto;user-select:none;touch-action:none;" });
+      st.board.forEach(function (v, idx) {
+        var orb = ORBS[v] || ORBS[0];
+        var isAct = idx === st.draggingIdx || idx === st.selIdx;
+        gridEl.appendChild(mkDr("div", {
+          "data-dorb": idx,
+          style: "aspect-ratio:1/1;border-radius:50%;background:" + orb.bg + ";border:2.5px solid " + (isAct ? "#fef08a" : "rgba(255,255,255,0.35)") + ";display:flex;align-items:center;justify-content:center;font-size:21px;cursor:grab;transform:" + (isAct ? "scale(1.12)" : "scale(1)") + ";box-shadow:" + (isAct ? "0 0 12px #facc15" : "inset 0 -3px 6px rgba(0,0,0,0.35)") + ";"
+        }, String(orb.icon || "")));
+      });
+      rightCol.appendChild(gridEl);
+      mainGrid.appendChild(rightCol);
+      stageEl.appendChild(mainGrid);
+
+      var skWrap = mkDr("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:8px;" });
+      SKILLS.forEach(function (sk) {
+        var ready = !st.ended && !st.busy && st.charge >= sk.need;
+        var sb = mkDr("button", {
+          type: "button",
+          className: "v17-mh-btn " + (ready ? "" : "sec"),
+          style: "font-size:11px;padding:6px 8px;text-align:left;",
+          "data-dsk": sk.id,
+          disabled: !ready
+        });
+        sb.appendChild(mkDr("strong", null, sk.icon + " " + String(sk.name || "")));
+        sb.appendChild(document.createTextNode(" (" + sk.need + "pt)"));
+        sb.appendChild(mkDr("br"));
+        sb.appendChild(mkDr("span", { style: "font-size:10px;opacity:0.9;" }, String(sk.desc || "")));
+        skWrap.appendChild(sb);
+      });
+      stageEl.appendChild(skWrap);
+
+      stageEl.appendChild(mkDr("div", {
+        style: "margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(15,23,42,0.85);border:1px solid rgba(250,204,21,0.45);font-size:12px;color:#fef08a;text-align:center;"
+      }, String(st.msg || "")));
 
       var grid = stageEl.querySelector("#v17-dr-grid");
       if (grid && !st.ended && !st.busy) {

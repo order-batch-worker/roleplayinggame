@@ -41,7 +41,7 @@
   var _pool = null, _byS = null, _byP = null, _byU = null, _poolSig = "";
   function buildPool(force){
     if (SL.QuizPackLoader && typeof SL.QuizPackLoader.ensureAllLoadedSync === "function") {
-      try { SL.QuizPackLoader.ensureAllLoadedSync(); } catch (_) {}
+      try { SL.QuizPackLoader.ensureAllLoadedSync(); } catch (_) { void _; }
     }
     var _v11Len = Array.isArray(SL.V11_PACKS) ? SL.V11_PACKS.length : 0;
     var _v10Len = Array.isArray(SL.QUIZ_PACKS) ? SL.QUIZ_PACKS.length : 0;
@@ -150,6 +150,6 @@
     rebuild: function(){ buildPool(true); }
   };
   if (SL.HiramekiV9 && SL.HiramekiV9.rebuildQuizIndex) {
-    try { SL.HiramekiV9.rebuildQuizIndex(true); } catch (e) {}
+    try { SL.HiramekiV9.rebuildQuizIndex(true); } catch (e) { void e; }
   }
 })();

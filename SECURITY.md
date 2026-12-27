@@ -112,3 +112,8 @@
 - `scripts/security_audit_baseline.json` を Phase 174 実測値へ引き下げ（AST total: 3930 → 3900, `JS_DIRECT_DOM_SINK`: 845 → 837, `AI_FAIL_OPEN_EMPTY_CATCH`: 3036 → 3014）。
 - `v11_packs/v19_quiz_srs_loop_pro.js` の復習キューに教科フィルタ（`#p169-subject-filter`）を DOM API で追加。
 - `scripts/verify_phase174_dom_p169_and_extended_e2e.mjs` を新設し、大型ゲーム館・全セーブ移行・P169 教科フィルタ・P58/P53 モーダルの実ブラウザ Chrome E2E を追加。
+
+### Phase 175（6パック完全クリーン化 & 復習キュー検索・リセットUX強化）
+- `v14_inventory.js` / `v17_puzzle_drop_rpg.js` / `v18_island_rich_ext.js` の DOM シンクを 0 化、`v18_full_save_transfer.js` / `v14_choice_pos_fix.js` / `v14_student_quiz.js` の空 catch を 0 化（計6パック完全クリーン化）。
+- `scripts/security_audit_baseline.json` を引き下げ（total 3900 -> 3888, JS_DIRECT_DOM_SINK 837 -> 834, AI_FAIL_OPEN_EMPTY_CATCH 3014 -> 3005）。
+- `v19_quiz_srs_loop_pro.js` 復習キューに単元名キーワード検索（`#p169-keyword-filter`）とフィルタ一括リセット（`#p169-filter-reset`）を追加し、実 Chrome E2E（`verify_phase175_dom_ec_and_p169_search_e2e.mjs`）で検証。
