@@ -58,7 +58,7 @@
           return true;
         }
       }
-    } catch (_) {}
+    } catch (err) { void err; }
     return false;
   }
 
@@ -689,7 +689,7 @@
     _teacherUnlocked = true;
     var p57 = SL.V18Phase57SrlCycleLessonCoreV2;
     if (p57 && typeof p57.isTeacherUnlocked === "function" && !p57.isTeacherUnlocked()) {
-      try { p57.unlockTeacherMode(p); } catch (_) {}
+      try { p57.unlockTeacherMode(p); } catch (err) { void err; }
     }
     return { ok: true, unlocked: true };
   }
@@ -700,7 +700,7 @@
     _consensusMemos.length = 0;
     var p57 = SL.V18Phase57SrlCycleLessonCoreV2;
     if (p57 && typeof p57.lockTeacherMode === "function") {
-      try { p57.lockTeacherMode(); } catch (_) {}
+      try { p57.lockTeacherMode(); } catch (err) { void err; }
     }
     return { ok: true, unlocked: false, clearedUnitData: true };
   }

@@ -17,7 +17,7 @@
   }
 
   function se(name) {
-    try { if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE(name); } catch (_) {}
+    try { if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE(name); } catch (err) { void err; }
   }
 
   function pushUnique(arr, items) {
@@ -522,14 +522,14 @@
           extState.tourney.trophies = Object.assign({ bronze: 0, silver: 0, gold: 0, star: 0 }, (parsed.tourney && parsed.tourney.trophies) || {});
         }
       }
-    } catch (_) {}
+    } catch (err) { void err; }
     return extState;
   }
 
   function saveExtState() {
     try {
       if (typeof localStorage !== "undefined") localStorage.setItem(EXT_STORE_KEY, JSON.stringify(extState));
-    } catch (_) {}
+    } catch (err) { void err; }
   }
 
   // ==========================================================================

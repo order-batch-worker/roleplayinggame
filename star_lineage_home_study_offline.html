@@ -2426,7 +2426,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17751213,"compactedBytes":17319454,"savedBytes":431759,"savedPct":2.4,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17752292,"compactedBytes":17320308,"savedBytes":431984,"savedPct":2.4,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -64259,53 +64259,75 @@ var overlay = document.createElement("div");
 overlay.id = MODAL_ID;
 overlay.setAttribute("role", "dialog");
 overlay.setAttribute("aria-modal", "true");
-var tabsHtml =
-"<button type='button' class='p57-tab v18-touch-btn" + (tab === "cycle" ? " active" : "") + "' id='p57-tab-cycle'>🔄 自己調整サイクル</button>" +
-"<button type='button' class='p57-tab v18-touch-btn" + (tab === "weekly" ? " active" : "") + "' id='p57-tab-weekly'>📄 週次A4＆SLCFG57</button>" +
-"<button type='button' class='p57-tab v18-touch-btn" + (tab === "core" ? " active" : "") + "' id='p57-tab-core'>🛠️ SharedCore v2診断</button>";
-if (!homeOnly) {
-tabsHtml += "<button type='button' class='p57-tab v18-touch-btn" + (tab === "lesson" ? " active" : "") + "' id='p57-tab-lesson'>🏫 授業研究・改善ログ(教員)</button>";
-}
 var summary = buildWeeklySrlSummary();
 var adoption = auditSharedCoreAdoption();
-var bodyHtml = "";
+var mkP57 = function (tag, cls, text) {
+var el = document.createElement(tag);
+if (cls) el.className = cls;
+if (text !== undefined) el.textContent = String(text);
+return el;
+};
+var panel = mkP57("div", "p57-panel");
+var head = mkP57("div");
+head.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+var titleEl = mkP57("h2", "", "🔄 1週間の学びふり返り");
+titleEl.style.cssText = "margin:0;font-size:17px;";
+var closeBtn = mkP57("button", "v18-touch-btn", "✕ 閉じる");
+closeBtn.type = "button";
+closeBtn.id = "p57-close-btn";
+if (typeof closeBtn.addEventListener === "function") closeBtn.addEventListener("click", closeModal);
+head.appendChild(titleEl);
+head.appendChild(closeBtn);
+panel.appendChild(head);
+var tabsRow = mkP57("div", "p57-tabs");
+var tabDefs = [
+["cycle", "🔄 自己調整サイクル"],
+["weekly", "📄 週次A4＆SLCFG57"],
+["core", "🛠️ SharedCore v2診断"]
+];
+if (!homeOnly) tabDefs.push(["lesson", "🏫 授業研究・改善ログ(教員)"]);
+tabDefs.forEach(function (td) {
+var b = mkP57("button", "p57-tab v18-touch-btn" + (tab === td[0] ? " active" : ""), td[1]);
+b.type = "button";
+b.id = "p57-tab-" + td[0];
+if (typeof b.addEventListener === "function") b.addEventListener("click", function () { openModal(td[0]); });
+tabsRow.appendChild(b);
+});
+panel.appendChild(tabsRow);
+var bodyEl = mkP57("div");
+bodyEl.id = "p57-body";
+var card = mkP57("div", "p57-card");
+var addLine = function (boldText, lines) {
+card.appendChild(mkP57("b", "", boldText));
+lines.forEach(function (ln) {
+card.appendChild(document.createElement("br"));
+card.appendChild(typeof document.createTextNode === "function" ? document.createTextNode(String(ln)) : mkP57("span", "", ln));
+});
+};
 if (tab === "weekly") {
-bodyHtml = "<div class='p57-card'><b>週次ふり返りサマリー</b><br>" +
-"サイクル: " + summary.totalCycles + "件（完結 " + summary.completedCycles + "件 / 根拠リンク " + summary.evidenceLinkedCycles + "件）<br>" +
-escapeHtml(summary.cheerMessage) + "</div>";
+addLine("週次ふり返りサマリー", [
+"サイクル: " + summary.totalCycles + "件（完結 " + summary.completedCycles + "件 / 根拠リンク " + summary.evidenceLinkedCycles + "件）",
+String(summary.cheerMessage || "")
+]);
 } else if (tab === "core") {
-bodyHtml = "<div class='p57-card'><b>SL.V18SharedCore v" + adoption.coreVersion + " 診断</b><br>" +
-"状態: " + (adoption.ok ? "OK" : "NG") + " / 登録フェーズ: " + escapeHtml(adoption.registeredPhases.join(", ")) + "</div>";
+addLine("SL.V18SharedCore v" + adoption.coreVersion + " 診断", [
+"状態: " + (adoption.ok ? "OK" : "NG") + " / 登録フェーズ: " + adoption.registeredPhases.join(", ")
+]);
 } else if (tab === "lesson" && !homeOnly) {
-bodyHtml = "<div class='p57-card'><b>導入・展開・まとめ 見方発揮ログ＆次時改善アクション</b><br>" +
-"教員ロック状態: " + (isTeacherUnlocked() ? "解除中（再ロックでメモリ消去）" : "ロック中") + "</div>";
+addLine("導入・展開・まとめ 見方発揮ログ＆次時改善アクション", [
+"教員ロック状態: " + (isTeacherUnlocked() ? "解除中（再ロックでメモリ消去）" : "ロック中")
+]);
 } else {
-bodyHtml = "<div class='p57-card'><b>作戦 → 実践 → 紙ノート根拠省察 → 次の一手</b><br>" +
-"現在の登録サイクル数: " + summary.totalCycles + "件 ／ 累計実践: " + summary.totalPracticeMinutes + "分</div>";
+addLine("作戦 → 実践 → 紙ノート根拠省察 → 次の一手", [
+"現在の登録サイクル数: " + summary.totalCycles + "件 ／ 累計実践: " + summary.totalPracticeMinutes + "分"
+]);
 }
-overlay.innerHTML =
-"<div class='p57-panel'>" +
-"<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;'>" +
-"<h2 style='margin:0;font-size:17px;'>🔄 1週間の学びふり返り</h2>" +
-"<button type='button' class='v18-touch-btn' id='p57-close-btn'>✕ 閉じる</button>" +
-"</div>" +
-"<div class='p57-tabs'>" + tabsHtml + "</div>" +
-"<div id='p57-body'>" + bodyHtml + "</div>" +
-"</div>";
+bodyEl.appendChild(card);
+panel.appendChild(bodyEl);
+overlay.appendChild(panel);
 if (document.body && typeof document.body.appendChild === "function") {
 document.body.appendChild(overlay);
 }
-var closeBtn = overlay.querySelector ? overlay.querySelector("#p57-close-btn") : null;
-if (closeBtn && typeof closeBtn.addEventListener === "function") {
-closeBtn.addEventListener("click", closeModal);
-}
-["cycle", "weekly", "core", "lesson"].forEach(function (t) {
-if (homeOnly && t === "lesson") return;
-var btn = overlay.querySelector ? overlay.querySelector("#p57-tab-" + t) : null;
-if (btn && typeof btn.addEventListener === "function") {
-btn.addEventListener("click", function () { openModal(t); });
-}
-});
 _escHandler = function (e) {
 if (e && e.key === "Escape") {
 if (typeof e.stopPropagation === "function") e.stopPropagation();
@@ -64400,7 +64422,7 @@ window.location.pathname.indexOf("home_study") >= 0) {
 return true;
 }
 }
-} catch (_) {}
+} catch (err) { void err; }
 return false;
 }
 function computePhaseBalance(phaseCounts) {
@@ -64978,7 +65000,7 @@ if (p.length < 4) return { ok: false, error: "pin_too_short" };
 _teacherUnlocked = true;
 var p57 = SL.V18Phase57SrlCycleLessonCoreV2;
 if (p57 && typeof p57.isTeacherUnlocked === "function" && !p57.isTeacherUnlocked()) {
-try { p57.unlockTeacherMode(p); } catch (_) {}
+try { p57.unlockTeacherMode(p); } catch (err) { void err; }
 }
 return { ok: true, unlocked: true };
 }
@@ -64988,7 +65010,7 @@ _ingestedLessons.length = 0;
 _consensusMemos.length = 0;
 var p57 = SL.V18Phase57SrlCycleLessonCoreV2;
 if (p57 && typeof p57.lockTeacherMode === "function") {
-try { p57.lockTeacherMode(); } catch (_) {}
+try { p57.lockTeacherMode(); } catch (err) { void err; }
 }
 return { ok: true, unlocked: false, clearedUnitData: true };
 }
@@ -74006,6 +74028,18 @@ refreshTimer = null;
 refreshLauncherPill();
 }, 120);
 }
+var sessionProgress = { total: 0, correct: 0, streak: 0 };
+function syncSessionBadge() {
+if (typeof document === "undefined") return;
+var el = document.getElementById("p169-session-badge");
+if (!el) return;
+if (sessionProgress.total <= 0) {
+el.textContent = "今回の復習：0問";
+} else {
+el.textContent = "今回の復習：" + sessionProgress.correct + "/" + sessionProgress.total + "問" +
+(sessionProgress.streak >= 2 ? ("（🔥" + sessionProgress.streak + "連続）") : "");
+}
+}
 function closeModal() {
 if (typeof document === "undefined") return;
 var el = document.getElementById(MODAL_ID);
@@ -74208,6 +74242,10 @@ hintsUsed: activeSession.hintsUsed,
 source: "p169_review",
 allowRapid: true
 });
+sessionProgress.total += 1;
+if (ok) { sessionProgress.correct += 1; sessionProgress.streak += 1; }
+else { sessionProgress.streak = 0; }
+syncSessionBadge();
 clearChildren(resultBox);
 var banner = makeEl("div", {
 className: "p169-card",
@@ -74307,6 +74345,12 @@ head.appendChild(makeEl("div", {
 text: "9学年学習指導要領・弱点復習ループ",
 style: { fontSize: "15px", fontWeight: "700" }
 }));
+head.appendChild(makeEl("span", {
+id: "p169-session-badge",
+className: "p169-badge boost",
+text: "今回の復習：0問"
+}));
+syncSessionBadge();
 head.appendChild(makeEl("button", {
 type: "button",
 className: "p169-btn",

@@ -4,19 +4,19 @@
   "phase54PackKb": 45,
   "phase55PackKb": 61.5,
   "phase56PackKb": 48.7,
-  "phase57PackKb": 42.1,
+  "phase57PackKb": 42.2,
   "phase58PackKb": 47.6,
-  "generatedAt": "2026-12-27T13:56:46.687Z",
+  "generatedAt": "2026-12-27T14:57:58.976Z",
   "all5HtmlExist": true,
   "main2HtmlSynced": true,
   "homeManifestSynced": true,
   "phasePackCount": 23,
-  "phaseTotalKb": 995.3,
+  "phaseTotalKb": 995.4,
   "homeBundleStats": {
     "edition": "home-study-standalone-offline",
-    "rawBytes": 17751213,
-    "compactedBytes": 17319454,
-    "savedBytes": 431759,
+    "rawBytes": 17752292,
+    "compactedBytes": 17320308,
+    "savedBytes": 431984,
     "savedPct": 2.4,
     "inlinedCount": 62,
     "lazyPackCount": 35,
@@ -66,13 +66,13 @@
     },
     "star_lineage_school_offline.html": {
       "exists": true,
-      "bytes": 21004978,
-      "kb": 20512.7,
+      "bytes": 21005871,
+      "kb": 20513.5,
       "mb": 20.03,
-      "sha256": "7e372c1a7868cf1e79eb416ba94a9d3205c318b2e00397f47772ad491036ece7",
-      "deltaBytes": 2163,
-      "deltaKb": 2.11,
-      "hashChanged": true
+      "sha256": "242a836fb646bc996a7892ccc046883918c6f60d22646b0adf822dc37c17d93a",
+      "deltaBytes": 0,
+      "deltaKb": 0,
+      "hashChanged": false
     },
     "home_study/index.html": {
       "exists": true,
@@ -86,13 +86,13 @@
     },
     "star_lineage_home_study_offline.html": {
       "exists": true,
-      "bytes": 18767621,
-      "kb": 18327.8,
+      "bytes": 18768475,
+      "kb": 18328.6,
       "mb": 17.9,
-      "sha256": "fc6146f332048c0f1a40679c1d71b2f32e396c5ce95fde1fec3b1f754f597acb",
-      "deltaBytes": 381,
-      "deltaKb": 0.37,
-      "hashChanged": true
+      "sha256": "c7ea8a23cd078be5a32b3ca54f691913c07e3ab6241caca0c753825683d67274",
+      "deltaBytes": 0,
+      "deltaKb": 0,
+      "hashChanged": false
     }
   }
 }

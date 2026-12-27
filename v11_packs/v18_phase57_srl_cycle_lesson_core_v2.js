@@ -890,57 +890,79 @@
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
 
-    var tabsHtml =
-      "<button type='button' class='p57-tab v18-touch-btn" + (tab === "cycle" ? " active" : "") + "' id='p57-tab-cycle'>🔄 自己調整サイクル</button>" +
-      "<button type='button' class='p57-tab v18-touch-btn" + (tab === "weekly" ? " active" : "") + "' id='p57-tab-weekly'>📄 週次A4＆SLCFG57</button>" +
-      "<button type='button' class='p57-tab v18-touch-btn" + (tab === "core" ? " active" : "") + "' id='p57-tab-core'>🛠️ SharedCore v2診断</button>";
-    if (!homeOnly) {
-      tabsHtml += "<button type='button' class='p57-tab v18-touch-btn" + (tab === "lesson" ? " active" : "") + "' id='p57-tab-lesson'>🏫 授業研究・改善ログ(教員)</button>";
-    }
-
     var summary = buildWeeklySrlSummary();
     var adoption = auditSharedCoreAdoption();
-    var bodyHtml = "";
-    if (tab === "weekly") {
-      bodyHtml = "<div class='p57-card'><b>週次ふり返りサマリー</b><br>" +
-        "サイクル: " + summary.totalCycles + "件（完結 " + summary.completedCycles + "件 / 根拠リンク " + summary.evidenceLinkedCycles + "件）<br>" +
-        escapeHtml(summary.cheerMessage) + "</div>";
-    } else if (tab === "core") {
-      bodyHtml = "<div class='p57-card'><b>SL.V18SharedCore v" + adoption.coreVersion + " 診断</b><br>" +
-        "状態: " + (adoption.ok ? "OK" : "NG") + " / 登録フェーズ: " + escapeHtml(adoption.registeredPhases.join(", ")) + "</div>";
-    } else if (tab === "lesson" && !homeOnly) {
-      bodyHtml = "<div class='p57-card'><b>導入・展開・まとめ 見方発揮ログ＆次時改善アクション</b><br>" +
-        "教員ロック状態: " + (isTeacherUnlocked() ? "解除中（再ロックでメモリ消去）" : "ロック中") + "</div>";
-    } else {
-      bodyHtml = "<div class='p57-card'><b>作戦 → 実践 → 紙ノート根拠省察 → 次の一手</b><br>" +
-        "現在の登録サイクル数: " + summary.totalCycles + "件 ／ 累計実践: " + summary.totalPracticeMinutes + "分</div>";
-    }
 
-    overlay.innerHTML =
-      "<div class='p57-panel'>" +
-      "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;'>" +
-      "<h2 style='margin:0;font-size:17px;'>🔄 1週間の学びふり返り</h2>" +
-      "<button type='button' class='v18-touch-btn' id='p57-close-btn'>✕ 閉じる</button>" +
-      "</div>" +
-      "<div class='p57-tabs'>" + tabsHtml + "</div>" +
-      "<div id='p57-body'>" + bodyHtml + "</div>" +
-      "</div>";
+    var mkP57 = function (tag, cls, text) {
+      var el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text !== undefined) el.textContent = String(text);
+      return el;
+    };
+    var panel = mkP57("div", "p57-panel");
+    var head = mkP57("div");
+    head.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+    var titleEl = mkP57("h2", "", "🔄 1週間の学びふり返り");
+    titleEl.style.cssText = "margin:0;font-size:17px;";
+    var closeBtn = mkP57("button", "v18-touch-btn", "✕ 閉じる");
+    closeBtn.type = "button";
+    closeBtn.id = "p57-close-btn";
+    if (typeof closeBtn.addEventListener === "function") closeBtn.addEventListener("click", closeModal);
+    head.appendChild(titleEl);
+    head.appendChild(closeBtn);
+    panel.appendChild(head);
+
+    var tabsRow = mkP57("div", "p57-tabs");
+    var tabDefs = [
+      ["cycle", "🔄 自己調整サイクル"],
+      ["weekly", "📄 週次A4＆SLCFG57"],
+      ["core", "🛠️ SharedCore v2診断"]
+    ];
+    if (!homeOnly) tabDefs.push(["lesson", "🏫 授業研究・改善ログ(教員)"]);
+    tabDefs.forEach(function (td) {
+      var b = mkP57("button", "p57-tab v18-touch-btn" + (tab === td[0] ? " active" : ""), td[1]);
+      b.type = "button";
+      b.id = "p57-tab-" + td[0];
+      if (typeof b.addEventListener === "function") b.addEventListener("click", function () { openModal(td[0]); });
+      tabsRow.appendChild(b);
+    });
+    panel.appendChild(tabsRow);
+
+    var bodyEl = mkP57("div");
+    bodyEl.id = "p57-body";
+    var card = mkP57("div", "p57-card");
+    var addLine = function (boldText, lines) {
+      card.appendChild(mkP57("b", "", boldText));
+      lines.forEach(function (ln) {
+        card.appendChild(document.createElement("br"));
+        card.appendChild(typeof document.createTextNode === "function" ? document.createTextNode(String(ln)) : mkP57("span", "", ln));
+      });
+    };
+    if (tab === "weekly") {
+      addLine("週次ふり返りサマリー", [
+        "サイクル: " + summary.totalCycles + "件（完結 " + summary.completedCycles + "件 / 根拠リンク " + summary.evidenceLinkedCycles + "件）",
+        String(summary.cheerMessage || "")
+      ]);
+    } else if (tab === "core") {
+      addLine("SL.V18SharedCore v" + adoption.coreVersion + " 診断", [
+        "状態: " + (adoption.ok ? "OK" : "NG") + " / 登録フェーズ: " + adoption.registeredPhases.join(", ")
+      ]);
+    } else if (tab === "lesson" && !homeOnly) {
+      addLine("導入・展開・まとめ 見方発揮ログ＆次時改善アクション", [
+        "教員ロック状態: " + (isTeacherUnlocked() ? "解除中（再ロックでメモリ消去）" : "ロック中")
+      ]);
+    } else {
+      addLine("作戦 → 実践 → 紙ノート根拠省察 → 次の一手", [
+        "現在の登録サイクル数: " + summary.totalCycles + "件 ／ 累計実践: " + summary.totalPracticeMinutes + "分"
+      ]);
+    }
+    bodyEl.appendChild(card);
+    panel.appendChild(bodyEl);
+    overlay.appendChild(panel);
 
     if (document.body && typeof document.body.appendChild === "function") {
       document.body.appendChild(overlay);
     }
-
-    var closeBtn = overlay.querySelector ? overlay.querySelector("#p57-close-btn") : null;
-    if (closeBtn && typeof closeBtn.addEventListener === "function") {
-      closeBtn.addEventListener("click", closeModal);
-    }
-    ["cycle", "weekly", "core", "lesson"].forEach(function (t) {
-      if (homeOnly && t === "lesson") return;
-      var btn = overlay.querySelector ? overlay.querySelector("#p57-tab-" + t) : null;
-      if (btn && typeof btn.addEventListener === "function") {
-        btn.addEventListener("click", function () { openModal(t); });
-      }
-    });
 
     _escHandler = function (e) {
       if (e && e.key === "Escape") {

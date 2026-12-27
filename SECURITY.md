@@ -100,3 +100,9 @@
 - `v11_packs/v17_jump_action_suite.js`・`v11_packs/v17_puzzle_jelly_vs.js`・`v11_packs/v18_quiz_diagrams.js` の直接 DOM シンクを 0 件化（`DOMParser` / `createElement` 移行）、`v11_packs/v18_quiz_diagrams.js`・`v11_packs/v14_inventory.js` の空 `catch` を 0 件化。
 - `scripts/security_audit_baseline.json` を Phase 172 実測値へ引き下げ（AST total: 3962 → 3956, `JS_DIRECT_DOM_SINK`: 855 → 852, `AI_FAIL_OPEN_EMPTY_CATCH`: 3058 → 3055）。
 - `scripts/verify_phase172_rpg_and_home_study_e2e.mjs` を新設し、RPG本編（探索コンパス・4xテンポ・仲間シナジー・強敵対策自動編成）および家庭学習版（Phase 169 実出題〜解答〜SRS更新・多ページ印刷ブリッジ）の実ブラウザ Chrome E2E を追加。
+
+## Phase 173 (Phase 57 DOM API 移行・空 catch 解消・4エディション実 Chrome E2E・P169 セッション進捗バッジ)
+- `v11_packs/v18_phase57_srl_cycle_lesson_core_v2.js` の直接 DOM シンクを 0 件化、`v11_packs/v18_island_rich_ext.js`・`v11_packs/v18_phase58_srl_zukan_unit_synthesis.js` の空 `catch` を 0 件化。
+- `scripts/security_audit_baseline.json` を Phase 173 実測値へ引き下げ（AST total: 3956 → 3930, `JS_DIRECT_DOM_SINK`: 852 → 845, `AI_FAIL_OPEN_EMPTY_CATCH`: 3055 → 3036）。
+- `v11_packs/v19_quiz_srs_loop_pro.js` に DOM API ベースのセッション進捗・連続正解バッジ（`#p169-session-badge`）を追加。
+- `scripts/verify_phase173_all4_editions_chrome_e2e.mjs` を新設し、RPG本編（Web/Offline）＋家庭学習版（Web/Offline）の全4エディション実ブラウザ Chrome E2E を常時検証。

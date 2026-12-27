@@ -1084,6 +1084,19 @@
     }, 120);
   }
 
+  var sessionProgress = { total: 0, correct: 0, streak: 0 };
+  function syncSessionBadge() {
+    if (typeof document === "undefined") return;
+    var el = document.getElementById("p169-session-badge");
+    if (!el) return;
+    if (sessionProgress.total <= 0) {
+      el.textContent = "今回の復習：0問";
+    } else {
+      el.textContent = "今回の復習：" + sessionProgress.correct + "/" + sessionProgress.total + "問" +
+        (sessionProgress.streak >= 2 ? ("（🔥" + sessionProgress.streak + "連続）") : "");
+    }
+  }
+
   function closeModal() {
     if (typeof document === "undefined") return;
     var el = document.getElementById(MODAL_ID);
@@ -1301,6 +1314,10 @@
               source: "p169_review",
               allowRapid: true
             });
+            sessionProgress.total += 1;
+            if (ok) { sessionProgress.correct += 1; sessionProgress.streak += 1; }
+            else { sessionProgress.streak = 0; }
+            syncSessionBadge();
             clearChildren(resultBox);
             var banner = makeEl("div", {
               className: "p169-card",
@@ -1404,6 +1421,12 @@
       text: "9学年学習指導要領・弱点復習ループ",
       style: { fontSize: "15px", fontWeight: "700" }
     }));
+    head.appendChild(makeEl("span", {
+      id: "p169-session-badge",
+      className: "p169-badge boost",
+      text: "今回の復習：0問"
+    }));
+    syncSessionBadge();
     head.appendChild(makeEl("button", {
       type: "button",
       className: "p169-btn",
