@@ -7359,6 +7359,29 @@ window.addEventListener("unhandledrejection", function(ev) {
         closeMenu();
         launchSingleQuiz(item);
       });
+      if (window.SL && window.SL.V19QuizSrsLoop && typeof window.SL.V19QuizSrsLoop.openModal === "function") {
+        var _encyBox = menuBody.querySelector(".ency-detail-box");
+        if (_encyBox) {
+          var _p170Meta = typeof window.SL.V19QuizSrsLoop.computeUnitPriority === "function" ? window.SL.V19QuizSrsLoop.computeUnitPriority(item.id, { strictGrade: false }) : null;
+          if (_p170Meta) {
+            var _mBar = document.createElement("div");
+            _mBar.style.cssText = "font-size:11px;color:#93c5fd;margin:6px 0 4px;";
+            _mBar.textContent = "SRS状況: " + (_p170Meta.srsBox !== null ? ("B" + _p170Meta.srsBox) : "未挑戦") + (_p170Meta.remedialTier ? (" ／ 支援: " + _p170Meta.tierLabel) : "") + (_p170Meta.learnedStatus === "learned" ? " ／ 既習範囲" : "");
+            _encyBox.appendChild(_mBar);
+          }
+          var _srsBtn = document.createElement("button");
+          _srsBtn.type = "button";
+          _srsBtn.id = "btn-ency-srs-review";
+          _srsBtn.className = "action-btn";
+          _srsBtn.style.marginTop = "6px";
+          _srsBtn.textContent = "🔁 SRS・弱点復習モードで挑戦";
+          _srsBtn.addEventListener("click", function() {
+            closeMenu();
+            window.SL.V19QuizSrsLoop.openModal("drill", String(item.id), { subject: item.subject });
+          });
+          _encyBox.appendChild(_srsBtn);
+        }
+      }
       return;
     }
 
@@ -7437,6 +7460,24 @@ window.addEventListener("unhandledrejection", function(ev) {
       closeMenu();
       launchSingleQuiz(pick);
     });
+    if (window.SL && window.SL.V19QuizSrsLoop && typeof window.SL.V19QuizSrsLoop.getUnifiedReviewQueue === "function" && typeof window.SL.V19QuizSrsLoop.openModal === "function") {
+      var _efWrap = menuBody.querySelector(".ency-filters");
+      if (_efWrap) {
+        var _dueAll = window.SL.V19QuizSrsLoop.getUnifiedReviewQueue({ limit: 50, subject: encyFilter.subject || "", onlyDue: true, strictGrade: false });
+        var _coreN = _dueAll.filter(function(x) { return x.remedialTier === "core_scaffold"; }).length;
+        var _qBtn = document.createElement("button");
+        _qBtn.type = "button";
+        _qBtn.id = "ef-srs-queue";
+        _qBtn.className = "top-btn";
+        _qBtn.style.width = "100%";
+        _qBtn.textContent = "🧭 弱点復習キュー（要復習 " + _dueAll.length + "件" + (_coreN > 0 ? ("／重点 " + _coreN) : "") + "）";
+        _qBtn.addEventListener("click", function() {
+          closeMenu();
+          window.SL.V19QuizSrsLoop.openModal("queue", "", { subject: encyFilter.subject || "" });
+        });
+        _efWrap.appendChild(_qBtn);
+      }
+    }
     var pBtn = document.getElementById("ef-prev");
     if (pBtn) pBtn.addEventListener("click", function() { encyPage = Math.max(0, encyPage - 1); renderEncyTab(); });
     var nBtn = document.getElementById("ef-next");

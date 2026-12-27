@@ -2425,7 +2425,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20308238,"compactedBytes":19539041,"savedBytes":769197,"savedPct":3.8,"inlinedCount":123,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20315729,"compactedBytes":19545944,"savedBytes":769785,"savedPct":3.8,"inlinedCount":123,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -7359,6 +7359,29 @@ window.addEventListener("unhandledrejection", function(ev) {
         closeMenu();
         launchSingleQuiz(item);
       });
+      if (window.SL && window.SL.V19QuizSrsLoop && typeof window.SL.V19QuizSrsLoop.openModal === "function") {
+        var _encyBox = menuBody.querySelector(".ency-detail-box");
+        if (_encyBox) {
+          var _p170Meta = typeof window.SL.V19QuizSrsLoop.computeUnitPriority === "function" ? window.SL.V19QuizSrsLoop.computeUnitPriority(item.id, { strictGrade: false }) : null;
+          if (_p170Meta) {
+            var _mBar = document.createElement("div");
+            _mBar.style.cssText = "font-size:11px;color:#93c5fd;margin:6px 0 4px;";
+            _mBar.textContent = "SRS状況: " + (_p170Meta.srsBox !== null ? ("B" + _p170Meta.srsBox) : "未挑戦") + (_p170Meta.remedialTier ? (" ／ 支援: " + _p170Meta.tierLabel) : "") + (_p170Meta.learnedStatus === "learned" ? " ／ 既習範囲" : "");
+            _encyBox.appendChild(_mBar);
+          }
+          var _srsBtn = document.createElement("button");
+          _srsBtn.type = "button";
+          _srsBtn.id = "btn-ency-srs-review";
+          _srsBtn.className = "action-btn";
+          _srsBtn.style.marginTop = "6px";
+          _srsBtn.textContent = "🔁 SRS・弱点復習モードで挑戦";
+          _srsBtn.addEventListener("click", function() {
+            closeMenu();
+            window.SL.V19QuizSrsLoop.openModal("drill", String(item.id), { subject: item.subject });
+          });
+          _encyBox.appendChild(_srsBtn);
+        }
+      }
       return;
     }
 
@@ -7437,6 +7460,24 @@ window.addEventListener("unhandledrejection", function(ev) {
       closeMenu();
       launchSingleQuiz(pick);
     });
+    if (window.SL && window.SL.V19QuizSrsLoop && typeof window.SL.V19QuizSrsLoop.getUnifiedReviewQueue === "function" && typeof window.SL.V19QuizSrsLoop.openModal === "function") {
+      var _efWrap = menuBody.querySelector(".ency-filters");
+      if (_efWrap) {
+        var _dueAll = window.SL.V19QuizSrsLoop.getUnifiedReviewQueue({ limit: 50, subject: encyFilter.subject || "", onlyDue: true, strictGrade: false });
+        var _coreN = _dueAll.filter(function(x) { return x.remedialTier === "core_scaffold"; }).length;
+        var _qBtn = document.createElement("button");
+        _qBtn.type = "button";
+        _qBtn.id = "ef-srs-queue";
+        _qBtn.className = "top-btn";
+        _qBtn.style.width = "100%";
+        _qBtn.textContent = "🧭 弱点復習キュー（要復習 " + _dueAll.length + "件" + (_coreN > 0 ? ("／重点 " + _coreN) : "") + "）";
+        _qBtn.addEventListener("click", function() {
+          closeMenu();
+          window.SL.V19QuizSrsLoop.openModal("queue", "", { subject: encyFilter.subject || "" });
+        });
+        _efWrap.appendChild(_qBtn);
+      }
+    }
     var pBtn = document.getElementById("ef-prev");
     if (pBtn) pBtn.addEventListener("click", function() { encyPage = Math.max(0, encyPage - 1); renderEncyTab(); });
     var nBtn = document.getElementById("ef-next");
@@ -23322,6 +23363,16 @@ window.SL = window.SL || {};
 if (window.SL._v12LearnedQuizSwapLoaded) return;
 window.SL._v12LearnedQuizSwapLoaded = true;
 var ALLOWED_DIFFS = { easy: true, normal: true, hard: true };
+var swapDiag = [];
+function logSwapDiag(tag, err) {
+swapDiag.push(tag + ":" + String((err && err.message) || err));
+if (swapDiag.length > 20) swapDiag.shift();
+}
+function clearSwapNode(el) {
+if (el && typeof el.removeChild === "function") {
+while (el.firstChild) el.removeChild(el.firstChild);
+}
+}
 function esc(str) {
 return String(str == null ? "" : str)
 .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -23581,26 +23632,41 @@ return '<span class="v12-qswap-badge is-learned' + bigCls + '">📅 目安:' + e
 function mountBar(container, session, onSwapped) {
 if (!container || !session) return null;
 if (!isAllowed()) {
-container.innerHTML = "";
+clearSwapNode(container);
 container.style.display = "none";
 return null;
 }
 var act = session.getNextAction();
 if (!act) {
-container.innerHTML = "";
+clearSwapNode(container);
 container.style.display = "none";
 return null;
 }
 injectStyle();
 container.style.display = "block";
-container.innerHTML =
-'<div class="v12-qswap-bar' + (act.isUnlearned ? ' is-unlearned' : '') + '">' +
-(session.lastMessage ? '<div class="v12-qswap-note">' + esc(session.lastMessage) + '</div>' : '') +
-'<div class="v12-qswap-top">' +
-'<button type="button" class="v12-qswap-btn" data-v12-qswap-btn="1">' + esc(act.btnText) + '</button>' +
-'</div>' +
-'<div class="v12-qswap-sub">' + esc(act.subText) + '</div>' +
-'</div>';
+clearSwapNode(container);
+var bar = document.createElement("div");
+bar.className = "v12-qswap-bar" + (act.isUnlearned ? " is-unlearned" : "");
+if (session.lastMessage) {
+var noteEl = document.createElement("div");
+noteEl.className = "v12-qswap-note";
+noteEl.textContent = String(session.lastMessage);
+bar.appendChild(noteEl);
+}
+var topEl = document.createElement("div");
+topEl.className = "v12-qswap-top";
+var btnEl = document.createElement("button");
+btnEl.type = "button";
+btnEl.className = "v12-qswap-btn";
+btnEl.setAttribute("data-v12-qswap-btn", "1");
+btnEl.textContent = String(act.btnText || "");
+topEl.appendChild(btnEl);
+bar.appendChild(topEl);
+var subEl = document.createElement("div");
+subEl.className = "v12-qswap-sub";
+subEl.textContent = String(act.subText || "");
+bar.appendChild(subEl);
+container.appendChild(bar);
 var btn = container.querySelector('[data-v12-qswap-btn="1"]');
 if (btn) {
 btn.addEventListener("click", function() {
@@ -23671,7 +23737,7 @@ function isInside(node, anc) {
 if (!node || !anc) return false;
 if (node === anc) return true;
 if (typeof anc.contains === "function") {
-try { return anc.contains(node); } catch (_) {}
+try { return anc.contains(node); } catch (err) { logSwapDiag("dom", err); }
 }
 var cur = node.parentElement;
 while (cur) {
@@ -23825,7 +23891,7 @@ isFlexCol = (dir === "column");
 isGrid = true;
 }
 }
-} catch (_) {}
+} catch (err) { logSwapDiag("dom", err); }
 if (isFlexCol) moveEl.setAttribute("data-v14-qswap-flexcol", "1");
 else if (moveEl.removeAttribute) moveEl.removeAttribute("data-v14-qswap-flexcol");
 if (isGrid) moveEl.setAttribute("data-v14-qswap-grid", "1");
@@ -23840,7 +23906,7 @@ continue;
 }
 if (rec.origParent && !isConnectedNode(rec.origParent)) {
 if (rec.moveEl.parentNode && rec.moveEl.parentNode.removeChild) {
-try { rec.moveEl.parentNode.removeChild(rec.moveEl); } catch (_) {}
+try { rec.moveEl.parentNode.removeChild(rec.moveEl); } catch (err) { logSwapDiag("dom", err); }
 }
 crossMoved.splice(i, 1);
 }
@@ -23851,7 +23917,7 @@ for (var i = crossMoved.length - 1; i >= 0; i--) {
 var rec = crossMoved[i];
 if (rec.container === container && rec.origParent === origParent && rec.moveEl !== newMoveEl) {
 if (rec.moveEl && rec.moveEl.parentNode && rec.moveEl.parentNode.removeChild) {
-try { rec.moveEl.parentNode.removeChild(rec.moveEl); } catch (_) {}
+try { rec.moveEl.parentNode.removeChild(rec.moveEl); } catch (err) { logSwapDiag("dom", err); }
 }
 crossMoved.splice(i, 1);
 }
@@ -83237,7 +83303,9 @@ var recLv = Number(el.recLv || 1);
 var diffLv = recLv - heroLv;
 var lvStatus = diffLv <= 0 ? "挑戦OK!" : ("推奨Lvまであと" + diffLv);
 if (!nearestElite || cp.steps < nearestElite.steps) {
-nearestElite = { name: el.name, recLv: recLv, lvStatus: lvStatus, hint: el.hint, rewardItem: el.rewardItem, dir: cp.dir, steps: cp.steps };
+var _elSp = (SL.Monsters && typeof SL.Monsters.get === "function") ? SL.Monsters.get(el.baseId) : null;
+var _elSubj = (_elSp && _elSp.subject) ? String(_elSp.subject) : (el.subject || "総合");
+nearestElite = { name: el.name, baseId: el.baseId, subject: _elSubj, recLv: recLv, lvStatus: lvStatus, hint: el.hint, rewardItem: el.rewardItem, dir: cp.dir, steps: cp.steps };
 }
 });
 var grid = (mObj && Array.isArray(mObj.grid)) ? mObj.grid : [];
@@ -83325,6 +83393,59 @@ addRow("👹 このマップの強敵シンボル", "全撃破済", "#0284c7");
 info.hazards.forEach(function (hz) {
 addRow(hz.label + "：" + hz.advice, hz.ready ? "対策OK" : "注意", hz.ready ? "#0f766e" : "#b45309");
 });
+if (SL.V19QuizSrsLoop && typeof SL.V19QuizSrsLoop.getUnifiedReviewQueue === "function" && typeof SL.V19QuizSrsLoop.openModal === "function") {
+var subjFocus = (info.nearestElite && info.nearestElite.subject && info.nearestElite.subject !== "総合") ? info.nearestElite.subject : "";
+var subjQueue = subjFocus ? SL.V19QuizSrsLoop.getUnifiedReviewQueue({ limit: 3, subject: subjFocus, onlyDue: true, strictGrade: false }) : [];
+var topQueue = subjQueue.length > 0 ? subjQueue : SL.V19QuizSrsLoop.getUnifiedReviewQueue({ limit: 2, onlyDue: true, strictGrade: false });
+var srsBox = document.createElement("div");
+srsBox.className = "v19-p123-sec";
+srsBox.setAttribute("data-v19-p170-srs", "1");
+var sHead = document.createElement("div");
+sHead.style.cssText = "font-weight:900;font-size:13px;color:#6ee7b7;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;";
+var sTitle = document.createElement("span");
+sTitle.textContent = subjFocus ? ("📚 強敵対策・弱点予習（" + subjFocus + "）") : "📚 9学年・弱点復習ループ";
+var sOpen = document.createElement("button");
+sOpen.type = "button";
+sOpen.className = "v19-p123-pill";
+sOpen.style.cssText = "background:#0284c7;color:#fff;border:none;cursor:pointer;padding:3px 9px;";
+sOpen.textContent = "復習キューを開く";
+sOpen.addEventListener("click", function () { closeNavModal(); SL.V19QuizSrsLoop.openModal("queue", "", { subject: subjFocus }); });
+sHead.appendChild(sTitle);
+sHead.appendChild(sOpen);
+srsBox.appendChild(sHead);
+if (topQueue.length > 0) {
+topQueue.slice(0, 2).forEach(function (qItem) {
+var qRow = document.createElement("div");
+qRow.className = "v19-p123-row";
+var qLbl = document.createElement("span");
+qLbl.textContent = "【" + qItem.grade + "・" + qItem.subject + "】" + qItem.unitName + (qItem.remedialTier ? ("（" + qItem.tierLabel + "）") : "");
+var qBtn = document.createElement("button");
+qBtn.type = "button";
+qBtn.className = "v19-p123-pill";
+qBtn.style.cssText = "background:#059669;color:#fff;border:none;cursor:pointer;padding:3px 9px;";
+qBtn.textContent = "今すぐ復習";
+qBtn.addEventListener("click", function () { closeNavModal(); SL.V19QuizSrsLoop.openModal("drill", qItem.unitId, { subject: qItem.subject }); });
+qRow.appendChild(qLbl);
+qRow.appendChild(qBtn);
+srsBox.appendChild(qRow);
+});
+} else {
+var emptyRow = document.createElement("div");
+emptyRow.className = "v19-p123-row";
+var emptyTxt = document.createElement("span");
+emptyTxt.textContent = subjFocus ? (subjFocus + " の要復習単元はクリア済み！おまかせ予習ができます。") : "現在、期限超過の要復習単元はありません。";
+var qTry = document.createElement("button");
+qTry.type = "button";
+qTry.className = "v19-p123-pill";
+qTry.style.cssText = "background:#059669;color:#fff;border:none;cursor:pointer;padding:3px 9px;";
+qTry.textContent = "1問予習する";
+qTry.addEventListener("click", function () { closeNavModal(); SL.V19QuizSrsLoop.openModal("drill", "", { subject: subjFocus }); });
+emptyRow.appendChild(emptyTxt);
+emptyRow.appendChild(qTry);
+srsBox.appendChild(emptyRow);
+}
+sec.appendChild(srsBox);
+}
 var firstSec = cardEl.querySelector(".v19-p123-sec");
 if (firstSec && firstSec.parentNode) {
 firstSec.parentNode.insertBefore(sec, firstSec.nextSibling);
@@ -108056,6 +108177,21 @@ closeModal: closeModal
 const SL = global.SL = global.SL || {};
 const STORAGE_KEY = 'sl_v18_phase59_state_v1';
 const LOCK_KEYS = ['sl_v18_p57_lock', 'sl_v18_p58_lock', 'sl_v18_p59_lock'];
+const diagErrors = [];
+function escHtml(v) {
+return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+});
+}
+function logP59Diag(tag, err) {
+diagErrors.push(tag + ':' + String((err && err.message) || err));
+if (diagErrors.length > 20) diagErrors.shift();
+}
+function clearNodeSafe(el) {
+if (el && typeof el.removeChild === 'function') {
+while (el.firstChild) el.removeChild(el.firstChild);
+}
+}
 function csvEscape(v) {
 const s = String(v == null ? '' : v);
 const guarded = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
@@ -108068,7 +108204,7 @@ return '\uFEFF' + lines.join('\r\n');
 function clearLocks() {
 try {
 for (const k of LOCK_KEYS) global.localStorage && global.localStorage.removeItem(k);
-} catch (_) {}
+} catch (err) { logP59Diag('clearLocks', err); }
 }
 function buildReviewQueue(units, nowMs) {
 const base = typeof nowMs === 'number' ? nowMs : Date.now();
@@ -108095,9 +108231,9 @@ const d = data || {};
 const title = String(d.title || '保護者向け家庭学習サマリー（A4）');
 const memo = String(d.guardianMemo || '保護者コメント欄（印刷・手書き用）');
 return '<section data-phase="59" data-print="a4">' +
-'<h2>' + title + '</h2>' +
+'<h2>' + escHtml(title) + '</h2>' +
 '<p>完了単元: ' + Number(d.completedCount || 0) + ' / 復習キュー: ' + Number(d.queueCount || 0) + '</p>' +
-'<div class="memo">' + memo + '</div>' + '</section>';
+'<div class="memo">' + escHtml(memo) + '</div>' + '</section>';
 }
 const shared = SL.V18SharedCore = SL.V18SharedCore || {};
 shared.version = '2.2';
@@ -108165,22 +108301,41 @@ host.setAttribute('aria-modal', 'true');
 doc.body.appendChild(host);
 }
 const safeMode = mode === 'guardian_a4' || mode === 'decode' ? mode : 'scheduler';
-const summaryHtml = renderGuardianSummaryHtml(payload || {});
-const closeLabel = '閉じる';
-const printLabel = 'A4印刷';
-const decodeLabel = 'SLCFG59復号';
-host.innerHTML =
-'<div class="sl-p59-card">' +
-'<div class="sl-p59-no-print">' +
-'<button type="button" data-p59-tab="scheduler">復習キュー</button>' +
-'<button type="button" data-p59-tab="guardian_a4">保護者A4</button>' +
-'<button type="button" data-p59-tab="decode">' + decodeLabel + '</button>' +
-'<button type="button" data-p59-print">' + printLabel + '</button>' +
-'<button type="button" data-p59-close">' + closeLabel + '</button>' +
-'</div>' +
-'<div data-p59-mode="' + safeMode + '">' + summaryHtml + '</div>' +
-'<div class="sl-p59-no-print"><input type="text" data-p59-cfg-input placeholder="SLCFG59:..." /><output data-p59-cfg-out></output></div>' +
-'</div>';
+const pData = payload || {};
+const titleTxt = String(pData.title || '保護者向け家庭学習サマリー（A4）');
+const memoTxt = String(pData.guardianMemo || '保護者コメント欄（印刷・手書き用）');
+clearNodeSafe(host);
+const card = doc.createElement('div');
+card.className = 'sl-p59-card';
+const noPrintTop = doc.createElement('div');
+noPrintTop.className = 'sl-p59-no-print';
+[['data-p59-tab', 'scheduler', '復習キュー'], ['data-p59-tab', 'guardian_a4', '保護者A4'], ['data-p59-tab', 'decode', 'SLCFG59復号'], ['data-p59-print', '', 'A4印刷'], ['data-p59-close', '', '閉じる']].forEach(function (spec) {
+const b = doc.createElement('button');
+b.type = 'button';
+if (typeof b.setAttribute === 'function') b.setAttribute('type', 'button');
+if (typeof b.setAttribute === 'function') b.setAttribute(spec[0], spec[1]);
+b.textContent = spec[2];
+if (typeof noPrintTop.appendChild === 'function') noPrintTop.appendChild(b);
+});
+if (typeof card.appendChild === 'function') card.appendChild(noPrintTop);
+const modeWrap = doc.createElement('div');
+if (typeof modeWrap.setAttribute === 'function') modeWrap.setAttribute('data-p59-mode', safeMode);
+const sec = doc.createElement('section');
+if (typeof sec.setAttribute === 'function') { sec.setAttribute('data-phase', '59'); sec.setAttribute('data-print', 'a4'); }
+const h2 = doc.createElement('h2'); h2.textContent = titleTxt;
+const pCnt = doc.createElement('p'); pCnt.textContent = '完了単元: ' + Number(pData.completedCount || 0) + ' / 復習キュー: ' + Number(pData.queueCount || 0);
+const memoDiv = doc.createElement('div'); memoDiv.className = 'memo'; memoDiv.textContent = memoTxt;
+if (typeof sec.appendChild === 'function') { sec.appendChild(h2); sec.appendChild(pCnt); sec.appendChild(memoDiv); }
+if (typeof modeWrap.appendChild === 'function') modeWrap.appendChild(sec);
+if (typeof card.appendChild === 'function') card.appendChild(modeWrap);
+const noPrintBot = doc.createElement('div'); noPrintBot.className = 'sl-p59-no-print';
+const inp = doc.createElement('input'); inp.type = 'text';
+if (typeof inp.setAttribute === 'function') { inp.setAttribute('type', 'text'); inp.setAttribute('data-p59-cfg-input', ''); inp.setAttribute('placeholder', 'SLCFG59:...'); }
+const out = doc.createElement('output');
+if (typeof out.setAttribute === 'function') out.setAttribute('data-p59-cfg-out', '');
+if (typeof noPrintBot.appendChild === 'function') { noPrintBot.appendChild(inp); noPrintBot.appendChild(out); }
+if (typeof card.appendChild === 'function') card.appendChild(noPrintBot);
+if (typeof host.appendChild === 'function') host.appendChild(card);
 const modeBox = host.querySelector('[data-p59-mode]');
 const tabButtons = typeof host.querySelectorAll === 'function'
 ? host.querySelectorAll('[data-p59-tab]')
@@ -119373,6 +119528,7 @@ filterRow.appendChild(dueBtn);
 body.appendChild(filterRow);
 var queue = getUnifiedReviewQueue({
 limit: 20,
+subject: filters.subject || "",
 grade: filters.grade,
 tier: filters.tier,
 onlyDue: filters.onlyDue,
@@ -119439,9 +119595,10 @@ body.appendChild(card);
 })(queue[i]);
 }
 }
-function renderDrillTab(body, targetUnitId, switchTab) {
+function renderDrillTab(body, targetUnitId, switchTab, drillOpts) {
 clearChildren(body);
-var q = pickNextAdaptiveQuiz({ unitId: targetUnitId || "", preferDue: true });
+var dOpt = drillOpts && typeof drillOpts === "object" ? drillOpts : {};
+var q = pickNextAdaptiveQuiz({ unitId: targetUnitId || "", subject: dOpt.subject || "", grade: dOpt.grade || "", preferDue: true });
 if (!q) {
 body.appendChild(makeEl("div", {
 className: "p169-card",
@@ -119608,7 +119765,7 @@ onClick: function () { closeModal(); SL.V18Phase50PortfolioRemedialPro.openModal
 if (links.childNodes.length > 0) body.appendChild(links);
 }
 }
-function openModal(initialTab, targetUnitId) {
+function openModal(initialTab, targetUnitId, opts) {
 if (typeof document === "undefined" || !document.body) {
 return { ok: true, mounted: false, tab: initialTab || "queue" };
 }
@@ -119634,7 +119791,8 @@ onClick: closeModal
 box.appendChild(head);
 var tabs = makeEl("div", { className: "p169-tabs" });
 var body = makeEl("div");
-var filters = { grade: "", tier: "", onlyDue: true };
+var initOpts = opts && typeof opts === "object" ? opts : {};
+var filters = { subject: safeStr(initOpts.subject, 32), grade: safeStr(initOpts.grade, 16), tier: "", onlyDue: true };
 var tabDefs = [
 ["queue", "今日の復習キュー"],
 ["drill", "即復習チャレンジ"],
@@ -119647,7 +119805,7 @@ for (var t = 0; t < tabDefs.length; t++) {
 var key = tabDefs[t][0];
 if (tabBtns[key]) tabBtns[key].className = "p169-btn" + (key === safe ? " active" : "");
 }
-if (safe === "drill") renderDrillTab(body, unitId || "", switchTab);
+if (safe === "drill") renderDrillTab(body, unitId || "", switchTab, { subject: filters.subject, grade: filters.grade });
 else if (safe === "stats") renderStatsTab(body);
 else renderQueueTab(body, filters, switchTab);
 }

@@ -2201,7 +2201,7 @@ try {
   };
   const collectHtml = (node) => {
     if (!node) return "";
-    return String(node._innerHTML || "") + (node.children || []).map(collectHtml).join("");
+    return String(node.id || "") + " " + String(node._innerHTML || "") + (node.children || []).map(collectHtml).join("");
   };
   const findById = (node, id) => {
     if (!node) return null;
@@ -2417,7 +2417,7 @@ try {
     Object.defineProperty(el, "innerHTML", { get: () => el._innerHTML, set: (v) => { el._innerHTML = String(v); } });
     return el;
   };
-  const collectHtml54 = (n) => !n ? "" : String(n._innerHTML || "") + (n.children || []).map(collectHtml54).join("");
+  const collectHtml54 = (n) => !n ? "" : String(n.id || "") + " " + String(n._innerHTML || "") + (n.children || []).map(collectHtml54).join("");
   const findById54 = (n, id) => {
     if (!n) return null;
     if (n.id === id) return n;
@@ -2667,7 +2667,7 @@ try {
     Object.defineProperty(el, "innerHTML", { get: () => el._innerHTML, set: (v) => { el._innerHTML = String(v); } });
     return el;
   };
-  const collectHtml55 = (n) => !n ? "" : String(n._innerHTML || "") + (n.children || []).map(collectHtml55).join("");
+  const collectHtml55 = (n) => !n ? "" : String(n.id || "") + " " + String(n._innerHTML || "") + (n.children || []).map(collectHtml55).join("");
   const findById55 = (n, id) => {
     if (!n) return null;
     if (n.id === id) return n;
@@ -2831,7 +2831,7 @@ try {
   }
   function collectHtml56(node) {
     if (!node) return "";
-    return String(node.innerHTML || "") + String(node.textContent || "") + (node.children || []).map(collectHtml56).join("");
+    return String(node.id || "") + " " + String(node.innerHTML || "") + String(node.textContent || "") + (node.children || []).map(collectHtml56).join("");
   }
   const head56 = mkEl56("head");
   const body56 = mkEl56("body");

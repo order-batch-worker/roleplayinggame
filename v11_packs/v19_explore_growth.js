@@ -2603,7 +2603,9 @@
       var diffLv = recLv - heroLv;
       var lvStatus = diffLv <= 0 ? "挑戦OK!" : ("推奨Lvまであと" + diffLv);
       if (!nearestElite || cp.steps < nearestElite.steps) {
-        nearestElite = { name: el.name, recLv: recLv, lvStatus: lvStatus, hint: el.hint, rewardItem: el.rewardItem, dir: cp.dir, steps: cp.steps };
+        var _elSp = (SL.Monsters && typeof SL.Monsters.get === "function") ? SL.Monsters.get(el.baseId) : null;
+        var _elSubj = (_elSp && _elSp.subject) ? String(_elSp.subject) : (el.subject || "総合");
+        nearestElite = { name: el.name, baseId: el.baseId, subject: _elSubj, recLv: recLv, lvStatus: lvStatus, hint: el.hint, rewardItem: el.rewardItem, dir: cp.dir, steps: cp.steps };
       }
     });
 
@@ -2701,6 +2703,59 @@
       addRow(hz.label + "：" + hz.advice, hz.ready ? "対策OK" : "注意", hz.ready ? "#0f766e" : "#b45309");
     });
 
+    if (SL.V19QuizSrsLoop && typeof SL.V19QuizSrsLoop.getUnifiedReviewQueue === "function" && typeof SL.V19QuizSrsLoop.openModal === "function") {
+      var subjFocus = (info.nearestElite && info.nearestElite.subject && info.nearestElite.subject !== "総合") ? info.nearestElite.subject : "";
+      var subjQueue = subjFocus ? SL.V19QuizSrsLoop.getUnifiedReviewQueue({ limit: 3, subject: subjFocus, onlyDue: true, strictGrade: false }) : [];
+      var topQueue = subjQueue.length > 0 ? subjQueue : SL.V19QuizSrsLoop.getUnifiedReviewQueue({ limit: 2, onlyDue: true, strictGrade: false });
+      var srsBox = document.createElement("div");
+      srsBox.className = "v19-p123-sec";
+      srsBox.setAttribute("data-v19-p170-srs", "1");
+      var sHead = document.createElement("div");
+      sHead.style.cssText = "font-weight:900;font-size:13px;color:#6ee7b7;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;";
+      var sTitle = document.createElement("span");
+      sTitle.textContent = subjFocus ? ("📚 強敵対策・弱点予習（" + subjFocus + "）") : "📚 9学年・弱点復習ループ";
+      var sOpen = document.createElement("button");
+      sOpen.type = "button";
+      sOpen.className = "v19-p123-pill";
+      sOpen.style.cssText = "background:#0284c7;color:#fff;border:none;cursor:pointer;padding:3px 9px;";
+      sOpen.textContent = "復習キューを開く";
+      sOpen.addEventListener("click", function () { closeNavModal(); SL.V19QuizSrsLoop.openModal("queue", "", { subject: subjFocus }); });
+      sHead.appendChild(sTitle);
+      sHead.appendChild(sOpen);
+      srsBox.appendChild(sHead);
+      if (topQueue.length > 0) {
+        topQueue.slice(0, 2).forEach(function (qItem) {
+          var qRow = document.createElement("div");
+          qRow.className = "v19-p123-row";
+          var qLbl = document.createElement("span");
+          qLbl.textContent = "【" + qItem.grade + "・" + qItem.subject + "】" + qItem.unitName + (qItem.remedialTier ? ("（" + qItem.tierLabel + "）") : "");
+          var qBtn = document.createElement("button");
+          qBtn.type = "button";
+          qBtn.className = "v19-p123-pill";
+          qBtn.style.cssText = "background:#059669;color:#fff;border:none;cursor:pointer;padding:3px 9px;";
+          qBtn.textContent = "今すぐ復習";
+          qBtn.addEventListener("click", function () { closeNavModal(); SL.V19QuizSrsLoop.openModal("drill", qItem.unitId, { subject: qItem.subject }); });
+          qRow.appendChild(qLbl);
+          qRow.appendChild(qBtn);
+          srsBox.appendChild(qRow);
+        });
+      } else {
+        var emptyRow = document.createElement("div");
+        emptyRow.className = "v19-p123-row";
+        var emptyTxt = document.createElement("span");
+        emptyTxt.textContent = subjFocus ? (subjFocus + " の要復習単元はクリア済み！おまかせ予習ができます。") : "現在、期限超過の要復習単元はありません。";
+        var qTry = document.createElement("button");
+        qTry.type = "button";
+        qTry.className = "v19-p123-pill";
+        qTry.style.cssText = "background:#059669;color:#fff;border:none;cursor:pointer;padding:3px 9px;";
+        qTry.textContent = "1問予習する";
+        qTry.addEventListener("click", function () { closeNavModal(); SL.V19QuizSrsLoop.openModal("drill", "", { subject: subjFocus }); });
+        emptyRow.appendChild(emptyTxt);
+        emptyRow.appendChild(qTry);
+        srsBox.appendChild(emptyRow);
+      }
+      sec.appendChild(srsBox);
+    }
     var firstSec = cardEl.querySelector(".v19-p123-sec");
     if (firstSec && firstSec.parentNode) {
       firstSec.parentNode.insertBefore(sec, firstSec.nextSibling);

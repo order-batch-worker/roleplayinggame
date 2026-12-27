@@ -7,6 +7,16 @@
   window.SL._v12LearnedQuizSwapLoaded = true;
 
   var ALLOWED_DIFFS = { easy: true, normal: true, hard: true };
+  var swapDiag = [];
+  function logSwapDiag(tag, err) {
+    swapDiag.push(tag + ":" + String((err && err.message) || err));
+    if (swapDiag.length > 20) swapDiag.shift();
+  }
+  function clearSwapNode(el) {
+    if (el && typeof el.removeChild === "function") {
+      while (el.firstChild) el.removeChild(el.firstChild);
+    }
+  }
 
   function esc(str) {
     return String(str == null ? "" : str)
@@ -292,26 +302,41 @@
   function mountBar(container, session, onSwapped) {
     if (!container || !session) return null;
     if (!isAllowed()) {
-      container.innerHTML = "";
+      clearSwapNode(container);
       container.style.display = "none";
       return null;
     }
     var act = session.getNextAction();
     if (!act) {
-      container.innerHTML = "";
+      clearSwapNode(container);
       container.style.display = "none";
       return null;
     }
     injectStyle();
     container.style.display = "block";
-    container.innerHTML =
-      '<div class="v12-qswap-bar' + (act.isUnlearned ? ' is-unlearned' : '') + '">' +
-        (session.lastMessage ? '<div class="v12-qswap-note">' + esc(session.lastMessage) + '</div>' : '') +
-        '<div class="v12-qswap-top">' +
-          '<button type="button" class="v12-qswap-btn" data-v12-qswap-btn="1">' + esc(act.btnText) + '</button>' +
-        '</div>' +
-        '<div class="v12-qswap-sub">' + esc(act.subText) + '</div>' +
-      '</div>';
+    clearSwapNode(container);
+    var bar = document.createElement("div");
+    bar.className = "v12-qswap-bar" + (act.isUnlearned ? " is-unlearned" : "");
+    if (session.lastMessage) {
+      var noteEl = document.createElement("div");
+      noteEl.className = "v12-qswap-note";
+      noteEl.textContent = String(session.lastMessage);
+      bar.appendChild(noteEl);
+    }
+    var topEl = document.createElement("div");
+    topEl.className = "v12-qswap-top";
+    var btnEl = document.createElement("button");
+    btnEl.type = "button";
+    btnEl.className = "v12-qswap-btn";
+    btnEl.setAttribute("data-v12-qswap-btn", "1");
+    btnEl.textContent = String(act.btnText || "");
+    topEl.appendChild(btnEl);
+    bar.appendChild(topEl);
+    var subEl = document.createElement("div");
+    subEl.className = "v12-qswap-sub";
+    subEl.textContent = String(act.subText || "");
+    bar.appendChild(subEl);
+    container.appendChild(bar);
 
     var btn = container.querySelector('[data-v12-qswap-btn="1"]');
     if (btn) {
@@ -390,7 +415,7 @@
     if (!node || !anc) return false;
     if (node === anc) return true;
     if (typeof anc.contains === "function") {
-      try { return anc.contains(node); } catch (_) {}
+      try { return anc.contains(node); } catch (err) { logSwapDiag("dom", err); }
     }
     var cur = node.parentElement;
     while (cur) {
@@ -562,7 +587,7 @@
           isGrid = true;
         }
       }
-    } catch (_) {}
+    } catch (err) { logSwapDiag("dom", err); }
     if (isFlexCol) moveEl.setAttribute("data-v14-qswap-flexcol", "1");
     else if (moveEl.removeAttribute) moveEl.removeAttribute("data-v14-qswap-flexcol");
     if (isGrid) moveEl.setAttribute("data-v14-qswap-grid", "1");
@@ -578,7 +603,7 @@
       }
       if (rec.origParent && !isConnectedNode(rec.origParent)) {
         if (rec.moveEl.parentNode && rec.moveEl.parentNode.removeChild) {
-          try { rec.moveEl.parentNode.removeChild(rec.moveEl); } catch (_) {}
+          try { rec.moveEl.parentNode.removeChild(rec.moveEl); } catch (err) { logSwapDiag("dom", err); }
         }
         crossMoved.splice(i, 1);
       }
@@ -590,7 +615,7 @@
       var rec = crossMoved[i];
       if (rec.container === container && rec.origParent === origParent && rec.moveEl !== newMoveEl) {
         if (rec.moveEl && rec.moveEl.parentNode && rec.moveEl.parentNode.removeChild) {
-          try { rec.moveEl.parentNode.removeChild(rec.moveEl); } catch (_) {}
+          try { rec.moveEl.parentNode.removeChild(rec.moveEl); } catch (err) { logSwapDiag("dom", err); }
         }
         crossMoved.splice(i, 1);
       }

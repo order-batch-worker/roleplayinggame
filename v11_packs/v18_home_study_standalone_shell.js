@@ -8,6 +8,7 @@
 
   var SHELL_ID = "sl-home-standalone-shell";
   var STYLE_ID = "sl-home-standalone-style";
+  var diagErrors = [];
   var DISABLED_MODULES = [
     "class_raid_slrd", "teacher_dashboard", "google_sheets_sync",
     "rpg_battle_mp", "megahub_island_3d", "classroom_desk_pickup_report"
@@ -102,42 +103,82 @@
       : { gradeBand: "elem_mid", goalMins: 10, streakDays: 0, totalStamps: 0, navPreset: { label: "小3・4（ステップ）" } };
     var root = document.createElement("div");
     root.id = SHELL_ID;
-    root.innerHTML =
-      "<div class='hs-wrap'>" +
-      "<div class='hs-head'><div><h1 style='margin:0;font-size:20px;'>星渡りの系譜 家庭学習</h1></div>" +
-      "<button type='button' id='hs-close-btn' style='padding:6px 12px;border-radius:8px;border:1px solid #94a3b8;background:#1e293b;color:#f8fafc;cursor:pointer;'>閉じる</button></div>" +
-      "<div class='hs-banner'>" +
-      "<div><b>⏱️ きょうの" + plan.goalMins + "分チャレンジ</b>（連続 " + plan.streakDays + "日 ／ スタンプ " + plan.totalStamps + "こ）</div>" +
-      "<div class='hs-grades'>" +
-      "<button type='button' id='hs-grade-elem_low' class='" + (plan.gradeBand === "elem_low" ? "active" : "") + "'>小1・2</button>" +
-      "<button type='button' id='hs-grade-elem_mid' class='" + (plan.gradeBand === "elem_mid" ? "active" : "") + "'>小3・4</button>" +
-      "<button type='button' id='hs-grade-elem_high' class='" + (plan.gradeBand === "elem_high" ? "active" : "") + "'>小5・6</button>" +
-      "<button type='button' id='hs-grade-jhs' class='" + (plan.gradeBand === "jhs" ? "active" : "") + "'>中1〜3</button>" +
-      "</div></div>" +
-      "<div class='hs-grid'>" +
-      "<button type='button' class='hs-card' id='hs-go-daily'><b>⏱️ きょうの10分チャレンジ</b>毎日の学習とスタンプ</button>" +
-      "<button type='button' class='hs-card' id='hs-go-sync51'><b>🔄 おうち・学校と共有</b>記録の共有と応援メッセージ</button>" +
-      "<button type='button' class='hs-card' id='hs-go-scaffold'><b>🪜 ヒントつきれんしゅう</b>ヒントを見ながらステップ学習</button>" +
-      "<button type='button' class='hs-card' id='hs-go-note'><b>📝 家庭学習ノート</b>ノート提出とクイズ復習</button>" +
-      "<button type='button' class='hs-card' id='hs-go-p52'><b>🌱 学びの作戦＆アドバイス</b>今週の作戦づくりと応援</button>" +
-      "<button type='button' class='hs-card' id='hs-go-p53'><b>📄 おうちの人へのまとめ</b>A4まとめ印刷とノート記録</button>" +
-      "<button type='button' class='hs-card' id='hs-go-p54'><b>📈 成長のあゆみ＆ノート図鑑</b>これまでの成長とノート見比べ</button>" +
-      "<button type='button' class='hs-card' id='hs-go-p55'><b>🧭 1年の成長まとめ</b>これまでの記録と体験モード</button>" +
-      "<button type='button' class='hs-card' id='hs-go-p56'><b>🎯 つぎの作戦＆ノート記録</b>こまったときの作戦カード</button>" +
-      "<button type='button' class='hs-card' id='hs-go-p57'><b>🔄 1週間のふり返り</b>作戦・実践・ふり返り</button>" +
-      "<button type='button' class='hs-card' id='hs-go-p58'><b>📘 効いた作戦マイ図鑑</b>うまくいった作戦のまとめ</button>" +
-      "<button type='button' class='hs-card' id='hs-go-p59'><b>🗓️ 復習スケジュール</b>復習の予定とおうちまとめ</button>" +
-      "<button type='button' class='hs-card' id='hs-go-remedial'><b>🎯 にがて克服復習</b>まちがえた問題を優先復習</button>" +
-      "<button type='button' class='hs-card' id='hs-go-srs'><b>🔁 わすれる前に復習</b>ちょうどよい時期に復習</button>" +
-      "<button type='button' class='hs-card' id='hs-go-inquiry'><b>🔎 ミニ探究レポート</b>自分の問いとまとめ印刷</button>" +
-      "<button type='button' class='hs-card' id='hs-go-portfolio'><b>📊 学びのまとめグラフ</b>単元ごとの成長グラフ</button>" +
-      "<button type='button' class='hs-card' id='hs-go-family'><b>🏠 おうち共有シート</b>おうちの人向けまとめ</button>" +
-      "<button type='button' class='hs-card' id='hs-go-audit51'><b>🛠️ 動作チェック</b>省電力設定と状態確認</button>" +
-      "</div></div>";
+    var btnMap = {};
+    function mk(tag, cls, text, id, cssText) {
+      var el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (id) { el.id = id; if (typeof el.setAttribute === "function") el.setAttribute("id", id); }
+      if (text !== undefined && text !== null) el.textContent = String(text);
+      if (cssText && el.style) el.style.cssText = cssText;
+      return el;
+    }
+    function mkBtn(id, cls, text, cssText) {
+      var b = mk("button", cls, text, id, cssText);
+      b.type = "button";
+      if (typeof b.setAttribute === "function") b.setAttribute("type", "button");
+      if (id) btnMap["#" + id] = b;
+      return b;
+    }
+    var wrap = mk("div", "hs-wrap");
+    var head = mk("div", "hs-head");
+    var headL = mk("div");
+    headL.appendChild(mk("h1", "", "星渡りの系譜 家庭学習", "", "margin:0;font-size:20px;"));
+    head.appendChild(headL);
+    head.appendChild(mkBtn("hs-close-btn", "", "閉じる", "padding:6px 12px;border-radius:8px;border:1px solid #94a3b8;background:#1e293b;color:#f8fafc;cursor:pointer;"));
+    wrap.appendChild(head);
+    var banner = mk("div", "hs-banner");
+    var bTitle = mk("div");
+    bTitle.appendChild(mk("b", "", "⏱️ きょうの" + plan.goalMins + "分チャレンジ"));
+    bTitle.appendChild(mk("span", "", "（連続 " + plan.streakDays + "日 ／ スタンプ " + plan.totalStamps + "こ）"));
+    banner.appendChild(bTitle);
+    var gradesRow = mk("div", "hs-grades");
+    [["elem_low", "小1・2"], ["elem_mid", "小3・4"], ["elem_high", "小5・6"], ["jhs", "中1〜3"]].forEach(function (g) {
+      gradesRow.appendChild(mkBtn("hs-grade-" + g[0], plan.gradeBand === g[0] ? "active" : "", g[1]));
+    });
+    banner.appendChild(gradesRow);
+    wrap.appendChild(banner);
+    var p169Due = 0;
+    if (SL.V19QuizSrsLoop && typeof SL.V19QuizSrsLoop.getUnifiedReviewQueue === "function") {
+      try {
+        p169Due = SL.V19QuizSrsLoop.getUnifiedReviewQueue({ limit: 50, onlyDue: true, strictGrade: true }).length;
+      } catch (err) {
+        diagErrors.push(String((err && err.message) || err));
+      }
+    }
+    var grid = mk("div", "hs-grid");
+    var cards = [
+      ["hs-go-daily", "⏱️ きょうの10分チャレンジ", "毎日の学習とスタンプ"],
+      ["hs-go-sync51", "🔄 おうち・学校と共有", "記録の共有と応援メッセージ"],
+      ["hs-go-scaffold", "🪜 ヒントつきれんしゅう", "ヒントを見ながらステップ学習"],
+      ["hs-go-note", "📝 家庭学習ノート", "ノート提出とクイズ復習"],
+      ["hs-go-p52", "🌱 学びの作戦＆アドバイス", "今週の作戦づくりと応援"],
+      ["hs-go-p53", "📄 おうちの人へのまとめ", "A4まとめ印刷とノート記録"],
+      ["hs-go-p54", "📈 成長のあゆみ＆ノート図鑑", "これまでの成長とノート見比べ"],
+      ["hs-go-p55", "🧭 1年の成長まとめ", "これまでの記録と体験モード"],
+      ["hs-go-p56", "🎯 つぎの作戦＆ノート記録", "こまったときの作戦カード"],
+      ["hs-go-p57", "🔄 1週間のふり返り", "作戦・実践・ふり返り"],
+      ["hs-go-p58", "📘 効いた作戦マイ図鑑", "うまくいった作戦のまとめ"],
+      ["hs-go-p59", "🗓️ 復習スケジュール", "復習の予定とおうちまとめ"],
+      ["hs-go-p169", p169Due > 0 ? ("🧭 9学年・弱点復習（要復習 " + p169Due + "件）") : "🧭 9学年・弱点復習キュー", "20,540問クイズ・SRS連動で即復習"],
+      ["hs-go-remedial", "🎯 にがて克服復習", "まちがえた問題を優先復習"],
+      ["hs-go-srs", "🔁 わすれる前に復習", "ちょうどよい時期に復習"],
+      ["hs-go-inquiry", "🔎 ミニ探究レポート", "自分の問いとまとめ印刷"],
+      ["hs-go-portfolio", "📊 学びのまとめグラフ", "単元ごとの成長グラフ"],
+      ["hs-go-family", "🏠 おうち共有シート", "おうちの人向けまとめ"],
+      ["hs-go-audit51", "🛠️ 動作チェック", "省電力設定と状態確認"]
+    ];
+    cards.forEach(function (c) {
+      var cardBtn = mkBtn(c[0], "hs-card", "");
+      cardBtn.appendChild(mk("b", "", c[1]));
+      cardBtn.appendChild(mk("span", "", c[2]));
+      grid.appendChild(cardBtn);
+    });
+    wrap.appendChild(grid);
+    root.appendChild(wrap);
 
-    function bind(id, fn) {
-      var b = root.querySelector(id);
-      if (b) b.addEventListener("click", fn);
+    function bind(sel, fn) {
+      var b = btnMap[sel] || (typeof root.querySelector === "function" ? root.querySelector(sel) : null);
+      if (b && typeof b.addEventListener === "function") b.addEventListener("click", fn);
     }
     bind("#hs-close-btn", closeHomeHub);
     ["elem_low", "elem_mid", "elem_high", "jhs"].forEach(function (gb) {
@@ -150,14 +191,15 @@
     bind("#hs-go-sync51", function () { if (SL.V18Phase51HomeUxPortfolioPro) SL.V18Phase51HomeUxPortfolioPro.openModal("sync"); });
     bind("#hs-go-scaffold", function () { if (SL.V18Phase51HomeUxPortfolioPro) SL.V18Phase51HomeUxPortfolioPro.openModal("scaffold"); });
     bind("#hs-go-note", function () { if (SL.V18HomeStudyRestore) SL.V18HomeStudyRestore.openHomeStudy("note"); });
-      bind('#hs-go-p52', function () { if (SL.V18Phase52HomeEvalFeedbackPro) SL.V18Phase52HomeEvalFeedbackPro.openModal('strategy'); });
-    bind('#hs-go-p53', function () { if (SL.V18Phase53ParentSummaryNoteTags) SL.V18Phase53ParentSummaryNoteTags.openModal('summary'); });
-    bind('#hs-go-p54', function () { if (SL.V18Phase54GrowthGalleryRollover) SL.V18Phase54GrowthGalleryRollover.openModal('growth'); });
-    bind('#hs-go-p55', function () { if (SL.V18Phase55DemoArchiveClassHub) SL.V18Phase55DemoArchiveClassHub.openModal('annual'); });
-    bind('#hs-go-p56', function () { if (SL.V18Phase56LessonSrlSharedCore) SL.V18Phase56LessonSrlSharedCore.openModal('srl'); });
-    bind('#hs-go-p57', function () { if (SL.V18Phase57SrlCycleLessonCoreV2) SL.V18Phase57SrlCycleLessonCoreV2.openModal('cycle'); });
-    bind('#hs-go-p59', function () { if (SL.V18Phase59HomeReviewGuardianA4) SL.V18Phase59HomeReviewGuardianA4.openModal('scheduler'); });
-    bind('#hs-go-p58', function () { if (SL.V18Phase58SrlZukanUnitSynthesis) SL.V18Phase58SrlZukanUnitSynthesis.openModal('zukan'); });
+    bind("#hs-go-p52", function () { if (SL.V18Phase52HomeEvalFeedbackPro) SL.V18Phase52HomeEvalFeedbackPro.openModal("strategy"); });
+    bind("#hs-go-p53", function () { if (SL.V18Phase53ParentSummaryNoteTags) SL.V18Phase53ParentSummaryNoteTags.openModal("summary"); });
+    bind("#hs-go-p54", function () { if (SL.V18Phase54GrowthGalleryRollover) SL.V18Phase54GrowthGalleryRollover.openModal("growth"); });
+    bind("#hs-go-p55", function () { if (SL.V18Phase55DemoArchiveClassHub) SL.V18Phase55DemoArchiveClassHub.openModal("annual"); });
+    bind("#hs-go-p56", function () { if (SL.V18Phase56LessonSrlSharedCore) SL.V18Phase56LessonSrlSharedCore.openModal("srl"); });
+    bind("#hs-go-p57", function () { if (SL.V18Phase57SrlCycleLessonCoreV2) SL.V18Phase57SrlCycleLessonCoreV2.openModal("cycle"); });
+    bind("#hs-go-p59", function () { if (SL.V18Phase59HomeReviewGuardianA4) SL.V18Phase59HomeReviewGuardianA4.openModal("scheduler"); });
+    bind("#hs-go-p169", function () { if (SL.V19QuizSrsLoop && typeof SL.V19QuizSrsLoop.openModal === "function") SL.V19QuizSrsLoop.openModal("queue"); });
+    bind("#hs-go-p58", function () { if (SL.V18Phase58SrlZukanUnitSynthesis) SL.V18Phase58SrlZukanUnitSynthesis.openModal("zukan"); });
     bind("#hs-go-remedial", function () { if (SL.V18Phase50PortfolioRemedialPro) SL.V18Phase50PortfolioRemedialPro.openModal("remedial"); });
     bind("#hs-go-srs", function () { if (SL.V18Phase47SrsCertPro) SL.V18Phase47SrsCertPro.openSrsCertModal("srs"); });
     bind("#hs-go-inquiry", function () { if (SL.V18Phase49InquiryRelayPro) SL.V18Phase49InquiryRelayPro.openInquiryRelayModal("inquiry"); });
@@ -178,13 +220,14 @@
           if (typeof document !== "undefined" && document.body) openHomeHub();
         }, 80);
       }
-    } catch (_) {}
+    } catch (err) { diagErrors.push(String((err && err.message) || err)); }
   }
 
   SL.V18HomeStudyStandaloneShell = {
     _ver: 2, SHELL_ID: SHELL_ID, DISABLED_MODULES: DISABLED_MODULES,
     getEditionInfo: getEditionInfo, installSchoolFeatureGuards: installSchoolFeatureGuards,
-    openHomeHub: openHomeHub, closeHomeHub: closeHomeHub
+    openHomeHub: openHomeHub, closeHomeHub: closeHomeHub,
+    getDiagErrors: function () { return diagErrors.slice(); }
   };
 
   if (typeof document !== "undefined" && document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

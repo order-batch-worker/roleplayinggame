@@ -1136,6 +1136,7 @@
 
     var queue = getUnifiedReviewQueue({
       limit: 20,
+      subject: filters.subject || "",
       grade: filters.grade,
       tier: filters.tier,
       onlyDue: filters.onlyDue,
@@ -1206,9 +1207,10 @@
     }
   }
 
-  function renderDrillTab(body, targetUnitId, switchTab) {
+  function renderDrillTab(body, targetUnitId, switchTab, drillOpts) {
     clearChildren(body);
-    var q = pickNextAdaptiveQuiz({ unitId: targetUnitId || "", preferDue: true });
+    var dOpt = drillOpts && typeof drillOpts === "object" ? drillOpts : {};
+    var q = pickNextAdaptiveQuiz({ unitId: targetUnitId || "", subject: dOpt.subject || "", grade: dOpt.grade || "", preferDue: true });
     if (!q) {
       body.appendChild(makeEl("div", {
         className: "p169-card",
@@ -1385,7 +1387,7 @@
     }
   }
 
-  function openModal(initialTab, targetUnitId) {
+  function openModal(initialTab, targetUnitId, opts) {
     if (typeof document === "undefined" || !document.body) {
       return { ok: true, mounted: false, tab: initialTab || "queue" };
     }
@@ -1412,7 +1414,8 @@
 
     var tabs = makeEl("div", { className: "p169-tabs" });
     var body = makeEl("div");
-    var filters = { grade: "", tier: "", onlyDue: true };
+    var initOpts = opts && typeof opts === "object" ? opts : {};
+    var filters = { subject: safeStr(initOpts.subject, 32), grade: safeStr(initOpts.grade, 16), tier: "", onlyDue: true };
     var tabDefs = [
       ["queue", "今日の復習キュー"],
       ["drill", "即復習チャレンジ"],
@@ -1426,7 +1429,7 @@
         var key = tabDefs[t][0];
         if (tabBtns[key]) tabBtns[key].className = "p169-btn" + (key === safe ? " active" : "");
       }
-      if (safe === "drill") renderDrillTab(body, unitId || "", switchTab);
+      if (safe === "drill") renderDrillTab(body, unitId || "", switchTab, { subject: filters.subject, grade: filters.grade });
       else if (safe === "stats") renderStatsTab(body);
       else renderQueueTab(body, filters, switchTab);
     }

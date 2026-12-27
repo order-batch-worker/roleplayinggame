@@ -4,6 +4,21 @@
   const SL = global.SL = global.SL || {};
   const STORAGE_KEY = 'sl_v18_phase59_state_v1';
   const LOCK_KEYS = ['sl_v18_p57_lock', 'sl_v18_p58_lock', 'sl_v18_p59_lock'];
+  const diagErrors = [];
+  function escHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function logP59Diag(tag, err) {
+    diagErrors.push(tag + ':' + String((err && err.message) || err));
+    if (diagErrors.length > 20) diagErrors.shift();
+  }
+  function clearNodeSafe(el) {
+    if (el && typeof el.removeChild === 'function') {
+      while (el.firstChild) el.removeChild(el.firstChild);
+    }
+  }
 
   function csvEscape(v) {
     const s = String(v == null ? '' : v);
@@ -19,7 +34,7 @@
   function clearLocks() {
     try {
       for (const k of LOCK_KEYS) global.localStorage && global.localStorage.removeItem(k);
-    } catch (_) {}
+    } catch (err) { logP59Diag('clearLocks', err); }
   }
 
   function buildReviewQueue(units, nowMs) {
@@ -50,9 +65,9 @@
     const title = String(d.title || '保護者向け家庭学習サマリー（A4）');
     const memo = String(d.guardianMemo || '保護者コメント欄（印刷・手書き用）');
     return '<section data-phase="59" data-print="a4">' +
-      '<h2>' + title + '</h2>' +
+      '<h2>' + escHtml(title) + '</h2>' +
       '<p>完了単元: ' + Number(d.completedCount || 0) + ' / 復習キュー: ' + Number(d.queueCount || 0) + '</p>' +
-      '<div class="memo">' + memo + '</div>' + '</section>';
+      '<div class="memo">' + escHtml(memo) + '</div>' + '</section>';
   }
 
   const shared = SL.V18SharedCore = SL.V18SharedCore || {};
@@ -125,22 +140,41 @@
       doc.body.appendChild(host);
     }
     const safeMode = mode === 'guardian_a4' || mode === 'decode' ? mode : 'scheduler';
-    const summaryHtml = renderGuardianSummaryHtml(payload || {});
-    const closeLabel = '閉じる';
-    const printLabel = 'A4印刷';
-    const decodeLabel = 'SLCFG59復号';
-    host.innerHTML =
-      '<div class="sl-p59-card">' +
-        '<div class="sl-p59-no-print">' +
-          '<button type="button" data-p59-tab="scheduler">復習キュー</button>' +
-          '<button type="button" data-p59-tab="guardian_a4">保護者A4</button>' +
-          '<button type="button" data-p59-tab="decode">' + decodeLabel + '</button>' +
-          '<button type="button" data-p59-print">' + printLabel + '</button>' +
-          '<button type="button" data-p59-close">' + closeLabel + '</button>' +
-        '</div>' +
-        '<div data-p59-mode="' + safeMode + '">' + summaryHtml + '</div>' +
-        '<div class="sl-p59-no-print"><input type="text" data-p59-cfg-input placeholder="SLCFG59:..." /><output data-p59-cfg-out></output></div>' +
-      '</div>';
+    const pData = payload || {};
+    const titleTxt = String(pData.title || '保護者向け家庭学習サマリー（A4）');
+    const memoTxt = String(pData.guardianMemo || '保護者コメント欄（印刷・手書き用）');
+    clearNodeSafe(host);
+    const card = doc.createElement('div');
+    card.className = 'sl-p59-card';
+    const noPrintTop = doc.createElement('div');
+    noPrintTop.className = 'sl-p59-no-print';
+    [['data-p59-tab', 'scheduler', '復習キュー'], ['data-p59-tab', 'guardian_a4', '保護者A4'], ['data-p59-tab', 'decode', 'SLCFG59復号'], ['data-p59-print', '', 'A4印刷'], ['data-p59-close', '', '閉じる']].forEach(function (spec) {
+      const b = doc.createElement('button');
+      b.type = 'button';
+      if (typeof b.setAttribute === 'function') b.setAttribute('type', 'button');
+      if (typeof b.setAttribute === 'function') b.setAttribute(spec[0], spec[1]);
+      b.textContent = spec[2];
+      if (typeof noPrintTop.appendChild === 'function') noPrintTop.appendChild(b);
+    });
+    if (typeof card.appendChild === 'function') card.appendChild(noPrintTop);
+    const modeWrap = doc.createElement('div');
+    if (typeof modeWrap.setAttribute === 'function') modeWrap.setAttribute('data-p59-mode', safeMode);
+    const sec = doc.createElement('section');
+    if (typeof sec.setAttribute === 'function') { sec.setAttribute('data-phase', '59'); sec.setAttribute('data-print', 'a4'); }
+    const h2 = doc.createElement('h2'); h2.textContent = titleTxt;
+    const pCnt = doc.createElement('p'); pCnt.textContent = '完了単元: ' + Number(pData.completedCount || 0) + ' / 復習キュー: ' + Number(pData.queueCount || 0);
+    const memoDiv = doc.createElement('div'); memoDiv.className = 'memo'; memoDiv.textContent = memoTxt;
+    if (typeof sec.appendChild === 'function') { sec.appendChild(h2); sec.appendChild(pCnt); sec.appendChild(memoDiv); }
+    if (typeof modeWrap.appendChild === 'function') modeWrap.appendChild(sec);
+    if (typeof card.appendChild === 'function') card.appendChild(modeWrap);
+    const noPrintBot = doc.createElement('div'); noPrintBot.className = 'sl-p59-no-print';
+    const inp = doc.createElement('input'); inp.type = 'text';
+    if (typeof inp.setAttribute === 'function') { inp.setAttribute('type', 'text'); inp.setAttribute('data-p59-cfg-input', ''); inp.setAttribute('placeholder', 'SLCFG59:...'); }
+    const out = doc.createElement('output');
+    if (typeof out.setAttribute === 'function') out.setAttribute('data-p59-cfg-out', '');
+    if (typeof noPrintBot.appendChild === 'function') { noPrintBot.appendChild(inp); noPrintBot.appendChild(out); }
+    if (typeof card.appendChild === 'function') card.appendChild(noPrintBot);
+    if (typeof host.appendChild === 'function') host.appendChild(card);
 
       const modeBox = host.querySelector('[data-p59-mode]');
       const tabButtons = typeof host.querySelectorAll === 'function'
