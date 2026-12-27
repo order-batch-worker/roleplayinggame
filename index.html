@@ -11957,7 +11957,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         window.SL.State.discover(q.target.id);
         window.SL.State.markDirty();
         window.SL.UI.updateHUD();
-        var rightText = q.mode === "k2" ? q.target.k2 : q.target.t2;
+        var rightText = q.explain || (q.mode === "k2" ? q.target.k2 : q.target.t2);
         window.SL.UI.say("連勝ストップ！（結果：" + streak + " 連勝）", [
           "ざんねん！ 正解は「" + rightText + "」じゃった。",
           "今回の記録は " + streak + " 連勝（自己ベスト：" + (st.bestStreak || 0) + " 連勝）！ またいつでも挑戦するのじゃ！"
@@ -12402,6 +12402,7 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v18_hero_skins_bonuses.js?v=111"></script>
 <script src="v11_packs/v19_retro_minigames100.js?v=117"></script>
 <script src="v11_packs/v19_retro100_ext_bgm_trophy.js?v=113"></script>
+<script src="v11_packs/v19_quiz_srs_loop_pro.js?v=169"></script>
 <!-- V15_3D_VIEW_END -->
 <script>
 /* === V15_BOSS_PRE_AND_MONUMENT_HELPERS === */

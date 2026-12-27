@@ -215,6 +215,21 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       v.recentLog.unshift({ id: id, name: item.name, reason: reason || "", at: Date.now() });
       if (v.recentLog.length > 25) v.recentLog.pop();
     }
+    var _p169Unit = quiz && quiz.unit ? quiz.unit : null;
+    var _p169Uid = _p169Unit && _p169Unit.id !== undefined ? _p169Unit.id : (quiz && quiz.meta && quiz.meta.unitId);
+    if (_p169Uid && window.SL && window.SL.V19QuizSrsLoop && typeof window.SL.V19QuizSrsLoop.recordQuizOutcome === "function") {
+      window.SL.V19QuizSrsLoop.recordQuizOutcome({
+        unitId: _p169Uid,
+        unitObj: _p169Unit,
+        unitName: (_p169Unit && _p169Unit.item) || (quiz && quiz.meta && quiz.meta.sectionLabel) || _p169Uid,
+        subject: (_p169Unit && _p169Unit.subject) || (quiz && quiz.meta && quiz.meta.subject) || "総合",
+        tier: (quiz && quiz.diff) || 2,
+        correct: Boolean(ok),
+        elapsedMs: Math.max(0, Number(elapsedMs) || 0),
+        hintsUsed: usedHint ? 1 : 0,
+        source: quiz && quiz.isReview ? "adaptive_review" : "adaptive_director"
+      });
+    }
     if (window.SL.State && window.SL.State.markDirty) window.SL.State.markDirty();
   }
 
@@ -242,6 +257,31 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
         meta: rev.meta
       };
     }
+    if (useReview && window.SL && window.SL.V19QuizSrsLoop && typeof window.SL.V19QuizSrsLoop.getUnifiedReviewQueue === "function" && typeof window.SL.V19QuizSrsLoop.pickNextAdaptiveQuiz === "function") {
+      var _p169Due = window.SL.V19QuizSrsLoop.getUnifiedReviewQueue({ limit: 1, subject: preferredSubj || "", onlyDue: true, strictGrade: true });
+      if (_p169Due && _p169Due.length > 0) {
+        var _p169Q = window.SL.V19QuizSrsLoop.pickNextAdaptiveQuiz({ unitId: _p169Due[0].unitId, subject: preferredSubj || "" });
+        if (_p169Q && Array.isArray(_p169Q.choices) && _p169Q.choices.length >= 2) {
+          var _p169U = _p169Q.target || null;
+          var _p169M = _p169Q.remedialMeta || {};
+          return {
+            isReview: true,
+            question: String(_p169Q.prompt || "").replace(/^【[^】]*】\n?/, ""),
+            choices: _p169Q.choices.map(function (c) { return { text: c.text, correct: !!c.correct }; }),
+            explain: _p169Q.explain || "",
+            unit: _p169U,
+            diff: tierNum || 2,
+            meta: {
+              unitId: _p169M.unitId || (_p169U && _p169U.id) || "",
+              gradeLabel: _p169M.grade || (_p169U && _p169U.grade) || "総合",
+              subject: _p169M.subject || (_p169U && _p169U.subject) || "総合",
+              unitLabel: (_p169U && _p169U.domain) || "弱点復習",
+              sectionLabel: (_p169U && _p169U.item) || _p169M.unitId || "復習単元"
+            }
+          };
+        }
+      }
+    }
     var h9 = window.SL.HiramekiV9;
     var st = getSt();
     if (h9 && h9.pickNextUnitQuiz && st) {
@@ -261,7 +301,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     return null;
   }
 
-  function recordAnswer(quiz, ok, usedHint) {
+  function recordAnswer(quiz, ok, usedHint, elapsedMs) {
     var v = ensureV12();
     if (!v) return;
     if (ok) {
@@ -443,7 +483,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
         }
         var _fastMs = totalTimeSec > 0 ? Math.max(6000, Math.round(totalTimeSec * 0.4) * 1000) : 8000;
         if (Date.now() - startedAt <= _fastMs && ok) fastBonus = true;
-        recordAnswer(quiz, ok, usedHint);
+        recordAnswer(quiz, ok, usedHint, Math.max(0, Date.now() - startedAt));
         if (ok) {
           correctCount++;
           if (window.SL.Audio) window.SL.Audio.playSE("correct");

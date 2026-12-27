@@ -1530,6 +1530,8 @@ function rebuildQuizIndex(force) {
     function openHiramekiQuiz(u, chosenSubject, tierObj, _swapPreset) { try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {} /*V14_QBGM_HIRA*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizStart('hirameki');}catch(_){}
       if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       var _mpQuizRecorded = false;
+      var _p169StartAt = Date.now();
+      var _p169ElapsedMs = 0;
       var quiz = (_swapPreset && _swapPreset.quiz) ? _swapPreset.quiz : pickNextUnitQuiz(chosenSubject, tierObj);
       if (!quiz) { showCommands(); return; }
       var _swapSession = (_swapPreset && _swapPreset.session)
@@ -1616,6 +1618,7 @@ var choicesHtml = "";
           qBtns[idx].addEventListener("click", function() {
             if (quizAnswered) return;
             quizAnswered = true;
+            _p169ElapsedMs = Math.max(0, Date.now() - _p169StartAt);
             if (window.SL.QuizSwap && window.SL.QuizSwap.disableIn) window.SL.QuizSwap.disableIn(modal);
 
             var picked = quiz.choices[idx];
@@ -1674,6 +1677,9 @@ var choicesHtml = "";
                 window.SL.MP.Bridge.recordQuizOutcomeDirect(u, !!picked.correct, null, { subject: chosenSubject, tier: tierObj && tierObj.name });
               }
 
+              if (window.SL && window.SL.V19QuizSrsLoop && typeof window.SL.V19QuizSrsLoop.registerActiveQuiz === "function" && quiz && quiz.unit && quiz.unit.id) {
+                window.SL.V19QuizSrsLoop.registerActiveQuiz({ unitId: quiz.unit.id, unitObj: quiz.unit, subject: chosenSubject || quiz.unit.subject, tier: (tierObj && tierObj.tier) || quiz.diff || 2, source: "hirameki_battle", mode: "hirameki", startedAt: Date.now() - Math.min(_p169ElapsedMs, 240000) });
+              }
               if (picked.correct) {
                 battleUsedHirameki = true;
                 st.subjCorrect[chosenSubject] = (st.subjCorrect[chosenSubject] || 0) + 1;
@@ -1723,6 +1729,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
                 wait(1200, checkAfterPlayerAction);
               } else {
                 if (window.SL.Audio && window.SL.Audio.playSE) window.SL.Audio.playSE("atk_miss");
+                if (quiz && quiz.unit && quiz.unit.id && window.SL.State && window.SL.State.discover) { window.SL.State.discover(quiz.unit.id); }
                 setLog(
                   "✕ 不正解… ミス！ " + enemy.name + " に ダメージを与えられなかった！（0ダメージ）\n" +
                   "（正解：「" + rightChoice.text + "」／" + quiz.explain + "）"
