@@ -26,7 +26,7 @@
       if (window.SL && window.SL.State && typeof window.SL.State.get === "function") {
         return window.SL.State.get();
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return null;
   }
 
@@ -48,7 +48,7 @@
           return true;
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -92,17 +92,17 @@
       if (window.SL.State && typeof window.SL.State.markDirty === "function") {
         window.SL.State.markDirty();
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       if (window.SL.UI && typeof window.SL.UI.renderHud === "function") {
         window.SL.UI.renderHud();
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       if (window.SL.Engine && typeof window.SL.Engine.render === "function") {
         window.SL.Engine.render();
       }
-    } catch (_) {}
+    } catch (_) { void _; }
 
     // MENUの「なかま」タブが開いていれば最新状態へ再描画
     try {
@@ -120,7 +120,7 @@
           }
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function swapPartyOrder(i, j) {
@@ -297,16 +297,16 @@
       modal.setAttribute("role", "dialog");
       modal.setAttribute("aria-modal", "true");
       modal.setAttribute("aria-label", "なかま編成・入れ替え");
-      modal.innerHTML =
-        '<div class="v13-pswap-head">' +
-          '<div>' +
-            '<h3 class="v13-pswap-title">👥 なかま編成（入替・並び替え）</h3>' +
-            '<div class="v13-pswap-sub">戦闘メンバー（最大4人）と馬車の控え（最大8人）をいつでも変更できます</div>' +
-          '</div>' +
-          '<button type="button" class="v13-pswap-close" id="v13-pswap-close-btn">✕ とじる</button>' +
-        '</div>' +
-        '<div id="v13-pswap-msg"></div>' +
-        '<div class="v13-pswap-body" id="v13-pswap-body"></div>';
+      var _hd = document.createElement("div"); _hd.className = "v13-pswap-head";
+      var _hdL = document.createElement("div");
+      var _h3 = document.createElement("h3"); _h3.className = "v13-pswap-title"; _h3.textContent = "👥 なかま編成（入替・並び替え）";
+      var _sb = document.createElement("div"); _sb.className = "v13-pswap-sub"; _sb.textContent = "戦闘メンバー（最大4人）と馬車の控え（最大8人）をいつでも変更できます";
+      _hdL.appendChild(_h3); _hdL.appendChild(_sb);
+      var _cl = document.createElement("button"); _cl.type = "button"; _cl.className = "v13-pswap-close"; _cl.id = "v13-pswap-close-btn"; _cl.textContent = "✕ とじる";
+      _hd.appendChild(_hdL); _hd.appendChild(_cl);
+      var _ms = document.createElement("div"); _ms.id = "v13-pswap-msg";
+      var _bd = document.createElement("div"); _bd.className = "v13-pswap-body"; _bd.id = "v13-pswap-body";
+      modal.appendChild(_hd); modal.appendChild(_ms); modal.appendChild(_bd);
       document.body.appendChild(modal);
 
       modal.querySelector("#v13-pswap-close-btn").addEventListener("click", closeModal);
@@ -352,131 +352,103 @@
     }
   }
 
-  function renderUnitCardHtml(u, kind, idx, partyLen, wagonLen, locked) {
+  function renderUnitCardDom(u, kind, idx, partyLen, wagonLen, locked) {
     var s = getUnitStats(u);
     var hero = (kind === "party") && isHeroSlot(u, idx);
     var hpPct = Math.round((s.hp / s.maxHp) * 100);
     var hpCls = hpPct <= 25 ? "low" : (hpPct <= 55 ? "mid" : "");
     var isSel = (kind === "party" && selPartyIdx === idx) || (kind === "wagon" && selWagonIdx === idx);
     var isTgt = (!hero && kind === "party" && selWagonIdx >= 0) || (kind === "wagon" && selPartyIdx >= 1);
-
-    var cardCls = "v13-pswap-card";
-    if (hero) cardCls += " is-hero";
-    if (s.hp <= 0) cardCls += " is-dead";
-    if (isSel) cardCls += " is-selected";
-    else if (isTgt) cardCls += " is-target";
-
-    var slotTxt = (kind === "party") ? String(idx + 1) : ("控" + (idx + 1));
-    var roleTag = hero ? "" : (s.isMon ? '<span class="v13-pswap-tag mon">魔物</span>' : '<span class="v13-pswap-tag">仲間</span>');
-    var deadTag = s.hp <= 0 ? '<span class="v13-pswap-tag dead">戦闘不能</span>' : "";
-    var mpHtml = s.maxMp > 0 ? ('<span>MP ' + s.mp + '/' + s.maxMp + '</span>') : "";
-    var statExtra = (s.atk != null && s.def != null) ? ('<span style="color:#94a3b8;">攻' + s.atk + ' 守' + s.def + '</span>') : "";
-
-    var actsHtml = "";
+    var cardCls = "v13-pswap-card" + (hero ? " is-hero" : "") + (s.hp <= 0 ? " is-dead" : "") + (isSel ? " is-selected" : (isTgt ? " is-target" : ""));
+    var card = document.createElement("div"); card.className = cardCls;
+    var info = document.createElement("div"); info.className = "v13-pswap-info";
+    var nrow = document.createElement("div"); nrow.className = "v13-pswap-namerow";
+    var mkSp = function (cls, txt, css) { var sp = document.createElement("span"); if (cls) sp.className = cls; if (css) sp.style.cssText = css; sp.textContent = String(txt); return sp; };
+    nrow.appendChild(mkSp("v13-pswap-slot", kind === "party" ? String(idx + 1) : ("控" + (idx + 1))));
+    nrow.appendChild(mkSp("v13-pswap-name", s.name));
+    nrow.appendChild(mkSp("v13-pswap-lv", "Lv." + s.lv));
+    if (!hero) nrow.appendChild(mkSp(s.isMon ? "v13-pswap-tag mon" : "v13-pswap-tag", s.isMon ? "魔物" : "仲間"));
+    if (s.hp <= 0) nrow.appendChild(mkSp("v13-pswap-tag dead", "戦闘不能"));
+    info.appendChild(nrow);
+    var bars = document.createElement("div"); bars.className = "v13-pswap-bars";
+    var hpw = document.createElement("span"); hpw.className = "v13-pswap-hpwrap"; hpw.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })("HP " + s.hp + "/" + s.maxHp));
+    var hpb = document.createElement("span"); hpb.className = "v13-pswap-hpbar";
+    var hpf = document.createElement("span"); hpf.className = "v13-pswap-hpfill " + hpCls; hpf.style.width = hpPct + "%"; hpb.appendChild(hpf); hpw.appendChild(hpb); bars.appendChild(hpw);
+    if (s.maxMp > 0) bars.appendChild(mkSp("", "MP " + s.mp + "/" + s.maxMp));
+    if (s.atk != null && s.def != null) bars.appendChild(mkSp("", "攻" + s.atk + " 守" + s.def, "color:#94a3b8;"));
+    info.appendChild(bars); card.appendChild(info);
+    var acts = document.createElement("div"); acts.className = "v13-pswap-acts";
+    var mkAct = function (cls, act, txt, dis, title) {
+      var b = document.createElement("button"); b.type = "button"; b.className = cls; b.setAttribute("data-ps-act", act); b.setAttribute("data-idx", String(idx));
+      if (dis) b.disabled = true; if (title) b.title = title; b.textContent = txt; return b;
+    };
     if (hero) {
-      actsHtml = '<span class="v13-pswap-fixed">★ 主人公（先頭固定）</span>';
+      acts.appendChild(mkSp("v13-pswap-fixed", "★ 主人公（先頭固定）"));
     } else if (kind === "party") {
-      var upDis = (locked || idx <= 1) ? " disabled" : "";
-      var dnDis = (locked || idx >= partyLen - 1) ? " disabled" : "";
-      var outDis = (locked || partyLen <= 1 || wagonLen >= MAX_WAGON) ? " disabled" : "";
-      actsHtml += '<button type="button" class="v13-pswap-act" data-ps-act="up" data-idx="' + idx + '" title="1つ前へ"' + upDis + '>▲</button>';
-      actsHtml += '<button type="button" class="v13-pswap-act" data-ps-act="down" data-idx="' + idx + '" title="1つ後ろへ"' + dnDis + '>▼</button>';
+      acts.appendChild(mkAct("v13-pswap-act", "up", "▲", locked || idx <= 1, "1つ前へ"));
+      acts.appendChild(mkAct("v13-pswap-act", "down", "▼", locked || idx >= partyLen - 1, "1つ後ろへ"));
       if (wagonLen > 0) {
-        if (selWagonIdx >= 0) {
-          actsHtml += '<button type="button" class="v13-pswap-act confirm" data-ps-act="sel-party" data-idx="' + idx + '"' + (locked ? " disabled" : "") + '>⇄ ここに入替</button>';
-        } else if (selPartyIdx === idx) {
-          actsHtml += '<button type="button" class="v13-pswap-act confirm" data-ps-act="sel-party" data-idx="' + idx + '">選択中</button>';
-        } else {
-          actsHtml += '<button type="button" class="v13-pswap-act primary" data-ps-act="sel-party" data-idx="' + idx + '"' + (locked ? " disabled" : "") + '>⇄ 入替</button>';
-        }
+        if (selWagonIdx >= 0) acts.appendChild(mkAct("v13-pswap-act confirm", "sel-party", "⇄ ここに入替", locked));
+        else if (selPartyIdx === idx) acts.appendChild(mkAct("v13-pswap-act confirm", "sel-party", "選択中", false));
+        else acts.appendChild(mkAct("v13-pswap-act primary", "sel-party", "⇄ 入替", locked));
       }
-      actsHtml += '<button type="button" class="v13-pswap-act out" data-ps-act="to-wagon" data-idx="' + idx + '"' + outDis + '>馬車へ</button>';
+      acts.appendChild(mkAct("v13-pswap-act out", "to-wagon", "馬車へ", locked || partyLen <= 1 || wagonLen >= MAX_WAGON));
     } else {
       if (selPartyIdx >= 1) {
-        actsHtml += '<button type="button" class="v13-pswap-act confirm" data-ps-act="sel-wagon" data-idx="' + idx + '"' + (locked ? " disabled" : "") + '>⇄ この仲間と入替</button>';
+        acts.appendChild(mkAct("v13-pswap-act confirm", "sel-wagon", "⇄ この仲間と入替", locked));
       } else {
-        if (partyLen < MAX_PARTY) {
-          actsHtml += '<button type="button" class="v13-pswap-act primary" data-ps-act="to-party" data-idx="' + idx + '"' + (locked ? " disabled" : "") + '>▲ 先発へ</button>';
-        }
+        if (partyLen < MAX_PARTY) acts.appendChild(mkAct("v13-pswap-act primary", "to-party", "▲ 先発へ", locked));
         if (partyLen >= 2) {
-          if (selWagonIdx === idx) {
-            actsHtml += '<button type="button" class="v13-pswap-act confirm" data-ps-act="sel-wagon" data-idx="' + idx + '">選択中</button>';
-          } else {
-            actsHtml += '<button type="button" class="v13-pswap-act" data-ps-act="sel-wagon" data-idx="' + idx + '"' + (locked ? " disabled" : "") + '>⇄ 入替</button>';
-          }
+          if (selWagonIdx === idx) acts.appendChild(mkAct("v13-pswap-act confirm", "sel-wagon", "選択中", false));
+          else acts.appendChild(mkAct("v13-pswap-act", "sel-wagon", "⇄ 入替", locked));
         }
       }
     }
-
-    return (
-      '<div class="' + cardCls + '">' +
-        '<div class="v13-pswap-info">' +
-          '<div class="v13-pswap-namerow">' +
-            '<span class="v13-pswap-slot">' + esc(slotTxt) + '</span>' +
-            '<span class="v13-pswap-name">' + esc(s.name) + '</span>' +
-            '<span class="v13-pswap-lv">Lv.' + s.lv + '</span>' +
-            roleTag + deadTag +
-          '</div>' +
-          '<div class="v13-pswap-bars">' +
-            '<span class="v13-pswap-hpwrap">HP ' + s.hp + '/' + s.maxHp +
-              '<span class="v13-pswap-hpbar"><span class="v13-pswap-hpfill ' + hpCls + '" style="width:' + hpPct + '%;"></span></span>' +
-            '</span>' +
-            mpHtml + statExtra +
-          '</div>' +
-        '</div>' +
-        '<div class="v13-pswap-acts">' + actsHtml + '</div>' +
-      '</div>'
-    );
+    card.appendChild(acts); return card;
   }
 
   function renderModal() {
     var els = ensureModal();
     var msgEl = els.modal.querySelector("#v13-pswap-msg");
-    if (statusMsg) {
-      msgEl.textContent = statusMsg;
-      msgEl.classList.add("show");
-    } else {
-      msgEl.textContent = "";
-      msgEl.classList.remove("show");
-    }
-
+    if (statusMsg) { msgEl.textContent = statusMsg; msgEl.classList.add("show"); }
+    else { msgEl.textContent = ""; msgEl.classList.remove("show"); }
     var st = getState();
     var party = (st && Array.isArray(st.party)) ? st.party : [];
     var wagon = (st && Array.isArray(st.wagon)) ? st.wagon : [];
     if (selPartyIdx >= party.length) selPartyIdx = -1;
     if (selWagonIdx >= wagon.length) selWagonIdx = -1;
-
     var locked = isInBattle() || isMpRoomActive();
-    var html = "";
-
-    if (isMpRoomActive()) {
-      html += '<div class="v13-pswap-banner warn">※ オンライン協力プレイ接続中は、同期ズレを防ぐためマルチメニュー側の編成画面から変更してください。</div>';
-    } else if (selPartyIdx >= 1 && party[selPartyIdx]) {
-      html += '<div class="v13-pswap-banner guide"><span>⇄ 「' + esc(party[selPartyIdx].name || "仲間") + '」と入れ替える馬車メンバーを選んでください</span><button type="button" class="v13-pswap-act" data-ps-act="cancel-sel">やめる</button></div>';
-    } else if (selWagonIdx >= 0 && wagon[selWagonIdx]) {
-      html += '<div class="v13-pswap-banner guide"><span>⇄ 「' + esc(wagon[selWagonIdx].name || "仲間") + '」を入れる先発枠（2〜4番目）を選んでください</span><button type="button" class="v13-pswap-act" data-ps-act="cancel-sel">やめる</button></div>';
-    }
-
-    html += '<div class="v13-pswap-sec first"><span>⚔ 戦闘メンバー（' + party.length + ' / ' + MAX_PARTY + '）</span><span style="font-size:11px;color:#94a3b8;">▲▼で隊列・順番変更</span></div>';
-    if (party.length === 0) {
-      html += '<div class="v13-pswap-empty">パーティメンバーがいません。</div>';
-    } else {
-      for (var i = 0; i < party.length; i++) {
-        html += renderUnitCardHtml(party[i], "party", i, party.length, wagon.length, locked);
-      }
-    }
-
-    html += '<div class="v13-pswap-sec"><span>🐎 馬車の控え（' + wagon.length + ' / ' + MAX_WAGON + '）</span><span style="font-size:11px;color:#94a3b8;">控えでも経験値を獲得</span></div>';
-    if (wagon.length === 0) {
-      html += '<div class="v13-pswap-empty">馬車に控えのメンバーはいません。<br>仲間が5人以上になるか、上の「馬車へ」を押すとここに移動します。</div>';
-    } else {
-      for (var w = 0; w < wagon.length; w++) {
-        html += renderUnitCardHtml(wagon[w], "wagon", w, party.length, wagon.length, locked);
-      }
-    }
-
     var _v14Pb = els.modal.querySelector("#v13-pswap-body");
-    _v14Pb.innerHTML = html;
+    while (_v14Pb.firstChild) _v14Pb.removeChild(_v14Pb.firstChild);
+    var mkSec = function (cls, lTxt, rTxt) {
+      var d = document.createElement("div"); d.className = cls;
+      var s1 = document.createElement("span"); s1.textContent = lTxt;
+      var s2 = document.createElement("span"); s2.style.cssText = "font-size:11px;color:#94a3b8;"; s2.textContent = rTxt;
+      d.appendChild(s1); d.appendChild(s2); return d;
+    };
+    if (isMpRoomActive()) {
+      var bWarn = document.createElement("div"); bWarn.className = "v13-pswap-banner warn"; bWarn.textContent = "※ オンライン協力プレイ接続中は、同期ズレを防ぐためマルチメニュー側の編成画面から変更してください。"; _v14Pb.appendChild(bWarn);
+    } else if ((selPartyIdx >= 1 && party[selPartyIdx]) || (selWagonIdx >= 0 && wagon[selWagonIdx])) {
+      var bG = document.createElement("div"); bG.className = "v13-pswap-banner guide";
+      var sp = document.createElement("span");
+      sp.textContent = (selPartyIdx >= 1 && party[selPartyIdx]) ? ("⇄ 「" + String(party[selPartyIdx].name || "仲間") + "」と入れ替える馬車メンバーを選んでください") : ("⇄ 「" + String(wagon[selWagonIdx].name || "仲間") + "」を入れる先発枠（2〜4番目）を選んでください");
+      var cb = document.createElement("button"); cb.type = "button"; cb.className = "v13-pswap-act"; cb.setAttribute("data-ps-act", "cancel-sel"); cb.textContent = "やめる";
+      bG.appendChild(sp); bG.appendChild(cb); _v14Pb.appendChild(bG);
+    }
+    _v14Pb.appendChild(mkSec("v13-pswap-sec first", "⚔ 戦闘メンバー（" + party.length + " / " + MAX_PARTY + "）", "▲▼で隊列・順番変更"));
+    if (party.length === 0) {
+      var e1 = document.createElement("div"); e1.className = "v13-pswap-empty"; e1.textContent = "パーティメンバーがいません。"; _v14Pb.appendChild(e1);
+    } else {
+      for (var i = 0; i < party.length; i++) _v14Pb.appendChild(renderUnitCardDom(party[i], "party", i, party.length, wagon.length, locked));
+    }
+    _v14Pb.appendChild(mkSec("v13-pswap-sec", "🐎 馬車の控え（" + wagon.length + " / " + MAX_WAGON + "）", "控えでも経験値を獲得"));
+    if (wagon.length === 0) {
+      var e2 = document.createElement("div"); e2.className = "v13-pswap-empty";
+      e2.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })("馬車に控えのメンバーはいません。")); e2.appendChild(document.createElement("br"));
+      e2.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })("仲間が5人以上になるか、上の「馬車へ」を押すとここに移動します。")); _v14Pb.appendChild(e2);
+    } else {
+      for (var w = 0; w < wagon.length; w++) _v14Pb.appendChild(renderUnitCardDom(wagon[w], "wagon", w, party.length, wagon.length, locked));
+    }
     /*V14_SWAP_REL*/ if (window.SL && window.SL.V14Release && window.SL.V14Release.enhanceSwapModal) {
       window.SL.V14Release.enhanceSwapModal(_v14Pb, party.length, locked, function (r) {
         selPartyIdx = -1; selWagonIdx = -1;

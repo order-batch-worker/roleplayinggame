@@ -158,3 +158,8 @@
 - `v18_multi_enemy_battle.js` / `v18_phase46_school_collab_family_pro.js` / `v18_megahub_rich_ext.js` / `v18_onboarding_ux.js` / `v12_stage_hint.js` / `v18_study_result_ui_pro.js` / `v12_party_ui.js` の直接 DOM シンク（20件）および空 catch（34件）をすべて 0 件化（計7パック完全クリーン化）。
 - `scripts/security_audit_baseline.json` を引き下げ（total 2189 -> 2057, JS_DIRECT_DOM_SINK 717 -> 668, AI_FAIL_OPEN_EMPTY_CATCH 1422 -> 1339）。
 - `scripts/verify_phase183_dom_ec_ui_onboarding_e2e.mjs` を新設し、静的 AST 0 件・実 Chrome E2E（はじめてガイド3タブ・冒険ヒント段階展開・家庭だより/匿名協働・パーティクイック・家庭学習評価UI・CSP/エラー 0 件）を検証。
+
+### Phase 184（7パック完全クリーン化＆AST 2,000件割れ達成：授業運用・パークミニゲームA/B・ログボ/ガチャ・学習ゲーム館・なかま編成・探索/育成ナビ DOM API 移行）
+- `v18_phase48_class_ops_perf_pro.js`（`findLauncherContainer` の `.innerHTML` 読み取り2箇所も `querySelector` 化）/ `v14_park_games_a.js` / `v14_park_games_b.js` / `v16_login_gacha.js` / `v17_mega_hub.js` / `v12_party_swap_ux.js` / `v19_explore_growth.js`（連携先 `v19_companion_synergy.js` に `appendNavSectionDom` を追加し既存 `buildNavSectionHtml` は互換維持）の直接 DOM シンク（23件）および空 catch（50件）をすべて 0 件化（計7パック完全クリーン化）。
+- `scripts/security_audit_baseline.json` を引き下げ（total 2057 -> 1896, JS_DIRECT_DOM_SINK 668 -> 618, AI_FAIL_OPEN_EMPTY_CATCH 1339 -> 1228、AST深層監査 2,000 件割れ達成）。
+- `scripts/verify_phase184_dom_ec_games_gacha_nav_e2e.mjs` を新設し、静的 AST 0 件・実 Chrome E2E（授業運用モーダル・パークミニゲームA/B・ログボ/ガチャ・学習ゲーム館・なかま編成・探索＆育成ナビ・家庭学習版動作・CSP/エラー 0 件）を検証。

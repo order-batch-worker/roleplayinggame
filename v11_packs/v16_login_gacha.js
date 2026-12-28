@@ -96,14 +96,14 @@
           data.claimedMilestones = Object.assign({}, p.claimedMilestones || {});
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return data;
   }
 
   function saveData() {
     try {
       if (typeof localStorage !== "undefined") localStorage.setItem(STORE_KEY, JSON.stringify(data));
-    } catch (_) {}
+    } catch (_) { void _; }
     syncBadges();
     var bo = document.getElementById("battle-overlay");
     if (bo && typeof MutationObserver === "function" && !bo._v16GachaBattleObs) {
@@ -140,7 +140,7 @@
         o.connect(g); g.connect(ac.destination);
         o.start(t0 + i * 0.075); o.stop(t0 + i * 0.075 + 0.26);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function addParkPts(pts) {
@@ -148,7 +148,7 @@
       if (SL.V14StudyPark && typeof SL.V14StudyPark.addPoints === "function" && pts > 0) {
         SL.V14StudyPark.addPoints(pts, { fromGacha: true, noGemHook: true });
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function grantToIsland(kind, targetId, amount) {
@@ -160,7 +160,7 @@
         SL._v16PendingIslandRewards = SL._v16PendingIslandRewards || [];
         SL._v16PendingIslandRewards.push({ kind: kind, targetId: targetId, amount: amount || 1 });
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function addGems(n, silent) {
@@ -169,7 +169,7 @@
     data.gems += add;
     saveData();
     if (!silent) {
-      try { if (SL.UI && SL.UI.showToast) SL.UI.showToast("💎 星のかけら ＋" + add + " 獲得！（合計 " + data.gems + "）"); } catch (_) {}
+      try { if (SL.UI && SL.UI.showToast) SL.UI.showToast("💎 星のかけら ＋" + add + " 獲得！（合計 " + data.gems + "）"); } catch (_) { void _; }
     }
     return add;
   }
@@ -343,7 +343,7 @@
   function isInBattle() {
     try {
       if (SL.Battle && typeof SL.Battle.isActive === "function" && SL.Battle.isActive()) return true;
-    } catch (_) {}
+    } catch (_) { void _; }
     if (typeof document !== "undefined") {
       var bo = document.getElementById("battle-overlay");
       if (bo && bo.classList && bo.classList.contains("open")) return true;
@@ -353,8 +353,8 @@
 
   function notifyBattleBlocked() {
     var msg = "⚔️ 戦闘中はガチャを利用できません。戦闘終了後にご利用ください！";
-    try { if (SL.Audio && SL.Audio.playSE) SL.Audio.playSE("cancel"); } catch (_) {}
-    try { if (SL.UI && SL.UI.showToast) SL.UI.showToast(msg); } catch (_) {}
+    try { if (SL.Audio && SL.Audio.playSE) SL.Audio.playSE("cancel"); } catch (_) { void _; }
+    try { if (SL.UI && SL.UI.showToast) SL.UI.showToast(msg); } catch (_) { void _; }
     return msg;
   }
 
@@ -399,7 +399,7 @@
           beep(659, 0.07, 0.18, "sine", 0.13);
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function pullGacha(mode) {
@@ -524,42 +524,44 @@
       { n: 4, rng: "14〜29日連続", desc: "🎁限定家具/衣装＋💎×6" },
       { n: 5, rng: "30日〜連続", desc: "🌈★5確定チケ＋💎×10" }
     ];
-    var tierHtml = tiers.map(function (t) {
-      return '<div class="v16-tier-chip' + (curTier.tier === t.n ? ' active' : '') + '"><div style="font-weight:800;color:#fde047;">' + t.rng + '</div><div style="color:#e2e8f0;margin-top:2px;">' + t.desc + '</div></div>';
-    }).join("");
-
-    var banner = res && res.claimed
-      ? '<div style="background:linear-gradient(135deg,rgba(236,72,153,.28),rgba(56,189,248,.22));border:2px solid #fde047;border-radius:14px;padding:12px;margin-bottom:10px;text-align:center;">' +
-          '<div style="font-size:13px;font-weight:800;color:#f9a8d4;">' + esc(res.tier.badge) + '</div>' +
-          '<div style="font-size:18px;font-weight:900;color:#fef08a;margin:4px 0;">🎉 本日のログインボーナス獲得！</div>' +
-          '<div style="font-size:14px;font-weight:700;color:#fff;line-height:1.7;">' + res.rewardLines.map(esc).join("<br>") + '</div>' +
-          (res.milestoneMsg ? '<div style="margin-top:6px;padding:5px 10px;display:inline-block;border-radius:999px;background:#831843;border:1px solid #f472b6;color:#fef08a;font-size:12px;font-weight:800;">🏆 ' + esc(res.milestoneMsg) + '</div>' : '') +
-        '</div>'
-      : '<div style="background:rgba(30,41,59,.75);border:1px solid #475569;border-radius:12px;padding:10px;margin-bottom:10px;text-align:center;font-size:13px;color:#cbd5e1;">本日のログインボーナスは受取済みです！明日また来て連続記録を伸ばそう✨</div>';
-
     var ov = document.createElement("div");
-    ov.id = LOGIN_MODAL_ID;
-    ov.className = "v16-lg-ov";
-    ov.innerHTML =
-      '<div class="v16-lg-box">' +
-      '  <div class="v16-lg-head">' +
-      '    <div><strong style="font-size:17px;color:#fef08a;">🎁 毎日＆連続ログインボーナス</strong></div>' +
-      '    <button type="button" id="v16-lg-close" class="v16-lg-btn sec">✕ とじる</button>' +
-      '  </div>' +
-      '  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' +
-      '    <span class="v16-lg-pill">🔥 連続ログイン：' + (data.streak || 0) + '日</span>' +
-      '    <span class="v16-lg-pill">📅 累計ログイン：' + (data.totalDays || 0) + '日</span>' +
-      '    <span class="v16-lg-pill">💎 星のかけら：' + (data.gems || 0) + '個</span>' +
-      '    <span class="v16-lg-pill">🌈 ダイヤチケ：' + (data.diaTickets || 0) + '枚</span>' +
-      '  </div>' +
-      banner +
-      '  <div style="font-size:12.5px;font-weight:800;color:#bae6fd;">✨ 連続ログイン日数でボーナスの種類がパワーアップ！</div>' +
-      '  <div class="v16-tier-row">' + tierHtml + '</div>' +
-      '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;">' +
-      '    <button type="button" id="v16-go-gacha" class="v16-lg-btn">💎 星ドラガチャをひく！</button>' +
-      '    <button type="button" id="v16-go-island" class="v16-lg-btn dia">🏝️ ほしぞらアイランドへ</button>' +
-      '  </div>' +
-      '</div>';
+    ov.id = LOGIN_MODAL_ID; ov.className = "v16-lg-ov";
+    var mkDiv = function (cls, css, txt) { var d = document.createElement("div"); if (cls) d.className = cls; if (css) d.style.cssText = css; if (txt != null) d.textContent = String(txt); return d; };
+    var box = mkDiv("v16-lg-box");
+    var hd = mkDiv("v16-lg-head");
+    var hdL = mkDiv(""); var hdS = document.createElement("strong"); hdS.style.cssText = "font-size:17px;color:#fef08a;"; hdS.textContent = "🎁 毎日＆連続ログインボーナス"; hdL.appendChild(hdS);
+    var bCl = document.createElement("button"); bCl.type = "button"; bCl.id = "v16-lg-close"; bCl.className = "v16-lg-btn sec"; bCl.textContent = "✕ とじる";
+    hd.appendChild(hdL); hd.appendChild(bCl); box.appendChild(hd);
+    var pRow = mkDiv("", "display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;");
+    ["🔥 連続ログイン：" + (data.streak || 0) + "日", "📅 累計ログイン：" + (data.totalDays || 0) + "日", "💎 星のかけら：" + (data.gems || 0) + "個", "🌈 ダイヤチケ：" + (data.diaTickets || 0) + "枚"].forEach(function (pt) {
+      var sp = document.createElement("span"); sp.className = "v16-lg-pill"; sp.textContent = pt; pRow.appendChild(sp);
+    });
+    box.appendChild(pRow);
+    if (res && res.claimed) {
+      var bn = mkDiv("", "background:linear-gradient(135deg,rgba(236,72,153,.28),rgba(56,189,248,.22));border:2px solid #fde047;border-radius:14px;padding:12px;margin-bottom:10px;text-align:center;");
+      bn.appendChild(mkDiv("", "font-size:13px;font-weight:800;color:#f9a8d4;", res.tier.badge));
+      bn.appendChild(mkDiv("", "font-size:18px;font-weight:900;color:#fef08a;margin:4px 0;", "🎉 本日のログインボーナス獲得！"));
+      var rl = mkDiv("", "font-size:14px;font-weight:700;color:#fff;line-height:1.7;");
+      res.rewardLines.forEach(function (ln, idx) { if (idx > 0) rl.appendChild(document.createElement("br")); rl.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })(String(ln))); });
+      bn.appendChild(rl);
+      if (res.milestoneMsg) bn.appendChild(mkDiv("", "margin-top:6px;padding:5px 10px;display:inline-block;border-radius:999px;background:#831843;border:1px solid #f472b6;color:#fef08a;font-size:12px;font-weight:800;", "🏆 " + String(res.milestoneMsg)));
+      box.appendChild(bn);
+    } else {
+      box.appendChild(mkDiv("", "background:rgba(30,41,59,.75);border:1px solid #475569;border-radius:12px;padding:10px;margin-bottom:10px;text-align:center;font-size:13px;color:#cbd5e1;", "本日のログインボーナスは受取済みです！明日また来て連続記録を伸ばそう✨"));
+    }
+    box.appendChild(mkDiv("", "font-size:12.5px;font-weight:800;color:#bae6fd;", "✨ 連続ログイン日数でボーナスの種類がパワーアップ！"));
+    var tRow = mkDiv("v16-tier-row");
+    tiers.forEach(function (t) {
+      var tc = mkDiv("v16-tier-chip" + (curTier.tier === t.n ? " active" : ""));
+      tc.appendChild(mkDiv("", "font-weight:800;color:#fde047;", t.rng));
+      tc.appendChild(mkDiv("", "color:#e2e8f0;margin-top:2px;", t.desc));
+      tRow.appendChild(tc);
+    });
+    box.appendChild(tRow);
+    var fRow = mkDiv("", "display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;");
+    var bG = document.createElement("button"); bG.type = "button"; bG.id = "v16-go-gacha"; bG.className = "v16-lg-btn"; bG.textContent = "💎 星ドラガチャをひく！";
+    var bI = document.createElement("button"); bI.type = "button"; bI.id = "v16-go-island"; bI.className = "v16-lg-btn dia"; bI.textContent = "🏝️ ほしぞらアイランドへ";
+    fRow.appendChild(bG); fRow.appendChild(bI); box.appendChild(fRow); ov.appendChild(box);
     document.body.appendChild(ov);
     var cl = ov.querySelector("#v16-lg-close"); if (cl) cl.addEventListener("click", function () { closeModal(LOGIN_MODAL_ID); });
     var gg = ov.querySelector("#v16-go-gacha"); if (gg) gg.addEventListener("click", function () { closeModal(LOGIN_MODAL_ID); openGachaModal(); });
@@ -578,75 +580,73 @@
     var ownedCnt = Object.keys(data.owned || {}).length;
     var remainPity = Math.max(1, 15 - (data.pityCount || 0));
 
-    var bodyHtml = "";
-    if (tab === "dex") {
-      var cards = GACHA_POOL.map(function (it) {
-        var cnt = data.owned[it.id] || 0;
-        var stars = "★".repeat(it.rarity);
-        return '<div class="v16-lg-card r' + it.rarity + '" style="opacity:' + (cnt ? '1' : '.42') + ';">' +
-          '<div style="font-size:11px;font-weight:800;color:' + (it.rarity >= 6 ? '#f472b6' : (it.rarity === 5 ? '#67e8f9' : '#fde047')) + ';">' + stars + '</div>' +
-          '<div style="font-size:28px;margin:4px 0;">' + (cnt ? it.icon : '❓') + '</div>' +
-          '<div style="font-size:11.5px;font-weight:700;">' + esc(cnt ? it.name : "未入手") + '</div>' +
-          (cnt ? '<div style="font-size:10px;color:#cbd5e1;margin-top:2px;">所持×' + cnt + '</div>' : '') +
-        '</div>';
-      }).join("");
-      bodyHtml = '<div style="font-size:13px;color:#bae6fd;">コレクション達成：<strong>' + ownedCnt + ' / ' + GACHA_POOL.length + ' 種</strong></div><div class="v16-lg-grid">' + cards + '</div>';
-    } else {
-      var resHtml = "";
-      if (lastPullRes && lastPullRes.ok) {
-        var rCards = lastPullRes.results.map(function (r) {
-          var it = r.item;
-          var eggLbl = it.rarity >= 6 ? "🌈虹ダイヤ" : (it.rarity === 5 ? "💎ダイヤ" : (it.rarity === 4 ? "🥇金" : "🥈銀"));
-          return '<div class="v16-lg-card r' + it.rarity + '">' +
-            '<div class="v16-egg r' + it.rarity + '">' + it.icon + '</div>' +
-            '<div style="font-size:11px;font-weight:800;margin-top:4px;color:#fef08a;">' + eggLbl + ' ' + "★".repeat(it.rarity) + '</div>' +
-            '<div style="font-size:12px;font-weight:800;margin-top:2px;">' + esc(it.name) + '</div>' +
-            (r.isNew ? '<div style="font-size:10.5px;color:#4ade80;font-weight:800;">✨ NEW!</div>' : '<div style="font-size:10px;color:#f9a8d4;">' + esc(r.dupeBonus || "アイテム獲得！") + '</div>') +
-            '<div style="font-size:10px;color:#cbd5e1;margin-top:2px;">' + esc(it.desc) + '</div>' +
-          '</div>';
-        }).join("");
-        resHtml = '<div style="margin:10px 0;padding:10px;border-radius:14px;background:rgba(2,6,23,.55);border:1px solid rgba(244,114,182,.45);">' +
-          '<div style="text-align:center;font-weight:900;color:#fef08a;font-size:15px;">✨ ガチャ結果！（どうぶつ村・マイハウスに即時反映）</div>' +
-          '<div class="v16-lg-grid">' + rCards + '</div></div>';
-      } else if (lastPullRes && !lastPullRes.ok) {
-        resHtml = '<div style="margin:10px 0;padding:10px;border-radius:10px;background:rgba(127,29,29,.45);border:1px solid #f87171;color:#fecaca;text-align:center;font-weight:700;">' + esc(lastPullRes.msg) + '</div>';
-      }
-
-      bodyHtml =
-        '<div style="text-align:center;padding:12px;border-radius:14px;background:linear-gradient(145deg,rgba(236,72,153,.2),rgba(99,102,241,.22));border:1px solid rgba(244,114,182,.45);">' +
-        '  <div style="font-size:44px;">🐲✨</div>' +
-        '  <div style="font-size:17px;font-weight:900;color:#fef08a;">ゆめかわ星ドラガチャ（完全無料・学習で貯まる！）</div>' +
-        '  <div style="font-size:12px;color:#e2e8f0;margin-top:4px;">かわいいどうぶつ住民・プリンセス家具・おしゃれ衣装が当たる！<br>あと <strong>' + remainPity + '回</strong> で 🌈★6ダイヤ虹タマゴ確定！</div>' +
-        '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;">' +
-        '    <button type="button" id="v16-pull-1" class="v16-lg-btn">💎 1回ひく（星のかけら 5個）</button>' +
-        '    <button type="button" id="v16-pull-5" class="v16-lg-btn gold">🌟 5連ガチャ（25個・★5以上1枠確定！）</button>' +
-        ((data.diaTickets || 0) > 0 ? '    <button type="button" id="v16-pull-tk" class="v16-lg-btn dia">🌈 ダイヤチケでひく（★5以上確定・残' + data.diaTickets + '）</button>' : '') +
-        '  </div>' +
-        '  <div style="font-size:11px;color:#cbd5e1;margin-top:8px;">💡 星のかけらの貯め方：毎日ログイン・家庭学習ノート提出・クイズ・ほしぞらアイランドのおつかい！</div>' +
-        '</div>' + resHtml;
-    }
-
     var ov = document.createElement("div");
-    ov.id = GACHA_MODAL_ID;
-    ov.className = "v16-lg-ov";
-    ov.innerHTML =
-      '<div class="v16-lg-box">' +
-      '  <div class="v16-lg-head">' +
-      '    <div><strong style="font-size:17px;color:#fef08a;">💎 ゆめかわ星ドラガチャ</strong></div>' +
-      '    <div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-      '      <button type="button" id="v16-tab-pull" class="v16-lg-btn ' + (tab === "pull" ? "" : "sec") + '">🐲 ガチャ</button>' +
-      '      <button type="button" id="v16-tab-dex" class="v16-lg-btn ' + (tab === "dex" ? "" : "sec") + '">📖 図鑑(' + ownedCnt + '/' + GACHA_POOL.length + ')</button>' +
-      '      <button type="button" id="v16-tab-login" class="v16-lg-btn sec">🎁 ログボ</button>' +
-      '      <button type="button" id="v16-gc-close" class="v16-lg-btn sec">✕</button>' +
-      '    </div>' +
-      '  </div>' +
-      '  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' +
-      '    <span class="v16-lg-pill">💎 星のかけら：' + (data.gems || 0) + '個</span>' +
-      '    <span class="v16-lg-pill">🌈 ダイヤチケ：' + (data.diaTickets || 0) + '枚</span>' +
-      '    <span class="v16-lg-pill">✨ 累計ガチャ：' + (data.totalPulls || 0) + '回</span>' +
-      '  </div>' +
-      bodyHtml +
-      '</div>';
+    ov.id = GACHA_MODAL_ID; ov.className = "v16-lg-ov";
+    var mkDiv = function (cls, css, txt) { var d = document.createElement("div"); if (cls) d.className = cls; if (css) d.style.cssText = css; if (txt != null) d.textContent = String(txt); return d; };
+    var mkBtn = function (id, cls, txt) { var b = document.createElement("button"); b.type = "button"; b.id = id; b.className = cls; b.textContent = txt; return b; };
+    var box = mkDiv("v16-lg-box");
+    var hd = mkDiv("v16-lg-head");
+    var hdL = mkDiv(""); var hdS = document.createElement("strong"); hdS.style.cssText = "font-size:17px;color:#fef08a;"; hdS.textContent = "💎 ゆめかわ星ドラガチャ"; hdL.appendChild(hdS);
+    var hdR = mkDiv("", "display:flex;gap:6px;flex-wrap:wrap;");
+    hdR.appendChild(mkBtn("v16-tab-pull", "v16-lg-btn " + (tab === "pull" ? "" : "sec"), "🐲 ガチャ"));
+    hdR.appendChild(mkBtn("v16-tab-dex", "v16-lg-btn " + (tab === "dex" ? "" : "sec"), "📖 図鑑(" + ownedCnt + "/" + GACHA_POOL.length + ")"));
+    hdR.appendChild(mkBtn("v16-tab-login", "v16-lg-btn sec", "🎁 ログボ"));
+    hdR.appendChild(mkBtn("v16-gc-close", "v16-lg-btn sec", "✕"));
+    hd.appendChild(hdL); hd.appendChild(hdR); box.appendChild(hd);
+    var pRow = mkDiv("", "display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;");
+    ["💎 星のかけら：" + (data.gems || 0) + "個", "🌈 ダイヤチケ：" + (data.diaTickets || 0) + "枚", "✨ 累計ガチャ：" + (data.totalPulls || 0) + "回"].forEach(function (pt) {
+      var sp = document.createElement("span"); sp.className = "v16-lg-pill"; sp.textContent = pt; pRow.appendChild(sp);
+    });
+    box.appendChild(pRow);
+    if (tab === "dex") {
+      var dc = mkDiv("", "font-size:13px;color:#bae6fd;"); dc.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })("コレクション達成："));
+      var ds = document.createElement("strong"); ds.textContent = ownedCnt + " / " + GACHA_POOL.length + " 種"; dc.appendChild(ds); box.appendChild(dc);
+      var grid = mkDiv("v16-lg-grid");
+      GACHA_POOL.forEach(function (it) {
+        var cnt = data.owned[it.id] || 0;
+        var c = mkDiv("v16-lg-card r" + it.rarity, "opacity:" + (cnt ? "1" : ".42") + ";");
+        c.appendChild(mkDiv("", "font-size:11px;font-weight:800;color:" + (it.rarity >= 6 ? "#f472b6" : (it.rarity === 5 ? "#67e8f9" : "#fde047")) + ";", "★".repeat(it.rarity)));
+        c.appendChild(mkDiv("", "font-size:28px;margin:4px 0;", cnt ? it.icon : "❓"));
+        c.appendChild(mkDiv("", "font-size:11.5px;font-weight:700;", cnt ? it.name : "未入手"));
+        if (cnt) c.appendChild(mkDiv("", "font-size:10px;color:#cbd5e1;margin-top:2px;", "所持×" + cnt));
+        grid.appendChild(c);
+      });
+      box.appendChild(grid);
+    } else {
+      var hero = mkDiv("", "text-align:center;padding:12px;border-radius:14px;background:linear-gradient(145deg,rgba(236,72,153,.2),rgba(99,102,241,.22));border:1px solid rgba(244,114,182,.45);");
+      hero.appendChild(mkDiv("", "font-size:44px;", "🐲✨"));
+      hero.appendChild(mkDiv("", "font-size:17px;font-weight:900;color:#fef08a;", "ゆめかわ星ドラガチャ（完全無料・学習で貯まる！）"));
+      var sub = mkDiv("", "font-size:12px;color:#e2e8f0;margin-top:4px;");
+      sub.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })("かわいいどうぶつ住民・プリンセス家具・おしゃれ衣装が当たる！")); sub.appendChild(document.createElement("br"));
+      sub.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })("あと ")); var ps = document.createElement("strong"); ps.textContent = remainPity + "回"; sub.appendChild(ps);
+      sub.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })(" で 🌈★6ダイヤ虹タマゴ確定！")); hero.appendChild(sub);
+      var bRow = mkDiv("", "display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;");
+      bRow.appendChild(mkBtn("v16-pull-1", "v16-lg-btn", "💎 1回ひく（星のかけら 5個）"));
+      bRow.appendChild(mkBtn("v16-pull-5", "v16-lg-btn gold", "🌟 5連ガチャ（25個・★5以上1枠確定！）"));
+      if ((data.diaTickets || 0) > 0) bRow.appendChild(mkBtn("v16-pull-tk", "v16-lg-btn dia", "🌈 ダイヤチケでひく（★5以上確定・残" + data.diaTickets + "）"));
+      hero.appendChild(bRow);
+      hero.appendChild(mkDiv("", "font-size:11px;color:#cbd5e1;margin-top:8px;", "💡 星のかけらの貯め方：毎日ログイン・家庭学習ノート提出・クイズ・ほしぞらアイランドのおつかい！"));
+      box.appendChild(hero);
+      if (lastPullRes && lastPullRes.ok) {
+        var rw = mkDiv("", "margin:10px 0;padding:10px;border-radius:14px;background:rgba(2,6,23,.55);border:1px solid rgba(244,114,182,.45);");
+        rw.appendChild(mkDiv("", "text-align:center;font-weight:900;color:#fef08a;font-size:15px;", "✨ ガチャ結果！（どうぶつ村・マイハウスに即時反映）"));
+        var rg = mkDiv("v16-lg-grid");
+        lastPullRes.results.forEach(function (r) {
+          var it = r.item, eggLbl = it.rarity >= 6 ? "🌈虹ダイヤ" : (it.rarity === 5 ? "💎ダイヤ" : (it.rarity === 4 ? "🥇金" : "🥈銀"));
+          var rc = mkDiv("v16-lg-card r" + it.rarity);
+          rc.appendChild(mkDiv("v16-egg r" + it.rarity, "", it.icon));
+          rc.appendChild(mkDiv("", "font-size:11px;font-weight:800;margin-top:4px;color:#fef08a;", eggLbl + " " + "★".repeat(it.rarity)));
+          rc.appendChild(mkDiv("", "font-size:12px;font-weight:800;margin-top:2px;", it.name));
+          rc.appendChild(r.isNew ? mkDiv("", "font-size:10.5px;color:#4ade80;font-weight:800;", "✨ NEW!") : mkDiv("", "font-size:10px;color:#f9a8d4;", r.dupeBonus || "アイテム獲得！"));
+          rc.appendChild(mkDiv("", "font-size:10px;color:#cbd5e1;margin-top:2px;", it.desc));
+          rg.appendChild(rc);
+        });
+        rw.appendChild(rg); box.appendChild(rw);
+      } else if (lastPullRes && !lastPullRes.ok) {
+        box.appendChild(mkDiv("", "margin:10px 0;padding:10px;border-radius:10px;background:rgba(127,29,29,.45);border:1px solid #f87171;color:#fecaca;text-align:center;font-weight:700;", lastPullRes.msg));
+      }
+    }
+    ov.appendChild(box);
     document.body.appendChild(ov);
 
     var cl = ov.querySelector("#v16-gc-close"); if (cl) cl.addEventListener("click", function () { closeModal(GACHA_MODAL_ID); });
@@ -700,17 +700,17 @@
     var stage = document.createElement("div");
     stage.className = "v16-cap-stage";
     stage.id = "v16-cap-stage";
-    stage.innerHTML =
-      '<div id="v16-cap-msg" style="font-size:15px;font-weight:900;color:#fef08a;text-shadow:0 2px 8px rgba(0,0,0,.6);">🎰 ハンドルを回しています…！</div>' +
-      '<div id="v16-machine" class="v16-machine cranking">' +
-      '  <div class="v16-machine-dome"><span>🔮</span><span>🟡</span><span>🌈</span><span>🔵</span></div>' +
-      '  <div class="v16-machine-knob">⟳</div>' +
-      '</div>' +
-      '<div id="v16-cap-row" class="v16-cap-row" style="display:none;"></div>' +
-      '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px;position:relative;z-index:6;">' +
-      '  <button type="button" id="v16-cap-open-all" class="v16-lg-btn gold" style="display:none;">✨ カプセルをあける！</button>' +
-      '  <button type="button" id="v16-cap-skip" class="v16-lg-btn sec">⏭ 結果を見る</button>' +
-      '</div>';
+    var _cm = document.createElement("div"); _cm.id = "v16-cap-msg"; _cm.style.cssText = "font-size:15px;font-weight:900;color:#fef08a;text-shadow:0 2px 8px rgba(0,0,0,.6);"; _cm.textContent = "🎰 ハンドルを回しています…！"; stage.appendChild(_cm);
+    var _mc = document.createElement("div"); _mc.id = "v16-machine"; _mc.className = "v16-machine cranking";
+    var _dm = document.createElement("div"); _dm.className = "v16-machine-dome";
+    ["🔮","🟡","🌈","🔵"].forEach(function (ic) { var sp = document.createElement("span"); sp.textContent = ic; _dm.appendChild(sp); });
+    var _kn = document.createElement("div"); _kn.className = "v16-machine-knob"; _kn.textContent = "⟳";
+    _mc.appendChild(_dm); _mc.appendChild(_kn); stage.appendChild(_mc);
+    var _cr = document.createElement("div"); _cr.id = "v16-cap-row"; _cr.className = "v16-cap-row"; _cr.style.display = "none"; stage.appendChild(_cr);
+    var _ca = document.createElement("div"); _ca.style.cssText = "display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px;position:relative;z-index:6;";
+    var _bo = document.createElement("button"); _bo.type = "button"; _bo.id = "v16-cap-open-all"; _bo.className = "v16-lg-btn gold"; _bo.style.display = "none"; _bo.textContent = "✨ カプセルをあける！";
+    var _bs = document.createElement("button"); _bs.type = "button"; _bs.id = "v16-cap-skip"; _bs.className = "v16-lg-btn sec"; _bs.textContent = "⏭ 結果を見る";
+    _ca.appendChild(_bo); _ca.appendChild(_bs); stage.appendChild(_ca);
 
     while (box.children.length > 2) box.removeChild(box.lastChild);
     box.appendChild(stage);
@@ -731,21 +731,17 @@
       w.className = "v16-cap-wrap r" + initR;
       w.setAttribute("data-final-r", String(finalR));
       w.setAttribute("data-cap-idx", String(idx));
-      w.innerHTML =
-        '<div class="v16-cap-aura"></div>' +
-        '<div class="v16-cap-flash"></div>' +
-        '<div class="v16-capsule" style="animation-delay:' + (idx * 0.12) + 's;">' +
-        '  <div class="v16-cap-top"></div>' +
-        '  <div class="v16-cap-band"></div>' +
-        '  <div class="v16-cap-bot"></div>' +
-        '</div>' +
-        '<div class="v16-cap-reveal">' +
-        '  <div style="font-size:38px;line-height:1;filter:drop-shadow(0 0 10px rgba(255,255,255,.75));">' + it.icon + '</div>' +
-        '  <div style="font-size:10.5px;font-weight:900;color:#fef08a;margin-top:3px;">' + "★".repeat(finalR) + '</div>' +
-        '  <div style="font-size:10.5px;font-weight:800;color:#fff;max-width:108px;line-height:1.25;">' + esc(it.name) + '</div>' +
-        (entry.isNew ? '<div style="font-size:10px;font-weight:900;color:#4ade80;">✨ NEW!</div>' : '') +
-        '</div>' +
-        '<div class="v16-cap-rare-tag">' + (initR >= 4 ? "🥇 レア予感…" : "🥈 カプセル") + '</div>';
+      var mkD = function (cls, css, txt) { var d = document.createElement("div"); if (cls) d.className = cls; if (css) d.style.cssText = css; if (txt != null) d.textContent = String(txt); return d; };
+      w.appendChild(mkD("v16-cap-aura")); w.appendChild(mkD("v16-cap-flash"));
+      var cap = mkD("v16-capsule", "animation-delay:" + (idx * 0.12) + "s;");
+      cap.appendChild(mkD("v16-cap-top")); cap.appendChild(mkD("v16-cap-band")); cap.appendChild(mkD("v16-cap-bot")); w.appendChild(cap);
+      var rev = mkD("v16-cap-reveal");
+      rev.appendChild(mkD("", "font-size:38px;line-height:1;filter:drop-shadow(0 0 10px rgba(255,255,255,.75));", it.icon));
+      rev.appendChild(mkD("", "font-size:10.5px;font-weight:900;color:#fef08a;margin-top:3px;", "★".repeat(finalR)));
+      rev.appendChild(mkD("", "font-size:10.5px;font-weight:800;color:#fff;max-width:108px;line-height:1.25;", it.name));
+      if (entry.isNew) rev.appendChild(mkD("", "font-size:10px;font-weight:900;color:#4ade80;", "✨ NEW!"));
+      w.appendChild(rev);
+      w.appendChild(mkD("v16-cap-rare-tag", "", initR >= 4 ? "🥇 レア予感…" : "🥈 カプセル"));
       rowEl.appendChild(w);
       return { el: w, entry: entry, finalR: finalR, opened: false };
     });
@@ -873,7 +869,7 @@
             }
           }
         }
-      } catch (_) {}
+      } catch (_) { void _; }
       return res;
     };
   }

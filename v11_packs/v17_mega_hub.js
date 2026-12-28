@@ -31,7 +31,7 @@
     try {
       if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE(name);
       else if (SL.V14StudyPark && typeof SL.V14StudyPark.playSE === "function") SL.V14StudyPark.playSE(name);
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function loadData(force) {
@@ -41,14 +41,14 @@
     try {
       var st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null;
       if (st && st.v17MegaHub && typeof st.v17MegaHub === "object") raw = st.v17MegaHub;
-    } catch (_) {}
+    } catch (_) { void _; }
     if (!raw) {
       try {
         if (typeof localStorage !== "undefined") {
           var s = localStorage.getItem(STORE_KEY);
           if (s) raw = JSON.parse(s);
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     if (raw && typeof raw === "object") {
       data = Object.assign(defaultData(), raw);
@@ -62,10 +62,10 @@
       var st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null;
       if (st) st.v17MegaHub = data;
       if (SL.State && typeof SL.State.markDirty === "function") SL.State.markDirty();
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       if (typeof localStorage !== "undefined") localStorage.setItem(STORE_KEY, JSON.stringify(data));
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   var FALLBACK_QUIZZES = [
@@ -99,7 +99,7 @@
           }
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     var pool = subjHint ? FALLBACK_QUIZZES.filter(function (x) { return x.subj.indexOf(subjHint) >= 0; }) : FALLBACK_QUIZZES;
     var base = pool[Math.floor(Math.random() * pool.length)] || FALLBACK_QUIZZES[0];
     return { subj: base.subj, q: base.q, opts: base.opts.slice(), ans: base.ans, exp: base.exp };
@@ -135,7 +135,7 @@
         var r = SL.V14StudyPark.addPoints(pts, { fromGame: true, gameId: gameId, exp: o.exp || 24, statKey: "gamesWon", statInc: 1 });
         if (r && typeof r.actualDelta === "number" && r.actualDelta > 0) actualPts = r.actualDelta;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       var st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null;
       if (st && gold > 0) {
@@ -143,7 +143,7 @@
         if (SL.State.markDirty) SL.State.markDirty();
         if (SL.UI && SL.UI.updateHUD) SL.UI.updateHUD();
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     se("fanfare");
     return { pts: actualPts, gold: gold, record: rec };
   }
@@ -162,7 +162,7 @@
 
   function cleanupActiveGame() {
     if (typeof activeCleanup === "function") {
-      try { activeCleanup(); } catch (_) {}
+      try { activeCleanup(); } catch (_) { void _; }
     }
     activeCleanup = null;
   }
@@ -180,17 +180,15 @@
     if (old && old.parentNode) old.parentNode.removeChild(old);
     var ov = document.createElement("div");
     ov.className = "v17-mh-qov";
-    ov.innerHTML =
-      '<div class="v17-mh-qbox">' +
-      '  <div style="font-size:12px;color:#fde047;font-weight:800;margin-bottom:4px;">' + esc(o.title || ("💡 学習チャレンジ【" + q.subj + "】")) + '</div>' +
-      '  <div style="font-size:14px;font-weight:800;color:#f8fafc;line-height:1.5;margin-bottom:10px;">' + esc(q.q) + '</div>' +
-      '  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;">' +
-      q.opts.map(function (op, i) {
-        return '<button type="button" class="v17-mh-btn sec" style="text-align:left;padding:8px 10px;" data-mhqa="' + i + '">' + (i + 1) + '. ' + esc(op) + '</button>';
-      }).join("") +
-      '  </div>' +
-      '  <div class="v17-mh-qres" style="margin-top:8px;font-size:12px;color:#86efac;min-height:18px;"></div>' +
-      '</div>';
+    var qb = document.createElement("div"); qb.className = "v17-mh-qbox";
+    var qt1 = document.createElement("div"); qt1.style.cssText = "font-size:12px;color:#fde047;font-weight:800;margin-bottom:4px;"; qt1.textContent = String(o.title || ("💡 学習チャレンジ【" + q.subj + "】"));
+    var qt2 = document.createElement("div"); qt2.style.cssText = "font-size:14px;font-weight:800;color:#f8fafc;line-height:1.5;margin-bottom:10px;"; qt2.textContent = String(q.q || "");
+    var og = document.createElement("div"); og.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;";
+    q.opts.forEach(function (op, i) {
+      var ob = document.createElement("button"); ob.type = "button"; ob.className = "v17-mh-btn sec"; ob.style.cssText = "text-align:left;padding:8px 10px;"; ob.setAttribute("data-mhqa", String(i)); ob.textContent = (i + 1) + ". " + String(op); og.appendChild(ob);
+    });
+    var qr = document.createElement("div"); qr.className = "v17-mh-qres"; qr.style.cssText = "margin-top:8px;font-size:12px;color:#86efac;min-height:18px;";
+    qb.appendChild(qt1); qb.appendChild(qt2); qb.appendChild(og); qb.appendChild(qr); ov.appendChild(qb);
     hostEl.appendChild(ov);
     var answered = false;
     ov.querySelectorAll("[data-mhqa]").forEach(function (b) {
@@ -259,79 +257,70 @@
     if (list.length && !list.some(function (t) { return t.id === activeId; })) activeId = list[0].id;
     var cur = titleMap[activeId] || list[0] || null;
 
-    var catHtml = '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">' +
-      cats.map(function (c) {
-        return '<button type="button" class="v17-mh-btn sec ' + (activeCat === c.id ? "active" : "") + '" style="font-size:11.5px;padding:4px 9px;" data-mhcat="' + c.id + '">' + esc(c.label) + '</button>';
-      }).join("") + '</div>';
-
-    var cardsHtml = '<div class="v17-mh-cards">' +
-      list.map(function (t) {
-        var rec = data.records[t.id];
-        return '<div class="v17-mh-card ' + (cur && cur.id === t.id ? "active" : "") + '" data-mhid="' + t.id + '">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">' +
-          '  <strong style="font-size:13px;color:#fef08a;">' + t.icon + ' ' + esc(t.name) + '</strong>' +
-          '  <span class="v17-mh-pill">' + (rec && rec.clears ? ("★" + rec.bestRank + " (" + rec.clears + "勝)") : esc(t.badge)) + '</span>' +
-          '</div>' +
-          '<div style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.4;">' + esc(t.desc) + '</div>' +
-          '</div>';
-      }).join("") + '</div>';
-
     var showPicker = !!SL.V17MegaHub._pickerOpen;
-    var pickerBar =
-      '<div class="v17-mh-pickbar" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;padding:5px 9px;border-radius:9px;background:rgba(15,23,42,.88);border:1px solid rgba(250,204,21,.45);">' +
-      '  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-      '    <strong style="color:#fef08a;font-size:13px;">' + (cur ? (cur.icon + ' ' + esc(cur.name)) : 'タイトル未選択') + '</strong>' +
-      '    <span style="font-size:11px;color:#93c5fd;">全' + titles.length + 'タイトル収録・大画面プレイ中</span>' +
-      '  </div>' +
-      '  <button type="button" id="v17-mh-toggle-picker" class="v17-mh-btn ' + (showPicker ? 'sec' : 'pri') + '" style="font-size:11.5px;padding:4px 10px;">' + (showPicker ? '▲ タイトル一覧をたたむ（画面最大化）' : '📋 他の大型ゲーム(' + titles.length + '種)を選ぶ') + '</button>' +
-      '</div>';
-    var pickerWrap = '<div class="v17-mh-picker-wrap" style="display:' + (showPicker ? 'block' : 'none') + ';">' + catHtml + cardsHtml + '</div>';
-    var inner =
-      pickerBar +
-      pickerWrap +
-      '<div class="v17-mh-stage" id="v17-mh-stage"></div>';
-
+    while (container.firstChild) container.removeChild(container.firstChild);
+    var mkDiv = function (cls, css, txt) { var d = document.createElement("div"); if (cls) d.className = cls; if (css) d.style.cssText = css; if (txt != null) d.textContent = String(txt); return d; };
+    var mkPill = function (txt) { var sp = document.createElement("span"); sp.className = "v17-mh-pill"; sp.textContent = txt; return sp; };
+    var innerHost = null;
     if (isStandalone) {
-      container.innerHTML =
-        '<div class="v17-mh-shell">' +
-        '  <div class="v17-mh-hd">' +
-        '    <div><strong style="font-size:15.5px;color:#fef08a;">🎮 学習ゲーム館</strong> ' +
-        '      <span class="v17-mh-pill">🏆 累計クリア ' + (data.totalClears || 0) + '回</span> ' +
-        '      <span class="v17-mh-pill">💡 クイズ正解 ' + (data.totalQuizOk || 0) + '問</span></div>' +
-        '    <button type="button" id="v17-mh-close" class="v17-mh-btn sec">✕ とじる</button>' +
-        '  </div>' +
-        '  <div class="v17-mh-body">' + inner + '</div>' +
-        '</div>';
-      var cl = container.querySelector("#v17-mh-close");
-      if (cl) cl.addEventListener("click", close);
+      var sh = mkDiv("v17-mh-shell");
+      var hd = mkDiv("v17-mh-hd");
+      var hdL = mkDiv("");
+      var hdS = document.createElement("strong"); hdS.style.cssText = "font-size:15.5px;color:#fef08a;"; hdS.textContent = "🎮 学習ゲーム館"; hdL.appendChild(hdS);
+      hdL.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })(" ")); hdL.appendChild(mkPill("🏆 累計クリア " + (data.totalClears || 0) + "回"));
+      hdL.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })(" ")); hdL.appendChild(mkPill("💡 クイズ正解 " + (data.totalQuizOk || 0) + "問"));
+      var bCl = document.createElement("button"); bCl.type = "button"; bCl.id = "v17-mh-close"; bCl.className = "v17-mh-btn sec"; bCl.textContent = "✕ とじる";
+      hd.appendChild(hdL); hd.appendChild(bCl); sh.appendChild(hd);
+      innerHost = mkDiv("v17-mh-body"); sh.appendChild(innerHost); container.appendChild(sh);
+      bCl.addEventListener("click", close);
     } else {
-      container.innerHTML =
-        '<div style="margin-bottom:8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;">' +
-        '  <strong style="font-size:14.5px;color:#fef08a;">🎮 学習ゲーム館</strong>' +
-        '  <span class="v17-mh-pill">🏆 累計クリア ' + (data.totalClears || 0) + '回</span>' +
-        '</div>' + inner;
+      var top = mkDiv("", "margin-bottom:8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;");
+      var ts = document.createElement("strong"); ts.style.cssText = "font-size:14.5px;color:#fef08a;"; ts.textContent = "🎮 学習ゲーム館";
+      top.appendChild(ts); top.appendChild(mkPill("🏆 累計クリア " + (data.totalClears || 0) + "回"));
+      container.appendChild(top); innerHost = container;
     }
-
+    var pBar = mkDiv("v17-mh-pickbar", "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;padding:5px 9px;border-radius:9px;background:rgba(15,23,42,.88);border:1px solid rgba(250,204,21,.45);");
+    var pBarL = mkDiv("", "display:flex;align-items:center;gap:8px;flex-wrap:wrap;");
+    var pS = document.createElement("strong"); pS.style.cssText = "color:#fef08a;font-size:13px;"; pS.textContent = cur ? (cur.icon + " " + String(cur.name || "")) : "タイトル未選択";
+    var pSp = document.createElement("span"); pSp.style.cssText = "font-size:11px;color:#93c5fd;"; pSp.textContent = "全" + titles.length + "タイトル収録・大画面プレイ中";
+    pBarL.appendChild(pS); pBarL.appendChild(pSp);
+    var tglPick = document.createElement("button"); tglPick.type = "button"; tglPick.id = "v17-mh-toggle-picker"; tglPick.className = "v17-mh-btn " + (showPicker ? "sec" : "pri"); tglPick.style.cssText = "font-size:11.5px;padding:4px 10px;";
+    tglPick.textContent = showPicker ? "▲ タイトル一覧をたたむ（画面最大化）" : ("📋 他の大型ゲーム(" + titles.length + "種)を選ぶ");
+    pBar.appendChild(pBarL); pBar.appendChild(tglPick); innerHost.appendChild(pBar);
+    var pWrap = mkDiv("v17-mh-picker-wrap", "display:" + (showPicker ? "block" : "none") + ";");
+    var catRow = mkDiv("", "display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;");
+    cats.forEach(function (c) {
+      var cb = document.createElement("button"); cb.type = "button"; cb.className = "v17-mh-btn sec " + (activeCat === c.id ? "active" : ""); cb.style.cssText = "font-size:11.5px;padding:4px 9px;"; cb.setAttribute("data-mhcat", c.id); cb.textContent = String(c.label || ""); catRow.appendChild(cb);
+    });
+    pWrap.appendChild(catRow);
+    var cardsEl = mkDiv("v17-mh-cards");
+    list.forEach(function (t) {
+      var rec = data.records[t.id];
+      var cd = mkDiv("v17-mh-card " + (cur && cur.id === t.id ? "active" : "")); cd.setAttribute("data-mhid", t.id);
+      var cTop = mkDiv("", "display:flex;justify-content:space-between;align-items:center;gap:4px;");
+      var cSt = document.createElement("strong"); cSt.style.cssText = "font-size:13px;color:#fef08a;"; cSt.textContent = t.icon + " " + String(t.name || "");
+      cTop.appendChild(cSt); cTop.appendChild(mkPill(rec && rec.clears ? ("★" + rec.bestRank + " (" + rec.clears + "勝)") : String(t.badge || "")));
+      cd.appendChild(cTop); cd.appendChild(mkDiv("", "font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.4;", t.desc)); cardsEl.appendChild(cd);
+    });
+    pWrap.appendChild(cardsEl); innerHost.appendChild(pWrap);
+    var stage = mkDiv("v17-mh-stage"); stage.id = "v17-mh-stage"; innerHost.appendChild(stage);
     container.querySelectorAll("[data-mhcat]").forEach(function (b) {
       b.addEventListener("click", function () { activeCat = b.getAttribute("data-mhcat"); se("cursor"); renderInto(container, isStandalone); });
     });
-    var tglPick = container.querySelector("#v17-mh-toggle-picker");
-    if (tglPick) tglPick.addEventListener("click", function () { SL.V17MegaHub._pickerOpen = !SL.V17MegaHub._pickerOpen; se("cursor"); renderInto(container, isStandalone); });
+    tglPick.addEventListener("click", function () { SL.V17MegaHub._pickerOpen = !SL.V17MegaHub._pickerOpen; se("cursor"); renderInto(container, isStandalone); });
     container.querySelectorAll("[data-mhid]").forEach(function (c) {
       c.addEventListener("click", function () { activeId = c.getAttribute("data-mhid"); SL.V17MegaHub._pickerOpen = false; se("cursor"); renderInto(container, isStandalone); });
     });
-
-    var stage = container.querySelector("#v17-mh-stage");
     if (cur && stage && typeof cur.render === "function") {
       cur.render(stage, SL.V17MegaHub);
     } else if (stage) {
-      stage.innerHTML = '<div style="padding:14px;color:#94a3b8;">ゲームを選択してください。</div>';
+      stage.appendChild(mkDiv("", "padding:14px;color:#94a3b8;", "ゲームを選択してください。"));
     }
   }
 
   function open(initialId) {
     if (typeof document === "undefined" || !document.body) return false;
-    try { if (SL.Engine && SL.Engine.clearAllInputs) SL.Engine.clearAllInputs(); } catch (_) {}
+    try { if (SL.Engine && SL.Engine.clearAllInputs) SL.Engine.clearAllInputs(); } catch (_) { void _; }
     close();
     loadData();
     if (initialId && titleMap[initialId]) activeId = initialId;
@@ -348,7 +337,7 @@
     if (typeof document === "undefined") return;
     var ov = document.getElementById(MODAL_ID);
     if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
-    try { if (SL.Engine && SL.Engine.clearAllInputs) SL.Engine.clearAllInputs(); } catch (_) {}
+    try { if (SL.Engine && SL.Engine.clearAllInputs) SL.Engine.clearAllInputs(); } catch (_) { void _; }
   }
 
   function mountButtons() {

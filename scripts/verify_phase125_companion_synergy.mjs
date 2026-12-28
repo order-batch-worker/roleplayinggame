@@ -134,7 +134,7 @@ check(8, "index.html / v11_core_engine / v19_explore_growth / build_home_study_a
   const bhs = fs.readFileSync("build_home_study_app.js", "utf8");
   assert(/v11_packs\/v19_companion_synergy\.js\?v=12[5-9]/.test(html), "index script missing");
   assert(core.includes("V19CompanionSynergy.syncBattleAffinityBadge"), "core affinity hook missing");
-  assert(eg.includes("V19CompanionSynergy.buildNavSectionHtml"), "explore modal integration missing");
+  assert(eg.includes("V19CompanionSynergy.appendNavSectionDom") || eg.includes("V19CompanionSynergy.buildNavSectionHtml"), "explore modal integration missing");
   assert(bhs.includes('"v19_companion_synergy.js"'), "home study exclusion missing");
   return "all integrations & exclusions OK";
 });

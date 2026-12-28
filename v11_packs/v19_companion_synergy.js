@@ -574,6 +574,58 @@
     return out.join("");
   }
 
+  function appendNavSectionDom(cardEl, st) {
+    var s = st || getState();
+    if (!cardEl || !s || !Array.isArray(s.party) || typeof document === "undefined") return;
+    var comps = s.party.filter(function (u) { return u && !u.isHero; });
+    var presets = ensurePresetStore(s);
+    var mkDiv = function (cls, css, txt) { var d = document.createElement("div"); if (cls) d.className = cls; if (css) d.style.cssText = css; if (txt != null) d.textContent = String(txt); return d; };
+    var sec1 = mkDiv("v19-p123-sec");
+    sec1.appendChild(mkDiv("", "font-weight:900;font-size:13px;color:#f9a8d4;margin-bottom:4px;", "🤝 仲間モンスター育成＆固有スキル予告"));
+    if (!comps.length) {
+      sec1.appendChild(mkDiv("", "font-size:12px;color:#94a3b8;", "仲間が加わると、教科ごとの固有スキル習得予告がここに表示されます！"));
+    } else {
+      comps.forEach(function (u) {
+        var subj = getUnitSubject(u), ups = getCompanionUpcomingSkills(u, 2);
+        var nextTxt = ups.length ? ups.map(function (x) { return "Lv." + x.learnLv + "『" + x.name + "』"; }).join(" → ") : "固有スキル全習得済！";
+        var r = mkDiv("v19-p123-row");
+        var sL = document.createElement("span"); var stB = document.createElement("strong"); stB.textContent = String(u.name || "");
+        var spLv = document.createElement("span"); spLv.style.color = "#93c5fd"; spLv.textContent = "Lv." + Number(u.lv || 1) + "【" + String(subj || "") + "】";
+        sL.appendChild(stB); sL.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })(" ")); sL.appendChild(spLv);
+        var sR = document.createElement("span"); sR.style.cssText = "color:#fde68a;font-size:11px;"; sR.textContent = nextTxt;
+        r.appendChild(sL); r.appendChild(sR); sec1.appendChild(r);
+      });
+    }
+    cardEl.appendChild(sec1);
+    var sec2 = mkDiv("v19-p123-sec");
+    sec2.appendChild(mkDiv("", "font-weight:900;font-size:13px;color:#c4b5fd;margin-bottom:6px;", "🧩 パーティー編成プリセット（ワンタップ切替）"));
+    var aRow = mkDiv("", "display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;");
+    [
+      ["balanced", "#38bdf8", "#bae6fd", "⚖️ 自動:バランス"],
+      ["status", "#c084fc", "#f3e8ff", "☠️ 自動:状態異常"],
+      ["boss", "#fbbf24", "#fef3c7", "👑 自動:ボス火力"],
+      ["counter", "#34d399", "#d1fae5", "🛡️ 自動:強敵対策"]
+    ].forEach(function (it) {
+      var b = document.createElement("button"); b.type = "button"; b.setAttribute("data-p125-auto", it[0]);
+      b.style.cssText = "padding:4px 8px;border-radius:8px;border:1px solid " + it[1] + ";background:#0f172a;color:" + it[2] + ";font-size:11px;font-weight:800;cursor:pointer;";
+      b.textContent = it[3]; aRow.appendChild(b);
+    });
+    sec2.appendChild(aRow);
+    presets.forEach(function (pr, idx) {
+      var info = (pr.memberNames && pr.memberNames.length) ? pr.memberNames.join("・") : "（未保存）";
+      var r = mkDiv("v19-p123-row");
+      var sL = document.createElement("span"); sL.style.fontSize = "11.5px";
+      var stB = document.createElement("strong"); stB.textContent = String(pr.name || "");
+      var spI = document.createElement("span"); spI.style.cssText = "color:#94a3b8;font-size:10.5px;"; spI.textContent = info;
+      sL.appendChild(stB); sL.appendChild(document.createElement("br")); sL.appendChild(spI);
+      var sR = document.createElement("span"); sR.style.cssText = "display:flex;gap:4px;flex-shrink:0;";
+      var bS = document.createElement("button"); bS.type = "button"; bS.setAttribute("data-p125-save", String(idx)); bS.style.cssText = "padding:3px 7px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#f8fafc;font-size:10.5px;font-weight:800;cursor:pointer;"; bS.textContent = "保存";
+      var bL = document.createElement("button"); bL.type = "button"; bL.setAttribute("data-p125-load", String(idx)); bL.style.cssText = "padding:3px 7px;border-radius:6px;border:1px solid #22c55e;background:#14532d;color:#dcfce7;font-size:10.5px;font-weight:800;cursor:pointer;"; bL.textContent = "呼出";
+      sR.appendChild(bS); sR.appendChild(bL); r.appendChild(sL); r.appendChild(sR); sec2.appendChild(r);
+    });
+    cardEl.appendChild(sec2);
+  }
+
   function bindNavSectionEvents(containerEl, onRefresh) {
     if (!containerEl) return;
     containerEl.querySelectorAll("[data-p125-save]").forEach(function (btn) {
@@ -617,6 +669,7 @@
     applyPreset: applyPreset,
     autoBuildPreset: autoBuildPreset,
     buildNavSectionHtml: buildNavSectionHtml,
+    appendNavSectionDom: appendNavSectionDom,
     bindNavSectionEvents: bindNavSectionEvents
   };
 })();

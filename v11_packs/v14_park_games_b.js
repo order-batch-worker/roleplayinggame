@@ -21,17 +21,26 @@
     icon: "🎵", name: "星音メモリー",
     render: function renderSimon(el) {
       var best = P.getData().stats.simonBest || 0;
-      var pads = SM_PADS.map(function (p) {
+      while (el.firstChild) el.removeChild(el.firstChild);
+      var card = document.createElement("div"); card.className = "v14-pk-card";
+      var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;";
+      var stEl = document.createElement("strong"); stEl.textContent = "🎵 星音メモリー（現在：" + sm.seq.length + "連鎖）";
+      var pill = document.createElement("span"); pill.className = "v14-pk-pill"; pill.textContent = "最高記録：" + best + " 連鎖";
+      hd.appendChild(stEl); hd.appendChild(pill); card.appendChild(hd);
+      var gr = document.createElement("div"); gr.style.cssText = "display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:320px;margin:14px auto;";
+      SM_PADS.forEach(function (p) {
         var glow = sm.lit === p.id;
-        return '<button type="button" data-sp="' + p.id + '" style="padding:22px 10px;border-radius:12px;font-size:16px;font-weight:800;color:#fff;border:3px solid ' + (glow ? "#fef08a" : "#334155") + ';background:' + p.bg + ';opacity:' + (glow ? "1" : "0.68") + ';transform:' + (glow ? "scale(1.04)" : "scale(1)") + ';cursor:pointer;">' + p.label + '</button>';
-      }).join("");
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
-        '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;"><strong>🎵 星音メモリー（現在：' + sm.seq.length + '連鎖）</strong><span class="v14-pk-pill">最高記録：' + best + ' 連鎖</span></div>' +
-        '  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:320px;margin:14px auto;">' + pads + '</div>' +
-        '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;"><button type="button" id="v14-sm-start" class="v14-pk-btn"' + (sm.showing ? " disabled" : "") + '>▶ チャレンジ開始</button><button type="button" id="v14-sm-hint" class="v14-pk-btn sec"' + (!sm.active || sm.showing ? " disabled" : "") + '>💡 ヒント(' + Math.min(4, sm.hintLv + 1) + '/4)</button></div>' +
-        '  <div style="text-align:center;margin-top:8px;font-size:13px;color:#fef08a;">' + P.esc(sm.msg) + '</div>' +
-        '</div>';
+        var pb = document.createElement("button"); pb.type = "button"; pb.setAttribute("data-sp", String(p.id));
+        pb.style.cssText = "padding:22px 10px;border-radius:12px;font-size:16px;font-weight:800;color:#fff;border:3px solid " + (glow ? "#fef08a" : "#334155") + ";background:" + p.bg + ";opacity:" + (glow ? "1" : "0.68") + ";transform:" + (glow ? "scale(1.04)" : "scale(1)") + ";cursor:pointer;";
+        pb.textContent = p.label; gr.appendChild(pb);
+      });
+      card.appendChild(gr);
+      var acts = document.createElement("div"); acts.style.cssText = "display:flex;gap:8px;justify-content:center;flex-wrap:wrap;";
+      var bSt = document.createElement("button"); bSt.type = "button"; bSt.id = "v14-sm-start"; bSt.className = "v14-pk-btn"; bSt.disabled = !!sm.showing; bSt.textContent = "▶ チャレンジ開始";
+      var bHt = document.createElement("button"); bHt.type = "button"; bHt.id = "v14-sm-hint"; bHt.className = "v14-pk-btn sec"; bHt.disabled = !sm.active || !!sm.showing; bHt.textContent = "💡 ヒント(" + Math.min(4, sm.hintLv + 1) + "/4)";
+      acts.appendChild(bSt); acts.appendChild(bHt); card.appendChild(acts);
+      var msg = document.createElement("div"); msg.style.cssText = "text-align:center;margin-top:8px;font-size:13px;color:#fef08a;"; msg.textContent = String(sm.msg || "");
+      card.appendChild(msg); el.appendChild(card);
 
       function playSequence() {
         sm.showing = true; sm.step = 0; sm.msg = "よく見て順番を覚えよう…"; renderSimon(el);
@@ -173,22 +182,22 @@
     icon: "🔢", name: "メイク10数理",
     render: function renderMath(el) {
       var q = MAKE10_BANK[mt.idx % MAKE10_BANK.length];
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
-        '  <strong>🔢 メイク10 数理チャレンジ</strong>' +
-        '  <div style="display:flex;justify-content:center;gap:12px;margin:14px 0;">' +
-        q.nums.map(function (n) { return '<span style="padding:10px 18px;border-radius:10px;background:#0f172a;border:2px solid #38bdf8;font-size:22px;font-weight:800;">' + n + '</span>'; }).join("") +
-        '  </div>' +
-        '  <div style="max-width:420px;margin:0 auto;display:flex;gap:6px;">' +
-        '    <input id="v14-mt-in" class="v14-pk-input" value="' + P.esc(mt.expr) + '" placeholder="例: 1+2+3+4 や (6-4)*5">' +
-        '    <button type="button" id="v14-mt-go" class="v14-pk-btn" style="white-space:nowrap;">判定！</button>' +
-        '  </div>' +
-        '  <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;">' +
-        '    <button type="button" id="v14-mt-hint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(4, mt.hintLv + 1) + '/4)</button>' +
-        '    <button type="button" id="v14-mt-next" class="v14-pk-btn sec">🔄 別の問題へ</button>' +
-        '  </div>' +
-        '  <div style="text-align:center;margin-top:8px;font-size:13px;color:#fef08a;">' + P.esc(mt.msg) + '</div>' +
-        '</div>';
+      while (el.firstChild) el.removeChild(el.firstChild);
+      var card = document.createElement("div"); card.className = "v14-pk-card";
+      var stEl = document.createElement("strong"); stEl.textContent = "🔢 メイク10 数理チャレンジ"; card.appendChild(stEl);
+      var nRow = document.createElement("div"); nRow.style.cssText = "display:flex;justify-content:center;gap:12px;margin:14px 0;";
+      q.nums.forEach(function (n) { var sp = document.createElement("span"); sp.style.cssText = "padding:10px 18px;border-radius:10px;background:#0f172a;border:2px solid #38bdf8;font-size:22px;font-weight:800;"; sp.textContent = String(n); nRow.appendChild(sp); });
+      card.appendChild(nRow);
+      var inRow = document.createElement("div"); inRow.style.cssText = "max-width:420px;margin:0 auto;display:flex;gap:6px;";
+      var inp = document.createElement("input"); inp.id = "v14-mt-in"; inp.className = "v14-pk-input"; inp.value = String(mt.expr || ""); inp.placeholder = "例: 1+2+3+4 や (6-4)*5";
+      var bGo = document.createElement("button"); bGo.type = "button"; bGo.id = "v14-mt-go"; bGo.className = "v14-pk-btn"; bGo.style.whiteSpace = "nowrap"; bGo.textContent = "判定！";
+      inRow.appendChild(inp); inRow.appendChild(bGo); card.appendChild(inRow);
+      var acts = document.createElement("div"); acts.style.cssText = "display:flex;gap:8px;justify-content:center;margin-top:8px;";
+      var bHt = document.createElement("button"); bHt.type = "button"; bHt.id = "v14-mt-hint"; bHt.className = "v14-pk-btn sec"; bHt.textContent = "💡 ヒント(" + Math.min(4, mt.hintLv + 1) + "/4)";
+      var bNx = document.createElement("button"); bNx.type = "button"; bNx.id = "v14-mt-next"; bNx.className = "v14-pk-btn sec"; bNx.textContent = "🔄 別の問題へ";
+      acts.appendChild(bHt); acts.appendChild(bNx); card.appendChild(acts);
+      var msg = document.createElement("div"); msg.style.cssText = "text-align:center;margin-top:8px;font-size:13px;color:#fef08a;"; msg.textContent = String(mt.msg || "");
+      card.appendChild(msg); el.appendChild(card);
 
       el.querySelector("#v14-mt-go").addEventListener("click", function () {
         mt.expr = el.querySelector("#v14-mt-in").value;
@@ -241,26 +250,29 @@
     icon: "🌿", name: "星のお庭づくり",
     render: function renderGarden(el) {
       var d = P.getData();
-      var palette = DECO_SHOP.map(function (it) {
-        var owned = !!d.ownedDecos[it.ic];
-        var sel = gd.selected === it.ic;
-        return '<button type="button" data-gd="' + it.ic + '" class="v14-pk-btn ' + (sel ? "" : "sec") + '" style="padding:5px 8px;font-size:12px;">' + it.ic + " " + it.name + (owned ? "" : (" (" + it.cost + "pt)")) + '</button>';
-      }).join(" ");
-
-      var cells = d.garden.map(function (ic, i) {
-        return '<button type="button" data-gcell="' + i + '" style="height:46px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,.68);font-size:22px;cursor:pointer;">' + (ic || "·") + '</button>';
-      }).join("");
-
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
-        '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;"><strong>🌿 自分だけの星のお庭（配置数：' + d.garden.filter(Boolean).length + '/24）</strong>' +
-        ((d.gifts.starSeed || 0) > 0 ? '<button type="button" id="v14-gd-seed" class="v14-pk-btn" style="padding:3px 9px;font-size:11.5px;">🌱 星のたねを使う(残り' + d.gifts.starSeed + '・未所持飾り1つ解放)</button>' : '') +
-        '  </div>' +
-        '  <div style="display:flex;flex-wrap:wrap;gap:5px;margin:8px 0;">' + palette + ' <button type="button" data-gd="" class="v14-pk-btn ' + (gd.selected === "" ? "" : "sec") + '" style="padding:5px 8px;font-size:12px;">🧹 消す</button></div>' +
-        '  <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-width:440px;margin:10px auto;">' + cells + '</div>' +
-        '  <div style="text-align:center;margin-top:6px;"><button type="button" id="v14-gd-hint" class="v14-pk-btn sec">💡 お庭づくりのヒント(' + ((gd.hintLv % 4) + 1) + '/4)</button></div>' +
-        '  <div style="text-align:center;margin-top:6px;font-size:13px;color:#fef08a;">' + P.esc(gd.msg) + '</div>' +
-        '</div>';
+      while (el.firstChild) el.removeChild(el.firstChild);
+      var card = document.createElement("div"); card.className = "v14-pk-card";
+      var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;";
+      var stEl = document.createElement("strong"); stEl.textContent = "🌿 自分だけの星のお庭（配置数：" + d.garden.filter(Boolean).length + "/24）"; hd.appendChild(stEl);
+      if ((d.gifts.starSeed || 0) > 0) { var bs = document.createElement("button"); bs.type = "button"; bs.id = "v14-gd-seed"; bs.className = "v14-pk-btn"; bs.style.cssText = "padding:3px 9px;font-size:11.5px;"; bs.textContent = "🌱 星のたねを使う(残り" + d.gifts.starSeed + "・未所持飾り1つ解放)"; hd.appendChild(bs); }
+      card.appendChild(hd);
+      var pal = document.createElement("div"); pal.style.cssText = "display:flex;flex-wrap:wrap;gap:5px;margin:8px 0;";
+      DECO_SHOP.forEach(function (it) {
+        var owned = !!d.ownedDecos[it.ic], sel = gd.selected === it.ic;
+        var b = document.createElement("button"); b.type = "button"; b.setAttribute("data-gd", it.ic); b.className = "v14-pk-btn " + (sel ? "" : "sec"); b.style.cssText = "padding:5px 8px;font-size:12px;";
+        b.textContent = it.ic + " " + it.name + (owned ? "" : (" (" + it.cost + "pt)")); pal.appendChild(b);
+      });
+      var bClr = document.createElement("button"); bClr.type = "button"; bClr.setAttribute("data-gd", ""); bClr.className = "v14-pk-btn " + (gd.selected === "" ? "" : "sec"); bClr.style.cssText = "padding:5px 8px;font-size:12px;"; bClr.textContent = "🧹 消す"; pal.appendChild(bClr);
+      card.appendChild(pal);
+      var gr = document.createElement("div"); gr.style.cssText = "display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-width:440px;margin:10px auto;";
+      d.garden.forEach(function (ic, i) {
+        var cb = document.createElement("button"); cb.type = "button"; cb.setAttribute("data-gcell", String(i)); cb.style.cssText = "height:46px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,.68);font-size:22px;cursor:pointer;"; cb.textContent = ic || "·"; gr.appendChild(cb);
+      });
+      card.appendChild(gr);
+      var hRow = document.createElement("div"); hRow.style.cssText = "text-align:center;margin-top:6px;";
+      var bHt = document.createElement("button"); bHt.type = "button"; bHt.id = "v14-gd-hint"; bHt.className = "v14-pk-btn sec"; bHt.textContent = "💡 お庭づくりのヒント(" + ((gd.hintLv % 4) + 1) + "/4)"; hRow.appendChild(bHt); card.appendChild(hRow);
+      var msg = document.createElement("div"); msg.style.cssText = "text-align:center;margin-top:6px;font-size:13px;color:#fef08a;"; msg.textContent = String(gd.msg || ""); card.appendChild(msg);
+      el.appendChild(card);
 
       var gdHintB = el.querySelector("#v14-gd-hint");
       if (gdHintB) gdHintB.addEventListener("click", function () {
@@ -350,24 +362,29 @@
       var today = new Date().toISOString().slice(0, 10);
       var doneToday = st.dailyLastDate === today;
 
-      var bodyHtml = !dy.active
-        ? '<button type="button" id="v14-dy-go" class="v14-pk-btn">' + (doneToday ? "🏅 練習モードでもう一度挑戦" : "🏅 本日の知恵チャレンジ開始！（無料）") + '</button>'
-        : (function () {
-            var q = dy.list[dy.step];
-            return '<div style="font-size:15px;font-weight:700;margin-bottom:10px;">第' + (dy.step + 1) + '問：' + P.esc(q.q) + '</div>' +
-              '<div class="v14-pk-grid2">' + q.opts.map(function (op, i) { return '<button type="button" class="v14-pk-btn sec" data-da="' + i + '">' + P.esc(op) + '</button>'; }).join("") + '</div>';
-          })();
-
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
-        '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' +
-        '    <strong>🏅 デイリー知恵チャレンジ（全3問）</strong>' +
-        '    <span class="v14-pk-pill">累計達成：' + (st.dailyClears || 0) + '日 ／ 最高：' + (st.dailyBestScore || 0) + '点</span>' +
-        '  </div>' +
-        '  <div style="text-align:center;">' + bodyHtml + '</div>' +
-        (dy.active ? '  <div style="text-align:center;margin-top:8px;"><button type="button" id="v14-dy-hint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(4, dy.hintLv + 1) + '/4)</button></div>' : '') +
-        '  <div style="text-align:center;margin-top:10px;font-size:13px;color:#fef08a;">' + P.esc(dy.msg) + '</div>' +
-        '</div>';
+      while (el.firstChild) el.removeChild(el.firstChild);
+      var card = document.createElement("div"); card.className = "v14-pk-card";
+      var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:10px;";
+      var stEl = document.createElement("strong"); stEl.textContent = "🏅 デイリー知恵チャレンジ（全3問）";
+      var pill = document.createElement("span"); pill.className = "v14-pk-pill"; pill.textContent = "累計達成：" + (st.dailyClears || 0) + "日 ／ 最高：" + (st.dailyBestScore || 0) + "点";
+      hd.appendChild(stEl); hd.appendChild(pill); card.appendChild(hd);
+      var bd = document.createElement("div"); bd.style.textAlign = "center";
+      if (!dy.active) {
+        var bGo = document.createElement("button"); bGo.type = "button"; bGo.id = "v14-dy-go"; bGo.className = "v14-pk-btn"; bGo.textContent = doneToday ? "🏅 練習モードでもう一度挑戦" : "🏅 本日の知恵チャレンジ開始！（無料）"; bd.appendChild(bGo);
+      } else {
+        var q = dy.list[dy.step];
+        var qt = document.createElement("div"); qt.style.cssText = "font-size:15px;font-weight:700;margin-bottom:10px;"; qt.textContent = "第" + (dy.step + 1) + "問：" + String(q.q || ""); bd.appendChild(qt);
+        var og = document.createElement("div"); og.className = "v14-pk-grid2";
+        q.opts.forEach(function (op, i) { var ob = document.createElement("button"); ob.type = "button"; ob.className = "v14-pk-btn sec"; ob.setAttribute("data-da", String(i)); ob.textContent = String(op); og.appendChild(ob); });
+        bd.appendChild(og);
+      }
+      card.appendChild(bd);
+      if (dy.active) {
+        var hRow = document.createElement("div"); hRow.style.cssText = "text-align:center;margin-top:8px;";
+        var bHt = document.createElement("button"); bHt.type = "button"; bHt.id = "v14-dy-hint"; bHt.className = "v14-pk-btn sec"; bHt.textContent = "💡 ヒント(" + Math.min(4, dy.hintLv + 1) + "/4)"; hRow.appendChild(bHt); card.appendChild(hRow);
+      }
+      var msg = document.createElement("div"); msg.style.cssText = "text-align:center;margin-top:10px;font-size:13px;color:#fef08a;"; msg.textContent = String(dy.msg || ""); card.appendChild(msg);
+      el.appendChild(card);
 
       var goB = el.querySelector("#v14-dy-go");
       if (goB) goB.addEventListener("click", function () {

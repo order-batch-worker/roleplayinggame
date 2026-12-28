@@ -35,23 +35,31 @@
   P.registerGame("slide", {
     icon: "🧩", name: "星くずスライド",
     render: function renderSlide(el) {
-      var cells = sl.board.map(function (v, idx) {
-        return '<button type="button" data-si="' + idx + '" style="padding:' + (sl.size === 3 ? "16px" : "11px") + ' 0;border-radius:9px;font-size:18px;font-weight:800;border:2px solid ' + (v === 0 ? "#1e293b" : (v === idx + 1 ? "#4ade80" : "#38bdf8")) + ';background:' + (v === 0 ? "rgba(15,23,42,.3)" : "#0f172a") + ';color:#f8fafc;cursor:pointer;">' + (v === 0 ? "" : v) + '</button>';
-      }).join("");
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
-        '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">' +
-        '    <strong>🧩 星くずスライドパズル（手数：' + sl.moves + '）</strong>' +
-        '    <div><button type="button" class="v14-pk-btn ' + (sl.size === 3 ? "" : "sec") + '" data-ssz="3">3×3</button> <button type="button" class="v14-pk-btn ' + (sl.size === 4 ? "" : "sec") + '" data-ssz="4">4×4</button></div>' +
-        '  </div>' +
-        '  <div style="display:grid;grid-template-columns:repeat(' + sl.size + ',1fr);gap:6px;max-width:300px;margin:12px auto;">' + cells + '</div>' +
-        '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">' +
-        '    <button type="button" id="v14-sl-pay" class="v14-pk-btn">🌟 チャレンジ開始（5pt → クリア報酬' + (sl.size === 3 ? 25 : 65) + 'pt）</button>' +
-        '    <button type="button" id="v14-sl-free" class="v14-pk-btn sec">🔄 無料練習シャッフル</button>' +
-        '    <button type="button" id="v14-sl-hint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(4, sl.hintLv + 1) + '/4)</button>' +
-        '  </div>' +
-        '  <div style="text-align:center;margin-top:8px;font-size:13px;color:#fef08a;">' + P.esc(sl.msg) + '</div>' +
-        '</div>';
+      while (el.firstChild) el.removeChild(el.firstChild);
+      var card = document.createElement("div"); card.className = "v14-pk-card";
+      var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;";
+      var stEl = document.createElement("strong"); stEl.textContent = "🧩 星くずスライドパズル（手数：" + sl.moves + "）"; hd.appendChild(stEl);
+      var szBox = document.createElement("div");
+      [3, 4].forEach(function (sz, i) {
+        if (i > 0) szBox.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })(" "));
+        var b = document.createElement("button"); b.type = "button"; b.className = "v14-pk-btn " + (sl.size === sz ? "" : "sec"); b.setAttribute("data-ssz", String(sz)); b.textContent = sz + "×" + sz; szBox.appendChild(b);
+      });
+      hd.appendChild(szBox); card.appendChild(hd);
+      var gr = document.createElement("div"); gr.style.cssText = "display:grid;grid-template-columns:repeat(" + sl.size + ",1fr);gap:6px;max-width:300px;margin:12px auto;";
+      sl.board.forEach(function (v, idx) {
+        var cb = document.createElement("button"); cb.type = "button"; cb.setAttribute("data-si", String(idx));
+        cb.style.cssText = "padding:" + (sl.size === 3 ? "16px" : "11px") + " 0;border-radius:9px;font-size:18px;font-weight:800;border:2px solid " + (v === 0 ? "#1e293b" : (v === idx + 1 ? "#4ade80" : "#38bdf8")) + ";background:" + (v === 0 ? "rgba(15,23,42,.3)" : "#0f172a") + ";color:#f8fafc;cursor:pointer;";
+        cb.textContent = v === 0 ? "" : String(v); gr.appendChild(cb);
+      });
+      card.appendChild(gr);
+      var acts = document.createElement("div"); acts.style.cssText = "display:flex;gap:8px;justify-content:center;flex-wrap:wrap;";
+      var mkB = function (id, cls, txt) { var b = document.createElement("button"); b.type = "button"; b.id = id; b.className = cls; b.textContent = txt; return b; };
+      acts.appendChild(mkB("v14-sl-pay", "v14-pk-btn", "🌟 チャレンジ開始（5pt → クリア報酬" + (sl.size === 3 ? 25 : 65) + "pt）"));
+      acts.appendChild(mkB("v14-sl-free", "v14-pk-btn sec", "🔄 無料練習シャッフル"));
+      acts.appendChild(mkB("v14-sl-hint", "v14-pk-btn sec", "💡 ヒント(" + Math.min(4, sl.hintLv + 1) + "/4)"));
+      card.appendChild(acts);
+      var msg = document.createElement("div"); msg.style.cssText = "text-align:center;margin-top:8px;font-size:13px;color:#fef08a;"; msg.textContent = String(sl.msg || "");
+      card.appendChild(msg); el.appendChild(card);
 
       el.querySelectorAll("[data-ssz]").forEach(function (b) {
         b.addEventListener("click", function () {
@@ -146,20 +154,30 @@
     icon: "🃏", name: "記憶の星めぐり",
     render: function renderMem(el) {
       var cols = mem.pairs === 6 ? 4 : 5;
-      var htmlCards = mem.cards.map(function (c, i) {
+      while (el.firstChild) el.removeChild(el.firstChild);
+      var card = document.createElement("div"); card.className = "v14-pk-card";
+      var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;";
+      var stEl = document.createElement("strong"); stEl.textContent = "🃏 記憶の星めぐり（めくり回数：" + mem.turns + "／コンボ：" + mem.combo + "）"; hd.appendChild(stEl);
+      var pBox = document.createElement("div");
+      [[6,"12枚"],[8,"16枚"],[10,"20枚"]].forEach(function (pair, i) {
+        if (i > 0) pBox.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })(" "));
+        var b = document.createElement("button"); b.type = "button"; b.className = "v14-pk-btn " + (mem.pairs === pair[0] ? "" : "sec"); b.setAttribute("data-mp", String(pair[0])); b.textContent = pair[1]; pBox.appendChild(b);
+      });
+      hd.appendChild(pBox); card.appendChild(hd);
+      var gr = document.createElement("div"); gr.style.cssText = "display:grid;grid-template-columns:repeat(" + cols + ",1fr);gap:6px;max-width:380px;margin:12px auto;";
+      mem.cards.forEach(function (c, i) {
         var show = c.open || c.done;
-        return '<button type="button" data-mi="' + i + '" style="padding:12px 0;border-radius:9px;font-size:22px;border:2px solid ' + (c.done ? "#4ade80" : (c.open ? "#facc15" : "#475569")) + ';background:' + (show ? "#1e293b" : "#0f172a") + ';cursor:pointer;">' + (show ? c.ic : "✦") + '</button>';
-      }).join("");
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
-        '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">' +
-        '    <strong>🃏 記憶の星めぐり（めくり回数：' + mem.turns + '／コンボ：' + mem.combo + '）</strong>' +
-        '    <div><button type="button" class="v14-pk-btn ' + (mem.pairs === 6 ? "" : "sec") + '" data-mp="6">12枚</button> <button type="button" class="v14-pk-btn ' + (mem.pairs === 8 ? "" : "sec") + '" data-mp="8">16枚</button> <button type="button" class="v14-pk-btn ' + (mem.pairs === 10 ? "" : "sec") + '" data-mp="10">20枚</button></div>' +
-        '  </div>' +
-        '  <div style="display:grid;grid-template-columns:repeat(' + cols + ',1fr);gap:6px;max-width:380px;margin:12px auto;">' + htmlCards + '</div>' +
-        '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;"><button type="button" id="v14-mem-new" class="v14-pk-btn sec">🔄 新しいカードで遊ぶ</button><button type="button" id="v14-mem-hint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(4, mem.hintLv + 1) + '/4)</button></div>' +
-        '  <div style="text-align:center;margin-top:8px;font-size:13px;color:#fef08a;">' + P.esc(mem.msg) + '</div>' +
-        '</div>';
+        var cb = document.createElement("button"); cb.type = "button"; cb.setAttribute("data-mi", String(i));
+        cb.style.cssText = "padding:12px 0;border-radius:9px;font-size:22px;border:2px solid " + (c.done ? "#4ade80" : (c.open ? "#facc15" : "#475569")) + ";background:" + (show ? "#1e293b" : "#0f172a") + ";cursor:pointer;";
+        cb.textContent = show ? c.ic : "✦"; gr.appendChild(cb);
+      });
+      card.appendChild(gr);
+      var acts = document.createElement("div"); acts.style.cssText = "display:flex;gap:8px;justify-content:center;flex-wrap:wrap;";
+      var bNew = document.createElement("button"); bNew.type = "button"; bNew.id = "v14-mem-new"; bNew.className = "v14-pk-btn sec"; bNew.textContent = "🔄 新しいカードで遊ぶ";
+      var bHint = document.createElement("button"); bHint.type = "button"; bHint.id = "v14-mem-hint"; bHint.className = "v14-pk-btn sec"; bHint.textContent = "💡 ヒント(" + Math.min(4, mem.hintLv + 1) + "/4)";
+      acts.appendChild(bNew); acts.appendChild(bHint); card.appendChild(acts);
+      var msg = document.createElement("div"); msg.style.cssText = "text-align:center;margin-top:8px;font-size:13px;color:#fef08a;"; msg.textContent = String(mem.msg || "");
+      card.appendChild(msg); el.appendChild(card);
 
       el.querySelectorAll("[data-mp]").forEach(function (b) {
         b.addEventListener("click", function () {
@@ -283,19 +301,29 @@
   P.registerGame("lights", {
     icon: "💡", name: "ライトアウト",
     render: function renderLights(el) {
-      var cells = lg.board.map(function (v, idx) {
-        return '<button type="button" data-li="' + idx + '" style="padding:18px 0;border-radius:10px;font-size:20px;border:2px solid ' + (v ? "#facc15" : "#334155") + ';background:' + (v ? "rgba(250,204,21,.3)" : "#0f172a") + ';cursor:pointer;">' + (v ? "💡" : "🌑") + '</button>';
-      }).join("");
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
-        '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">' +
-        '    <strong>💡 きらめきライトアウト（手数：' + lg.moves + '）</strong>' +
-        '    <div><button type="button" class="v14-pk-btn ' + (lg.size === 3 ? "" : "sec") + '" data-lsz="3">3×3</button> <button type="button" class="v14-pk-btn ' + (lg.size === 4 ? "" : "sec") + '" data-lsz="4">4×4</button></div>' +
-        '  </div>' +
-        '  <div style="display:grid;grid-template-columns:repeat(' + lg.size + ',1fr);gap:8px;max-width:290px;margin:12px auto;">' + cells + '</div>' +
-        '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;"><button type="button" id="v14-lg-new" class="v14-pk-btn sec">🔄 新しい問題を作る</button><button type="button" id="v14-lg-hint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(4, lg.hintLv + 1) + '/4)</button></div>' +
-        '  <div style="text-align:center;margin-top:8px;font-size:13px;color:#fef08a;">' + P.esc(lg.msg) + '</div>' +
-        '</div>';
+      while (el.firstChild) el.removeChild(el.firstChild);
+      var card = document.createElement("div"); card.className = "v14-pk-card";
+      var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;";
+      var stEl = document.createElement("strong"); stEl.textContent = "💡 きらめきライトアウト（手数：" + lg.moves + "）"; hd.appendChild(stEl);
+      var szBox = document.createElement("div");
+      [3, 4].forEach(function (sz, i) {
+        if (i > 0) szBox.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })(" "));
+        var b = document.createElement("button"); b.type = "button"; b.className = "v14-pk-btn " + (lg.size === sz ? "" : "sec"); b.setAttribute("data-lsz", String(sz)); b.textContent = sz + "×" + sz; szBox.appendChild(b);
+      });
+      hd.appendChild(szBox); card.appendChild(hd);
+      var gr = document.createElement("div"); gr.style.cssText = "display:grid;grid-template-columns:repeat(" + lg.size + ",1fr);gap:8px;max-width:290px;margin:12px auto;";
+      lg.board.forEach(function (v, idx) {
+        var cb = document.createElement("button"); cb.type = "button"; cb.setAttribute("data-li", String(idx));
+        cb.style.cssText = "padding:18px 0;border-radius:10px;font-size:20px;border:2px solid " + (v ? "#facc15" : "#334155") + ";background:" + (v ? "rgba(250,204,21,.3)" : "#0f172a") + ";cursor:pointer;";
+        cb.textContent = v ? "💡" : "🌑"; gr.appendChild(cb);
+      });
+      card.appendChild(gr);
+      var acts = document.createElement("div"); acts.style.cssText = "display:flex;gap:8px;justify-content:center;flex-wrap:wrap;";
+      var bNew = document.createElement("button"); bNew.type = "button"; bNew.id = "v14-lg-new"; bNew.className = "v14-pk-btn sec"; bNew.textContent = "🔄 新しい問題を作る";
+      var bHint = document.createElement("button"); bHint.type = "button"; bHint.id = "v14-lg-hint"; bHint.className = "v14-pk-btn sec"; bHint.textContent = "💡 ヒント(" + Math.min(4, lg.hintLv + 1) + "/4)";
+      acts.appendChild(bNew); acts.appendChild(bHint); card.appendChild(acts);
+      var msg = document.createElement("div"); msg.style.cssText = "text-align:center;margin-top:8px;font-size:13px;color:#fef08a;"; msg.textContent = String(lg.msg || "");
+      card.appendChild(msg); el.appendChild(card);
 
       el.querySelectorAll("[data-lsz]").forEach(function (b) {
         b.addEventListener("click", function () { lg.size = Number(b.getAttribute("data-lsz")); lg.board = makeLightsBoard(lg.size); lg.moves = 0; lg.solved = false; renderLights(el); });
@@ -353,29 +381,44 @@
     icon: "🔍", name: "カラー推理",
     render: function renderCode(el) {
       var d = P.getData();
-      var guessHtml = cd.guess.map(function (c, i) {
-        return '<button type="button" data-cg="' + i + '" style="padding:10px 14px;font-size:24px;border-radius:10px;border:2px solid #38bdf8;background:#0f172a;cursor:pointer;">' + c + '</button>';
-      }).join(" ");
-      var logHtml = cd.logs.length ? cd.logs.map(function (lgRow, idx) {
-        return '<div style="font-size:13px;padding:4px 8px;background:rgba(15,23,42,.6);border-radius:6px;margin-bottom:4px;">' + (idx + 1) + '回目：' + lgRow.g.join(" ") + ' → <strong>🎯ヒット ' + lgRow.h + ' ／ ✨ブロー ' + lgRow.b + '</strong></div>';
-      }).join("") : '<div style="font-size:12px;color:#94a3b8;">色ボタンをタップして切り替え、「推理する！」を押そう。</div>';
-
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
-        '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">' +
-        '    <strong>🔍 星読みカラー推理（残り挑戦：' + Math.max(0, 8 - cd.logs.length) + '回）</strong>' +
-        '    <div><button type="button" class="v14-pk-btn ' + (cd.len === 3 ? "" : "sec") + '" data-clen="3">3色</button> <button type="button" class="v14-pk-btn ' + (cd.len === 4 ? "" : "sec") + '" data-clen="4">4色</button></div>' +
-        '  </div>' +
-        '  <div style="text-align:center;margin:12px 0;">' + guessHtml + '</div>' +
-        '  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;">' +
-        '    <button type="button" id="v14-cd-try" class="v14-pk-btn"' + (cd.done ? " disabled" : "") + '>🔍 推理する！</button>' +
-        ((d.gifts.hintTicket || 0) > 0 && !cd.done ? '<button type="button" id="v14-cd-hint" class="v14-pk-btn sec">🎁 ヒント券(残り' + d.gifts.hintTicket + ')</button>' : '') +
-        (!cd.done ? '    <button type="button" id="v14-cd-stephint" class="v14-pk-btn sec">💡 ヒント(' + Math.min(4, cd.hintLv + 1) + '/4)</button>' : '') +
-        '    <button type="button" id="v14-cd-new" class="v14-pk-btn sec">🔄 新しい暗号</button>' +
-        '  </div>' +
-        '  <div style="max-width:420px;margin:0 auto;">' + logHtml + '</div>' +
-        '  <div style="text-align:center;margin-top:8px;font-size:13px;color:#fef08a;">' + P.esc(cd.msg) + '</div>' +
-        '</div>';
+      while (el.firstChild) el.removeChild(el.firstChild);
+      var card = document.createElement("div"); card.className = "v14-pk-card";
+      var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;";
+      var stEl = document.createElement("strong"); stEl.textContent = "🔍 星読みカラー推理（残り挑戦：" + Math.max(0, 8 - cd.logs.length) + "回）"; hd.appendChild(stEl);
+      var lenBox = document.createElement("div");
+      [3, 4].forEach(function (ln, i) {
+        if (i > 0) lenBox.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })(" "));
+        var b = document.createElement("button"); b.type = "button"; b.className = "v14-pk-btn " + (cd.len === ln ? "" : "sec"); b.setAttribute("data-clen", String(ln)); b.textContent = ln + "色"; lenBox.appendChild(b);
+      });
+      hd.appendChild(lenBox); card.appendChild(hd);
+      var gWrap = document.createElement("div"); gWrap.style.cssText = "text-align:center;margin:12px 0;";
+      cd.guess.forEach(function (c, i) {
+        if (i > 0) gWrap.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })(" "));
+        var gb = document.createElement("button"); gb.type = "button"; gb.setAttribute("data-cg", String(i));
+        gb.style.cssText = "padding:10px 14px;font-size:24px;border-radius:10px;border:2px solid #38bdf8;background:#0f172a;cursor:pointer;";
+        gb.textContent = String(c); gWrap.appendChild(gb);
+      });
+      card.appendChild(gWrap);
+      var acts = document.createElement("div"); acts.style.cssText = "display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;";
+      var bTry = document.createElement("button"); bTry.type = "button"; bTry.id = "v14-cd-try"; bTry.className = "v14-pk-btn"; bTry.disabled = !!cd.done; bTry.textContent = "🔍 推理する！"; acts.appendChild(bTry);
+      if ((d.gifts.hintTicket || 0) > 0 && !cd.done) { var bTk = document.createElement("button"); bTk.type = "button"; bTk.id = "v14-cd-hint"; bTk.className = "v14-pk-btn sec"; bTk.textContent = "🎁 ヒント券(残り" + d.gifts.hintTicket + ")"; acts.appendChild(bTk); }
+      if (!cd.done) { var bSh = document.createElement("button"); bSh.type = "button"; bSh.id = "v14-cd-stephint"; bSh.className = "v14-pk-btn sec"; bSh.textContent = "💡 ヒント(" + Math.min(4, cd.hintLv + 1) + "/4)"; acts.appendChild(bSh); }
+      var bNew = document.createElement("button"); bNew.type = "button"; bNew.id = "v14-cd-new"; bNew.className = "v14-pk-btn sec"; bNew.textContent = "🔄 新しい暗号"; acts.appendChild(bNew);
+      card.appendChild(acts);
+      var lWrap = document.createElement("div"); lWrap.style.cssText = "max-width:420px;margin:0 auto;";
+      if (cd.logs.length) {
+        cd.logs.forEach(function (lgRow, idx) {
+          var r = document.createElement("div"); r.style.cssText = "font-size:13px;padding:4px 8px;background:rgba(15,23,42,.6);border-radius:6px;margin-bottom:4px;";
+          r.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })((idx + 1) + "回目：" + lgRow.g.join(" ") + " → "));
+          var sb = document.createElement("strong"); sb.textContent = "🎯ヒット " + lgRow.h + " ／ ✨ブロー " + lgRow.b; r.appendChild(sb);
+          lWrap.appendChild(r);
+        });
+      } else {
+        var em = document.createElement("div"); em.style.cssText = "font-size:12px;color:#94a3b8;"; em.textContent = "色ボタンをタップして切り替え、「推理する！」を押そう。"; lWrap.appendChild(em);
+      }
+      card.appendChild(lWrap);
+      var msg = document.createElement("div"); msg.style.cssText = "text-align:center;margin-top:8px;font-size:13px;color:#fef08a;"; msg.textContent = String(cd.msg || "");
+      card.appendChild(msg); el.appendChild(card);
 
       el.querySelectorAll("[data-clen]").forEach(function (b) {
         b.addEventListener("click", function () {

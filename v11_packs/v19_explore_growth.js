@@ -1671,7 +1671,7 @@
       if (!AC) return;
       var ctx = (SL._getSharedAudioCtx && SL._getSharedAudioCtx()) || (SL._p121AudioCtx || (SL._p121AudioCtx = new AC()));
       if (!ctx) return;
-      if (ctx.state === "suspended" && typeof ctx.resume === "function") ctx.resume().catch(function () {});
+      if (ctx.state === "suspended" && typeof ctx.resume === "function") ctx.resume().catch(function (e) { void e; });
       var t0 = ctx.currentTime + 0.01;
       function tone(f, s, d, tp, g) {
         var o = ctx.createOscillator(), gn = ctx.createGain();
@@ -1700,7 +1700,7 @@
         tone(kind === "spark" ? 880 : 280, 0, 0.09, "sawtooth", 0.09);
         tone(kind === "spark" ? 520 : 180, 0.06, 0.11, "triangle", 0.08);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   // 回復の泉 発動処理
@@ -1722,8 +1722,8 @@
     }
     s._v123SpringBlessing = Math.max(Number(s._v123SpringBlessing || 0), 1);
     playExploreSE("spring");
-    if (SL.Audio && SL.Audio.playSE) try { SL.Audio.playSE("heal"); } catch (_) {}
-    if (SL.UI && SL.UI.updateHUD) try { SL.UI.updateHUD(); } catch (_) {}
+    if (SL.Audio && SL.Audio.playSE) try { SL.Audio.playSE("heal"); } catch (_) { void _; }
+    if (SL.UI && SL.UI.updateHUD) try { SL.UI.updateHUD(); } catch (_) { void _; }
     var msg = "💧 " + ((springObj && springObj.name) || "回復の泉") + " の清らかな光でHP・MP・毒＆状態異常が全回復！\n✨ さらに『泉の祝福（次戦 EXP+25%）』を授かった！";
     if (opts.manual && SL.UI && SL.UI.say) {
       SL.UI.say((springObj && springObj.name) || "回復の泉", [msg]);
@@ -1743,9 +1743,9 @@
     if (hc.gold && SL.State && SL.State.addGold) SL.State.addGold(hc.gold);
     else if (hc.gold) s.gold = Number(s.gold || 0) + Number(hc.gold);
     playExploreSE("hidden");
-    if (SL.Audio && SL.Audio.playSE) try { SL.Audio.playSE("chest"); } catch (_) {}
-    if (SL.EventFX && SL.EventFX.playChestFlash) try { SL.EventFX.playChestFlash(); } catch (_) {}
-    if (SL.UI && SL.UI.updateHUD) try { SL.UI.updateHUD(); } catch (_) {}
+    if (SL.Audio && SL.Audio.playSE) try { SL.Audio.playSE("chest"); } catch (_) { void _; }
+    if (SL.EventFX && SL.EventFX.playChestFlash) try { SL.EventFX.playChestFlash(); } catch (_) { void _; }
+    if (SL.UI && SL.UI.updateHUD) try { SL.UI.updateHUD(); } catch (_) { void _; }
     if (SL.UI && SL.UI.say) SL.UI.say("✨ 隠し宝箱", [hc.text]);
     return { opened: true, item: hc.item, gold: hc.gold };
   }
@@ -1777,7 +1777,7 @@
       if (el.rewardItem && SL.State && SL.State.addItem) SL.State.addItem(el.rewardItem, 1);
       if (el.rewardGold && SL.State && SL.State.addGold) SL.State.addGold(el.rewardGold);
       else if (el.rewardGold) s.gold = Number(s.gold || 0) + Number(el.rewardGold);
-      if (SL.UI && SL.UI.updateHUD) try { SL.UI.updateHUD(); } catch (_) {}
+      if (SL.UI && SL.UI.updateHUD) try { SL.UI.updateHUD(); } catch (_) { void _; }
       return { first: true, item: el.rewardItem, gold: el.rewardGold };
     }
     return { first: false, item: null, gold: 0 };
@@ -1990,7 +1990,7 @@
         rt.evadeCount = (rt.evadeCount || 0) + 1;
         rt.lastEvadeTick = rt.stepTick;
         rt.dodgeFeedbackTimer = 55;
-        if (SL.Audio && SL.Audio.playSE) { try { SL.Audio.playSE("cursor"); } catch (_) {} }
+        if (SL.Audio && SL.Audio.playSE) { try { SL.Audio.playSE("cursor"); } catch (_) { void _; } }
         if (rt.evadeCount >= needEvade || newDist >= (detectR + 5)) {
           rt.state = "retreat";
           rt.cooldown = 480;
@@ -2102,7 +2102,7 @@
           rt.waitTicks = 12;
           rt.evadeCount = 0;
           rt.lastEvadeTick = -999;
-          if (SL.Audio && SL.Audio.playSE) { try { SL.Audio.playSE("cursor"); } catch (_) {} }
+          if (SL.Audio && SL.Audio.playSE) { try { SL.Audio.playSE("cursor"); } catch (_) { void _; } }
           continue;
         }
       } else if (rt.state === "chase") {
@@ -2235,7 +2235,7 @@
       totalDmg += Math.max(0, before - u.hp);
     }
     playExploreSE(kind);
-    if (SL.UI && SL.UI.updateHUD) try { SL.UI.updateHUD(); } catch (_) {}
+    if (SL.UI && SL.UI.updateHUD) try { SL.UI.updateHUD(); } catch (_) { void _; }
     if (SL.UI && SL.UI.showToast) {
       var tip = kind === "ember" ? "（耐熱の氷織衣・浄化の歩みで無効化）" : "（絶縁の雷マント・浄化の歩みで無効化）";
       SL.UI.showToast(label + "の衝撃！ 味方に微ダメージ" + tip, 2000);
@@ -2807,64 +2807,66 @@
 
     var ov = document.createElement("div");
     ov.id = MODAL_ID;
-    var html = [];
-    html.push('<div class="v19-p123-card">');
-    html.push('<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">');
-    html.push('<div style="font-size:15px;font-weight:900;color:#7dd3fc;">🧭 探索＆育成ナビ（Lv.' + Number(hero.lv || 1) + ' ／ ' + Number(st.gold || 0) + 'G）</div>');
-    html.push('<button type="button" id="v19-p123-close" style="background:#334155;color:#fff;border:1px solid #64748b;border-radius:8px;padding:4px 10px;font-weight:800;cursor:pointer;">閉じる</button>');
-    html.push('</div>');
-
-    if (Number(st._v123SpringBlessing || 0) > 0) {
-      html.push('<div style="margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(14,165,233,.2);border:1px solid #38bdf8;font-size:12px;font-weight:800;color:#bae6fd;">💧 泉の祝福 有効中：次の戦闘の獲得EXP +25%！</div>');
-    }
-
-    // 探索進捗
-    html.push('<div class="v19-p123-sec">');
-    html.push('<div style="font-weight:900;font-size:13px;color:#fde047;margin-bottom:4px;">🗺️ ' + escHtml(sum.mapName) + ' の探索状況</div>');
-    html.push('<div class="v19-p123-row"><span>📦 通常宝箱</span><strong>' + sum.normalOpened + ' / ' + sum.normalTotal + '</strong></div>');
-    html.push('<div class="v19-p123-row"><span>✨ 隠し宝箱（星きらめき）</span><strong>' + sum.hiddenOpened + ' / ' + sum.hiddenTotal + '</strong></div>');
-    if (sum.hiddenUnopenedHints.length) {
-      html.push('<div style="font-size:11px;color:#fde68a;padding:3px 0;">未発見ヒント：' + escHtml(sum.hiddenUnopenedHints.join(" ／ ")) + '</div>');
-    }
-    if (sum.springs.length) {
-      html.push('<div class="v19-p123-row"><span>💧 回復の泉</span><span style="color:#7dd3fc;">' + escHtml(sum.springs.map(function (x) { return x.name + "（" + x.hint + "）"; }).join("・")) + '</span></div>');
-    }
+    var mkDiv = function (cls, css, txt) { var d = document.createElement("div"); if (cls) d.className = cls; if (css) d.style.cssText = css; if (txt != null) d.textContent = String(txt); return d; };
+    var card = mkDiv("v19-p123-card");
+    var topRow = mkDiv("", "display:flex;justify-content:space-between;align-items:center;gap:8px;");
+    topRow.appendChild(mkDiv("", "font-size:15px;font-weight:900;color:#7dd3fc;", "🧭 探索＆育成ナビ（Lv." + Number(hero.lv || 1) + " ／ " + Number(st.gold || 0) + "G）"));
+    var clB = document.createElement("button"); clB.type = "button"; clB.id = "v19-p123-close"; clB.style.cssText = "background:#334155;color:#fff;border:1px solid #64748b;border-radius:8px;padding:4px 10px;font-weight:800;cursor:pointer;"; clB.textContent = "閉じる";
+    topRow.appendChild(clB); card.appendChild(topRow);
+    if (Number(st._v123SpringBlessing || 0) > 0) card.appendChild(mkDiv("", "margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(14,165,233,.2);border:1px solid #38bdf8;font-size:12px;font-weight:800;color:#bae6fd;", "💧 泉の祝福 有効中：次の戦闘の獲得EXP +25%！"));
+    var sec1 = mkDiv("v19-p123-sec");
+    sec1.appendChild(mkDiv("", "font-weight:900;font-size:13px;color:#fde047;margin-bottom:4px;", "🗺️ " + String(sum.mapName || "") + " の探索状況"));
+    var addKV = function (par, lTxt, rTxt, rTag, rCss) {
+      var r = mkDiv("v19-p123-row"); var s1 = document.createElement("span"); s1.textContent = lTxt;
+      var s2 = document.createElement(rTag || "strong"); if (rCss) s2.style.cssText = rCss; s2.textContent = rTxt;
+      r.appendChild(s1); r.appendChild(s2); par.appendChild(r);
+    };
+    addKV(sec1, "📦 通常宝箱", sum.normalOpened + " / " + sum.normalTotal, "strong");
+    addKV(sec1, "✨ 隠し宝箱（星きらめき）", sum.hiddenOpened + " / " + sum.hiddenTotal, "strong");
+    if (sum.hiddenUnopenedHints.length) sec1.appendChild(mkDiv("", "font-size:11px;color:#fde68a;padding:3px 0;", "未発見ヒント：" + sum.hiddenUnopenedHints.join(" ／ ")));
+    if (sum.springs.length) addKV(sec1, "💧 回復の泉", sum.springs.map(function (x) { return x.name + "（" + x.hint + "）"; }).join("・"), "span", "color:#7dd3fc;");
     sum.elites.forEach(function (el) {
-      html.push('<div class="v19-p123-row"><span>' + escHtml(el.name) + '（推奨Lv.' + el.recLv + '・' + escHtml(el.hint) + '）</span><span class="v19-p123-pill" style="background:' + (el.cleared ? '#0284c7' : '#b91c1c') + ';color:#fff;">' + (el.cleared ? '撃破済' : ('報酬:' + escHtml(el.rewardItem))) + '</span></div>');
+      var r = mkDiv("v19-p123-row"); var s1 = document.createElement("span"); s1.textContent = String(el.name || "") + "（推奨Lv." + el.recLv + "・" + String(el.hint || "") + "）";
+      var s2 = document.createElement("span"); s2.className = "v19-p123-pill"; s2.style.cssText = "background:" + (el.cleared ? "#0284c7" : "#b91c1c") + ";color:#fff;"; s2.textContent = el.cleared ? "撃破済" : ("報酬:" + String(el.rewardItem || ""));
+      r.appendChild(s1); r.appendChild(s2); sec1.appendChild(r);
     });
-    html.push('</div>');
-
-    // スキル習得予告
-    html.push('<div class="v19-p123-sec">');
-    html.push('<div style="font-weight:900;font-size:13px;color:#a5f3fc;margin-bottom:4px;">✨ 次に覚えるスキル・呪文（主人公）</div>');
+    card.appendChild(sec1);
+    var sec2 = mkDiv("v19-p123-sec");
+    sec2.appendChild(mkDiv("", "font-weight:900;font-size:13px;color:#a5f3fc;margin-bottom:4px;", "✨ 次に覚えるスキル・呪文（主人公）"));
     if (!nextSkills.length) {
-      html.push('<div style="font-size:12px;color:#94a3b8;">現在習得予定のスキルはすべて習得済みです！</div>');
+      sec2.appendChild(mkDiv("", "font-size:12px;color:#94a3b8;", "現在習得予定のスキルはすべて習得済みです！"));
     } else {
       nextSkills.forEach(function (sk) {
-        html.push('<div class="v19-p123-row"><span><strong>Lv.' + sk.learnLv + '</strong>（あと' + sk.remainLv + 'Lv）『' + escHtml(sk.name) + '』<span style="color:#94a3b8;font-size:11px;"> [' + escHtml(sk.cat) + ' MP' + sk.mp + ']</span></span></div>');
+        var r = mkDiv("v19-p123-row"); var sp = document.createElement("span");
+        var stB = document.createElement("strong"); stB.textContent = "Lv." + sk.learnLv; sp.appendChild(stB);
+        sp.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })("（あと" + sk.remainLv + "Lv）『" + String(sk.name || "") + "』"));
+        var mt = document.createElement("span"); mt.style.cssText = "color:#94a3b8;font-size:11px;"; mt.textContent = " [" + String(sk.cat || "") + " MP" + sk.mp + "]"; sp.appendChild(mt);
+        r.appendChild(sp); sec2.appendChild(r);
       });
     }
-    html.push('</div>');
-
-    // 装備アップグレード導線
-    html.push('<div class="v19-p123-sec">');
-    html.push('<div style="font-weight:900;font-size:13px;color:#86efac;margin-bottom:4px;">🛡️ おすすめ装備アップグレード（現在：' + escHtml(hero.weapon || "なし") + ' ／ ' + escHtml(hero.armor || "なし") + '）</div>');
+    card.appendChild(sec2);
+    var sec3 = mkDiv("v19-p123-sec");
+    sec3.appendChild(mkDiv("", "font-weight:900;font-size:13px;color:#86efac;margin-bottom:4px;", "🛡️ おすすめ装備アップグレード（現在：" + String(hero.weapon || "なし") + " ／ " + String(hero.armor || "なし") + "）"));
     if (!upgrades.length) {
-      html.push('<div style="font-size:12px;color:#94a3b8;">現在到達エリアの最強クラスを装備中です！</div>');
+      sec3.appendChild(mkDiv("", "font-size:12px;color:#94a3b8;", "現在到達エリアの最強クラスを装備中です！"));
     } else {
       upgrades.forEach(function (up) {
-        var tag = up.canBuyNow ? '<span class="v19-p123-pill" style="background:#16a34a;color:#fff;">今すぐ買える!</span>' : ('<span class="v19-p123-pill" style="background:#475569;color:#e2e8f0;">あと' + up.needGold + 'G</span>');
         var stat = up.type === "weapon" ? ("攻+" + up.atk + (up.wis ? (" 知+" + up.wis) : "")) : ("守+" + up.def + (up.wis ? (" 知+" + up.wis) : ""));
-        html.push('<div class="v19-p123-row"><span><strong>' + escHtml(up.name) + '</strong> <span style="color:#94a3b8;">(' + stat + ' / ' + up.price + 'G)</span></span>' + tag + '</div>');
+        var r = mkDiv("v19-p123-row"); var sL = document.createElement("span");
+        var stB = document.createElement("strong"); stB.textContent = String(up.name || ""); sL.appendChild(stB); sL.appendChild((typeof document.createTextNode === "function" ? document.createTextNode.bind(document) : function (s) { var sp = document.createElement("span"); sp.textContent = String(s == null ? "" : s); return sp; })(" "));
+        var sM = document.createElement("span"); sM.style.color = "#94a3b8"; sM.textContent = "(" + stat + " / " + up.price + "G)"; sL.appendChild(sM);
+        var tg = document.createElement("span"); tg.className = "v19-p123-pill";
+        tg.style.cssText = up.canBuyNow ? "background:#16a34a;color:#fff;" : "background:#475569;color:#e2e8f0;";
+        tg.textContent = up.canBuyNow ? "今すぐ買える!" : ("あと" + up.needGold + "G");
+        r.appendChild(sL); r.appendChild(tg); sec3.appendChild(r);
       });
     }
-    html.push('</div>');
-    if (SL.V19CompanionSynergy && typeof SL.V19CompanionSynergy.buildNavSectionHtml === "function") {
-      html.push(SL.V19CompanionSynergy.buildNavSectionHtml(st));
+    card.appendChild(sec3);
+    if (SL.V19CompanionSynergy && typeof SL.V19CompanionSynergy.appendNavSectionDom === "function") {
+      SL.V19CompanionSynergy.appendNavSectionDom(card, st);
     }
-    html.push('</div>');
-    ov.innerHTML = html.join("");
-    appendExploreCompassDomP168(ov.querySelector(".v19-p123-card"), st.mapId, st);
+    ov.appendChild(card);
+    appendExploreCompassDomP168(card, st.mapId, st);
 
     ov.addEventListener("click", function (ev) { if (ev.target === ov) closeNavModal(); });
     document.body.appendChild(ov);

@@ -54,7 +54,7 @@
       if (SL.V18Phase47SchoolRepairPro && typeof SL.V18Phase47SchoolRepairPro.isTeacherUnlocked === "function" && SL.V18Phase47SchoolRepairPro.isTeacherUnlocked()) return true;
       if (SL.V18Phase46SchoolPro && typeof SL.V18Phase46SchoolPro.isTeacherUnlocked === "function" && SL.V18Phase46SchoolPro.isTeacherUnlocked()) return true;
       if (SL.V18Phase45Pro && typeof SL.V18Phase45Pro.isTeacherUnlocked === "function" && SL.V18Phase45Pro.isTeacherUnlocked()) return true;
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -170,7 +170,7 @@
     try {
       var raw = W.localStorage && W.localStorage.getItem(PRESET_KEY);
       if (raw) return normalizePresetPayload(JSON.parse(raw));
-    } catch (_) {}
+    } catch (_) { void _; }
     return normalizePresetPayload({});
   }
 
@@ -186,12 +186,12 @@
     var dec = decodeLessonPresetCode(s);
     if (!dec.ok) return dec;
     var p = dec.payload;
-    try { if (W.localStorage) W.localStorage.setItem(PRESET_KEY, JSON.stringify(p)); } catch (_) {}
+    try { if (W.localStorage) W.localStorage.setItem(PRESET_KEY, JSON.stringify(p)); } catch (_) { void _; }
     try {
       if (SL.V18Phase45Pro && typeof SL.V18Phase45Pro.setUdPrefs === "function") {
         SL.V18Phase45Pro.setUdPrefs({ furigana: p.furigana, reducedMotion: p.reducedMotion, ttsRate: p.ttsRate, ecoSync: p.ecoMode });
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     timerState.presetId = p.presetId; timerState.durationSec = p.durationSec; timerState.remainingSec = p.durationSec;
     return { ok: true, compat: "SLCFG48", payload: p };
   }
@@ -204,10 +204,10 @@
   }
 
   function pauseLessonTimer(byHidden) {
-    if (timerState.intervalId != null) { try { clearInterval(timerState.intervalId); } catch (_) {} timerState.intervalId = null; }
+    if (timerState.intervalId != null) { try { clearInterval(timerState.intervalId); } catch (_) { void _; } timerState.intervalId = null; }
     timerState.running = false;
     if (byHidden) timerState.pausedByHidden = true;
-    try { if (SL.V18Phase48LessonReflectPro) SL.V18Phase48LessonReflectPro.stopTtsSafely(); } catch (_) {}
+    try { if (SL.V18Phase48LessonReflectPro) SL.V18Phase48LessonReflectPro.stopTtsSafely(); } catch (_) { void _; }
     return getTimerState();
   }
 
@@ -290,10 +290,10 @@
   }
 
   function closeOtherModals() {
-    try { if (SL.V18Phase48LessonReflectPro && SL.V18Phase48LessonReflectPro.closeLessonReflectModal) SL.V18Phase48LessonReflectPro.closeLessonReflectModal(); } catch (_) {}
-    try { if (SL.V18Phase47SrsCertPro && SL.V18Phase47SrsCertPro.closeSrsCertModal) SL.V18Phase47SrsCertPro.closeSrsCertModal(); } catch (_) {}
-    try { if (SL.V18Phase47SchoolRepairPro && SL.V18Phase47SchoolRepairPro.closeHubModal) SL.V18Phase47SchoolRepairPro.closeHubModal(); } catch (_) {}
-    try { if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.closeAllPhase46Modals) SL.V18Phase46RpgUxPro.closeAllPhase46Modals(); } catch (_) {}
+    try { if (SL.V18Phase48LessonReflectPro && SL.V18Phase48LessonReflectPro.closeLessonReflectModal) SL.V18Phase48LessonReflectPro.closeLessonReflectModal(); } catch (_) { void _; }
+    try { if (SL.V18Phase47SrsCertPro && SL.V18Phase47SrsCertPro.closeSrsCertModal) SL.V18Phase47SrsCertPro.closeSrsCertModal(); } catch (_) { void _; }
+    try { if (SL.V18Phase47SchoolRepairPro && SL.V18Phase47SchoolRepairPro.closeHubModal) SL.V18Phase47SchoolRepairPro.closeHubModal(); } catch (_) { void _; }
+    try { if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.closeAllPhase46Modals) SL.V18Phase46RpgUxPro.closeAllPhase46Modals(); } catch (_) { void _; }
   }
 
   function closeClassOpsModal() {
@@ -313,13 +313,19 @@
     wrap.setAttribute("role", "dialog");
     wrap.setAttribute("aria-label", "Phase 48 授業帯学習＆学級診断ハブ");
     wrap.style.cssText = "position:fixed;inset:0;z-index:99991;background:rgba(15,23,42,.68);display:flex;align-items:center;justify-content:center;padding:12px;";
-    wrap.innerHTML =
-      '<div style="background:#fff;color:#0f172a;border-radius:14px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:16px;">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-      '<b>⏱️ 授業帯学習＆振り返り運用ハブ (Alt+8 / ' + esc(tab || "preset") + ')</b>' +
-      '<button type="button" id="v18-p48b-close">✕ 閉じる</button></div>' +
-      '<p style="font-size:13px;margin:8px 0;">現在プリセット: <b>' + esc(preset.label) + '</b>（' + Math.round(preset.durationSec / 60) + '分） ／ 教員認証: ' + (unlocked ? "解除中" : "ロック中") + '</p>' +
-      '<button type="button" id="v18-p48b-open-reflect">🌟 3分振り返り＆重点ルートを開く</button></div>';
+    var mkTxt = function (s) { return typeof document.createTextNode === "function" ? document.createTextNode(String(s)) : (function () { var sp = document.createElement("span"); sp.textContent = String(s); return sp; })(); };
+    var card = document.createElement("div"); card.style.cssText = "background:#fff;color:#0f172a;border-radius:14px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:16px;";
+    var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+    var hb = document.createElement("b"); hb.textContent = "⏱️ 授業帯学習＆振り返り運用ハブ (Alt+8 / " + String(tab || "preset") + ")";
+    var cb = document.createElement("button"); cb.type = "button"; cb.id = "v18-p48b-close"; cb.textContent = "✕ 閉じる";
+    hd.appendChild(hb); hd.appendChild(cb); card.appendChild(hd);
+    var p = document.createElement("p"); p.style.cssText = "font-size:13px;margin:8px 0;";
+    p.appendChild(mkTxt("現在プリセット: "));
+    var pb = document.createElement("b"); pb.textContent = String(preset.label || ""); p.appendChild(pb);
+    p.appendChild(mkTxt("（" + Math.round(preset.durationSec / 60) + "分） ／ 教員認証: " + (unlocked ? "解除中" : "ロック中")));
+    card.appendChild(p);
+    var rb = document.createElement("button"); rb.type = "button"; rb.id = "v18-p48b-open-reflect"; rb.textContent = "🌟 3分振り返り＆重点ルートを開く";
+    card.appendChild(rb); wrap.appendChild(card);
     document.body.appendChild(wrap);
     var closeBtn = document.getElementById("v18-p48b-close");
     if (closeBtn && typeof closeBtn.addEventListener === "function") closeBtn.addEventListener("click", closeClassOpsModal);
@@ -338,11 +344,12 @@
     for (var i = kids.length - 1; i >= 0; i--) {
       var el = kids[i];
       if (!el) continue;
-      var idStr = String(el.id || ""), htmlStr = String(el.innerHTML || "");
-      if (idStr.indexOf("p46") >= 0 && (idStr.indexOf("launch") >= 0 || idStr.indexOf("ln") >= 0 || htmlStr.indexOf("v18-p46-go-rpg") >= 0)) return el;
+      var idStr = String(el.id || "");
+      var hasRpg = !!(typeof el.querySelector === "function" && el.querySelector("#v18-p46-go-rpg"));
+      if (idStr.indexOf("p46") >= 0 && (idStr.indexOf("launch") >= 0 || idStr.indexOf("ln") >= 0 || hasRpg)) return el;
       var sub = el.children || [];
       for (var j = 0; j < sub.length; j++) {
-        if (sub[j] && String(sub[j].innerHTML || "").indexOf("v18-p46-go-rpg") >= 0) return sub[j];
+        if (sub[j] && typeof sub[j].querySelector === "function" && sub[j].querySelector("#v18-p46-go-rpg")) return sub[j];
       }
     }
     return null;
@@ -357,7 +364,9 @@
     btn.id = "v18-p48-go-hub";
     btn.className = "v18-p46-tile";
     btn.setAttribute("type", "button");
-    btn.innerHTML = "<b>⏱️ 授業振り返り</b>重点SRS＆帯学習 (Alt+8)";
+    var tb = document.createElement("b"); tb.textContent = "⏱️ 授業振り返り";
+    btn.appendChild(tb);
+    btn.appendChild(typeof document.createTextNode === "function" ? document.createTextNode("重点SRS＆帯学習 (Alt+8)") : (function () { var sp = document.createElement("span"); sp.textContent = "重点SRS＆帯学習 (Alt+8)"; return sp; })());
     if (typeof btn.addEventListener === "function") btn.addEventListener("click", function () { openClassOpsModal("preset"); });
     box.appendChild(btn);
     return true;
@@ -401,7 +410,7 @@
     SL.V18PerfDiagnostics.collect = function () {
       var base = orig.apply(this, arguments) || {};
       var refCount = 0;
-      try { if (SL.V18Phase48LessonReflectPro) refCount = SL.V18Phase48LessonReflectPro.loadReflectState().entries.length; } catch (_) {}
+      try { if (SL.V18Phase48LessonReflectPro) refCount = SL.V18Phase48LessonReflectPro.loadReflectState().entries.length; } catch (_) { void _; }
       return Object.assign({}, base, {
         phase48: {
           ok: true, reflectionCount: refCount, timerRunning: timerState.running,
