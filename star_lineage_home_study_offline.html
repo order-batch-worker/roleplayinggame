@@ -2426,7 +2426,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17768503,"compactedBytes":17333843,"savedBytes":434660,"savedPct":2.4,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17772820,"compactedBytes":17337707,"savedBytes":435113,"savedPct":2.4,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -41913,12 +41913,12 @@ function saveGrowthHistory(hist) {
 try {
 if (typeof localStorage === "undefined") return;
 localStorage.setItem(GROWTH_HIST_KEY, JSON.stringify(hist || {}));
-} catch (_) {}
+} catch (e) { void e; }
 }
 function clearGrowthHistory() {
 try {
 if (typeof localStorage !== "undefined") localStorage.removeItem(GROWTH_HIST_KEY);
-} catch (_) {}
+} catch (e) { void e; }
 }
 function pickDeterministicIndex(seedStr, len) {
 if (!len || len <= 1) return 0;
@@ -42834,7 +42834,7 @@ init.inv = Array.isArray(parsed.inv) ? parsed.inv.slice(-5) : [];
 }
 }
 }
-} catch (_) {}
+} catch (e) { void e; }
 g.__SL_REFL_GUIDE_HIST__ = init;
 return init;
 }
@@ -42850,7 +42850,7 @@ ben: hist.ben.slice(-11),
 inv: hist.inv.slice(-5)
 }));
 }
-} catch (_) {}
+} catch (e) { void e; }
 }
 function pickNonRepeatingIdx(len, recentList, preferredOrder) {
 var order = Array.isArray(preferredOrder) ? preferredOrder : [];
@@ -43092,7 +43092,7 @@ init.cursors[k] = Math.max(0, Math.floor(Number(parsed.cursors[k] || 0)));
 }
 }
 }
-} catch (_) {}
+} catch (e) { void e; }
 g.__SL_DOMAIN14_GUIDE_HIST__ = init;
 return init;
 }
@@ -43102,7 +43102,7 @@ try {
 if (g.localStorage && typeof g.localStorage.setItem === "function") {
 g.localStorage.setItem(DOMAIN_GUIDE_STORE_KEY, JSON.stringify({ cursors: hist.cursors }));
 }
-} catch (_) {}
+} catch (e) { void e; }
 }
 function buildDomain14WritingGuides(inp, scored) {
 var subject = String((inp && inp.subject) || "").trim();
@@ -46579,12 +46579,12 @@ function playSE(name) {
 try {
 if (SL.Audio && typeof SL.Audio.se === "function") SL.Audio.se(name);
 else if (SL.V14StudyPark && typeof SL.V14StudyPark.playSE === "function") SL.V14StudyPark.playSE(name);
-} catch (e) {}
+} catch (e) { void e; }
 }
 function toReadable(text, gradeNum) {
 var iq = SL.V14StudyInquiry100;
 if (iq && typeof iq.toGradeReadableText === "function") {
-try { return iq.toGradeReadableText(String(text || ""), gradeNum || 5); } catch (e) {}
+try { return iq.toGradeReadableText(String(text || ""), gradeNum || 5); } catch (e) { void e; }
 }
 return String(text || "");
 }
@@ -46633,7 +46633,7 @@ if (SL.V18StudyPortfolioTeacherPro && typeof SL.V18StudyPortfolioTeacherPro.load
 try {
 var r = SL.V18StudyPortfolioTeacherPro.loadRecords();
 if (Array.isArray(r)) return r;
-} catch (e) {}
+} catch (e) { void e; }
 }
 try {
 if (typeof localStorage === "undefined") return [];
@@ -46753,7 +46753,7 @@ SL.V16Island.grantReward("bells", 0);
 granted.push("🎫" + miles + "マイル");
 }
 }
-} catch (e) {}
+} catch (e) { void e; }
 return granted;
 }
 function claimMission(id) {
@@ -46789,7 +46789,7 @@ notes.push("🎒" + pair[0] + "×" + pair[1]);
 });
 }
 }
-} catch (e) {}
+} catch (e) { void e; }
 if (ms.island) {
 var islNotes = grantIslandRewards(ms.island.bells || 0, ms.island.miles || 0);
 notes = notes.concat(islNotes);
@@ -46833,7 +46833,7 @@ goldMult: Number(Math.min(1.60, (Number(base.goldMult || 1) + extra)).toFixed(3)
 };
 SL.StudySynergy._p41Wrapped = true;
 }
-} catch (e) {}
+} catch (e) { void e; }
 }
 function ensureStyles() {
 if (typeof document === "undefined" || !document.head) return;
@@ -46909,72 +46909,92 @@ var card = document.createElement("div");
 card.id = CARD_ID;
 card.className = "v18-p41-card";
 var gNum = snap.metrics.gradeNum || 5;
-var titleSelect = snap.unlockedTitles.length
-? '<select id="v18-p41-title-sel" style="background:#0f172a;color:#fef08a;border:1px solid rgba(250,204,21,.5);border-radius:7px;padding:4px 8px;font-size:11.5px;">' +
-'<option value="">称号なし</option>' +
-snap.unlockedTitles.map(function (t) {
-return '<option value="' + esc(t) + '"' + (t === snap.equippedTitle ? " selected" : "") + '>' + esc(t) + '</option>';
-}).join("") +
-'</select>'
-: '<span style="font-size:11px;color:#94a3b8;">ミッション達成で称号解放</span>';
-var missionHtml = snap.missions.map(function (ms) {
-var cls = ms.claimed ? "claimed" : (ms.done ? "ready" : "");
-var btnHtml = ms.claimed
-? '<span style="font-size:11px;color:#4ade80;font-weight:700;">✅ 受取済</span>'
-: (ms.done
-? '<button type="button" class="v18-p41-btn" data-p41-claim="' + esc(ms.id) + '">🎁 報酬を受け取る</button>'
-: '<span style="font-size:11px;color:#94a3b8;">進行中：' + esc(ms.prog) + '</span>');
-return '<div class="v18-p41-item ' + cls + '">' +
-'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
-'<strong style="font-size:12.5px;color:#fde047;">' + ms.icon + ' ' + esc(ms.name) + '</strong>' +
-btnHtml +
-'</div>' +
-'<div style="font-size:11px;color:#cbd5e1;">' + esc(toReadable(ms.desc, gNum)) + '</div>' +
-'<div style="font-size:10.5px;color:#7dd3fc;">報酬：RPG ' + ms.rpg.gold + 'G / 島 ' + ms.island.bells + 'ベル・' + ms.island.miles + 'マイル / ' + ms.deco.icon + esc(ms.deco.name) + '</div>' +
-'</div>';
-}).join("");
-var decoHtml = snap.unlockedDecos.length
-? snap.unlockedDecos.map(function (d) {
-return '<span class="v18-p41-pill">' + d.icon + ' ' + esc(d.name) + '</span>';
-}).join("")
-: '<span style="font-size:11px;color:#94a3b8;">まだ解放されていません</span>';
-card.innerHTML =
-'<div class="v18-p41-head">' +
-'<div>' +
-'<strong style="font-size:14px;color:#fde047;">🌟 ' + esc(toReadable("本編RPG・ほしぞら島 探究連動ミッション", gNum)) + '</strong>' +
-'<div style="font-size:11px;color:#cbd5e1;margin-top:2px;">達成数：' + snap.claimedCount + ' / ' + snap.missions.length + '（RPG EXP・G 連動ボーナス：+' + snap.bonusPct + '%）</div>' +
-'</div>' +
-'<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-'<span style="font-size:11px;color:#fde047;">装備称号：</span>' + titleSelect +
-'<button type="button" id="v18-p41-claim-all" class="v18-p41-btn"' + (snap.claimableCount === 0 ? " disabled" : "") + '>🎁 未受取 ' + snap.claimableCount + '件を一括受取</button>' +
-'</div>' +
-'</div>' +
-(lastStatusMsg ? '<div style="font-size:11.5px;color:#4ade80;margin-bottom:6px;">' + esc(lastStatusMsg) + '</div>' : '') +
-'<div class="v18-p41-grid">' + missionHtml + '</div>' +
-'<div style="margin-top:8px;font-size:11.5px;color:#cbd5e1;"><strong>🏝️ 解放済み ほしぞら島 記念デコ：</strong><div class="v18-p41-pills">' + decoHtml + '</div></div>';
-pfRoot.appendChild(card);
-var sel = card.querySelector("#v18-p41-title-sel");
-if (sel) {
-sel.addEventListener("change", function () {
-equipTitle(sel.value);
+var mkEl = function (tag, cls, css, text) {
+var el = document.createElement(tag);
+if (cls) el.className = cls;
+if (css) el.style.cssText = css;
+if (text !== undefined && text !== null) el.textContent = String(text);
+return el;
+};
+var head = mkEl("div", "v18-p41-head");
+var headLeft = mkEl("div");
+headLeft.appendChild(mkEl("strong", "", "font-size:14px;color:#fde047;", "🌟 " + toReadable("本編RPG・ほしぞら島 探究連動ミッション", gNum)));
+headLeft.appendChild(mkEl("div", "", "font-size:11px;color:#cbd5e1;margin-top:2px;", "達成数：" + snap.claimedCount + " / " + snap.missions.length + "（RPG EXP・G 連動ボーナス：+" + snap.bonusPct + "%）"));
+head.appendChild(headLeft);
+var headRight = mkEl("div", "", "display:flex;align-items:center;gap:6px;flex-wrap:wrap;");
+headRight.appendChild(mkEl("span", "", "font-size:11px;color:#fde047;", "装備称号："));
+if (snap.unlockedTitles.length) {
+var sel = mkEl("select", "", "background:#0f172a;color:#fef08a;border:1px solid rgba(250,204,21,.5);border-radius:7px;padding:4px 8px;font-size:11.5px;");
+sel.id = "v18-p41-title-sel";
+var emptyOpt = mkEl("option", "", "", "称号なし");
+emptyOpt.value = "";
+sel.appendChild(emptyOpt);
+snap.unlockedTitles.forEach(function (t) {
+var opt = mkEl("option", "", "", t);
+opt.value = t;
+if (t === snap.equippedTitle) opt.selected = true;
+sel.appendChild(opt);
 });
+sel.addEventListener("change", function () { equipTitle(sel.value); });
+headRight.appendChild(sel);
+} else {
+headRight.appendChild(mkEl("span", "", "font-size:11px;color:#94a3b8;", "ミッション達成で称号解放"));
 }
-var allBtn = card.querySelector("#v18-p41-claim-all");
-if (allBtn) {
+var allBtn = mkEl("button", "v18-p41-btn", "", "🎁 未受取 " + snap.claimableCount + "件を一括受取");
+allBtn.type = "button";
+allBtn.id = "v18-p41-claim-all";
+if (snap.claimableCount === 0) allBtn.disabled = true;
 allBtn.addEventListener("click", function () {
 claimAllReady();
 lastCardSig = "";
 syncPortfolioSyncCard(body);
 });
+headRight.appendChild(allBtn);
+head.appendChild(headRight);
+card.appendChild(head);
+if (lastStatusMsg) {
+card.appendChild(mkEl("div", "", "font-size:11.5px;color:#4ade80;margin-bottom:6px;", lastStatusMsg));
 }
-card.querySelectorAll("[data-p41-claim]").forEach(function (btn) {
-btn.addEventListener("click", function () {
-var id = btn.getAttribute("data-p41-claim");
-claimMission(id);
+var grid = mkEl("div", "v18-p41-grid");
+snap.missions.forEach(function (ms) {
+var cls = ms.claimed ? "claimed" : (ms.done ? "ready" : "");
+var item = mkEl("div", cls ? ("v18-p41-item " + cls) : "v18-p41-item");
+var row = mkEl("div", "", "display:flex;justify-content:space-between;align-items:center;gap:6px;");
+row.appendChild(mkEl("strong", "", "font-size:12.5px;color:#fde047;", ms.icon + " " + ms.name));
+if (ms.claimed) {
+row.appendChild(mkEl("span", "", "font-size:11px;color:#4ade80;font-weight:700;", "✅ 受取済"));
+} else if (ms.done) {
+var cBtn = mkEl("button", "v18-p41-btn", "", "🎁 報酬を受け取る");
+cBtn.type = "button";
+cBtn.setAttribute("data-p41-claim", String(ms.id));
+cBtn.addEventListener("click", function () {
+claimMission(ms.id);
 lastCardSig = "";
 syncPortfolioSyncCard(body);
 });
+row.appendChild(cBtn);
+} else {
+row.appendChild(mkEl("span", "", "font-size:11px;color:#94a3b8;", "進行中：" + ms.prog));
+}
+item.appendChild(row);
+item.appendChild(mkEl("div", "", "font-size:11px;color:#cbd5e1;", toReadable(ms.desc, gNum)));
+item.appendChild(mkEl("div", "", "font-size:10.5px;color:#7dd3fc;", "報酬：RPG " + ms.rpg.gold + "G / 島 " + ms.island.bells + "ベル・" + ms.island.miles + "マイル / " + ms.deco.icon + ms.deco.name));
+grid.appendChild(item);
 });
+card.appendChild(grid);
+var decoWrap = mkEl("div", "", "margin-top:8px;font-size:11.5px;color:#cbd5e1;");
+decoWrap.appendChild(mkEl("strong", "", "", "🏝️ 解放済み ほしぞら島 記念デコ："));
+var pills = mkEl("div", "v18-p41-pills");
+if (snap.unlockedDecos.length) {
+snap.unlockedDecos.forEach(function (d) {
+pills.appendChild(mkEl("span", "v18-p41-pill", "", d.icon + " " + d.name));
+});
+} else {
+pills.appendChild(mkEl("span", "", "font-size:11px;color:#94a3b8;", "まだ解放されていません"));
+}
+decoWrap.appendChild(pills);
+card.appendChild(decoWrap);
+pfRoot.appendChild(card);
 lastCardSig = sig;
 } finally {
 isMutating = false;
@@ -47064,19 +47084,19 @@ if (SL.V18UniversalTTS && typeof SL.V18UniversalTTS.stopGuide === "function") {
 SL.V18UniversalTTS.stopGuide(reason || "p42_guard");
 stopped = true;
 }
-} catch (e) {}
+} catch (e) { void e; }
 try {
 if (SL.V14QuizTTS && typeof SL.V14QuizTTS.stopForSceneChange === "function") {
 SL.V14QuizTTS.stopForSceneChange(reason || "p42_guard");
 stopped = true;
 }
-} catch (e) {}
+} catch (e) { void e; }
 try {
 if (typeof window !== "undefined" && window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") {
 window.speechSynthesis.cancel();
 stopped = true;
 }
-} catch (e) {}
+} catch (e) { void e; }
 return stopped;
 }
 function isElementVisible(el) {
@@ -47114,7 +47134,7 @@ try {
 if (document.body && document.body.style && document.body.style.overflow === "hidden") {
 document.body.style.overflow = "";
 }
-} catch (e) {}
+} catch (e) { void e; }
 var target = document.getElementById("game-canvas") || document.getElementById("canvas") || document.body;
 try {
 if (target && typeof target.focus === "function") {
@@ -47122,7 +47142,7 @@ target.focus({ preventScroll: true });
 return true;
 }
 } catch (e) {
-try { if (target && typeof target.focus === "function") { target.focus(); return true; } } catch (_) {}
+try { if (target && typeof target.focus === "function") { target.focus(); return true; } } catch (e) { void e; }
 }
 return false;
 }
@@ -47190,12 +47210,12 @@ try {
 if (document.activeElement && typeof document.activeElement.blur === "function") {
 document.activeElement.blur();
 }
-} catch (e) {}
+} catch (e) { void e; }
 return { action: "blur_input" };
 }
 var res = closeTopmostOverlay();
 if (res.closed && typeof ev.preventDefault === "function") {
-try { ev.preventDefault(); } catch (e) {}
+try { ev.preventDefault(); } catch (e) { void e; }
 }
 return res.closed ? { action: "closed", target: res.target } : { action: "none" };
 }
@@ -47210,7 +47230,7 @@ vh = Math.round(window.visualViewport.height);
 vh = Math.round(window.innerHeight);
 }
 }
-} catch (e) {}
+} catch (e) { void e; }
 if (vh > 100 && document.documentElement.style && typeof document.documentElement.style.setProperty === "function") {
 document.documentElement.style.setProperty("--sl-dvh", vh + "px");
 document.documentElement.style.setProperty("--sl-vh-unit", (vh * 0.01).toFixed(2) + "px");
@@ -47229,7 +47249,7 @@ try {
 if (SL.Audio && SL.Audio.ctx && SL.Audio.ctx.state === "suspended" && typeof SL.Audio.ctx.resume === "function") {
 SL.Audio.ctx.resume();
 }
-} catch (e) {}
+} catch (e) { void e; }
 }
 function ensureStyles() {
 if (typeof document === "undefined" || !document.head) return;
@@ -52893,11 +52913,11 @@ function safeGet(k) {
 try { return g.localStorage ? g.localStorage.getItem(k) : null; } catch (_) { return null; }
 }
 function safeSet(k, v) {
-try { if (g.localStorage) { g.localStorage.setItem(k, String(v)); return true; } } catch (_) {}
+try { if (g.localStorage) { g.localStorage.setItem(k, String(v)); return true; } } catch (e) { void e; }
 return false;
 }
 function safeRemove(k) {
-try { if (g.localStorage) { g.localStorage.removeItem(k); return true; } } catch (_) {}
+try { if (g.localStorage) { g.localStorage.removeItem(k); return true; } } catch (e) { void e; }
 return false;
 }
 function safeParse(raw, fallback) {
@@ -52918,7 +52938,7 @@ if (SL.V18Phase46SchoolPro.isTeacherUnlocked()) return true;
 if (SL.V18Phase45Pro && typeof SL.V18Phase45Pro.isTeacherUnlocked === "function") {
 if (SL.V18Phase45Pro.isTeacherUnlocked()) return true;
 }
-} catch (_) {}
+} catch (e) { void e; }
 return false;
 }
 function clearTeacherMemory() {
@@ -53097,12 +53117,12 @@ ttsRate: trMode,
 syncEco: !!cfg.ecoMode
 });
 }
-} catch (_) {}
+} catch (e) { void e; }
 try {
 if (SL.V18Phase46RpgUxPro && typeof SL.V18Phase46RpgUxPro.setUxPrefs === "function") {
 SL.V18Phase46RpgUxPro.setUxPrefs({ compactTopbar: cfg.compactTopbar });
 }
-} catch (_) {}
+} catch (e) { void e; }
 var state = { version: 1, appliedAt: nowIso(), activeConfig: cfg };
 safeSet(CFG_KEY, JSON.stringify(state));
 return { ok: true, applied: true, config: cfg, appliedAt: state.appliedAt };
@@ -53129,7 +53149,7 @@ var idleFn = typeof g.requestIdleCallback === "function"
 : function (cb) { return setTimeout(cb, 16); };
 try {
 idleFn(function () { scheduled = true; });
-} catch (_) {}
+} catch (e) { void e; }
 return { ok: true, offlineMode: offline, idleSchedulerReady: true, ranSync: scheduled };
 }
 var SCHEMA_DEFAULTS = {
@@ -53279,16 +53299,55 @@ wrap.id = MODAL_ID;
 wrap.setAttribute("role", "dialog");
 wrap.setAttribute("aria-modal", "true");
 wrap.style.cssText = "position:fixed;inset:0;z-index:100062;background:rgba(15,23,42,.68);display:flex;align-items:center;justify-content:center;padding:12px;";
-wrap.innerHTML = '<div style="background:#fff;color:#0f172a;width:min(760px,96vw);max-height:88vh;overflow:auto;border-radius:14px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.35);">' +
-'<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:8px;">' +
-'<strong style="font-size:16px;">学校設定・セーブ診断</strong>' +
-'<button type="button" data-p47b-close="1" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;">閉じる</button></div>' +
-'<div style="margin-top:10px;font-size:13px;">' +
-'<p>セーブ健康状態: <strong>' + (diag.healthy ? "正常" : ("要修復 " + diag.issues.length + "件")) + '</strong>（検査キー: ' + diag.scannedKeys + '件） ／ 適用中プリセット: <strong>' + esc(cfgSt.activeConfig ? cfgSt.activeConfig.presetLabel : "未適用") + '</strong>（タブ: ' + esc(tab || "overview") + '）</p>' +
-'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">' +
-'<button type="button" data-p47b-open-srs="1" style="padding:8px 12px;border-radius:8px;border:none;background:#2563eb;color:#fff;cursor:pointer;">復習星図(SRS)＆A4証書を開く</button>' +
-'<button type="button" data-p47b-repair="1" style="padding:8px 12px;border-radius:8px;border:none;background:#0f766e;color:#fff;cursor:pointer;">安全自動修復を実行</button>' +
-'</div></div></div>';
+var mkTxt = function (t) {
+if (typeof document.createTextNode === "function") return document.createTextNode(String(t));
+var sp = document.createElement("span"); sp.textContent = String(t); return sp;
+};
+var panel = document.createElement("div");
+panel.style.cssText = "background:#fff;color:#0f172a;width:min(760px,96vw);max-height:88vh;overflow:auto;border-radius:14px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.35);";
+var head = document.createElement("div");
+head.style.cssText = "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:8px;";
+var titleEl = document.createElement("strong");
+titleEl.style.cssText = "font-size:16px;";
+titleEl.textContent = "学校設定・セーブ診断";
+var closeBtn = document.createElement("button");
+closeBtn.type = "button";
+closeBtn.setAttribute("data-p47b-close", "1");
+closeBtn.style.cssText = "padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;";
+closeBtn.textContent = "閉じる";
+head.appendChild(titleEl);
+head.appendChild(closeBtn);
+var bodyBox = document.createElement("div");
+bodyBox.style.cssText = "margin-top:10px;font-size:13px;";
+var infoP = document.createElement("p");
+infoP.appendChild(mkTxt("セーブ健康状態: "));
+var healthStrong = document.createElement("strong");
+healthStrong.textContent = diag.healthy ? "正常" : ("要修復 " + diag.issues.length + "件");
+infoP.appendChild(healthStrong);
+infoP.appendChild(mkTxt("（検査キー: " + diag.scannedKeys + "件） ／ 適用中プリセット: "));
+var presetStrong = document.createElement("strong");
+presetStrong.textContent = String(cfgSt.activeConfig ? cfgSt.activeConfig.presetLabel : "未適用");
+infoP.appendChild(presetStrong);
+infoP.appendChild(mkTxt("（タブ: " + String(tab || "overview") + "）"));
+var btnRow = document.createElement("div");
+btnRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;";
+var srsBtn = document.createElement("button");
+srsBtn.type = "button";
+srsBtn.setAttribute("data-p47b-open-srs", "1");
+srsBtn.style.cssText = "padding:8px 12px;border-radius:8px;border:none;background:#2563eb;color:#fff;cursor:pointer;";
+srsBtn.textContent = "復習星図(SRS)＆A4証書を開く";
+var repairBtn = document.createElement("button");
+repairBtn.type = "button";
+repairBtn.setAttribute("data-p47b-repair", "1");
+repairBtn.style.cssText = "padding:8px 12px;border-radius:8px;border:none;background:#0f766e;color:#fff;cursor:pointer;";
+repairBtn.textContent = "安全自動修復を実行";
+btnRow.appendChild(srsBtn);
+btnRow.appendChild(repairBtn);
+bodyBox.appendChild(infoP);
+bodyBox.appendChild(btnRow);
+panel.appendChild(head);
+panel.appendChild(bodyBox);
+wrap.appendChild(panel);
 wrap.addEventListener && wrap.addEventListener("click", function (ev) {
 var t = ev && ev.target;
 if (!t) return;
@@ -60427,7 +60486,7 @@ function isHomeStudyEdition() {
 try {
 if (SL._HOME_STUDY_ONLY === true || g.__SL_HOME_STUDY_EDITION__ === true) return true;
 if (typeof location !== "undefined" && location && String(location.pathname || "").indexOf("home_study") >= 0) return true;
-} catch (_) {}
+} catch (e) { void e; }
 return false;
 }
 function escHtml(s) {
@@ -60480,7 +60539,7 @@ if (SL.V18Phase52HomeEvalFeedbackPro && typeof SL.V18Phase52HomeEvalFeedbackPro.
 try {
 var r = SL.V18Phase52HomeEvalFeedbackPro.normalizeSubject10(raw);
 if (SUBJECTS_10.indexOf(r) >= 0) return r;
-} catch (_) {}
+} catch (e) { void e; }
 }
 var s = String(raw || "").trim();
 if (SUBJECTS_10.indexOf(s) >= 0) return s;
@@ -60543,13 +60602,13 @@ try {
 if (typeof localStorage !== "undefined") {
 localStorage.setItem(P54_STORAGE_KEY, JSON.stringify(st));
 }
-} catch (_) {}
+} catch (e) { void e; }
 return st;
 }
 function clearP54State() {
 try {
 if (typeof localStorage !== "undefined") localStorage.removeItem(P54_STORAGE_KEY);
-} catch (_) {}
+} catch (e) { void e; }
 }
 function readJsonLS(key, fallback) {
 try {
@@ -61062,7 +61121,7 @@ changed = true;
 }
 });
 if (changed && typeof localStorage !== "undefined") {
-try { localStorage.setItem(P53_STORAGE_KEY, JSON.stringify(p53)); } catch (_) {}
+try { localStorage.setItem(P53_STORAGE_KEY, JSON.stringify(p53)); } catch (e) { void e; }
 }
 }
 }
@@ -61214,7 +61273,7 @@ var pruned = pruneOldOriginalImages({ keepLatest: 0, dryRun: false });
 if (p52 && Array.isArray(p52.logs)) {
 p52.logs = [];
 if (typeof localStorage !== "undefined") {
-try { localStorage.setItem(P52_STORAGE_KEY, JSON.stringify(p52)); } catch (_) {}
+try { localStorage.setItem(P52_STORAGE_KEY, JSON.stringify(p52)); } catch (e) { void e; }
 }
 }
 return {
@@ -61252,82 +61311,101 @@ var pf = buildTermGrowthPortfolio({});
 var gal = queryPaperNoteGallery({});
 var imgStats = estimateImageStorageStats();
 var share = encodeShareCode54({});
-var bodyHtml = "";
-if (tab === "growth") {
-bodyHtml =
-"<div style='font-size:13px;line-height:1.6;'>" +
-"<p><b>入口 → 途中 → 出口:</b> " + pf.stages.entry.avgScore + "pt → " + pf.stages.mid.avgScore + "pt → " + pf.stages.exit.avgScore + "pt（変化 " + (pf.stages.growthDelta >= 0 ? "+" : "") + pf.stages.growthDelta + "pt）</p>" +
-"<p><b>光っていた力:</b> " + escHtml(pf.nonCogSummary.topStrength.studentLabel) + " ／ <b>次の伸びしろ:</b> " + escHtml(pf.nonCogSummary.nextEdge.studentLabel) + "</p>" +
-"<div style='margin:8px 0;'><label style='font-size:12px;'>SLCFG54 共有コード（教員所見遮断済）:</label>" +
-"<textarea id='p54-share-out' readonly style='width:100%;height:56px;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:6px;'>" + escHtml(share.code) + "</textarea></div>" +
-"<button type='button' id='p54-btn-a4' style='padding:8px 12px;border-radius:8px;border:none;background:#0284c7;color:#fff;cursor:pointer;'>🖨️ 学期のあゆみA4プレビュー</button>" +
-"</div>";
-} else if (tab === "gallery") {
-bodyHtml =
-"<div style='font-size:13px;line-height:1.6;'>" +
-"<p><b>全10教科ノート総数:</b> " + gal.total + "件 ／ <b>画像容量:</b> " + imgStats.totalKb + " KB（状態: " + escHtml(imgStats.status) + "）</p>" +
-"<div style='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;'>" +
-SUBJECTS_10.map(function (s) {
-return "<span style='font-size:11px;padding:3px 7px;border-radius:99px;background:#1e293b;border:1px solid #334155;'>" + escHtml(s) + ": " + (gal.bySubject[s] || 0) + "</span>";
-}).join("") +
-"</div>" +
-"<button type='button' id='p54-btn-prune' style='padding:7px 12px;border-radius:8px;border:none;background:#0f766e;color:#fff;cursor:pointer;'>🧹 古い原本画像のみ軽量化（タグ保持）</button>" +
-"</div>";
-} else if (tab === "rollover") {
-bodyHtml =
-"<div style='font-size:13px;line-height:1.6;'>" +
-"<p>端末移行・年度更新向けのローカル一括バックアップ（FNV-1aチェックサム検証付）です。</p>" +
-"<button type='button' id='p54-btn-export' style='padding:7px 12px;border-radius:8px;border:none;background:#4f46e5;color:#fff;cursor:pointer;margin-right:8px;'>📦 一括バックアップJSON生成</button>" +
-"<button type='button' id='p54-btn-drypurge' style='padding:7px 12px;border-radius:8px;border:none;background:#b45309;color:#fff;cursor:pointer;'>📋 進級軽量パージ試算</button>" +
-"<pre id='p54-rollover-out' style='margin-top:8px;max-height:140px;overflow:auto;background:#0f172a;padding:8px;border-radius:6px;font-size:11px;'></pre>" +
-"</div>";
-} else if (tab === "teacher" && !homeOnly) {
-var td = buildTeacherShokenDraft({});
-bodyHtml =
-"<div style='font-size:13px;line-height:1.6;'>" +
-"<p>教員向けローカル所見下書き支援（家庭学習エディションでは完全遮断されます）</p>" +
-"<textarea readonly style='width:100%;height:120px;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:8px;'>" + escHtml(td.draft) + "</textarea>" +
-"</div>";
-}
-var wrap = document.createElement("div");
-wrap.id = MODAL_ID;
-wrap.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,0.78);display:flex;align-items:center;justify-content:center;padding:16px;";
-wrap.innerHTML =
-"<div style='width:min(680px,96vw);max-height:88vh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:16px;'>" +
-"<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" +
-"<b>📈 成長のあゆみ・ノート図鑑</b>" +
-"<button type='button' id='p54-close' style='background:#334155;color:#fff;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;'>閉じる</button></div>" +
-"<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;'>" +
-"<button type='button' id='p54-tab-growth' style='padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (tab === "growth" ? "#0284c7" : "#1e293b") + ";color:#fff;cursor:pointer;'>📈 成長ポートフォリオ</button>" +
-"<button type='button' id='p54-tab-gallery' style='padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (tab === "gallery" ? "#0f766e" : "#1e293b") + ";color:#fff;cursor:pointer;'>📷 10教科ノート図鑑</button>" +
-"<button type='button' id='p54-tab-rollover' style='padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (tab === "rollover" ? "#4f46e5" : "#1e293b") + ";color:#fff;cursor:pointer;'>📦 年度移行・容量</button>" +
-(homeOnly ? "" : "<button type='button' id='p54-tab-teacher' data-v18-teacher-only='1' style='padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (tab === "teacher" ? "#be123c" : "#1e293b") + ";color:#fff;cursor:pointer;'>👩‍🏫 教員所見下書き</button>") +
-"</div>" +
-bodyHtml +
-"</div>";
-document.body.appendChild(wrap);
-var bind = function (sel, fn) {
-var btn = wrap.querySelector(sel);
-if (btn) btn.addEventListener("click", fn);
+var mkTxt = function (t) {
+if (typeof document.createTextNode === "function") return document.createTextNode(String(t));
+var sp = document.createElement("span"); sp.textContent = String(t); return sp;
 };
-bind("#p54-close", closeModal);
-bind("#p54-tab-growth", function () { renderModal("growth"); });
-bind("#p54-tab-gallery", function () { renderModal("gallery"); });
-bind("#p54-tab-rollover", function () { renderModal("rollover"); });
-if (!homeOnly) bind("#p54-tab-teacher", function () { renderModal("teacher"); });
-bind("#p54-btn-a4", function () {
+var mkEl = function (tag, css, text, id) {
+var el = document.createElement(tag);
+if (id) el.id = id;
+if (css) el.style.cssText = css;
+if (text !== undefined && text !== null) el.textContent = String(text);
+return el;
+};
+var mkBtn = function (id, css, text, onClick) {
+var b = mkEl("button", css, text, id);
+b.type = "button";
+if (onClick) b.addEventListener("click", onClick);
+return b;
+};
+var wrap = mkEl("div", "position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,0.78);display:flex;align-items:center;justify-content:center;padding:16px;", null, MODAL_ID);
+var box = mkEl("div", "width:min(680px,96vw);max-height:88vh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:16px;");
+var head = mkEl("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;");
+head.appendChild(mkEl("b", "", "📈 成長のあゆみ・ノート図鑑"));
+head.appendChild(mkBtn("p54-close", "background:#334155;color:#fff;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;", "閉じる", closeModal));
+box.appendChild(head);
+var tabs = mkEl("div", "display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;");
+tabs.appendChild(mkBtn("p54-tab-growth", "padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (tab === "growth" ? "#0284c7" : "#1e293b") + ";color:#fff;cursor:pointer;", "📈 成長ポートフォリオ", function () { renderModal("growth"); }));
+tabs.appendChild(mkBtn("p54-tab-gallery", "padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (tab === "gallery" ? "#0f766e" : "#1e293b") + ";color:#fff;cursor:pointer;", "📷 10教科ノート図鑑", function () { renderModal("gallery"); }));
+tabs.appendChild(mkBtn("p54-tab-rollover", "padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (tab === "rollover" ? "#4f46e5" : "#1e293b") + ";color:#fff;cursor:pointer;", "📦 年度移行・容量", function () { renderModal("rollover"); }));
+if (!homeOnly) {
+var tBtn = mkBtn("p54-tab-teacher", "padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (tab === "teacher" ? "#be123c" : "#1e293b") + ";color:#fff;cursor:pointer;", "👩‍🏫 教員所見下書き", function () { renderModal("teacher"); });
+tBtn.setAttribute("data-v18-teacher-only", "1");
+tabs.appendChild(tBtn);
+}
+box.appendChild(tabs);
+var bodyDiv = mkEl("div", "font-size:13px;line-height:1.6;");
+if (tab === "growth") {
+var p1 = mkEl("p", "");
+p1.appendChild(mkEl("b", "", "入口 → 途中 → 出口:"));
+p1.appendChild(mkTxt(" " + pf.stages.entry.avgScore + "pt → " + pf.stages.mid.avgScore + "pt → " + pf.stages.exit.avgScore + "pt（変化 " + (pf.stages.growthDelta >= 0 ? "+" : "") + pf.stages.growthDelta + "pt）"));
+bodyDiv.appendChild(p1);
+var p2 = mkEl("p", "");
+p2.appendChild(mkEl("b", "", "光っていた力:"));
+p2.appendChild(mkTxt(" " + String(pf.nonCogSummary.topStrength.studentLabel || "") + " ／ "));
+p2.appendChild(mkEl("b", "", "次の伸びしろ:"));
+p2.appendChild(mkTxt(" " + String(pf.nonCogSummary.nextEdge.studentLabel || "")));
+bodyDiv.appendChild(p2);
+var shareWrap = mkEl("div", "margin:8px 0;");
+shareWrap.appendChild(mkEl("label", "font-size:12px;", "SLCFG54 共有コード（教員所見遮断済）:"));
+var ta = mkEl("textarea", "width:100%;height:56px;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:6px;", share.code, "p54-share-out");
+ta.readOnly = true;
+ta.setAttribute("readonly", "");
+ta.value = String(share.code || "");
+shareWrap.appendChild(ta);
+bodyDiv.appendChild(shareWrap);
+bodyDiv.appendChild(mkBtn("p54-btn-a4", "padding:8px 12px;border-radius:8px;border:none;background:#0284c7;color:#fff;cursor:pointer;", "🖨️ 学期のあゆみA4プレビュー", function () {
 var _v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
 if (_v24 && typeof _v24.openSafePrintWindow === "function") _v24.openSafePrintWindow(buildTermAyumiA4Html({})); 
+}));
+} else if (tab === "gallery") {
+var gp = mkEl("p", "");
+gp.appendChild(mkEl("b", "", "全10教科ノート総数:"));
+gp.appendChild(mkTxt(" " + gal.total + "件 ／ "));
+gp.appendChild(mkEl("b", "", "画像容量:"));
+gp.appendChild(mkTxt(" " + imgStats.totalKb + " KB（状態: " + String(imgStats.status || "") + "）"));
+bodyDiv.appendChild(gp);
+var chips = mkEl("div", "display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;");
+SUBJECTS_10.forEach(function (subj) {
+chips.appendChild(mkEl("span", "font-size:11px;padding:3px 7px;border-radius:99px;background:#1e293b;border:1px solid #334155;", subj + ": " + (gal.bySubject[subj] || 0)));
 });
-bind("#p54-btn-prune", function () { pruneOldOriginalImages({ keepLatest: 5, dryRun: false }); renderModal("gallery"); });
-bind("#p54-btn-export", function () {
-var out = wrap.querySelector("#p54-rollover-out");
-if (out) out.textContent = JSON.stringify(exportRolloverBundle({}), null, 2);
-});
-bind("#p54-btn-drypurge", function () {
-var out = wrap.querySelector("#p54-rollover-out");
-if (out) out.textContent = JSON.stringify(runGradeRolloverPurge({ dryRun: true }), null, 2);
-});
+bodyDiv.appendChild(chips);
+bodyDiv.appendChild(mkBtn("p54-btn-prune", "padding:7px 12px;border-radius:8px;border:none;background:#0f766e;color:#fff;cursor:pointer;", "🧹 古い原本画像のみ軽量化（タグ保持）", function () {
+pruneOldOriginalImages({ keepLatest: 5, dryRun: false });
+renderModal("gallery");
+}));
+} else if (tab === "rollover") {
+bodyDiv.appendChild(mkEl("p", "", "端末移行・年度更新向けのローカル一括バックアップ（FNV-1aチェックサム検証付）です。"));
+var outPre = mkEl("pre", "margin-top:8px;max-height:140px;overflow:auto;background:#0f172a;padding:8px;border-radius:6px;font-size:11px;", "", "p54-rollover-out");
+bodyDiv.appendChild(mkBtn("p54-btn-export", "padding:7px 12px;border-radius:8px;border:none;background:#4f46e5;color:#fff;cursor:pointer;margin-right:8px;", "📦 一括バックアップJSON生成", function () {
+outPre.textContent = JSON.stringify(exportRolloverBundle({}), null, 2);
+}));
+bodyDiv.appendChild(mkBtn("p54-btn-drypurge", "padding:7px 12px;border-radius:8px;border:none;background:#b45309;color:#fff;cursor:pointer;", "📋 進級軽量パージ試算", function () {
+outPre.textContent = JSON.stringify(runGradeRolloverPurge({ dryRun: true }), null, 2);
+}));
+bodyDiv.appendChild(outPre);
+} else if (tab === "teacher" && !homeOnly) {
+var td = buildTeacherShokenDraft({});
+bodyDiv.appendChild(mkEl("p", "", "教員向けローカル所見下書き支援（家庭学習エディションでは完全遮断されます）"));
+var tTa = mkEl("textarea", "width:100%;height:120px;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:8px;", td.draft);
+tTa.readOnly = true;
+tTa.setAttribute("readonly", "");
+tTa.value = String(td.draft || "");
+bodyDiv.appendChild(tTa);
+}
+box.appendChild(bodyDiv);
+wrap.appendChild(box);
+document.body.appendChild(wrap);
 return wrap;
 }
 function openModal(initialTab) {
@@ -74358,6 +74436,15 @@ text: filters.onlyDue ? "期限・弱点のみ" : "すべて表示",
 onClick: function () { filters.onlyDue = !filters.onlyDue; renderQueueTab(body, filters, switchTab); }
 });
 filterRow.appendChild(dueBtn);
+var overdueBtn = makeEl("button", {
+id: "p169-overdue-only",
+type: "button",
+className: "p169-btn" + (filters.onlyOverdue ? " active" : ""),
+attrs: { "aria-pressed": filters.onlyOverdue ? "true" : "false" },
+text: filters.onlyOverdue ? "⏰ 超過のみON" : "⏰ 超過のみ",
+onClick: function () { filters.onlyOverdue = !filters.onlyOverdue; renderQueueTab(body, filters, switchTab); }
+});
+filterRow.appendChild(overdueBtn);
 var kwInp = makeEl("input", {
 id: "p169-keyword-filter",
 type: "search",
@@ -74389,22 +74476,24 @@ if (curSort === sortOpts[si][0]) sOpt.selected = true;
 sortSel.appendChild(sOpt);
 }
 filterRow.appendChild(sortSel);
-var hasFilter = !!(filters.subject || filters.grade || filters.tier || filters.onlyDue || (filters.keyword && filters.keyword.trim()) || (curSort !== "priority"));
+var hasFilter = !!(filters.subject || filters.grade || filters.tier || filters.onlyDue || filters.onlyOverdue || (filters.keyword && filters.keyword.trim()) || (curSort !== "priority"));
+function resetAllFilters() {
+filters.subject = "";
+filters.grade = "";
+filters.tier = "";
+filters.onlyDue = false;
+filters.onlyOverdue = false;
+filters.keyword = "";
+filters.sort = "priority";
+renderQueueTab(body, filters, switchTab);
+}
 var resetBtn = makeEl("button", {
 id: "p169-filter-reset",
 type: "button",
 className: "p169-btn",
 text: "↺ リセット",
 style: { opacity: hasFilter ? "1" : "0.55" },
-onClick: function () {
-filters.subject = "";
-filters.grade = "";
-filters.tier = "";
-filters.onlyDue = false;
-filters.keyword = "";
-filters.sort = "priority";
-renderQueueTab(body, filters, switchTab);
-}
+onClick: resetAllFilters
 });
 filterRow.appendChild(resetBtn);
 var queue = getUnifiedReviewQueue({
@@ -74420,6 +74509,11 @@ if (kwNorm) {
 queue = queue.filter(function (it) {
 var hay = (String(it.unitName || "") + " " + String(it.subject || "") + " " + String(it.grade || "")).toLowerCase();
 return hay.indexOf(kwNorm) !== -1;
+});
+}
+if (filters.onlyOverdue) {
+queue = queue.filter(function (it) {
+return (Number(it.overdueDays) || 0) > 0;
 });
 }
 if (curSort === "overdue") {
@@ -74446,14 +74540,28 @@ filterRow.appendChild(countBadge);
 body.appendChild(filterRow);
 if (queue.length === 0) {
 var empty = makeEl("div", { className: "p169-card" });
-empty.appendChild(makeEl("div", { text: "条件に一致する復習単元はありません。クイズに取り組むと、SRS（Phase 47）と弱点分析（Phase 50）へ自動で記録されます。" }));
-empty.appendChild(makeEl("button", {
+empty.appendChild(makeEl("div", {
+text: hasFilter
+? "現在の絞り込み条件に一致する復習単元はありません。フィルタを解除すると他の復習候補が表示されます。"
+: "条件に一致する復習単元はありません。クイズに取り組むと、SRS（Phase 47）と弱点分析（Phase 50）へ自動で記録されます。"
+}));
+var emptyBtns = makeEl("div", { style: { display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "8px" } });
+if (hasFilter) {
+emptyBtns.appendChild(makeEl("button", {
+id: "p169-empty-reset",
+type: "button",
+className: "p169-btn active",
+text: "↺ フィルタを解除",
+onClick: resetAllFilters
+}));
+}
+emptyBtns.appendChild(makeEl("button", {
 type: "button",
 className: "p169-btn primary",
-style: { marginTop: "8px" },
 text: "おまかせで1問チャレンジ",
 onClick: function () { switchTab("drill", ""); }
 }));
+empty.appendChild(emptyBtns);
 body.appendChild(empty);
 return;
 }
@@ -74712,7 +74820,7 @@ box.appendChild(head);
 var tabs = makeEl("div", { className: "p169-tabs" });
 var body = makeEl("div");
 var initOpts = opts && typeof opts === "object" ? opts : {};
-var filters = { subject: safeStr(initOpts.subject, 32), grade: safeStr(initOpts.grade, 16), tier: "", onlyDue: true };
+var filters = { subject: safeStr(initOpts.subject, 32), grade: safeStr(initOpts.grade, 16), tier: "", onlyDue: true, onlyOverdue: false };
 var tabDefs = [
 ["queue", "今日の復習キュー"],
 ["drill", "即復習チャレンジ"],

@@ -563,13 +563,13 @@
     try {
       if (typeof localStorage === "undefined") return;
       localStorage.setItem(GROWTH_HIST_KEY, JSON.stringify(hist || {}));
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   function clearGrowthHistory() {
     try {
       if (typeof localStorage !== "undefined") localStorage.removeItem(GROWTH_HIST_KEY);
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   function pickDeterministicIndex(seedStr, len) {
@@ -1564,7 +1564,7 @@
           }
         }
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     g.__SL_REFL_GUIDE_HIST__ = init;
     return init;
   }
@@ -1581,7 +1581,7 @@
           inv: hist.inv.slice(-5)
         }));
       }
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   function pickNonRepeatingIdx(len, recentList, preferredOrder) {
@@ -1841,7 +1841,7 @@
           }
         }
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     g.__SL_DOMAIN14_GUIDE_HIST__ = init;
     return init;
   }
@@ -1852,7 +1852,7 @@
       if (g.localStorage && typeof g.localStorage.setItem === "function") {
         g.localStorage.setItem(DOMAIN_GUIDE_STORE_KEY, JSON.stringify({ cursors: hist.cursors }));
       }
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   function buildDomain14WritingGuides(inp, scored) {

@@ -128,13 +128,13 @@
     try {
       if (SL.Audio && typeof SL.Audio.se === "function") SL.Audio.se(name);
       else if (SL.V14StudyPark && typeof SL.V14StudyPark.playSE === "function") SL.V14StudyPark.playSE(name);
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   function toReadable(text, gradeNum) {
     var iq = SL.V14StudyInquiry100;
     if (iq && typeof iq.toGradeReadableText === "function") {
-      try { return iq.toGradeReadableText(String(text || ""), gradeNum || 5); } catch (e) {}
+      try { return iq.toGradeReadableText(String(text || ""), gradeNum || 5); } catch (e) { void e; }
     }
     return String(text || "");
   }
@@ -187,7 +187,7 @@
       try {
         var r = SL.V18StudyPortfolioTeacherPro.loadRecords();
         if (Array.isArray(r)) return r;
-      } catch (e) {}
+      } catch (e) { void e; }
     }
     try {
       if (typeof localStorage === "undefined") return [];
@@ -319,7 +319,7 @@
           granted.push("🎫" + miles + "マイル");
         }
       }
-    } catch (e) {}
+    } catch (e) { void e; }
     return granted;
   }
 
@@ -358,7 +358,7 @@
           });
         }
       }
-    } catch (e) {}
+    } catch (e) { void e; }
 
     if (ms.island) {
       var islNotes = grantIslandRewards(ms.island.bells || 0, ms.island.miles || 0);
@@ -406,7 +406,7 @@
         };
         SL.StudySynergy._p41Wrapped = true;
       }
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   function ensureStyles() {
@@ -489,77 +489,96 @@
       card.className = "v18-p41-card";
       var gNum = snap.metrics.gradeNum || 5;
 
-      var titleSelect = snap.unlockedTitles.length
-        ? '<select id="v18-p41-title-sel" style="background:#0f172a;color:#fef08a;border:1px solid rgba(250,204,21,.5);border-radius:7px;padding:4px 8px;font-size:11.5px;">' +
-            '<option value="">称号なし</option>' +
-            snap.unlockedTitles.map(function (t) {
-              return '<option value="' + esc(t) + '"' + (t === snap.equippedTitle ? " selected" : "") + '>' + esc(t) + '</option>';
-            }).join("") +
-          '</select>'
-        : '<span style="font-size:11px;color:#94a3b8;">ミッション達成で称号解放</span>';
+      var mkEl = function (tag, cls, css, text) {
+        var el = document.createElement(tag);
+        if (cls) el.className = cls;
+        if (css) el.style.cssText = css;
+        if (text !== undefined && text !== null) el.textContent = String(text);
+        return el;
+      };
+      var head = mkEl("div", "v18-p41-head");
+      var headLeft = mkEl("div");
+      headLeft.appendChild(mkEl("strong", "", "font-size:14px;color:#fde047;", "🌟 " + toReadable("本編RPG・ほしぞら島 探究連動ミッション", gNum)));
+      headLeft.appendChild(mkEl("div", "", "font-size:11px;color:#cbd5e1;margin-top:2px;", "達成数：" + snap.claimedCount + " / " + snap.missions.length + "（RPG EXP・G 連動ボーナス：+" + snap.bonusPct + "%）"));
+      head.appendChild(headLeft);
 
-      var missionHtml = snap.missions.map(function (ms) {
-        var cls = ms.claimed ? "claimed" : (ms.done ? "ready" : "");
-        var btnHtml = ms.claimed
-          ? '<span style="font-size:11px;color:#4ade80;font-weight:700;">✅ 受取済</span>'
-          : (ms.done
-              ? '<button type="button" class="v18-p41-btn" data-p41-claim="' + esc(ms.id) + '">🎁 報酬を受け取る</button>'
-              : '<span style="font-size:11px;color:#94a3b8;">進行中：' + esc(ms.prog) + '</span>');
-        return '<div class="v18-p41-item ' + cls + '">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
-            '<strong style="font-size:12.5px;color:#fde047;">' + ms.icon + ' ' + esc(ms.name) + '</strong>' +
-            btnHtml +
-          '</div>' +
-          '<div style="font-size:11px;color:#cbd5e1;">' + esc(toReadable(ms.desc, gNum)) + '</div>' +
-          '<div style="font-size:10.5px;color:#7dd3fc;">報酬：RPG ' + ms.rpg.gold + 'G / 島 ' + ms.island.bells + 'ベル・' + ms.island.miles + 'マイル / ' + ms.deco.icon + esc(ms.deco.name) + '</div>' +
-        '</div>';
-      }).join("");
-
-      var decoHtml = snap.unlockedDecos.length
-        ? snap.unlockedDecos.map(function (d) {
-            return '<span class="v18-p41-pill">' + d.icon + ' ' + esc(d.name) + '</span>';
-          }).join("")
-        : '<span style="font-size:11px;color:#94a3b8;">まだ解放されていません</span>';
-
-      card.innerHTML =
-        '<div class="v18-p41-head">' +
-          '<div>' +
-            '<strong style="font-size:14px;color:#fde047;">🌟 ' + esc(toReadable("本編RPG・ほしぞら島 探究連動ミッション", gNum)) + '</strong>' +
-            '<div style="font-size:11px;color:#cbd5e1;margin-top:2px;">達成数：' + snap.claimedCount + ' / ' + snap.missions.length + '（RPG EXP・G 連動ボーナス：+' + snap.bonusPct + '%）</div>' +
-          '</div>' +
-          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-            '<span style="font-size:11px;color:#fde047;">装備称号：</span>' + titleSelect +
-            '<button type="button" id="v18-p41-claim-all" class="v18-p41-btn"' + (snap.claimableCount === 0 ? " disabled" : "") + '>🎁 未受取 ' + snap.claimableCount + '件を一括受取</button>' +
-          '</div>' +
-        '</div>' +
-        (lastStatusMsg ? '<div style="font-size:11.5px;color:#4ade80;margin-bottom:6px;">' + esc(lastStatusMsg) + '</div>' : '') +
-        '<div class="v18-p41-grid">' + missionHtml + '</div>' +
-        '<div style="margin-top:8px;font-size:11.5px;color:#cbd5e1;"><strong>🏝️ 解放済み ほしぞら島 記念デコ：</strong><div class="v18-p41-pills">' + decoHtml + '</div></div>';
-
-      pfRoot.appendChild(card);
-
-      var sel = card.querySelector("#v18-p41-title-sel");
-      if (sel) {
-        sel.addEventListener("change", function () {
-          equipTitle(sel.value);
+      var headRight = mkEl("div", "", "display:flex;align-items:center;gap:6px;flex-wrap:wrap;");
+      headRight.appendChild(mkEl("span", "", "font-size:11px;color:#fde047;", "装備称号："));
+      if (snap.unlockedTitles.length) {
+        var sel = mkEl("select", "", "background:#0f172a;color:#fef08a;border:1px solid rgba(250,204,21,.5);border-radius:7px;padding:4px 8px;font-size:11.5px;");
+        sel.id = "v18-p41-title-sel";
+        var emptyOpt = mkEl("option", "", "", "称号なし");
+        emptyOpt.value = "";
+        sel.appendChild(emptyOpt);
+        snap.unlockedTitles.forEach(function (t) {
+          var opt = mkEl("option", "", "", t);
+          opt.value = t;
+          if (t === snap.equippedTitle) opt.selected = true;
+          sel.appendChild(opt);
         });
+        sel.addEventListener("change", function () { equipTitle(sel.value); });
+        headRight.appendChild(sel);
+      } else {
+        headRight.appendChild(mkEl("span", "", "font-size:11px;color:#94a3b8;", "ミッション達成で称号解放"));
       }
-      var allBtn = card.querySelector("#v18-p41-claim-all");
-      if (allBtn) {
-        allBtn.addEventListener("click", function () {
-          claimAllReady();
-          lastCardSig = "";
-          syncPortfolioSyncCard(body);
-        });
-      }
-      card.querySelectorAll("[data-p41-claim]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          var id = btn.getAttribute("data-p41-claim");
-          claimMission(id);
-          lastCardSig = "";
-          syncPortfolioSyncCard(body);
-        });
+      var allBtn = mkEl("button", "v18-p41-btn", "", "🎁 未受取 " + snap.claimableCount + "件を一括受取");
+      allBtn.type = "button";
+      allBtn.id = "v18-p41-claim-all";
+      if (snap.claimableCount === 0) allBtn.disabled = true;
+      allBtn.addEventListener("click", function () {
+        claimAllReady();
+        lastCardSig = "";
+        syncPortfolioSyncCard(body);
       });
+      headRight.appendChild(allBtn);
+      head.appendChild(headRight);
+      card.appendChild(head);
+
+      if (lastStatusMsg) {
+        card.appendChild(mkEl("div", "", "font-size:11.5px;color:#4ade80;margin-bottom:6px;", lastStatusMsg));
+      }
+
+      var grid = mkEl("div", "v18-p41-grid");
+      snap.missions.forEach(function (ms) {
+        var cls = ms.claimed ? "claimed" : (ms.done ? "ready" : "");
+        var item = mkEl("div", cls ? ("v18-p41-item " + cls) : "v18-p41-item");
+        var row = mkEl("div", "", "display:flex;justify-content:space-between;align-items:center;gap:6px;");
+        row.appendChild(mkEl("strong", "", "font-size:12.5px;color:#fde047;", ms.icon + " " + ms.name));
+        if (ms.claimed) {
+          row.appendChild(mkEl("span", "", "font-size:11px;color:#4ade80;font-weight:700;", "✅ 受取済"));
+        } else if (ms.done) {
+          var cBtn = mkEl("button", "v18-p41-btn", "", "🎁 報酬を受け取る");
+          cBtn.type = "button";
+          cBtn.setAttribute("data-p41-claim", String(ms.id));
+          cBtn.addEventListener("click", function () {
+            claimMission(ms.id);
+            lastCardSig = "";
+            syncPortfolioSyncCard(body);
+          });
+          row.appendChild(cBtn);
+        } else {
+          row.appendChild(mkEl("span", "", "font-size:11px;color:#94a3b8;", "進行中：" + ms.prog));
+        }
+        item.appendChild(row);
+        item.appendChild(mkEl("div", "", "font-size:11px;color:#cbd5e1;", toReadable(ms.desc, gNum)));
+        item.appendChild(mkEl("div", "", "font-size:10.5px;color:#7dd3fc;", "報酬：RPG " + ms.rpg.gold + "G / 島 " + ms.island.bells + "ベル・" + ms.island.miles + "マイル / " + ms.deco.icon + ms.deco.name));
+        grid.appendChild(item);
+      });
+      card.appendChild(grid);
+
+      var decoWrap = mkEl("div", "", "margin-top:8px;font-size:11.5px;color:#cbd5e1;");
+      decoWrap.appendChild(mkEl("strong", "", "", "🏝️ 解放済み ほしぞら島 記念デコ："));
+      var pills = mkEl("div", "v18-p41-pills");
+      if (snap.unlockedDecos.length) {
+        snap.unlockedDecos.forEach(function (d) {
+          pills.appendChild(mkEl("span", "v18-p41-pill", "", d.icon + " " + d.name));
+        });
+      } else {
+        pills.appendChild(mkEl("span", "", "font-size:11px;color:#94a3b8;", "まだ解放されていません"));
+      }
+      decoWrap.appendChild(pills);
+      card.appendChild(decoWrap);
+      pfRoot.appendChild(card);
 
       lastCardSig = sig;
     } finally {

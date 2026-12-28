@@ -52,7 +52,7 @@
     try {
       if (SL._HOME_STUDY_ONLY === true || g.__SL_HOME_STUDY_EDITION__ === true) return true;
       if (typeof location !== "undefined" && location && String(location.pathname || "").indexOf("home_study") >= 0) return true;
-    } catch (_) {}
+    } catch (e) { void e; }
     return false;
   }
 
@@ -111,7 +111,7 @@
       try {
         var r = SL.V18Phase52HomeEvalFeedbackPro.normalizeSubject10(raw);
         if (SUBJECTS_10.indexOf(r) >= 0) return r;
-      } catch (_) {}
+      } catch (e) { void e; }
     }
     var s = String(raw || "").trim();
     if (SUBJECTS_10.indexOf(s) >= 0) return s;
@@ -178,14 +178,14 @@
       if (typeof localStorage !== "undefined") {
         localStorage.setItem(P54_STORAGE_KEY, JSON.stringify(st));
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     return st;
   }
 
   function clearP54State() {
     try {
       if (typeof localStorage !== "undefined") localStorage.removeItem(P54_STORAGE_KEY);
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   function readJsonLS(key, fallback) {
@@ -745,7 +745,7 @@
           }
         });
         if (changed && typeof localStorage !== "undefined") {
-          try { localStorage.setItem(P53_STORAGE_KEY, JSON.stringify(p53)); } catch (_) {}
+          try { localStorage.setItem(P53_STORAGE_KEY, JSON.stringify(p53)); } catch (e) { void e; }
         }
       }
     }
@@ -909,7 +909,7 @@
     if (p52 && Array.isArray(p52.logs)) {
       p52.logs = [];
       if (typeof localStorage !== "undefined") {
-        try { localStorage.setItem(P52_STORAGE_KEY, JSON.stringify(p52)); } catch (_) {}
+        try { localStorage.setItem(P52_STORAGE_KEY, JSON.stringify(p52)); } catch (e) { void e; }
       }
     }
     return {
@@ -955,84 +955,103 @@
     var imgStats = estimateImageStorageStats();
     var share = encodeShareCode54({});
 
-    var bodyHtml = "";
+    var mkTxt = function (t) {
+      if (typeof document.createTextNode === "function") return document.createTextNode(String(t));
+      var sp = document.createElement("span"); sp.textContent = String(t); return sp;
+    };
+    var mkEl = function (tag, css, text, id) {
+      var el = document.createElement(tag);
+      if (id) el.id = id;
+      if (css) el.style.cssText = css;
+      if (text !== undefined && text !== null) el.textContent = String(text);
+      return el;
+    };
+    var mkBtn = function (id, css, text, onClick) {
+      var b = mkEl("button", css, text, id);
+      b.type = "button";
+      if (onClick) b.addEventListener("click", onClick);
+      return b;
+    };
+    var wrap = mkEl("div", "position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,0.78);display:flex;align-items:center;justify-content:center;padding:16px;", null, MODAL_ID);
+    var box = mkEl("div", "width:min(680px,96vw);max-height:88vh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:16px;");
+    var head = mkEl("div", "display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;");
+    head.appendChild(mkEl("b", "", "📈 成長のあゆみ・ノート図鑑"));
+    head.appendChild(mkBtn("p54-close", "background:#334155;color:#fff;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;", "閉じる", closeModal));
+    box.appendChild(head);
+
+    var tabs = mkEl("div", "display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;");
+    tabs.appendChild(mkBtn("p54-tab-growth", "padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (tab === "growth" ? "#0284c7" : "#1e293b") + ";color:#fff;cursor:pointer;", "📈 成長ポートフォリオ", function () { renderModal("growth"); }));
+    tabs.appendChild(mkBtn("p54-tab-gallery", "padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (tab === "gallery" ? "#0f766e" : "#1e293b") + ";color:#fff;cursor:pointer;", "📷 10教科ノート図鑑", function () { renderModal("gallery"); }));
+    tabs.appendChild(mkBtn("p54-tab-rollover", "padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (tab === "rollover" ? "#4f46e5" : "#1e293b") + ";color:#fff;cursor:pointer;", "📦 年度移行・容量", function () { renderModal("rollover"); }));
+    if (!homeOnly) {
+      var tBtn = mkBtn("p54-tab-teacher", "padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (tab === "teacher" ? "#be123c" : "#1e293b") + ";color:#fff;cursor:pointer;", "👩‍🏫 教員所見下書き", function () { renderModal("teacher"); });
+      tBtn.setAttribute("data-v18-teacher-only", "1");
+      tabs.appendChild(tBtn);
+    }
+    box.appendChild(tabs);
+
+    var bodyDiv = mkEl("div", "font-size:13px;line-height:1.6;");
     if (tab === "growth") {
-      bodyHtml =
-        "<div style='font-size:13px;line-height:1.6;'>" +
-        "<p><b>入口 → 途中 → 出口:</b> " + pf.stages.entry.avgScore + "pt → " + pf.stages.mid.avgScore + "pt → " + pf.stages.exit.avgScore + "pt（変化 " + (pf.stages.growthDelta >= 0 ? "+" : "") + pf.stages.growthDelta + "pt）</p>" +
-        "<p><b>光っていた力:</b> " + escHtml(pf.nonCogSummary.topStrength.studentLabel) + " ／ <b>次の伸びしろ:</b> " + escHtml(pf.nonCogSummary.nextEdge.studentLabel) + "</p>" +
-        "<div style='margin:8px 0;'><label style='font-size:12px;'>SLCFG54 共有コード（教員所見遮断済）:</label>" +
-        "<textarea id='p54-share-out' readonly style='width:100%;height:56px;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:6px;'>" + escHtml(share.code) + "</textarea></div>" +
-        "<button type='button' id='p54-btn-a4' style='padding:8px 12px;border-radius:8px;border:none;background:#0284c7;color:#fff;cursor:pointer;'>🖨️ 学期のあゆみA4プレビュー</button>" +
-        "</div>";
+      var p1 = mkEl("p", "");
+      p1.appendChild(mkEl("b", "", "入口 → 途中 → 出口:"));
+      p1.appendChild(mkTxt(" " + pf.stages.entry.avgScore + "pt → " + pf.stages.mid.avgScore + "pt → " + pf.stages.exit.avgScore + "pt（変化 " + (pf.stages.growthDelta >= 0 ? "+" : "") + pf.stages.growthDelta + "pt）"));
+      bodyDiv.appendChild(p1);
+      var p2 = mkEl("p", "");
+      p2.appendChild(mkEl("b", "", "光っていた力:"));
+      p2.appendChild(mkTxt(" " + String(pf.nonCogSummary.topStrength.studentLabel || "") + " ／ "));
+      p2.appendChild(mkEl("b", "", "次の伸びしろ:"));
+      p2.appendChild(mkTxt(" " + String(pf.nonCogSummary.nextEdge.studentLabel || "")));
+      bodyDiv.appendChild(p2);
+      var shareWrap = mkEl("div", "margin:8px 0;");
+      shareWrap.appendChild(mkEl("label", "font-size:12px;", "SLCFG54 共有コード（教員所見遮断済）:"));
+      var ta = mkEl("textarea", "width:100%;height:56px;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:6px;", share.code, "p54-share-out");
+      ta.readOnly = true;
+      ta.setAttribute("readonly", "");
+      ta.value = String(share.code || "");
+      shareWrap.appendChild(ta);
+      bodyDiv.appendChild(shareWrap);
+      bodyDiv.appendChild(mkBtn("p54-btn-a4", "padding:8px 12px;border-radius:8px;border:none;background:#0284c7;color:#fff;cursor:pointer;", "🖨️ 学期のあゆみA4プレビュー", function () {
+        var _v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+        if (_v24 && typeof _v24.openSafePrintWindow === "function") _v24.openSafePrintWindow(buildTermAyumiA4Html({})); // Phase 156
+      }));
     } else if (tab === "gallery") {
-      bodyHtml =
-        "<div style='font-size:13px;line-height:1.6;'>" +
-        "<p><b>全10教科ノート総数:</b> " + gal.total + "件 ／ <b>画像容量:</b> " + imgStats.totalKb + " KB（状態: " + escHtml(imgStats.status) + "）</p>" +
-        "<div style='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;'>" +
-        SUBJECTS_10.map(function (s) {
-          return "<span style='font-size:11px;padding:3px 7px;border-radius:99px;background:#1e293b;border:1px solid #334155;'>" + escHtml(s) + ": " + (gal.bySubject[s] || 0) + "</span>";
-        }).join("") +
-        "</div>" +
-        "<button type='button' id='p54-btn-prune' style='padding:7px 12px;border-radius:8px;border:none;background:#0f766e;color:#fff;cursor:pointer;'>🧹 古い原本画像のみ軽量化（タグ保持）</button>" +
-        "</div>";
+      var gp = mkEl("p", "");
+      gp.appendChild(mkEl("b", "", "全10教科ノート総数:"));
+      gp.appendChild(mkTxt(" " + gal.total + "件 ／ "));
+      gp.appendChild(mkEl("b", "", "画像容量:"));
+      gp.appendChild(mkTxt(" " + imgStats.totalKb + " KB（状態: " + String(imgStats.status || "") + "）"));
+      bodyDiv.appendChild(gp);
+      var chips = mkEl("div", "display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;");
+      SUBJECTS_10.forEach(function (subj) {
+        chips.appendChild(mkEl("span", "font-size:11px;padding:3px 7px;border-radius:99px;background:#1e293b;border:1px solid #334155;", subj + ": " + (gal.bySubject[subj] || 0)));
+      });
+      bodyDiv.appendChild(chips);
+      bodyDiv.appendChild(mkBtn("p54-btn-prune", "padding:7px 12px;border-radius:8px;border:none;background:#0f766e;color:#fff;cursor:pointer;", "🧹 古い原本画像のみ軽量化（タグ保持）", function () {
+        pruneOldOriginalImages({ keepLatest: 5, dryRun: false });
+        renderModal("gallery");
+      }));
     } else if (tab === "rollover") {
-      bodyHtml =
-        "<div style='font-size:13px;line-height:1.6;'>" +
-        "<p>端末移行・年度更新向けのローカル一括バックアップ（FNV-1aチェックサム検証付）です。</p>" +
-        "<button type='button' id='p54-btn-export' style='padding:7px 12px;border-radius:8px;border:none;background:#4f46e5;color:#fff;cursor:pointer;margin-right:8px;'>📦 一括バックアップJSON生成</button>" +
-        "<button type='button' id='p54-btn-drypurge' style='padding:7px 12px;border-radius:8px;border:none;background:#b45309;color:#fff;cursor:pointer;'>📋 進級軽量パージ試算</button>" +
-        "<pre id='p54-rollover-out' style='margin-top:8px;max-height:140px;overflow:auto;background:#0f172a;padding:8px;border-radius:6px;font-size:11px;'></pre>" +
-        "</div>";
+      bodyDiv.appendChild(mkEl("p", "", "端末移行・年度更新向けのローカル一括バックアップ（FNV-1aチェックサム検証付）です。"));
+      var outPre = mkEl("pre", "margin-top:8px;max-height:140px;overflow:auto;background:#0f172a;padding:8px;border-radius:6px;font-size:11px;", "", "p54-rollover-out");
+      bodyDiv.appendChild(mkBtn("p54-btn-export", "padding:7px 12px;border-radius:8px;border:none;background:#4f46e5;color:#fff;cursor:pointer;margin-right:8px;", "📦 一括バックアップJSON生成", function () {
+        outPre.textContent = JSON.stringify(exportRolloverBundle({}), null, 2);
+      }));
+      bodyDiv.appendChild(mkBtn("p54-btn-drypurge", "padding:7px 12px;border-radius:8px;border:none;background:#b45309;color:#fff;cursor:pointer;", "📋 進級軽量パージ試算", function () {
+        outPre.textContent = JSON.stringify(runGradeRolloverPurge({ dryRun: true }), null, 2);
+      }));
+      bodyDiv.appendChild(outPre);
     } else if (tab === "teacher" && !homeOnly) {
       var td = buildTeacherShokenDraft({});
-      bodyHtml =
-        "<div style='font-size:13px;line-height:1.6;'>" +
-        "<p>教員向けローカル所見下書き支援（家庭学習エディションでは完全遮断されます）</p>" +
-        "<textarea readonly style='width:100%;height:120px;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:8px;'>" + escHtml(td.draft) + "</textarea>" +
-        "</div>";
+      bodyDiv.appendChild(mkEl("p", "", "教員向けローカル所見下書き支援（家庭学習エディションでは完全遮断されます）"));
+      var tTa = mkEl("textarea", "width:100%;height:120px;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:8px;", td.draft);
+      tTa.readOnly = true;
+      tTa.setAttribute("readonly", "");
+      tTa.value = String(td.draft || "");
+      bodyDiv.appendChild(tTa);
     }
-
-    var wrap = document.createElement("div");
-    wrap.id = MODAL_ID;
-    wrap.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,0.78);display:flex;align-items:center;justify-content:center;padding:16px;";
-    wrap.innerHTML =
-      "<div style='width:min(680px,96vw);max-height:88vh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:16px;'>" +
-      "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" +
-      "<b>📈 成長のあゆみ・ノート図鑑</b>" +
-      "<button type='button' id='p54-close' style='background:#334155;color:#fff;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;'>閉じる</button></div>" +
-      "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;'>" +
-      "<button type='button' id='p54-tab-growth' style='padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (tab === "growth" ? "#0284c7" : "#1e293b") + ";color:#fff;cursor:pointer;'>📈 成長ポートフォリオ</button>" +
-      "<button type='button' id='p54-tab-gallery' style='padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (tab === "gallery" ? "#0f766e" : "#1e293b") + ";color:#fff;cursor:pointer;'>📷 10教科ノート図鑑</button>" +
-      "<button type='button' id='p54-tab-rollover' style='padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (tab === "rollover" ? "#4f46e5" : "#1e293b") + ";color:#fff;cursor:pointer;'>📦 年度移行・容量</button>" +
-      (homeOnly ? "" : "<button type='button' id='p54-tab-teacher' data-v18-teacher-only='1' style='padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (tab === "teacher" ? "#be123c" : "#1e293b") + ";color:#fff;cursor:pointer;'>👩‍🏫 教員所見下書き</button>") +
-      "</div>" +
-      bodyHtml +
-      "</div>";
-
+    box.appendChild(bodyDiv);
+    wrap.appendChild(box);
     document.body.appendChild(wrap);
-    var bind = function (sel, fn) {
-      var btn = wrap.querySelector(sel);
-      if (btn) btn.addEventListener("click", fn);
-    };
-    bind("#p54-close", closeModal);
-    bind("#p54-tab-growth", function () { renderModal("growth"); });
-    bind("#p54-tab-gallery", function () { renderModal("gallery"); });
-    bind("#p54-tab-rollover", function () { renderModal("rollover"); });
-    if (!homeOnly) bind("#p54-tab-teacher", function () { renderModal("teacher"); });
-    bind("#p54-btn-a4", function () {
-      var _v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
-      if (_v24 && typeof _v24.openSafePrintWindow === "function") _v24.openSafePrintWindow(buildTermAyumiA4Html({})); // Phase 156
-    });
-    bind("#p54-btn-prune", function () { pruneOldOriginalImages({ keepLatest: 5, dryRun: false }); renderModal("gallery"); });
-    bind("#p54-btn-export", function () {
-      var out = wrap.querySelector("#p54-rollover-out");
-      if (out) out.textContent = JSON.stringify(exportRolloverBundle({}), null, 2);
-    });
-    bind("#p54-btn-drypurge", function () {
-      var out = wrap.querySelector("#p54-rollover-out");
-      if (out) out.textContent = JSON.stringify(runGradeRolloverPurge({ dryRun: true }), null, 2);
-    });
     return wrap;
   }
 

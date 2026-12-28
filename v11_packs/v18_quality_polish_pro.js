@@ -15,19 +15,19 @@
         SL.V18UniversalTTS.stopGuide(reason || "p42_guard");
         stopped = true;
       }
-    } catch (e) {}
+    } catch (e) { void e; }
     try {
       if (SL.V14QuizTTS && typeof SL.V14QuizTTS.stopForSceneChange === "function") {
         SL.V14QuizTTS.stopForSceneChange(reason || "p42_guard");
         stopped = true;
       }
-    } catch (e) {}
+    } catch (e) { void e; }
     try {
       if (typeof window !== "undefined" && window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") {
         window.speechSynthesis.cancel();
         stopped = true;
       }
-    } catch (e) {}
+    } catch (e) { void e; }
     return stopped;
   }
 
@@ -69,7 +69,7 @@
       if (document.body && document.body.style && document.body.style.overflow === "hidden") {
         document.body.style.overflow = "";
       }
-    } catch (e) {}
+    } catch (e) { void e; }
     var target = document.getElementById("game-canvas") || document.getElementById("canvas") || document.body;
     try {
       if (target && typeof target.focus === "function") {
@@ -77,7 +77,7 @@
         return true;
       }
     } catch (e) {
-      try { if (target && typeof target.focus === "function") { target.focus(); return true; } } catch (_) {}
+      try { if (target && typeof target.focus === "function") { target.focus(); return true; } } catch (e) { void e; }
     }
     return false;
   }
@@ -158,12 +158,12 @@
         if (document.activeElement && typeof document.activeElement.blur === "function") {
           document.activeElement.blur();
         }
-      } catch (e) {}
+      } catch (e) { void e; }
       return { action: "blur_input" };
     }
     var res = closeTopmostOverlay();
     if (res.closed && typeof ev.preventDefault === "function") {
-      try { ev.preventDefault(); } catch (e) {}
+      try { ev.preventDefault(); } catch (e) { void e; }
     }
     return res.closed ? { action: "closed", target: res.target } : { action: "none" };
   }
@@ -179,7 +179,7 @@
           vh = Math.round(window.innerHeight);
         }
       }
-    } catch (e) {}
+    } catch (e) { void e; }
     if (vh > 100 && document.documentElement.style && typeof document.documentElement.style.setProperty === "function") {
       document.documentElement.style.setProperty("--sl-dvh", vh + "px");
       document.documentElement.style.setProperty("--sl-vh-unit", (vh * 0.01).toFixed(2) + "px");
@@ -200,7 +200,7 @@
       if (SL.Audio && SL.Audio.ctx && SL.Audio.ctx.state === "suspended" && typeof SL.Audio.ctx.resume === "function") {
         SL.Audio.ctx.resume();
       }
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   function ensureStyles() {

@@ -1161,6 +1161,16 @@
     });
     filterRow.appendChild(dueBtn);
 
+    var overdueBtn = makeEl("button", {
+      id: "p169-overdue-only",
+      type: "button",
+      className: "p169-btn" + (filters.onlyOverdue ? " active" : ""),
+      attrs: { "aria-pressed": filters.onlyOverdue ? "true" : "false" },
+      text: filters.onlyOverdue ? "⏰ 超過のみON" : "⏰ 超過のみ",
+      onClick: function () { filters.onlyOverdue = !filters.onlyOverdue; renderQueueTab(body, filters, switchTab); }
+    });
+    filterRow.appendChild(overdueBtn);
+
     var kwInp = makeEl("input", {
       id: "p169-keyword-filter",
       type: "search",
@@ -1194,22 +1204,24 @@
     }
     filterRow.appendChild(sortSel);
 
-    var hasFilter = !!(filters.subject || filters.grade || filters.tier || filters.onlyDue || (filters.keyword && filters.keyword.trim()) || (curSort !== "priority"));
+    var hasFilter = !!(filters.subject || filters.grade || filters.tier || filters.onlyDue || filters.onlyOverdue || (filters.keyword && filters.keyword.trim()) || (curSort !== "priority"));
+    function resetAllFilters() {
+      filters.subject = "";
+      filters.grade = "";
+      filters.tier = "";
+      filters.onlyDue = false;
+      filters.onlyOverdue = false;
+      filters.keyword = "";
+      filters.sort = "priority";
+      renderQueueTab(body, filters, switchTab);
+    }
     var resetBtn = makeEl("button", {
       id: "p169-filter-reset",
       type: "button",
       className: "p169-btn",
       text: "↺ リセット",
       style: { opacity: hasFilter ? "1" : "0.55" },
-      onClick: function () {
-        filters.subject = "";
-        filters.grade = "";
-        filters.tier = "";
-        filters.onlyDue = false;
-        filters.keyword = "";
-        filters.sort = "priority";
-        renderQueueTab(body, filters, switchTab);
-      }
+      onClick: resetAllFilters
     });
     filterRow.appendChild(resetBtn);
 
@@ -1227,6 +1239,12 @@
       queue = queue.filter(function (it) {
         var hay = (String(it.unitName || "") + " " + String(it.subject || "") + " " + String(it.grade || "")).toLowerCase();
         return hay.indexOf(kwNorm) !== -1;
+      });
+    }
+
+    if (filters.onlyOverdue) {
+      queue = queue.filter(function (it) {
+        return (Number(it.overdueDays) || 0) > 0;
       });
     }
 
@@ -1256,14 +1274,28 @@
 
     if (queue.length === 0) {
       var empty = makeEl("div", { className: "p169-card" });
-      empty.appendChild(makeEl("div", { text: "条件に一致する復習単元はありません。クイズに取り組むと、SRS（Phase 47）と弱点分析（Phase 50）へ自動で記録されます。" }));
-      empty.appendChild(makeEl("button", {
+      empty.appendChild(makeEl("div", {
+        text: hasFilter
+          ? "現在の絞り込み条件に一致する復習単元はありません。フィルタを解除すると他の復習候補が表示されます。"
+          : "条件に一致する復習単元はありません。クイズに取り組むと、SRS（Phase 47）と弱点分析（Phase 50）へ自動で記録されます。"
+      }));
+      var emptyBtns = makeEl("div", { style: { display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "8px" } });
+      if (hasFilter) {
+        emptyBtns.appendChild(makeEl("button", {
+          id: "p169-empty-reset",
+          type: "button",
+          className: "p169-btn active",
+          text: "↺ フィルタを解除",
+          onClick: resetAllFilters
+        }));
+      }
+      emptyBtns.appendChild(makeEl("button", {
         type: "button",
         className: "p169-btn primary",
-        style: { marginTop: "8px" },
         text: "おまかせで1問チャレンジ",
         onClick: function () { switchTab("drill", ""); }
       }));
+      empty.appendChild(emptyBtns);
       body.appendChild(empty);
       return;
     }
@@ -1536,7 +1568,7 @@
     var tabs = makeEl("div", { className: "p169-tabs" });
     var body = makeEl("div");
     var initOpts = opts && typeof opts === "object" ? opts : {};
-    var filters = { subject: safeStr(initOpts.subject, 32), grade: safeStr(initOpts.grade, 16), tier: "", onlyDue: true };
+    var filters = { subject: safeStr(initOpts.subject, 32), grade: safeStr(initOpts.grade, 16), tier: "", onlyDue: true, onlyOverdue: false };
     var tabDefs = [
       ["queue", "今日の復習キュー"],
       ["drill", "即復習チャレンジ"],

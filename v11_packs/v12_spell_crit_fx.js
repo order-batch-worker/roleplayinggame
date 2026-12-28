@@ -13,7 +13,7 @@
     try {
       if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
         var p = ac.resume();
-        if (p && typeof p.catch === "function") p.catch(function () {});
+        if (p && typeof p.catch === "function") p.catch(function (e) { void e; });
       }
       if (!ac._slSilentPrimed && typeof ac.createBuffer === "function" && typeof ac.createBufferSource === "function") {
         ac._slSilentPrimed = true;
@@ -23,7 +23,7 @@
         src.connect(ac.destination);
         src.start(0);
       }
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   function installUnlock() {
@@ -32,7 +32,7 @@
     var evs = ["pointerdown", "touchstart", "mousedown", "keydown", "click"];
     for (var i = 0; i < evs.length; i++) {
       try { window.addEventListener(evs[i], unlockSharedAC, { capture: true, passive: true }); }
-      catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (__) {} }
+      catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (e) { void e; } }
     }
     if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
       document.addEventListener("visibilitychange", function () {
@@ -46,7 +46,7 @@
     var ac = SL._sharedAudioCtx;
     if (ac && ac.state !== "closed") {
       if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
-        try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function () {}); } catch (_) {}
+        try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function (e) { void e; }); } catch (e) { void e; }
       }
       return ac;
     }
@@ -56,7 +56,7 @@
       ac = new AC();
       SL._sharedAudioCtx = ac;
       if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
-        var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function () {});
+        var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function (e) { void e; });
       }
     } catch (_) {
       return null;
@@ -170,7 +170,7 @@
       for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
     if (outBus) outBus.gain.setTargetAtTime(getVol() * 1.15, ac.currentTime, 0.015);
-    if (ac.state === "suspended") ac.resume().catch(function() {});
+    if (ac.state === "suspended") ac.resume().catch(function (e) { void e; });
     return ac;
   }
   function tone(f0, f1, dur, type, vol, delay, lp) {
@@ -223,7 +223,7 @@
       nz(0.11, "bandpass", 1800, 520, 0.38, 0.015, 1.4);
       tone(155, 27, 0.34, "sine", 0.60, 0.085);
       tone(110, 26, 0.28, "sawtooth", 0.26, 0.085, 300);
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   // 属性別・威力連動SE (Lv.1〜4)
@@ -321,7 +321,7 @@
           tone(f*2, f*2, 0.18, "sine", 0.08*p, idx*0.055);
         });
       }
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   // ---- Canvas Visual Overlay ----

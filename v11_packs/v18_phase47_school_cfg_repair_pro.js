@@ -24,11 +24,11 @@
     try { return g.localStorage ? g.localStorage.getItem(k) : null; } catch (_) { return null; }
   }
   function safeSet(k, v) {
-    try { if (g.localStorage) { g.localStorage.setItem(k, String(v)); return true; } } catch (_) {}
+    try { if (g.localStorage) { g.localStorage.setItem(k, String(v)); return true; } } catch (e) { void e; }
     return false;
   }
   function safeRemove(k) {
-    try { if (g.localStorage) { g.localStorage.removeItem(k); return true; } } catch (_) {}
+    try { if (g.localStorage) { g.localStorage.removeItem(k); return true; } } catch (e) { void e; }
     return false;
   }
   function safeParse(raw, fallback) {
@@ -50,7 +50,7 @@
       if (SL.V18Phase45Pro && typeof SL.V18Phase45Pro.isTeacherUnlocked === "function") {
         if (SL.V18Phase45Pro.isTeacherUnlocked()) return true;
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     return false;
   }
 
@@ -240,12 +240,12 @@
           syncEco: !!cfg.ecoMode
         });
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     try {
       if (SL.V18Phase46RpgUxPro && typeof SL.V18Phase46RpgUxPro.setUxPrefs === "function") {
         SL.V18Phase46RpgUxPro.setUxPrefs({ compactTopbar: cfg.compactTopbar });
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     var state = { version: 1, appliedAt: nowIso(), activeConfig: cfg };
     safeSet(CFG_KEY, JSON.stringify(state));
     return { ok: true, applied: true, config: cfg, appliedAt: state.appliedAt };
@@ -274,7 +274,7 @@
       : function (cb) { return setTimeout(cb, 16); };
     try {
       idleFn(function () { scheduled = true; });
-    } catch (_) {}
+    } catch (e) { void e; }
     return { ok: true, offlineMode: offline, idleSchedulerReady: true, ranSync: scheduled };
   }
 
@@ -434,16 +434,55 @@
     wrap.setAttribute("role", "dialog");
     wrap.setAttribute("aria-modal", "true");
     wrap.style.cssText = "position:fixed;inset:0;z-index:100062;background:rgba(15,23,42,.68);display:flex;align-items:center;justify-content:center;padding:12px;";
-    wrap.innerHTML = '<div style="background:#fff;color:#0f172a;width:min(760px,96vw);max-height:88vh;overflow:auto;border-radius:14px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.35);">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:8px;">' +
-      '<strong style="font-size:16px;">学校設定・セーブ診断</strong>' +
-      '<button type="button" data-p47b-close="1" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;">閉じる</button></div>' +
-      '<div style="margin-top:10px;font-size:13px;">' +
-      '<p>セーブ健康状態: <strong>' + (diag.healthy ? "正常" : ("要修復 " + diag.issues.length + "件")) + '</strong>（検査キー: ' + diag.scannedKeys + '件） ／ 適用中プリセット: <strong>' + esc(cfgSt.activeConfig ? cfgSt.activeConfig.presetLabel : "未適用") + '</strong>（タブ: ' + esc(tab || "overview") + '）</p>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">' +
-      '<button type="button" data-p47b-open-srs="1" style="padding:8px 12px;border-radius:8px;border:none;background:#2563eb;color:#fff;cursor:pointer;">復習星図(SRS)＆A4証書を開く</button>' +
-      '<button type="button" data-p47b-repair="1" style="padding:8px 12px;border-radius:8px;border:none;background:#0f766e;color:#fff;cursor:pointer;">安全自動修復を実行</button>' +
-      '</div></div></div>';
+    var mkTxt = function (t) {
+      if (typeof document.createTextNode === "function") return document.createTextNode(String(t));
+      var sp = document.createElement("span"); sp.textContent = String(t); return sp;
+    };
+    var panel = document.createElement("div");
+    panel.style.cssText = "background:#fff;color:#0f172a;width:min(760px,96vw);max-height:88vh;overflow:auto;border-radius:14px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.35);";
+    var head = document.createElement("div");
+    head.style.cssText = "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:8px;";
+    var titleEl = document.createElement("strong");
+    titleEl.style.cssText = "font-size:16px;";
+    titleEl.textContent = "学校設定・セーブ診断";
+    var closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.setAttribute("data-p47b-close", "1");
+    closeBtn.style.cssText = "padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;";
+    closeBtn.textContent = "閉じる";
+    head.appendChild(titleEl);
+    head.appendChild(closeBtn);
+    var bodyBox = document.createElement("div");
+    bodyBox.style.cssText = "margin-top:10px;font-size:13px;";
+    var infoP = document.createElement("p");
+    infoP.appendChild(mkTxt("セーブ健康状態: "));
+    var healthStrong = document.createElement("strong");
+    healthStrong.textContent = diag.healthy ? "正常" : ("要修復 " + diag.issues.length + "件");
+    infoP.appendChild(healthStrong);
+    infoP.appendChild(mkTxt("（検査キー: " + diag.scannedKeys + "件） ／ 適用中プリセット: "));
+    var presetStrong = document.createElement("strong");
+    presetStrong.textContent = String(cfgSt.activeConfig ? cfgSt.activeConfig.presetLabel : "未適用");
+    infoP.appendChild(presetStrong);
+    infoP.appendChild(mkTxt("（タブ: " + String(tab || "overview") + "）"));
+    var btnRow = document.createElement("div");
+    btnRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;";
+    var srsBtn = document.createElement("button");
+    srsBtn.type = "button";
+    srsBtn.setAttribute("data-p47b-open-srs", "1");
+    srsBtn.style.cssText = "padding:8px 12px;border-radius:8px;border:none;background:#2563eb;color:#fff;cursor:pointer;";
+    srsBtn.textContent = "復習星図(SRS)＆A4証書を開く";
+    var repairBtn = document.createElement("button");
+    repairBtn.type = "button";
+    repairBtn.setAttribute("data-p47b-repair", "1");
+    repairBtn.style.cssText = "padding:8px 12px;border-radius:8px;border:none;background:#0f766e;color:#fff;cursor:pointer;";
+    repairBtn.textContent = "安全自動修復を実行";
+    btnRow.appendChild(srsBtn);
+    btnRow.appendChild(repairBtn);
+    bodyBox.appendChild(infoP);
+    bodyBox.appendChild(btnRow);
+    panel.appendChild(head);
+    panel.appendChild(bodyBox);
+    wrap.appendChild(panel);
     wrap.addEventListener && wrap.addEventListener("click", function (ev) {
       var t = ev && ev.target;
       if (!t) return;

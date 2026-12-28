@@ -71,10 +71,10 @@
 
   function getGameState() {
     if (typeof U.gameStateProvider === "function") {
-      try { return U.gameStateProvider(); } catch (_) {}
+      try { return U.gameStateProvider(); } catch (e) { void e; }
     }
     if (SL && typeof SL.getState === "function") {
-      try { return SL.getState(); } catch (_) {}
+      try { return SL.getState(); } catch (e) { void e; }
     }
     if (global.state && Array.isArray(global.state.party)) return global.state;
     return null;
@@ -1383,7 +1383,7 @@
         }
         showToast("ルーム作成完了！ コード: " + info.roomCode, "ok", 4000);
         if (typeof U.onJoinedCallback === "function") {
-          try { U.onJoinedCallback(info); } catch (_) {}
+          try { U.onJoinedCallback(info); } catch (e) { void e; }
         }
         renderAll(true);
       })
@@ -1431,7 +1431,7 @@
         U.pendingInvite = null;
         showToast("ルーム " + info.roomCode + " に参加しました！", "ok", 3500);
         if (typeof U.onJoinedCallback === "function") {
-          try { U.onJoinedCallback(info); } catch (_) {}
+          try { U.onJoinedCallback(info); } catch (e) { void e; }
         }
         renderAll(true);
       })
@@ -1508,7 +1508,7 @@
         P.restoreSoloSnapshot(gs, { mergeOwnProgress: true });
       }
       if (typeof U.onLeftCallback === "function") {
-        try { U.onLeftCallback(); } catch (_) {}
+        try { U.onLeftCallback(); } catch (e) { void e; }
       }
       showToast("オンラインルームから退出しました", "warn");
       renderAll(true);
@@ -1542,7 +1542,7 @@
         title: "スターリネージュ オンライン招待",
         text: "ルームコード: " + code + " で一緒にあそぼう！",
         url: T.buildInviteUrl()
-      }).catch(function () {});
+      }).catch(function (e) { void e; });
     }
     else if (act === "toggle_qr") { U.showQr = !U.showQr; renderModal(true); }
     else if (act === "move_up" && P) { notifyActionRes(P.moveUp(btn.getAttribute("data-id"))); }

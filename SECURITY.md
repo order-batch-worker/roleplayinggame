@@ -122,3 +122,8 @@
 - `v16_dq_catalog.js` / `v18_story_living_world.js` / `v18_megahub_retro_fx.js` / `v18_mobile_tablet_fold_ux.js` の空 catch を 0 化、`v17_hoshimon_league.js` / `v18_phase51_home_ux_portfolio_pro.js` / `v18_phase56_lesson_srl_shared_core.js` の DOM シンクおよび空 catch を 0 化（計7パック完全クリーン化）。
 - `scripts/security_audit_baseline.json` を引き下げ（total 3888 -> 3841, JS_DIRECT_DOM_SINK 834 -> 828, AI_FAIL_OPEN_EMPTY_CATCH 3005 -> 2964）。
 - `v19_quiz_srs_loop_pro.js` 復習キューに並び替えセレクタ（`#p169-sort-filter`：優先度順／超過日数順／学年順）と絞り込み件数バッジ（`#p169-queue-count`）を追加し、実 Chrome E2E（`verify_phase176_dom_ec_and_p169_sort_e2e.mjs`）で検証。
+
+### Phase 177（7パック完全クリーン化 & 復習キュー超過のみトグル・0件時ワンクリック解除UX強化）
+- `v12_mp_ui.js` / `v18_study_inquiry_next_curriculum.js` / `v12_spell_crit_fx.js` / `v18_quality_polish_pro.js` の空 catch を 0 化、`v18_phase47_school_cfg_repair_pro.js` / `v18_phase54_growth_gallery_rollover.js` / `v18_study_rpg_island_sync.js` の DOM シンクおよび空 catch を 0 化（計7パック完全クリーン化）。
+- `scripts/security_audit_baseline.json` を引き下げ（total 3841 -> 3661, JS_DIRECT_DOM_SINK 828 -> 814, AI_FAIL_OPEN_EMPTY_CATCH 2964 -> 2798）。
+- `v19_quiz_srs_loop_pro.js` 復習キューに期限超過のみ絞り込みトグル（`#p169-overdue-only`、`aria-pressed`・リセット連動）および 0 件時のワンクリック「↺ フィルタを解除」ボタン（`#p169-empty-reset`）を追加し、実 Chrome E2E（`verify_phase177_dom_ec_and_p169_overdue_e2e.mjs`）で検証。
