@@ -2425,7 +2425,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20376317,"compactedBytes":19598407,"savedBytes":777910,"savedPct":3.8,"inlinedCount":123,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20388961,"compactedBytes":19610119,"savedBytes":778842,"savedPct":3.8,"inlinedCount":123,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -12438,7 +12438,12 @@ var d = info(h), m = (SL.State && SL.State.countMastered) ? SL.State.countMaster
 el.textContent = (st.gameCleared ? "\u2605" : "") + h.name + " Lv." + d.lv + " " + st.gold + "G [" + slotTag + "] \u2605" + m;
 var w = document.createElement("span"); w.className = "v14-hud-exp";
 w.title = d.isMax ? ("Lv." + MAX_LV + " MAX (累計 " + fmtNum(d.exp) + ")") : ("EXP " + fmtNum(d.cur) + "/" + fmtNum(d.span) + " (累計 " + fmtNum(d.exp) + ")");
-w.innerHTML = '<span>' + (d.isMax ? '★Lv.MAX' : ('次Lv:あと' + fmtNum(d.rem))) + '</span><span class="v14-hud-bar"><i style="width:' + d.pct + '%"></i></span>';
+var _sp1 = document.createElement("span");
+_sp1.textContent = d.isMax ? "★Lv.MAX" : ("次Lv:あと" + fmtNum(d.rem));
+var _sp2 = document.createElement("span"); _sp2.className = "v14-hud-bar";
+var _bi1 = document.createElement("i"); _bi1.style.width = d.pct + "%";
+_sp2.appendChild(_bi1);
+w.appendChild(_sp1); w.appendChild(_sp2);
 el.appendChild(w);
 },
 battleMeter: function(u){
@@ -12461,7 +12466,7 @@ vl.textContent = d.isMax
 var nx = rs[i].nextElementSibling;
 if (!nx || !nx.classList.contains("v14-st-exp")) {
 var bar = document.createElement("div"); bar.className = "v14-st-exp";
-bar.innerHTML = '<i style="width:' + d.pct + '%"></i>';
+var _bi2 = document.createElement("i"); _bi2.style.width = d.pct + "%"; bar.appendChild(_bi2);
 rs[i].parentNode.insertBefore(bar, nx);
 }
 break;
@@ -22851,18 +22856,20 @@ if (!wrap) {
 wrap = document.createElement("div");
 wrap.id = "v12-enemy-hp-wrap";
 wrap.className = "v12-ehp-wrap";
-wrap.innerHTML =
-'<div class="v12-ehp-head">' +
-'<span class="v12-ehp-left">' +
-'<span class="v12-ehp-lbl">HP</span>' +
-'<span id="v12-ehp-tag" class="v12-ehp-tag"></span>' +
-'</span>' +
-'<span class="v12-ehp-right">' +
-'<span id="v12-ehp-delta" class="v12-ehp-delta"></span>' +
-'<span id="v12-ehp-val" class="v12-ehp-val">--<small>/--</small></span>' +
-'<span id="v12-ehp-pct" class="v12-ehp-pct">(--%)</span>' +
-'</span>' +
-'</div>';
+var _hd = document.createElement("div"); _hd.className = "v12-ehp-head";
+var _lf = document.createElement("span"); _lf.className = "v12-ehp-left";
+var _lb = document.createElement("span"); _lb.className = "v12-ehp-lbl"; _lb.textContent = "HP";
+var _tg = document.createElement("span"); _tg.id = "v12-ehp-tag"; _tg.className = "v12-ehp-tag";
+_lf.appendChild(_lb); _lf.appendChild(_tg);
+var _rt = document.createElement("span"); _rt.className = "v12-ehp-right";
+var _dl = document.createElement("span"); _dl.id = "v12-ehp-delta"; _dl.className = "v12-ehp-delta";
+var _vl = document.createElement("span"); _vl.id = "v12-ehp-val"; _vl.className = "v12-ehp-val";
+_vl.appendChild(document.createTextNode("--"));
+var _sm0 = document.createElement("small"); _sm0.textContent = "/--"; _vl.appendChild(_sm0);
+var _pc = document.createElement("span"); _pc.id = "v12-ehp-pct"; _pc.className = "v12-ehp-pct"; _pc.textContent = "(--%)";
+_rt.appendChild(_dl); _rt.appendChild(_vl); _rt.appendChild(_pc);
+_hd.appendChild(_lf); _hd.appendChild(_rt);
+wrap.appendChild(_hd);
 track.parentNode.insertBefore(wrap, track);
 wrap.appendChild(track);
 } else if (track.parentNode !== wrap) {
@@ -22916,7 +22923,11 @@ w.classList.add("st-ok");
 hud.tag.textContent = "";
 }
  if(curHp>0&&window.SL&&window.SL.V14Balance){var _bm=window.SL.V14Balance.getMeta(enemy),_blv=window.SL.V14Balance.heroLv();if(_bm.isBoss&&_bm.reqEq&&!window.SL.V14Balance.hasPartyEquip(_bm.reqEq))hud.tag.textContent='\u8981:'+_bm.reqEq;else if(_bm.isBoss&&_blv<_bm.reqLv)hud.tag.textContent='\u8981Lv.'+_bm.reqLv;else if(!_bm.isBoss&&_bm.reqLv-_blv>=2)hud.tag.textContent='\u5371\u967aLv.'+_bm.reqLv;}
-hud.val.innerHTML = curHp.toLocaleString() + '<small>/' + maxHp.toLocaleString() + '</small>';
+while (hud.val.firstChild) hud.val.removeChild(hud.val.firstChild);
+hud.val.appendChild(document.createTextNode(curHp.toLocaleString()));
+var _hpSm = document.createElement("small");
+_hpSm.textContent = "/" + maxHp.toLocaleString();
+hud.val.appendChild(_hpSm);
 hud.pct.textContent = '(' + dispPct + '%)';
 hud.fill.style.width = barPct.toFixed(1) + "%";
 if (isNewEnemy || diff > 0) {
@@ -67903,7 +67914,7 @@ function close(goToAltar) {
 clearAuto();
 isOpen = false;
 if (keyHandler && typeof window !== "undefined") {
-try { window.removeEventListener("keydown", keyHandler, true); } catch (_) {}
+try { window.removeEventListener("keydown", keyHandler, true); } catch (_) { void _; }
 keyHandler = null;
 }
 if (typeof document !== "undefined") {
@@ -67911,21 +67922,21 @@ var ov = document.getElementById(OVERLAY_ID);
 if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
 }
 if (goToAltar) {
-try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("confirm"); } catch (_) {}
+try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("confirm"); } catch (_) { void _; }
 try {
 if (SL.Engine && typeof SL.Engine.warpTo === "function") {
 SL.Engine.warpTo("star_altar", 7, 10, "up");
 }
-} catch (_) {}
-try { SL.UI && SL.UI.showToast && SL.UI.showToast("★クリアデータで冒険を続行できます！"); } catch (_) {}
+} catch (_) { void _; }
+try { SL.UI && SL.UI.showToast && SL.UI.showToast("★クリアデータで冒険を続行できます！"); } catch (_) { void _; }
 } else {
 try {
 var st = SL.State && SL.State.get && SL.State.get();
 var mp = st && SL.Maps && SL.Maps.get && SL.Maps.get(st.mapId);
 if (mp && (mp.id || mp.bgm) && SL.Audio && SL.Audio.playBGM) SL.Audio.playBGM(mp.id || mp.bgm);
-} catch (_) {}
+} catch (_) { void _; }
 }
-try { if (SL.Engine && SL.Engine.clearAllInputs) SL.Engine.clearAllInputs(); } catch (_) {}
+try { if (SL.Engine && SL.Engine.clearAllInputs) SL.Engine.clearAllInputs(); } catch (_) { void _; }
 mountReplayButtons();
 }
 function play(opts) {
@@ -67936,8 +67947,8 @@ close(false);
 var legacyOv = document.getElementById("ending-overlay");
 if (legacyOv) legacyOv.classList.remove("open");
 isOpen = true;
-try { if (SL.Audio && SL.Audio.playBGM) SL.Audio.playBGM("ending"); } catch (_) {}
-try { if (SL.Audio && SL.Audio.playSE) SL.Audio.playSE("fanfare"); } catch (_) {}
+try { if (SL.Audio && SL.Audio.playBGM) SL.Audio.playBGM("ending"); } catch (_) { void _; }
+try { if (SL.Audio && SL.Audio.playSE) SL.Audio.playSE("fanfare"); } catch (_) { void _; }
 var d = gatherStoryData(opts);
 var scenes = buildScenes(d);
 var cur = 0;
@@ -67945,65 +67956,114 @@ var isReplay = !!opts.replay;
 var ov = document.createElement("div");
 ov.id = OVERLAY_ID;
 document.body.appendChild(ov);
-var starHtml = '<div class="v16-epi-stars">' +
-[
+var starPos = [
 [8, 12, 0], [22, 28, .4], [78, 15, .8], [88, 34, 1.2], [15, 72, 1.6],
 [45, 9, 2.0], [65, 82, .6], [92, 76, 1.1], [32, 86, 1.8], [55, 22, .3]
-].map(function (p) {
-return '<span class="v16-epi-star" style="left:' + p[0] + '%;top:' + p[1] + '%;animation-delay:' + p[2] + 's;">✦</span>';
-}).join("") +
-'</div>';
+];
+function mkStrong(txt, col) {
+var s = document.createElement("strong");
+if (col) s.style.color = col;
+s.textContent = String(txt);
+return s;
+}
+function buildStatsEl() {
+var stEl = document.createElement("div"); stEl.className = "v16-epi-stats";
+var h = document.createElement("div"); h.style.cssText = "color:#fde68a;font-weight:900;margin-bottom:4px;";
+h.textContent = "■ " + String(d.heroName || "") + " の冒険と学びの証" + (d.grade ? "（" + String(d.grade) + "）" : "");
+stEl.appendChild(h);
+stEl.appendChild(document.createTextNode("・クリア難易度：")); stEl.appendChild(mkStrong(d.diffLabel || ""));
+if (d.isStage20) { stEl.appendChild(document.createTextNode(" ／ ")); stEl.appendChild(mkStrong("★全20ステージ完全制覇★", "#f472b6")); }
+stEl.appendChild(document.createElement("br"));
+stEl.appendChild(document.createTextNode("・主人公レベル：")); stEl.appendChild(mkStrong("Lv." + d.heroLv));
+stEl.appendChild(document.createTextNode("（戦闘勝利 " + d.battlesWon + " 回 ／ 歩数 " + d.steps + " 歩）"));
+stEl.appendChild(document.createElement("br"));
+stEl.appendChild(document.createTextNode("・知恵の図鑑：")); stEl.appendChild(mkStrong("★習得 " + d.mastered + (d.totalUnits ? " / " + d.totalUnits : "") + " 単元"));
+stEl.appendChild(document.createTextNode("（発見 " + d.discovered + " 単元）"));
+stEl.appendChild(document.createElement("br"));
+stEl.appendChild(document.createTextNode("・仲間モンスター種：")); stEl.appendChild(mkStrong(d.recruited + " 種"));
+if (d.noteCount > 0) { stEl.appendChild(document.createTextNode(" ／ 家庭学習ノート提出：")); stEl.appendChild(mkStrong(d.noteCount + " 回")); }
+if (d.islResCount > 0) { stEl.appendChild(document.createTextNode(" ／ ほしぞらアイランド住民：")); stEl.appendChild(mkStrong(d.islResCount + " 人")); }
+stEl.appendChild(document.createElement("br"));
+if (d.memberNames.length) {
+stEl.appendChild(document.createTextNode("・最終パーティ＆馬車（" + d.memberNames.length + "名）："));
+var mSp = document.createElement("span"); mSp.style.color = "#93c5fd"; mSp.textContent = d.memberNames.join("、");
+stEl.appendChild(mSp);
+}
+return stEl;
+}
+function buildCreditsEl() {
+var cr = document.createElement("div"); cr.className = "v16-epi-credits";
+cr.appendChild(mkStrong("★ CONGRATULATIONS! STORY CLEAR ★"));
+cr.appendChild(document.createElement("br"));
+cr.appendChild(document.createTextNode("星渡りの系譜 ～知恵を継ぐ三代の旅路～"));
+cr.appendChild(document.createElement("br"));
+if (d.totalUnits) {
+cr.appendChild(document.createTextNode("収録学習単元：全 " + d.totalUnits + " 単元 ／ 知恵の閃きと探究の冒険"));
+cr.appendChild(document.createElement("br"));
+}
+cr.appendChild(document.createTextNode("★ クリア特典：『星の祭壇』の【次元の番人】から隠しダンジョン＆裏ボスへ挑戦可能！"));
+cr.appendChild(document.createElement("br"));
+cr.appendChild(document.createTextNode("※このエピローグはクリア後、メニュー『きろく』からいつでも見返せます。"));
+return cr;
+}
 function renderScene() {
 var sc = scenes[cur];
-var dots = scenes.map(function (_, i) {
-return '<span class="v16-epi-dot' + (i === cur ? ' active' : '') + '"></span>';
-}).join("");
-var actionsHtml = sc.isFinal
-? '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">' +
-'<button type="button" id="v16-epi-again" class="v16-epi-btn sec">🔄 最初から見返す</button>' +
-'<button type="button" id="v16-epi-finish" class="v16-epi-btn gold">' +
-(isReplay ? '✕ エピローグを閉じる' : '★ クリアデータで冒険を続ける！') +
-'</button>' +
-'</div>'
-: '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">' +
-(cur > 0 ? '<button type="button" id="v16-epi-prev" class="v16-epi-btn sec">◀ まえへ</button>' : '') +
-'<button type="button" id="v16-epi-skip" class="v16-epi-btn sec">⏭ 記録へ</button>' +
-'<button type="button" id="v16-epi-next" class="v16-epi-btn">つぎへすすむ ▶</button>' +
-'</div>';
-ov.innerHTML =
-starHtml +
-'<div class="v16-epi-card">' +
-'  <div class="v16-epi-head">' +
-'    <span class="v16-epi-chapter">🌌 ' + esc(sc.chapter) + '</span>' +
-'    <span class="v16-epi-step">SCENE ' + (cur + 1) + ' / ' + scenes.length + '</span>' +
-'  </div>' +
-'  <div class="v16-epi-visual">' + sc.visual + '</div>' +
-'  <h2 class="v16-epi-title">' + esc(sc.title) + '</h2>' +
-'  <div><span class="v16-epi-speaker">' + esc(sc.speaker) + '</span></div>' +
-'  <div class="v16-epi-text">' + esc(sc.text) + '</div>' +
-(sc.statsHtml || "") +
-(sc.creditsHtml || "") +
-'  <div class="v16-epi-foot">' +
-'    <div class="v16-epi-dots">' + dots + '</div>' +
-actionsHtml +
-'  </div>' +
-'</div>';
+while (ov.firstChild) ov.removeChild(ov.firstChild);
+var starsWrap = document.createElement("div"); starsWrap.className = "v16-epi-stars";
+for (var si = 0; si < starPos.length; si++) {
+var sp = document.createElement("span"); sp.className = "v16-epi-star";
+sp.style.cssText = "left:" + starPos[si][0] + "%;top:" + starPos[si][1] + "%;animation-delay:" + starPos[si][2] + "s;";
+sp.textContent = "✦"; starsWrap.appendChild(sp);
+}
+ov.appendChild(starsWrap);
+var card = document.createElement("div"); card.className = "v16-epi-card";
+var head = document.createElement("div"); head.className = "v16-epi-head";
+var chap = document.createElement("span"); chap.className = "v16-epi-chapter"; chap.textContent = "🌌 " + String(sc.chapter || "");
+var step = document.createElement("span"); step.className = "v16-epi-step"; step.textContent = "SCENE " + (cur + 1) + " / " + scenes.length;
+head.appendChild(chap); head.appendChild(step); card.appendChild(head);
+var vis = document.createElement("div"); vis.className = "v16-epi-visual"; vis.textContent = String(sc.visual || ""); card.appendChild(vis);
+var h2 = document.createElement("h2"); h2.className = "v16-epi-title"; h2.textContent = String(sc.title || ""); card.appendChild(h2);
+var spkWrap = document.createElement("div");
+var spk = document.createElement("span"); spk.className = "v16-epi-speaker"; spk.textContent = String(sc.speaker || "");
+spkWrap.appendChild(spk); card.appendChild(spkWrap);
+var txt = document.createElement("div"); txt.className = "v16-epi-text"; txt.textContent = String(sc.text || ""); card.appendChild(txt);
+if (sc.statsHtml) card.appendChild(buildStatsEl());
+if (sc.creditsHtml) card.appendChild(buildCreditsEl());
+var foot = document.createElement("div"); foot.className = "v16-epi-foot";
+var dotsEl = document.createElement("div"); dotsEl.className = "v16-epi-dots";
+for (var di = 0; di < scenes.length; di++) {
+var dt = document.createElement("span"); dt.className = "v16-epi-dot" + (di === cur ? " active" : ""); dotsEl.appendChild(dt);
+}
+foot.appendChild(dotsEl);
+var actWrap = document.createElement("div"); actWrap.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;";
+var mkAct = function (id, cls, label) {
+var bt = document.createElement("button"); bt.type = "button"; bt.id = id; bt.className = cls; bt.textContent = label; return bt;
+};
+if (sc.isFinal) {
+actWrap.appendChild(mkAct("v16-epi-again", "v16-epi-btn sec", "🔄 最初から見返す"));
+actWrap.appendChild(mkAct("v16-epi-finish", "v16-epi-btn gold", isReplay ? "✕ エピローグを閉じる" : "★ クリアデータで冒険を続ける！"));
+} else {
+if (cur > 0) actWrap.appendChild(mkAct("v16-epi-prev", "v16-epi-btn sec", "◀ まえへ"));
+actWrap.appendChild(mkAct("v16-epi-skip", "v16-epi-btn sec", "⏭ 記録へ"));
+actWrap.appendChild(mkAct("v16-epi-next", "v16-epi-btn", "つぎへすすむ ▶"));
+}
+foot.appendChild(actWrap); card.appendChild(foot); ov.appendChild(card);
 var bPrev = ov.querySelector("#v16-epi-prev");
 var bSkip = ov.querySelector("#v16-epi-skip");
 var bNext = ov.querySelector("#v16-epi-next");
 var bAgain = ov.querySelector("#v16-epi-again");
 var bFin = ov.querySelector("#v16-epi-finish");
 if (bPrev) bPrev.addEventListener("click", function () {
-if (cur > 0) { cur--; try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("cursor"); } catch (_) {} renderScene(); }
+if (cur > 0) { cur--; try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("cursor"); } catch (_) { void _; } renderScene(); }
 });
 if (bSkip) bSkip.addEventListener("click", function () {
-cur = scenes.length - 1; try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("cursor"); } catch (_) {} renderScene();
+cur = scenes.length - 1; try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("cursor"); } catch (_) { void _; } renderScene();
 });
 if (bNext) bNext.addEventListener("click", function () {
-if (cur < scenes.length - 1) { cur++; try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("confirm"); } catch (_) {} renderScene(); }
+if (cur < scenes.length - 1) { cur++; try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("confirm"); } catch (_) { void _; } renderScene(); }
 });
 if (bAgain) bAgain.addEventListener("click", function () {
-cur = 0; try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("confirm"); } catch (_) {} renderScene();
+cur = 0; try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("confirm"); } catch (_) { void _; } renderScene();
 });
 if (bFin) bFin.addEventListener("click", function () {
 close(!isReplay && !opts.noWarp);
@@ -68016,7 +68076,7 @@ ev.preventDefault();
 if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
 if (cur < scenes.length - 1) {
 cur++;
-try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("confirm"); } catch (_) {}
+try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("confirm"); } catch (_) { void _; }
 renderScene();
 } else {
 close(!isReplay && !opts.noWarp);
@@ -68064,7 +68124,7 @@ SL.UI.say = function (speaker, lines, onDone, opts) {
 var joined = Array.isArray(lines) ? lines.join(" ") : String(lines || "");
 if (joined.indexOf("全20ステージ完全制覇おめでとう") !== -1) {
 var wrappedDone = function () {
-try { if (typeof onDone === "function") onDone(); } catch (_) {}
+try { if (typeof onDone === "function") onDone(); } catch (_) { void _; }
 setTimeout(function () { play({ mode: "stage20", noWarp: true }); }, 250);
 };
 return origSay.call(this, speaker, lines, wrappedDone, opts);
@@ -74060,7 +74120,9 @@ var el = document.getElementById("v18-area-banner");
 if (!el) {
 el = document.createElement("div");
 el.id = "v18-area-banner";
-el.innerHTML = '<div class="v18-ab-sub"></div><div class="v18-ab-main"></div>';
+var _abSub = document.createElement("div"); _abSub.className = "v18-ab-sub";
+var _abMain = document.createElement("div"); _abMain.className = "v18-ab-main";
+el.appendChild(_abSub); el.appendChild(_abMain);
 wrap.appendChild(el);
 }
 el.querySelector(".v18-ab-sub").textContent = sub || "STAR LINEAGE JOURNEY";
@@ -74086,7 +74148,10 @@ var el = document.getElementById("v18-boss-intro");
 if (!el) {
 el = document.createElement("div");
 el.id = "v18-boss-intro";
-el.innerHTML = '<div class="v18-bi-card"><div class="v18-bi-tag"></div><div class="v18-bi-name"></div></div>';
+var _biCard = document.createElement("div"); _biCard.className = "v18-bi-card";
+var _biTag = document.createElement("div"); _biTag.className = "v18-bi-tag";
+var _biName = document.createElement("div"); _biName.className = "v18-bi-name";
+_biCard.appendChild(_biTag); _biCard.appendChild(_biName); el.appendChild(_biCard);
 document.body.appendChild(el);
 }
 var tag = stageNo === 20 ? "★ FINAL BOSS — STAGE 20/20 ★" : (stageNo ? "⚔ BOSS BATTLE — STAGE " + stageNo + "/20" : "⚔ BOSS BATTLE");
@@ -74187,7 +74252,7 @@ try {
 if (enemy && (enemy.isBoss || enemy.isSuperBoss || enemy.isLastBoss)) {
 showBossIntro(enemy.name, enemy.stageNo || (zone === "demon_throne" ? 8 : 0));
 }
-} catch (e) {}
+} catch (e) { void e; }
 return origStart.call(this, enemy, zone, cb);
 };
 SL.Battle._v18ProHooked = true;
@@ -74203,7 +74268,7 @@ else if (name === "crit" || name === "spark") spawnBattleBurst("crit", "#facc15"
 else if (name === "spell" || name === "magic") spawnBattleBurst("spell", "#38bdf8");
 else if (name === "heal") spawnBattleBurst("heal", "#4ade80");
 }
-} catch (e) {}
+} catch (e) { void e; }
 return origSE.apply(this, arguments);
 };
 SL.Audio._v18ProHooked = true;
@@ -95302,7 +95367,7 @@ function isReducedMotion() {
 try {
 if (SL.V18Phase45Pro && SL.V18Phase45Pro.loadUdPrefs && SL.V18Phase45Pro.loadUdPrefs().reducedMotion) return true;
 if (typeof document !== "undefined" && document.documentElement && document.documentElement.classList && document.documentElement.classList.contains("v18-p44-eco")) return true;
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function loadRpgState() {
@@ -95341,7 +95406,7 @@ return p;
 function collectRpgMetrics(override) {
 override = override || {};
 var rpg = loadRpgState(), srlSum = null;
-if (SL.V18Phase45Pro && SL.V18Phase45Pro.computeSrlSummary) { try { srlSum = SL.V18Phase45Pro.computeSrlSummary(); } catch (_) {} }
+if (SL.V18Phase45Pro && SL.V18Phase45Pro.computeSrlSummary) { try { srlSum = SL.V18Phase45Pro.computeSrlSummary(); } catch (_) { void _; } }
 var col = SL.V18Phase46SchoolPro && SL.V18Phase46SchoolPro.loadCollabState ? SL.V18Phase46SchoolPro.loadCollabState() : { cards: [] };
 return {
 srlCycles: Number(override.srlCycles != null ? override.srlCycles : (srlSum && srlSum.totalCycles ? srlSum.totalCycles : 0)),
@@ -95434,7 +95499,7 @@ function closeAllPhase46Modals(exceptId) {
 if (exceptId !== LAUNCHER_MODAL_ID) closeLauncherModal();
 if (exceptId !== RPG_MODAL_ID) closeRpgModal();
 if (exceptId !== "v18-p46-family-collab-modal" && SL.V18Phase46SchoolPro && SL.V18Phase46SchoolPro.closeFamilyCollabModal) {
-try { SL.V18Phase46SchoolPro.closeFamilyCollabModal(); } catch (_) {}
+try { SL.V18Phase46SchoolPro.closeFamilyCollabModal(); } catch (_) { void _; }
 }
 return true;
 }
@@ -95456,13 +95521,45 @@ var bg = document.createElement("div"); bg.id = RPG_MODAL_ID; bg.className = "v1
 var box = document.createElement("div"); box.className = "v18-p46-ux-box";
 function render() {
 var quests = evaluateMemorialQuests(), zukan = evaluateZukanUnlocks();
-var head = "<div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:8px;'><b>⚔️ 三代の系譜メモリアル・ブレイク道場・知恵図鑑</b><button type='button' id='v18-p46-rpg-close'>✕ 閉じる</button></div><div style='display:flex;gap:6px;margin-bottom:8px;'><button type='button' id='v18-p46-rt-mem'>📜 メモリアル</button><button type='button' id='v18-p46-rt-boss'>🛡️ ブレイク道場</button><button type='button' id='v18-p46-rt-zukan'>📖 図鑑 (" + zukan.unlockedCount + "/" + zukan.total + ")</button></div>";
-var body = tab === "memorial"
-? quests.map(function (q) { return "<div style='padding:8px;margin:5px 0;border:1px solid #334155;border-radius:8px;'><b>第" + q.gen + "代 " + esc(q.title) + "</b> (" + q.current + "/" + q.target + ")<div>" + esc(q.storyExcerpt) + "</div></div>"; }).join("")
-: (tab === "boss"
-? "<div><b>" + esc(demoBoss.bossName) + "</b> HP:" + demoBoss.bossHp + " 盾:" + demoBoss.shield + " 弱点:" + esc(demoBoss.weakAspect) + "<div><button type='button' id='v18-p46-boss-hit'>✨ 弱点正解</button><button type='button' id='v18-p46-boss-miss'>🛡️ 思考の盾</button></div><div id='v18-p46-boss-log'></div></div>"
-: "<div class='v18-p46-grid'>" + zukan.entries.map(function (e) { return "<div class='v18-p46-tile'><b>" + (e.unlocked ? esc(e.name) : "？？？") + "</b><div>" + (e.unlocked ? esc(e.lore) : "条件達成で解放") + "</div></div>"; }).join("") + "</div>");
-box.innerHTML = head + body;
+while (box.firstChild) box.removeChild(box.firstChild);
+var mkTxt = function (s) { return typeof document.createTextNode === "function" ? document.createTextNode(String(s)) : (function () { var sp = document.createElement("span"); sp.textContent = String(s); return sp; })(); };
+var mkBtn = function (id, txt) { var bt = document.createElement("button"); bt.type = "button"; bt.id = id; bt.textContent = txt; return bt; };
+var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:8px;";
+var hdB = document.createElement("b"); hdB.textContent = "⚔️ 三代の系譜メモリアル・ブレイク道場・知恵図鑑";
+hd.appendChild(hdB); hd.appendChild(mkBtn("v18-p46-rpg-close", "✕ 閉じる")); box.appendChild(hd);
+var tabs = document.createElement("div"); tabs.style.cssText = "display:flex;gap:6px;margin-bottom:8px;";
+tabs.appendChild(mkBtn("v18-p46-rt-mem", "📜 メモリアル"));
+tabs.appendChild(mkBtn("v18-p46-rt-boss", "🛡️ ブレイク道場"));
+tabs.appendChild(mkBtn("v18-p46-rt-zukan", "📖 図鑑 (" + zukan.unlockedCount + "/" + zukan.total + ")"));
+box.appendChild(tabs);
+if (tab === "memorial") {
+for (var qi = 0; qi < quests.length; qi++) {
+var q = quests[qi];
+var qd = document.createElement("div"); qd.style.cssText = "padding:8px;margin:5px 0;border:1px solid #334155;border-radius:8px;";
+var qb = document.createElement("b"); qb.textContent = "第" + q.gen + "代 " + String(q.title || "");
+qd.appendChild(qb); qd.appendChild(mkTxt(" (" + q.current + "/" + q.target + ")"));
+var qs = document.createElement("div"); qs.textContent = String(q.storyExcerpt || ""); qd.appendChild(qs);
+box.appendChild(qd);
+}
+} else if (tab === "boss") {
+var bd = document.createElement("div");
+var bb = document.createElement("b"); bb.textContent = String(demoBoss.bossName || "");
+bd.appendChild(bb); bd.appendChild(mkTxt(" HP:" + demoBoss.bossHp + " 盾:" + demoBoss.shield + " 弱点:" + String(demoBoss.weakAspect || "")));
+var ba = document.createElement("div");
+ba.appendChild(mkBtn("v18-p46-boss-hit", "✨ 弱点正解")); ba.appendChild(mkBtn("v18-p46-boss-miss", "🛡️ 思考の盾"));
+var bl = document.createElement("div"); bl.id = "v18-p46-boss-log";
+bd.appendChild(ba); bd.appendChild(bl); box.appendChild(bd);
+} else {
+var zg = document.createElement("div"); zg.className = "v18-p46-grid";
+for (var zi = 0; zi < zukan.entries.length; zi++) {
+var ze = zukan.entries[zi];
+var zt = document.createElement("div"); zt.className = "v18-p46-tile";
+var zb = document.createElement("b"); zb.textContent = ze.unlocked ? String(ze.name || "") : "？？？";
+var zl = document.createElement("div"); zl.textContent = ze.unlocked ? String(ze.lore || "") : "条件達成で解放";
+zt.appendChild(zb); zt.appendChild(zl); zg.appendChild(zt);
+}
+box.appendChild(zg);
+}
 var cl = box.querySelector("#v18-p46-rpg-close"); if (cl) cl.addEventListener("click", closeRpgModal);
 var bM = box.querySelector("#v18-p46-rt-mem"); if (bM) bM.addEventListener("click", function () { tab = "memorial"; render(); });
 var bB = box.querySelector("#v18-p46-rt-boss"); if (bB) bB.addEventListener("click", function () { tab = "boss"; render(); });
@@ -95478,7 +95575,23 @@ ensureStyles(); closeAllPhase46Modals(LAUNCHER_MODAL_ID); closeLauncherModal();
 var ux = loadUxPrefs(), h = SL.V18Phase46SchoolPro ? SL.V18Phase46SchoolPro.inspectStorageHealth() : { usagePct: 0, status: "ok" };
 var bg = document.createElement("div"); bg.id = LAUNCHER_MODAL_ID; bg.className = "v18-p46-ux-bg";
 var box = document.createElement("div"); box.className = "v18-p46-ux-box";
-box.innerHTML = "<div style='display:flex;justify-content:space-between;align-items:center;'><b>🧭 総合クイックランチャー (Alt+L)</b><button type='button' id='v18-p46-ln-close'>✕ 閉じる</button></div><div class='v18-p46-grid'><button type='button' class='v18-p46-tile' id='v18-p46-go-fam'><b>🏠 家庭だより</b>A4持ち帰り＆声かけ</button><button type='button' class='v18-p46-tile' id='v18-p46-go-col'><b>🤝 匿名協働</b>SLC46共有＆SRL連動</button><button type='button' class='v18-p46-tile' id='v18-p46-go-rpg'><b>⚔️ 三代メモリアル</b>ブレイク道場＆図鑑</button><button type='button' class='v18-p46-tile' id='v18-p46-go-ud'><b>♿ UD設定</b>Alt+U</button><button type='button' class='v18-p46-tile' id='v18-p46-go-save'><b>💾 セーブ移行</b>自動マージ</button><button type='button' class='v18-p46-tile' id='v18-p46-toggle-compact'><b>✨ トップバー整理: " + (ux.compactTopbar ? "ON" : "OFF") + "</b>容量:" + esc(h.usagePct) + "%</button></div>";
+var mkTxt2 = function (s) { return typeof document.createTextNode === "function" ? document.createTextNode(String(s)) : (function () { var sp = document.createElement("span"); sp.textContent = String(s); return sp; })(); };
+var lHd = document.createElement("div"); lHd.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+var lTtl = document.createElement("b"); lTtl.textContent = "🧭 総合クイックランチャー (Alt+L)";
+var lCl = document.createElement("button"); lCl.type = "button"; lCl.id = "v18-p46-ln-close"; lCl.textContent = "✕ 閉じる";
+lHd.appendChild(lTtl); lHd.appendChild(lCl); box.appendChild(lHd);
+var lGrid = document.createElement("div"); lGrid.className = "v18-p46-grid";
+var mkTile = function (id, title, sub) {
+var bt = document.createElement("button"); bt.type = "button"; bt.className = "v18-p46-tile"; bt.id = id;
+var tb = document.createElement("b"); tb.textContent = title; bt.appendChild(tb); bt.appendChild(mkTxt2(sub)); return bt;
+};
+lGrid.appendChild(mkTile("v18-p46-go-fam", "🏠 家庭だより", "A4持ち帰り＆声かけ"));
+lGrid.appendChild(mkTile("v18-p46-go-col", "🤝 匿名協働", "SLC46共有＆SRL連動"));
+lGrid.appendChild(mkTile("v18-p46-go-rpg", "⚔️ 三代メモリアル", "ブレイク道場＆図鑑"));
+lGrid.appendChild(mkTile("v18-p46-go-ud", "♿ UD設定", "Alt+U"));
+lGrid.appendChild(mkTile("v18-p46-go-save", "💾 セーブ移行", "自動マージ"));
+lGrid.appendChild(mkTile("v18-p46-toggle-compact", "✨ トップバー整理: " + (ux.compactTopbar ? "ON" : "OFF"), "容量:" + String(h.usagePct) + "%"));
+box.appendChild(lGrid);
 var cl = box.querySelector("#v18-p46-ln-close"); if (cl) cl.addEventListener("click", closeLauncherModal);
 var gF = box.querySelector("#v18-p46-go-fam"); if (gF) gF.addEventListener("click", function () { if (SL.V18Phase46SchoolPro) SL.V18Phase46SchoolPro.openFamilyCollabModal("family"); });
 var gC = box.querySelector("#v18-p46-go-col"); if (gC) gC.addEventListener("click", function () { if (SL.V18Phase46SchoolPro) SL.V18Phase46SchoolPro.openFamilyCollabModal("collab"); });
@@ -95536,7 +95649,7 @@ var obs = new MutationObserver(function () {
 if (document.hidden || obsTimer) return;
 obsTimer = setTimeout(function () { obsTimer = null; if (!document.getElementById(LAUNCHER_BTN_ID)) ensureLauncherButton(); }, 280);
 });
-try { obs.observe(document.body, { childList: true, subtree: false }); } catch (_) {}
+try { obs.observe(document.body, { childList: true, subtree: false }); } catch (_) { void _; }
 }
 }
 SL.V18Phase46RpgUxPro = {
@@ -101291,7 +101404,7 @@ return { presetId: _rt.presetId, autoDemote: _rt.autoDemote };
 function savePerfPrefs(p) {
 try {
 if (typeof localStorage !== "undefined") localStorage.setItem(PREF_KEY, JSON.stringify(p));
-} catch (_) {}
+} catch (_) { void _; }
 }
 function getRenderPreset(id) {
 return RENDER_PRESETS[id] || RENDER_PRESETS[_rt.presetId] || RENDER_PRESETS.balanced;
@@ -101313,7 +101426,7 @@ SL.V18Phase49LessonOpsLitePro.setLitePrefs({ liteRender: preset.liteRender, sync
 if (SL.V18Phase50RaidPerfOpsPro && typeof SL.V18Phase50RaidPerfOpsPro.setThrottlePrefs === "function") {
 SL.V18Phase50RaidPerfOpsPro.setThrottlePrefs({ mode: preset.throttleMode, autoThrottle: _rt.autoDemote });
 }
-} catch (_) {}
+} catch (_) { void _; }
 return { ok: true, preset: preset, autoDemote: _rt.autoDemote };
 }
 function evaluateFrameBudget(frameMs, opts) {
@@ -101360,13 +101473,13 @@ try {
 if (typeof window !== "undefined" && window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") {
 window.speechSynthesis.cancel();
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 try {
 if (typeof document !== "undefined" && document.body) {
 document.body._v18RenderPaused = _rt.paused;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return { ok: true, paused: _rt.paused, pauseCount: _rt.pauseCount };
 }
 function runMaintenanceAudit() {
@@ -101391,7 +101504,7 @@ storageBytes += (k.length + v.length) * 2;
 }
 }
 }
-} catch (_) {}
+} catch (_) { void _; }
 var storageKb = Math.round((storageBytes / 1024) * 10) / 10;
 var bundleStats = SL._bundleBuildStats || null;
 var warnings = [];
@@ -101451,35 +101564,44 @@ closeOtherModals();
 closeOpsHubModal();
 var active = tab || "audit";
 var audit = runMaintenanceAudit();
-var bodyHtml = "";
-if (active === "render") {
-bodyHtml = "<p>現在の描画プリセット: <b>" + escHtml(getRenderPreset(_rt.presetId).label) + "</b></p>" +
-"<div style='display:flex;gap:8px;flex-wrap:wrap;'>" +
-"<button type='button' id='v18-p51b-pre-bal'>標準バランス (60fps)</button>" +
-"<button type='button' id='v18-p51b-pre-eco'>学校端末省電力 (30fps)</button>" +
-"<button type='button' id='v18-p51b-pre-lit'>超軽量オフライン (20fps)</button>" +
-"</div>";
-} else {
-var bText = audit.bundleStats
-? ("削減量: " + Math.round((audit.bundleStats.savedBytes || 0) / 1024) + " KB (" + (audit.bundleStats.savedPct || 0) + "%)")
-: "Web配信モード（オフライン統計はオフライン版で計測）";
-bodyHtml = "<ul>" +
-"<li>監査ステータス: <b>" + (audit.ok ? "正常 (OK)" : "要注意") + "</b></li>" +
-"<li>エディション: " + escHtml(audit.edition) + " (家庭学習専用=" + String(audit.homeStudyOnly) + ")</li>" +
-"<li>遅延パック整合: " + (audit.lazyPackOk ? "OK" : "異常") + "</li>" +
-"<li>localStorage使用量: " + audit.storageKb + " KB (" + audit.storageKeys + "キー)</li>" +
-"<li>オフライン軽量化統計: " + escHtml(bText) + "</li>" +
-"</ul>" +
-"<button type='button' id='v18-p51b-go-p51a'>🌟 10分チャレンジ＆授業ポートフォリオを開く</button>";
-}
+var mkTxt = function (s) { return typeof document.createTextNode === "function" ? document.createTextNode(String(s)) : (function () { var sp = document.createElement("span"); sp.textContent = String(s); return sp; })(); };
+var mkBtn = function (id, txt, cls) { var bt = document.createElement("button"); bt.type = "button"; bt.id = id; if (cls) bt.className = cls; bt.textContent = txt; return bt; };
 var root = document.createElement("div");
 root.id = MODAL_ID;
-root.innerHTML =
-"<div class='p51b-card'><div style='display:flex;justify-content:space-between;align-items:center;'><b>🛠️ 省電力・動作チェック</b><button type='button' id='v18-p51b-close'>閉じる</button></div>" +
-"<div class='p51b-tabs'>" +
-"<button type='button' id='v18-p51b-tab-audit' class='" + (active === "audit" ? "active" : "") + "'>🔍 保守統合監査</button>" +
-"<button type='button' id='v18-p51b-tab-render' class='" + (active === "render" ? "active" : "") + "'>⚡ 描画フレーム予算</button>" +
-"</div><div>" + bodyHtml + "</div></div>";
+var card = document.createElement("div"); card.className = "p51b-card";
+var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+var hdB = document.createElement("b"); hdB.textContent = "🛠️ 省電力・動作チェック";
+hd.appendChild(hdB); hd.appendChild(mkBtn("v18-p51b-close", "閉じる")); card.appendChild(hd);
+var tabs = document.createElement("div"); tabs.className = "p51b-tabs";
+tabs.appendChild(mkBtn("v18-p51b-tab-audit", "🔍 保守統合監査", active === "audit" ? "active" : ""));
+tabs.appendChild(mkBtn("v18-p51b-tab-render", "⚡ 描画フレーム予算", active === "render" ? "active" : ""));
+card.appendChild(tabs);
+var bodyEl = document.createElement("div");
+if (active === "render") {
+var p = document.createElement("p"); p.appendChild(mkTxt("現在の描画プリセット: "));
+var pb = document.createElement("b"); pb.textContent = String(getRenderPreset(_rt.presetId).label || "");
+p.appendChild(pb); bodyEl.appendChild(p);
+var row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
+row.appendChild(mkBtn("v18-p51b-pre-bal", "標準バランス (60fps)"));
+row.appendChild(mkBtn("v18-p51b-pre-eco", "学校端末省電力 (30fps)"));
+row.appendChild(mkBtn("v18-p51b-pre-lit", "超軽量オフライン (20fps)"));
+bodyEl.appendChild(row);
+} else {
+var bText = audit.bundleStats ? ("削減量: " + Math.round((audit.bundleStats.savedBytes || 0) / 1024) + " KB (" + (audit.bundleStats.savedPct || 0) + "%)") : "Web配信モード（オフライン統計はオフライン版で計測）";
+var ul = document.createElement("ul");
+var li0 = document.createElement("li"); li0.appendChild(mkTxt("監査ステータス: "));
+var b0 = document.createElement("b"); b0.textContent = audit.ok ? "正常 (OK)" : "要注意"; li0.appendChild(b0); ul.appendChild(li0);
+var items = [
+"エディション: " + String(audit.edition) + " (家庭学習専用=" + String(audit.homeStudyOnly) + ")",
+"遅延パック整合: " + (audit.lazyPackOk ? "OK" : "異常"),
+"localStorage使用量: " + audit.storageKb + " KB (" + audit.storageKeys + "キー)",
+"オフライン軽量化統計: " + bText
+];
+for (var ii = 0; ii < items.length; ii++) { var li = document.createElement("li"); li.textContent = items[ii]; ul.appendChild(li); }
+bodyEl.appendChild(ul);
+bodyEl.appendChild(mkBtn("v18-p51b-go-p51a", "🌟 10分チャレンジ＆授業ポートフォリオを開く"));
+}
+card.appendChild(bodyEl); root.appendChild(card);
 function bind(sel, fn) { var b = root.querySelector(sel); if (b) b.addEventListener("click", fn); }
 bind("#v18-p51b-close", closeOpsHubModal);
 bind("#v18-p51b-tab-audit", function () { openOpsHubModal("audit"); });
@@ -101498,20 +101620,22 @@ if (typeof document === "undefined") return;
 var modal = document.getElementById("v18-p46-launcher-modal");
 if (!modal) return;
 var grid = modal.querySelector(".v18-p46-grid") || modal;
-function addTile(id, html, onClick) {
+function addTile(id, title, sub, onClick) {
 if (document.getElementById(id)) return;
 var btn = document.createElement("button");
 btn.type = "button";
 btn.id = id;
 btn.className = "v18-p46-tile";
-btn.innerHTML = html;
+var tb = document.createElement("b"); tb.textContent = title;
+btn.appendChild(tb);
+btn.appendChild(typeof document.createTextNode === "function" ? document.createTextNode(sub) : (function () { var sp = document.createElement("span"); sp.textContent = sub; return sp; })());
 btn.addEventListener("click", onClick);
 grid.appendChild(btn);
 }
-addTile("v18-p51-go-home", "<b>⏱️ 10分チャレンジ＆授業ポートフォリオ</b>スタンプ・SLCFG51・3段階ヒント", function () {
+addTile("v18-p51-go-home", "⏱️ 10分チャレンジ＆授業ポートフォリオ", "スタンプ・SLCFG51・3段階ヒント", function () {
 if (SL.V18Phase51HomeUxPortfolioPro) SL.V18Phase51HomeUxPortfolioPro.openModal("daily");
 });
-addTile("v18-p51-go-hub", "<b>🛠️ Phase 51 軽量描画＆保守監査</b>フレーム予算・オフライン統計 (Alt+Shift+1)", function () {
+addTile("v18-p51-go-hub", "🛠️ Phase 51 軽量描画＆保守監査", "フレーム予算・オフライン統計 (Alt+Shift+1)", function () {
 openOpsHubModal("audit");
 });
 }
@@ -116762,7 +116886,7 @@ expM *= (sk.expM || 1.0); goldM *= (sk.goldM || 1.0);
 for (var i = 0; i < SECRET_BONUSES.length; i++) {
 var b = SECRET_BONUSES[i];
 var ok = false;
-try { ok = !!b.check(st, h); } catch (_) {}
+try { ok = !!b.check(st, h); } catch (_) { void _; }
 if (ok) {
 active.push(b);
 atk += b.atk || 0; def += b.def || 0; wis += b.wis || 0;
@@ -116921,12 +117045,22 @@ var rk = getCollectionRank(ownedCnt);
 var card = document.createElement("div");
 card.id = "v18-skin-status-card";
 card.className = "stat-card";
-card.innerHTML =
-'<div class="stat-row" style="align-items:center;"><span class="stat-label">🎨 主人公スキン</span>' +
-'<span class="stat-val" style="color:#fde047;">' + b.skin.name + ' (Tier ' + b.skin.tier + ') ' +
-'<button type="button" class="top-btn active" id="btn-open-hero-skins" style="margin-left:4px;padding:2px 8px;font-size:10.5px;">✨ 着せ替え・特典</button></span></div>' +
-'<div class="stat-row"><span class="stat-label">スキン収集 / 隠し特典</span>' +
-'<span class="stat-val">' + ownedCnt + '/' + SKINS.length + '着 [<span style="color:' + rk.color + ';">' + rk.rank + '</span>] ｜ 発動中 ' + b.active.length + '/' + SECRET_BONUSES.length + '種 (EXP×' + b.expM.toFixed(2) + ' G×' + b.goldM.toFixed(2) + ')</span></div>';
+var _r1 = document.createElement("div"); _r1.className = "stat-row"; _r1.style.alignItems = "center";
+var _l1 = document.createElement("span"); _l1.className = "stat-label"; _l1.textContent = "🎨 主人公スキン";
+var _v1 = document.createElement("span"); _v1.className = "stat-val"; _v1.style.color = "#fde047";
+_v1.appendChild(document.createTextNode(String(b.skin.name) + " (Tier " + b.skin.tier + ") "));
+var _ob = document.createElement("button"); _ob.type = "button"; _ob.className = "top-btn active"; _ob.id = "btn-open-hero-skins";
+_ob.style.cssText = "margin-left:4px;padding:2px 8px;font-size:10.5px;"; _ob.textContent = "✨ 着せ替え・特典";
+_v1.appendChild(_ob); _r1.appendChild(_l1); _r1.appendChild(_v1);
+var _r2 = document.createElement("div"); _r2.className = "stat-row";
+var _l2 = document.createElement("span"); _l2.className = "stat-label"; _l2.textContent = "スキン収集 / 隠し特典";
+var _v2 = document.createElement("span"); _v2.className = "stat-val";
+_v2.appendChild(document.createTextNode(ownedCnt + "/" + SKINS.length + "着 ["));
+var _rkSp = document.createElement("span"); _rkSp.style.color = rk.color; _rkSp.textContent = rk.rank;
+_v2.appendChild(_rkSp);
+_v2.appendChild(document.createTextNode("] ｜ 発動中 " + b.active.length + "/" + SECRET_BONUSES.length + "種 (EXP×" + b.expM.toFixed(2) + " G×" + b.goldM.toFixed(2) + ")"));
+_r2.appendChild(_l2); _r2.appendChild(_v2);
+card.appendChild(_r1); card.appendChild(_r2);
 mb.insertBefore(card, mb.firstChild);
 var btn = card.querySelector("#btn-open-hero-skins");
 if (btn) btn.addEventListener("click", function () { openModal("skins"); });
@@ -116952,51 +117086,74 @@ var st = SL.State && SL.State.get ? SL.State.get() : { gold: 0 };
 var info = ensureSkinState(st);
 var b = evaluateSecretBonuses(st);
 var rk = getCollectionRank(info.owned.length);
-var h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
-'<div><div style="font-size:16px;font-weight:800;color:#fde047;">🎨 主人公スキン＆隠し特典サロン</div>' +
-'<div style="font-size:11.5px;color:#bae6fd;">所持金: <b>' + Number(st.gold || 0).toLocaleString() + 'G</b> ｜ 収集: ' + info.owned.length + '/' + SKINS.length + '着 (<span style="color:' + rk.color + ';">' + rk.rank + '</span>) ｜ ボーナス: 攻+' + b.atk + ' 守+' + b.def + ' 知+' + b.wis + '</div></div>' +
-'<div style="display:flex;gap:6px;">' +
-'<button type="button" data-mtab="skins" style="padding:5px 10px;border-radius:8px;border:1px solid #38bdf8;background:' + (tab === "skins" ? "#0284c7" : "#1e293b") + ';color:#fff;font-weight:700;cursor:pointer;">🎨 スキン一覧</button>' +
-'<button type="button" data-mtab="bonuses" style="padding:5px 10px;border-radius:8px;border:1px solid #a855f7;background:' + (tab === "bonuses" ? "#7c3aed" : "#1e293b") + ';color:#fff;font-weight:700;cursor:pointer;">✨ 隠し特典(' + b.active.length + '/' + SECRET_BONUSES.length + ')</button>' +
-'<button type="button" data-mact="rand" style="padding:5px 10px;border-radius:8px;border:1px solid #facc15;background:#854d0e;color:#fef08a;font-weight:700;cursor:pointer;">🎲 ランダム</button>' +
-'<button type="button" data-mact="close" style="padding:5px 10px;border-radius:8px;border:1px solid #94a3b8;background:#334155;color:#fff;cursor:pointer;">✕</button>' +
-'</div></div>';
+while (box.firstChild) box.removeChild(box.firstChild);
+var _hd = document.createElement("div");
+_hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;";
+var _hdL = document.createElement("div");
+var _ttl = document.createElement("div");
+_ttl.style.cssText = "font-size:16px;font-weight:800;color:#fde047;";
+_ttl.textContent = "🎨 主人公スキン＆隠し特典サロン";
+var _sub = document.createElement("div");
+_sub.style.cssText = "font-size:11.5px;color:#bae6fd;";
+_sub.appendChild(document.createTextNode("所持金: "));
+var _gB = document.createElement("b"); _gB.textContent = Number(st.gold || 0).toLocaleString() + "G"; _sub.appendChild(_gB);
+_sub.appendChild(document.createTextNode(" ｜ 収集: " + info.owned.length + "/" + SKINS.length + "着 ("));
+var _rSp = document.createElement("span"); _rSp.style.color = rk.color; _rSp.textContent = rk.rank; _sub.appendChild(_rSp);
+_sub.appendChild(document.createTextNode(") ｜ ボーナス: 攻+" + b.atk + " 守+" + b.def + " 知+" + b.wis));
+_hdL.appendChild(_ttl); _hdL.appendChild(_sub);
+var _hdR = document.createElement("div"); _hdR.style.cssText = "display:flex;gap:6px;";
+var _mkBtn = function (attrK, attrV, txt, css) {
+var bt = document.createElement("button"); bt.type = "button"; bt.setAttribute(attrK, attrV); bt.style.cssText = css; bt.textContent = txt; return bt;
+};
+_hdR.appendChild(_mkBtn("data-mtab", "skins", "🎨 スキン一覧", "padding:5px 10px;border-radius:8px;border:1px solid #38bdf8;background:" + (tab === "skins" ? "#0284c7" : "#1e293b") + ";color:#fff;font-weight:700;cursor:pointer;"));
+_hdR.appendChild(_mkBtn("data-mtab", "bonuses", "✨ 隠し特典(" + b.active.length + "/" + SECRET_BONUSES.length + ")", "padding:5px 10px;border-radius:8px;border:1px solid #a855f7;background:" + (tab === "bonuses" ? "#7c3aed" : "#1e293b") + ";color:#fff;font-weight:700;cursor:pointer;"));
+_hdR.appendChild(_mkBtn("data-mact", "rand", "🎲 ランダム", "padding:5px 10px;border-radius:8px;border:1px solid #facc15;background:#854d0e;color:#fef08a;font-weight:700;cursor:pointer;"));
+_hdR.appendChild(_mkBtn("data-mact", "close", "✕", "padding:5px 10px;border-radius:8px;border:1px solid #94a3b8;background:#334155;color:#fff;cursor:pointer;"));
+_hd.appendChild(_hdL); _hd.appendChild(_hdR); box.appendChild(_hd);
 if (tab === "skins") {
-h += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;">';
+var _grid = document.createElement("div");
+_grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;";
 for (var i = 0; i < SKINS.length; i++) {
 var sk = SKINS[i];
 var isOwned = info.owned.indexOf(sk.id) !== -1;
 var isEq = info.current === sk.id;
 var tierCol = sk.tier === 4 ? "#facc15" : (sk.tier === 3 ? "#f472b6" : (sk.tier === 2 ? "#38bdf8" : "#94a3b8"));
 var btnLabel = isEq ? "✅ 装着中" : (isOwned ? "着替える" : (sk.special ? "🔒 特別条件" : (sk.price.toLocaleString() + "Gで購入")));
-h += '<div style="background:rgba(15,23,42,.88);border:2px solid ' + (isEq ? "#facc15" : tierCol) + ';border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;">' +
-'<div style="display:flex;align-items:center;gap:8px;">' +
-'<canvas data-skin-cv="' + sk.id + '" width="32" height="32" style="width:48px;height:48px;image-rendering:pixelated;background:rgba(30,41,59,.9);border-radius:8px;border:1px solid ' + tierCol + ';"></canvas>' +
-'<div><div style="font-size:10px;color:' + tierCol + ';font-weight:700;">TIER ' + sk.tier + (sk.special ? ' ★特別' : '') + '</div>' +
-'<div style="font-size:12.5px;font-weight:800;color:#f8fafc;">' + sk.name + '</div></div>' +
-'</div>' +
-'<div style="font-size:10.5px;color:#cbd5e1;line-height:1.4;min-height:30px;">' + sk.desc + '</div>' +
-'<button type="button" data-skin-act="' + sk.id + '" ' + (isEq ? 'disabled ' : '') + 'style="margin-top:auto;padding:6px;border-radius:8px;border:none;font-weight:700;cursor:' + (isEq ? 'default' : 'pointer') + ';background:' + (isEq ? '#334155' : (isOwned ? '#0284c7' : '#ca8a04')) + ';color:#fff;">' + btnLabel + '</button>' +
-'</div>';
+var _sc = document.createElement("div");
+_sc.style.cssText = "background:rgba(15,23,42,.88);border:2px solid " + (isEq ? "#facc15" : tierCol) + ";border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;";
+var _top = document.createElement("div"); _top.style.cssText = "display:flex;align-items:center;gap:8px;";
+var _cv = document.createElement("canvas"); _cv.setAttribute("data-skin-cv", sk.id); _cv.width = 32; _cv.height = 32;
+_cv.style.cssText = "width:48px;height:48px;image-rendering:pixelated;background:rgba(30,41,59,.9);border-radius:8px;border:1px solid " + tierCol + ";";
+var _meta = document.createElement("div");
+var _tDiv = document.createElement("div"); _tDiv.style.cssText = "font-size:10px;color:" + tierCol + ";font-weight:700;"; _tDiv.textContent = "TIER " + sk.tier + (sk.special ? " ★特別" : "");
+var _nDiv = document.createElement("div"); _nDiv.style.cssText = "font-size:12.5px;font-weight:800;color:#f8fafc;"; _nDiv.textContent = sk.name;
+_meta.appendChild(_tDiv); _meta.appendChild(_nDiv);
+_top.appendChild(_cv); _top.appendChild(_meta);
+var _desc = document.createElement("div"); _desc.style.cssText = "font-size:10.5px;color:#cbd5e1;line-height:1.4;min-height:30px;"; _desc.textContent = sk.desc;
+var _act = document.createElement("button"); _act.type = "button"; _act.setAttribute("data-skin-act", sk.id);
+if (isEq) _act.disabled = true;
+_act.style.cssText = "margin-top:auto;padding:6px;border-radius:8px;border:none;font-weight:700;cursor:" + (isEq ? "default" : "pointer") + ";background:" + (isEq ? "#334155" : (isOwned ? "#0284c7" : "#ca8a04")) + ";color:#fff;";
+_act.textContent = btnLabel;
+_sc.appendChild(_top); _sc.appendChild(_desc); _sc.appendChild(_act); _grid.appendChild(_sc);
 }
-h += '</div>';
+box.appendChild(_grid);
 } else {
-h += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;">';
+var _bGrid = document.createElement("div");
+_bGrid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;";
 for (var j = 0; j < SECRET_BONUSES.length; j++) {
 var sb = SECRET_BONUSES[j];
 var isOn = b.active.some(function (x) { return x.id === sb.id; });
-h += '<div style="background:' + (isOn ? 'rgba(30,58,138,.55)' : 'rgba(15,23,42,.75)') + ';border:1px solid ' + (isOn ? '#facc15' : '#475569') + ';border-radius:10px;padding:9px;">' +
-'<div style="font-size:10px;color:' + (isOn ? '#fde047' : '#94a3b8') + ';font-weight:700;">' + (isOn ? '✨ 発動中' : '🔒 未発動') + ' ／ ' + sb.cat + '</div>' +
-'<div style="font-size:12.5px;font-weight:800;color:#f8fafc;margin:2px 0;">' + sb.name + '</div>' +
-'<div style="font-size:10.5px;color:#cbd5e1;">条件: ' + sb.hint + '</div>' +
-'<div style="font-size:10.5px;color:#7dd3fc;margin-top:3px;">効果: ' +
-(sb.atk ? '攻+' + sb.atk + ' ' : '') + (sb.def ? '守+' + sb.def + ' ' : '') + (sb.wis ? '知+' + sb.wis + ' ' : '') +
-(sb.expM > 1 ? 'EXP+' + Math.round((sb.expM - 1) * 100) + '% ' : '') + (sb.goldM > 1 ? 'G+' + Math.round((sb.goldM - 1) * 100) + '%' : '') +
-'</div></div>';
+var _bc = document.createElement("div");
+_bc.style.cssText = "background:" + (isOn ? "rgba(30,58,138,.55)" : "rgba(15,23,42,.75)") + ";border:1px solid " + (isOn ? "#facc15" : "#475569") + ";border-radius:10px;padding:9px;";
+var _b1 = document.createElement("div"); _b1.style.cssText = "font-size:10px;color:" + (isOn ? "#fde047" : "#94a3b8") + ";font-weight:700;"; _b1.textContent = (isOn ? "✨ 発動中" : "🔒 未発動") + " ／ " + sb.cat;
+var _b2 = document.createElement("div"); _b2.style.cssText = "font-size:12.5px;font-weight:800;color:#f8fafc;margin:2px 0;"; _b2.textContent = sb.name;
+var _b3 = document.createElement("div"); _b3.style.cssText = "font-size:10.5px;color:#cbd5e1;"; _b3.textContent = "条件: " + sb.hint;
+var _b4 = document.createElement("div"); _b4.style.cssText = "font-size:10.5px;color:#7dd3fc;margin-top:3px;";
+_b4.textContent = "効果: " + (sb.atk ? "攻+" + sb.atk + " " : "") + (sb.def ? "守+" + sb.def + " " : "") + (sb.wis ? "知+" + sb.wis + " " : "") + (sb.expM > 1 ? "EXP+" + Math.round((sb.expM - 1) * 100) + "% " : "") + (sb.goldM > 1 ? "G+" + Math.round((sb.goldM - 1) * 100) + "%" : "");
+_bc.appendChild(_b1); _bc.appendChild(_b2); _bc.appendChild(_b3); _bc.appendChild(_b4); _bGrid.appendChild(_bc);
 }
-h += '</div>';
+box.appendChild(_bGrid);
 }
-box.innerHTML = h;
 var cvs = box.querySelectorAll("canvas[data-skin-cv]");
 for (var ci = 0; ci < cvs.length; ci++) {
 var sid = cvs[ci].getAttribute("data-skin-cv");

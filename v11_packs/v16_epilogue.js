@@ -216,7 +216,7 @@
     clearAuto();
     isOpen = false;
     if (keyHandler && typeof window !== "undefined") {
-      try { window.removeEventListener("keydown", keyHandler, true); } catch (_) {}
+      try { window.removeEventListener("keydown", keyHandler, true); } catch (_) { void _; }
       keyHandler = null;
     }
     if (typeof document !== "undefined") {
@@ -224,21 +224,21 @@
       if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
     }
     if (goToAltar) {
-      try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("confirm"); } catch (_) {}
+      try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("confirm"); } catch (_) { void _; }
       try {
         if (SL.Engine && typeof SL.Engine.warpTo === "function") {
           SL.Engine.warpTo("star_altar", 7, 10, "up");
         }
-      } catch (_) {}
-      try { SL.UI && SL.UI.showToast && SL.UI.showToast("★クリアデータで冒険を続行できます！"); } catch (_) {}
+      } catch (_) { void _; }
+      try { SL.UI && SL.UI.showToast && SL.UI.showToast("★クリアデータで冒険を続行できます！"); } catch (_) { void _; }
     } else {
       try {
         var st = SL.State && SL.State.get && SL.State.get();
         var mp = st && SL.Maps && SL.Maps.get && SL.Maps.get(st.mapId);
         if (mp && (mp.id || mp.bgm) && SL.Audio && SL.Audio.playBGM) SL.Audio.playBGM(mp.id || mp.bgm);
-      } catch (_) {}
+      } catch (_) { void _; }
     }
-    try { if (SL.Engine && SL.Engine.clearAllInputs) SL.Engine.clearAllInputs(); } catch (_) {}
+    try { if (SL.Engine && SL.Engine.clearAllInputs) SL.Engine.clearAllInputs(); } catch (_) { void _; }
     mountReplayButtons();
   }
 
@@ -253,8 +253,8 @@
     if (legacyOv) legacyOv.classList.remove("open");
 
     isOpen = true;
-    try { if (SL.Audio && SL.Audio.playBGM) SL.Audio.playBGM("ending"); } catch (_) {}
-    try { if (SL.Audio && SL.Audio.playSE) SL.Audio.playSE("fanfare"); } catch (_) {}
+    try { if (SL.Audio && SL.Audio.playBGM) SL.Audio.playBGM("ending"); } catch (_) { void _; }
+    try { if (SL.Audio && SL.Audio.playSE) SL.Audio.playSE("fanfare"); } catch (_) { void _; }
 
     var d = gatherStoryData(opts);
     var scenes = buildScenes(d);
@@ -265,52 +265,98 @@
     ov.id = OVERLAY_ID;
     document.body.appendChild(ov);
 
-    var starHtml = '<div class="v16-epi-stars">' +
-      [
+    var starPos = [
         [8, 12, 0], [22, 28, .4], [78, 15, .8], [88, 34, 1.2], [15, 72, 1.6],
         [45, 9, 2.0], [65, 82, .6], [92, 76, 1.1], [32, 86, 1.8], [55, 22, .3]
-      ].map(function (p) {
-        return '<span class="v16-epi-star" style="left:' + p[0] + '%;top:' + p[1] + '%;animation-delay:' + p[2] + 's;">✦</span>';
-      }).join("") +
-      '</div>';
-
-    function renderScene() {
-      var sc = scenes[cur];
-      var dots = scenes.map(function (_, i) {
-        return '<span class="v16-epi-dot' + (i === cur ? ' active' : '') + '"></span>';
-      }).join("");
-
-      var actionsHtml = sc.isFinal
-        ? '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">' +
-            '<button type="button" id="v16-epi-again" class="v16-epi-btn sec">🔄 最初から見返す</button>' +
-            '<button type="button" id="v16-epi-finish" class="v16-epi-btn gold">' +
-              (isReplay ? '✕ エピローグを閉じる' : '★ クリアデータで冒険を続ける！') +
-            '</button>' +
-          '</div>'
-        : '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">' +
-            (cur > 0 ? '<button type="button" id="v16-epi-prev" class="v16-epi-btn sec">◀ まえへ</button>' : '') +
-            '<button type="button" id="v16-epi-skip" class="v16-epi-btn sec">⏭ 記録へ</button>' +
-            '<button type="button" id="v16-epi-next" class="v16-epi-btn">つぎへすすむ ▶</button>' +
-          '</div>';
-
-      ov.innerHTML =
-        starHtml +
-        '<div class="v16-epi-card">' +
-        '  <div class="v16-epi-head">' +
-        '    <span class="v16-epi-chapter">🌌 ' + esc(sc.chapter) + '</span>' +
-        '    <span class="v16-epi-step">SCENE ' + (cur + 1) + ' / ' + scenes.length + '</span>' +
-        '  </div>' +
-        '  <div class="v16-epi-visual">' + sc.visual + '</div>' +
-        '  <h2 class="v16-epi-title">' + esc(sc.title) + '</h2>' +
-        '  <div><span class="v16-epi-speaker">' + esc(sc.speaker) + '</span></div>' +
-        '  <div class="v16-epi-text">' + esc(sc.text) + '</div>' +
-        (sc.statsHtml || "") +
-        (sc.creditsHtml || "") +
-        '  <div class="v16-epi-foot">' +
-        '    <div class="v16-epi-dots">' + dots + '</div>' +
-        actionsHtml +
-        '  </div>' +
-        '</div>';
+      ];
+      function mkStrong(txt, col) {
+        var s = document.createElement("strong");
+        if (col) s.style.color = col;
+        s.textContent = String(txt);
+        return s;
+      }
+      function buildStatsEl() {
+        var stEl = document.createElement("div"); stEl.className = "v16-epi-stats";
+        var h = document.createElement("div"); h.style.cssText = "color:#fde68a;font-weight:900;margin-bottom:4px;";
+        h.textContent = "■ " + String(d.heroName || "") + " の冒険と学びの証" + (d.grade ? "（" + String(d.grade) + "）" : "");
+        stEl.appendChild(h);
+        stEl.appendChild(document.createTextNode("・クリア難易度：")); stEl.appendChild(mkStrong(d.diffLabel || ""));
+        if (d.isStage20) { stEl.appendChild(document.createTextNode(" ／ ")); stEl.appendChild(mkStrong("★全20ステージ完全制覇★", "#f472b6")); }
+        stEl.appendChild(document.createElement("br"));
+        stEl.appendChild(document.createTextNode("・主人公レベル：")); stEl.appendChild(mkStrong("Lv." + d.heroLv));
+        stEl.appendChild(document.createTextNode("（戦闘勝利 " + d.battlesWon + " 回 ／ 歩数 " + d.steps + " 歩）"));
+        stEl.appendChild(document.createElement("br"));
+        stEl.appendChild(document.createTextNode("・知恵の図鑑：")); stEl.appendChild(mkStrong("★習得 " + d.mastered + (d.totalUnits ? " / " + d.totalUnits : "") + " 単元"));
+        stEl.appendChild(document.createTextNode("（発見 " + d.discovered + " 単元）"));
+        stEl.appendChild(document.createElement("br"));
+        stEl.appendChild(document.createTextNode("・仲間モンスター種：")); stEl.appendChild(mkStrong(d.recruited + " 種"));
+        if (d.noteCount > 0) { stEl.appendChild(document.createTextNode(" ／ 家庭学習ノート提出：")); stEl.appendChild(mkStrong(d.noteCount + " 回")); }
+        if (d.islResCount > 0) { stEl.appendChild(document.createTextNode(" ／ ほしぞらアイランド住民：")); stEl.appendChild(mkStrong(d.islResCount + " 人")); }
+        stEl.appendChild(document.createElement("br"));
+        if (d.memberNames.length) {
+          stEl.appendChild(document.createTextNode("・最終パーティ＆馬車（" + d.memberNames.length + "名）："));
+          var mSp = document.createElement("span"); mSp.style.color = "#93c5fd"; mSp.textContent = d.memberNames.join("、");
+          stEl.appendChild(mSp);
+        }
+        return stEl;
+      }
+      function buildCreditsEl() {
+        var cr = document.createElement("div"); cr.className = "v16-epi-credits";
+        cr.appendChild(mkStrong("★ CONGRATULATIONS! STORY CLEAR ★"));
+        cr.appendChild(document.createElement("br"));
+        cr.appendChild(document.createTextNode("星渡りの系譜 ～知恵を継ぐ三代の旅路～"));
+        cr.appendChild(document.createElement("br"));
+        if (d.totalUnits) {
+          cr.appendChild(document.createTextNode("収録学習単元：全 " + d.totalUnits + " 単元 ／ 知恵の閃きと探究の冒険"));
+          cr.appendChild(document.createElement("br"));
+        }
+        cr.appendChild(document.createTextNode("★ クリア特典：『星の祭壇』の【次元の番人】から隠しダンジョン＆裏ボスへ挑戦可能！"));
+        cr.appendChild(document.createElement("br"));
+        cr.appendChild(document.createTextNode("※このエピローグはクリア後、メニュー『きろく』からいつでも見返せます。"));
+        return cr;
+      }
+      function renderScene() {
+        var sc = scenes[cur];
+        while (ov.firstChild) ov.removeChild(ov.firstChild);
+        var starsWrap = document.createElement("div"); starsWrap.className = "v16-epi-stars";
+        for (var si = 0; si < starPos.length; si++) {
+          var sp = document.createElement("span"); sp.className = "v16-epi-star";
+          sp.style.cssText = "left:" + starPos[si][0] + "%;top:" + starPos[si][1] + "%;animation-delay:" + starPos[si][2] + "s;";
+          sp.textContent = "✦"; starsWrap.appendChild(sp);
+        }
+        ov.appendChild(starsWrap);
+        var card = document.createElement("div"); card.className = "v16-epi-card";
+        var head = document.createElement("div"); head.className = "v16-epi-head";
+        var chap = document.createElement("span"); chap.className = "v16-epi-chapter"; chap.textContent = "🌌 " + String(sc.chapter || "");
+        var step = document.createElement("span"); step.className = "v16-epi-step"; step.textContent = "SCENE " + (cur + 1) + " / " + scenes.length;
+        head.appendChild(chap); head.appendChild(step); card.appendChild(head);
+        var vis = document.createElement("div"); vis.className = "v16-epi-visual"; vis.textContent = String(sc.visual || ""); card.appendChild(vis);
+        var h2 = document.createElement("h2"); h2.className = "v16-epi-title"; h2.textContent = String(sc.title || ""); card.appendChild(h2);
+        var spkWrap = document.createElement("div");
+        var spk = document.createElement("span"); spk.className = "v16-epi-speaker"; spk.textContent = String(sc.speaker || "");
+        spkWrap.appendChild(spk); card.appendChild(spkWrap);
+        var txt = document.createElement("div"); txt.className = "v16-epi-text"; txt.textContent = String(sc.text || ""); card.appendChild(txt);
+        if (sc.statsHtml) card.appendChild(buildStatsEl());
+        if (sc.creditsHtml) card.appendChild(buildCreditsEl());
+        var foot = document.createElement("div"); foot.className = "v16-epi-foot";
+        var dotsEl = document.createElement("div"); dotsEl.className = "v16-epi-dots";
+        for (var di = 0; di < scenes.length; di++) {
+          var dt = document.createElement("span"); dt.className = "v16-epi-dot" + (di === cur ? " active" : ""); dotsEl.appendChild(dt);
+        }
+        foot.appendChild(dotsEl);
+        var actWrap = document.createElement("div"); actWrap.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;";
+        var mkAct = function (id, cls, label) {
+          var bt = document.createElement("button"); bt.type = "button"; bt.id = id; bt.className = cls; bt.textContent = label; return bt;
+        };
+        if (sc.isFinal) {
+          actWrap.appendChild(mkAct("v16-epi-again", "v16-epi-btn sec", "🔄 最初から見返す"));
+          actWrap.appendChild(mkAct("v16-epi-finish", "v16-epi-btn gold", isReplay ? "✕ エピローグを閉じる" : "★ クリアデータで冒険を続ける！"));
+        } else {
+          if (cur > 0) actWrap.appendChild(mkAct("v16-epi-prev", "v16-epi-btn sec", "◀ まえへ"));
+          actWrap.appendChild(mkAct("v16-epi-skip", "v16-epi-btn sec", "⏭ 記録へ"));
+          actWrap.appendChild(mkAct("v16-epi-next", "v16-epi-btn", "つぎへすすむ ▶"));
+        }
+        foot.appendChild(actWrap); card.appendChild(foot); ov.appendChild(card);
 
       var bPrev = ov.querySelector("#v16-epi-prev");
       var bSkip = ov.querySelector("#v16-epi-skip");
@@ -319,16 +365,16 @@
       var bFin = ov.querySelector("#v16-epi-finish");
 
       if (bPrev) bPrev.addEventListener("click", function () {
-        if (cur > 0) { cur--; try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("cursor"); } catch (_) {} renderScene(); }
+        if (cur > 0) { cur--; try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("cursor"); } catch (_) { void _; } renderScene(); }
       });
       if (bSkip) bSkip.addEventListener("click", function () {
-        cur = scenes.length - 1; try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("cursor"); } catch (_) {} renderScene();
+        cur = scenes.length - 1; try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("cursor"); } catch (_) { void _; } renderScene();
       });
       if (bNext) bNext.addEventListener("click", function () {
-        if (cur < scenes.length - 1) { cur++; try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("confirm"); } catch (_) {} renderScene(); }
+        if (cur < scenes.length - 1) { cur++; try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("confirm"); } catch (_) { void _; } renderScene(); }
       });
       if (bAgain) bAgain.addEventListener("click", function () {
-        cur = 0; try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("confirm"); } catch (_) {} renderScene();
+        cur = 0; try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("confirm"); } catch (_) { void _; } renderScene();
       });
       if (bFin) bFin.addEventListener("click", function () {
         close(!isReplay && !opts.noWarp);
@@ -342,7 +388,7 @@
         if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
         if (cur < scenes.length - 1) {
           cur++;
-          try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("confirm"); } catch (_) {}
+          try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("confirm"); } catch (_) { void _; }
           renderScene();
         } else {
           close(!isReplay && !opts.noWarp);
@@ -395,7 +441,7 @@
       var joined = Array.isArray(lines) ? lines.join(" ") : String(lines || "");
       if (joined.indexOf("全20ステージ完全制覇おめでとう") !== -1) {
         var wrappedDone = function () {
-          try { if (typeof onDone === "function") onDone(); } catch (_) {}
+          try { if (typeof onDone === "function") onDone(); } catch (_) { void _; }
           setTimeout(function () { play({ mode: "stage20", noWarp: true }); }, 250);
         };
         return origSay.call(this, speaker, lines, wrappedDone, opts);

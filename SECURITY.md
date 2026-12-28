@@ -143,3 +143,8 @@
 - `v14_study_inquiry100.js`（`inflateRawBytes` を `ReadableStream.pipeThrough` へ移行）、`v18_phase48_lesson_reflection_pro.js` / `v18_phase49_inquiry_relay_pro.js`（レーダー SVG を DOM API 化） / `v18_phase55_demo_archive_classhub.js` の DOM シンクおよび空 catch を 0 化（計7パック完全クリーン化）。
 - `scripts/security_audit_baseline.json` を引き下げ（total 3242 -> 2766, JS_DIRECT_DOM_SINK 799 -> 787, AI_FAIL_OPEN_EMPTY_CATCH 2393 -> 1929）。
 - `scripts/verify_phase180_dom_ec_bgm_inquiry_e2e.mjs` を新設し、静的 AST 0 件・実 Chrome E2E（P48/P49/P55 モーダル操作・SVG 描画・家庭学習版教員タブ遮断・CSP/エラー 0 件）を検証。
+
+### Phase 181（7パック完全クリーン化：敵HP/EXP・演出・スキン・エピローグ・P46/P51 モーダル DOM API 移行）
+- `v12_enemy_hp_ui.js` / `v14_exp_ui.js` / `v18_story_battle_town_pro.js` / `v18_hero_skins_bonuses.js` / `v16_epilogue.js` / `v18_phase46_rpg_ux_polish_pro.js` / `v18_phase51_perf_audit_ops_pro.js` の直接 DOM シンク（13件）および空 catch（26件）をすべて 0 件化（計7パック完全クリーン化）。
+- `scripts/security_audit_baseline.json` を引き下げ（total 2766 -> 2673, JS_DIRECT_DOM_SINK 787 -> 755, AI_FAIL_OPEN_EMPTY_CATCH 1929 -> 1868）。
+- `scripts/verify_phase181_dom_ec_rpg_ux_e2e.mjs` を新設し、静的 AST 0 件・実 Chrome E2E（スキンサロン・エピローグ再生・P46ランチャー＆ブレイク道場・P51保守監査モーダル・家庭学習版動作・CSP/エラー 0 件）を検証。

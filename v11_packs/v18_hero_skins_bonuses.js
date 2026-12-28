@@ -122,7 +122,7 @@
     for (var i = 0; i < SECRET_BONUSES.length; i++) {
       var b = SECRET_BONUSES[i];
       var ok = false;
-      try { ok = !!b.check(st, h); } catch (_) {}
+      try { ok = !!b.check(st, h); } catch (_) { void _; }
       if (ok) {
         active.push(b);
         atk += b.atk || 0; def += b.def || 0; wis += b.wis || 0;
@@ -309,12 +309,22 @@
       var card = document.createElement("div");
       card.id = "v18-skin-status-card";
       card.className = "stat-card";
-      card.innerHTML =
-        '<div class="stat-row" style="align-items:center;"><span class="stat-label">🎨 主人公スキン</span>' +
-        '<span class="stat-val" style="color:#fde047;">' + b.skin.name + ' (Tier ' + b.skin.tier + ') ' +
-        '<button type="button" class="top-btn active" id="btn-open-hero-skins" style="margin-left:4px;padding:2px 8px;font-size:10.5px;">✨ 着せ替え・特典</button></span></div>' +
-        '<div class="stat-row"><span class="stat-label">スキン収集 / 隠し特典</span>' +
-        '<span class="stat-val">' + ownedCnt + '/' + SKINS.length + '着 [<span style="color:' + rk.color + ';">' + rk.rank + '</span>] ｜ 発動中 ' + b.active.length + '/' + SECRET_BONUSES.length + '種 (EXP×' + b.expM.toFixed(2) + ' G×' + b.goldM.toFixed(2) + ')</span></div>';
+      var _r1 = document.createElement("div"); _r1.className = "stat-row"; _r1.style.alignItems = "center";
+      var _l1 = document.createElement("span"); _l1.className = "stat-label"; _l1.textContent = "🎨 主人公スキン";
+      var _v1 = document.createElement("span"); _v1.className = "stat-val"; _v1.style.color = "#fde047";
+      _v1.appendChild(document.createTextNode(String(b.skin.name) + " (Tier " + b.skin.tier + ") "));
+      var _ob = document.createElement("button"); _ob.type = "button"; _ob.className = "top-btn active"; _ob.id = "btn-open-hero-skins";
+      _ob.style.cssText = "margin-left:4px;padding:2px 8px;font-size:10.5px;"; _ob.textContent = "✨ 着せ替え・特典";
+      _v1.appendChild(_ob); _r1.appendChild(_l1); _r1.appendChild(_v1);
+      var _r2 = document.createElement("div"); _r2.className = "stat-row";
+      var _l2 = document.createElement("span"); _l2.className = "stat-label"; _l2.textContent = "スキン収集 / 隠し特典";
+      var _v2 = document.createElement("span"); _v2.className = "stat-val";
+      _v2.appendChild(document.createTextNode(ownedCnt + "/" + SKINS.length + "着 ["));
+      var _rkSp = document.createElement("span"); _rkSp.style.color = rk.color; _rkSp.textContent = rk.rank;
+      _v2.appendChild(_rkSp);
+      _v2.appendChild(document.createTextNode("] ｜ 発動中 " + b.active.length + "/" + SECRET_BONUSES.length + "種 (EXP×" + b.expM.toFixed(2) + " G×" + b.goldM.toFixed(2) + ")"));
+      _r2.appendChild(_l2); _r2.appendChild(_v2);
+      card.appendChild(_r1); card.appendChild(_r2);
       mb.insertBefore(card, mb.firstChild);
       var btn = card.querySelector("#btn-open-hero-skins");
       if (btn) btn.addEventListener("click", function () { openModal("skins"); });
@@ -345,52 +355,74 @@
       var info = ensureSkinState(st);
       var b = evaluateSecretBonuses(st);
       var rk = getCollectionRank(info.owned.length);
-      var h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
-        '<div><div style="font-size:16px;font-weight:800;color:#fde047;">🎨 主人公スキン＆隠し特典サロン</div>' +
-        '<div style="font-size:11.5px;color:#bae6fd;">所持金: <b>' + Number(st.gold || 0).toLocaleString() + 'G</b> ｜ 収集: ' + info.owned.length + '/' + SKINS.length + '着 (<span style="color:' + rk.color + ';">' + rk.rank + '</span>) ｜ ボーナス: 攻+' + b.atk + ' 守+' + b.def + ' 知+' + b.wis + '</div></div>' +
-        '<div style="display:flex;gap:6px;">' +
-          '<button type="button" data-mtab="skins" style="padding:5px 10px;border-radius:8px;border:1px solid #38bdf8;background:' + (tab === "skins" ? "#0284c7" : "#1e293b") + ';color:#fff;font-weight:700;cursor:pointer;">🎨 スキン一覧</button>' +
-          '<button type="button" data-mtab="bonuses" style="padding:5px 10px;border-radius:8px;border:1px solid #a855f7;background:' + (tab === "bonuses" ? "#7c3aed" : "#1e293b") + ';color:#fff;font-weight:700;cursor:pointer;">✨ 隠し特典(' + b.active.length + '/' + SECRET_BONUSES.length + ')</button>' +
-          '<button type="button" data-mact="rand" style="padding:5px 10px;border-radius:8px;border:1px solid #facc15;background:#854d0e;color:#fef08a;font-weight:700;cursor:pointer;">🎲 ランダム</button>' +
-          '<button type="button" data-mact="close" style="padding:5px 10px;border-radius:8px;border:1px solid #94a3b8;background:#334155;color:#fff;cursor:pointer;">✕</button>' +
-        '</div></div>';
-
+      while (box.firstChild) box.removeChild(box.firstChild);
+      var _hd = document.createElement("div");
+      _hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;";
+      var _hdL = document.createElement("div");
+      var _ttl = document.createElement("div");
+      _ttl.style.cssText = "font-size:16px;font-weight:800;color:#fde047;";
+      _ttl.textContent = "🎨 主人公スキン＆隠し特典サロン";
+      var _sub = document.createElement("div");
+      _sub.style.cssText = "font-size:11.5px;color:#bae6fd;";
+      _sub.appendChild(document.createTextNode("所持金: "));
+      var _gB = document.createElement("b"); _gB.textContent = Number(st.gold || 0).toLocaleString() + "G"; _sub.appendChild(_gB);
+      _sub.appendChild(document.createTextNode(" ｜ 収集: " + info.owned.length + "/" + SKINS.length + "着 ("));
+      var _rSp = document.createElement("span"); _rSp.style.color = rk.color; _rSp.textContent = rk.rank; _sub.appendChild(_rSp);
+      _sub.appendChild(document.createTextNode(") ｜ ボーナス: 攻+" + b.atk + " 守+" + b.def + " 知+" + b.wis));
+      _hdL.appendChild(_ttl); _hdL.appendChild(_sub);
+      var _hdR = document.createElement("div"); _hdR.style.cssText = "display:flex;gap:6px;";
+      var _mkBtn = function (attrK, attrV, txt, css) {
+        var bt = document.createElement("button"); bt.type = "button"; bt.setAttribute(attrK, attrV); bt.style.cssText = css; bt.textContent = txt; return bt;
+      };
+      _hdR.appendChild(_mkBtn("data-mtab", "skins", "🎨 スキン一覧", "padding:5px 10px;border-radius:8px;border:1px solid #38bdf8;background:" + (tab === "skins" ? "#0284c7" : "#1e293b") + ";color:#fff;font-weight:700;cursor:pointer;"));
+      _hdR.appendChild(_mkBtn("data-mtab", "bonuses", "✨ 隠し特典(" + b.active.length + "/" + SECRET_BONUSES.length + ")", "padding:5px 10px;border-radius:8px;border:1px solid #a855f7;background:" + (tab === "bonuses" ? "#7c3aed" : "#1e293b") + ";color:#fff;font-weight:700;cursor:pointer;"));
+      _hdR.appendChild(_mkBtn("data-mact", "rand", "🎲 ランダム", "padding:5px 10px;border-radius:8px;border:1px solid #facc15;background:#854d0e;color:#fef08a;font-weight:700;cursor:pointer;"));
+      _hdR.appendChild(_mkBtn("data-mact", "close", "✕", "padding:5px 10px;border-radius:8px;border:1px solid #94a3b8;background:#334155;color:#fff;cursor:pointer;"));
+      _hd.appendChild(_hdL); _hd.appendChild(_hdR); box.appendChild(_hd);
       if (tab === "skins") {
-        h += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;">';
+        var _grid = document.createElement("div");
+        _grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;";
         for (var i = 0; i < SKINS.length; i++) {
           var sk = SKINS[i];
           var isOwned = info.owned.indexOf(sk.id) !== -1;
           var isEq = info.current === sk.id;
           var tierCol = sk.tier === 4 ? "#facc15" : (sk.tier === 3 ? "#f472b6" : (sk.tier === 2 ? "#38bdf8" : "#94a3b8"));
           var btnLabel = isEq ? "✅ 装着中" : (isOwned ? "着替える" : (sk.special ? "🔒 特別条件" : (sk.price.toLocaleString() + "Gで購入")));
-          h += '<div style="background:rgba(15,23,42,.88);border:2px solid ' + (isEq ? "#facc15" : tierCol) + ';border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;">' +
-            '<div style="display:flex;align-items:center;gap:8px;">' +
-              '<canvas data-skin-cv="' + sk.id + '" width="32" height="32" style="width:48px;height:48px;image-rendering:pixelated;background:rgba(30,41,59,.9);border-radius:8px;border:1px solid ' + tierCol + ';"></canvas>' +
-              '<div><div style="font-size:10px;color:' + tierCol + ';font-weight:700;">TIER ' + sk.tier + (sk.special ? ' ★特別' : '') + '</div>' +
-              '<div style="font-size:12.5px;font-weight:800;color:#f8fafc;">' + sk.name + '</div></div>' +
-            '</div>' +
-            '<div style="font-size:10.5px;color:#cbd5e1;line-height:1.4;min-height:30px;">' + sk.desc + '</div>' +
-            '<button type="button" data-skin-act="' + sk.id + '" ' + (isEq ? 'disabled ' : '') + 'style="margin-top:auto;padding:6px;border-radius:8px;border:none;font-weight:700;cursor:' + (isEq ? 'default' : 'pointer') + ';background:' + (isEq ? '#334155' : (isOwned ? '#0284c7' : '#ca8a04')) + ';color:#fff;">' + btnLabel + '</button>' +
-          '</div>';
+          var _sc = document.createElement("div");
+          _sc.style.cssText = "background:rgba(15,23,42,.88);border:2px solid " + (isEq ? "#facc15" : tierCol) + ";border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;";
+          var _top = document.createElement("div"); _top.style.cssText = "display:flex;align-items:center;gap:8px;";
+          var _cv = document.createElement("canvas"); _cv.setAttribute("data-skin-cv", sk.id); _cv.width = 32; _cv.height = 32;
+          _cv.style.cssText = "width:48px;height:48px;image-rendering:pixelated;background:rgba(30,41,59,.9);border-radius:8px;border:1px solid " + tierCol + ";";
+          var _meta = document.createElement("div");
+          var _tDiv = document.createElement("div"); _tDiv.style.cssText = "font-size:10px;color:" + tierCol + ";font-weight:700;"; _tDiv.textContent = "TIER " + sk.tier + (sk.special ? " ★特別" : "");
+          var _nDiv = document.createElement("div"); _nDiv.style.cssText = "font-size:12.5px;font-weight:800;color:#f8fafc;"; _nDiv.textContent = sk.name;
+          _meta.appendChild(_tDiv); _meta.appendChild(_nDiv);
+          _top.appendChild(_cv); _top.appendChild(_meta);
+          var _desc = document.createElement("div"); _desc.style.cssText = "font-size:10.5px;color:#cbd5e1;line-height:1.4;min-height:30px;"; _desc.textContent = sk.desc;
+          var _act = document.createElement("button"); _act.type = "button"; _act.setAttribute("data-skin-act", sk.id);
+          if (isEq) _act.disabled = true;
+          _act.style.cssText = "margin-top:auto;padding:6px;border-radius:8px;border:none;font-weight:700;cursor:" + (isEq ? "default" : "pointer") + ";background:" + (isEq ? "#334155" : (isOwned ? "#0284c7" : "#ca8a04")) + ";color:#fff;";
+          _act.textContent = btnLabel;
+          _sc.appendChild(_top); _sc.appendChild(_desc); _sc.appendChild(_act); _grid.appendChild(_sc);
         }
-        h += '</div>';
+        box.appendChild(_grid);
       } else {
-        h += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;">';
+        var _bGrid = document.createElement("div");
+        _bGrid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;";
         for (var j = 0; j < SECRET_BONUSES.length; j++) {
           var sb = SECRET_BONUSES[j];
           var isOn = b.active.some(function (x) { return x.id === sb.id; });
-          h += '<div style="background:' + (isOn ? 'rgba(30,58,138,.55)' : 'rgba(15,23,42,.75)') + ';border:1px solid ' + (isOn ? '#facc15' : '#475569') + ';border-radius:10px;padding:9px;">' +
-            '<div style="font-size:10px;color:' + (isOn ? '#fde047' : '#94a3b8') + ';font-weight:700;">' + (isOn ? '✨ 発動中' : '🔒 未発動') + ' ／ ' + sb.cat + '</div>' +
-            '<div style="font-size:12.5px;font-weight:800;color:#f8fafc;margin:2px 0;">' + sb.name + '</div>' +
-            '<div style="font-size:10.5px;color:#cbd5e1;">条件: ' + sb.hint + '</div>' +
-            '<div style="font-size:10.5px;color:#7dd3fc;margin-top:3px;">効果: ' +
-              (sb.atk ? '攻+' + sb.atk + ' ' : '') + (sb.def ? '守+' + sb.def + ' ' : '') + (sb.wis ? '知+' + sb.wis + ' ' : '') +
-              (sb.expM > 1 ? 'EXP+' + Math.round((sb.expM - 1) * 100) + '% ' : '') + (sb.goldM > 1 ? 'G+' + Math.round((sb.goldM - 1) * 100) + '%' : '') +
-            '</div></div>';
+          var _bc = document.createElement("div");
+          _bc.style.cssText = "background:" + (isOn ? "rgba(30,58,138,.55)" : "rgba(15,23,42,.75)") + ";border:1px solid " + (isOn ? "#facc15" : "#475569") + ";border-radius:10px;padding:9px;";
+          var _b1 = document.createElement("div"); _b1.style.cssText = "font-size:10px;color:" + (isOn ? "#fde047" : "#94a3b8") + ";font-weight:700;"; _b1.textContent = (isOn ? "✨ 発動中" : "🔒 未発動") + " ／ " + sb.cat;
+          var _b2 = document.createElement("div"); _b2.style.cssText = "font-size:12.5px;font-weight:800;color:#f8fafc;margin:2px 0;"; _b2.textContent = sb.name;
+          var _b3 = document.createElement("div"); _b3.style.cssText = "font-size:10.5px;color:#cbd5e1;"; _b3.textContent = "条件: " + sb.hint;
+          var _b4 = document.createElement("div"); _b4.style.cssText = "font-size:10.5px;color:#7dd3fc;margin-top:3px;";
+          _b4.textContent = "効果: " + (sb.atk ? "攻+" + sb.atk + " " : "") + (sb.def ? "守+" + sb.def + " " : "") + (sb.wis ? "知+" + sb.wis + " " : "") + (sb.expM > 1 ? "EXP+" + Math.round((sb.expM - 1) * 100) + "% " : "") + (sb.goldM > 1 ? "G+" + Math.round((sb.goldM - 1) * 100) + "%" : "");
+          _bc.appendChild(_b1); _bc.appendChild(_b2); _bc.appendChild(_b3); _bc.appendChild(_b4); _bGrid.appendChild(_bc);
         }
-        h += '</div>';
+        box.appendChild(_bGrid);
       }
-      box.innerHTML = h;
 
       // プレビューキャンバス描画
       var cvs = box.querySelectorAll("canvas[data-skin-cv]");

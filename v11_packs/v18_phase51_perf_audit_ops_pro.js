@@ -43,7 +43,7 @@
   function savePerfPrefs(p) {
     try {
       if (typeof localStorage !== "undefined") localStorage.setItem(PREF_KEY, JSON.stringify(p));
-    } catch (_) {}
+    } catch (_) { void _; }
   }
   function getRenderPreset(id) {
     return RENDER_PRESETS[id] || RENDER_PRESETS[_rt.presetId] || RENDER_PRESETS.balanced;
@@ -65,7 +65,7 @@
       if (SL.V18Phase50RaidPerfOpsPro && typeof SL.V18Phase50RaidPerfOpsPro.setThrottlePrefs === "function") {
         SL.V18Phase50RaidPerfOpsPro.setThrottlePrefs({ mode: preset.throttleMode, autoThrottle: _rt.autoDemote });
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return { ok: true, preset: preset, autoDemote: _rt.autoDemote };
   }
   function evaluateFrameBudget(frameMs, opts) {
@@ -113,13 +113,13 @@
         if (typeof window !== "undefined" && window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") {
           window.speechSynthesis.cancel();
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     try {
       if (typeof document !== "undefined" && document.body) {
         document.body._v18RenderPaused = _rt.paused;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return { ok: true, paused: _rt.paused, pauseCount: _rt.pauseCount };
   }
   function runMaintenanceAudit() {
@@ -144,7 +144,7 @@
           }
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     var storageKb = Math.round((storageBytes / 1024) * 10) / 10;
     var bundleStats = SL._bundleBuildStats || null;
     var warnings = [];
@@ -206,35 +206,44 @@
     closeOpsHubModal();
     var active = tab || "audit";
     var audit = runMaintenanceAudit();
-    var bodyHtml = "";
-    if (active === "render") {
-      bodyHtml = "<p>現在の描画プリセット: <b>" + escHtml(getRenderPreset(_rt.presetId).label) + "</b></p>" +
-        "<div style='display:flex;gap:8px;flex-wrap:wrap;'>" +
-        "<button type='button' id='v18-p51b-pre-bal'>標準バランス (60fps)</button>" +
-        "<button type='button' id='v18-p51b-pre-eco'>学校端末省電力 (30fps)</button>" +
-        "<button type='button' id='v18-p51b-pre-lit'>超軽量オフライン (20fps)</button>" +
-        "</div>";
-    } else {
-      var bText = audit.bundleStats
-        ? ("削減量: " + Math.round((audit.bundleStats.savedBytes || 0) / 1024) + " KB (" + (audit.bundleStats.savedPct || 0) + "%)")
-        : "Web配信モード（オフライン統計はオフライン版で計測）";
-      bodyHtml = "<ul>" +
-        "<li>監査ステータス: <b>" + (audit.ok ? "正常 (OK)" : "要注意") + "</b></li>" +
-        "<li>エディション: " + escHtml(audit.edition) + " (家庭学習専用=" + String(audit.homeStudyOnly) + ")</li>" +
-        "<li>遅延パック整合: " + (audit.lazyPackOk ? "OK" : "異常") + "</li>" +
-        "<li>localStorage使用量: " + audit.storageKb + " KB (" + audit.storageKeys + "キー)</li>" +
-        "<li>オフライン軽量化統計: " + escHtml(bText) + "</li>" +
-        "</ul>" +
-        "<button type='button' id='v18-p51b-go-p51a'>🌟 10分チャレンジ＆授業ポートフォリオを開く</button>";
-    }
+    var mkTxt = function (s) { return typeof document.createTextNode === "function" ? document.createTextNode(String(s)) : (function () { var sp = document.createElement("span"); sp.textContent = String(s); return sp; })(); };
+    var mkBtn = function (id, txt, cls) { var bt = document.createElement("button"); bt.type = "button"; bt.id = id; if (cls) bt.className = cls; bt.textContent = txt; return bt; };
     var root = document.createElement("div");
     root.id = MODAL_ID;
-    root.innerHTML =
-      "<div class='p51b-card'><div style='display:flex;justify-content:space-between;align-items:center;'><b>🛠️ 省電力・動作チェック</b><button type='button' id='v18-p51b-close'>閉じる</button></div>" +
-      "<div class='p51b-tabs'>" +
-      "<button type='button' id='v18-p51b-tab-audit' class='" + (active === "audit" ? "active" : "") + "'>🔍 保守統合監査</button>" +
-      "<button type='button' id='v18-p51b-tab-render' class='" + (active === "render" ? "active" : "") + "'>⚡ 描画フレーム予算</button>" +
-      "</div><div>" + bodyHtml + "</div></div>";
+    var card = document.createElement("div"); card.className = "p51b-card";
+    var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+    var hdB = document.createElement("b"); hdB.textContent = "🛠️ 省電力・動作チェック";
+    hd.appendChild(hdB); hd.appendChild(mkBtn("v18-p51b-close", "閉じる")); card.appendChild(hd);
+    var tabs = document.createElement("div"); tabs.className = "p51b-tabs";
+    tabs.appendChild(mkBtn("v18-p51b-tab-audit", "🔍 保守統合監査", active === "audit" ? "active" : ""));
+    tabs.appendChild(mkBtn("v18-p51b-tab-render", "⚡ 描画フレーム予算", active === "render" ? "active" : ""));
+    card.appendChild(tabs);
+    var bodyEl = document.createElement("div");
+    if (active === "render") {
+      var p = document.createElement("p"); p.appendChild(mkTxt("現在の描画プリセット: "));
+      var pb = document.createElement("b"); pb.textContent = String(getRenderPreset(_rt.presetId).label || "");
+      p.appendChild(pb); bodyEl.appendChild(p);
+      var row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
+      row.appendChild(mkBtn("v18-p51b-pre-bal", "標準バランス (60fps)"));
+      row.appendChild(mkBtn("v18-p51b-pre-eco", "学校端末省電力 (30fps)"));
+      row.appendChild(mkBtn("v18-p51b-pre-lit", "超軽量オフライン (20fps)"));
+      bodyEl.appendChild(row);
+    } else {
+      var bText = audit.bundleStats ? ("削減量: " + Math.round((audit.bundleStats.savedBytes || 0) / 1024) + " KB (" + (audit.bundleStats.savedPct || 0) + "%)") : "Web配信モード（オフライン統計はオフライン版で計測）";
+      var ul = document.createElement("ul");
+      var li0 = document.createElement("li"); li0.appendChild(mkTxt("監査ステータス: "));
+      var b0 = document.createElement("b"); b0.textContent = audit.ok ? "正常 (OK)" : "要注意"; li0.appendChild(b0); ul.appendChild(li0);
+      var items = [
+        "エディション: " + String(audit.edition) + " (家庭学習専用=" + String(audit.homeStudyOnly) + ")",
+        "遅延パック整合: " + (audit.lazyPackOk ? "OK" : "異常"),
+        "localStorage使用量: " + audit.storageKb + " KB (" + audit.storageKeys + "キー)",
+        "オフライン軽量化統計: " + bText
+      ];
+      for (var ii = 0; ii < items.length; ii++) { var li = document.createElement("li"); li.textContent = items[ii]; ul.appendChild(li); }
+      bodyEl.appendChild(ul);
+      bodyEl.appendChild(mkBtn("v18-p51b-go-p51a", "🌟 10分チャレンジ＆授業ポートフォリオを開く"));
+    }
+    card.appendChild(bodyEl); root.appendChild(card);
 
     function bind(sel, fn) { var b = root.querySelector(sel); if (b) b.addEventListener("click", fn); }
     bind("#v18-p51b-close", closeOpsHubModal);
@@ -255,20 +264,22 @@
     var modal = document.getElementById("v18-p46-launcher-modal");
     if (!modal) return;
     var grid = modal.querySelector(".v18-p46-grid") || modal;
-    function addTile(id, html, onClick) {
+    function addTile(id, title, sub, onClick) {
       if (document.getElementById(id)) return;
       var btn = document.createElement("button");
       btn.type = "button";
       btn.id = id;
       btn.className = "v18-p46-tile";
-      btn.innerHTML = html;
+      var tb = document.createElement("b"); tb.textContent = title;
+      btn.appendChild(tb);
+      btn.appendChild(typeof document.createTextNode === "function" ? document.createTextNode(sub) : (function () { var sp = document.createElement("span"); sp.textContent = sub; return sp; })());
       btn.addEventListener("click", onClick);
       grid.appendChild(btn);
     }
-    addTile("v18-p51-go-home", "<b>⏱️ 10分チャレンジ＆授業ポートフォリオ</b>スタンプ・SLCFG51・3段階ヒント", function () {
+    addTile("v18-p51-go-home", "⏱️ 10分チャレンジ＆授業ポートフォリオ", "スタンプ・SLCFG51・3段階ヒント", function () {
       if (SL.V18Phase51HomeUxPortfolioPro) SL.V18Phase51HomeUxPortfolioPro.openModal("daily");
     });
-    addTile("v18-p51-go-hub", "<b>🛠️ Phase 51 軽量描画＆保守監査</b>フレーム予算・オフライン統計 (Alt+Shift+1)", function () {
+    addTile("v18-p51-go-hub", "🛠️ Phase 51 軽量描画＆保守監査", "フレーム予算・オフライン統計 (Alt+Shift+1)", function () {
       openOpsHubModal("audit");
     });
   }

@@ -108,7 +108,9 @@
     if (!el) {
       el = document.createElement("div");
       el.id = "v18-area-banner";
-      el.innerHTML = '<div class="v18-ab-sub"></div><div class="v18-ab-main"></div>';
+      var _abSub = document.createElement("div"); _abSub.className = "v18-ab-sub";
+      var _abMain = document.createElement("div"); _abMain.className = "v18-ab-main";
+      el.appendChild(_abSub); el.appendChild(_abMain);
       wrap.appendChild(el);
     }
     el.querySelector(".v18-ab-sub").textContent = sub || "STAR LINEAGE JOURNEY";
@@ -136,7 +138,10 @@
     if (!el) {
       el = document.createElement("div");
       el.id = "v18-boss-intro";
-      el.innerHTML = '<div class="v18-bi-card"><div class="v18-bi-tag"></div><div class="v18-bi-name"></div></div>';
+      var _biCard = document.createElement("div"); _biCard.className = "v18-bi-card";
+      var _biTag = document.createElement("div"); _biTag.className = "v18-bi-tag";
+      var _biName = document.createElement("div"); _biName.className = "v18-bi-name";
+      _biCard.appendChild(_biTag); _biCard.appendChild(_biName); el.appendChild(_biCard);
       document.body.appendChild(el);
     }
     var tag = stageNo === 20 ? "★ FINAL BOSS — STAGE 20/20 ★" : (stageNo ? "⚔ BOSS BATTLE — STAGE " + stageNo + "/20" : "⚔ BOSS BATTLE");
@@ -244,7 +249,7 @@
           if (enemy && (enemy.isBoss || enemy.isSuperBoss || enemy.isLastBoss)) {
             showBossIntro(enemy.name, enemy.stageNo || (zone === "demon_throne" ? 8 : 0));
           }
-        } catch (e) {}
+        } catch (e) { void e; }
         return origStart.call(this, enemy, zone, cb);
       };
       SL.Battle._v18ProHooked = true;
@@ -261,7 +266,7 @@
             else if (name === "spell" || name === "magic") spawnBattleBurst("spell", "#38bdf8");
             else if (name === "heal") spawnBattleBurst("heal", "#4ade80");
           }
-        } catch (e) {}
+        } catch (e) { void e; }
         return origSE.apply(this, arguments);
       };
       SL.Audio._v18ProHooked = true;

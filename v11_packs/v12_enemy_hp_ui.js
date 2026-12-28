@@ -75,18 +75,20 @@
       wrap = document.createElement("div");
       wrap.id = "v12-enemy-hp-wrap";
       wrap.className = "v12-ehp-wrap";
-      wrap.innerHTML =
-        '<div class="v12-ehp-head">' +
-          '<span class="v12-ehp-left">' +
-            '<span class="v12-ehp-lbl">HP</span>' +
-            '<span id="v12-ehp-tag" class="v12-ehp-tag"></span>' +
-          '</span>' +
-          '<span class="v12-ehp-right">' +
-            '<span id="v12-ehp-delta" class="v12-ehp-delta"></span>' +
-            '<span id="v12-ehp-val" class="v12-ehp-val">--<small>/--</small></span>' +
-            '<span id="v12-ehp-pct" class="v12-ehp-pct">(--%)</span>' +
-          '</span>' +
-        '</div>';
+      var _hd = document.createElement("div"); _hd.className = "v12-ehp-head";
+      var _lf = document.createElement("span"); _lf.className = "v12-ehp-left";
+      var _lb = document.createElement("span"); _lb.className = "v12-ehp-lbl"; _lb.textContent = "HP";
+      var _tg = document.createElement("span"); _tg.id = "v12-ehp-tag"; _tg.className = "v12-ehp-tag";
+      _lf.appendChild(_lb); _lf.appendChild(_tg);
+      var _rt = document.createElement("span"); _rt.className = "v12-ehp-right";
+      var _dl = document.createElement("span"); _dl.id = "v12-ehp-delta"; _dl.className = "v12-ehp-delta";
+      var _vl = document.createElement("span"); _vl.id = "v12-ehp-val"; _vl.className = "v12-ehp-val";
+      _vl.appendChild(document.createTextNode("--"));
+      var _sm0 = document.createElement("small"); _sm0.textContent = "/--"; _vl.appendChild(_sm0);
+      var _pc = document.createElement("span"); _pc.id = "v12-ehp-pct"; _pc.className = "v12-ehp-pct"; _pc.textContent = "(--%)";
+      _rt.appendChild(_dl); _rt.appendChild(_vl); _rt.appendChild(_pc);
+      _hd.appendChild(_lf); _hd.appendChild(_rt);
+      wrap.appendChild(_hd);
       track.parentNode.insertBefore(wrap, track);
       wrap.appendChild(track);
     } else if (track.parentNode !== wrap) {
@@ -148,7 +150,11 @@
     }
 
     /*V14_HP_TAG*/ if(curHp>0&&window.SL&&window.SL.V14Balance){var _bm=window.SL.V14Balance.getMeta(enemy),_blv=window.SL.V14Balance.heroLv();if(_bm.isBoss&&_bm.reqEq&&!window.SL.V14Balance.hasPartyEquip(_bm.reqEq))hud.tag.textContent='\u8981:'+_bm.reqEq;else if(_bm.isBoss&&_blv<_bm.reqLv)hud.tag.textContent='\u8981Lv.'+_bm.reqLv;else if(!_bm.isBoss&&_bm.reqLv-_blv>=2)hud.tag.textContent='\u5371\u967aLv.'+_bm.reqLv;}
-    hud.val.innerHTML = curHp.toLocaleString() + '<small>/' + maxHp.toLocaleString() + '</small>';
+    while (hud.val.firstChild) hud.val.removeChild(hud.val.firstChild);
+    hud.val.appendChild(document.createTextNode(curHp.toLocaleString()));
+    var _hpSm = document.createElement("small");
+    _hpSm.textContent = "/" + maxHp.toLocaleString();
+    hud.val.appendChild(_hpSm);
     hud.pct.textContent = '(' + dispPct + '%)';
 
     hud.fill.style.width = barPct.toFixed(1) + "%";

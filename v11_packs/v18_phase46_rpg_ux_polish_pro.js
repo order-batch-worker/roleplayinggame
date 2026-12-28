@@ -57,7 +57,7 @@
     try {
       if (SL.V18Phase45Pro && SL.V18Phase45Pro.loadUdPrefs && SL.V18Phase45Pro.loadUdPrefs().reducedMotion) return true;
       if (typeof document !== "undefined" && document.documentElement && document.documentElement.classList && document.documentElement.classList.contains("v18-p44-eco")) return true;
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
   function loadRpgState() {
@@ -97,7 +97,7 @@
   function collectRpgMetrics(override) {
     override = override || {};
     var rpg = loadRpgState(), srlSum = null;
-    if (SL.V18Phase45Pro && SL.V18Phase45Pro.computeSrlSummary) { try { srlSum = SL.V18Phase45Pro.computeSrlSummary(); } catch (_) {} }
+    if (SL.V18Phase45Pro && SL.V18Phase45Pro.computeSrlSummary) { try { srlSum = SL.V18Phase45Pro.computeSrlSummary(); } catch (_) { void _; } }
     var col = SL.V18Phase46SchoolPro && SL.V18Phase46SchoolPro.loadCollabState ? SL.V18Phase46SchoolPro.loadCollabState() : { cards: [] };
     return {
       srlCycles: Number(override.srlCycles != null ? override.srlCycles : (srlSum && srlSum.totalCycles ? srlSum.totalCycles : 0)),
@@ -191,7 +191,7 @@
     if (exceptId !== LAUNCHER_MODAL_ID) closeLauncherModal();
     if (exceptId !== RPG_MODAL_ID) closeRpgModal();
     if (exceptId !== "v18-p46-family-collab-modal" && SL.V18Phase46SchoolPro && SL.V18Phase46SchoolPro.closeFamilyCollabModal) {
-      try { SL.V18Phase46SchoolPro.closeFamilyCollabModal(); } catch (_) {}
+      try { SL.V18Phase46SchoolPro.closeFamilyCollabModal(); } catch (_) { void _; }
     }
     return true;
   }
@@ -213,13 +213,45 @@
     var box = document.createElement("div"); box.className = "v18-p46-ux-box";
     function render() {
       var quests = evaluateMemorialQuests(), zukan = evaluateZukanUnlocks();
-      var head = "<div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:8px;'><b>⚔️ 三代の系譜メモリアル・ブレイク道場・知恵図鑑</b><button type='button' id='v18-p46-rpg-close'>✕ 閉じる</button></div><div style='display:flex;gap:6px;margin-bottom:8px;'><button type='button' id='v18-p46-rt-mem'>📜 メモリアル</button><button type='button' id='v18-p46-rt-boss'>🛡️ ブレイク道場</button><button type='button' id='v18-p46-rt-zukan'>📖 図鑑 (" + zukan.unlockedCount + "/" + zukan.total + ")</button></div>";
-      var body = tab === "memorial"
-        ? quests.map(function (q) { return "<div style='padding:8px;margin:5px 0;border:1px solid #334155;border-radius:8px;'><b>第" + q.gen + "代 " + esc(q.title) + "</b> (" + q.current + "/" + q.target + ")<div>" + esc(q.storyExcerpt) + "</div></div>"; }).join("")
-        : (tab === "boss"
-          ? "<div><b>" + esc(demoBoss.bossName) + "</b> HP:" + demoBoss.bossHp + " 盾:" + demoBoss.shield + " 弱点:" + esc(demoBoss.weakAspect) + "<div><button type='button' id='v18-p46-boss-hit'>✨ 弱点正解</button><button type='button' id='v18-p46-boss-miss'>🛡️ 思考の盾</button></div><div id='v18-p46-boss-log'></div></div>"
-          : "<div class='v18-p46-grid'>" + zukan.entries.map(function (e) { return "<div class='v18-p46-tile'><b>" + (e.unlocked ? esc(e.name) : "？？？") + "</b><div>" + (e.unlocked ? esc(e.lore) : "条件達成で解放") + "</div></div>"; }).join("") + "</div>");
-      box.innerHTML = head + body;
+      while (box.firstChild) box.removeChild(box.firstChild);
+      var mkTxt = function (s) { return typeof document.createTextNode === "function" ? document.createTextNode(String(s)) : (function () { var sp = document.createElement("span"); sp.textContent = String(s); return sp; })(); };
+      var mkBtn = function (id, txt) { var bt = document.createElement("button"); bt.type = "button"; bt.id = id; bt.textContent = txt; return bt; };
+      var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:8px;";
+      var hdB = document.createElement("b"); hdB.textContent = "⚔️ 三代の系譜メモリアル・ブレイク道場・知恵図鑑";
+      hd.appendChild(hdB); hd.appendChild(mkBtn("v18-p46-rpg-close", "✕ 閉じる")); box.appendChild(hd);
+      var tabs = document.createElement("div"); tabs.style.cssText = "display:flex;gap:6px;margin-bottom:8px;";
+      tabs.appendChild(mkBtn("v18-p46-rt-mem", "📜 メモリアル"));
+      tabs.appendChild(mkBtn("v18-p46-rt-boss", "🛡️ ブレイク道場"));
+      tabs.appendChild(mkBtn("v18-p46-rt-zukan", "📖 図鑑 (" + zukan.unlockedCount + "/" + zukan.total + ")"));
+      box.appendChild(tabs);
+      if (tab === "memorial") {
+        for (var qi = 0; qi < quests.length; qi++) {
+          var q = quests[qi];
+          var qd = document.createElement("div"); qd.style.cssText = "padding:8px;margin:5px 0;border:1px solid #334155;border-radius:8px;";
+          var qb = document.createElement("b"); qb.textContent = "第" + q.gen + "代 " + String(q.title || "");
+          qd.appendChild(qb); qd.appendChild(mkTxt(" (" + q.current + "/" + q.target + ")"));
+          var qs = document.createElement("div"); qs.textContent = String(q.storyExcerpt || ""); qd.appendChild(qs);
+          box.appendChild(qd);
+        }
+      } else if (tab === "boss") {
+        var bd = document.createElement("div");
+        var bb = document.createElement("b"); bb.textContent = String(demoBoss.bossName || "");
+        bd.appendChild(bb); bd.appendChild(mkTxt(" HP:" + demoBoss.bossHp + " 盾:" + demoBoss.shield + " 弱点:" + String(demoBoss.weakAspect || "")));
+        var ba = document.createElement("div");
+        ba.appendChild(mkBtn("v18-p46-boss-hit", "✨ 弱点正解")); ba.appendChild(mkBtn("v18-p46-boss-miss", "🛡️ 思考の盾"));
+        var bl = document.createElement("div"); bl.id = "v18-p46-boss-log";
+        bd.appendChild(ba); bd.appendChild(bl); box.appendChild(bd);
+      } else {
+        var zg = document.createElement("div"); zg.className = "v18-p46-grid";
+        for (var zi = 0; zi < zukan.entries.length; zi++) {
+          var ze = zukan.entries[zi];
+          var zt = document.createElement("div"); zt.className = "v18-p46-tile";
+          var zb = document.createElement("b"); zb.textContent = ze.unlocked ? String(ze.name || "") : "？？？";
+          var zl = document.createElement("div"); zl.textContent = ze.unlocked ? String(ze.lore || "") : "条件達成で解放";
+          zt.appendChild(zb); zt.appendChild(zl); zg.appendChild(zt);
+        }
+        box.appendChild(zg);
+      }
       var cl = box.querySelector("#v18-p46-rpg-close"); if (cl) cl.addEventListener("click", closeRpgModal);
       var bM = box.querySelector("#v18-p46-rt-mem"); if (bM) bM.addEventListener("click", function () { tab = "memorial"; render(); });
       var bB = box.querySelector("#v18-p46-rt-boss"); if (bB) bB.addEventListener("click", function () { tab = "boss"; render(); });
@@ -235,7 +267,23 @@
     var ux = loadUxPrefs(), h = SL.V18Phase46SchoolPro ? SL.V18Phase46SchoolPro.inspectStorageHealth() : { usagePct: 0, status: "ok" };
     var bg = document.createElement("div"); bg.id = LAUNCHER_MODAL_ID; bg.className = "v18-p46-ux-bg";
     var box = document.createElement("div"); box.className = "v18-p46-ux-box";
-    box.innerHTML = "<div style='display:flex;justify-content:space-between;align-items:center;'><b>🧭 総合クイックランチャー (Alt+L)</b><button type='button' id='v18-p46-ln-close'>✕ 閉じる</button></div><div class='v18-p46-grid'><button type='button' class='v18-p46-tile' id='v18-p46-go-fam'><b>🏠 家庭だより</b>A4持ち帰り＆声かけ</button><button type='button' class='v18-p46-tile' id='v18-p46-go-col'><b>🤝 匿名協働</b>SLC46共有＆SRL連動</button><button type='button' class='v18-p46-tile' id='v18-p46-go-rpg'><b>⚔️ 三代メモリアル</b>ブレイク道場＆図鑑</button><button type='button' class='v18-p46-tile' id='v18-p46-go-ud'><b>♿ UD設定</b>Alt+U</button><button type='button' class='v18-p46-tile' id='v18-p46-go-save'><b>💾 セーブ移行</b>自動マージ</button><button type='button' class='v18-p46-tile' id='v18-p46-toggle-compact'><b>✨ トップバー整理: " + (ux.compactTopbar ? "ON" : "OFF") + "</b>容量:" + esc(h.usagePct) + "%</button></div>";
+    var mkTxt2 = function (s) { return typeof document.createTextNode === "function" ? document.createTextNode(String(s)) : (function () { var sp = document.createElement("span"); sp.textContent = String(s); return sp; })(); };
+    var lHd = document.createElement("div"); lHd.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+    var lTtl = document.createElement("b"); lTtl.textContent = "🧭 総合クイックランチャー (Alt+L)";
+    var lCl = document.createElement("button"); lCl.type = "button"; lCl.id = "v18-p46-ln-close"; lCl.textContent = "✕ 閉じる";
+    lHd.appendChild(lTtl); lHd.appendChild(lCl); box.appendChild(lHd);
+    var lGrid = document.createElement("div"); lGrid.className = "v18-p46-grid";
+    var mkTile = function (id, title, sub) {
+      var bt = document.createElement("button"); bt.type = "button"; bt.className = "v18-p46-tile"; bt.id = id;
+      var tb = document.createElement("b"); tb.textContent = title; bt.appendChild(tb); bt.appendChild(mkTxt2(sub)); return bt;
+    };
+    lGrid.appendChild(mkTile("v18-p46-go-fam", "🏠 家庭だより", "A4持ち帰り＆声かけ"));
+    lGrid.appendChild(mkTile("v18-p46-go-col", "🤝 匿名協働", "SLC46共有＆SRL連動"));
+    lGrid.appendChild(mkTile("v18-p46-go-rpg", "⚔️ 三代メモリアル", "ブレイク道場＆図鑑"));
+    lGrid.appendChild(mkTile("v18-p46-go-ud", "♿ UD設定", "Alt+U"));
+    lGrid.appendChild(mkTile("v18-p46-go-save", "💾 セーブ移行", "自動マージ"));
+    lGrid.appendChild(mkTile("v18-p46-toggle-compact", "✨ トップバー整理: " + (ux.compactTopbar ? "ON" : "OFF"), "容量:" + String(h.usagePct) + "%"));
+    box.appendChild(lGrid);
     var cl = box.querySelector("#v18-p46-ln-close"); if (cl) cl.addEventListener("click", closeLauncherModal);
     var gF = box.querySelector("#v18-p46-go-fam"); if (gF) gF.addEventListener("click", function () { if (SL.V18Phase46SchoolPro) SL.V18Phase46SchoolPro.openFamilyCollabModal("family"); });
     var gC = box.querySelector("#v18-p46-go-col"); if (gC) gC.addEventListener("click", function () { if (SL.V18Phase46SchoolPro) SL.V18Phase46SchoolPro.openFamilyCollabModal("collab"); });
@@ -293,7 +341,7 @@
         if (document.hidden || obsTimer) return;
         obsTimer = setTimeout(function () { obsTimer = null; if (!document.getElementById(LAUNCHER_BTN_ID)) ensureLauncherButton(); }, 280);
       });
-      try { obs.observe(document.body, { childList: true, subtree: false }); } catch (_) {}
+      try { obs.observe(document.body, { childList: true, subtree: false }); } catch (_) { void _; }
     }
   }
 

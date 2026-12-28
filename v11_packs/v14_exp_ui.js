@@ -67,7 +67,12 @@
       el.textContent = (st.gameCleared ? "\u2605" : "") + h.name + " Lv." + d.lv + " " + st.gold + "G [" + slotTag + "] \u2605" + m;
       var w = document.createElement("span"); w.className = "v14-hud-exp";
       w.title = d.isMax ? ("Lv." + MAX_LV + " MAX (累計 " + fmtNum(d.exp) + ")") : ("EXP " + fmtNum(d.cur) + "/" + fmtNum(d.span) + " (累計 " + fmtNum(d.exp) + ")");
-      w.innerHTML = '<span>' + (d.isMax ? '★Lv.MAX' : ('次Lv:あと' + fmtNum(d.rem))) + '</span><span class="v14-hud-bar"><i style="width:' + d.pct + '%"></i></span>';
+      var _sp1 = document.createElement("span");
+      _sp1.textContent = d.isMax ? "★Lv.MAX" : ("次Lv:あと" + fmtNum(d.rem));
+      var _sp2 = document.createElement("span"); _sp2.className = "v14-hud-bar";
+      var _bi1 = document.createElement("i"); _bi1.style.width = d.pct + "%";
+      _sp2.appendChild(_bi1);
+      w.appendChild(_sp1); w.appendChild(_sp2);
       el.appendChild(w);
     },
     battleMeter: function(u){
@@ -90,7 +95,7 @@
           var nx = rs[i].nextElementSibling;
           if (!nx || !nx.classList.contains("v14-st-exp")) {
             var bar = document.createElement("div"); bar.className = "v14-st-exp";
-            bar.innerHTML = '<i style="width:' + d.pct + '%"></i>';
+            var _bi2 = document.createElement("i"); _bi2.style.width = d.pct + "%"; bar.appendChild(_bi2);
             rs[i].parentNode.insertBefore(bar, nx);
           }
           break;

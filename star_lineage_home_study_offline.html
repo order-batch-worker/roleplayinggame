@@ -2426,7 +2426,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17790715,"compactedBytes":17353317,"savedBytes":437398,"savedPct":2.5,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17794618,"compactedBytes":17356846,"savedBytes":437772,"savedPct":2.5,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -12439,7 +12439,12 @@ var d = info(h), m = (SL.State && SL.State.countMastered) ? SL.State.countMaster
 el.textContent = (st.gameCleared ? "\u2605" : "") + h.name + " Lv." + d.lv + " " + st.gold + "G [" + slotTag + "] \u2605" + m;
 var w = document.createElement("span"); w.className = "v14-hud-exp";
 w.title = d.isMax ? ("Lv." + MAX_LV + " MAX (累計 " + fmtNum(d.exp) + ")") : ("EXP " + fmtNum(d.cur) + "/" + fmtNum(d.span) + " (累計 " + fmtNum(d.exp) + ")");
-w.innerHTML = '<span>' + (d.isMax ? '★Lv.MAX' : ('次Lv:あと' + fmtNum(d.rem))) + '</span><span class="v14-hud-bar"><i style="width:' + d.pct + '%"></i></span>';
+var _sp1 = document.createElement("span");
+_sp1.textContent = d.isMax ? "★Lv.MAX" : ("次Lv:あと" + fmtNum(d.rem));
+var _sp2 = document.createElement("span"); _sp2.className = "v14-hud-bar";
+var _bi1 = document.createElement("i"); _bi1.style.width = d.pct + "%";
+_sp2.appendChild(_bi1);
+w.appendChild(_sp1); w.appendChild(_sp2);
 el.appendChild(w);
 },
 battleMeter: function(u){
@@ -12462,7 +12467,7 @@ vl.textContent = d.isMax
 var nx = rs[i].nextElementSibling;
 if (!nx || !nx.classList.contains("v14-st-exp")) {
 var bar = document.createElement("div"); bar.className = "v14-st-exp";
-bar.innerHTML = '<i style="width:' + d.pct + '%"></i>';
+var _bi2 = document.createElement("i"); _bi2.style.width = d.pct + "%"; bar.appendChild(_bi2);
 rs[i].parentNode.insertBefore(bar, nx);
 }
 break;
@@ -52085,7 +52090,7 @@ function isReducedMotion() {
 try {
 if (SL.V18Phase45Pro && SL.V18Phase45Pro.loadUdPrefs && SL.V18Phase45Pro.loadUdPrefs().reducedMotion) return true;
 if (typeof document !== "undefined" && document.documentElement && document.documentElement.classList && document.documentElement.classList.contains("v18-p44-eco")) return true;
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function loadRpgState() {
@@ -52124,7 +52129,7 @@ return p;
 function collectRpgMetrics(override) {
 override = override || {};
 var rpg = loadRpgState(), srlSum = null;
-if (SL.V18Phase45Pro && SL.V18Phase45Pro.computeSrlSummary) { try { srlSum = SL.V18Phase45Pro.computeSrlSummary(); } catch (_) {} }
+if (SL.V18Phase45Pro && SL.V18Phase45Pro.computeSrlSummary) { try { srlSum = SL.V18Phase45Pro.computeSrlSummary(); } catch (_) { void _; } }
 var col = SL.V18Phase46SchoolPro && SL.V18Phase46SchoolPro.loadCollabState ? SL.V18Phase46SchoolPro.loadCollabState() : { cards: [] };
 return {
 srlCycles: Number(override.srlCycles != null ? override.srlCycles : (srlSum && srlSum.totalCycles ? srlSum.totalCycles : 0)),
@@ -52217,7 +52222,7 @@ function closeAllPhase46Modals(exceptId) {
 if (exceptId !== LAUNCHER_MODAL_ID) closeLauncherModal();
 if (exceptId !== RPG_MODAL_ID) closeRpgModal();
 if (exceptId !== "v18-p46-family-collab-modal" && SL.V18Phase46SchoolPro && SL.V18Phase46SchoolPro.closeFamilyCollabModal) {
-try { SL.V18Phase46SchoolPro.closeFamilyCollabModal(); } catch (_) {}
+try { SL.V18Phase46SchoolPro.closeFamilyCollabModal(); } catch (_) { void _; }
 }
 return true;
 }
@@ -52239,13 +52244,45 @@ var bg = document.createElement("div"); bg.id = RPG_MODAL_ID; bg.className = "v1
 var box = document.createElement("div"); box.className = "v18-p46-ux-box";
 function render() {
 var quests = evaluateMemorialQuests(), zukan = evaluateZukanUnlocks();
-var head = "<div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:8px;'><b>⚔️ 三代の系譜メモリアル・ブレイク道場・知恵図鑑</b><button type='button' id='v18-p46-rpg-close'>✕ 閉じる</button></div><div style='display:flex;gap:6px;margin-bottom:8px;'><button type='button' id='v18-p46-rt-mem'>📜 メモリアル</button><button type='button' id='v18-p46-rt-boss'>🛡️ ブレイク道場</button><button type='button' id='v18-p46-rt-zukan'>📖 図鑑 (" + zukan.unlockedCount + "/" + zukan.total + ")</button></div>";
-var body = tab === "memorial"
-? quests.map(function (q) { return "<div style='padding:8px;margin:5px 0;border:1px solid #334155;border-radius:8px;'><b>第" + q.gen + "代 " + esc(q.title) + "</b> (" + q.current + "/" + q.target + ")<div>" + esc(q.storyExcerpt) + "</div></div>"; }).join("")
-: (tab === "boss"
-? "<div><b>" + esc(demoBoss.bossName) + "</b> HP:" + demoBoss.bossHp + " 盾:" + demoBoss.shield + " 弱点:" + esc(demoBoss.weakAspect) + "<div><button type='button' id='v18-p46-boss-hit'>✨ 弱点正解</button><button type='button' id='v18-p46-boss-miss'>🛡️ 思考の盾</button></div><div id='v18-p46-boss-log'></div></div>"
-: "<div class='v18-p46-grid'>" + zukan.entries.map(function (e) { return "<div class='v18-p46-tile'><b>" + (e.unlocked ? esc(e.name) : "？？？") + "</b><div>" + (e.unlocked ? esc(e.lore) : "条件達成で解放") + "</div></div>"; }).join("") + "</div>");
-box.innerHTML = head + body;
+while (box.firstChild) box.removeChild(box.firstChild);
+var mkTxt = function (s) { return typeof document.createTextNode === "function" ? document.createTextNode(String(s)) : (function () { var sp = document.createElement("span"); sp.textContent = String(s); return sp; })(); };
+var mkBtn = function (id, txt) { var bt = document.createElement("button"); bt.type = "button"; bt.id = id; bt.textContent = txt; return bt; };
+var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:8px;";
+var hdB = document.createElement("b"); hdB.textContent = "⚔️ 三代の系譜メモリアル・ブレイク道場・知恵図鑑";
+hd.appendChild(hdB); hd.appendChild(mkBtn("v18-p46-rpg-close", "✕ 閉じる")); box.appendChild(hd);
+var tabs = document.createElement("div"); tabs.style.cssText = "display:flex;gap:6px;margin-bottom:8px;";
+tabs.appendChild(mkBtn("v18-p46-rt-mem", "📜 メモリアル"));
+tabs.appendChild(mkBtn("v18-p46-rt-boss", "🛡️ ブレイク道場"));
+tabs.appendChild(mkBtn("v18-p46-rt-zukan", "📖 図鑑 (" + zukan.unlockedCount + "/" + zukan.total + ")"));
+box.appendChild(tabs);
+if (tab === "memorial") {
+for (var qi = 0; qi < quests.length; qi++) {
+var q = quests[qi];
+var qd = document.createElement("div"); qd.style.cssText = "padding:8px;margin:5px 0;border:1px solid #334155;border-radius:8px;";
+var qb = document.createElement("b"); qb.textContent = "第" + q.gen + "代 " + String(q.title || "");
+qd.appendChild(qb); qd.appendChild(mkTxt(" (" + q.current + "/" + q.target + ")"));
+var qs = document.createElement("div"); qs.textContent = String(q.storyExcerpt || ""); qd.appendChild(qs);
+box.appendChild(qd);
+}
+} else if (tab === "boss") {
+var bd = document.createElement("div");
+var bb = document.createElement("b"); bb.textContent = String(demoBoss.bossName || "");
+bd.appendChild(bb); bd.appendChild(mkTxt(" HP:" + demoBoss.bossHp + " 盾:" + demoBoss.shield + " 弱点:" + String(demoBoss.weakAspect || "")));
+var ba = document.createElement("div");
+ba.appendChild(mkBtn("v18-p46-boss-hit", "✨ 弱点正解")); ba.appendChild(mkBtn("v18-p46-boss-miss", "🛡️ 思考の盾"));
+var bl = document.createElement("div"); bl.id = "v18-p46-boss-log";
+bd.appendChild(ba); bd.appendChild(bl); box.appendChild(bd);
+} else {
+var zg = document.createElement("div"); zg.className = "v18-p46-grid";
+for (var zi = 0; zi < zukan.entries.length; zi++) {
+var ze = zukan.entries[zi];
+var zt = document.createElement("div"); zt.className = "v18-p46-tile";
+var zb = document.createElement("b"); zb.textContent = ze.unlocked ? String(ze.name || "") : "？？？";
+var zl = document.createElement("div"); zl.textContent = ze.unlocked ? String(ze.lore || "") : "条件達成で解放";
+zt.appendChild(zb); zt.appendChild(zl); zg.appendChild(zt);
+}
+box.appendChild(zg);
+}
 var cl = box.querySelector("#v18-p46-rpg-close"); if (cl) cl.addEventListener("click", closeRpgModal);
 var bM = box.querySelector("#v18-p46-rt-mem"); if (bM) bM.addEventListener("click", function () { tab = "memorial"; render(); });
 var bB = box.querySelector("#v18-p46-rt-boss"); if (bB) bB.addEventListener("click", function () { tab = "boss"; render(); });
@@ -52261,7 +52298,23 @@ ensureStyles(); closeAllPhase46Modals(LAUNCHER_MODAL_ID); closeLauncherModal();
 var ux = loadUxPrefs(), h = SL.V18Phase46SchoolPro ? SL.V18Phase46SchoolPro.inspectStorageHealth() : { usagePct: 0, status: "ok" };
 var bg = document.createElement("div"); bg.id = LAUNCHER_MODAL_ID; bg.className = "v18-p46-ux-bg";
 var box = document.createElement("div"); box.className = "v18-p46-ux-box";
-box.innerHTML = "<div style='display:flex;justify-content:space-between;align-items:center;'><b>🧭 総合クイックランチャー (Alt+L)</b><button type='button' id='v18-p46-ln-close'>✕ 閉じる</button></div><div class='v18-p46-grid'><button type='button' class='v18-p46-tile' id='v18-p46-go-fam'><b>🏠 家庭だより</b>A4持ち帰り＆声かけ</button><button type='button' class='v18-p46-tile' id='v18-p46-go-col'><b>🤝 匿名協働</b>SLC46共有＆SRL連動</button><button type='button' class='v18-p46-tile' id='v18-p46-go-rpg'><b>⚔️ 三代メモリアル</b>ブレイク道場＆図鑑</button><button type='button' class='v18-p46-tile' id='v18-p46-go-ud'><b>♿ UD設定</b>Alt+U</button><button type='button' class='v18-p46-tile' id='v18-p46-go-save'><b>💾 セーブ移行</b>自動マージ</button><button type='button' class='v18-p46-tile' id='v18-p46-toggle-compact'><b>✨ トップバー整理: " + (ux.compactTopbar ? "ON" : "OFF") + "</b>容量:" + esc(h.usagePct) + "%</button></div>";
+var mkTxt2 = function (s) { return typeof document.createTextNode === "function" ? document.createTextNode(String(s)) : (function () { var sp = document.createElement("span"); sp.textContent = String(s); return sp; })(); };
+var lHd = document.createElement("div"); lHd.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+var lTtl = document.createElement("b"); lTtl.textContent = "🧭 総合クイックランチャー (Alt+L)";
+var lCl = document.createElement("button"); lCl.type = "button"; lCl.id = "v18-p46-ln-close"; lCl.textContent = "✕ 閉じる";
+lHd.appendChild(lTtl); lHd.appendChild(lCl); box.appendChild(lHd);
+var lGrid = document.createElement("div"); lGrid.className = "v18-p46-grid";
+var mkTile = function (id, title, sub) {
+var bt = document.createElement("button"); bt.type = "button"; bt.className = "v18-p46-tile"; bt.id = id;
+var tb = document.createElement("b"); tb.textContent = title; bt.appendChild(tb); bt.appendChild(mkTxt2(sub)); return bt;
+};
+lGrid.appendChild(mkTile("v18-p46-go-fam", "🏠 家庭だより", "A4持ち帰り＆声かけ"));
+lGrid.appendChild(mkTile("v18-p46-go-col", "🤝 匿名協働", "SLC46共有＆SRL連動"));
+lGrid.appendChild(mkTile("v18-p46-go-rpg", "⚔️ 三代メモリアル", "ブレイク道場＆図鑑"));
+lGrid.appendChild(mkTile("v18-p46-go-ud", "♿ UD設定", "Alt+U"));
+lGrid.appendChild(mkTile("v18-p46-go-save", "💾 セーブ移行", "自動マージ"));
+lGrid.appendChild(mkTile("v18-p46-toggle-compact", "✨ トップバー整理: " + (ux.compactTopbar ? "ON" : "OFF"), "容量:" + String(h.usagePct) + "%"));
+box.appendChild(lGrid);
 var cl = box.querySelector("#v18-p46-ln-close"); if (cl) cl.addEventListener("click", closeLauncherModal);
 var gF = box.querySelector("#v18-p46-go-fam"); if (gF) gF.addEventListener("click", function () { if (SL.V18Phase46SchoolPro) SL.V18Phase46SchoolPro.openFamilyCollabModal("family"); });
 var gC = box.querySelector("#v18-p46-go-col"); if (gC) gC.addEventListener("click", function () { if (SL.V18Phase46SchoolPro) SL.V18Phase46SchoolPro.openFamilyCollabModal("collab"); });
@@ -52319,7 +52372,7 @@ var obs = new MutationObserver(function () {
 if (document.hidden || obsTimer) return;
 obsTimer = setTimeout(function () { obsTimer = null; if (!document.getElementById(LAUNCHER_BTN_ID)) ensureLauncherButton(); }, 280);
 });
-try { obs.observe(document.body, { childList: true, subtree: false }); } catch (_) {}
+try { obs.observe(document.body, { childList: true, subtree: false }); } catch (_) { void _; }
 }
 }
 SL.V18Phase46RpgUxPro = {
@@ -58074,7 +58127,7 @@ return { presetId: _rt.presetId, autoDemote: _rt.autoDemote };
 function savePerfPrefs(p) {
 try {
 if (typeof localStorage !== "undefined") localStorage.setItem(PREF_KEY, JSON.stringify(p));
-} catch (_) {}
+} catch (_) { void _; }
 }
 function getRenderPreset(id) {
 return RENDER_PRESETS[id] || RENDER_PRESETS[_rt.presetId] || RENDER_PRESETS.balanced;
@@ -58096,7 +58149,7 @@ SL.V18Phase49LessonOpsLitePro.setLitePrefs({ liteRender: preset.liteRender, sync
 if (SL.V18Phase50RaidPerfOpsPro && typeof SL.V18Phase50RaidPerfOpsPro.setThrottlePrefs === "function") {
 SL.V18Phase50RaidPerfOpsPro.setThrottlePrefs({ mode: preset.throttleMode, autoThrottle: _rt.autoDemote });
 }
-} catch (_) {}
+} catch (_) { void _; }
 return { ok: true, preset: preset, autoDemote: _rt.autoDemote };
 }
 function evaluateFrameBudget(frameMs, opts) {
@@ -58143,13 +58196,13 @@ try {
 if (typeof window !== "undefined" && window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") {
 window.speechSynthesis.cancel();
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 try {
 if (typeof document !== "undefined" && document.body) {
 document.body._v18RenderPaused = _rt.paused;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return { ok: true, paused: _rt.paused, pauseCount: _rt.pauseCount };
 }
 function runMaintenanceAudit() {
@@ -58174,7 +58227,7 @@ storageBytes += (k.length + v.length) * 2;
 }
 }
 }
-} catch (_) {}
+} catch (_) { void _; }
 var storageKb = Math.round((storageBytes / 1024) * 10) / 10;
 var bundleStats = SL._bundleBuildStats || null;
 var warnings = [];
@@ -58234,35 +58287,44 @@ closeOtherModals();
 closeOpsHubModal();
 var active = tab || "audit";
 var audit = runMaintenanceAudit();
-var bodyHtml = "";
-if (active === "render") {
-bodyHtml = "<p>現在の描画プリセット: <b>" + escHtml(getRenderPreset(_rt.presetId).label) + "</b></p>" +
-"<div style='display:flex;gap:8px;flex-wrap:wrap;'>" +
-"<button type='button' id='v18-p51b-pre-bal'>標準バランス (60fps)</button>" +
-"<button type='button' id='v18-p51b-pre-eco'>学校端末省電力 (30fps)</button>" +
-"<button type='button' id='v18-p51b-pre-lit'>超軽量オフライン (20fps)</button>" +
-"</div>";
-} else {
-var bText = audit.bundleStats
-? ("削減量: " + Math.round((audit.bundleStats.savedBytes || 0) / 1024) + " KB (" + (audit.bundleStats.savedPct || 0) + "%)")
-: "Web配信モード（オフライン統計はオフライン版で計測）";
-bodyHtml = "<ul>" +
-"<li>監査ステータス: <b>" + (audit.ok ? "正常 (OK)" : "要注意") + "</b></li>" +
-"<li>エディション: " + escHtml(audit.edition) + " (家庭学習専用=" + String(audit.homeStudyOnly) + ")</li>" +
-"<li>遅延パック整合: " + (audit.lazyPackOk ? "OK" : "異常") + "</li>" +
-"<li>localStorage使用量: " + audit.storageKb + " KB (" + audit.storageKeys + "キー)</li>" +
-"<li>オフライン軽量化統計: " + escHtml(bText) + "</li>" +
-"</ul>" +
-"<button type='button' id='v18-p51b-go-p51a'>🌟 10分チャレンジ＆授業ポートフォリオを開く</button>";
-}
+var mkTxt = function (s) { return typeof document.createTextNode === "function" ? document.createTextNode(String(s)) : (function () { var sp = document.createElement("span"); sp.textContent = String(s); return sp; })(); };
+var mkBtn = function (id, txt, cls) { var bt = document.createElement("button"); bt.type = "button"; bt.id = id; if (cls) bt.className = cls; bt.textContent = txt; return bt; };
 var root = document.createElement("div");
 root.id = MODAL_ID;
-root.innerHTML =
-"<div class='p51b-card'><div style='display:flex;justify-content:space-between;align-items:center;'><b>🛠️ 省電力・動作チェック</b><button type='button' id='v18-p51b-close'>閉じる</button></div>" +
-"<div class='p51b-tabs'>" +
-"<button type='button' id='v18-p51b-tab-audit' class='" + (active === "audit" ? "active" : "") + "'>🔍 保守統合監査</button>" +
-"<button type='button' id='v18-p51b-tab-render' class='" + (active === "render" ? "active" : "") + "'>⚡ 描画フレーム予算</button>" +
-"</div><div>" + bodyHtml + "</div></div>";
+var card = document.createElement("div"); card.className = "p51b-card";
+var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+var hdB = document.createElement("b"); hdB.textContent = "🛠️ 省電力・動作チェック";
+hd.appendChild(hdB); hd.appendChild(mkBtn("v18-p51b-close", "閉じる")); card.appendChild(hd);
+var tabs = document.createElement("div"); tabs.className = "p51b-tabs";
+tabs.appendChild(mkBtn("v18-p51b-tab-audit", "🔍 保守統合監査", active === "audit" ? "active" : ""));
+tabs.appendChild(mkBtn("v18-p51b-tab-render", "⚡ 描画フレーム予算", active === "render" ? "active" : ""));
+card.appendChild(tabs);
+var bodyEl = document.createElement("div");
+if (active === "render") {
+var p = document.createElement("p"); p.appendChild(mkTxt("現在の描画プリセット: "));
+var pb = document.createElement("b"); pb.textContent = String(getRenderPreset(_rt.presetId).label || "");
+p.appendChild(pb); bodyEl.appendChild(p);
+var row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
+row.appendChild(mkBtn("v18-p51b-pre-bal", "標準バランス (60fps)"));
+row.appendChild(mkBtn("v18-p51b-pre-eco", "学校端末省電力 (30fps)"));
+row.appendChild(mkBtn("v18-p51b-pre-lit", "超軽量オフライン (20fps)"));
+bodyEl.appendChild(row);
+} else {
+var bText = audit.bundleStats ? ("削減量: " + Math.round((audit.bundleStats.savedBytes || 0) / 1024) + " KB (" + (audit.bundleStats.savedPct || 0) + "%)") : "Web配信モード（オフライン統計はオフライン版で計測）";
+var ul = document.createElement("ul");
+var li0 = document.createElement("li"); li0.appendChild(mkTxt("監査ステータス: "));
+var b0 = document.createElement("b"); b0.textContent = audit.ok ? "正常 (OK)" : "要注意"; li0.appendChild(b0); ul.appendChild(li0);
+var items = [
+"エディション: " + String(audit.edition) + " (家庭学習専用=" + String(audit.homeStudyOnly) + ")",
+"遅延パック整合: " + (audit.lazyPackOk ? "OK" : "異常"),
+"localStorage使用量: " + audit.storageKb + " KB (" + audit.storageKeys + "キー)",
+"オフライン軽量化統計: " + bText
+];
+for (var ii = 0; ii < items.length; ii++) { var li = document.createElement("li"); li.textContent = items[ii]; ul.appendChild(li); }
+bodyEl.appendChild(ul);
+bodyEl.appendChild(mkBtn("v18-p51b-go-p51a", "🌟 10分チャレンジ＆授業ポートフォリオを開く"));
+}
+card.appendChild(bodyEl); root.appendChild(card);
 function bind(sel, fn) { var b = root.querySelector(sel); if (b) b.addEventListener("click", fn); }
 bind("#v18-p51b-close", closeOpsHubModal);
 bind("#v18-p51b-tab-audit", function () { openOpsHubModal("audit"); });
@@ -58281,20 +58343,22 @@ if (typeof document === "undefined") return;
 var modal = document.getElementById("v18-p46-launcher-modal");
 if (!modal) return;
 var grid = modal.querySelector(".v18-p46-grid") || modal;
-function addTile(id, html, onClick) {
+function addTile(id, title, sub, onClick) {
 if (document.getElementById(id)) return;
 var btn = document.createElement("button");
 btn.type = "button";
 btn.id = id;
 btn.className = "v18-p46-tile";
-btn.innerHTML = html;
+var tb = document.createElement("b"); tb.textContent = title;
+btn.appendChild(tb);
+btn.appendChild(typeof document.createTextNode === "function" ? document.createTextNode(sub) : (function () { var sp = document.createElement("span"); sp.textContent = sub; return sp; })());
 btn.addEventListener("click", onClick);
 grid.appendChild(btn);
 }
-addTile("v18-p51-go-home", "<b>⏱️ 10分チャレンジ＆授業ポートフォリオ</b>スタンプ・SLCFG51・3段階ヒント", function () {
+addTile("v18-p51-go-home", "⏱️ 10分チャレンジ＆授業ポートフォリオ", "スタンプ・SLCFG51・3段階ヒント", function () {
 if (SL.V18Phase51HomeUxPortfolioPro) SL.V18Phase51HomeUxPortfolioPro.openModal("daily");
 });
-addTile("v18-p51-go-hub", "<b>🛠️ Phase 51 軽量描画＆保守監査</b>フレーム予算・オフライン統計 (Alt+Shift+1)", function () {
+addTile("v18-p51-go-hub", "🛠️ Phase 51 軽量描画＆保守監査", "フレーム予算・オフライン統計 (Alt+Shift+1)", function () {
 openOpsHubModal("audit");
 });
 }
