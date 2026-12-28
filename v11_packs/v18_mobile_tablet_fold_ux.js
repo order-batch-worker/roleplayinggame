@@ -118,7 +118,7 @@
         _userTouched.topbar = true;
         _state.topbarFold = !_state.topbarFold;
         applyTopbarFold();
-        if (SL.syncViewport) try { SL.syncViewport(); } catch (_) {}
+        if (SL.syncViewport) try { SL.syncViewport(); } catch (_) { void _; }
       });
       ctrl.insertBefore(btn, ctrl.firstChild);
     }
@@ -191,8 +191,8 @@
           return isCompactDevice() && !!el.querySelector("#v14-pk-game-stage");
         });
       }
-    } catch (e) {}
-    if (_obs && typeof _obs.takeRecords === "function") { try { _obs.takeRecords(); } catch (_) {} }
+    } catch (e) { void e; }
+    if (_obs && typeof _obs.takeRecords === "function") { try { _obs.takeRecords(); } catch (_) { void _; } }
     _syncRunning = false;
   }
 

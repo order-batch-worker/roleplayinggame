@@ -1176,7 +1176,25 @@
     });
     filterRow.appendChild(kwInp);
 
-    var hasFilter = !!(filters.subject || filters.grade || filters.tier || filters.onlyDue || (filters.keyword && filters.keyword.trim()));
+    var sortSel = makeEl("select", {
+      id: "p169-sort-filter",
+      attrs: { "aria-label": "並び替え" },
+      onChange: function () { filters.sort = sortSel.value; renderQueueTab(body, filters, switchTab); }
+    });
+    var sortOpts = [
+      ["priority", "優先度順"],
+      ["overdue", "超過日数順"],
+      ["grade", "学年順"]
+    ];
+    var curSort = filters.sort || "priority";
+    for (var si = 0; si < sortOpts.length; si++) {
+      var sOpt = makeEl("option", { value: sortOpts[si][0], text: sortOpts[si][1] });
+      if (curSort === sortOpts[si][0]) sOpt.selected = true;
+      sortSel.appendChild(sOpt);
+    }
+    filterRow.appendChild(sortSel);
+
+    var hasFilter = !!(filters.subject || filters.grade || filters.tier || filters.onlyDue || (filters.keyword && filters.keyword.trim()) || (curSort !== "priority"));
     var resetBtn = makeEl("button", {
       id: "p169-filter-reset",
       type: "button",
@@ -1189,11 +1207,11 @@
         filters.tier = "";
         filters.onlyDue = false;
         filters.keyword = "";
+        filters.sort = "priority";
         renderQueueTab(body, filters, switchTab);
       }
     });
     filterRow.appendChild(resetBtn);
-    body.appendChild(filterRow);
 
     var queue = getUnifiedReviewQueue({
       limit: 20,
@@ -1211,6 +1229,30 @@
         return hay.indexOf(kwNorm) !== -1;
       });
     }
+
+    if (curSort === "overdue") {
+      queue = queue.slice().sort(function (a, b) {
+        var d = (Number(b.overdueDays) || 0) - (Number(a.overdueDays) || 0);
+        return d !== 0 ? d : ((Number(b.priority) || 0) - (Number(a.priority) || 0));
+      });
+    } else if (curSort === "grade") {
+      queue = queue.slice().sort(function (a, b) {
+        var ga = GRADES_9.indexOf(a.grade);
+        var gb = GRADES_9.indexOf(b.grade);
+        if (ga < 0) ga = 99;
+        if (gb < 0) gb = 99;
+        return ga !== gb ? (ga - gb) : ((Number(b.priority) || 0) - (Number(a.priority) || 0));
+      });
+    }
+
+    var countBadge = makeEl("span", {
+      id: "p169-queue-count",
+      className: "p169-badge",
+      style: { marginLeft: "auto", alignSelf: "center" },
+      text: "表示 " + queue.length + "件"
+    });
+    filterRow.appendChild(countBadge);
+    body.appendChild(filterRow);
 
     if (queue.length === 0) {
       var empty = makeEl("div", { className: "p169-card" });

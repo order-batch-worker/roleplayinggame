@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "phase": 175,
-  "updatedAt": "2026-12-27T23:09:05.989Z",
+  "phase": 176,
+  "updatedAt": "2026-12-27T23:40:54.658Z",
   "policy": {
     "criticalMaxAllowedOutsideAllowlist": 0,
     "allowRuleCountIncrease": false,
@@ -20,10 +20,10 @@
   },
   "tools": {
     "sec_ast_audit": {
-      "total": 3888,
+      "total": 3841,
       "rules": {
-        "AI_FAIL_OPEN_EMPTY_CATCH": 3005,
-        "JS_DIRECT_DOM_SINK": 834,
+        "AI_FAIL_OPEN_EMPTY_CATCH": 2964,
+        "JS_DIRECT_DOM_SINK": 828,
         "JS_DANGEROUS_URL_SCHEME": 5,
         "HTML_INLINE_EVENT": 44
       },
@@ -39,8 +39,8 @@
           "scripts/verify_phase126_rpg_e2e.mjs": 4,
           "scripts/verify_regression_vm.mjs": 7,
           "star_lineage_edu_original-v11.html": 22,
-          "star_lineage_home_study_offline.html": 756,
-          "star_lineage_school_offline.html": 1083,
+          "star_lineage_home_study_offline.html": 748,
+          "star_lineage_school_offline.html": 1074,
           "v11_packs/v11_core_engine.js": 45,
           "v11_packs/v12_adaptive_director.js": 19,
           "v11_packs/v12_battle_avatars_fx.js": 10,
@@ -65,7 +65,6 @@
           "v11_packs/v15_3d_view.js": 9,
           "v11_packs/v15_study_quick.js": 19,
           "v11_packs/v16_animal_island.js": 15,
-          "v11_packs/v16_dq_catalog.js": 2,
           "v11_packs/v16_epilogue.js": 14,
           "v11_packs/v16_event_fx.js": 7,
           "v11_packs/v16_group_gather_chat.js": 14,
@@ -73,7 +72,6 @@
           "v11_packs/v16_park_games_c.js": 1,
           "v11_packs/v16_study_synergy.js": 13,
           "v11_packs/v17_craft_verse.js": 5,
-          "v11_packs/v17_hoshimon_league.js": 4,
           "v11_packs/v17_mega_hub.js": 11,
           "v11_packs/v17_park_100_engine.js": 3,
           "v11_packs/v18_battle_cinematic_pro.js": 19,
@@ -81,9 +79,7 @@
           "v11_packs/v18_hero_skins_bonuses.js": 1,
           "v11_packs/v18_home_study_restore.js": 16,
           "v11_packs/v18_island_slowlife_pro.js": 8,
-          "v11_packs/v18_megahub_retro_fx.js": 3,
           "v11_packs/v18_megahub_rich_ext.js": 3,
-          "v11_packs/v18_mobile_tablet_fold_ux.js": 3,
           "v11_packs/v18_multi_enemy_battle.js": 7,
           "v11_packs/v18_onboarding_ux.js": 3,
           "v11_packs/v18_phase43_sync_analytics_perf_pro.js": 22,
@@ -99,15 +95,12 @@
           "v11_packs/v18_phase49_lesson_ops_lite_pro.js": 10,
           "v11_packs/v18_phase50_portfolio_remedial_pro.js": 8,
           "v11_packs/v18_phase50_raid_perf_ops_pro.js": 6,
-          "v11_packs/v18_phase51_home_ux_portfolio_pro.js": 5,
           "v11_packs/v18_phase51_perf_audit_ops_pro.js": 5,
           "v11_packs/v18_phase52_home_eval_feedback_pro.js": 4,
           "v11_packs/v18_phase54_growth_gallery_rollover.js": 6,
           "v11_packs/v18_phase55_demo_archive_classhub.js": 10,
-          "v11_packs/v18_phase56_lesson_srl_shared_core.js": 5,
           "v11_packs/v18_quality_polish_pro.js": 9,
           "v11_packs/v18_story_battle_town_pro.js": 2,
-          "v11_packs/v18_story_living_world.js": 2,
           "v11_packs/v18_study_inquiry_next_curriculum.js": 6,
           "v11_packs/v18_study_portfolio_teacher_pro.js": 8,
           "v11_packs/v18_study_print_karte_pro.js": 11,
@@ -123,6 +116,14 @@
           "v11_packs/v23_home_study_multipage_report_pdf.js": 28,
           "v11_packs/v24_security_defense_in_depth.js": 16
         },
+        "HTML_INLINE_EVENT": {
+          "star_lineage_edu_original-v11.html": 36,
+          "star_lineage_home_study_offline.html": 4,
+          "star_lineage_school_offline.html": 4
+        },
+        "JS_DANGEROUS_URL_SCHEME": {
+          "scripts/verify_phase149_security_hardening.mjs": 5
+        },
         "JS_DIRECT_DOM_SINK": {
           "home_study/index.html": 26,
           "index.html": 26,
@@ -131,7 +132,7 @@
           "scripts/verify_regression_vm.mjs": 6,
           "star_lineage_edu_original-v11.html": 36,
           "star_lineage_home_study_offline.html": 177,
-          "star_lineage_school_offline.html": 294,
+          "star_lineage_school_offline.html": 291,
           "v11_packs/v11_core_engine.js": 27,
           "v11_packs/v12_adaptive_director.js": 5,
           "v11_packs/v12_battle_avatars_fx.js": 1,
@@ -157,7 +158,6 @@
           "v11_packs/v16_park_games_c.js": 12,
           "v11_packs/v16_study_synergy.js": 2,
           "v11_packs/v17_craft_verse.js": 9,
-          "v11_packs/v17_hoshimon_league.js": 1,
           "v11_packs/v17_mega_hub.js": 4,
           "v11_packs/v17_park_100_engine.js": 16,
           "v11_packs/v18_fullscreen_battle_megahub_pro.js": 2,
@@ -179,12 +179,10 @@
           "v11_packs/v18_phase49_lesson_ops_lite_pro.js": 2,
           "v11_packs/v18_phase50_portfolio_remedial_pro.js": 1,
           "v11_packs/v18_phase50_raid_perf_ops_pro.js": 2,
-          "v11_packs/v18_phase51_home_ux_portfolio_pro.js": 1,
           "v11_packs/v18_phase51_perf_audit_ops_pro.js": 2,
           "v11_packs/v18_phase52_home_eval_feedback_pro.js": 2,
           "v11_packs/v18_phase54_growth_gallery_rollover.js": 1,
           "v11_packs/v18_phase55_demo_archive_classhub.js": 1,
-          "v11_packs/v18_phase56_lesson_srl_shared_core.js": 1,
           "v11_packs/v18_story_battle_town_pro.js": 2,
           "v11_packs/v18_study_portfolio_teacher_pro.js": 2,
           "v11_packs/v18_study_print_karte_pro.js": 3,
@@ -198,14 +196,6 @@
           "v11_packs/v21_home_study_portfolio_nextstep_audit.js": 1,
           "v11_packs/v23_home_study_multipage_report_pdf.js": 13,
           "v11_packs/v24_security_defense_in_depth.js": 2
-        },
-        "JS_DANGEROUS_URL_SCHEME": {
-          "scripts/verify_phase149_security_hardening.mjs": 5
-        },
-        "HTML_INLINE_EVENT": {
-          "star_lineage_edu_original-v11.html": 36,
-          "star_lineage_home_study_offline.html": 4,
-          "star_lineage_school_offline.html": 4
         }
       }
     },

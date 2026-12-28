@@ -303,7 +303,7 @@ async function runSuite(suite) {
   const proc = spawn(
     chromeExe,
     [
-      "--headless=new",
+      "--headless=new", "--disable-crash-reporter", "--disable-breakpad", "--disable-features=Translate,OptimizationHints,MediaRouter", "--mute-audio", "--disable-background-networking", "--disable-sync", "--disable-default-apps", "--metrics-recording-only", "--disable-component-update",
       "--disable-gpu",
       "--window-size=1280,820",
       "--disable-extensions",
@@ -339,8 +339,13 @@ async function runSuite(suite) {
   const reason = await pDone;
   clearTimeout(tm);
   try { proc.kill("SIGTERM"); } catch (err) { void err; }
+  try { proc.kill("SIGKILL"); } catch (err) { void err; }
+  if (proc.stderr) proc.stderr.destroy();
+  if (proc.stdout) proc.stdout.destroy();
+  if (typeof proc.unref === "function") proc.unref();
   await new Promise((r) => setTimeout(r, 300));
   try { execFileSync("cmd.exe", ["/c", "rmdir", "/s", "/q", winProfile], { stdio: "ignore" }); } catch (err) { void err; }
+  if (typeof server.closeAllConnections === "function") server.closeAllConnections();
   server.close();
   assert.strictEqual(reason, "done", suite.label + " Chrome E2E timed out");
   const data = JSON.parse(

@@ -102,7 +102,7 @@
   function writeJson(key, val) {
     try {
       if (typeof localStorage !== "undefined") localStorage.setItem(key, JSON.stringify(val));
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   /* === 1. Pillar A: Home-Study Child UX (10-min Challenge, Grade Nav, Stamp Calendar) === */
@@ -180,7 +180,7 @@
             });
           }
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     var m1 = Math.max(2, Math.round(goalMins * 0.3));
     var m2 = Math.max(3, Math.round(goalMins * 0.5));
@@ -379,7 +379,7 @@
         if (p.renderPreset && SL.V18Phase51PerfAuditOpsPro && typeof SL.V18Phase51PerfAuditOpsPro.applyRenderPreset === "function") {
           SL.V18Phase51PerfAuditOpsPro.applyRenderPreset(p.renderPreset);
         }
-      } catch (_) {}
+      } catch (_) { void _; }
       return { ok: true, compat: "SLCFG51", payload: p, addedStamps: mRes.added, totalStamps: st.stamps.length };
     }
     if (SL.V18Phase50PortfolioRemedialPro && typeof SL.V18Phase50PortfolioRemedialPro.applyFamilyShareOrLegacyCode === "function") {
@@ -617,7 +617,7 @@
             };
           }
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     var mx = buildClassroomCrossUnitMatrix();
     for (var j = 0; j < mx.units.length; j++) {
@@ -727,34 +727,79 @@
     var cal = getStampCalendar({ days: 14 });
     var mx = buildClassroomCrossUnitMatrix();
     var scaf = buildRemedialScaffold(plan.focusUnits[0] ? plan.focusUnits[0].unitId : "u_general", "stalled");
-    var bodyHtml = "";
-    if (active === "daily") {
-      bodyHtml = "<p>学年ナビ: <b>" + escHtml(plan.navPreset.label) + "</b> ／ 連続: <b>" + cal.streakDays + "日</b> ／ スタンプ: <b>" + cal.totalStamps + "こ</b></p>" +
-        "<ol>" + plan.steps.map(function (s) { return "<li>" + escHtml(s.title) + "（" + s.mins + "分）</li>"; }).join("") + "</ol>" +
-        "<button type='button' id='v18-p51a-stamp-btn'>★ きょうの10分チャレンジ完了スタンプを押す</button>";
-    } else if (active === "sync") {
-      bodyHtml = "<p>本体⇔家庭学習エディション 双方向共有コード（SLCFG51 / 50 / 49 / 48 / 47 互換）</p>" +
-        "<input id='v18-p51a-code-inp' placeholder='SLCFG51-... を貼り付け' style='width:100%;padding:6px;margin-bottom:8px;'/>" +
-        "<div style='display:flex;gap:8px;flex-wrap:wrap;'><button type='button' id='v18-p51a-gen-btn'>SLCFG51 共有コード生成</button><button type='button' id='v18-p51a-apply-btn'>共有コード適用</button></div>" +
-        "<div id='v18-p51a-sync-msg' style='margin-top:8px;font-size:12px;color:#bae6fd;'></div>";
-    } else if (active === "scaffold") {
-      bodyHtml = "<p>つまずきに応じた 3段階スキャフォールディング</p><ol>" +
-        scaf.stages.map(function (s) { return "<li><b>" + escHtml(s.title) + "</b>: " + escHtml(s.guidance) + "</li>"; }).join("") + "</ol>";
-    } else {
-      bodyHtml = "<p>単元数: " + mx.units.length + " ／ Pre→Post 変容: " + (mx.prePostSummary.overallDelta >= 0 ? "+" : "") + mx.prePostSummary.overallDelta + "点</p>" +
-        "<ul>" + mx.nextLessonPoints.map(function (p) { return "<li>" + escHtml(p) + "</li>"; }).join("") + "</ul>";
+    function mk(tag, opts) {
+      var el = document.createElement(tag);
+      if (!opts) return el;
+      if (opts.id) el.id = opts.id;
+      if (opts.cls) el.className = opts.cls;
+      if (opts.type) el.type = opts.type;
+      if (opts.style) el.setAttribute("style", opts.style);
+      if (opts.placeholder) el.setAttribute("placeholder", opts.placeholder);
+      if (opts.text !== undefined) el.textContent = String(opts.text);
+      return el;
     }
-    var root = document.createElement("div");
-    root.id = MODAL_ID;
-    root.innerHTML =
-      "<div class='p51-card'><div style='display:flex;justify-content:space-between;align-items:center;'><b>🌟 家庭学習チャレンジ・学びのまとめ</b><button type='button' id='v18-p51a-close'>閉じる</button></div>" +
-      "<div class='p51-tabs'>" +
-      "<button type='button' id='v18-p51a-tab-daily' class='" + (active === "daily" ? "active" : "") + "'>⏱️ 10分チャレンジ</button>" +
-      "<button type='button' id='v18-p51a-tab-sync' class='" + (active === "sync" ? "active" : "") + "'>🔄 共有パック(SLCFG51)</button>" +
-      "<button type='button' id='v18-p51a-tab-scaffold' class='" + (active === "scaffold" ? "active" : "") + "'>🪜 3段階ヒント</button>" +
-      (homeOnly ? "" : "<button type='button' id='v18-p51a-tab-matrix' class='" + (active === "matrix" ? "active" : "") + "'>📊 授業マトリクス</button>") +
-      "</div><div>" + bodyHtml + "</div></div>";
 
+    var bodyWrap = mk("div");
+    if (active === "daily") {
+      var p1 = mk("p");
+      p1.appendChild(document.createTextNode("学年ナビ: "));
+      p1.appendChild(mk("b", { text: plan.navPreset.label }));
+      p1.appendChild(document.createTextNode(" ／ 連続: "));
+      p1.appendChild(mk("b", { text: cal.streakDays + "日" }));
+      p1.appendChild(document.createTextNode(" ／ スタンプ: "));
+      p1.appendChild(mk("b", { text: cal.totalStamps + "こ" }));
+      bodyWrap.appendChild(p1);
+
+      var ol1 = mk("ol");
+      plan.steps.forEach(function (s) {
+        ol1.appendChild(mk("li", { text: s.title + "（" + s.mins + "分）" }));
+      });
+      bodyWrap.appendChild(ol1);
+      bodyWrap.appendChild(mk("button", { type: "button", id: "v18-p51a-stamp-btn", text: "★ きょうの10分チャレンジ完了スタンプを押す" }));
+    } else if (active === "sync") {
+      bodyWrap.appendChild(mk("p", { text: "本体⇔家庭学習エディション 双方向共有コード（SLCFG51 / 50 / 49 / 48 / 47 互換）" }));
+      bodyWrap.appendChild(mk("input", { id: "v18-p51a-code-inp", placeholder: "SLCFG51-... を貼り付け", style: "width:100%;padding:6px;margin-bottom:8px;" }));
+      var btnRow = mk("div", { style: "display:flex;gap:8px;flex-wrap:wrap;" });
+      btnRow.appendChild(mk("button", { type: "button", id: "v18-p51a-gen-btn", text: "SLCFG51 共有コード生成" }));
+      btnRow.appendChild(mk("button", { type: "button", id: "v18-p51a-apply-btn", text: "共有コード適用" }));
+      bodyWrap.appendChild(btnRow);
+      bodyWrap.appendChild(mk("div", { id: "v18-p51a-sync-msg", style: "margin-top:8px;font-size:12px;color:#bae6fd;" }));
+    } else if (active === "scaffold") {
+      bodyWrap.appendChild(mk("p", { text: "つまずきに応じた 3段階スキャフォールディング" }));
+      var ol2 = mk("ol");
+      scaf.stages.forEach(function (s) {
+        var li = mk("li");
+        li.appendChild(mk("b", { text: s.title }));
+        li.appendChild(document.createTextNode(": " + s.guidance));
+        ol2.appendChild(li);
+      });
+      bodyWrap.appendChild(ol2);
+    } else {
+      bodyWrap.appendChild(mk("p", { text: "単元数: " + mx.units.length + " ／ Pre→Post 変容: " + (mx.prePostSummary.overallDelta >= 0 ? "+" : "") + mx.prePostSummary.overallDelta + "点" }));
+      var ul = mk("ul");
+      mx.nextLessonPoints.forEach(function (pt) {
+        ul.appendChild(mk("li", { text: pt }));
+      });
+      bodyWrap.appendChild(ul);
+    }
+
+    var root = mk("div", { id: MODAL_ID });
+    var card = mk("div", { cls: "p51-card" });
+    var hdr = mk("div", { style: "display:flex;justify-content:space-between;align-items:center;" });
+    hdr.appendChild(mk("b", { text: "🌟 家庭学習チャレンジ・学びのまとめ" }));
+    hdr.appendChild(mk("button", { type: "button", id: "v18-p51a-close", text: "閉じる" }));
+    card.appendChild(hdr);
+
+    var tabs = mk("div", { cls: "p51-tabs" });
+    tabs.appendChild(mk("button", { type: "button", id: "v18-p51a-tab-daily", cls: active === "daily" ? "active" : "", text: "⏱️ 10分チャレンジ" }));
+    tabs.appendChild(mk("button", { type: "button", id: "v18-p51a-tab-sync", cls: active === "sync" ? "active" : "", text: "🔄 共有パック(SLCFG51)" }));
+    tabs.appendChild(mk("button", { type: "button", id: "v18-p51a-tab-scaffold", cls: active === "scaffold" ? "active" : "", text: "🪜 3段階ヒント" }));
+    if (!homeOnly) {
+      tabs.appendChild(mk("button", { type: "button", id: "v18-p51a-tab-matrix", cls: active === "matrix" ? "active" : "", text: "📊 授業マトリクス" }));
+    }
+    card.appendChild(tabs);
+    card.appendChild(bodyWrap);
+    root.appendChild(card);
     function bind(sel, fn) { var b = root.querySelector(sel); if (b) b.addEventListener("click", fn); }
     bind("#v18-p51a-close", closeModal);
     bind("#v18-p51a-tab-daily", function () { openModal("daily"); });
@@ -811,7 +856,7 @@
           postClass.checkpoints = mergedCps.slice(0, 300);
           saveClassPortfolioState(postClass);
         }
-      } catch (_) {}
+      } catch (_) { void _; }
       return ret;
     };
     SL.V18SaveTransfer._p51aHooked = true;

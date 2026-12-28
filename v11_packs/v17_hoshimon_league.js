@@ -188,14 +188,14 @@
     try {
       var st = SL.State && SL.State.get ? SL.State.get() : null;
       if (st && st.v17Hoshimon && typeof st.v17Hoshimon === "object") raw = st.v17Hoshimon;
-    } catch (_) {}
+    } catch (_) { void _; }
     if (!raw) {
       try {
         if (typeof localStorage !== "undefined") {
           var s = localStorage.getItem(STORE_KEY);
           if (s) raw = JSON.parse(s);
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     if (raw && typeof raw === "object" && Array.isArray(raw.party) && raw.party.length) {
       data = Object.assign(defaultData(), raw);
@@ -210,10 +210,10 @@
       var st = SL.State && SL.State.get ? SL.State.get() : null;
       if (st) st.v17Hoshimon = data;
       if (SL.State && SL.State.markDirty) SL.State.markDirty();
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       if (typeof localStorage !== "undefined") localStorage.setItem(STORE_KEY, JSON.stringify(data));
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function healAllParty() {
@@ -426,8 +426,54 @@
     function render() {
       var badgeCnt = Object.keys(data.badges || {}).length;
       var dexCnt = Object.keys(data.dex || {}).length;
-      var body = "";
 
+      function mk(tag, opts) {
+        var el = document.createElement(tag);
+        if (!opts) return el;
+        if (opts.id) el.id = opts.id;
+        if (opts.cls) el.className = opts.cls;
+        if (opts.type) el.type = opts.type;
+        if (opts.style) el.setAttribute("style", opts.style);
+        if (opts.text !== undefined) el.textContent = String(opts.text);
+        if (opts.disabled) el.disabled = true;
+        if (opts.attrs) {
+          Object.keys(opts.attrs).forEach(function (k) { el.setAttribute(k, String(opts.attrs[k])); });
+        }
+        return el;
+      }
+
+      function clearNode(node) {
+        while (node.firstChild) node.removeChild(node.firstChild);
+      }
+
+      clearNode(stageEl);
+
+      // ヘッダー行
+      var hdr = mk("div", { style: "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;" });
+      hdr.appendChild(mk("strong", { style: "color:#fde047;", text: "🐾 ホシモン・リーグ（育成＆8道場制覇RPG）" }));
+      hdr.appendChild(mk("span", { cls: "v17-mh-pill", text: "🏅 バッジ " + badgeCnt + "/" + DOJOS.length + " ｜ 📖 図鑑 " + dexCnt + "/" + SPECIES.length + " ｜ 🔮 カプセル " + data.capsules }));
+      stageEl.appendChild(hdr);
+
+      // タブ行（非バトル時）
+      if (!btl) {
+        var tabs = mk("div", { style: "display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;" });
+        [
+          ["battle", "🌿 探索＆特訓"],
+          ["dojo", "🏟️ " + DOJOS.length + "知識道場＆王座"],
+          ["party", "👥 パーティ＆ボックス"],
+          ["dex", "📖 図鑑(" + dexCnt + "/" + SPECIES.length + ")"]
+        ].forEach(function (t) {
+          tabs.appendChild(mk("button", {
+            type: "button",
+            cls: "v17-mh-btn sec" + (tab === t[0] ? " active" : ""),
+            attrs: { "data-hmtab": t[0] },
+            text: t[1]
+          }));
+        });
+        stageEl.appendChild(tabs);
+      }
+
+      // メイン領域
       if (btl) {
         var p = data.party[btl.activeIdx] || data.party[0];
         var e = btl.enemies[btl.enemyIdx];
@@ -437,124 +483,158 @@
         var ePct = Math.round((e.hp / Math.max(1, e.maxHp)) * 100);
         var capPct = Math.round(calcCaptureChance(e, false) * 100);
 
-        body =
-          '<div style="padding:10px;border-radius:11px;background:rgba(15,23,42,0.92);border:1.5px solid #38bdf8;">' +
-          '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
-          '    <strong style="color:#fde047;">' + Hub.esc(btl.title) + '</strong>' +
-          '    <button type="button" id="v17-hm-run" class="v17-mh-btn sec" style="font-size:11px;">' + (btl.ended ? "マップへ戻る" : "💨 にげる") + '</button>' +
-          '  </div>' +
-          '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">' +
-          '    <div style="padding:9px;border-radius:9px;background:rgba(30,41,59,0.9);border:1.5px solid ' + pTp.col + ';">' +
-          '      <div style="font-size:28px;text-align:center;">' + p.icon + '</div>' +
-          '      <div style="font-weight:900;font-size:13px;">' + Hub.esc(p.name) + ' Lv.' + p.lv + ' <span style="color:' + pTp.col + ';">[' + pTp.icon + pTp.name + ']</span></div>' +
-          '      <div style="font-size:11.5px;">HP ' + p.hp + '/' + p.maxHp + '</div>' +
-          '      <div style="height:7px;background:#334155;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + pPct + '%;background:#22c55e;"></div></div>' +
-          '    </div>' +
-          '    <div style="padding:9px;border-radius:9px;background:rgba(30,41,59,0.9);border:1.5px solid ' + eTp.col + ';">' +
-          '      <div style="font-size:28px;text-align:center;">' + e.icon + '</div>' +
-          '      <div style="font-weight:900;font-size:13px;">' + Hub.esc(e.name) + ' Lv.' + e.lv + ' <span style="color:' + eTp.col + ';">[' + eTp.icon + eTp.name + ']</span></div>' +
-          '      <div style="font-size:11.5px;">HP ' + e.hp + '/' + e.maxHp + ' (残' + (btl.enemies.length - btl.enemyIdx) + '体)</div>' +
-          '      <div style="height:7px;background:#334155;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + ePct + '%;background:#ef4444;"></div></div>' +
-          '    </div>' +
-          '  </div>' +
-          (!btl.ended
-            ? ('  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">' +
-               p.moves.map(function (ms, idx) {
-                 var mv = MOVES[ms.id] || MOVES.tackle;
-                 var mt = TYPES[mv.type] || TYPES.star;
-                 var eff = mv.kind === "atk" ? typeMult(mv.type, e.type) : 1.0;
-                 var effTag = eff >= 1.5 ? " ◎ばつぐん" : (eff < 1 ? " △いまひとつ" : "");
-                 return '<button type="button" class="v17-mh-btn sec" style="text-align:left;border-color:' + mt.col + ';" data-hm-mv="' + idx + '"' + (ms.pp <= 0 ? " disabled" : "") + '>' +
-                   mt.icon + ' <strong>' + Hub.esc(mv.name) + '</strong>' + effTag + '<br><span style="font-size:10.5px;color:#93c5fd;">PP ' + ms.pp + '/' + ms.maxPp + (mv.pow ? (' / 威力' + mv.pow) : '') + '</span></button>';
-               }).join("") +
-               '  </div>' +
-               '  <div style="display:flex;flex-wrap:wrap;gap:6px;">' +
-               (btl.kind === "wild"
-                 ? ('<button type="button" class="v17-mh-btn" id="v17-hm-cap">🔮 ほしカプセル(残' + data.capsules + '・' + capPct + '%)</button>' +
-                    '<button type="button" class="v17-mh-btn pri" id="v17-hm-capq">💡 クイズで捕獲率+35%UP！</button>')
-                 : '') +
-               data.party.map(function (m, idx) {
-                 return idx !== btl.activeIdx && m.hp > 0 ? '<button type="button" class="v17-mh-btn sec" data-hm-sw="' + idx + '">🔄 ' + m.icon + Hub.esc(m.name) + '</button>' : '';
-               }).join("") +
-               '  </div>')
-            : '') +
-          '  <div style="margin-top:8px;padding:7px 10px;border-radius:8px;background:rgba(2,6,23,0.85);border:1px solid #facc15;font-size:12px;color:#fef08a;">' + Hub.esc(btl.msg) + '</div>' +
-          '</div>';
+        var wrap = mk("div", { style: "padding:10px;border-radius:11px;background:rgba(15,23,42,0.92);border:1.5px solid #38bdf8;" });
+        var topRow = mk("div", { style: "display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;" });
+        topRow.appendChild(mk("strong", { style: "color:#fde047;", text: btl.title }));
+        topRow.appendChild(mk("button", {
+          type: "button",
+          id: "v17-hm-run",
+          cls: "v17-mh-btn sec",
+          style: "font-size:11px;",
+          text: btl.ended ? "マップへ戻る" : "💨 にげる"
+        }));
+        wrap.appendChild(topRow);
+
+        var grid = mk("div", { style: "display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;" });
+        function buildUnitCard(u, tp, pct, barCol, extraHp) {
+          var card = mk("div", { style: "padding:9px;border-radius:9px;background:rgba(30,41,59,0.9);border:1.5px solid " + tp.col + ";" });
+          card.appendChild(mk("div", { style: "font-size:28px;text-align:center;", text: u.icon }));
+          var nameRow = mk("div", { style: "font-weight:900;font-size:13px;" });
+          nameRow.appendChild(document.createTextNode(u.name + " Lv." + u.lv + " "));
+          nameRow.appendChild(mk("span", { style: "color:" + tp.col + ";", text: "[" + tp.icon + tp.name + "]" }));
+          card.appendChild(nameRow);
+          card.appendChild(mk("div", { style: "font-size:11.5px;", text: "HP " + u.hp + "/" + u.maxHp + (extraHp || "") }));
+          var barBg = mk("div", { style: "height:7px;background:#334155;border-radius:999px;overflow:hidden;" });
+          barBg.appendChild(mk("div", { style: "height:100%;width:" + pct + "%;background:" + barCol + ";" }));
+          card.appendChild(barBg);
+          return card;
+        }
+        grid.appendChild(buildUnitCard(p, pTp, pPct, "#22c55e", ""));
+        grid.appendChild(buildUnitCard(e, eTp, ePct, "#ef4444", " (残" + (btl.enemies.length - btl.enemyIdx) + "体)"));
+        wrap.appendChild(grid);
+
+        if (!btl.ended) {
+          var mvGrid = mk("div", { style: "display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;" });
+          p.moves.forEach(function (ms, idx) {
+            var mv = MOVES[ms.id] || MOVES.tackle;
+            var mt = TYPES[mv.type] || TYPES.star;
+            var eff = mv.kind === "atk" ? typeMult(mv.type, e.type) : 1.0;
+            var effTag = eff >= 1.5 ? " ◎ばつぐん" : (eff < 1 ? " △いまひとつ" : "");
+            var btn = mk("button", {
+              type: "button",
+              cls: "v17-mh-btn sec",
+              style: "text-align:left;border-color:" + mt.col + ";",
+              attrs: { "data-hm-mv": idx },
+              disabled: ms.pp <= 0
+            });
+            btn.appendChild(document.createTextNode(mt.icon + " "));
+            btn.appendChild(mk("strong", { text: mv.name }));
+            if (effTag) btn.appendChild(document.createTextNode(effTag));
+            btn.appendChild(document.createElement("br"));
+            btn.appendChild(mk("span", { style: "font-size:10.5px;color:#93c5fd;", text: "PP " + ms.pp + "/" + ms.maxPp + (mv.pow ? (" / 威力" + mv.pow) : "") }));
+            mvGrid.appendChild(btn);
+          });
+          wrap.appendChild(mvGrid);
+
+          var actRow = mk("div", { style: "display:flex;flex-wrap:wrap;gap:6px;" });
+          if (btl.kind === "wild") {
+            actRow.appendChild(mk("button", { type: "button", cls: "v17-mh-btn", id: "v17-hm-cap", text: "🔮 ほしカプセル(残" + data.capsules + "・" + capPct + "%)" }));
+            actRow.appendChild(mk("button", { type: "button", cls: "v17-mh-btn pri", id: "v17-hm-capq", text: "💡 クイズで捕獲率+35%UP！" }));
+          }
+          data.party.forEach(function (m, idx) {
+            if (idx !== btl.activeIdx && m.hp > 0) {
+              actRow.appendChild(mk("button", { type: "button", cls: "v17-mh-btn sec", attrs: { "data-hm-sw": idx }, text: "🔄 " + m.icon + m.name }));
+            }
+          });
+          wrap.appendChild(actRow);
+        }
+
+        wrap.appendChild(mk("div", { style: "margin-top:8px;padding:7px 10px;border-radius:8px;background:rgba(2,6,23,0.85);border:1px solid #facc15;font-size:12px;color:#fef08a;", text: btl.msg }));
+        stageEl.appendChild(wrap);
       } else if (tab === "battle") {
-        body =
-          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:8px;">' +
-          WILD_AREAS.map(function (a) {
-            return '<div style="padding:9px;border-radius:10px;background:rgba(15,23,42,0.85);border:1px solid #475569;">' +
-              '<div style="font-weight:900;font-size:13px;color:#bae6fd;">' + Hub.esc(a.name) + '</div>' +
-              '<div style="font-size:11px;color:#cbd5e1;margin:3px 0 7px;">出現Lv.' + a.lvMin + '〜' + a.lvMax + '</div>' +
-              '<button type="button" class="v17-mh-btn pri" style="width:100%;" data-hm-area="' + a.id + '">🌿 野生ホシモンを探す</button></div>';
-          }).join("") +
-          '</div>' +
-          '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
-          '  <button type="button" class="v17-mh-btn" id="v17-hm-train">📚 学習特訓クイズ（全パーティEXP+35＆カプセル+2）</button>' +
-          '  <button type="button" class="v17-mh-btn sec" id="v17-hm-heal">🏥 ホシモン回復センター（HP/PP全回復）</button>' +
-          '</div>';
+        var aGrid = mk("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:8px;" });
+        WILD_AREAS.forEach(function (a) {
+          var card = mk("div", { style: "padding:9px;border-radius:10px;background:rgba(15,23,42,0.85);border:1px solid #475569;" });
+          card.appendChild(mk("div", { style: "font-weight:900;font-size:13px;color:#bae6fd;", text: a.name }));
+          card.appendChild(mk("div", { style: "font-size:11px;color:#cbd5e1;margin:3px 0 7px;", text: "出現Lv." + a.lvMin + "〜" + a.lvMax }));
+          card.appendChild(mk("button", { type: "button", cls: "v17-mh-btn pri", style: "width:100%;", attrs: { "data-hm-area": a.id }, text: "🌿 野生ホシモンを探す" }));
+          aGrid.appendChild(card);
+        });
+        stageEl.appendChild(aGrid);
+
+        var subRow = mk("div", { style: "display:flex;flex-wrap:wrap;gap:6px;" });
+        subRow.appendChild(mk("button", { type: "button", cls: "v17-mh-btn", id: "v17-hm-train", text: "📚 学習特訓クイズ（全パーティEXP+35＆カプセル+2）" }));
+        subRow.appendChild(mk("button", { type: "button", cls: "v17-mh-btn sec", id: "v17-hm-heal", text: "🏥 ホシモン回復センター（HP/PP全回復）" }));
+        stageEl.appendChild(subRow);
       } else if (tab === "dojo") {
         var canChamp = badgeCnt >= Math.min(8, DOJOS.length);
-        body =
-          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px;margin-bottom:8px;">' +
-          DOJOS.map(function (dj) {
-            var cleared = !!data.badges[dj.id];
-            return '<div style="padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.85);border:1.5px solid ' + (cleared ? "#34d399" : "#475569") + ';display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
-              '<div style="font-size:11.5px;"><strong>' + Hub.esc(dj.name) + '</strong><div style="color:#fde68a;">' + Hub.esc(dj.badge) + (cleared ? " ✅獲得済" : "") + '</div></div>' +
-              '<button type="button" class="v17-mh-btn ' + (cleared ? "sec" : "") + '" style="font-size:11px;" data-hm-dojo="' + dj.id + '">挑戦</button></div>';
-          }).join("") +
-          '</div>' +
-          '<div style="padding:10px;border-radius:10px;background:linear-gradient(135deg,rgba(88,28,135,0.6),rgba(180,83,9,0.5));border:2px solid #facc15;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
-          '  <div><strong style="color:#fef08a;">👑 ' + Hub.esc(CHAMPION.name) + '</strong><div style="font-size:11.5px;color:#e2e8f0;">8バッジ以上で挑戦解禁！（現在 ' + badgeCnt + '/' + DOJOS.length + '）</div></div>' +
-          '  <button type="button" class="v17-mh-btn" id="v17-hm-champ"' + (canChamp ? "" : " disabled") + '>' + (canChamp ? "⚔️ チャンピオンに挑戦！" : "🔒 8バッジ必要") + '</button>' +
-          '</div>';
+        var dGrid = mk("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px;margin-bottom:8px;" });
+        DOJOS.forEach(function (dj) {
+          var cleared = !!data.badges[dj.id];
+          var card = mk("div", { style: "padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.85);border:1.5px solid " + (cleared ? "#34d399" : "#475569") + ";display:flex;justify-content:space-between;align-items:center;gap:6px;" });
+          var info = mk("div", { style: "font-size:11.5px;" });
+          info.appendChild(mk("strong", { text: dj.name }));
+          info.appendChild(mk("div", { style: "color:#fde68a;", text: dj.badge + (cleared ? " ✅獲得済" : "") }));
+          card.appendChild(info);
+          card.appendChild(mk("button", { type: "button", cls: "v17-mh-btn" + (cleared ? " sec" : ""), style: "font-size:11px;", attrs: { "data-hm-dojo": dj.id }, text: "挑戦" }));
+          dGrid.appendChild(card);
+        });
+        stageEl.appendChild(dGrid);
+
+        var chCard = mk("div", { style: "padding:10px;border-radius:10px;background:linear-gradient(135deg,rgba(88,28,135,0.6),rgba(180,83,9,0.5));border:2px solid #facc15;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;" });
+        var chInfo = mk("div");
+        chInfo.appendChild(mk("strong", { style: "color:#fef08a;", text: "👑 " + CHAMPION.name }));
+        chInfo.appendChild(mk("div", { style: "font-size:11.5px;color:#e2e8f0;", text: "8バッジ以上で挑戦解禁！（現在 " + badgeCnt + "/" + DOJOS.length + "）" }));
+        chCard.appendChild(chInfo);
+        chCard.appendChild(mk("button", { type: "button", cls: "v17-mh-btn", id: "v17-hm-champ", disabled: !canChamp, text: canChamp ? "⚔️ チャンピオンに挑戦！" : "🔒 8バッジ必要" }));
+        stageEl.appendChild(chCard);
       } else if (tab === "party") {
-        body =
-          '<div style="font-size:12px;color:#93c5fd;margin-bottom:6px;">先発パーティ（最大3体）</div>' +
-          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:7px;margin-bottom:10px;">' +
-          data.party.map(function (u) {
-            var tp = TYPES[u.type] || TYPES.star;
-            var sp = findSpecies(u.speciesId);
-            return '<div style="padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.85);border:1.5px solid ' + tp.col + ';">' +
-              '<div style="font-weight:900;">' + u.icon + ' ' + Hub.esc(u.name) + ' Lv.' + u.lv + ' [' + tp.icon + tp.name + ']</div>' +
-              '<div style="font-size:11.5px;color:#cbd5e1;">HP ' + u.hp + '/' + u.maxHp + ' ｜ 攻' + u.atk + ' 防' + u.def + ' 速' + u.spd + '</div>' +
-              '<div style="font-size:11px;color:#fde68a;">EXP ' + u.exp + '/' + u.nextExp + (sp.evoLv ? (' ｜ Lv.' + sp.evoLv + 'で進化！') : ' ｜ 最終進化') + '</div></div>';
-          }).join("") +
-          '</div>' +
-          '<div style="font-size:12px;color:#93c5fd;margin-bottom:5px;">控えボックス（' + data.box.length + '体・タップで先発3番目と入替）</div>' +
-          '<div style="display:flex;flex-wrap:wrap;gap:5px;">' +
-          (data.box.length ? data.box.map(function (u, idx) {
-            return '<button type="button" class="v17-mh-btn sec" style="font-size:11px;" data-hm-box="' + idx + '">' + u.icon + ' ' + Hub.esc(u.name) + ' Lv.' + u.lv + '</button>';
-          }).join("") : '<span style="font-size:11.5px;color:#94a3b8;">まだ控えはいません。野生探索で捕獲しよう！</span>') +
-          '</div>';
+        stageEl.appendChild(mk("div", { style: "font-size:12px;color:#93c5fd;margin-bottom:6px;", text: "先発パーティ（最大3体）" }));
+        var pGrid = mk("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:7px;margin-bottom:10px;" });
+        data.party.forEach(function (u) {
+          var tp = TYPES[u.type] || TYPES.star;
+          var sp = findSpecies(u.speciesId);
+          var card = mk("div", { style: "padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.85);border:1.5px solid " + tp.col + ";" });
+          card.appendChild(mk("div", { style: "font-weight:900;", text: u.icon + " " + u.name + " Lv." + u.lv + " [" + tp.icon + tp.name + "]" }));
+          card.appendChild(mk("div", { style: "font-size:11.5px;color:#cbd5e1;", text: "HP " + u.hp + "/" + u.maxHp + " ｜ 攻" + u.atk + " 防" + u.def + " 速" + u.spd }));
+          card.appendChild(mk("div", { style: "font-size:11px;color:#fde68a;", text: "EXP " + u.exp + "/" + u.nextExp + (sp.evoLv ? (" ｜ Lv." + sp.evoLv + "で進化！") : " ｜ 最終進化") }));
+          pGrid.appendChild(card);
+        });
+        stageEl.appendChild(pGrid);
+
+        stageEl.appendChild(mk("div", { style: "font-size:12px;color:#93c5fd;margin-bottom:5px;", text: "控えボックス（" + data.box.length + "体・タップで先発3番目と入替）" }));
+        var bRow = mk("div", { style: "display:flex;flex-wrap:wrap;gap:5px;" });
+        if (data.box.length) {
+          data.box.forEach(function (u, idx) {
+            bRow.appendChild(mk("button", { type: "button", cls: "v17-mh-btn sec", style: "font-size:11px;", attrs: { "data-hm-box": idx }, text: u.icon + " " + u.name + " Lv." + u.lv }));
+          });
+        } else {
+          bRow.appendChild(mk("span", { style: "font-size:11.5px;color:#94a3b8;", text: "まだ控えはいません。野生探索で捕獲しよう！" }));
+        }
+        stageEl.appendChild(bRow);
       } else {
-        body =
-          '<div style="font-size:12px;color:#fde68a;margin-bottom:6px;">📖 ホシモン図鑑（発見・捕獲 ' + dexCnt + ' / ' + SPECIES.length + '種）</div>' +
-          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:5px;">' +
-          SPECIES.map(function (sp) {
-            var ok = !!data.dex[sp.id];
-            var tp = TYPES[sp.type] || TYPES.star;
-            return '<div style="padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.85);border:1px solid ' + (ok ? tp.col : "#334155") + ';font-size:11.5px;opacity:' + (ok ? "1" : "0.45") + ';">' +
-              'No.' + ("00" + sp.no).slice(-2) + ' ' + (ok ? (sp.icon + ' <strong>' + Hub.esc(sp.name) + '</strong> [' + tp.icon + ']') : '？？？') + '</div>';
-          }).join("") + '</div>';
+        stageEl.appendChild(mk("div", { style: "font-size:12px;color:#fde68a;margin-bottom:6px;", text: "📖 ホシモン図鑑（発見・捕獲 " + dexCnt + " / " + SPECIES.length + "種）" }));
+        var xGrid = mk("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:5px;" });
+        SPECIES.forEach(function (sp) {
+          var ok = !!data.dex[sp.id];
+          var tp = TYPES[sp.type] || TYPES.star;
+          var card = mk("div", { style: "padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.85);border:1px solid " + (ok ? tp.col : "#334155") + ";font-size:11.5px;opacity:" + (ok ? "1" : "0.45") + ";" });
+          card.appendChild(document.createTextNode("No." + ("00" + sp.no).slice(-2) + " "));
+          if (ok) {
+            card.appendChild(document.createTextNode(sp.icon + " "));
+            card.appendChild(mk("strong", { text: sp.name }));
+            card.appendChild(document.createTextNode(" [" + tp.icon + "]"));
+          } else {
+            card.appendChild(document.createTextNode("？？？"));
+          }
+          xGrid.appendChild(card);
+        });
+        stageEl.appendChild(xGrid);
       }
 
-      stageEl.innerHTML =
-        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
-        '  <strong style="color:#fde047;">🐾 ホシモン・リーグ（育成＆8道場制覇RPG）</strong>' +
-        '  <span class="v17-mh-pill">🏅 バッジ ' + badgeCnt + '/' + DOJOS.length + ' ｜ 📖 図鑑 ' + dexCnt + '/' + SPECIES.length + ' ｜ 🔮 カプセル ' + data.capsules + '</span>' +
-        '</div>' +
-        (!btl ? (
-          '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">' +
-          '<button type="button" class="v17-mh-btn sec ' + (tab === "battle" ? "active" : "") + '" data-hmtab="battle">🌿 探索＆特訓</button>' +
-          '<button type="button" class="v17-mh-btn sec ' + (tab === "dojo" ? "active" : "") + '" data-hmtab="dojo">🏟️ ' + DOJOS.length + '知識道場＆王座</button>' +
-          '<button type="button" class="v17-mh-btn sec ' + (tab === "party" ? "active" : "") + '" data-hmtab="party">👥 パーティ＆ボックス</button>' +
-          '<button type="button" class="v17-mh-btn sec ' + (tab === "dex" ? "active" : "") + '" data-hmtab="dex">📖 図鑑(' + dexCnt + '/' + SPECIES.length + ')</button>' +
-          '</div>'
-        ) : '') +
-        body +
-        (!btl ? '<div style="margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(15,23,42,0.85);border:1px solid rgba(250,204,21,0.45);font-size:12px;color:#fef08a;text-align:center;">' + Hub.esc(notice) + '</div>' : '');
+      if (!btl) {
+        stageEl.appendChild(mk("div", { style: "margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(15,23,42,0.85);border:1px solid rgba(250,204,21,0.45);font-size:12px;color:#fef08a;text-align:center;", text: notice }));
+      }
 
       stageEl.querySelectorAll("[data-hmtab]").forEach(function (b) {
         b.addEventListener("click", function () { tab = b.getAttribute("data-hmtab"); Hub.playSE("cursor"); render(); });

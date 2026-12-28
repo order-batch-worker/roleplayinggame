@@ -125,7 +125,7 @@ async function runChromeCase(label, baseDir, htmlFile, mode) {
   await new Promise((r) => server.listen(0, "0.0.0.0", r));
   const port = server.address().port;
   const winProfile = `${winTemp}\\sl_p175_${mode}_${Date.now()}`;
-  const proc = spawn(chromeExe, ["--headless=new", "--disable-gpu", "--window-size=1280,820", "--disable-extensions", "--enable-logging=stderr", "--v=0", `--user-data-dir=${winProfile}`, "--no-first-run", "--no-default-browser-check", `http://${wslIp}:${port}/__p175`], { stdio: ["ignore", "ignore", "pipe"] });
+  const proc = spawn(chromeExe, ["--headless=new", "--disable-crash-reporter", "--disable-breakpad", "--disable-features=Translate,OptimizationHints,MediaRouter", "--mute-audio", "--disable-background-networking", "--disable-sync", "--disable-default-apps", "--metrics-recording-only", "--disable-component-update", "--disable-gpu", "--window-size=1280,820", "--disable-extensions", "--enable-logging=stderr", "--v=0", `--user-data-dir=${winProfile}`, "--no-first-run", "--no-default-browser-check", `http://${wslIp}:${port}/__p175`], { stdio: ["ignore", "ignore", "pipe"] });
   let result = null;
   proc.stderr.on("data", (buf) => {
     for (const line of buf.toString("utf8").split(/\r?\n/)) {
@@ -140,6 +140,10 @@ async function runChromeCase(label, baseDir, htmlFile, mode) {
   try { proc.kill("SIGTERM"); } catch (e) { void e; }
   await new Promise((r) => setTimeout(r, 300));
   try { execFileSync("cmd.exe", ["/c", "rmdir", "/s", "/q", winProfile], { stdio: "ignore" }); } catch (e) { void e; }
+  try { proc.kill("SIGKILL"); } catch (e) { void e; }
+  if (proc.stderr) proc.stderr.destroy();
+  if (typeof proc.unref === "function") proc.unref();
+  if (typeof server.closeAllConnections === "function") server.closeAllConnections();
   server.close();
 
   console.log(`\n=== [${label}] ===`);
@@ -159,3 +163,4 @@ await runChromeCase("RPG本編 Web (~/gakusyu)", ROOT, "index.html", "rpg_web");
 await runChromeCase("家庭学習 Web (~/kateigakusyu)", HOME_ROOT, "index.html", "home_web");
 await runChromeCase("家庭学習 Offline (~/kateigakusyu)", HOME_ROOT, "kateigakusyu_offline.html", "home_offline");
 console.log("\nPHASE 175 REAL CHROME E2E: ALL PASSED");
+process.exit(0);

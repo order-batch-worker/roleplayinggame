@@ -43,7 +43,7 @@
       if (SL.View3D && typeof SL.View3D.getEffectiveTimePhase === "function") {
         return SL.View3D.getEffectiveTimePhase() || "day";
       }
-    } catch (e) {}
+    } catch (e) { void e; }
     var hr = new Date().getHours();
     if (hr >= 5 && hr < 9) return "morning";
     if (hr >= 16 && hr < 19) return "evening";
@@ -58,7 +58,7 @@
         var w3 = SL.View3D.resolveMapWeather(mapObj);
         if (w3) return w3;
       }
-    } catch (e) {}
+    } catch (e) { void e; }
     if (info.biome === "snow") return "snow";
     if (info.biome === "rain") return "rain";
     if (info.biome === "sakura") return "sakura";

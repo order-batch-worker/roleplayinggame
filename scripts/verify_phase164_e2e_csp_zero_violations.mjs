@@ -286,7 +286,7 @@ async function runChromeUrl(url, profileTag, expectedDoneMarker, timeoutMs) {
   const proc = spawn(
     chromeExe,
     [
-      "--headless=new",
+      "--headless=new", "--disable-crash-reporter", "--disable-breakpad", "--disable-features=Translate,OptimizationHints,MediaRouter", "--mute-audio", "--disable-background-networking", "--disable-sync", "--disable-default-apps", "--metrics-recording-only", "--disable-component-update",
       "--disable-gpu",
       "--window-size=1280,820",
       "--disable-extensions",
@@ -340,6 +340,10 @@ async function runChromeUrl(url, profileTag, expectedDoneMarker, timeoutMs) {
   if (carry) processLine(carry);
 
   try { proc.kill("SIGTERM"); } catch (err) { void err; }
+  try { proc.kill("SIGKILL"); } catch (err) { void err; }
+  if (proc.stderr) proc.stderr.destroy();
+  if (proc.stdout) proc.stdout.destroy();
+  if (typeof proc.unref === "function") proc.unref();
   await new Promise((r) => setTimeout(r, 400));
   try {
     execFileSync("cmd.exe", ["/c", "rmdir", "/s", "/q", winProfile], { stdio: "ignore" });
@@ -393,6 +397,7 @@ async function runNegativeSelfTest() {
   try {
     res = await runChromeUrl(`http://${wslIp}:${port}/`, "neg", "__P164_DONE__:neg", 30000);
   } finally {
+    if (typeof server.closeAllConnections === "function") server.closeAllConnections();
     server.close();
   }
 
@@ -453,6 +458,7 @@ async function runEditionSuite(suite) {
       180000
     );
   } finally {
+    if (typeof server.closeAllConnections === "function") server.closeAllConnections();
     server.close();
   }
 

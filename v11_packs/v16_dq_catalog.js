@@ -318,7 +318,7 @@
   }
 
   function syncHeroSpells(unit) {
-    if (SL.State && SL.State.get) { try { migrateLegacyNames(SL.State.get()); } catch (_) {} }
+    if (SL.State && SL.State.get) { try { migrateLegacyNames(SL.State.get()); } catch (_) { void _; } }
     if (!unit) return [];
     if (!Array.isArray(unit.skills)) unit.skills = [];
     var lv = Math.max(1, Number(unit.lv || 1));
@@ -417,7 +417,7 @@
       if (st && Array.isArray(st.party)) {
         for (var i = 0; i < st.party.length; i++) syncHeroSpells(st.party[i]);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function hookLifecycle() {

@@ -6,6 +6,44 @@ import path from "node:path";
 import vm from "node:vm";
 import crypto from "node:crypto";
 
+function mkMockText(t) {
+  const s = String(t == null ? "" : t);
+  return { nodeType: 3, textContent: s, data: s, parentNode: null, children: [] };
+}
+function ensureMockEl(el) {
+  if (!el || typeof el !== "object") return el;
+  if (typeof el.setAttribute !== "function") {
+    el.setAttribute = function (k, v) {
+      this._attrs = this._attrs || {};
+      this._attrs[k] = String(v);
+      if (k === "id") this.id = String(v);
+      if (k === "class") this.className = String(v);
+    };
+  }
+  if (typeof el.getAttribute !== "function") {
+    el.getAttribute = function (k) {
+      return (this._attrs && Object.prototype.hasOwnProperty.call(this._attrs, k)) ? this._attrs[k] : null;
+    };
+  }
+  if (typeof el.removeAttribute !== "function") {
+    el.removeAttribute = function (k) {
+      if (this._attrs) delete this._attrs[k];
+    };
+  }
+  if (typeof el.addEventListener !== "function") el.addEventListener = function () {};
+  if (typeof el.removeEventListener !== "function") el.removeEventListener = function () {};
+  if (typeof el.remove !== "function") {
+    el.remove = function () {
+      if (this.parentNode && typeof this.parentNode.removeChild === "function") this.parentNode.removeChild(this);
+    };
+  }
+  if (!el.style) el.style = {};
+  if (!el.dataset) el.dataset = {};
+  if (!el.classList) el.classList = { add() {}, remove() {}, toggle() {}, contains() { return false; } };
+  return el;
+}
+
+
 const ROOT_DIR = process.cwd();
 const PACK_DIR = path.join(ROOT_DIR, "v11_packs");
 const RESULTS = [];
@@ -266,7 +304,8 @@ function createMockEnv() {
     head,
     body,
     activeElement: body,
-    createElement: createEl,
+    createElement: (t) => ensureMockEl(createEl(t)),
+    createTextNode: mkMockText,
     getElementById(id) { return docEl.querySelector("#" + id); },
     querySelector(sel) { return docEl.querySelector(sel); },
     querySelectorAll(sel) { return docEl.querySelectorAll(sel); },
@@ -736,7 +775,8 @@ function createPhase44VmEnv() {
     hidden: false,
     head,
     body,
-    createElement: (tag) => makeEl(tag),
+    createElement: (tag) => ensureMockEl(makeEl(tag)),
+    createTextNode: mkMockText,
     getElementById: (id) => byId.get(id) || null,
     querySelector: (sel) => (sel && sel.startsWith("#") ? byId.get(sel.slice(1)) || null : null),
     querySelectorAll: (sel) => {
@@ -1020,7 +1060,8 @@ function createPhase45VmEnv() {
     body,
     documentElement: docEl,
     activeElement: body,
-    createElement(tag) { return makeEl(tag); },
+    createElement(tag) { return ensureMockEl(makeEl(tag)); },
+    createTextNode: mkMockText,
     getElementById(id) { return byId.get(id) || null; },
     addEventListener(t, fn) { (docListeners[t] = docListeners[t] || []).push(fn); },
     dispatch(t, ev) { (docListeners[t] || []).forEach(fn => fn(ev || { type: t })); }
@@ -1265,7 +1306,7 @@ function createPhase46Env() {
   const topbar = mkEl("div"); topbar.classList.add("topbar-controls"); body.appendChild(topbar);
   const pf = mkEl("div"); pf.id = "v18-p39-portfolio-root"; body.appendChild(pf);
   const tc = mkEl("div"); tc.id = "v18-p39-teacher-dashboard"; body.appendChild(tc);
-  const document = { readyState: "complete", hidden: false, documentElement, head, body, createElement: mkEl, getElementById: id => findId(body, id) || findId(head, id), querySelector: s => body.querySelector(s) || head.querySelector(s), addEventListener(e,fn){ (docLs[e]=docLs[e]||[]).push(fn); }, dispatch(e,pl){ (docLs[e]||[]).forEach(fn=>fn(pl||{})); } };
+  const document = { readyState: "complete", hidden: false, documentElement, head, body, createElement: (t) => ensureMockEl(mkEl(t)), createTextNode: mkMockText, getElementById: id => findId(body, id) || findId(head, id), querySelector: s => body.querySelector(s) || head.querySelector(s), addEventListener(e,fn){ (docLs[e]=docLs[e]||[]).push(fn); }, dispatch(e,pl){ (docLs[e]||[]).forEach(fn=>fn(pl||{})); } };
   let unlocked = false;
   const sb = {
     console, setTimeout, clearTimeout, Date, Math, JSON, Object, Array, Set, Map, RegExp, String, Number, Boolean, Error, parseInt, localStorage, document,
@@ -2219,7 +2260,8 @@ try {
     body: bodyEl,
     head: headEl,
     documentElement: makeEl("HTML"),
-    createElement: makeEl,
+    createElement: (t) => ensureMockEl(makeEl(t)),
+    createTextNode: mkMockText,
     getElementById: (id) => findById(bodyEl, id) || findById(headEl, id),
     querySelector: () => null,
     querySelectorAll: () => [],
@@ -2428,7 +2470,8 @@ try {
   const head54 = makeEl54("HEAD");
   const doc54 = {
     readyState: "complete", body: body54, head: head54, documentElement: makeEl54("HTML"),
-    createElement: makeEl54,
+    createElement: (t) => ensureMockEl(makeEl54(t)),
+    createTextNode: mkMockText,
     getElementById: (id) => findById54(body54, id) || findById54(head54, id),
     querySelector: () => null, querySelectorAll: () => [],
     addEventListener: (ev, fn) => { listeners54[ev] = fn; },
@@ -2678,7 +2721,8 @@ try {
   const head55 = makeEl55("HEAD");
   const doc55 = {
     readyState: "complete", body: body55, head: head55, documentElement: makeEl55("HTML"),
-    createElement: makeEl55,
+    createElement: (t) => ensureMockEl(makeEl55(t)),
+    createTextNode: mkMockText,
     getElementById: (id) => findById55(body55, id) || findById55(head55, id),
     querySelector: () => null, querySelectorAll: () => [],
     addEventListener: (ev, fn) => { listeners55h[ev] = fn; },
@@ -2839,7 +2883,8 @@ try {
     readyState: "complete",
     head: head56,
     body: body56,
-    createElement: mkEl56,
+    createElement: (t) => ensureMockEl(mkEl56(t)),
+    createTextNode: mkMockText,
     getElementById: (id) => findById56(head56, id) || findById56(body56, id),
     addEventListener: (ev, fn) => { listeners56b[ev] = fn; },
     removeEventListener: (ev) => { delete listeners56b[ev]; }
@@ -3032,7 +3077,8 @@ try {
   const doc57 = {
     head: head57,
     body: body57,
-    createElement: (t) => makeEl57(t),
+    createElement: (t) => ensureMockEl(makeEl57(t)),
+    createTextNode: mkMockText,
     getElementById: (id) => els57b.get(id) || null,
     addEventListener: (ev, fn) => { listeners57b[ev] = fn; },
     removeEventListener: (ev) => { delete listeners57b[ev]; }
@@ -3227,7 +3273,8 @@ try {
   const doc58 = {
     head: makeEl58("head"),
     body: makeEl58("body"),
-    createElement: makeEl58,
+    createElement: (t) => ensureMockEl(makeEl58(t)),
+    createTextNode: mkMockText,
     getElementById: (id) => els58.get(id) || null
   };
   const ctxObj58b = {
@@ -3438,7 +3485,8 @@ function runPhase59Suites() {
         head: Object.assign(makeEl("head"), {
           appendChild(el) { createdNodes.push(el); return el; },
         }),
-        createElement: makeEl,
+        createElement: (t) => ensureMockEl(makeEl(t)),
+        createTextNode: mkMockText,
         querySelector() { return null; },
         querySelectorAll() { return []; },
         getElementById() { return null; },

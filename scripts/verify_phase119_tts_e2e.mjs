@@ -420,6 +420,7 @@ async function runSuite(label, rootDir, mode) {
     ]);
   } finally {
     try { proc.kill('SIGTERM'); } catch {}
+    if (typeof server.closeAllConnections === "function") server.closeAllConnections();
     server.close();
     try {
       execFileSync('cmd.exe', ['/c', 'rmdir', '/s', '/q', winProfile], { stdio: 'ignore' });

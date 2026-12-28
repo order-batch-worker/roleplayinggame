@@ -14,7 +14,7 @@
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (AC) _audioCtx = new AC();
-    } catch (e) {}
+    } catch (e) { void e; }
     return _audioCtx;
   }
 
@@ -58,7 +58,7 @@
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
         osc.start(now); osc.stop(now + 0.11);
       }
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   function injectRetroStyle() {
@@ -119,7 +119,7 @@
         try {
           var ctx = cv.getContext("2d");
           if (ctx) ctx.imageSmoothingEnabled = false;
-        } catch (e) {}
+        } catch (e) { void e; }
         if (cv.parentElement && !cv.parentElement.classList.contains("v18-retro-screen-wrap")) {
           var wrap = document.createElement("div");
           wrap.className = "v18-retro-screen-wrap";

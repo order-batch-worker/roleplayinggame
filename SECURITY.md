@@ -117,3 +117,8 @@
 - `v14_inventory.js` / `v17_puzzle_drop_rpg.js` / `v18_island_rich_ext.js` の DOM シンクを 0 化、`v18_full_save_transfer.js` / `v14_choice_pos_fix.js` / `v14_student_quiz.js` の空 catch を 0 化（計6パック完全クリーン化）。
 - `scripts/security_audit_baseline.json` を引き下げ（total 3900 -> 3888, JS_DIRECT_DOM_SINK 837 -> 834, AI_FAIL_OPEN_EMPTY_CATCH 3014 -> 3005）。
 - `v19_quiz_srs_loop_pro.js` 復習キューに単元名キーワード検索（`#p169-keyword-filter`）とフィルタ一括リセット（`#p169-filter-reset`）を追加し、実 Chrome E2E（`verify_phase175_dom_ec_and_p169_search_e2e.mjs`）で検証。
+
+### Phase 176（7パック完全クリーン化 & 復習キュー並び替え・件数バッジUX強化）
+- `v16_dq_catalog.js` / `v18_story_living_world.js` / `v18_megahub_retro_fx.js` / `v18_mobile_tablet_fold_ux.js` の空 catch を 0 化、`v17_hoshimon_league.js` / `v18_phase51_home_ux_portfolio_pro.js` / `v18_phase56_lesson_srl_shared_core.js` の DOM シンクおよび空 catch を 0 化（計7パック完全クリーン化）。
+- `scripts/security_audit_baseline.json` を引き下げ（total 3888 -> 3841, JS_DIRECT_DOM_SINK 834 -> 828, AI_FAIL_OPEN_EMPTY_CATCH 3005 -> 2964）。
+- `v19_quiz_srs_loop_pro.js` 復習キューに並び替えセレクタ（`#p169-sort-filter`：優先度順／超過日数順／学年順）と絞り込み件数バッジ（`#p169-queue-count`）を追加し、実 Chrome E2E（`verify_phase176_dom_ec_and_p169_sort_e2e.mjs`）で検証。

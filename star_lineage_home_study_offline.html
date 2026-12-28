@@ -2426,7 +2426,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17757717,"compactedBytes":17325068,"savedBytes":432649,"savedPct":2.4,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17768503,"compactedBytes":17333843,"savedBytes":434660,"savedPct":2.4,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -38996,7 +38996,7 @@ btn.addEventListener("click", function () {
 _userTouched.topbar = true;
 _state.topbarFold = !_state.topbarFold;
 applyTopbarFold();
-if (SL.syncViewport) try { SL.syncViewport(); } catch (_) {}
+if (SL.syncViewport) try { SL.syncViewport(); } catch (_) { void _; }
 });
 ctrl.insertBefore(btn, ctrl.firstChild);
 }
@@ -39061,8 +39061,8 @@ ensureModalFoldBtn(pkModal, ".v14-pk-head", "v18-pk-fold-btn", "park", "v18-pk-f
 return isCompactDevice() && !!el.querySelector("#v14-pk-game-stage");
 });
 }
-} catch (e) {}
-if (_obs && typeof _obs.takeRecords === "function") { try { _obs.takeRecords(); } catch (_) {} }
+} catch (e) { void e; }
+if (_obs && typeof _obs.takeRecords === "function") { try { _obs.takeRecords(); } catch (_) { void _; } }
 _syncRunning = false;
 }
 function scheduleSync() {
@@ -56989,7 +56989,7 @@ return parsed && typeof parsed === "object" ? parsed : fallback;
 function writeJson(key, val) {
 try {
 if (typeof localStorage !== "undefined") localStorage.setItem(key, JSON.stringify(val));
-} catch (_) {}
+} catch (_) { void _; }
 }
  function getGradeNavPreset(gradeBand) {
 return GRADE_PRESETS[gradeBand] || GRADE_PRESETS.elem_mid;
@@ -57065,7 +57065,7 @@ tier: rPlan.queue[i].tier || "review"
 });
 }
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 var m1 = Math.max(2, Math.round(goalMins * 0.3));
 var m2 = Math.max(3, Math.round(goalMins * 0.5));
@@ -57262,7 +57262,7 @@ SL.V18Phase49LessonOpsLitePro.setLitePrefs({ liteRender: !!p.liteRender, syncUd:
 if (p.renderPreset && SL.V18Phase51PerfAuditOpsPro && typeof SL.V18Phase51PerfAuditOpsPro.applyRenderPreset === "function") {
 SL.V18Phase51PerfAuditOpsPro.applyRenderPreset(p.renderPreset);
 }
-} catch (_) {}
+} catch (_) { void _; }
 return { ok: true, compat: "SLCFG51", payload: p, addedStamps: mRes.added, totalStamps: st.stamps.length };
 }
 if (SL.V18Phase50PortfolioRemedialPro && typeof SL.V18Phase50PortfolioRemedialPro.applyFamilyShareOrLegacyCode === "function") {
@@ -57497,7 +57497,7 @@ scaffold: buildRemedialScaffold(q.unitId, q.dominantPattern || "stalled")
 };
 }
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 var mx = buildClassroomCrossUnitMatrix();
 for (var j = 0; j < mx.units.length; j++) {
@@ -57605,33 +57605,75 @@ var plan = getDailyChallengePlan();
 var cal = getStampCalendar({ days: 14 });
 var mx = buildClassroomCrossUnitMatrix();
 var scaf = buildRemedialScaffold(plan.focusUnits[0] ? plan.focusUnits[0].unitId : "u_general", "stalled");
-var bodyHtml = "";
-if (active === "daily") {
-bodyHtml = "<p>学年ナビ: <b>" + escHtml(plan.navPreset.label) + "</b> ／ 連続: <b>" + cal.streakDays + "日</b> ／ スタンプ: <b>" + cal.totalStamps + "こ</b></p>" +
-"<ol>" + plan.steps.map(function (s) { return "<li>" + escHtml(s.title) + "（" + s.mins + "分）</li>"; }).join("") + "</ol>" +
-"<button type='button' id='v18-p51a-stamp-btn'>★ きょうの10分チャレンジ完了スタンプを押す</button>";
-} else if (active === "sync") {
-bodyHtml = "<p>本体⇔家庭学習エディション 双方向共有コード（SLCFG51 / 50 / 49 / 48 / 47 互換）</p>" +
-"<input id='v18-p51a-code-inp' placeholder='SLCFG51-... を貼り付け' style='width:100%;padding:6px;margin-bottom:8px;'/>" +
-"<div style='display:flex;gap:8px;flex-wrap:wrap;'><button type='button' id='v18-p51a-gen-btn'>SLCFG51 共有コード生成</button><button type='button' id='v18-p51a-apply-btn'>共有コード適用</button></div>" +
-"<div id='v18-p51a-sync-msg' style='margin-top:8px;font-size:12px;color:#bae6fd;'></div>";
-} else if (active === "scaffold") {
-bodyHtml = "<p>つまずきに応じた 3段階スキャフォールディング</p><ol>" +
-scaf.stages.map(function (s) { return "<li><b>" + escHtml(s.title) + "</b>: " + escHtml(s.guidance) + "</li>"; }).join("") + "</ol>";
-} else {
-bodyHtml = "<p>単元数: " + mx.units.length + " ／ Pre→Post 変容: " + (mx.prePostSummary.overallDelta >= 0 ? "+" : "") + mx.prePostSummary.overallDelta + "点</p>" +
-"<ul>" + mx.nextLessonPoints.map(function (p) { return "<li>" + escHtml(p) + "</li>"; }).join("") + "</ul>";
+function mk(tag, opts) {
+var el = document.createElement(tag);
+if (!opts) return el;
+if (opts.id) el.id = opts.id;
+if (opts.cls) el.className = opts.cls;
+if (opts.type) el.type = opts.type;
+if (opts.style) el.setAttribute("style", opts.style);
+if (opts.placeholder) el.setAttribute("placeholder", opts.placeholder);
+if (opts.text !== undefined) el.textContent = String(opts.text);
+return el;
 }
-var root = document.createElement("div");
-root.id = MODAL_ID;
-root.innerHTML =
-"<div class='p51-card'><div style='display:flex;justify-content:space-between;align-items:center;'><b>🌟 家庭学習チャレンジ・学びのまとめ</b><button type='button' id='v18-p51a-close'>閉じる</button></div>" +
-"<div class='p51-tabs'>" +
-"<button type='button' id='v18-p51a-tab-daily' class='" + (active === "daily" ? "active" : "") + "'>⏱️ 10分チャレンジ</button>" +
-"<button type='button' id='v18-p51a-tab-sync' class='" + (active === "sync" ? "active" : "") + "'>🔄 共有パック(SLCFG51)</button>" +
-"<button type='button' id='v18-p51a-tab-scaffold' class='" + (active === "scaffold" ? "active" : "") + "'>🪜 3段階ヒント</button>" +
-(homeOnly ? "" : "<button type='button' id='v18-p51a-tab-matrix' class='" + (active === "matrix" ? "active" : "") + "'>📊 授業マトリクス</button>") +
-"</div><div>" + bodyHtml + "</div></div>";
+var bodyWrap = mk("div");
+if (active === "daily") {
+var p1 = mk("p");
+p1.appendChild(document.createTextNode("学年ナビ: "));
+p1.appendChild(mk("b", { text: plan.navPreset.label }));
+p1.appendChild(document.createTextNode(" ／ 連続: "));
+p1.appendChild(mk("b", { text: cal.streakDays + "日" }));
+p1.appendChild(document.createTextNode(" ／ スタンプ: "));
+p1.appendChild(mk("b", { text: cal.totalStamps + "こ" }));
+bodyWrap.appendChild(p1);
+var ol1 = mk("ol");
+plan.steps.forEach(function (s) {
+ol1.appendChild(mk("li", { text: s.title + "（" + s.mins + "分）" }));
+});
+bodyWrap.appendChild(ol1);
+bodyWrap.appendChild(mk("button", { type: "button", id: "v18-p51a-stamp-btn", text: "★ きょうの10分チャレンジ完了スタンプを押す" }));
+} else if (active === "sync") {
+bodyWrap.appendChild(mk("p", { text: "本体⇔家庭学習エディション 双方向共有コード（SLCFG51 / 50 / 49 / 48 / 47 互換）" }));
+bodyWrap.appendChild(mk("input", { id: "v18-p51a-code-inp", placeholder: "SLCFG51-... を貼り付け", style: "width:100%;padding:6px;margin-bottom:8px;" }));
+var btnRow = mk("div", { style: "display:flex;gap:8px;flex-wrap:wrap;" });
+btnRow.appendChild(mk("button", { type: "button", id: "v18-p51a-gen-btn", text: "SLCFG51 共有コード生成" }));
+btnRow.appendChild(mk("button", { type: "button", id: "v18-p51a-apply-btn", text: "共有コード適用" }));
+bodyWrap.appendChild(btnRow);
+bodyWrap.appendChild(mk("div", { id: "v18-p51a-sync-msg", style: "margin-top:8px;font-size:12px;color:#bae6fd;" }));
+} else if (active === "scaffold") {
+bodyWrap.appendChild(mk("p", { text: "つまずきに応じた 3段階スキャフォールディング" }));
+var ol2 = mk("ol");
+scaf.stages.forEach(function (s) {
+var li = mk("li");
+li.appendChild(mk("b", { text: s.title }));
+li.appendChild(document.createTextNode(": " + s.guidance));
+ol2.appendChild(li);
+});
+bodyWrap.appendChild(ol2);
+} else {
+bodyWrap.appendChild(mk("p", { text: "単元数: " + mx.units.length + " ／ Pre→Post 変容: " + (mx.prePostSummary.overallDelta >= 0 ? "+" : "") + mx.prePostSummary.overallDelta + "点" }));
+var ul = mk("ul");
+mx.nextLessonPoints.forEach(function (pt) {
+ul.appendChild(mk("li", { text: pt }));
+});
+bodyWrap.appendChild(ul);
+}
+var root = mk("div", { id: MODAL_ID });
+var card = mk("div", { cls: "p51-card" });
+var hdr = mk("div", { style: "display:flex;justify-content:space-between;align-items:center;" });
+hdr.appendChild(mk("b", { text: "🌟 家庭学習チャレンジ・学びのまとめ" }));
+hdr.appendChild(mk("button", { type: "button", id: "v18-p51a-close", text: "閉じる" }));
+card.appendChild(hdr);
+var tabs = mk("div", { cls: "p51-tabs" });
+tabs.appendChild(mk("button", { type: "button", id: "v18-p51a-tab-daily", cls: active === "daily" ? "active" : "", text: "⏱️ 10分チャレンジ" }));
+tabs.appendChild(mk("button", { type: "button", id: "v18-p51a-tab-sync", cls: active === "sync" ? "active" : "", text: "🔄 共有パック(SLCFG51)" }));
+tabs.appendChild(mk("button", { type: "button", id: "v18-p51a-tab-scaffold", cls: active === "scaffold" ? "active" : "", text: "🪜 3段階ヒント" }));
+if (!homeOnly) {
+tabs.appendChild(mk("button", { type: "button", id: "v18-p51a-tab-matrix", cls: active === "matrix" ? "active" : "", text: "📊 授業マトリクス" }));
+}
+card.appendChild(tabs);
+card.appendChild(bodyWrap);
+root.appendChild(card);
 function bind(sel, fn) { var b = root.querySelector(sel); if (b) b.addEventListener("click", fn); }
 bind("#v18-p51a-close", closeModal);
 bind("#v18-p51a-tab-daily", function () { openModal("daily"); });
@@ -57686,7 +57728,7 @@ return true;
 postClass.checkpoints = mergedCps.slice(0, 300);
 saveClassPortfolioState(postClass);
 }
-} catch (_) {}
+} catch (_) { void _; }
 return ret;
 };
 SL.V18SaveTransfer._p51aHooked = true;
@@ -62907,7 +62949,7 @@ if (G.__SL_HOME_STUDY_EDITION__ === true) return true;
 if (SL.HOME_STUDY_EDITION === true || SL.__HOME_STUDY_EDITION__ === true) return true;
 if (SL.V18HomeStudyStandaloneShell) return true;
 if (typeof location !== "undefined" && location && String(location.pathname || "").indexOf("/home_study") >= 0) return true;
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function normalizeSubject(subj) {
@@ -62953,7 +62995,7 @@ if (SL.V18Phase55DemoArchiveClassHub && typeof SL.V18Phase55DemoArchiveClassHub.
 var ana = SL.V18Phase55DemoArchiveClassHub.analyzeClassMoyamoya({});
 if (ana && ana.ok) return ana;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return null;
 }
 function buildLessonStudySheet(opts) {
@@ -63144,7 +63186,7 @@ if (SL.V18Phase51HomeUxPortfolioPro && typeof SL.V18Phase51HomeUxPortfolioPro.ge
 var prefs = SL.V18Phase51HomeUxPortfolioPro.getHomePrefs();
 if (prefs && GRADE_TONE[prefs.gradeBand]) return prefs.gradeBand;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return "jhs";
 }
 function recommendNextMoves(opts) {
@@ -63245,7 +63287,7 @@ if (raw) {
 try {
 var parsed = JSON.parse(raw);
 if (Array.isArray(parsed)) list = parsed;
-} catch (_) {}
+} catch (_) { void _; }
 }
 var f = filter || {};
 if (f.subject) {
@@ -63292,7 +63334,7 @@ imageDataUrl: img || ""
 });
 bridgedP53 = true;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return { ok: true, note: record, total: list.length, bridgedP53: bridgedP53 };
 }
  function encodeShareCode56(opts) {
@@ -63385,62 +63427,203 @@ var overlay = document.createElement("div");
 overlay.id = MODAL_ID;
 overlay.className = "sl-p56-overlay";
 function renderBody(activeTab) {
-var tabsHtml =
-"<button type='button' class='sl-p56-tab" + (activeTab === "srl" ? " active" : "") + "' id='p56-tab-srl'>🎯 次の一手作戦</button>" +
-"<button type='button' class='sl-p56-tab" + (activeTab === "qnote" ? " active" : "") + "' id='p56-tab-qnote'>📷 1タップ紙ノート</button>" +
-"<button type='button' class='sl-p56-tab" + (activeTab === "handoff" ? " active" : "") + "' id='p56-tab-handoff'>🔄 SLCFG56引き継ぎ</button>" +
-(!isHome ? "<button type='button' class='sl-p56-tab" + (activeTab === "lesson" ? " active" : "") + "' id='p56-tab-lesson'>🏫 授業研究協議A4</button>" : "") +
-"<button type='button' class='sl-p56-tab" + (activeTab === "audit" ? " active" : "") + "' id='p56-tab-audit'>🛠️ 共有コア点検</button>";
-var contentHtml = "";
+function mk(tag, opts) {
+var el = document.createElement(tag);
+if (!opts) return el;
+if (opts.id) el.id = opts.id;
+if (opts.cls) el.className = opts.cls;
+if (opts.type) el.type = opts.type;
+if (opts.style) el.setAttribute("style", opts.style);
+if (opts.text !== undefined) el.textContent = String(opts.text);
+if (opts.readOnly) el.readOnly = true;
+if (opts.attrs) {
+Object.keys(opts.attrs).forEach(function (k) { el.setAttribute(k, String(opts.attrs[k])); });
+}
+return el;
+}
+while (overlay.firstChild) overlay.removeChild(overlay.firstChild);
+var dialog = mk("div", { cls: "sl-p56-dialog" });
+var hdr = mk("div", { cls: "sl-p56-no-print", style: "display:flex;justify-content:space-between;align-items:center;gap:8px;" });
+var titleBox = mk("div");
+titleBox.appendChild(mk("b", { style: "font-size:16px;", text: "✨ つぎの作戦＆ノート記録" + (isHome ? "" : "・授業まとめ") }));
+hdr.appendChild(titleBox);
+hdr.appendChild(mk("button", { type: "button", id: "p56-close-btn", cls: "sl-p56-btn sec", text: "閉じる (Esc)" }));
+dialog.appendChild(hdr);
+var tabsBar = mk("div", { cls: "sl-p56-tabs sl-p56-no-print" });
+var tabDefs = [
+["srl", "🎯 次の一手作戦"],
+["qnote", "📷 1タップ紙ノート"],
+["handoff", "🔄 SLCFG56引き継ぎ"]
+];
+if (!isHome) tabDefs.push(["lesson", "🏫 授業研究協議A4"]);
+tabDefs.push(["audit", "🛠️ 共有コア点検"]);
+tabDefs.forEach(function (td) {
+tabsBar.appendChild(mk("button", {
+type: "button",
+id: "p56-tab-" + td[0],
+cls: "sl-p56-tab" + (activeTab === td[0] ? " active" : ""),
+text: td[1]
+}));
+});
+dialog.appendChild(tabsBar);
+var tabBody = mk("div", { id: "p56-tab-body" });
 if (activeTab === "srl") {
 var rec = recommendNextMoves({ subject: "算数・数学", moyamoyaType: "reason" });
 var cur = getActiveSrlPlan();
-contentHtml =
-"<div class='sl-p56-card'><b>" + esc(rec.gradeLabel) + "向け 自己調整「次の一手」作戦カード</b>" +
-"<div class='sl-p56-grid' style='margin-top:8px;'>" +
-rec.cards.map(function (c) {
-return "<div class='sl-p56-card' style='margin:0;'><b>" + esc(c.headline) + "</b><div style='font-size:12px;color:#93c5fd;'>見方：" + esc(c.viewpointHint) + "</div>" +
-"<ol style='font-size:12px;padding-left:18px;'>" + c.steps.map(function (st) { return "<li>" + esc(st) + "</li>"; }).join("") + "</ol>" +
-"<button type='button' class='sl-p56-btn p56-pick-move' data-move='" + esc(c.moveId) + "'>この作戦にする</button></div>";
-}).join("") +
-"</div></div>" +
-(cur ? "<div class='sl-p56-card'><b>進行中の作戦：</b>" + esc(cur.title) + "（達成 " + cur.done.filter(Boolean).length + "/" + cur.done.length + "）</div>" : "");
+var srlCard = mk("div", { cls: "sl-p56-card" });
+srlCard.appendChild(mk("b", { text: rec.gradeLabel + "向け 自己調整「次の一手」作戦カード" }));
+var grid = mk("div", { cls: "sl-p56-grid", style: "margin-top:8px;" });
+rec.cards.forEach(function (c) {
+var sub = mk("div", { cls: "sl-p56-card", style: "margin:0;" });
+sub.appendChild(mk("b", { text: c.headline }));
+sub.appendChild(mk("div", { style: "font-size:12px;color:#93c5fd;", text: "見方：" + c.viewpointHint }));
+var ol = mk("ol", { style: "font-size:12px;padding-left:18px;" });
+c.steps.forEach(function (st) { ol.appendChild(mk("li", { text: st })); });
+sub.appendChild(ol);
+sub.appendChild(mk("button", { type: "button", cls: "sl-p56-btn p56-pick-move", attrs: { "data-move": c.moveId }, text: "この作戦にする" }));
+grid.appendChild(sub);
+});
+srlCard.appendChild(grid);
+tabBody.appendChild(srlCard);
+if (cur) {
+var curCard = mk("div", { cls: "sl-p56-card" });
+curCard.appendChild(mk("b", { text: "進行中の作戦：" }));
+curCard.appendChild(document.createTextNode(cur.title + "（達成 " + cur.done.filter(Boolean).length + "/" + cur.done.length + "）"));
+tabBody.appendChild(curCard);
+}
 } else if (activeTab === "qnote") {
 var notes = getQuickPaperNotes();
-contentHtml =
-"<div class='sl-p56-card'><b>全10教科 ワンタップ紙ノート記録</b>" +
-"<div style='margin-top:6px;'>" + SUBJECTS_10.map(function (s) {
-return "<button type='button' class='sl-p56-chip p56-subj-chip' data-subj='" + esc(s) + "'>" + esc(s) + "</button>";
-}).join("") + "</div>" +
-"<div style='margin-top:8px;font-size:12px;color:#cbd5e1;'>保存済みノート：" + notes.length + "件</div></div>";
+var qCard = mk("div", { cls: "sl-p56-card" });
+qCard.appendChild(mk("b", { text: "全10教科 ワンタップ紙ノート記録" }));
+var chips = mk("div", { style: "margin-top:6px;" });
+SUBJECTS_10.forEach(function (s) {
+chips.appendChild(mk("button", { type: "button", cls: "sl-p56-chip p56-subj-chip", attrs: { "data-subj": s }, text: s }));
+});
+qCard.appendChild(chips);
+qCard.appendChild(mk("div", { style: "margin-top:8px;font-size:12px;color:#cbd5e1;", text: "保存済みノート：" + notes.length + "件" }));
+tabBody.appendChild(qCard);
 } else if (activeTab === "handoff") {
 var sh = encodeShareCode56({});
-contentHtml =
-"<div class='sl-p56-card'><b>端末間引き継ぎコード（SLCFG56 / FNV-1a改ざん検知）</b>" +
-"<div style='font-size:12px;color:#94a3b8;margin:4px 0;'>※生徒の作戦とノート要約のみ含み、教員所見は一切含みません。</div>" +
-"<textarea id='p56-code-box' readonly style='width:100%;height:78px;background:#020617;color:#38bdf8;border:1px solid #334155;border-radius:8px;padding:8px;font-size:11px;'>" + esc(sh.code) + "</textarea></div>";
+var hCard = mk("div", { cls: "sl-p56-card" });
+hCard.appendChild(mk("b", { text: "端末間引き継ぎコード（SLCFG56 / FNV-1a改ざん検知）" }));
+hCard.appendChild(mk("div", { style: "font-size:12px;color:#94a3b8;margin:4px 0;", text: "※生徒の作戦とノート要約のみ含み、教員所見は一切含みません。" }));
+var ta = mk("textarea", {
+id: "p56-code-box",
+readOnly: true,
+style: "width:100%;height:78px;background:#020617;color:#38bdf8;border:1px solid #334155;border-radius:8px;padding:8px;font-size:11px;"
+});
+ta.value = sh.code;
+hCard.appendChild(ta);
+tabBody.appendChild(hCard);
 } else if (activeTab === "lesson" && !isHome) {
+var lCard = mk("div", { cls: "sl-p56-card" });
 if (!isTeacherUnlocked()) {
-contentHtml = "<div class='sl-p56-card'><b>🔒 教員モード（研究協議シート）</b><div style='font-size:12px;margin-top:4px;'>授業研究協議シートA4・指導改善メモ・CSV出力を利用するには教員PIN（4桁以上）でロック解除してください。</div></div>";
+lCard.appendChild(mk("b", { text: "🔒 教員モード（研究協議シート）" }));
+lCard.appendChild(mk("div", { style: "font-size:12px;margin-top:4px;", text: "授業研究協議シートA4・指導改善メモ・CSV出力を利用するには教員PIN（4桁以上）でロック解除してください。" }));
 } else {
 var a4 = renderLessonStudyA4Html({ orientation: "landscape" });
-contentHtml = "<div class='sl-p56-card'>" + (a4 && a4.ok ? a4.html : "") + "</div>";
+if (a4 && a4.ok && a4.sheet) {
+var sheet = a4.sheet;
+var isLand = sheet.orientation !== "portrait";
+var pageRule = isLand ? "@page{size:A4 landscape;margin:10mm;}" : "@page{size:A4 portrait;margin:10mm;}";
+var stEl = document.createElement("style");
+stEl.textContent = pageRule +
+".sl-a4-ls{font-family:system-ui,'Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif;color:#0f172a;background:#fff;padding:14px;border:1px solid #cbd5e1;border-radius:8px;}" +
+".sl-a4-ls h2{margin:0 0 6px;font-size:16px;border-bottom:2px solid #0284c7;padding-bottom:4px;}" +
+".sl-a4-grid{display:grid;grid-template-columns:" + (isLand ? "1.2fr 1fr" : "1fr") + ";gap:10px;margin-top:8px;}" +
+".sl-a4-box{border:1px solid #94a3b8;border-radius:6px;padding:8px 10px;font-size:12px;}" +
+".sl-a4-ls table{width:100%;border-collapse:collapse;font-size:11px;margin-top:4px;}" +
+".sl-a4-ls th,.sl-a4-ls td{border:1px solid #cbd5e1;padding:3px 6px;}";
+lCard.appendChild(stEl);
+var a4Root = mk("div", { cls: "sl-a4-ls sl-p56-a4", attrs: { "data-orientation": sheet.orientation } });
+a4Root.appendChild(mk("h2", { text: "授業改善・研究協議シート（A4" + (isLand ? "横" : "縦") + "）｜" + sheet.meta.lessonTitle }));
+a4Root.appendChild(mk("div", { style: "font-size:11px;color:#334155;", text: "日時：" + sheet.meta.dateStr + " ／ 教科：" + sheet.meta.subject + " ／ 学年：" + sheet.meta.grade + " ／ 単元：" + sheet.meta.unitName + " ／ 授業者：" + sheet.meta.teacherName }));
+var themeDiv = mk("div", { style: "font-size:12px;margin-top:4px;" });
+themeDiv.appendChild(mk("b", { text: "研究主題：" }));
+themeDiv.appendChild(document.createTextNode(String(sheet.meta.theme || "")));
+a4Root.appendChild(themeDiv);
+var a4Grid = mk("div", { cls: "sl-a4-grid" });
+var boxLeft = mk("div", { cls: "sl-a4-box" });
+boxLeft.appendChild(mk("b", { text: "1. 見方・考え方の変容（焦点：" + sheet.viewpointShift.focusViewpoint + "）" }));
+boxLeft.appendChild(mk("div", { text: "導入前：" + sheet.viewpointShift.beforeState + "（" + sheet.viewpointShift.beforeRate + "%）" }));
+boxLeft.appendChild(mk("div", { text: "本時後：" + sheet.viewpointShift.afterState + "（" + sheet.viewpointShift.afterRate + "% / 変容 " + (sheet.viewpointShift.deltaRate >= 0 ? "+" : "") + sheet.viewpointShift.deltaRate + "pt）" }));
+boxLeft.appendChild(mk("hr", { style: "border:none;border-top:1px dashed #cbd5e1;margin:6px 0;" }));
+boxLeft.appendChild(mk("b", { text: "2. 導入3分板書案＆揺さぶり発問" }));
+[
+["発問：", sheet.instructionalDesign.keyPrompt],
+["板書：", sheet.instructionalDesign.boardPlan3Min],
+["次時の手立て：", sheet.instructionalDesign.nextAction]
+].forEach(function (pair) {
+var d = mk("div");
+d.appendChild(mk("b", { text: pair[0] }));
+d.appendChild(document.createTextNode(String(pair[1] || "")));
+boxLeft.appendChild(d);
+});
+a4Grid.appendChild(boxLeft);
+var boxRight = mk("div", { cls: "sl-a4-box" });
+boxRight.appendChild(mk("b", { text: "3. モヤモヤ6類型分析（最頻：" + sheet.moyamoyaSummary.topTypeLabel + "）" }));
+boxRight.appendChild(mk("div", { text: "要因仮説：" + sheet.moyamoyaSummary.causeHypothesis }));
+var tbl = mk("table");
+var thead = mk("thead");
+var htr = mk("tr");
+htr.appendChild(mk("th", { text: "類型" }));
+htr.appendChild(mk("th", { text: "件数" }));
+thead.appendChild(htr);
+tbl.appendChild(thead);
+var tbody = mk("tbody");
+sheet.moyamoyaSummary.groups.forEach(function (g) {
+var tr = mk("tr");
+tr.appendChild(mk("td", { text: g.label }));
+tr.appendChild(mk("td", { style: "text-align:right;font-weight:700;", text: g.count + "件" }));
+tbody.appendChild(tr);
+});
+tbl.appendChild(tbody);
+boxRight.appendChild(tbl);
+var pilWrap = mk("div", { style: "margin-top:6px;" });
+pilWrap.appendChild(mk("b", { text: "4. 研究協議の3視点" }));
+var pilUl = mk("ul", { style: "margin:4px 0 0 16px;padding:0;" });
+sheet.instructionalDesign.discussionPillars.forEach(function (p) {
+var li = mk("li");
+li.appendChild(mk("b", { text: p.pillar }));
+li.appendChild(document.createTextNode("：" + p.focus));
+pilUl.appendChild(li);
+});
+pilWrap.appendChild(pilUl);
+boxRight.appendChild(pilWrap);
+a4Grid.appendChild(boxRight);
+a4Root.appendChild(a4Grid);
+var memoBox = mk("div", { cls: "sl-a4-box", style: "margin-top:8px;" });
+memoBox.appendChild(mk("b", { text: "5. 単元横断 指導改善メモ（教員記録・再ロック時消去）" }));
+var memoUl = mk("ul", { style: "margin:4px 0 0 16px;padding:0;" });
+if (_teacherMemos.length) {
+_teacherMemos.slice(0, 5).forEach(function (m) {
+var li = mk("li");
+li.appendChild(document.createTextNode("[" + m.subject + " / " + m.unitName + "] " + m.finding + " → "));
+li.appendChild(mk("b", { text: m.nextTactic }));
+memoUl.appendChild(li);
+});
+} else {
+memoUl.appendChild(mk("li", { text: "（協議メモは随時記入できます）" }));
 }
+memoBox.appendChild(memoUl);
+a4Root.appendChild(memoBox);
+lCard.appendChild(a4Root);
+}
+}
+tabBody.appendChild(lCard);
 } else {
 var diag = SL.V18SharedCore.auditEnvironment(document);
-contentHtml =
-"<div class='sl-p56-card'><b>共有コア・A4印刷・モバイル点検 (" + diag.passed + "/" + diag.total + ")</b>" +
-"<ul style='font-size:12px;margin:6px 0 0 18px;'>" +
-diag.checks.map(function (c) { return "<li>" + (c.ok ? "✅ " : "❌ ") + esc(c.label) + "</li>"; }).join("") +
-"</ul></div>";
+var aCard = mk("div", { cls: "sl-p56-card" });
+aCard.appendChild(mk("b", { text: "共有コア・A4印刷・モバイル点検 (" + diag.passed + "/" + diag.total + ")" }));
+var ul = mk("ul", { style: "font-size:12px;margin:6px 0 0 18px;" });
+diag.checks.forEach(function (c) {
+ul.appendChild(mk("li", { text: (c.ok ? "✅ " : "❌ ") + c.label }));
+});
+aCard.appendChild(ul);
+tabBody.appendChild(aCard);
 }
-overlay.innerHTML =
-"<div class='sl-p56-dialog'>" +
-"<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;' class='sl-p56-no-print'>" +
-"<div><b style='font-size:16px;'>✨ つぎの作戦＆ノート記録" + (isHome ? "" : "・授業まとめ") + "</b></div>" +
-"<button type='button' id='p56-close-btn' class='sl-p56-btn sec'>閉じる (Esc)</button></div>" +
-"<div class='sl-p56-tabs sl-p56-no-print'>" + tabsHtml + "</div>" +
-"<div id='p56-tab-body'>" + contentHtml + "</div></div>";
+dialog.appendChild(tabBody);
+overlay.appendChild(dialog);
 var closeBtn = overlay.querySelector("#p56-close-btn");
 if (closeBtn) closeBtn.addEventListener("click", closeModal);
 ["srl", "qnote", "handoff", "lesson", "audit"].forEach(function (tId) {
@@ -74189,7 +74372,24 @@ if (re) { re.focus(); try { re.setSelectionRange(re.value.length, re.value.lengt
 }
 });
 filterRow.appendChild(kwInp);
-var hasFilter = !!(filters.subject || filters.grade || filters.tier || filters.onlyDue || (filters.keyword && filters.keyword.trim()));
+var sortSel = makeEl("select", {
+id: "p169-sort-filter",
+attrs: { "aria-label": "並び替え" },
+onChange: function () { filters.sort = sortSel.value; renderQueueTab(body, filters, switchTab); }
+});
+var sortOpts = [
+["priority", "優先度順"],
+["overdue", "超過日数順"],
+["grade", "学年順"]
+];
+var curSort = filters.sort || "priority";
+for (var si = 0; si < sortOpts.length; si++) {
+var sOpt = makeEl("option", { value: sortOpts[si][0], text: sortOpts[si][1] });
+if (curSort === sortOpts[si][0]) sOpt.selected = true;
+sortSel.appendChild(sOpt);
+}
+filterRow.appendChild(sortSel);
+var hasFilter = !!(filters.subject || filters.grade || filters.tier || filters.onlyDue || (filters.keyword && filters.keyword.trim()) || (curSort !== "priority"));
 var resetBtn = makeEl("button", {
 id: "p169-filter-reset",
 type: "button",
@@ -74202,11 +74402,11 @@ filters.grade = "";
 filters.tier = "";
 filters.onlyDue = false;
 filters.keyword = "";
+filters.sort = "priority";
 renderQueueTab(body, filters, switchTab);
 }
 });
 filterRow.appendChild(resetBtn);
-body.appendChild(filterRow);
 var queue = getUnifiedReviewQueue({
 limit: 20,
 subject: filters.subject || "",
@@ -74222,6 +74422,28 @@ var hay = (String(it.unitName || "") + " " + String(it.subject || "") + " " + St
 return hay.indexOf(kwNorm) !== -1;
 });
 }
+if (curSort === "overdue") {
+queue = queue.slice().sort(function (a, b) {
+var d = (Number(b.overdueDays) || 0) - (Number(a.overdueDays) || 0);
+return d !== 0 ? d : ((Number(b.priority) || 0) - (Number(a.priority) || 0));
+});
+} else if (curSort === "grade") {
+queue = queue.slice().sort(function (a, b) {
+var ga = GRADES_9.indexOf(a.grade);
+var gb = GRADES_9.indexOf(b.grade);
+if (ga < 0) ga = 99;
+if (gb < 0) gb = 99;
+return ga !== gb ? (ga - gb) : ((Number(b.priority) || 0) - (Number(a.priority) || 0));
+});
+}
+var countBadge = makeEl("span", {
+id: "p169-queue-count",
+className: "p169-badge",
+style: { marginLeft: "auto", alignSelf: "center" },
+text: "表示 " + queue.length + "件"
+});
+filterRow.appendChild(countBadge);
+body.appendChild(filterRow);
 if (queue.length === 0) {
 var empty = makeEl("div", { className: "p169-card" });
 empty.appendChild(makeEl("div", { text: "条件に一致する復習単元はありません。クイズに取り組むと、SRS（Phase 47）と弱点分析（Phase 50）へ自動で記録されます。" }));
