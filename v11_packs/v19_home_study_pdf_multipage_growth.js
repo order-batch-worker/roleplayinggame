@@ -63,7 +63,7 @@
     try{
       var fi=document.getElementById("v14-n-file");
       if(fi&&fi.value) fi.value="";
-    }catch(_){}
+    }catch(e){void e;}
   }
   function purgeScreenshots(reason, opts){
     var o=opts||{};
@@ -81,7 +81,7 @@
       clearList(state.activeEvalShots);
       if(o.includeStaged){ clearList(state.stagedPages); clearFileInputDom(); }
     }
-    while(tempUrls.length){ var u=tempUrls.pop(); try{if(typeof URL!=="undefined"&&URL.revokeObjectURL)URL.revokeObjectURL(u);}catch(_){} }
+    while(tempUrls.length){ var u=tempUrls.pop(); try{if(typeof URL!=="undefined"&&URL.revokeObjectURL)URL.revokeObjectURL(u);}catch(e){void e;} }
     if(!o._fromV23 && SL.V23HomeStudyMultiPageReportPdf && typeof SL.V23HomeStudyMultiPageReportPdf.purgeBundleAttachments==="function"){
       var v23Had=SL.V23HomeStudyMultiPageReportPdf.purgeBundleAttachments(reason, Object.assign({}, o, { _fromV19: true }));
       if(v23Had) had=true;
@@ -137,7 +137,7 @@
     if(typeof document==="undefined"||typeof Blob==="undefined")return false;
     var u=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"})); tempUrls.push(u);
     var a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click();
-    setTimeout(function(){try{a.remove();URL.revokeObjectURL(u);}catch(_){}},2500);
+    setTimeout(function(){try{a.remove();URL.revokeObjectURL(u);}catch(e){void e;}},2500);
     return true;
   }
   function mergePageMetrics(pages){
@@ -165,7 +165,7 @@
     });
   }
   function decodeLatin1(u8){
-    if(typeof TextDecoder==="function"){try{return new TextDecoder("latin1").decode(u8);}catch(_){}}
+    if(typeof TextDecoder==="function"){try{return new TextDecoder("latin1").decode(u8);}catch(e){void e;}}
     var out=""; for(var i=0;i<u8.length;i+=16384){out+=String.fromCharCode.apply(null,u8.subarray(i,Math.min(u8.length,i+16384)));} return out;
   }
   function inflatePdfStream(bytes, fmt){
@@ -178,12 +178,12 @@
       var fin=function(v){ if(!done){ done=true; clearTimeout(tid); resolve(v); } };
       var tid=setTimeout(function(){ fin(null); }, 5000);
       try{
-        var ds=new DecompressionStream(fmt), w=ds.writable.getWriter();
-        w.write(bytes).catch(function(){}); w.close().catch(function(){});
-        var rd=ds.readable.getReader(), chunks=[], total=0;
+        var ds=new DecompressionStream(fmt);
+        var srcStream=(typeof Blob==="function")?new Blob([bytes]).stream():new Response(bytes).body;
+        var rd=srcStream.pipeThrough(ds).getReader(), chunks=[], total=0;
         function pump(){
           rd.read().then(function(st){
-            if(done){ try{ rd.cancel(); }catch(_){} return; }
+            if(done){ try{ rd.cancel(); }catch(e){void e;} return; }
             if(st.done){
               var out=new Uint8Array(total), off=0;
               for(var i=0;i<chunks.length;i++){ out.set(chunks[i], off); off+=chunks[i].length; }
@@ -191,7 +191,7 @@
             }
             if(st.value && st.value.byteLength){
               total += st.value.byteLength;
-              if(total > limit){ try{ rd.cancel(); }catch(_){} fin(null); return; }
+              if(total > limit){ try{ rd.cancel(); }catch(e){void e;} fin(null); return; }
               chunks.push(st.value);
             }
             pump();
@@ -573,7 +573,7 @@
                 var subjSel=document.getElementById("v14-n-subj");
                 /* Phase 141: ユーザーがSTEP 2で選択した教科をそのまま維持（自動「複数教科」切替なし） */
               }
-            }catch(_){}
+            }catch(e){void e;}
           }else{
             var oneImg=isImg?comp.dataUrl:(pdfImgs[0]||"");
             var oneRec={pageNo:state.stagedPages.length+1,fileName:f.name,kind:isImg?"image":(isPdf?"pdf":"doc"),dataUrl:oneImg,width:comp.width,height:comp.height,approxBytes:comp.approxBytes,extractedText:fullTxt,imageMetrics:m,selected:true};
@@ -658,6 +658,20 @@
     }).join("");
     return"<!DOCTYPE html><html lang='ja'><head><meta charset='UTF-8'><style>@page{size:A4 portrait;margin:8mm;}.p127-a4-sheet{page-break-after:always;}.p127-last{page-break-after:auto;}</style></head><body>"+sheets+"<" + "/body><" + "/html>";
   }
+  function p127Clr(el){ while(el&&el.firstChild)el.removeChild(el.firstChild); }
+  function p127Mk(tag,opts,text){
+    var el=document.createElement(tag);
+    if(opts){
+      if(opts.id)el.id=opts.id;
+      if(opts.className)el.className=opts.className;
+      if(opts.type)el.type=opts.type;
+      if(opts.value!=null)el.value=opts.value;
+      if(opts.style)el.style.cssText=opts.style;
+      if(opts.attrs){ Object.keys(opts.attrs).forEach(function(k){ el.setAttribute(k,opts.attrs[k]); }); }
+    }
+    if(text!=null)el.textContent=String(text);
+    return el;
+  }
   function openSubjectGrowthModal(initSubj){
     if(typeof document==="undefined")return;
     purgeScreenshots("変容レポートへ移動");
@@ -666,36 +680,57 @@
     ov.id=GROWTH_MODAL_ID;
     ov.style.cssText="position:fixed;inset:0;z-index:2147483610;background:rgba(2,6,23,.92);display:flex;align-items:center;justify-content:center;padding:10px;";
     var cur=(list.filter(function(a){return a.subject===initSubj;})[0])||list[0];
-    function renderBody(targetAn){
-      if(!targetAn)return '<p style="font-size:17px;padding:16px;">履歴なし</p>';
-      var rows=targetAn.records.slice(-15).map(function(r,idx){
-        return '<tr><td style="padding:8px 10px;border:1px solid #cbd5e1;text-align:center;font-weight:700;">'+(idx+1)+'</td>'
-          +'<td style="padding:8px 10px;border:1px solid #cbd5e1;white-space:nowrap;">'+esc(r.date||fmtShort(r))+'</td>'
-          +'<td style="padding:8px 10px;border:1px solid #cbd5e1;text-align:center;font-weight:800;color:#1d4ed8;">'+(r.rank||0)+'</td>'
-          +'<td style="padding:8px 10px;border:1px solid #cbd5e1;text-align:center;font-weight:700;">'+esc(r.attainmentLevel||"L1")+'</td>'
-          +'<td style="padding:8px 10px;border:1px solid #cbd5e1;line-height:1.65;">'+esc(r.evidence||"記録済")+'</td></tr>';
-      }).join("");
-      return '<h2 style="font-size:22px;margin:0 0 8px;color:#0f172a;">'+esc(targetAn.subject)+' 変容レポート（A4・1枚）</h2>'
-        +'<p style="font-size:16px;color:#334155;margin:0 0 12px;font-weight:700;">'+esc(targetAn.studentName)+'｜'+targetAn.count+'回｜ランク '+targetAn.first.rank+' → '+targetAn.latest.rank+'</p>'
-        +'<table style="width:100%;border-collapse:collapse;font-size:15.5px;"><thead><tr style="background:#e2e8f0;"><th style="padding:8px;border:1px solid #cbd5e1;">回</th><th style="padding:8px;border:1px solid #cbd5e1;">日付</th><th style="padding:8px;border:1px solid #cbd5e1;">ランク</th><th style="padding:8px;border:1px solid #cbd5e1;">到達度</th><th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">評価の根拠・変容</th></tr></thead><tbody>'+rows+'</tbody></table>'
-        +'<p style="font-size:16px;margin-top:14px;padding:12px 14px;background:#f1f5f9;border-left:4px solid #2563eb;border-radius:6px;line-height:1.65;">'+esc(targetAn.narrative.trend)+' '+esc(targetAn.narrative.growth)+'</p>';
+    function fillSheet(shEl,targetAn){
+      p127Clr(shEl);
+      if(!targetAn){ shEl.appendChild(p127Mk("p",{style:"font-size:17px;padding:16px;"},"履歴なし")); return; }
+      shEl.appendChild(p127Mk("h2",{style:"font-size:22px;margin:0 0 8px;color:#0f172a;"},(targetAn.subject||"")+" 変容レポート（A4・1枚）"));
+      shEl.appendChild(p127Mk("p",{style:"font-size:16px;color:#334155;margin:0 0 12px;font-weight:700;"},(targetAn.studentName||"")+"｜"+targetAn.count+"回｜ランク "+targetAn.first.rank+" → "+targetAn.latest.rank));
+      var tbl=p127Mk("table",{style:"width:100%;border-collapse:collapse;font-size:15.5px;"});
+      var thead=p127Mk("thead");
+      var htr=p127Mk("tr",{style:"background:#e2e8f0;"});
+      [
+        {t:"回",s:"padding:8px;border:1px solid #cbd5e1;"},
+        {t:"日付",s:"padding:8px;border:1px solid #cbd5e1;"},
+        {t:"ランク",s:"padding:8px;border:1px solid #cbd5e1;"},
+        {t:"到達度",s:"padding:8px;border:1px solid #cbd5e1;"},
+        {t:"評価の根拠・変容",s:"padding:8px;border:1px solid #cbd5e1;text-align:left;"}
+      ].forEach(function(h){ htr.appendChild(p127Mk("th",{style:h.s},h.t)); });
+      thead.appendChild(htr); tbl.appendChild(thead);
+      var tbody=p127Mk("tbody");
+      targetAn.records.slice(-15).forEach(function(r,idx){
+        var tr=p127Mk("tr");
+        tr.appendChild(p127Mk("td",{style:"padding:8px 10px;border:1px solid #cbd5e1;text-align:center;font-weight:700;"},String(idx+1)));
+        tr.appendChild(p127Mk("td",{style:"padding:8px 10px;border:1px solid #cbd5e1;white-space:nowrap;"},String(r.date||fmtShort(r))));
+        tr.appendChild(p127Mk("td",{style:"padding:8px 10px;border:1px solid #cbd5e1;text-align:center;font-weight:800;color:#1d4ed8;"},String(r.rank||0)));
+        tr.appendChild(p127Mk("td",{style:"padding:8px 10px;border:1px solid #cbd5e1;text-align:center;font-weight:700;"},String(r.attainmentLevel||"L1")));
+        tr.appendChild(p127Mk("td",{style:"padding:8px 10px;border:1px solid #cbd5e1;line-height:1.65;"},String(r.evidence||"記録済")));
+        tbody.appendChild(tr);
+      });
+      tbl.appendChild(tbody); shEl.appendChild(tbl);
+      shEl.appendChild(p127Mk("p",{style:"font-size:16px;margin-top:14px;padding:12px 14px;background:#f1f5f9;border-left:4px solid #2563eb;border-radius:6px;line-height:1.65;"},(targetAn.narrative.trend||"")+" "+(targetAn.narrative.growth||"")));
     }
-    var tabsHtml=list.length>1?('<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">'+list.map(function(a){
-      var act=(cur&&a.subject===cur.subject);
-      return '<button type="button" data-v19-gm-tab="'+esc(a.subject)+'" style="padding:7px 14px;border-radius:8px;border:1.5px solid #38bdf8;font-size:15px;font-weight:800;cursor:pointer;'+(act?'background:#0284c7;color:#fff;':'background:#1e293b;color:#e2e8f0;')+'">'+esc(a.subject)+'（'+a.count+'件）</button>';
-    }).join("")+'</div>'):"";
     var closeBtnStyle="padding:10px 22px;border-radius:10px;border:2px solid #fca5a5;background:#dc2626;color:#fff;font-size:16px;font-weight:900;cursor:pointer;white-space:nowrap;";
-    ov.innerHTML='<div class="v19-modal-body" style="width:96vw;max-width:1600px;height:94vh;max-height:94vh;display:flex;flex-direction:column;background:#0f172a;color:#f8fafc;border:2px solid #38bdf8;border-radius:14px;padding:18px 22px;box-sizing:border-box;font-size:16px;">'
-      +'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1.5px solid rgba(148,163,184,.35);flex-shrink:0;">'
-        +'<strong style="font-size:21px;color:#fef08a;">📈 教科別・時系列 変容レポート（A4・1枚）</strong>'
-        +'<button type="button" id="v19-p127-gm-close" style="'+closeBtnStyle+'">✕ 画面を閉じる</button>'
-      +'</div>'
-      +tabsHtml
-      +'<div id="v19-p127-gm-sheet" style="margin-top:12px;background:#fff;color:#0f172a;padding:18px 20px;border-radius:10px;flex:1;overflow:auto;font-size:16px;">'+renderBody(cur)+'</div>'
-      +'<div style="display:flex;justify-content:flex-end;margin-top:12px;flex-shrink:0;">'
-        +'<button type="button" data-v19-gm-close-bottom="1" style="'+closeBtnStyle+'">✕ 画面を閉じる</button>'
-      +'</div>'
-    +'</div>';
+    p127Clr(ov);
+    var mb=p127Mk("div",{className:"v19-modal-body",style:"width:96vw;max-width:1600px;height:94vh;max-height:94vh;display:flex;flex-direction:column;background:#0f172a;color:#f8fafc;border:2px solid #38bdf8;border-radius:14px;padding:18px 22px;box-sizing:border-box;font-size:16px;"});
+    var hd=p127Mk("div",{style:"display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1.5px solid rgba(148,163,184,.35);flex-shrink:0;"});
+    hd.appendChild(p127Mk("strong",{style:"font-size:21px;color:#fef08a;"},"📈 教科別・時系列 変容レポート（A4・1枚）"));
+    hd.appendChild(p127Mk("button",{type:"button",id:"v19-p127-gm-close",style:closeBtnStyle},"✕ 画面を閉じる"));
+    mb.appendChild(hd);
+    if(list.length>1){
+      var tWrap=p127Mk("div",{style:"display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;"});
+      list.forEach(function(a){
+        var act=(cur&&a.subject===cur.subject);
+        tWrap.appendChild(p127Mk("button",{type:"button",attrs:{"data-v19-gm-tab":String(a.subject)},style:"padding:7px 14px;border-radius:8px;border:1.5px solid #38bdf8;font-size:15px;font-weight:800;cursor:pointer;"+(act?"background:#0284c7;color:#fff;":"background:#1e293b;color:#e2e8f0;")},a.subject+"（"+a.count+"件）"));
+      });
+      mb.appendChild(tWrap);
+    }
+    var sheetDiv=p127Mk("div",{id:"v19-p127-gm-sheet",style:"margin-top:12px;background:#fff;color:#0f172a;padding:18px 20px;border-radius:10px;flex:1;overflow:auto;font-size:16px;"});
+    fillSheet(sheetDiv,cur);
+    mb.appendChild(sheetDiv);
+    var ft=p127Mk("div",{style:"display:flex;justify-content:flex-end;margin-top:12px;flex-shrink:0;"});
+    ft.appendChild(p127Mk("button",{type:"button",attrs:{"data-v19-gm-close-bottom":"1"},style:closeBtnStyle},"✕ 画面を閉じる"));
+    mb.appendChild(ft);
+    ov.appendChild(mb);
     document.body.appendChild(ov);
     function closeModal(){ ov.remove(); document.removeEventListener("keydown", onEsc); }
     function onEsc(ev){ if(ev.key==="Escape") closeModal(); }
@@ -708,7 +743,7 @@
         var sj=tb.getAttribute("data-v19-gm-tab");
         var hit=list.filter(function(a){return a.subject===sj;})[0];
         var sh=ov.querySelector("#v19-p127-gm-sheet");
-        if(sh&&hit)sh.innerHTML=renderBody(hit);
+        if(sh&&hit)fillSheet(sh,hit);
         ov.querySelectorAll("[data-v19-gm-tab]").forEach(function(b){
           var isA=b.getAttribute("data-v19-gm-tab")===sj;
           b.style.background=isA?"#0284c7":"#1e293b";
@@ -720,20 +755,34 @@
   function renderMultiPagePanel(){
     if(typeof document==="undefined")return;
     var fi=document.getElementById("v14-n-file"); if(!fi||!fi.parentNode)return;
-    try{fi.multiple=true;}catch(_){}
+    try{fi.multiple=true;}catch(e){void e;}
     var panel=document.getElementById(PANEL_ID)||document.createElement("div");
     panel.id=PANEL_ID; panel.style.cssText="margin-top:10px;padding:12px 14px;border-radius:10px;background:rgba(15,23,42,.88);border:1.5px solid #38bdf8;color:#f8fafc;font-size:15px;line-height:1.55;";
     var body=panel.querySelector("#v19-p127-mp-body");
     if(!body){body=document.createElement("div");body.id="v19-p127-mp-body";panel.insertBefore(body,panel.firstChild);}
     var n=state.stagedPages.length, cur=state.evalMode||"per_page";
     function btnStyle(m){return "margin-left:6px;padding:6px 13px;border-radius:8px;cursor:pointer;font-size:14.5px;border:1.5px solid #38bdf8;"+(cur===m?"background:#0284c7;color:#fff;font-weight:800;":"background:#1e293b;color:#e2e8f0;");}
+    p127Clr(body);
     if(n<2){
-      body.innerHTML='📑 複数画像・PDF対応（現在 '+n+' ページ）';
+      body.textContent="📑 複数画像・PDF対応（現在 "+n+" ページ）";
     }else{
       var selCount=state.stagedPages.filter(function(p){return p&&p.selected!==false;}).length;
-      var rangeHtml=cur==="selected"?('<div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>対象ページ指定（例 1-5,10）：</span><input id="v19-p127-range-input" type="text" value="'+esc(state.rangeText||("1-"+n))+'" style="width:150px;padding:2px 6px;border-radius:4px;border:1px solid #64748b;background:#0f172a;color:#f8fafc;font-size:12px;"><span style="color:#7dd3fc;">選択中 '+selCount+'/'+n+'P</span></div>'):"";
-      var multiSubjNote='<div data-v19-p148-multisubj-note="1" style="margin-top:7px;padding:6px 10px;border-radius:7px;background:rgba(254,243,199,0.14);border:1.5px solid rgba(251,191,36,0.7);color:#fef08a;font-size:13px;font-weight:800;">📌 複数ページ添付中：上の「教科」欄には【1ページ目の教科】を選んでください。2ページ目からは評価画面の各ページで自分で選択できます。</div>';
-      body.innerHTML='📑 '+n+'ページ検出：<button type="button" data-m="per_page" style="'+btnStyle("per_page")+'">1ページずつ評価</button><button type="button" data-m="combined" style="'+btnStyle("combined")+'">まとめて評価</button><button type="button" data-m="selected" style="'+btnStyle("selected")+'">指定ページのみ</button>'+rangeHtml+multiSubjNote;
+      body.appendChild(p127Mk("span",null,"📑 "+n+"ページ検出："));
+      [
+        {m:"per_page",lbl:"1ページずつ評価"},
+        {m:"combined",lbl:"まとめて評価"},
+        {m:"selected",lbl:"指定ページのみ"}
+      ].forEach(function(it){
+        body.appendChild(p127Mk("button",{type:"button",attrs:{"data-m":it.m},style:btnStyle(it.m)},it.lbl));
+      });
+      if(cur==="selected"){
+        var rRow=p127Mk("div",{style:"margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"});
+        rRow.appendChild(p127Mk("span",null,"対象ページ指定（例 1-5,10）："));
+        rRow.appendChild(p127Mk("input",{id:"v19-p127-range-input",type:"text",value:String(state.rangeText||("1-"+n)),style:"width:150px;padding:2px 6px;border-radius:4px;border:1px solid #64748b;background:#0f172a;color:#f8fafc;font-size:12px;"}));
+        rRow.appendChild(p127Mk("span",{style:"color:#7dd3fc;"},"選択中 "+selCount+"/"+n+"P"));
+        body.appendChild(rRow);
+      }
+      body.appendChild(p127Mk("div",{attrs:{"data-v19-p148-multisubj-note":"1"},style:"margin-top:7px;padding:6px 10px;border-radius:7px;background:rgba(254,243,199,0.14);border:1.5px solid rgba(251,191,36,0.7);color:#fef08a;font-size:13px;font-weight:800;"},"📌 複数ページ添付中：上の「教科」欄には【1ページ目の教科】を選んでください。2ページ目からは評価画面の各ページで自分で選択できます。"));
     }
     if(!panel.parentNode)fi.parentNode.insertBefore(panel,fi.nextSibling);
     renderPreviewStripP167(panel);

@@ -174,7 +174,7 @@
   }
 
   function saveState() {
-    try { if (_state) localStorage.setItem(STORE_KEY, JSON.stringify(_state)); } catch (e) {}
+    try { if (_state) localStorage.setItem(STORE_KEY, JSON.stringify(_state)); } catch (e) { void e; }
   }
 
   function refreshDailyReset(st) {
@@ -199,7 +199,7 @@
   }
 
   function getEnvSafe() {
-    try { if (SL.V16Island && SL.V16Island.getEnvironment) return SL.V16Island.getEnvironment(); } catch (e) {}
+    try { if (SL.V16Island && SL.V16Island.getEnvironment) return SL.V16Island.getEnvironment(); } catch (e) { void e; }
     return { season: "spring", time: "day", weather: "sunny", label: "🌸春・☀️昼" };
   }
 
@@ -227,7 +227,7 @@
         var isl = SL.V16Island.getData();
         isl.bells = (isl.bells || 0) + bell;
       }
-    } catch (e) {}
+    } catch (e) { void e; }
     saveState();
   }
 
@@ -245,9 +245,9 @@
 
   function evaluateGuideProgress() {
     var st = loadState(), isl = null, dex = null, rank = null;
-    try { isl = SL.V16Island && SL.V16Island.getData ? SL.V16Island.getData() : null; } catch (e) {}
-    try { dex = SL.V16Island && SL.V16Island.getDexSummary ? SL.V16Island.getDexSummary() : null; } catch (e) {}
-    try { rank = SL.V16Island && SL.V16Island.calcIslandRank ? SL.V16Island.calcIslandRank() : null; } catch (e) {}
+    try { isl = SL.V16Island && SL.V16Island.getData ? SL.V16Island.getData() : null; } catch (e) { void e; }
+    try { dex = SL.V16Island && SL.V16Island.getDexSummary ? SL.V16Island.getDexSummary() : null; } catch (e) { void e; }
+    try { rank = SL.V16Island && SL.V16Island.calcIslandRank ? SL.V16Island.calcIslandRank() : null; } catch (e) { void e; }
     var bag = (isl && isl.cozyBag) || {};
     return {
       g1_gather: (bag.wood || 0) >= 1 || st.treasures.rock || st.treasures.balloon || !!st.milesDone.m_tree,
@@ -463,6 +463,24 @@
     });
   }
 
+  function slClr(el) {
+    while (el && el.firstChild) el.removeChild(el.firstChild);
+  }
+  function slMk(tag, opts, text) {
+    var el = document.createElement(tag);
+    if (opts) {
+      if (opts.id) el.id = opts.id;
+      if (opts.className) el.className = opts.className;
+      if (opts.type) el.type = opts.type;
+      if (opts.style) el.style.cssText = opts.style;
+      if (opts.attrs) {
+        Object.keys(opts.attrs).forEach(function (k) { el.setAttribute(k, opts.attrs[k]); });
+      }
+    }
+    if (text != null) el.textContent = String(text);
+    return el;
+  }
+
   function renderGuideCard(stage) {
     var existing = stage.querySelector("#v18-sl-guide-card");
     if (!existing) {
@@ -473,25 +491,40 @@
     }
     var gInfo = getActiveGuideStep(), st = loadState();
     var milesDoneCnt = Object.keys(st.milesDone || {}).length;
-    var nextHtml = "";
+    var visNow = getTodayVisitor();
+    var nextSig = [_guideCollapsed ? 1 : 0, gInfo.index, gInfo.total, gInfo.ready ? 1 : 0, gInfo.step ? gInfo.step.id : "done", milesDoneCnt, visNow ? visNow.name : ""].join("|");
 
-    if (_guideCollapsed) {
-      nextHtml = '<div style="display:flex;align-items:center;gap:6px;"><span style="font-weight:800;color:#86efac;">🧭 島くらしナビ (' + gInfo.index + '/' + gInfo.total + ')</span><button type="button" id="v18-sl-g-tog" class="v16-isl-btn sec" style="padding:1px 6px;font-size:10px;">開く</button></div>';
-    } else if (!gInfo.step) {
-      nextHtml = '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><strong style="color:#fde047;">🌟 島開拓マスター達成！</strong><button type="button" id="v18-sl-g-tog" class="v16-isl-btn sec" style="padding:1px 6px;font-size:10px;">閉じる</button></div><div style="color:#cbd5e1;margin-top:2px;">今日の日課マイル：' + milesDoneCnt + '/5 ・ 来訪者：' + getTodayVisitor().icon + esc(getTodayVisitor().name) + '</div>';
-    } else {
-      var gs = gInfo.step;
-      nextHtml = '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><strong style="color:#86efac;">🧭 次の目標 (' + (gInfo.index + 1) + '/' + gInfo.total + ')</strong><button type="button" id="v18-sl-g-tog" class="v16-isl-btn sec" style="padding:1px 6px;font-size:10px;">最小化</button></div>' +
-        '<div style="font-weight:800;color:#fef08a;margin-top:2px;">' + gs.icon + ' ' + esc(gs.title) + '</div>' +
-        '<div style="color:#cbd5e1;font-size:10.5px;margin-top:1px;">' + esc(gs.hint) + '</div>' +
-        '<div style="display:flex;gap:5px;margin-top:5px;flex-wrap:wrap;">' +
-        (gInfo.ready ? '<button type="button" id="v18-sl-g-claim" class="v16-isl-btn gold" style="padding:3px 8px;font-size:11px;">🎁 報酬受取 (+' + gs.reward + ')</button>' : '<button type="button" id="v18-sl-g-go" class="v16-isl-btn" style="padding:3px 8px;font-size:11px;">▶ 場所へ移動＆道具セット</button>') +
-        '<button type="button" id="v18-sl-g-cast" class="v16-isl-btn sec" style="padding:3px 7px;font-size:10.5px;">📻 島内放送</button></div>';
-    }
-
-    if (existing._lastHtml !== nextHtml) {
-      existing.innerHTML = nextHtml;
-      existing._lastHtml = nextHtml;
+    if (existing._lastHtml !== nextSig) {
+      slClr(existing);
+      if (_guideCollapsed) {
+        var rowC = slMk("div", { style: "display:flex;align-items:center;gap:6px;" });
+        rowC.appendChild(slMk("span", { style: "font-weight:800;color:#86efac;" }, "🧭 島くらしナビ (" + gInfo.index + "/" + gInfo.total + ")"));
+        rowC.appendChild(slMk("button", { type: "button", id: "v18-sl-g-tog", className: "v16-isl-btn sec", style: "padding:1px 6px;font-size:10px;" }, "開く"));
+        existing.appendChild(rowC);
+      } else if (!gInfo.step) {
+        var rowM = slMk("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:6px;" });
+        rowM.appendChild(slMk("strong", { style: "color:#fde047;" }, "🌟 島開拓マスター達成！"));
+        rowM.appendChild(slMk("button", { type: "button", id: "v18-sl-g-tog", className: "v16-isl-btn sec", style: "padding:1px 6px;font-size:10px;" }, "閉じる"));
+        existing.appendChild(rowM);
+        existing.appendChild(slMk("div", { style: "color:#cbd5e1;margin-top:2px;" }, "今日の日課マイル：" + milesDoneCnt + "/5 ・ 来訪者：" + visNow.icon + visNow.name));
+      } else {
+        var gs = gInfo.step;
+        var rowG = slMk("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:6px;" });
+        rowG.appendChild(slMk("strong", { style: "color:#86efac;" }, "🧭 次の目標 (" + (gInfo.index + 1) + "/" + gInfo.total + ")"));
+        rowG.appendChild(slMk("button", { type: "button", id: "v18-sl-g-tog", className: "v16-isl-btn sec", style: "padding:1px 6px;font-size:10px;" }, "最小化"));
+        existing.appendChild(rowG);
+        existing.appendChild(slMk("div", { style: "font-weight:800;color:#fef08a;margin-top:2px;" }, gs.icon + " " + gs.title));
+        existing.appendChild(slMk("div", { style: "color:#cbd5e1;font-size:10.5px;margin-top:1px;" }, gs.hint));
+        var actRow = slMk("div", { style: "display:flex;gap:5px;margin-top:5px;flex-wrap:wrap;" });
+        if (gInfo.ready) {
+          actRow.appendChild(slMk("button", { type: "button", id: "v18-sl-g-claim", className: "v16-isl-btn gold", style: "padding:3px 8px;font-size:11px;" }, "🎁 報酬受取 (+" + gs.reward + ")"));
+        } else {
+          actRow.appendChild(slMk("button", { type: "button", id: "v18-sl-g-go", className: "v16-isl-btn", style: "padding:3px 8px;font-size:11px;" }, "▶ 場所へ移動＆道具セット"));
+        }
+        actRow.appendChild(slMk("button", { type: "button", id: "v18-sl-g-cast", className: "v16-isl-btn sec", style: "padding:3px 7px;font-size:10.5px;" }, "📻 島内放送"));
+        existing.appendChild(actRow);
+      }
+      existing._lastHtml = nextSig;
       var btog = existing.querySelector("#v18-sl-g-tog");
       if (btog) btog.onclick = function () { _guideCollapsed = !_guideCollapsed; renderGuideCard(stage); };
       var bclaim = existing.querySelector("#v18-sl-g-claim");
@@ -502,7 +535,7 @@
           if (SL.V16Island && SL.V16Island.warpToIslandZone) SL.V16Island.warpToIslandZone(gInfo.step.zone);
           if (SL.V16Island && SL.V16Island.setTool) SL.V16Island.setTool(gInfo.step.tool);
           showToast("🧭 " + gInfo.step.title + " の場所へ案内しました！");
-        } catch (e) {}
+        } catch (e) { void e; }
       };
       var bcast = existing.querySelector("#v18-sl-g-cast");
       if (bcast) bcast.onclick = function () { openBroadcastModal(); };
@@ -531,7 +564,12 @@
     if (!stage.querySelector("#v18-sl-dpad")) {
       var dpad = document.createElement("div");
       dpad.id = "v18-sl-dpad"; dpad.className = "v18-sl-dpad-bl";
-      dpad.innerHTML = '<div></div><button type="button" data-slmv="up">▲</button><div></div><button type="button" data-slmv="left">◀</button><button type="button" data-slmv="down">▼</button><button type="button" data-slmv="right">▶</button>';
+      [
+        null, { mv: "up", lbl: "▲" }, null,
+        { mv: "left", lbl: "◀" }, { mv: "down", lbl: "▼" }, { mv: "right", lbl: "▶" }
+      ].forEach(function (it) {
+        dpad.appendChild(it ? slMk("button", { type: "button", attrs: { "data-slmv": it.mv } }, it.lbl) : slMk("div"));
+      });
       stage.appendChild(dpad);
       dpad.querySelectorAll("[data-slmv]").forEach(function (b) {
         b.onclick = function () {
@@ -544,14 +582,17 @@
     var fab = stage.querySelector("#v18-sl-fab");
     if (!fab) { fab = document.createElement("div"); fab.id = "v18-sl-fab"; fab.className = "v18-sl-fab-br"; stage.appendChild(fab); }
     var st = loadState(), unread = st.letters.filter(function (l) { return !l.claimed; }).length;
-    var badge = unread > 0 ? ' <span style="background:#ef4444;color:#fff;border-radius:999px;padding:0 5px;font-size:10px;">' + unread + '</span>' : "";
-    var fabHtml =
-      '<button type="button" id="v18-sl-btn-act" class="v18-sl-fab-btn" style="background:linear-gradient(135deg,#059669,#10b981);">✨ アクション</button>' +
-      '<button type="button" id="v18-sl-btn-phone" class="v18-sl-fab-btn" style="background:linear-gradient(135deg,#0284c7,#6366f1);">📱 島スマホ' + badge + '</button>' +
-      '<button type="button" id="v18-sl-btn-map" class="v18-sl-fab-btn" style="background:rgba(15,23,42,0.88);">🧭 ' + (_drawerOpen ? "マップ閉じる" : "エリア移動") + '</button>';
+    var fabSig = unread + "|" + (_drawerOpen ? 1 : 0);
 
-    if (fab._lastHtml !== fabHtml) {
-      fab.innerHTML = fabHtml; fab._lastHtml = fabHtml;
+    if (fab._lastHtml !== fabSig) {
+      slClr(fab);
+      fab.appendChild(slMk("button", { type: "button", id: "v18-sl-btn-act", className: "v18-sl-fab-btn", style: "background:linear-gradient(135deg,#059669,#10b981);" }, "✨ アクション"));
+      var phBtn = slMk("button", { type: "button", id: "v18-sl-btn-phone", className: "v18-sl-fab-btn", style: "background:linear-gradient(135deg,#0284c7,#6366f1);" });
+      phBtn.appendChild(slMk("span", null, "📱 島スマホ"));
+      if (unread > 0) phBtn.appendChild(slMk("span", { style: "background:#ef4444;color:#fff;border-radius:999px;padding:0 5px;font-size:10px;margin-left:4px;" }, String(unread)));
+      fab.appendChild(phBtn);
+      fab.appendChild(slMk("button", { type: "button", id: "v18-sl-btn-map", className: "v18-sl-fab-btn", style: "background:rgba(15,23,42,0.88);" }, "🧭 " + (_drawerOpen ? "マップ閉じる" : "エリア移動")));
+      fab._lastHtml = fabSig;
       var bAct = fab.querySelector("#v18-sl-btn-act");
       if (bAct) bAct.onclick = function () { var orig = modal.querySelector("#v16-ex-act"); if (orig) orig.click(); completeMile("m_tree"); };
       var bPhone = fab.querySelector("#v18-sl-btn-phone");
@@ -575,16 +616,40 @@
     var env = getEnvSafe(), vis = getTodayVisitor(), ev = getSeasonEvent(), er = getTodayErrand();
     var ov = document.createElement("div");
     ov.id = "v18-sl-broadcast-ov"; ov.className = "v18-sl-overlay";
-    ov.innerHTML =
-      '<div class="v18-sl-phone" style="max-width:560px;">' +
-      '  <div class="v18-sl-phone-hd"><div style="font-weight:900;font-size:15px;">📻 ほしぞら島内放送（' + getIslandDay() + '日目）</div><button type="button" id="v18-sl-bc-close" class="v16-isl-btn sec">✕ とじる</button></div>' +
-      '  <div class="v18-sl-phone-body">' +
-      '    <div class="v18-sl-card" style="border-color:#4ade80;background:rgba(6,78,59,0.45);"><div style="font-weight:900;color:#fef08a;font-size:14px;">🌙 案内係ルナ「みなさん、こんにちは！ほしぞらアイランドの今日のニュースです♪」</div><div style="font-size:12px;color:#e2e8f0;margin-top:4px;">現在の気候：' + esc(env.label) + '</div></div>' +
-      '    <div class="v18-sl-card"><div style="font-weight:800;color:#7dd3fc;">✨ 今日の来訪者：' + vis.icon + ' ' + esc(vis.name) + '</div><div style="font-size:12px;color:#cbd5e1;margin-top:2px;">' + esc(vis.title) + ' — 「' + esc(vis.greeting) + '」</div></div>' +
-      '    <div class="v18-sl-card"><div style="font-weight:800;color:#f9a8d4;">🎪 開催中の季節イベント：' + ev.icon + ' ' + esc(ev.name) + '</div><div style="font-size:12px;color:#cbd5e1;margin-top:2px;">' + esc(ev.desc) + '</div></div>' +
-      '    <div class="v18-sl-card"><div style="font-weight:800;color:#fde047;">🌱 今日のおすすめの過ごし方</div><ul style="margin:4px 0 0 18px;padding:0;font-size:12px;color:#e2e8f0;line-height:1.6;"><li>空を飛ぶ🎈風船・砂浜の🍾ボトル・✨光る地面を探そう</li><li>' + er.icon + ' ' + esc(er.npc) + 'の頼み事『' + esc(er.title) + '』を手伝おう</li><li>左上の「🧭 島くらしナビ」どおりに進めると遊び方がすぐ分かるよ！</li></ul></div>' +
-      '    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;"><button type="button" id="v18-sl-bc-phone" class="v16-isl-btn">📱 島スマホを開く</button><button type="button" id="v18-sl-bc-ok" class="v16-isl-btn gold">🏝️ 島くらしを始める！</button></div>' +
-      '  </div></div>';
+    var bcBox = slMk("div", { className: "v18-sl-phone", style: "max-width:560px;" });
+    var bcHd = slMk("div", { className: "v18-sl-phone-hd" });
+    bcHd.appendChild(slMk("div", { style: "font-weight:900;font-size:15px;" }, "📻 ほしぞら島内放送（" + getIslandDay() + "日目）"));
+    bcHd.appendChild(slMk("button", { type: "button", id: "v18-sl-bc-close", className: "v16-isl-btn sec" }, "✕ とじる"));
+    bcBox.appendChild(bcHd);
+    var bcBody = slMk("div", { className: "v18-sl-phone-body" });
+    var c1 = slMk("div", { className: "v18-sl-card", style: "border-color:#4ade80;background:rgba(6,78,59,0.45);" });
+    c1.appendChild(slMk("div", { style: "font-weight:900;color:#fef08a;font-size:14px;" }, "🌙 案内係ルナ「みなさん、こんにちは！ほしぞらアイランドの今日のニュースです♪」"));
+    c1.appendChild(slMk("div", { style: "font-size:12px;color:#e2e8f0;margin-top:4px;" }, "現在の気候：" + (env.label || "")));
+    bcBody.appendChild(c1);
+    var c2 = slMk("div", { className: "v18-sl-card" });
+    c2.appendChild(slMk("div", { style: "font-weight:800;color:#7dd3fc;" }, "✨ 今日の来訪者：" + vis.icon + " " + (vis.name || "")));
+    c2.appendChild(slMk("div", { style: "font-size:12px;color:#cbd5e1;margin-top:2px;" }, (vis.title || "") + " — 「" + (vis.greeting || "") + "」"));
+    bcBody.appendChild(c2);
+    var c3 = slMk("div", { className: "v18-sl-card" });
+    c3.appendChild(slMk("div", { style: "font-weight:800;color:#f9a8d4;" }, "🎪 開催中の季節イベント：" + ev.icon + " " + (ev.name || "")));
+    c3.appendChild(slMk("div", { style: "font-size:12px;color:#cbd5e1;margin-top:2px;" }, ev.desc || ""));
+    bcBody.appendChild(c3);
+    var c4 = slMk("div", { className: "v18-sl-card" });
+    c4.appendChild(slMk("div", { style: "font-weight:800;color:#fde047;" }, "🌱 今日のおすすめの過ごし方"));
+    var ul = slMk("ul", { style: "margin:4px 0 0 18px;padding:0;font-size:12px;color:#e2e8f0;line-height:1.6;" });
+    [
+      "空を飛ぶ🎈風船・砂浜の🍾ボトル・✨光る地面を探そう",
+      er.icon + " " + (er.npc || "") + "の頼み事『" + (er.title || "") + "』を手伝おう",
+      "左上の「🧭 島くらしナビ」どおりに進めると遊び方がすぐ分かるよ！"
+    ].forEach(function (txt) { ul.appendChild(slMk("li", null, txt)); });
+    c4.appendChild(ul);
+    bcBody.appendChild(c4);
+    var bcFoot = slMk("div", { style: "display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;" });
+    bcFoot.appendChild(slMk("button", { type: "button", id: "v18-sl-bc-phone", className: "v16-isl-btn" }, "📱 島スマホを開く"));
+    bcFoot.appendChild(slMk("button", { type: "button", id: "v18-sl-bc-ok", className: "v16-isl-btn gold" }, "🏝️ 島くらしを始める！"));
+    bcBody.appendChild(bcFoot);
+    bcBox.appendChild(bcBody);
+    ov.appendChild(bcBox);
     document.body.appendChild(ov);
     var _bc1 = ov.querySelector("#v18-sl-bc-close"); if (_bc1) _bc1.onclick = closeOverlays;
     var _bc2 = ov.querySelector("#v18-sl-bc-ok"); if (_bc2) _bc2.onclick = closeOverlays;
@@ -602,18 +667,50 @@
       { id: "treasure", lbl: "🎈 おたから探索" }, { id: "errand", lbl: "🤝 住民おつかい" },
       { id: "post", lbl: "📬 ポスト" }, { id: "howto", lbl: "📖 遊び方図解" }
     ];
-    var body = "";
+    var phBox = slMk("div", { className: "v18-sl-phone" });
+    var phHd = slMk("div", { className: "v18-sl-phone-hd" });
+    phHd.appendChild(slMk("div", { style: "font-weight:900;font-size:15px;" }, "📱 ほしぞら島スマホ"));
+    phHd.appendChild(slMk("button", { type: "button", id: "v18-sl-ph-close", className: "v16-isl-btn sec" }, "✕ とじる"));
+    phBox.appendChild(phHd);
+    var phTabs = slMk("div", { className: "v18-sl-phone-tabs" });
+    tabs.forEach(function (t) {
+      phTabs.appendChild(slMk("button", { type: "button", className: "v16-isl-tab " + (_phoneTab === t.id ? "active" : ""), attrs: { "data-sl-pt": t.id } }, t.lbl));
+    });
+    phBox.appendChild(phTabs);
+    var phBody = slMk("div", { className: "v18-sl-phone-body" });
     if (_phoneTab === "miles") {
-      body = '<div class="v18-sl-card" style="border-color:#fde047;"><strong>🏅 所持ほしマイル：' + (st.milesTotal || 0) + ' マイル</strong>（日課をこなして毎日スタンプを集めよう！）</div>' +
-        DAILY_MILES.map(function (m) {
-          var done = !!st.milesDone[m.id];
-          return '<div class="v18-sl-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><div style="font-weight:800;">' + m.icon + ' ' + esc(m.name) + '</div><div style="font-size:11px;color:#94a3b8;">報酬：+' + m.reward + 'マイル＆+100ほしベル</div></div>' +
-            (done ? '<span style="color:#4ade80;font-weight:900;font-size:12px;">✅ 達成済</span>' : '<button type="button" class="v16-isl-btn" data-sl-mile="' + m.id + '">やってみる</button>') + '</div>';
-        }).join("");
+      var mTop = slMk("div", { className: "v18-sl-card", style: "border-color:#fde047;" });
+      mTop.appendChild(slMk("strong", null, "🏅 所持ほしマイル：" + (st.milesTotal || 0) + " マイル"));
+      mTop.appendChild(slMk("span", null, "（日課をこなして毎日スタンプを集めよう！）"));
+      phBody.appendChild(mTop);
+      DAILY_MILES.forEach(function (m) {
+        var done = !!st.milesDone[m.id];
+        var card = slMk("div", { className: "v18-sl-card", style: "display:flex;justify-content:space-between;align-items:center;gap:8px;" });
+        var left = slMk("div");
+        left.appendChild(slMk("div", { style: "font-weight:800;" }, m.icon + " " + (m.name || "")));
+        left.appendChild(slMk("div", { style: "font-size:11px;color:#94a3b8;" }, "報酬：+" + m.reward + "マイル＆+100ほしベル"));
+        card.appendChild(left);
+        if (done) card.appendChild(slMk("span", { style: "color:#4ade80;font-weight:900;font-size:12px;" }, "✅ 達成済"));
+        else card.appendChild(slMk("button", { type: "button", className: "v16-isl-btn", attrs: { "data-sl-mile": m.id } }, "やってみる"));
+        phBody.appendChild(card);
+      });
     } else if (_phoneTab === "events") {
       var vis = getTodayVisitor(), ev = getSeasonEvent(), vDone = st.visitorDoneDay === st.dayKey, eDone = st.seasonEventDoneDay === st.dayKey;
-      body = '<div class="v18-sl-card" style="border-color:#38bdf8;"><div style="font-weight:900;color:#7dd3fc;font-size:14px;">' + vis.icon + ' 今日の来訪者：' + esc(vis.name) + '（' + esc(vis.title) + '）</div><div style="font-size:12px;margin:4px 0;">「' + esc(vis.greeting) + '」</div><div style="font-size:11px;color:#fef08a;margin-bottom:6px;">💡 豆知識：' + esc(vis.tip) + '</div><button type="button" id="v18-sl-do-vis" class="v16-isl-btn ' + (vDone ? "sec" : "gold") + '">' + (vDone ? "✅ 今日は交流済み（もう一度聞く）" : vis.actionLabel) + '</button></div>' +
-        '<div class="v18-sl-card" style="border-color:#f472b6;"><div style="font-weight:900;color:#f9a8d4;font-size:14px;">' + ev.icon + ' 季節イベント：' + esc(ev.name) + '</div><div style="font-size:12px;margin:4px 0;">' + esc(ev.desc) + '</div><div style="font-size:11px;color:#a7f3d0;margin-bottom:6px;">💡 科学の豆知識：' + esc(ev.fact) + '</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" id="v18-sl-do-ev" class="v16-isl-btn ' + (eDone ? "sec" : "gold") + '">' + (eDone ? "✅ 参加済み（再体験）" : ev.actionLabel) + '</button><button type="button" id="v18-sl-do-fw" class="v16-isl-btn">🎇 島に花火を打ち上げる！</button></div></div>';
+      var vc = slMk("div", { className: "v18-sl-card", style: "border-color:#38bdf8;" });
+      vc.appendChild(slMk("div", { style: "font-weight:900;color:#7dd3fc;font-size:14px;" }, vis.icon + " 今日の来訪者：" + (vis.name || "") + "（" + (vis.title || "") + "）"));
+      vc.appendChild(slMk("div", { style: "font-size:12px;margin:4px 0;" }, "「" + (vis.greeting || "") + "」"));
+      vc.appendChild(slMk("div", { style: "font-size:11px;color:#fef08a;margin-bottom:6px;" }, "💡 豆知識：" + (vis.tip || "")));
+      vc.appendChild(slMk("button", { type: "button", id: "v18-sl-do-vis", className: "v16-isl-btn " + (vDone ? "sec" : "gold") }, vDone ? "✅ 今日は交流済み（もう一度聞く）" : vis.actionLabel));
+      phBody.appendChild(vc);
+      var ec = slMk("div", { className: "v18-sl-card", style: "border-color:#f472b6;" });
+      ec.appendChild(slMk("div", { style: "font-weight:900;color:#f9a8d4;font-size:14px;" }, ev.icon + " 季節イベント：" + (ev.name || "")));
+      ec.appendChild(slMk("div", { style: "font-size:12px;margin:4px 0;" }, ev.desc || ""));
+      ec.appendChild(slMk("div", { style: "font-size:11px;color:#a7f3d0;margin-bottom:6px;" }, "💡 科学の豆知識：" + (ev.fact || "")));
+      var eRow = slMk("div", { style: "display:flex;gap:6px;flex-wrap:wrap;" });
+      eRow.appendChild(slMk("button", { type: "button", id: "v18-sl-do-ev", className: "v16-isl-btn " + (eDone ? "sec" : "gold") }, eDone ? "✅ 参加済み（再体験）" : ev.actionLabel));
+      eRow.appendChild(slMk("button", { type: "button", id: "v18-sl-do-fw", className: "v16-isl-btn" }, "🎇 島に花火を打ち上げる！"));
+      ec.appendChild(eRow);
+      phBody.appendChild(ec);
     } else if (_phoneTab === "treasure") {
       var list = [
         { id: "balloon", icon: "🎈", name: "空飛ぶ風船プレゼント", desc: "空を流れている赤い風船をキャッチして特製家具＆ほしベルをGET！" },
@@ -621,28 +718,52 @@
         { id: "glow", icon: "✨", name: "キラキラ光る地面を掘る", desc: "島に1か所だけ現れる光る地面からほしベルの袋を掘り当てよう！" },
         { id: "rock", icon: "🪨", name: "島の岩をリズミカルに叩く", desc: "スコップで岩をコンコン叩いて鉱石とほしベルを集めよう！" }
       ];
-      body = list.map(function (t) {
+      list.forEach(function (t) {
         var done = !!st.treasures[t.id];
-        return '<div class="v18-sl-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><div style="font-weight:800;">' + t.icon + ' ' + esc(t.name) + '</div><div style="font-size:11.5px;color:#cbd5e1;">' + esc(t.desc) + '</div></div>' +
-          (done ? '<span style="color:#4ade80;font-weight:900;font-size:12px;">✅ 回収済</span>' : '<button type="button" class="v16-isl-btn gold" data-sl-tr="' + t.id + '">見つける！</button>') + '</div>';
-      }).join("");
+        var card = slMk("div", { className: "v18-sl-card", style: "display:flex;justify-content:space-between;align-items:center;gap:8px;" });
+        var left = slMk("div");
+        left.appendChild(slMk("div", { style: "font-weight:800;" }, t.icon + " " + t.name));
+        left.appendChild(slMk("div", { style: "font-size:11.5px;color:#cbd5e1;" }, t.desc));
+        card.appendChild(left);
+        if (done) card.appendChild(slMk("span", { style: "color:#4ade80;font-weight:900;font-size:12px;" }, "✅ 回収済"));
+        else card.appendChild(slMk("button", { type: "button", className: "v16-isl-btn gold", attrs: { "data-sl-tr": t.id } }, "見つける！"));
+        phBody.appendChild(card);
+      });
     } else if (_phoneTab === "errand") {
       var er = getTodayErrand(), doneE = st.errandDoneDay === st.dayKey;
-      body = '<div class="v18-sl-card" style="border-color:#fde047;"><div style="font-weight:900;font-size:14px;color:#fef08a;">' + er.icon + ' ' + esc(er.npc) + 'のお願い：' + esc(er.title) + '</div><div style="font-size:12.5px;margin:6px 0;">「' + esc(er.desc) + '」</div><div style="font-size:11.5px;color:#a7f3d0;margin-bottom:8px;">お礼：+' + er.rewardBell + 'ほしベル＆+' + er.rewardMile + 'マイル</div><button type="button" id="v18-sl-do-er" class="v16-isl-btn ' + (doneE ? "sec" : "gold") + '">' + (doneE ? "✅ おつかい完了済み" : "🤝 おつかいを達成する！") + '</button></div>';
+      var erCard = slMk("div", { className: "v18-sl-card", style: "border-color:#fde047;" });
+      erCard.appendChild(slMk("div", { style: "font-weight:900;font-size:14px;color:#fef08a;" }, er.icon + " " + (er.npc || "") + "のお願い：" + (er.title || "")));
+      erCard.appendChild(slMk("div", { style: "font-size:12.5px;margin:6px 0;" }, "「" + (er.desc || "") + "」"));
+      erCard.appendChild(slMk("div", { style: "font-size:11.5px;color:#a7f3d0;margin-bottom:8px;" }, "お礼：+" + er.rewardBell + "ほしベル＆+" + er.rewardMile + "マイル"));
+      erCard.appendChild(slMk("button", { type: "button", id: "v18-sl-do-er", className: "v16-isl-btn " + (doneE ? "sec" : "gold") }, doneE ? "✅ おつかい完了済み" : "🤝 おつかいを達成する！"));
+      phBody.appendChild(erCard);
     } else if (_phoneTab === "post") {
-      body = st.letters.map(function (l) {
-        return '<div class="v18-sl-card"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>' + l.icon + ' ' + esc(l.title) + '</strong><span style="font-size:11px;color:#94a3b8;">差出人：' + esc(l.from) + '</span></div><div style="font-size:12px;color:#e2e8f0;margin:5px 0;">' + esc(l.body) + '</div>' +
-          (l.claimed ? '<span style="font-size:11px;color:#4ade80;">✅ プレゼント受取済</span>' : '<button type="button" class="v16-isl-btn gold" data-sl-lt="' + esc(l.id) + '">🎁 同封プレゼント受取 (+' + (l.giftBell || 0) + 'ほしベル)</button>') + '</div>';
-      }).join("");
+      st.letters.forEach(function (l) {
+        var lCard = slMk("div", { className: "v18-sl-card" });
+        var lTop = slMk("div", { style: "display:flex;justify-content:space-between;align-items:center;" });
+        lTop.appendChild(slMk("strong", null, l.icon + " " + (l.title || "")));
+        lTop.appendChild(slMk("span", { style: "font-size:11px;color:#94a3b8;" }, "差出人：" + (l.from || "")));
+        lCard.appendChild(lTop);
+        lCard.appendChild(slMk("div", { style: "font-size:12px;color:#e2e8f0;margin:5px 0;" }, l.body || ""));
+        if (l.claimed) lCard.appendChild(slMk("span", { style: "font-size:11px;color:#4ade80;" }, "✅ プレゼント受取済"));
+        else lCard.appendChild(slMk("button", { type: "button", className: "v16-isl-btn gold", attrs: { "data-sl-lt": String(l.id) } }, "🎁 同封プレゼント受取 (+" + (l.giftBell || 0) + "ほしベル)"));
+        phBody.appendChild(lCard);
+      });
     } else {
-      body = '<div class="v18-sl-card"><strong style="color:#86efac;">ステップ1：島を歩いて集めよう</strong><div style="font-size:12px;margin-top:3px;">画面タップ・十字ボタン・WASDで自由に散策！道具を切り替えて「✨アクション」または下のスローライフバーで採集・釣り・水やりができます。</div></div>' +
-        '<div class="v18-sl-card"><strong style="color:#7dd3fc;">ステップ2：寄贈・DIY・出荷で島を育てよう</strong><div style="font-size:12px;margin-top:3px;">見つけた生きものや化石は「🏛️博物館」へ寄贈、素材は「🌱DIY」で家具づくり、農作物は「🌾旬のマルシェ」へ出荷してほしベルを貯めよう！</div></div>' +
-        '<div class="v18-sl-card"><strong style="color:#f9a8d4;">ステップ3：住民と仲良く＆季節イベント</strong><div style="font-size:12px;margin-top:3px;">毎日変わる来訪者・季節イベント・おつかい・風船＆メッセージボトルを楽しもう！「🌅次の日へ進める」と新しい1日が始まります。</div></div>' +
-        '<div class="v18-sl-card"><strong style="color:#fde047;">ステップ4：マイホーム増築＆島クリエイト</strong><div style="font-size:12px;margin-top:3px;">「👷島クリエイト」で道・川・橋・崖を自由にデザイン！島評価★3を目指そう！</div></div>';
+      [
+        { c: "#86efac", t: "ステップ1：島を歩いて集めよう", d: "画面タップ・十字ボタン・WASDで自由に散策！道具を切り替えて「✨アクション」または下のスローライフバーで採集・釣り・水やりができます。" },
+        { c: "#7dd3fc", t: "ステップ2：寄贈・DIY・出荷で島を育てよう", d: "見つけた生きものや化石は「🏛️博物館」へ寄贈、素材は「🌱DIY」で家具づくり、農作物は「🌾旬のマルシェ」へ出荷してほしベルを貯めよう！" },
+        { c: "#f9a8d4", t: "ステップ3：住民と仲良く＆季節イベント", d: "毎日変わる来訪者・季節イベント・おつかい・風船＆メッセージボトルを楽しもう！「🌅次の日へ進める」と新しい1日が始まります。" },
+        { c: "#fde047", t: "ステップ4：マイホーム増築＆島クリエイト", d: "「👷島クリエイト」で道・川・橋・崖を自由にデザイン！島評価★3を目指そう！" }
+      ].forEach(function (stItem) {
+        var hc = slMk("div", { className: "v18-sl-card" });
+        hc.appendChild(slMk("strong", { style: "color:" + stItem.c + ";" }, stItem.t));
+        hc.appendChild(slMk("div", { style: "font-size:12px;margin-top:3px;" }, stItem.d));
+        phBody.appendChild(hc);
+      });
     }
-    ov.innerHTML = '<div class="v18-sl-phone"><div class="v18-sl-phone-hd"><div style="font-weight:900;font-size:15px;">📱 ほしぞら島スマホ</div><button type="button" id="v18-sl-ph-close" class="v16-isl-btn sec">✕ とじる</button></div><div class="v18-sl-phone-tabs">' +
-      tabs.map(function (t) { return '<button type="button" class="v16-isl-tab ' + (_phoneTab === t.id ? "active" : "") + '" data-sl-pt="' + t.id + '">' + t.lbl + '</button>'; }).join("") +
-      '</div><div class="v18-sl-phone-body">' + body + '</div></div>';
+    phBox.appendChild(phBody);
+    ov.appendChild(phBox);
     document.body.appendChild(ov);
     var _ph1 = ov.querySelector("#v18-sl-ph-close"); if (_ph1) _ph1.onclick = closeOverlays;
     ov.querySelectorAll("[data-sl-pt]").forEach(function (b) { b.onclick = function () { openPhoneModal(b.getAttribute("data-sl-pt")); }; });
@@ -654,7 +775,7 @@
           else if (mid === "m_fish" && SL.V18IslandCozy) SL.V18IslandCozy.runAction("fish");
           else if (mid === "m_water" && SL.V18IslandCozy) SL.V18IslandCozy.runAction("water");
           else if (mid === "m_talk" && SL.V18IslandCozy) SL.V18IslandCozy.runAction("camp");
-        } catch (e) {}
+        } catch (e) { void e; }
         completeMile(mid); openPhoneModal("miles");
       };
     });

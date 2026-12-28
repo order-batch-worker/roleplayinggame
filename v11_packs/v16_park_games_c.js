@@ -7,12 +7,87 @@
   if (!P || !P.registerGame) return;
 
   function esc(s) { return P.esc ? P.esc(s) : String(s == null ? "" : s).replace(/[&<>"']/g, function (m) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m]; }); }
-  function playSE(k) { try { P.playSE && P.playSE(k); } catch (_) {} }
+  function playSE(k) { try { P.playSE && P.playSE(k); } catch (e) { void e; } }
   function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
   function shuffle(arr) {
     var a = arr.slice();
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
+  }
+  function pkcClr(el) {
+    while (el && el.firstChild) el.removeChild(el.firstChild);
+  }
+  function pkcDecodeEnt(str) {
+    return String(str || "").replace(/&(amp|lt|gt|quot|#39|nbsp);/g, function (_, k) {
+      return ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", nbsp: " " })[k] || "";
+    });
+  }
+  function pkcTxt(str) {
+    if (typeof document.createTextNode === "function") return document.createTextNode(String(str || ""));
+    var sp = document.createElement("span");
+    sp.textContent = String(str || "");
+    return sp;
+  }
+  function pkcSetMarkup(rootEl, markup) {
+    pkcClr(rootEl);
+    var ALLOWED_HTML = {"div":1,"span":1,"strong":1,"br":1,"button":1,"input":1};
+    var ALLOWED_SVG = {"svg":1,"circle":1,"line":1,"text":1};
+    var VOID_TAGS = { br: 1, hr: 1, input: 1 };
+    var ALLOWED_ATTR = {"id":1,"class":1,"style":1,"type":1,"value":1,"placeholder":1,"disabled":1,"width":1,"height":1,"viewbox":1,"cx":1,"cy":1,"r":1,"x":1,"y":1,"x1":1,"y1":1,"x2":1,"y2":1,"fill":1,"stroke":1,"stroke-width":1,"stroke-linecap":1,"text-anchor":1,"font-size":1,"font-weight":1};
+    var SVG_NS = "http://www.w3.org/2000/svg";
+    var stack = [{ el: rootEl, tag: "", svg: false }];
+    var skipTag = "";
+    var re = /<!--[\s\S]*?-->|<\/?([a-zA-Z][a-zA-Z0-9:-]*)((?:"[^"]*"|'[^']*'|[^<>])*?)(\/?)>|([^<]+|<)/g;
+    var attrRe = /([a-zA-Z_:][a-zA-Z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'`=<>]+)))?/g;
+    var m;
+    while ((m = re.exec(String(markup || ""))) !== null) {
+      if (m[4] != null) {
+        if (!skipTag) stack[stack.length - 1].el.appendChild(pkcTxt(pkcDecodeEnt(m[4])));
+        continue;
+      }
+      if (!m[1]) continue;
+      var tag = m[1].toLowerCase();
+      var isClose = m[0].charAt(1) === "/";
+      var selfClose = !!m[3] || !!VOID_TAGS[tag];
+      if (isClose) {
+        if (skipTag) { if (tag === skipTag) skipTag = ""; continue; }
+        for (var si = stack.length - 1; si > 0; si--) {
+          if (stack[si].tag === tag) { stack.length = si; break; }
+        }
+        continue;
+      }
+      if (skipTag) continue;
+      if (tag === "script" || tag === "style" || tag === "iframe" || tag === "object" || tag === "embed") {
+        if (!selfClose) skipTag = tag;
+        continue;
+      }
+      var parent = stack[stack.length - 1];
+      var inSvg = (tag === "svg") || (parent.svg && !!ALLOWED_SVG[tag]);
+      if (!inSvg && !ALLOWED_HTML[tag]) continue;
+      var node = (inSvg && typeof document.createElementNS === "function")
+        ? document.createElementNS(SVG_NS, tag)
+        : document.createElement(tag);
+      var rawAttrs = m[2] || "";
+      attrRe.lastIndex = 0;
+      var am;
+      while ((am = attrRe.exec(rawAttrs)) !== null) {
+        var an = am[1], anLow = an.toLowerCase();
+        var isData = /^data-[a-z0-9-]+$/.test(anLow);
+        if (!isData && !ALLOWED_ATTR[anLow]) continue;
+        var hasVal = am[2] != null || am[3] != null || am[4] != null;
+        var av = hasVal ? pkcDecodeEnt(am[2] != null ? am[2] : (am[3] != null ? am[3] : am[4])) : "";
+        if (anLow === "style" && /expression\s*\(|url\s*\(\s*['"]?\s*javascript:/i.test(av)) continue;
+        if (anLow === "disabled") {
+          node.disabled = true;
+          node.setAttribute("disabled", "");
+          continue;
+        }
+        node.setAttribute(inSvg && anLow === "viewbox" ? "viewBox" : an, av);
+        if (anLow === "value" && tag === "input") node.value = av;
+      }
+      parent.el.appendChild(node);
+      if (!selfClose) stack.push({ el: node, tag: tag, svg: inSvg });
+    }
   }
 
   // 共通：4段階ヒントUI＆参加パス/クリア報酬ヘルパー
@@ -91,14 +166,13 @@
         var bg = isFix ? "rgba(30,64,175,0.45)" : (gSudoku.sel === idx ? "rgba(250,204,21,0.28)" : "#0f172a");
         return '<button type="button" data-sdk="' + idx + '" style="padding:12px 0;font-size:18px;font-weight:900;color:' + (isFix ? "#93c5fd" : "#fef08a") + ';background:' + bg + ';border:1px solid #475569;border-right:' + bRight + ';border-bottom:' + bBot + ';border-radius:6px;cursor:' + (isFix ? "default" : "pointer") + ';">' + (v || "・") + '</button>';
       }).join("");
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
+      pkcSetMarkup(el, '<div class="v14-pk-card">' +
         '  <strong>🔲 4×4 星数独パズル</strong>' +
         '  <div style="font-size:12px;color:#cbd5e1;margin:4px 0 8px;">' + esc(gSudoku.msg) + '</div>' +
         '  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-width:250px;margin:0 auto 10px;">' + cells + '</div>' +
         '  <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">' +
         [1,2,3,4,0].map(function (n) { return '<button type="button" class="v14-pk-btn" data-sdk-num="' + n + '">' + (n ? n : "消す") + '</button>'; }).join("") +
-        '  </div>' + renderHintArea(gSudoku, hints) + '</div>';
+        '  </div>' + renderHintArea(gSudoku, hints) + '</div>');
       el.querySelectorAll("[data-sdk]").forEach(function (b) {
         b.addEventListener("click", function () {
           var idx = parseInt(b.getAttribute("data-sdk"), 10);
@@ -147,12 +221,11 @@
         var act = gHanoi.from === pi;
         return '<button type="button" data-hn-peg="' + pi + '" style="min-height:118px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:8px;border-radius:10px;border:2px solid ' + (act ? "#facc15" : "#475569") + ';background:' + (act ? "rgba(250,204,21,0.16)" : "rgba(15,23,42,0.75)") + ';cursor:pointer;">' + (stack || '<div style="font-size:11px;color:#64748b;margin-bottom:24px;">から</div>') + '<div style="font-size:11px;color:#cbd5e1;margin-top:6px;">' + ["左の柱", "中の柱", "右の柱(ゴール)"][pi] + '</div></button>';
       }).join("");
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
+      pkcSetMarkup(el, '<div class="v14-pk-card">' +
         '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;"><strong>🗼 星のハノイ塔（手数：' + gHanoi.moves + '／最小' + minMoves + '）</strong><div><button type="button" class="v14-pk-btn ' + (gHanoi.n === 3 ? "" : "sec") + '" data-hn-n="3">3枚</button> <button type="button" class="v14-pk-btn ' + (gHanoi.n === 4 ? "" : "sec") + '" data-hn-n="4">4枚</button></div></div>' +
         '  <div style="font-size:12px;color:#cbd5e1;margin:5px 0 8px;">' + esc(gHanoi.msg) + '</div>' +
         '  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">' + cols + '</div>' +
-        renderHintArea(gHanoi, hints) + '</div>';
+        renderHintArea(gHanoi, hints) + '</div>');
       el.querySelectorAll("[data-hn-n]").forEach(function (b) {
         b.addEventListener("click", function () { gHanoi = newHanoi(parseInt(b.getAttribute("data-hn-n"), 10)); playSE("cursor"); renderHanoi(el); });
       });
@@ -226,15 +299,14 @@
         "正解の言葉は " + ans.w.length + " 文字だよ。",
         "こたえヒント：『" + ans.w + "』を選ぼう！"
       ];
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
+      pkcSetMarkup(el, '<div class="v14-pk-card">' +
         '  <strong>🔤 言葉しりとり連鎖（' + (gShiri.chain.length - 1) + ' / ' + gShiri.target + ' 連鎖）</strong>' +
         '  <div style="font-size:12px;color:#cbd5e1;margin:4px 0 8px;">' + esc(gShiri.msg) + '</div>' +
         '  <div style="padding:10px;border-radius:10px;background:rgba(15,23,42,0.75);text-align:center;font-size:15px;font-weight:800;color:#fde047;margin-bottom:10px;">' +
         gShiri.chain.map(function (c) { return esc(c.w); }).join(" → ") + ' → <span style="color:#38bdf8;">「' + esc(last.e) + '」からはじまる言葉</span></div>' +
         '  <div class="v14-pk-grid2">' +
         gShiri.choices.map(function (c, i) { return '<button type="button" class="v14-pk-btn sec" data-sh-i="' + i + '">' + esc(c.w) + '</button>'; }).join("") +
-        '  </div>' + renderHintArea(gShiri, hints) + '</div>';
+        '  </div>' + renderHintArea(gShiri, hints) + '</div>');
       el.querySelectorAll("[data-sh-i]").forEach(function (b) {
         b.addEventListener("click", function () {
           if (gShiri.solved) return;
@@ -295,14 +367,13 @@
         nums += '<text x="' + (70 + Math.cos(a) * 54).toFixed(1) + '" y="' + (74 + Math.sin(a) * 54).toFixed(1) + '" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">' + n + '</text>';
       }
       var qPrompt = gClock.add ? ("この時計の " + gClock.add + "分後 は何時何分？") : "この時計が指している時刻は？";
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
+      pkcSetMarkup(el, '<div class="v14-pk-card">' +
         '  <strong>🕰️ 時計よみ＆時間算（連続正解：' + gClock.streak + ' / 3）</strong>' +
         '  <div style="font-size:12px;color:#cbd5e1;margin:4px 0;">' + esc(gClock.msg) + '</div>' +
         '  <div style="text-align:center;margin:8px 0;"><svg width="140" height="140" viewBox="0 0 140 140"><circle cx="70" cy="70" r="64" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>' + nums + '<line x1="70" y1="70" x2="' + hx.toFixed(1) + '" y2="' + hy.toFixed(1) + '" stroke="#facc15" stroke-width="5" stroke-linecap="round"/><line x1="70" y1="70" x2="' + mx.toFixed(1) + '" y2="' + my.toFixed(1) + '" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/><circle cx="70" cy="70" r="4" fill="#fff"/></svg></div>' +
         '  <div style="text-align:center;font-weight:800;color:#fef08a;margin-bottom:8px;">' + esc(qPrompt) + '</div>' +
         '  <div class="v14-pk-grid2">' + gClock.opts.map(function (o, i) { return '<button type="button" class="v14-pk-btn sec" data-clk-i="' + i + '">' + esc(o) + '</button>'; }).join("") + '</div>' +
-        renderHintArea(gClock, hints) + '</div>';
+        renderHintArea(gClock, hints) + '</div>');
       el.querySelectorAll("[data-clk-i]").forEach(function (b) {
         b.addEventListener("click", function () {
           var pick = gClock.opts[parseInt(b.getAttribute("data-clk-i"), 10)];
@@ -344,16 +415,15 @@
         "小数にすると、左は約 " + (a[0] / a[1]).toFixed(2) + "、右は約 " + (b[0] / b[1]).toFixed(2) + " だね。",
         "こたえヒント：正解の記号は『 " + gFrac.ans + " 』だよ！"
       ];
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
+      pkcSetMarkup(el, '<div class="v14-pk-card">' +
         '  <strong>🍕 分数バランス天秤（連続正解：' + gFrac.streak + ' / 4）</strong>' +
         '  <div style="font-size:12px;color:#cbd5e1;margin:4px 0 10px;">' + esc(gFrac.msg) + '</div>' +
         '  <div style="display:flex;justify-content:center;align-items:center;gap:18px;font-size:24px;font-weight:900;color:#fef08a;padding:12px;background:rgba(15,23,42,0.72);border-radius:12px;margin-bottom:10px;">' +
         '    <span>' + a[0] + '/' + a[1] + '</span><span style="color:#38bdf8;">？</span><span>' + b[0] + '/' + b[1] + '</span>' +
         '  </div>' +
         '  <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">' +
-        ['>', '=', '<'].map(function (op) { return '<button type="button" class="v14-pk-btn" style="min-width:86px;font-size:18px;" data-fr-op="' + op + '">' + op + '</button>'; }).join("") +
-        '  </div>' + renderHintArea(gFrac, hints) + '</div>';
+        ['>', '=', '<'].map(function (op) { return '<button type="button" class="v14-pk-btn" style="min-width:86px;font-size:18px;" data-fr-op="' + esc(op) + '">' + esc(op) + '</button>'; }).join("") +
+        '  </div>' + renderHintArea(gFrac, hints) + '</div>');
       el.querySelectorAll("[data-fr-op]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           var op = btn.getAttribute("data-fr-op");
@@ -401,13 +471,12 @@
         "読み方のヒント：『" + q.read + "』と読む漢字だよ！",
         "こたえヒント：正解は『" + q.ans + "』！"
       ];
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
+      pkcSetMarkup(el, '<div class="v14-pk-card">' +
         '  <strong>✍️ 漢字へん・つくり合成（連続正解：' + gKanji.streak + ' / 3）</strong>' +
         '  <div style="font-size:12px;color:#cbd5e1;margin:4px 0 8px;">' + esc(gKanji.msg) + '</div>' +
         '  <div style="text-align:center;padding:14px;border-radius:12px;background:rgba(15,23,42,0.75);font-size:20px;font-weight:900;color:#fef08a;margin-bottom:10px;">' + esc(q.left) + ' ＋ ' + esc(q.right) + ' ＝ ？</div>' +
         '  <div class="v14-pk-grid4">' + gKanji.opts.map(function (o) { return '<button type="button" class="v14-pk-btn sec" style="font-size:22px;padding:12px;" data-kj-o="' + esc(o) + '">' + esc(o) + '</button>'; }).join("") + '</div>' +
-        renderHintArea(gKanji, hints) + '</div>';
+        renderHintArea(gKanji, hints) + '</div>');
       el.querySelectorAll("[data-kj-o]").forEach(function (b) {
         b.addEventListener("click", function () {
           var pick = b.getAttribute("data-kj-o");
@@ -448,8 +517,7 @@
         "こたえヒント：スペルは『" + w.en + "』だよ！"
       ];
       var pool = shuffle((w.en + "aeiostnr").split("").slice(0, Math.max(8, w.en.length + 2)));
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
+      pkcSetMarkup(el, '<div class="v14-pk-card">' +
         '  <strong>⌨️ 英単語スピード入力（連続クリア：' + gTyp.streak + ' / 3）</strong>' +
         '  <div style="font-size:12px;color:#cbd5e1;margin:4px 0 8px;">' + esc(gTyp.msg) + '</div>' +
         '  <div style="text-align:center;padding:12px;border-radius:12px;background:rgba(15,23,42,0.75);margin-bottom:8px;">' +
@@ -460,7 +528,7 @@
         '  <div style="display:flex;flex-wrap:wrap;gap:5px;justify-content:center;">' +
         pool.map(function (ch) { return '<button type="button" class="v14-pk-btn sec" style="min-width:36px;padding:6px 10px;" data-typ-ch="' + ch + '">' + ch + '</button>'; }).join("") +
         '    <button type="button" class="v14-pk-btn sec" data-typ-bs="1">⌫</button>' +
-        '  </div>' + renderHintArea(gTyp, hints) + '</div>';
+        '  </div>' + renderHintArea(gTyp, hints) + '</div>');
       function checkTyp(val) {
         var v = String(val || "").trim().toLowerCase();
         if (v === gTyp.word.en) {
@@ -517,8 +585,7 @@
           cells += '<div style="height:34px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:' + bg + ';font-size:16px;">' + icon + '</div>';
         }
       }
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
+      pkcSetMarkup(el, '<div class="v14-pk-card">' +
         '  <strong>🧭 星の迷路ナビ（歩数：' + gMaze.steps + '）</strong>' +
         '  <div style="font-size:12px;color:#cbd5e1;margin:4px 0 8px;">' + esc(gMaze.msg) + '</div>' +
         '  <div style="display:grid;grid-template-columns:repeat(' + w + ',1fr);gap:4px;max-width:290px;margin:0 auto 10px;">' + cells + '</div>' +
@@ -527,7 +594,7 @@
         '    <button type="button" class="v14-pk-btn" data-mz="-1,0">⬅ 左</button>' +
         '    <button type="button" class="v14-pk-btn" data-mz="1,0">➡ 右</button>' +
         '    <button type="button" class="v14-pk-btn" data-mz="0,1">⬇ 下</button>' +
-        '  </div>' + renderHintArea(gMaze, hints) + '</div>';
+        '  </div>' + renderHintArea(gMaze, hints) + '</div>');
       el.querySelectorAll("[data-mz]").forEach(function (b) {
         b.addEventListener("click", function () {
           if (gMaze.solved) return;
@@ -573,13 +640,12 @@
         "法則のヒント：" + q.rule + "！",
         "こたえヒント：『？』に入る数は " + q.ans + " だよ！"
       ];
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
+      pkcSetMarkup(el, '<div class="v14-pk-card">' +
         '  <strong>🔷 数列・法則ファインダー（連続正解：' + gSeq.streak + ' / 3）</strong>' +
         '  <div style="font-size:12px;color:#cbd5e1;margin:4px 0 8px;">' + esc(gSeq.msg) + '</div>' +
         '  <div style="text-align:center;padding:12px;border-radius:12px;background:rgba(15,23,42,0.75);font-size:20px;font-weight:900;color:#fef08a;margin-bottom:10px;">' + q.seq.join(" , ") + ' , <span style="color:#38bdf8;">？</span></div>' +
         '  <div class="v14-pk-grid4">' + gSeq.opts.map(function (o) { return '<button type="button" class="v14-pk-btn sec" style="font-size:18px;" data-sq-o="' + o + '">' + o + '</button>'; }).join("") + '</div>' +
-        renderHintArea(gSeq, hints) + '</div>';
+        renderHintArea(gSeq, hints) + '</div>');
       el.querySelectorAll("[data-sq-o]").forEach(function (b) {
         b.addEventListener("click", function () {
           var v = parseInt(b.getAttribute("data-sq-o"), 10);
@@ -621,12 +687,11 @@
         var isS = i === gRef.starIdx, isT = i === gRef.trapIdx;
         cells += '<button type="button" data-rf="' + i + '" style="min-height:56px;font-size:24px;border-radius:10px;border:2px solid ' + (isS ? "#facc15" : (isT ? "#ef4444" : "#334155")) + ';background:' + (isS ? "rgba(250,204,21,0.22)" : "rgba(15,23,42,0.75)") + ';cursor:pointer;">' + (isS ? "⭐" : (isT ? "⚡" : "・")) + '</button>';
       }
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
+      pkcSetMarkup(el, '<div class="v14-pk-card">' +
         '  <strong>⚡ ほしぞら反射スター（キャッチ：' + gRef.score + ' / ' + gRef.goal + '）</strong>' +
         '  <div style="font-size:12px;color:#cbd5e1;margin:4px 0 8px;">' + esc(gRef.msg) + '</div>' +
         '  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:260px;margin:0 auto 8px;">' + cells + '</div>' +
-        renderHintArea(gRef, hints) + '</div>';
+        renderHintArea(gRef, hints) + '</div>');
       el.querySelectorAll("[data-rf]").forEach(function (b) {
         b.addEventListener("click", function () {
           if (gRef.solved) return;
@@ -673,15 +738,14 @@
         var done = i < gRhy.input.length;
         return '<span style="display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:6px;margin:2px;background:' + (done ? "#15803d" : "rgba(30,41,59,0.9)") + ';border:1px solid #475569;font-weight:900;">' + (v ? "●" : "・") + '</span>';
       }).join("");
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
+      pkcSetMarkup(el, '<div class="v14-pk-card">' +
         '  <strong>🥁 リズム拍子ビート（' + esc(gRhy.bp.name) + '：' + gRhy.input.length + '/8拍）</strong>' +
         '  <div style="font-size:12px;color:#cbd5e1;margin:4px 0 8px;">' + esc(gRhy.msg) + '</div>' +
         '  <div style="text-align:center;margin-bottom:10px;">' + scoreLine + '</div>' +
         '  <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">' +
         '    <button type="button" class="v14-pk-btn" data-rh="1">🥁 たたく（●）</button>' +
         '    <button type="button" class="v14-pk-btn sec" data-rh="0">🤫 休符（・）</button>' +
-        '  </div>' + renderHintArea(gRhy, hints) + '</div>';
+        '  </div>' + renderHintArea(gRhy, hints) + '</div>');
       el.querySelectorAll("[data-rh]").forEach(function (b) {
         b.addEventListener("click", function () {
           if (gRhy.solved) return;
@@ -731,13 +795,12 @@
         var done = idx < gConst.step;
         return '<button type="button" data-cs-i="' + idx + '" style="position:absolute;left:' + (pt[0] - 16) + 'px;top:' + (pt[1] - 16) + 'px;width:32px;height:32px;border-radius:50%;border:2px solid ' + (done ? "#4ade80" : "#facc15") + ';background:' + (done ? "#166534" : "#1e293b") + ';color:#fef08a;font-size:13px;font-weight:900;cursor:pointer;">' + (idx + 1) + '</button>';
       }).join("");
-      el.innerHTML =
-        '<div class="v14-pk-card">' +
+      pkcSetMarkup(el, '<div class="v14-pk-card">' +
         '  <strong>🌌 星座むすびパズル：' + esc(c.name) + '（' + gConst.step + '/' + c.pts.length + '）</strong>' +
         '  <div style="font-size:12px;color:#cbd5e1;margin:4px 0 8px;">' + esc(gConst.msg) + '</div>' +
         '  <div style="position:relative;width:240px;height:150px;margin:0 auto 10px;border-radius:12px;background:radial-gradient(circle at 50% 40%,#1e1b4b,#020617);border:2px solid #38bdf8;overflow:hidden;">' +
         '    <svg width="240" height="150" viewBox="0 0 240 150" style="position:absolute;inset:0;pointer-events:none;">' + lines + '</svg>' + dots +
-        '  </div>' + renderHintArea(gConst, hints) + '</div>';
+        '  </div>' + renderHintArea(gConst, hints) + '</div>');
       el.querySelectorAll("[data-cs-i]").forEach(function (b) {
         b.addEventListener("click", function () {
           if (gConst.solved) return;

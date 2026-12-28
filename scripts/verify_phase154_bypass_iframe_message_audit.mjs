@@ -78,15 +78,19 @@ if (!GAKUSYU_ONLY && fs.existsSync(path.join(KATEI_ROOT, "v11_packs"))) {
   auditBaseDir(KATEI_ROOT, "kateigakusyu");
 }
 
-// 印刷iframe 3箇所が allow-scripts を含まない sandbox="allow-same-origin allow-modals" であることを確認
+// 印刷プレビュー3箇所が allow-scripts なし sandbox 付与済み、または iframe/srcdoc 完全排除（DOMビルダー移行済み）であることを確認
 const printIframeChecks = [
-  ["v11_packs/v14_park_core.js", 'iframe.setAttribute("sandbox", "allow-same-origin allow-modals")'],
-  ["v11_packs/v23_home_study_multipage_report_pdf.js", 'iframe.setAttribute("sandbox", "allow-same-origin allow-modals")'],
-  ["v11_packs/v18_phase45_mission_srl_ud_pro.js", 'id="v18-p45-pr-frame" sandbox="allow-same-origin allow-modals"']
+  ["v11_packs/v14_park_core.js", 'iframe.setAttribute("sandbox", "allow-same-origin allow-modals")', null],
+  ["v11_packs/v23_home_study_multipage_report_pdf.js", 'iframe.setAttribute("sandbox", "allow-same-origin allow-modals")', null],
+  ["v11_packs/v18_phase45_mission_srl_ud_pro.js", 'id="v18-p45-pr-frame" sandbox="allow-same-origin allow-modals"', "p45AppendSafeHtml"]
 ];
-for (const [rel, needle] of printIframeChecks) {
+for (const [rel, needle, domBuilder] of printIframeChecks) {
   const s = fs.readFileSync(path.join(ROOT, rel), "utf8");
-  assert(s.includes(needle), `${rel} に allow-scripts なしの印刷用 sandbox 付与済み`);
+  const migratedSafe = !!(domBuilder && s.includes(domBuilder) && !/<iframe\b/i.test(s) && !/\bsrcdoc\b/.test(s));
+  assert(
+    s.includes(needle) || migratedSafe,
+    `${rel} に allow-scripts なしの印刷用 sandbox 付与済み（または iframe/srcdoc 完全排除済み）`
+  );
 }
 
 // v16 BroadcastChannel 受信パケットの型検証・禁止キー遮断・stripForbiddenKeys 連動確認

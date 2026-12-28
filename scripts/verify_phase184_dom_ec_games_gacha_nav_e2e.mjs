@@ -164,17 +164,39 @@ async function runChromeCase(label, baseDir, htmlFile, mode) {
         mhOk = mhOk && !document.getElementById("v17-mh-close");
       }
 
+      var waitUntil = async function (pred, timeoutMs, stepMs) {
+        var end = Date.now() + (timeoutMs || 1000);
+        while (Date.now() < end) {
+          if (pred()) return true;
+          await wait(stepMs || 25);
+        }
+        return !!pred();
+      };
       var pswapOk = false;
+      var pswapDiag = "";
       var mPs = SL.PartySwapUX;
       if (mPs && typeof mPs.open === "function") {
         mPs.open();
-        await wait(70);
+        var psOpen = await waitUntil(function () {
+          var m = document.getElementById("v13-pswap-modal");
+          return !!(m && m.classList.contains("open") && document.getElementById("v13-pswap-close-btn") && document.getElementById("v13-pswap-body"));
+        }, 1000, 25);
         var psMod = document.getElementById("v13-pswap-modal");
         var clPs = document.getElementById("v13-pswap-close-btn");
-        var psOpen = !!(psMod && psMod.classList.contains("open") && clPs && document.getElementById("v13-pswap-body"));
-        if (clPs) clPs.click();
-        await wait(60);
-        pswapOk = psOpen && !(psMod && psMod.classList.contains("open"));
+        var psClosed = false;
+        if (psOpen && clPs) {
+          clPs.click();
+          psClosed = await waitUntil(function () {
+            var m = document.getElementById("v13-pswap-modal");
+            return !(m && m.classList.contains("open"));
+          }, 1000, 25);
+        }
+        pswapOk = !!(psOpen && psClosed);
+        if (!pswapOk) {
+          pswapDiag = "open=" + psOpen + ",closed=" + psClosed + ",hasMod=" + !!psMod + ",hasOpenCls=" + !!(psMod && psMod.classList.contains("open")) + ",hasClose=" + !!clPs + ",hasBody=" + !!document.getElementById("v13-pswap-body");
+        }
+      } else {
+        pswapDiag = "noApi";
       }
 
       var navOk = false;
@@ -195,6 +217,7 @@ async function runChromeCase(label, baseDir, htmlFile, mode) {
       res.lgOk = lgOk;
       res.mhOk = mhOk;
       res.pswapOk = pswapOk;
+      res.pswapDiag = pswapDiag;
       res.navOk = navOk;
     }
   } catch (e) {
@@ -283,7 +306,7 @@ async function runChromeCase(label, baseDir, htmlFile, mode) {
     assert.equal(result.parkOk, true, `${mode}: parkOk=${result.parkOk} exc=${result.exc || ""}`);
     assert.equal(result.lgOk, true, `${mode}: lgOk=${result.lgOk} exc=${result.exc || ""}`);
     assert.equal(result.mhOk, true, `${mode}: mhOk=${result.mhOk} exc=${result.exc || ""}`);
-    assert.equal(result.pswapOk, true, `${mode}: pswapOk=${result.pswapOk} exc=${result.exc || ""}`);
+    assert.equal(result.pswapOk, true, `${mode}: pswapOk=${result.pswapOk} diag=${result.pswapDiag || ""} exc=${result.exc || ""}`);
     assert.equal(result.navOk, true, `${mode}: navOk=${result.navOk} exc=${result.exc || ""}`);
     console.log(`  [${mode}] PASS: P184_dom_migrated_p48_park_gacha_megahub_pswap_nav (all=true)`);
   } else {

@@ -98,7 +98,7 @@
       if (SL.V18Phase44Pro && typeof SL.V18Phase44Pro.isTeacherUnlocked === "function") return !!SL.V18Phase44Pro.isTeacherUnlocked();
       if (SL._v18TeacherUnlocked === true) return true;
       if (SL.V18StudyPortfolioTeacherPro && typeof SL.V18StudyPortfolioTeacherPro.isTeacherUnlocked === "function") return !!SL.V18StudyPortfolioTeacherPro.isTeacherUnlocked();
-    } catch (_) {}
+    } catch (e) { void e; }
     return false;
   }
 
@@ -633,7 +633,7 @@
       }
     }
     if (prefs.reducedMotion && prefs.syncEco && SL.V18Phase44Pro && typeof SL.V18Phase44Pro.setPerfMode === "function") {
-      try { SL.V18Phase44Pro.setPerfMode("eco"); } catch (_) {}
+      try { SL.V18Phase44Pro.setPerfMode("eco"); } catch (e) { void e; }
     }
     return prefs;
   }
@@ -644,8 +644,8 @@
   }
   function stopUdSpeech() {
     var stopped = false;
-    try { if (SL.V18UniversalTTS && typeof SL.V18UniversalTTS.stop === "function") { SL.V18UniversalTTS.stop(); stopped = true; } } catch (_) {}
-    try { if (W.speechSynthesis && typeof W.speechSynthesis.cancel === "function") { W.speechSynthesis.cancel(); stopped = true; } } catch (_) {}
+    try { if (SL.V18UniversalTTS && typeof SL.V18UniversalTTS.stop === "function") { SL.V18UniversalTTS.stop(); stopped = true; } } catch (e) { void e; }
+    try { if (W.speechSynthesis && typeof W.speechSynthesis.cancel === "function") { W.speechSynthesis.cancel(); stopped = true; } } catch (e) { void e; }
     if (stopped) udRuntime.ttsStopCount++;
     return stopped;
   }
@@ -738,23 +738,116 @@
     var el = document.getElementById(PRINT_OV_ID);
     if (el && el.parentNode) el.parentNode.removeChild(el);
   }
+  function p45Clr(el) {
+    while (el && el.firstChild) el.removeChild(el.firstChild);
+  }
+  function p45Mk(tag, opts, text) {
+    var el = document.createElement(tag);
+    if (opts) {
+      if (opts.id) el.id = opts.id;
+      if (opts.className) el.className = opts.className;
+      if (opts.type) el.type = opts.type;
+      if (opts.value != null) el.value = String(opts.value);
+      if (opts.placeholder != null) el.placeholder = String(opts.placeholder);
+      if (opts.title != null) el.title = String(opts.title);
+      if (opts.checked) el.checked = true;
+      if (opts.selected) el.selected = true;
+      if (opts.readOnly) el.readOnly = true;
+      if (opts.style) el.style.cssText = opts.style;
+      if (opts.attrs) Object.keys(opts.attrs).forEach(function (k) { el.setAttribute(k, opts.attrs[k]); });
+    }
+    if (text != null) el.textContent = String(text);
+    return el;
+  }
+  function p45DecodeEnt(str) {
+    return String(str || "").replace(/&(amp|lt|gt|quot|#39|nbsp);/g, function (_, k) {
+      return ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", nbsp: " " })[k] || "";
+    });
+  }
+  function p45Txt(str) {
+    return typeof document.createTextNode === "function"
+      ? document.createTextNode(String(str || ""))
+      : p45Mk("span", null, String(str || ""));
+  }
+  function p45AppendSafeHtml(container, htmlStr) {
+    p45Clr(container);
+    var ALLOWED_HTML = { div:1, span:1, p:1, br:1, hr:1, strong:1, b:1, em:1, i:1, small:1, h1:1, h2:1, h3:1, h4:1, h5:1, h6:1, ul:1, ol:1, li:1, table:1, thead:1, tbody:1, tfoot:1, tr:1, th:1, td:1, caption:1, section:1, header:1, footer:1, article:1, pre:1, code:1, ruby:1, rt:1, rp:1, details:1, summary:1 };
+    var ALLOWED_SVG = { svg:1, g:1, rect:1, line:1, polyline:1, polygon:1, path:1, circle:1, ellipse:1, text:1, tspan:1, title:1, desc:1 };
+    var VOID_TAGS = { br:1, hr:1 };
+    var ALLOWED_ATTR = { "class":1, style:1, id:1, colspan:1, rowspan:1, width:1, height:1, viewbox:1, x:1, y:1, x1:1, y1:1, x2:1, y2:1, cx:1, cy:1, r:1, rx:1, ry:1, points:1, d:1, fill:1, stroke:1, "stroke-width":1, "stroke-dasharray":1, "stroke-linecap":1, "stroke-linejoin":1, "fill-opacity":1, "stroke-opacity":1, "font-size":1, "font-weight":1, "text-anchor":1, "dominant-baseline":1, opacity:1, transform:1, role:1, "aria-label":1 };
+    var SVG_NS = "http://www.w3.org/2000/svg";
+    var stack = [{ el: container, tag: "", svg: false }];
+    var skipTag = "";
+    var re = /<!--[\s\S]*?-->|<\/?([a-zA-Z][a-zA-Z0-9:-]*)([^<>]*?)(\/?)>|([^<]+)/g;
+    var attrRe = /([a-zA-Z_:][a-zA-Z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'`=<>]+)))?/g;
+    var m;
+    while ((m = re.exec(String(htmlStr || ""))) !== null) {
+      if (m[4] != null) {
+        if (!skipTag) stack[stack.length - 1].el.appendChild(p45Txt(p45DecodeEnt(m[4])));
+        continue;
+      }
+      if (!m[1]) continue;
+      var tag = m[1].toLowerCase();
+      var isClose = m[0].charAt(1) === "/";
+      var selfClose = !!m[3] || !!VOID_TAGS[tag];
+      if (isClose) {
+        if (skipTag) { if (tag === skipTag) skipTag = ""; continue; }
+        for (var si = stack.length - 1; si > 0; si--) {
+          if (stack[si].tag === tag) { stack.length = si; break; }
+        }
+        continue;
+      }
+      if (skipTag) continue;
+      if (tag === "script" || tag === "style" || tag === "iframe" || tag === "object" || tag === "embed") {
+        if (!selfClose) skipTag = tag;
+        continue;
+      }
+      var parent = stack[stack.length - 1];
+      var inSvg = (tag === "svg") || (parent.svg && !!ALLOWED_SVG[tag]);
+      if (!inSvg && !ALLOWED_HTML[tag]) continue;
+      var node = (inSvg && typeof document.createElementNS === "function")
+        ? document.createElementNS(SVG_NS, tag)
+        : document.createElement(tag);
+      var rawAttrs = m[2] || "";
+      attrRe.lastIndex = 0;
+      var am;
+      while ((am = attrRe.exec(rawAttrs)) !== null) {
+        var an = am[1], anLow = an.toLowerCase();
+        if (!ALLOWED_ATTR[anLow]) continue;
+        var av = p45DecodeEnt(am[2] != null ? am[2] : (am[3] != null ? am[3] : (am[4] != null ? am[4] : "")));
+        if (anLow === "style" && /expression\s*\(|url\s*\(\s*['"]?\s*javascript:/i.test(av)) continue;
+        node.setAttribute(inSvg && anLow === "viewbox" ? "viewBox" : an, av);
+      }
+      parent.el.appendChild(node);
+      if (!selfClose) stack.push({ el: node, tag: tag, svg: inSvg });
+    }
+  }
+
   function openPrintPreview(title, htmlStr) {
     if (SL.V18Phase44Pro && typeof SL.V18Phase44Pro.openPrintPreview === "function") {
-      try { SL.V18Phase44Pro.openPrintPreview(title, htmlStr); return true; } catch (_) {}
+      try { SL.V18Phase44Pro.openPrintPreview(title, htmlStr); return true; } catch (e) { void e; }
     }
     if (typeof document === "undefined" || !document.body) return false;
     closePrintOverlay();
-    var ov = document.createElement("div");
-    ov.id = PRINT_OV_ID; ov.className = "v18-p45-modal-ov";
-    ov.innerHTML = '<div class="v18-p45-modal-card" style="max-width:860px;width:94vw;"><div class="v18-p45-row" style="justify-content:space-between;margin-bottom:8px;"><strong>' + esc(title || "A4印刷プレビュー") + '</strong><div class="v18-p45-row"><button type="button" id="v18-p45-pr-go" class="v18-p45-btn v18-p45-btn-pri">印刷する</button><button type="button" id="v18-p45-pr-close" class="v18-p45-btn">閉じる</button></div></div><iframe id="v18-p45-pr-frame" sandbox="allow-same-origin allow-modals" style="width:100%;height:70vh;border:1px solid #475569;border-radius:8px;background:#fff;"></iframe></div>';
+    var ov = p45Mk("div", { id: PRINT_OV_ID, className: "v18-p45-modal-ov" });
+    var card = p45Mk("div", { className: "v18-p45-modal-card", style: "max-width:860px;width:94vw;" });
+    var hd = p45Mk("div", { className: "v18-p45-row", style: "justify-content:space-between;margin-bottom:8px;" });
+    hd.appendChild(p45Mk("strong", null, title || "A4印刷プレビュー"));
+    var btns = p45Mk("div", { className: "v18-p45-row" });
+    btns.appendChild(p45Mk("button", { type: "button", id: "v18-p45-pr-go", className: "v18-p45-btn v18-p45-btn-pri" }, "印刷する"));
+    btns.appendChild(p45Mk("button", { type: "button", id: "v18-p45-pr-close", className: "v18-p45-btn" }, "閉じる"));
+    hd.appendChild(btns);
+    card.appendChild(hd);
+    var fr = p45Mk("div", { id: "v18-p45-pr-frame", style: "width:100%;height:70vh;overflow:auto;border:1px solid #475569;border-radius:8px;background:#fff;color:#0f172a;padding:12px;box-sizing:border-box;" });
+    p45AppendSafeHtml(fr, htmlStr);
+    card.appendChild(fr);
+    ov.appendChild(card);
     document.body.appendChild(ov);
-    var fr = document.getElementById("v18-p45-pr-frame");
-    if (fr) fr.srcdoc = String(htmlStr || "").replace(new RegExp("<script\\b[\\s\\S]*?<" + "/script>", "gi"), ""); // Phase 154
     var btnClose = document.getElementById("v18-p45-pr-close");
     if (btnClose) btnClose.addEventListener("click", closePrintOverlay);
     var btnGo = document.getElementById("v18-p45-pr-go");
     if (btnGo) btnGo.addEventListener("click", function () {
-      try { if (fr && fr.contentWindow && typeof fr.contentWindow.print === "function") fr.contentWindow.print(); else if (typeof W.print === "function") W.print(); } catch (_) {}
+      try { if (typeof W.print === "function") W.print(); } catch (e) { void e; }
     });
     return true;
   }
@@ -791,7 +884,7 @@
     try {
       if (SL.V18HomeStudyRestore && typeof SL.V18HomeStudyRestore.openStudyHub === "function") { SL.V18HomeStudyRestore.openStudyHub({ subject: subject, unit: unit }); return true; }
       if (SL.V14StudyPark && typeof SL.V14StudyPark.open === "function") { SL.V14StudyPark.open(); return true; }
-    } catch (_) {}
+    } catch (e) { void e; }
     return false;
   }
 
@@ -803,41 +896,99 @@
     var panel = document.getElementById(SRL_PANEL_ID);
     if (!panel) { panel = document.createElement("section"); panel.id = SRL_PANEL_ID; panel.className = "v18-p45-box"; root.appendChild(panel); }
     var furi = !!loadUdPrefs().furigana, summary = computeSrlSummary();
-    var aspectChecksHtml = MIKATA_ASPECTS.map(function (a, i) {
-      return '<label class="v18-p45-chip"><input type="checkbox" class="v18-p45-asp-chk" value="' + esc(a.id) + '"' + (i === 0 ? ' checked' : '') + '> ' + esc(furi ? a.furi : a.label) + '</label>';
-    }).join(" ");
-    var badgesHtml = summary.badges.map(function (b) {
-      var bg = b.tier === "gold" ? "#854d0e" : (b.tier === "silver" ? "#334155" : (b.tier === "bronze" ? "#7c2d12" : "#0f172a"));
-      return '<span class="v18-p45-chip" style="background:' + bg + ';">' + esc(b.label) + '：' + esc(b.tierLabel) + ' (' + esc(b.points) + ')</span>';
-    }).join(" ");
-    var missionsHtml = summary.missions.length
-      ? summary.missions.slice(0, 6).map(function (m) {
-          return '<div class="v18-p45-card"><div class="v18-p45-row" style="justify-content:space-between;"><strong>' + esc(m.title) + '</strong>' +
-            '<span class="' + (m.cleared ? 'v18-p45-badge-cleared' : 'v18-p45-badge-open') + '">' + (m.cleared ? 'クリア！' : '挑戦中 ' + m.progressPct + '%') + '</span></div>' +
-            '<div style="font-size:12px;color:#cbd5e1;margin:4px 0;">' + esc(m.subject) + ' ／ ' + esc(m.unit) + '（最高 ' + esc(m.bestScore) + '点 ／ 目標 ' + esc(m.targetScore) + '点）</div>' +
-            '<div style="font-size:12px;color:#bae6fd;">' + esc(m.note) + '</div><div class="v18-p45-row" style="margin-top:6px;">' +
-            '<button type="button" class="v18-p45-btn v18-p45-btn-pri v18-p45-go-mission" data-sub="' + esc(m.subject) + '" data-unit="' + esc(m.unit) + '" data-mid="' + esc(m.id) + '">この単元へ挑戦</button></div></div>';
-        }).join("")
-      : '<div style="font-size:12.5px;color:#94a3b8;margin-top:6px;">まだ先生からの補充ミッションはありません。コードまたはJSONを入力すると追加されます。</div>';
-    var activeGoalHtml = summary.activeGoalStats
-      ? ('<div class="v18-p45-card"><div class="v18-p45-row" style="justify-content:space-between;"><strong>いまのめあて：' + esc(summary.activeGoalStats.goal.subject) + '「' + esc(summary.activeGoalStats.goal.unit) + '」</strong>' +
-        '<span class="' + (summary.activeGoalStats.achieved ? 'v18-p45-badge-cleared' : 'v18-p45-badge-open') + '">' + (summary.activeGoalStats.achieved ? '達成！' : ('目標 ' + esc(summary.activeGoalStats.goal.targetLevel) + ' / 現在 ' + esc(summary.activeGoalStats.bestLevel))) + '</span></div>' +
-        '<div style="margin-top:4px;">' + esc(summary.activeGoalStats.goal.planText) + '</div></div>') : '';
+    p45Clr(panel);
+    var tRow = p45Mk("div", { className: "v18-p45-title" });
+    tRow.appendChild(p45Mk("span", null, furi ? "じぶんの まなびサイクル（計画→挑戦→ふりかえり）" : "自己調整学習サイクル＆補充ミッション"));
+    var tBtns = p45Mk("div", { className: "v18-p45-row" });
+    tBtns.appendChild(p45Mk("button", { type: "button", id: "v18-p45-srl-tts", className: "v18-p45-btn" }, "読み上げ"));
+    tBtns.appendChild(p45Mk("button", { type: "button", id: "v18-p45-srl-print", className: "v18-p45-btn v18-p45-btn-ok" }, "A4サイクル印刷"));
+    tBtns.appendChild(p45Mk("button", { type: "button", id: "v18-p45-srl-ud", className: "v18-p45-btn" }, "まなびやすさ(UD)"));
+    tRow.appendChild(tBtns);
+    panel.appendChild(tRow);
+    panel.appendChild(p45Mk("div", { style: "font-size:12.5px;color:#bae6fd;margin-bottom:8px;" }, "次の一歩ガイド：" + (summary.nextAdvice || "")));
 
-    panel.innerHTML =
-      '<div class="v18-p45-title"><span>' + (furi ? "じぶんの まなびサイクル（計画→挑戦→ふりかえり）" : "自己調整学習サイクル＆補充ミッション") + '</span>' +
-      '<div class="v18-p45-row"><button type="button" id="v18-p45-srl-tts" class="v18-p45-btn">読み上げ</button><button type="button" id="v18-p45-srl-print" class="v18-p45-btn v18-p45-btn-ok">A4サイクル印刷</button><button type="button" id="v18-p45-srl-ud" class="v18-p45-btn">まなびやすさ(UD)</button></div></div>' +
-      '<div style="font-size:12.5px;color:#bae6fd;margin-bottom:8px;">次の一歩ガイド：' + esc(summary.nextAdvice) + '</div>' +
-      '<div class="v18-p45-card"><strong>1. 先生からの補充ミッションを受け取る（クリア ' + esc(summary.missionsCleared) + '/' + esc(summary.missionsTotal) + '）</strong>' +
-      '<div class="v18-p45-row" style="margin-top:6px;"><input id="v18-p45-mission-code-in" class="v18-p45-input" style="flex:1;min-width:200px;" placeholder="SLM45-... の共有コード、またはJSONを貼り付け"><button type="button" id="v18-p45-mission-apply" class="v18-p45-btn v18-p45-btn-pri">受け取る</button></div>' + missionsHtml + '</div>' +
-      '<div class="v18-p45-card"><strong>2. 計画（めあてと見方・考え方をえらぶ）</strong>' + activeGoalHtml +
-      '<div class="v18-p45-row" style="margin-top:8px;"><input id="v18-p45-goal-sub" class="v18-p45-input" placeholder="教科（例：数学）" style="width:120px;"><input id="v18-p45-goal-unit" class="v18-p45-input" placeholder="単元（例：割合・一次関数）" style="flex:1;min-width:150px;"><select id="v18-p45-goal-lv" class="v18-p45-select"><option value="L2">目標 L2</option><option value="L3" selected>目標 L3</option><option value="L4">目標 L4</option></select></div>' +
-      '<div class="v18-p45-row" style="margin-top:6px;">' + aspectChecksHtml + '</div>' +
-      '<div class="v18-p45-row" style="margin-top:6px;"><input id="v18-p45-goal-plan" class="v18-p45-input" style="flex:1;min-width:200px;" placeholder="めあて（例：図や表とつなげて、わけを説明できるようにする）"><button type="button" id="v18-p45-goal-save" class="v18-p45-btn v18-p45-btn-pri">めあてを保存</button></div></div>' +
-      '<div class="v18-p45-card"><strong>3. 振り返り＆見方・考え方バッジ（獲得 ' + esc(summary.earnedBadgeCount) + '/6）</strong><div class="v18-p45-row" style="margin-top:6px;">' + badgesHtml + '</div>' +
-      '<div class="v18-p45-row" style="margin-top:8px;"><select id="v18-p45-refl-stars" class="v18-p45-select"><option value="4">★★★★ とてもできた</option><option value="3" selected>★★★ できた</option><option value="2">★★ もうすこし</option><option value="1">★ これから</option></select>' +
-      '<input id="v18-p45-refl-strategy" class="v18-p45-input" style="flex:1;min-width:180px;" placeholder="うまくいった工夫・使った見方考え方"><input id="v18-p45-refl-next" class="v18-p45-input" style="flex:1;min-width:180px;" placeholder="つぎに試したい一歩"><button type="button" id="v18-p45-refl-save" class="v18-p45-btn v18-p45-btn-ok">振り返りを記録</button></div></div>' +
-      '<div id="v18-p45-srl-msg" style="font-size:12px;color:#fde68a;margin-top:6px;"></div>';
+    var c1 = p45Mk("div", { className: "v18-p45-card" });
+    c1.appendChild(p45Mk("strong", null, "1. 先生からの補充ミッションを受け取る（クリア " + summary.missionsCleared + "/" + summary.missionsTotal + "）"));
+    var mInRow = p45Mk("div", { className: "v18-p45-row", style: "margin-top:6px;" });
+    mInRow.appendChild(p45Mk("input", { id: "v18-p45-mission-code-in", className: "v18-p45-input", style: "flex:1;min-width:200px;", placeholder: "SLM45-... の共有コード、またはJSONを貼り付け" }));
+    mInRow.appendChild(p45Mk("button", { type: "button", id: "v18-p45-mission-apply", className: "v18-p45-btn v18-p45-btn-pri" }, "受け取る"));
+    c1.appendChild(mInRow);
+    if (summary.missions.length) {
+      summary.missions.slice(0, 6).forEach(function (m) {
+        var mc = p45Mk("div", { className: "v18-p45-card" });
+        var mh = p45Mk("div", { className: "v18-p45-row", style: "justify-content:space-between;" });
+        mh.appendChild(p45Mk("strong", null, m.title || ""));
+        mh.appendChild(p45Mk("span", { className: m.cleared ? "v18-p45-badge-cleared" : "v18-p45-badge-open" }, m.cleared ? "クリア！" : "挑戦中 " + m.progressPct + "%"));
+        mc.appendChild(mh);
+        mc.appendChild(p45Mk("div", { style: "font-size:12px;color:#cbd5e1;margin:4px 0;" }, (m.subject || "") + " ／ " + (m.unit || "") + "（最高 " + m.bestScore + "点 ／ 目標 " + m.targetScore + "点）"));
+        mc.appendChild(p45Mk("div", { style: "font-size:12px;color:#bae6fd;" }, m.note || ""));
+        var ma = p45Mk("div", { className: "v18-p45-row", style: "margin-top:6px;" });
+        ma.appendChild(p45Mk("button", { type: "button", className: "v18-p45-btn v18-p45-btn-pri v18-p45-go-mission", attrs: { "data-sub": String(m.subject || ""), "data-unit": String(m.unit || ""), "data-mid": String(m.id || "") } }, "この単元へ挑戦"));
+        mc.appendChild(ma);
+        c1.appendChild(mc);
+      });
+    } else {
+      c1.appendChild(p45Mk("div", { style: "font-size:12.5px;color:#94a3b8;margin-top:6px;" }, "まだ先生からの補充ミッションはありません。コードまたはJSONを入力すると追加されます。"));
+    }
+    panel.appendChild(c1);
+
+    var c2 = p45Mk("div", { className: "v18-p45-card" });
+    c2.appendChild(p45Mk("strong", null, "2. 計画（めあてと見方・考え方をえらぶ）"));
+    if (summary.activeGoalStats) {
+      var ag = summary.activeGoalStats;
+      var agc = p45Mk("div", { className: "v18-p45-card" });
+      var agh = p45Mk("div", { className: "v18-p45-row", style: "justify-content:space-between;" });
+      agh.appendChild(p45Mk("strong", null, "いまのめあて：" + (ag.goal.subject || "") + "「" + (ag.goal.unit || "") + "」"));
+      agh.appendChild(p45Mk("span", { className: ag.achieved ? "v18-p45-badge-cleared" : "v18-p45-badge-open" }, ag.achieved ? "達成！" : ("目標 " + (ag.goal.targetLevel || "") + " / 現在 " + (ag.bestLevel || ""))));
+      agc.appendChild(agh);
+      agc.appendChild(p45Mk("div", { style: "margin-top:4px;" }, ag.goal.planText || ""));
+      c2.appendChild(agc);
+    }
+    var gRow1 = p45Mk("div", { className: "v18-p45-row", style: "margin-top:8px;" });
+    gRow1.appendChild(p45Mk("input", { id: "v18-p45-goal-sub", className: "v18-p45-input", placeholder: "教科（例：数学）", style: "width:120px;" }));
+    gRow1.appendChild(p45Mk("input", { id: "v18-p45-goal-unit", className: "v18-p45-input", placeholder: "単元（例：割合・一次関数）", style: "flex:1;min-width:150px;" }));
+    var gLv = p45Mk("select", { id: "v18-p45-goal-lv", className: "v18-p45-select" });
+    [{ v: "L2", t: "目標 L2" }, { v: "L3", t: "目標 L3", sel: true }, { v: "L4", t: "目標 L4" }].forEach(function (o) {
+      gLv.appendChild(p45Mk("option", { value: o.v, selected: !!o.sel }, o.t));
+    });
+    gLv.value = "L3";
+    gRow1.appendChild(gLv);
+    c2.appendChild(gRow1);
+    var aspRow = p45Mk("div", { className: "v18-p45-row", style: "margin-top:6px;" });
+    MIKATA_ASPECTS.forEach(function (a, i) {
+      var lb = p45Mk("label", { className: "v18-p45-chip" });
+      lb.appendChild(p45Mk("input", { type: "checkbox", className: "v18-p45-asp-chk", value: String(a.id), checked: i === 0 }));
+      lb.appendChild(p45Mk("span", null, " " + (furi ? a.furi : a.label)));
+      aspRow.appendChild(lb);
+    });
+    c2.appendChild(aspRow);
+    var gRow2 = p45Mk("div", { className: "v18-p45-row", style: "margin-top:6px;" });
+    gRow2.appendChild(p45Mk("input", { id: "v18-p45-goal-plan", className: "v18-p45-input", style: "flex:1;min-width:200px;", placeholder: "めあて（例：図や表とつなげて、わけを説明できるようにする）" }));
+    gRow2.appendChild(p45Mk("button", { type: "button", id: "v18-p45-goal-save", className: "v18-p45-btn v18-p45-btn-pri" }, "めあてを保存"));
+    c2.appendChild(gRow2);
+    panel.appendChild(c2);
+
+    var c3 = p45Mk("div", { className: "v18-p45-card" });
+    c3.appendChild(p45Mk("strong", null, "3. 振り返り＆見方・考え方バッジ（獲得 " + summary.earnedBadgeCount + "/6）"));
+    var bRow = p45Mk("div", { className: "v18-p45-row", style: "margin-top:6px;" });
+    summary.badges.forEach(function (b) {
+      var bg = b.tier === "gold" ? "#854d0e" : (b.tier === "silver" ? "#334155" : (b.tier === "bronze" ? "#7c2d12" : "#0f172a"));
+      bRow.appendChild(p45Mk("span", { className: "v18-p45-chip", style: "background:" + bg + ";" }, (b.label || "") + "：" + (b.tierLabel || "") + " (" + b.points + ")"));
+    });
+    c3.appendChild(bRow);
+    var rRow = p45Mk("div", { className: "v18-p45-row", style: "margin-top:8px;" });
+    var rStars = p45Mk("select", { id: "v18-p45-refl-stars", className: "v18-p45-select" });
+    [{ v: "4", t: "★★★★ とてもできた" }, { v: "3", t: "★★★ できた", sel: true }, { v: "2", t: "★★ もうすこし" }, { v: "1", t: "★ これから" }].forEach(function (o) {
+      rStars.appendChild(p45Mk("option", { value: o.v, selected: !!o.sel }, o.t));
+    });
+    rStars.value = "3";
+    rRow.appendChild(rStars);
+    rRow.appendChild(p45Mk("input", { id: "v18-p45-refl-strategy", className: "v18-p45-input", style: "flex:1;min-width:180px;", placeholder: "うまくいった工夫・使った見方考え方" }));
+    rRow.appendChild(p45Mk("input", { id: "v18-p45-refl-next", className: "v18-p45-input", style: "flex:1;min-width:180px;", placeholder: "つぎに試したい一歩" }));
+    rRow.appendChild(p45Mk("button", { type: "button", id: "v18-p45-refl-save", className: "v18-p45-btn v18-p45-btn-ok" }, "振り返りを記録"));
+    c3.appendChild(rRow);
+    panel.appendChild(c3);
+    panel.appendChild(p45Mk("div", { id: "v18-p45-srl-msg", style: "font-size:12px;color:#fde68a;margin-top:6px;" }));
 
     var msgEl = document.getElementById("v18-p45-srl-msg");
     function setMsg(t) { if (msgEl) msgEl.textContent = t; }
@@ -920,18 +1071,34 @@
       try {
         var recs = SL.V18Phase44Pro.getCombinedClassRecords();
         if (recs && recs.length) { analysis = SL.V18Phase44Pro.analyzeClassDataset(recs, { anonymize: true }); weakUnits = (analysis && analysis.weakUnits) || []; }
-      } catch (_) {}
+      } catch (e) { void e; }
     }
-    panel.innerHTML =
-      '<div class="v18-p45-title"><span>【認証済教員】つまずき補充ミッション配布＆指導支援・所見下書き（Phase 45）</span><span style="font-size:12px;color:#fde68a;">抽出つまずき単元: ' + esc(weakUnits.length) + '件</span></div>' +
-      '<div class="v18-p45-row"><input id="v18-p45-tc-title" class="v18-p45-input" value="クラス補充ミッション" style="width:190px;" placeholder="ミッション名">' +
-      '<input id="v18-p45-tc-manual-sub" class="v18-p45-input" placeholder="手動追加時の教科" style="width:130px;"><input id="v18-p45-tc-manual-unit" class="v18-p45-input" placeholder="手動追加時の単元名（未集約時）" style="flex:1;min-width:170px;">' +
-      '<input id="v18-p45-tc-score" type="number" min="40" max="100" value="75" class="v18-p45-input" style="width:86px;" title="目標点"><button type="button" id="v18-p45-tc-gen" class="v18-p45-btn v18-p45-btn-pri">補充ミッション生成</button></div>' +
-      '<div class="v18-p45-row" style="margin-top:8px;"><button type="button" id="v18-p45-tc-copy-code" class="v18-p45-btn">共有コードコピー</button><button type="button" id="v18-p45-tc-dl-json" class="v18-p45-btn">JSON書き出し</button>' +
-      '<button type="button" id="v18-p45-tc-print-card" class="v18-p45-btn v18-p45-btn-ok">A4配布カード印刷</button><label class="v18-p45-chip"><input type="checkbox" id="v18-p45-tc-anon" checked> 匿名IDで所見下書き</label>' +
-      '<button type="button" id="v18-p45-tc-shoken" class="v18-p45-btn v18-p45-btn-warn">所見・指導支援下書き</button><button type="button" id="v18-p45-tc-csv" class="v18-p45-btn">所見下書きCSV</button></div>' +
-      '<textarea id="v18-p45-tc-code-out" class="v18-p45-ta" style="margin-top:8px;font-family:monospace;" readonly placeholder="生成された共有コード（SLM45-...）がここに表示されます"></textarea>' +
-      '<div id="v18-p45-tc-guidance-out" class="v18-p45-card" style="display:none;"></div><div id="v18-p45-tc-msg" style="font-size:12px;color:#fde68a;margin-top:6px;"></div>';
+    p45Clr(panel);
+    var tcHd = p45Mk("div", { className: "v18-p45-title" });
+    tcHd.appendChild(p45Mk("span", null, "【認証済教員】つまずき補充ミッション配布＆指導支援・所見下書き（Phase 45）"));
+    tcHd.appendChild(p45Mk("span", { style: "font-size:12px;color:#fde68a;" }, "抽出つまずき単元: " + weakUnits.length + "件"));
+    panel.appendChild(tcHd);
+    var tcR1 = p45Mk("div", { className: "v18-p45-row" });
+    tcR1.appendChild(p45Mk("input", { id: "v18-p45-tc-title", className: "v18-p45-input", value: "クラス補充ミッション", style: "width:190px;", placeholder: "ミッション名" }));
+    tcR1.appendChild(p45Mk("input", { id: "v18-p45-tc-manual-sub", className: "v18-p45-input", placeholder: "手動追加時の教科", style: "width:130px;" }));
+    tcR1.appendChild(p45Mk("input", { id: "v18-p45-tc-manual-unit", className: "v18-p45-input", placeholder: "手動追加時の単元名（未集約時）", style: "flex:1;min-width:170px;" }));
+    tcR1.appendChild(p45Mk("input", { id: "v18-p45-tc-score", type: "number", value: "75", className: "v18-p45-input", style: "width:86px;", title: "目標点", attrs: { min: "40", max: "100" } }));
+    tcR1.appendChild(p45Mk("button", { type: "button", id: "v18-p45-tc-gen", className: "v18-p45-btn v18-p45-btn-pri" }, "補充ミッション生成"));
+    panel.appendChild(tcR1);
+    var tcR2 = p45Mk("div", { className: "v18-p45-row", style: "margin-top:8px;" });
+    tcR2.appendChild(p45Mk("button", { type: "button", id: "v18-p45-tc-copy-code", className: "v18-p45-btn" }, "共有コードコピー"));
+    tcR2.appendChild(p45Mk("button", { type: "button", id: "v18-p45-tc-dl-json", className: "v18-p45-btn" }, "JSON書き出し"));
+    tcR2.appendChild(p45Mk("button", { type: "button", id: "v18-p45-tc-print-card", className: "v18-p45-btn v18-p45-btn-ok" }, "A4配布カード印刷"));
+    var anonLb = p45Mk("label", { className: "v18-p45-chip" });
+    anonLb.appendChild(p45Mk("input", { type: "checkbox", id: "v18-p45-tc-anon", checked: true }));
+    anonLb.appendChild(p45Mk("span", null, " 匿名IDで所見下書き"));
+    tcR2.appendChild(anonLb);
+    tcR2.appendChild(p45Mk("button", { type: "button", id: "v18-p45-tc-shoken", className: "v18-p45-btn v18-p45-btn-warn" }, "所見・指導支援下書き"));
+    tcR2.appendChild(p45Mk("button", { type: "button", id: "v18-p45-tc-csv", className: "v18-p45-btn" }, "所見下書きCSV"));
+    panel.appendChild(tcR2);
+    panel.appendChild(p45Mk("textarea", { id: "v18-p45-tc-code-out", className: "v18-p45-ta", style: "margin-top:8px;font-family:monospace;", readOnly: true, placeholder: "生成された共有コード（SLM45-...）がここに表示されます" }));
+    panel.appendChild(p45Mk("div", { id: "v18-p45-tc-guidance-out", className: "v18-p45-card", style: "display:none;" }));
+    panel.appendChild(p45Mk("div", { id: "v18-p45-tc-msg", style: "font-size:12px;color:#fde68a;margin-top:6px;" }));
 
     var msgEl = document.getElementById("v18-p45-tc-msg");
     function setMsg(t) { if (msgEl) msgEl.textContent = t; }
@@ -971,16 +1138,41 @@
     if (btnShoken) btnShoken.addEventListener("click", function () {
       var anon = !!(document.getElementById("v18-p45-tc-anon") || {}).checked, curAn = analysis;
       if (SL.V18Phase44Pro && typeof SL.V18Phase44Pro.getCombinedClassRecords === "function") {
-        try { var r2 = SL.V18Phase44Pro.getCombinedClassRecords(); if (r2 && r2.length) curAn = SL.V18Phase44Pro.analyzeClassDataset(r2, { anonymize: anon }); } catch (_) {}
+        try { var r2 = SL.V18Phase44Pro.getCombinedClassRecords(); if (r2 && r2.length) curAn = SL.V18Phase44Pro.analyzeClassDataset(r2, { anonymize: anon }); } catch (e) { void e; }
       }
       var drafts = buildTeacherGuidanceDrafts(curAn, { anonymize: anon });
       teacherMemory.lastGuidanceDrafts = drafts;
       var outEl = document.getElementById("v18-p45-tc-guidance-out");
       if (outEl) {
         outEl.style.display = "block";
-        var ugHtml = drafts.unitGuides.map(function (u) { return '<li><strong>' + esc(u.subject + " / " + u.unit) + '</strong>（平均 ' + esc(u.avgScore) + '点）：' + esc(u.lessonPoint) + ' ' + esc(u.questionExample) + '</li>'; }).join("") || '<li>クラス集約データを読み込むと単元別の補充指導ポイントが表示されます。</li>';
-        var stHtml = drafts.studentDrafts.slice(0, 8).map(function (s) { return '<li><strong>' + esc(s.displayName) + '</strong>（' + esc(s.level) + '・平均' + esc(s.avgScore) + '点）：' + esc(s.shokenDraft) + '</li>'; }).join("") || '<li>対象児童生徒データがありません。</li>';
-        outEl.innerHTML = '<strong>■ 授業補充ポイント</strong><ul style="margin:4px 0 8px;padding-left:18px;font-size:12px;">' + ugHtml + '</ul><strong>■ 個別声かけ・所見下書き（' + (anon ? '匿名' : '実名') + '）</strong><ul style="margin:4px 0 0;padding-left:18px;font-size:12px;">' + stHtml + '</ul>';
+        p45Clr(outEl);
+        outEl.appendChild(p45Mk("strong", null, "■ 授業補充ポイント"));
+        var ul1 = p45Mk("ul", { style: "margin:4px 0 8px;padding-left:18px;font-size:12px;" });
+        if (drafts.unitGuides.length) {
+          drafts.unitGuides.forEach(function (u) {
+            var li = p45Mk("li");
+            li.appendChild(p45Mk("strong", null, (u.subject || "") + " / " + (u.unit || "")));
+            li.appendChild(p45Mk("span", null, "（平均 " + u.avgScore + "点）：" + (u.lessonPoint || "") + " " + (u.questionExample || "")));
+            ul1.appendChild(li);
+          });
+        } else {
+          ul1.appendChild(p45Mk("li", null, "クラス集約データを読み込むと単元別の補充指導ポイントが表示されます。"));
+        }
+        outEl.appendChild(ul1);
+        outEl.appendChild(p45Mk("strong", null, "■ 個別声かけ・所見下書き（" + (anon ? "匿名" : "実名") + "）"));
+        var ul2 = p45Mk("ul", { style: "margin:4px 0 0;padding-left:18px;font-size:12px;" });
+        var sList = drafts.studentDrafts.slice(0, 8);
+        if (sList.length) {
+          sList.forEach(function (stItem) {
+            var li = p45Mk("li");
+            li.appendChild(p45Mk("strong", null, stItem.displayName || ""));
+            li.appendChild(p45Mk("span", null, "（" + (stItem.level || "") + "・平均" + stItem.avgScore + "点）：" + (stItem.shokenDraft || "")));
+            ul2.appendChild(li);
+          });
+        } else {
+          ul2.appendChild(p45Mk("li", null, "対象児童生徒データがありません。"));
+        }
+        outEl.appendChild(ul2);
       }
       setMsg("指導支援ポイントと所見下書きを生成しました（再ロック時にメモリから自動消去されます）。");
     });
@@ -1004,14 +1196,55 @@
     var prefs = loadUdPrefs(), audit = runRuntimeSelfAudit();
     var ov = document.createElement("div");
     ov.id = UD_MODAL_ID; ov.className = "v18-p45-modal-ov";
-    ov.innerHTML =
-      '<div class="v18-p45-modal-card" role="dialog" aria-modal="true" aria-label="まなびやすさ設定"><div class="v18-p45-title"><span>まなびやすさ（UD・アクセシビリティ）設定</span><button type="button" id="v18-p45-ud-close" class="v18-p45-btn">閉じる</button></div>' +
-      '<div class="v18-p45-card"><div class="v18-p45-row" style="justify-content:space-between;"><span>文字の大きさ</span><select id="v18-p45-ud-font" class="v18-p45-select"><option value="normal"' + (prefs.fontScale === "normal" ? " selected" : "") + '>標準 (100%)</option><option value="lg"' + (prefs.fontScale === "lg" ? " selected" : "") + '>大きめ (112%)</option><option value="xl"' + (prefs.fontScale === "xl" ? " selected" : "") + '>特大 (124%)</option></select></div>' +
-      '<div class="v18-p45-row" style="justify-content:space-between;margin-top:8px;"><span>配色・見やすさ</span><select id="v18-p45-ud-contrast" class="v18-p45-select"><option value="normal"' + (prefs.contrast === "normal" ? " selected" : "") + '>標準配色</option><option value="high"' + (prefs.contrast === "high" ? " selected" : "") + '>ハイコントラスト</option><option value="cvd"' + (prefs.contrast === "cvd" ? " selected" : "") + '>色覚多様性配慮（CUD）</option></select></div>' +
-      '<div class="v18-p45-row" style="justify-content:space-between;margin-top:8px;"><span>音声読み上げ速度</span><select id="v18-p45-ud-rate" class="v18-p45-select"><option value="0.75"' + (prefs.ttsRate === 0.75 ? " selected" : "") + '>ゆっくり (0.75x)</option><option value="1"' + (prefs.ttsRate === 1 ? " selected" : "") + '>ふつう (1.0x)</option><option value="1.25"' + (prefs.ttsRate === 1.25 ? " selected" : "") + '>はやめ (1.25x)</option></select></div>' +
-      '<div class="v18-p45-row" style="margin-top:10px;"><label class="v18-p45-chip"><input type="checkbox" id="v18-p45-ud-motion"' + (prefs.reducedMotion ? " checked" : "") + '> 動きを軽減（省電力連動）</label><label class="v18-p45-chip"><input type="checkbox" id="v18-p45-ud-focus"' + (prefs.focusRing ? " checked" : "") + '> キーボード枠強調</label><label class="v18-p45-chip"><input type="checkbox" id="v18-p45-ud-furi"' + (prefs.furigana ? " checked" : "") + '> やさしい表記（ふりがな）</label></div></div>' +
-      '<div class="v18-p45-row" style="margin-top:10px;"><button type="button" id="v18-p45-ud-save" class="v18-p45-btn v18-p45-btn-pri">設定を適用</button><button type="button" id="v18-p45-ud-speak" class="v18-p45-btn v18-p45-btn-ok">テスト読み上げ</button><button type="button" id="v18-p45-ud-stop" class="v18-p45-btn">読み上げ停止</button><button type="button" id="v18-p45-ud-reset" class="v18-p45-btn">初期値に戻す</button></div>' +
-      '<div class="v18-p45-card" style="font-size:12px;"><strong>端末セルフ監査：' + (audit.ok ? '正常 (ALL OK)' : '確認あり') + '</strong>（ショートカット: Alt+U）</div><div id="v18-p45-ud-msg" style="font-size:12px;color:#fde68a;margin-top:6px;"></div></div>';
+    var udCard = p45Mk("div", { className: "v18-p45-modal-card", attrs: { role: "dialog", "aria-modal": "true", "aria-label": "まなびやすさ設定" } });
+    var udHd = p45Mk("div", { className: "v18-p45-title" });
+    udHd.appendChild(p45Mk("span", null, "まなびやすさ（UD・アクセシビリティ）設定"));
+    udHd.appendChild(p45Mk("button", { type: "button", id: "v18-p45-ud-close", className: "v18-p45-btn" }, "閉じる"));
+    udCard.appendChild(udHd);
+    var udBox = p45Mk("div", { className: "v18-p45-card" });
+    function mkSelRow(label, id, curVal, opts, mt) {
+      var r = p45Mk("div", { className: "v18-p45-row", style: "justify-content:space-between;" + (mt ? "margin-top:8px;" : "") });
+      r.appendChild(p45Mk("span", null, label));
+      var sel = p45Mk("select", { id: id, className: "v18-p45-select" });
+      opts.forEach(function (o) { sel.appendChild(p45Mk("option", { value: o.v, selected: String(curVal) === o.v }, o.t)); });
+      sel.value = String(curVal);
+      r.appendChild(sel);
+      return r;
+    }
+    udBox.appendChild(mkSelRow("文字の大きさ", "v18-p45-ud-font", prefs.fontScale || "normal", [
+      { v: "normal", t: "標準 (100%)" }, { v: "lg", t: "大きめ (112%)" }, { v: "xl", t: "特大 (124%)" }
+    ], false));
+    udBox.appendChild(mkSelRow("配色・見やすさ", "v18-p45-ud-contrast", prefs.contrast || "normal", [
+      { v: "normal", t: "標準配色" }, { v: "high", t: "ハイコントラスト" }, { v: "cvd", t: "色覚多様性配慮（CUD）" }
+    ], true));
+    udBox.appendChild(mkSelRow("音声読み上げ速度", "v18-p45-ud-rate", String(prefs.ttsRate || 1), [
+      { v: "0.75", t: "ゆっくり (0.75x)" }, { v: "1", t: "ふつう (1.0x)" }, { v: "1.25", t: "はやめ (1.25x)" }
+    ], true));
+    var chkRow = p45Mk("div", { className: "v18-p45-row", style: "margin-top:10px;" });
+    [
+      { id: "v18-p45-ud-motion", on: !!prefs.reducedMotion, t: " 動きを軽減（省電力連動）" },
+      { id: "v18-p45-ud-focus", on: !!prefs.focusRing, t: " キーボード枠強調" },
+      { id: "v18-p45-ud-furi", on: !!prefs.furigana, t: " やさしい表記（ふりがな）" }
+    ].forEach(function (c) {
+      var lb = p45Mk("label", { className: "v18-p45-chip" });
+      lb.appendChild(p45Mk("input", { type: "checkbox", id: c.id, checked: c.on }));
+      lb.appendChild(p45Mk("span", null, c.t));
+      chkRow.appendChild(lb);
+    });
+    udBox.appendChild(chkRow);
+    udCard.appendChild(udBox);
+    var actRow = p45Mk("div", { className: "v18-p45-row", style: "margin-top:10px;" });
+    actRow.appendChild(p45Mk("button", { type: "button", id: "v18-p45-ud-save", className: "v18-p45-btn v18-p45-btn-pri" }, "設定を適用"));
+    actRow.appendChild(p45Mk("button", { type: "button", id: "v18-p45-ud-speak", className: "v18-p45-btn v18-p45-btn-ok" }, "テスト読み上げ"));
+    actRow.appendChild(p45Mk("button", { type: "button", id: "v18-p45-ud-stop", className: "v18-p45-btn" }, "読み上げ停止"));
+    actRow.appendChild(p45Mk("button", { type: "button", id: "v18-p45-ud-reset", className: "v18-p45-btn" }, "初期値に戻す"));
+    udCard.appendChild(actRow);
+    var audBox = p45Mk("div", { className: "v18-p45-card", style: "font-size:12px;" });
+    audBox.appendChild(p45Mk("strong", null, "端末セルフ監査：" + (audit.ok ? "正常 (ALL OK)" : "確認あり")));
+    audBox.appendChild(p45Mk("span", null, "（ショートカット: Alt+U）"));
+    udCard.appendChild(audBox);
+    udCard.appendChild(p45Mk("div", { id: "v18-p45-ud-msg", style: "font-size:12px;color:#fde68a;margin-top:6px;" }));
+    ov.appendChild(udCard);
     document.body.appendChild(ov);
     var msgEl = document.getElementById("v18-p45-ud-msg");
     function setMsg(t) { if (msgEl) msgEl.textContent = t; }
@@ -1085,7 +1318,7 @@
         var needPf = hasPf && !document.getElementById(SRL_PANEL_ID), unlocked = isTeacherUnlocked(), hasTcPanel = !!document.getElementById(TEACHER_PANEL_ID);
         if (needPf || (hasTc && unlocked && !hasTcPanel) || (!unlocked && hasTcPanel)) scheduleMountSync();
       });
-      try { obs.observe(document.body, { childList: true, subtree: true }); } catch (_) {}
+      try { obs.observe(document.body, { childList: true, subtree: true }); } catch (e) { void e; }
     }
     scheduleMountSync();
   }

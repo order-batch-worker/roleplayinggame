@@ -40,7 +40,7 @@
       if (!AC) return;
       var ctx = (SL._getSharedAudioCtx && SL._getSharedAudioCtx()) || (SL._p121AudioCtx || (SL._p121AudioCtx = new AC()));
       if (!ctx) return;
-      if (ctx.state === "suspended" && typeof ctx.resume === "function") ctx.resume().catch(function () {});
+      if (ctx.state === "suspended" && typeof ctx.resume === "function") ctx.resume().catch(function (e) { void e; });
       var now = ctx.currentTime + 0.01;
       function tone(freq, start, dur, type, gainVal, endFreq) {
         var o = ctx.createOscillator();
@@ -83,7 +83,7 @@
         tone(150, 0, 0.15, "sawtooth", 0.13, 82);
         tone(112, 0.07, 0.16, "square", 0.07, 68);
       }
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   // --- スタイル注入（派手なチェインHUD・虹色きらめき・毒エフェクト・フィールド解毒バー） ---
@@ -159,12 +159,29 @@
       document.body.appendChild(el);
     }
     el.className = "";
-    el.innerHTML = '<div class="v19-cutin-title">' + title + '</div>' + (sub ? '<div class="v19-cutin-sub">' + sub + '</div>' : '');
+    p19Clr(el);
+    el.appendChild(p19Mk("div", { className: "v19-cutin-title" }, String(title == null ? "" : title)));
+    if (sub) el.appendChild(p19Mk("div", { className: "v19-cutin-sub" }, String(sub)));
     void el.offsetWidth;
     el.className = "play " + (theme || "fever");
     if (burstIcons) spawnSparkBurst(18, burstIcons);
     clearTimeout(el._tid);
     el._tid = setTimeout(function () { el.className = ""; }, 1800);
+  }
+
+  function p19Clr(el) {
+    while (el && el.firstChild) el.removeChild(el.firstChild);
+  }
+  function p19Mk(tag, opts, text) {
+    var el = document.createElement(tag);
+    if (opts) {
+      if (opts.className) el.className = opts.className;
+      if (opts.type) el.type = opts.type;
+      if (opts.style) el.style.cssText = opts.style;
+      if (opts.act) el.setAttribute("data-p121-act", opts.act);
+    }
+    if (text != null) el.textContent = String(text);
+    return el;
   }
 
   function flashPoisonScreen() {
@@ -199,17 +216,19 @@
     var st = stArg || getState();
     var cb = (SL.V14Balance && SL.V14Balance.getChainBonus) ? SL.V14Balance.getChainBonus() : { wins: 0, expMult: 1, critBonus: 0, dropBonus: 0, tierName: "" };
     var wardT = st ? Math.max(0, Math.floor(Number(st._v121BattlePoisonWard || 0))) : 0;
-    var html = "";
+    p19Clr(hud);
+    var cnt = 0;
     if (cb.wins >= 1) {
       var cls = cb.wins >= 10 ? "aurora" : (cb.wins >= 5 ? "fever" : "");
       var lbl = cb.wins >= 10 ? "🌟 極光フィーバーMAX" : (cb.wins >= 5 ? "🔥 星火フィーバー" : "✨ 星火チェイン");
-      html += '<div class="v19-chain-pill ' + cls + '">' + lbl + ' ' + cb.wins + '連勝！ EXP+' + Math.round((cb.expMult - 1) * 100) + '%・会心+' + Math.round(cb.critBonus * 100) + '%</div>';
+      hud.appendChild(p19Mk("div", { className: "v19-chain-pill" + (cls ? " " + cls : "") }, lbl + " " + cb.wins + "連勝！ EXP+" + Math.round((cb.expMult - 1) * 100) + "%・会心+" + Math.round(cb.critBonus * 100) + "%"));
+      cnt++;
     }
     if (wardT > 0) {
-      html += '<div class="v19-ward-pill">🛡️ 毒回避バリア 残' + wardT + 'ターン</div>';
+      hud.appendChild(p19Mk("div", { className: "v19-ward-pill" }, "🛡️ 毒回避バリア 残" + wardT + "ターン"));
+      cnt++;
     }
-    hud.innerHTML = html;
-    hud.classList.toggle("show", html.length > 0);
+    hud.classList.toggle("show", cnt > 0);
   }
 
   // --- 毒耐性・毒回避・毒属性計算 ---
@@ -516,10 +535,10 @@
 
     var finalMsg = msgList.join(" ");
     if (finalMsg && SL.UI && typeof SL.UI.showToast === "function") {
-      try { SL.UI.showToast(finalMsg); } catch (_) {}
+      try { SL.UI.showToast(finalMsg); } catch (e) { void e; }
     }
     if ((swampHit || poisonedWalkHit) && SL.UI && typeof SL.UI.updateHUD === "function") {
-      try { SL.UI.updateHUD(); } catch (_) {}
+      try { SL.UI.updateHUD(); } catch (e) { void e; }
     }
     syncFieldPoisonBar(st, mapObj);
     return { swampHit: swampHit, avoidedSwamp: avoidedSwamp, poisonedWalkHit: poisonedWalkHit, msg: finalMsg };
@@ -549,27 +568,30 @@
       bar.classList.remove("show");
       return;
     }
-    var html = "";
+    p19Clr(bar);
+    var cnt = 0;
     if (poisoned.length) {
-      html += '<span style="color:#f5d0fe;font-size:11px;font-weight:900;">☠️毒:' + poisoned.map(function (u) { return u.name; }).join("・") + '</span>';
+      bar.appendChild(p19Mk("span", { style: "color:#f5d0fe;font-size:11px;font-weight:900;" }, "☠️毒:" + poisoned.map(function (u) { return u.name; }).join("・")));
+      cnt++;
       var hasHerb = (st.items || []).some(function (it) { return it && it.name === "どくけし草" && it.qty > 0; });
       var hasElix = (st.items || []).some(function (it) { return it && it.name === "星露の解毒薬" && it.qty > 0; });
       var hero = st.party[0];
       var hasCureSpell = hero && Array.isArray(hero.skills) && (hero.skills.indexOf("きよめの光") !== -1 || hero.skills.indexOf("聖域の浄化") !== -1);
-      if (hasHerb) html += '<button type="button" class="v19-fbtn" data-p121-act="herb">🌿どくけし草</button>';
-      if (hasElix) html += '<button type="button" class="v19-fbtn" data-p121-act="elix">💧星露の解毒薬</button>';
-      if (hasCureSpell) html += '<button type="button" class="v19-fbtn" data-p121-act="cure_spell">✨きよめの光</button>';
+      if (hasHerb) { bar.appendChild(p19Mk("button", { type: "button", className: "v19-fbtn", act: "herb" }, "🌿どくけし草")); cnt++; }
+      if (hasElix) { bar.appendChild(p19Mk("button", { type: "button", className: "v19-fbtn", act: "elix" }, "💧星露の解毒薬")); cnt++; }
+      if (hasCureSpell) { bar.appendChild(p19Mk("button", { type: "button", className: "v19-fbtn", act: "cure_spell" }, "✨きよめの光")); cnt++; }
     }
     if (wardSteps > 0) {
-      html += '<span style="color:#67e8f9;font-size:11px;font-weight:800;">🛡️毒沼無効 残' + wardSteps + '歩</span>';
+      bar.appendChild(p19Mk("span", { style: "color:#67e8f9;font-size:11px;font-weight:800;" }, "🛡️毒沼無効 残" + wardSteps + "歩"));
+      cnt++;
     } else if (mapHasSwamp) {
       var h0 = st.party[0];
       if (h0 && Array.isArray(h0.skills) && h0.skills.indexOf("浄化の歩み") !== -1) {
-        html += '<button type="button" class="v19-fbtn safe" data-p121-act="ward_spell">🛡️浄化の歩み(MP3)</button>';
+        bar.appendChild(p19Mk("button", { type: "button", className: "v19-fbtn safe", act: "ward_spell" }, "🛡️浄化の歩み(MP3)"));
+        cnt++;
       }
     }
-    bar.innerHTML = html;
-    bar.classList.toggle("show", html.length > 0);
+    bar.classList.toggle("show", cnt > 0);
     bar.querySelectorAll("[data-p121-act]").forEach(function (btn) {
       btn.onclick = function () {
         var act = btn.getAttribute("data-p121-act");
@@ -682,8 +704,8 @@
       cards[i].classList.toggle("v19-poison-card", !!(Number(en._poisonTurns || 0) > 0 && en.hp > 0));
     }
     var pill = document.getElementById("enemy-info-pill") || document.getElementById("enemy-pill");
-    if (pill && hasPoisonEnemy && pill.innerHTML.indexOf("v19-poison-tag") === -1) {
-      pill.innerHTML += '<span class="v19-poison-tag">☠️どく</span>';
+    if (pill && hasPoisonEnemy && !pill.querySelector(".v19-poison-tag")) {
+      pill.appendChild(p19Mk("span", { className: "v19-poison-tag" }, "☠️どく"));
     }
 
     // 味方の毒ビジュアル（パーティカード）

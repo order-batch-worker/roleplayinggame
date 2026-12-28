@@ -87,14 +87,14 @@
     try {
       var st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null;
       if (st && st.v19RetroExt && typeof st.v19RetroExt === "object") raw = st.v19RetroExt;
-    } catch (_) {}
+    } catch (e) { void e; }
     if (!raw) {
       try {
         if (typeof localStorage !== "undefined") {
           var s = localStorage.getItem(STORE_KEY);
           if (s) raw = JSON.parse(s);
         }
-      } catch (_) {}
+      } catch (e) { void e; }
     }
     if (raw && typeof raw === "object") {
       ext = Object.assign(defaultExt(), raw);
@@ -110,10 +110,10 @@
       var st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null;
       if (st) st.v19RetroExt = ext;
       if (SL.State && typeof SL.State.markDirty === "function") SL.State.markDirty();
-    } catch (_) {}
+    } catch (e) { void e; }
     try {
       if (typeof localStorage !== "undefined") localStorage.setItem(STORE_KEY, JSON.stringify(ext));
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   function esc(s) {
@@ -150,7 +150,7 @@
       g.connect(ctx.destination);
       osc.start(now);
       osc.stop(now + dur + 0.01);
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   function startBGM(trackId, era, forcePlay) {
@@ -210,7 +210,7 @@
           if (_bgmCtx) playNote(_bgmCtx, midiToHz(n), "square", 0.055, idx === notes.length - 1 ? 0.35 : 0.11);
         }, idx * 85);
       });
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   // =========================================================================
@@ -227,7 +227,7 @@
       var tr = TROPHIES[i];
       if (!ext.trophies[tr.id]) {
         var ok = false;
-        try { ok = !!tr.check(stats, ext); } catch (_) {}
+        try { ok = !!tr.check(stats, ext); } catch (e) { void e; }
         if (ok) {
           ext.trophies[tr.id] = { unlockedAt: nowStr, claimed: false };
           newlyUnlocked.push(tr);
@@ -254,7 +254,7 @@
       }
       if (SL.State && typeof SL.State.markDirty === "function") SL.State.markDirty();
       if (SL.UI && typeof SL.UI.updateHUD === "function") SL.UI.updateHUD();
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   function claimTrophyReward(trophyId) {
@@ -328,7 +328,7 @@
           goldM: Math.min(2.2, (res.goldM || 1.0) * 1.06)
         });
       };
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   // =========================================================================
@@ -540,15 +540,27 @@
     var tSum = getTrophySummary();
     var dProg = getDailyProgress();
 
-    var bar = document.createElement("div");
-    bar.className = "v19-ext-bar";
-    bar.innerHTML =
-      '<button type="button" class="v19-r-btn ' + (ext.bgmEnabled ? 'ok' : 'sec') + '" id="v19-ext-bgm" style="font-size:11px;padding:4px 8px;">🎵 BGM:' + (ext.bgmEnabled ? 'ON' : 'OFF') + '</button>' +
-      '<button type="button" class="v19-r-btn ' + (ext.fxEnabled ? 'pri' : 'sec') + '" id="v19-ext-fx" style="font-size:11px;padding:4px 8px;">✨ 演出:' + (ext.fxEnabled ? 'ON' : 'OFF') + '</button>' +
-      '<button type="button" class="v19-r-btn ' + (openSubPanel === 'trophy' ? 'active' : 'sec') + '" data-extp="trophy" style="font-size:11px;padding:4px 8px;">🏆 トロフィー図鑑(' + tSum.unlocked + '/' + tSum.total + (tSum.unclaimed ? '・未受取' + tSum.unclaimed : '') + ')</button>' +
-      '<button type="button" class="v19-r-btn ' + (openSubPanel === 'daily' ? 'active' : 'sec') + '" data-extp="daily" style="font-size:11px;padding:4px 8px;">📅 今日の3試練(' + dProg.clearedIds.length + '/3)</button>' +
-      '<button type="button" class="v19-r-btn ' + (openSubPanel === 'arcade' ? 'active' : 'sec') + '" data-extp="arcade" style="font-size:11px;padding:4px 8px;">🔥 5連戦コース' + (activeArcade && !activeArcade.finished ? ('(' + (activeArcade.idx + 1) + '/5)') : '') + '</button>' +
-      '<button type="button" class="v19-r-btn ' + (openSubPanel === 'sound' ? 'active' : 'sec') + '" data-extp="sound" style="font-size:11px;padding:4px 8px;">🎹 サウンドテスト(20曲)</button>';
+    function rMk(tag, opts, text) {
+      var el = document.createElement(tag);
+      if (opts) {
+        if (opts.id) el.id = opts.id;
+        if (opts.className) el.className = opts.className;
+        if (opts.type) el.type = opts.type;
+        if (opts.style) el.style.cssText = opts.style;
+        if (opts.attrs) Object.keys(opts.attrs).forEach(function (k) { el.setAttribute(k, opts.attrs[k]); });
+      }
+      if (text != null) el.textContent = String(text);
+      return el;
+    }
+
+    var bar = rMk("div", { className: "v19-ext-bar" });
+    var bSty = "font-size:11px;padding:4px 8px;";
+    bar.appendChild(rMk("button", { type: "button", id: "v19-ext-bgm", className: "v19-r-btn " + (ext.bgmEnabled ? "ok" : "sec"), style: bSty }, "🎵 BGM:" + (ext.bgmEnabled ? "ON" : "OFF")));
+    bar.appendChild(rMk("button", { type: "button", id: "v19-ext-fx", className: "v19-r-btn " + (ext.fxEnabled ? "pri" : "sec"), style: bSty }, "✨ 演出:" + (ext.fxEnabled ? "ON" : "OFF")));
+    bar.appendChild(rMk("button", { type: "button", className: "v19-r-btn " + (openSubPanel === "trophy" ? "active" : "sec"), style: bSty, attrs: { "data-extp": "trophy" } }, "🏆 トロフィー図鑑(" + tSum.unlocked + "/" + tSum.total + (tSum.unclaimed ? "・未受取" + tSum.unclaimed : "") + ")"));
+    bar.appendChild(rMk("button", { type: "button", className: "v19-r-btn " + (openSubPanel === "daily" ? "active" : "sec"), style: bSty, attrs: { "data-extp": "daily" } }, "📅 今日の3試練(" + dProg.clearedIds.length + "/3)"));
+    bar.appendChild(rMk("button", { type: "button", className: "v19-r-btn " + (openSubPanel === "arcade" ? "active" : "sec"), style: bSty, attrs: { "data-extp": "arcade" } }, "🔥 5連戦コース" + (activeArcade && !activeArcade.finished ? ("(" + (activeArcade.idx + 1) + "/5)") : "")));
+    bar.appendChild(rMk("button", { type: "button", className: "v19-r-btn " + (openSubPanel === "sound" ? "active" : "sec"), style: bSty, attrs: { "data-extp": "sound" } }, "🎹 サウンドテスト(20曲)"));
 
     // ヘッダ直下に挿入
     if (container.children.length >= 1) container.insertBefore(bar, container.children[1] || null);
@@ -580,20 +592,20 @@
       arcBanner.className = "v19-ext-panel";
       if (activeArcade.finished && activeArcade.summary) {
         var sm = activeArcade.summary;
-        arcBanner.innerHTML =
-          '<div style="text-align:center;">' +
-          '  <strong style="color:#fef08a;font-size:15px;">🏆 5連戦完走：' + esc(activeArcade.courseName) + '</strong>' +
-          '  <div style="font-size:18px;font-weight:900;color:#4ade80;margin:4px 0;">合計SCORE ' + sm.totalScore.toLocaleString() + ' ／ 称号：' + esc(sm.title) + '</div>' +
-          '  <div style="font-size:12px;color:#cbd5e1;">完走ボーナス：+' + sm.bonusG.toLocaleString() + 'G / +' + sm.bonusE.toLocaleString() + 'EXP / +' + sm.bonusP + 'スターP</div>' +
-          '</div>';
+        var aWrap = rMk("div", { style: "text-align:center;" });
+        aWrap.appendChild(rMk("strong", { style: "color:#fef08a;font-size:15px;" }, "🏆 5連戦完走：" + (activeArcade.courseName || "")));
+        aWrap.appendChild(rMk("div", { style: "font-size:18px;font-weight:900;color:#4ade80;margin:4px 0;" }, "合計SCORE " + sm.totalScore.toLocaleString() + " ／ 称号：" + (sm.title || "")));
+        aWrap.appendChild(rMk("div", { style: "font-size:12px;color:#cbd5e1;" }, "完走ボーナス：+" + sm.bonusG.toLocaleString() + "G / +" + sm.bonusE.toLocaleString() + "EXP / +" + sm.bonusP + "スターP"));
+        arcBanner.appendChild(aWrap);
       } else {
         var nextId = activeArcade.stages[activeArcade.idx];
         var nextS = SL.V19Retro100 && SL.V19Retro100.getStage ? SL.V19Retro100.getStage(nextId) : null;
-        arcBanner.innerHTML =
-          '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">' +
-          '  <div><strong style="color:#fde047;">🔥 5連戦進行中 (' + activeArcade.idx + '/5終了・累計 ' + activeArcade.totalScore.toLocaleString() + '点)</strong></div>' +
-          (nextS ? ('<button type="button" id="v19-ext-arc-next" class="v19-r-btn ok">▶ 第' + (activeArcade.idx + 1) + '戦へ (#' + nextS.no + ' ' + esc(nextS.name) + ')</button>') : '') +
-          '</div>';
+        var pWrap = rMk("div", { style: "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;" });
+        var pLeft = rMk("div");
+        pLeft.appendChild(rMk("strong", { style: "color:#fde047;" }, "🔥 5連戦進行中 (" + activeArcade.idx + "/5終了・累計 " + activeArcade.totalScore.toLocaleString() + "点)"));
+        pWrap.appendChild(pLeft);
+        if (nextS) pWrap.appendChild(rMk("button", { type: "button", id: "v19-ext-arc-next", className: "v19-r-btn ok" }, "▶ 第" + (activeArcade.idx + 1) + "戦へ (#" + nextS.no + " " + (nextS.name || "") + ")"));
+        arcBanner.appendChild(pWrap);
       }
       bar.insertAdjacentElement("afterend", arcBanner);
       var anBtn = arcBanner.querySelector("#v19-ext-arc-next");
@@ -610,25 +622,28 @@
     bar.insertAdjacentElement("afterend", panel);
 
     if (openSubPanel === "trophy") {
-      var cards = TROPHIES.map(function (tr) {
+      var tHd = rMk("div", { style: "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;" });
+      var tLeft = rMk("div");
+      tLeft.appendChild(rMk("strong", { style: "color:#fef08a;" }, "🏆 レトロ100選 トロフィー図鑑 (" + tSum.unlocked + "/" + tSum.total + ")"));
+      tLeft.appendChild(rMk("span", { style: "font-size:11px;color:#93c5fd;margin-left:6px;" }, "12個解放で隠し特典「星屑トロフィー収集王」発動！"));
+      tHd.appendChild(tLeft);
+      if (tSum.unclaimed > 0) tHd.appendChild(rMk("button", { type: "button", id: "v19-ext-claim-all", className: "v19-r-btn ok", style: "font-size:11px;padding:4px 9px;" }, "🎁 未受取(" + tSum.unclaimed + ")を一括受取"));
+      panel.appendChild(tHd);
+      var tGrid = rMk("div", { className: "v19-ext-tgrid" });
+      TROPHIES.forEach(function (tr) {
         var rec = ext.trophies[tr.id];
         var on = !!rec;
-        return '<div class="v19-ext-tcard ' + (on ? 'on' : '') + '">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-          '  <strong>' + tr.icon + ' ' + esc(tr.name) + '</strong>' +
-          '  <span style="font-size:10px;color:' + (on ? '#4ade80' : '#94a3b8') + ';">' + (on ? (rec.claimed ? '受取済' : '解放!') : '未解放') + '</span>' +
-          '</div>' +
-          '<div style="color:#cbd5e1;margin:3px 0;">' + esc(tr.desc) + '</div>' +
-          '<div style="font-size:10.5px;color:#fde047;">報酬: ' + tr.gold + 'G / ' + tr.exp + 'EXP / ' + tr.pts + 'P</div>' +
-          (on && !rec.claimed ? '<button type="button" class="v19-r-btn ok" data-claim-tr="' + tr.id + '" style="margin-top:5px;font-size:10.5px;padding:3px 8px;">🎁 報酬を受け取る</button>' : '') +
-          '</div>';
-      }).join("");
-      panel.innerHTML =
-        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;">' +
-        '  <div><strong style="color:#fef08a;">🏆 レトロ100選 トロフィー図鑑 (' + tSum.unlocked + '/' + tSum.total + ')</strong> <span style="font-size:11px;color:#93c5fd;">12個解放で隠し特典「星屑トロフィー収集王」発動！</span></div>' +
-        (tSum.unclaimed > 0 ? '<button type="button" id="v19-ext-claim-all" class="v19-r-btn ok" style="font-size:11px;padding:4px 9px;">🎁 未受取(' + tSum.unclaimed + ')を一括受取</button>' : '') +
-        '</div>' +
-        '<div class="v19-ext-tgrid">' + cards + '</div>';
+        var card = rMk("div", { className: "v19-ext-tcard" + (on ? " on" : "") });
+        var top = rMk("div", { style: "display:flex;justify-content:space-between;align-items:center;" });
+        top.appendChild(rMk("strong", null, tr.icon + " " + (tr.name || "")));
+        top.appendChild(rMk("span", { style: "font-size:10px;color:" + (on ? "#4ade80" : "#94a3b8") + ";" }, on ? (rec.claimed ? "受取済" : "解放!") : "未解放"));
+        card.appendChild(top);
+        card.appendChild(rMk("div", { style: "color:#cbd5e1;margin:3px 0;" }, tr.desc || ""));
+        card.appendChild(rMk("div", { style: "font-size:10.5px;color:#fde047;" }, "報酬: " + tr.gold + "G / " + tr.exp + "EXP / " + tr.pts + "P"));
+        if (on && !rec.claimed) card.appendChild(rMk("button", { type: "button", className: "v19-r-btn ok", style: "margin-top:5px;font-size:10.5px;padding:3px 8px;", attrs: { "data-claim-tr": tr.id } }, "🎁 報酬を受け取る"));
+        tGrid.appendChild(card);
+      });
+      panel.appendChild(tGrid);
       var ca = panel.querySelector("#v19-ext-claim-all");
       if (ca) ca.addEventListener("click", function () { claimAllTrophies(); injectExtensionBar(container, ctxInfo); });
       panel.querySelectorAll("[data-claim-tr]").forEach(function (b) {
@@ -638,20 +653,23 @@
     }
 
     if (openSubPanel === "daily") {
-      var listHtml = dProg.stages.map(function (s, idx) {
-        var ok = dProg.clearedIds.indexOf(s.id) !== -1;
-        return '<div class="v19-ext-tcard ' + (ok ? 'on' : '') + '" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
-          '<div><strong style="color:#fef08a;">試練' + (idx + 1) + ': #' + s.no + ' ' + esc(s.name) + ' (' + s.era + ')</strong><div style="font-size:11px;color:#cbd5e1;">' + esc(s.desc) + '</div></div>' +
-          '<button type="button" class="v19-r-btn ' + (ok ? 'sec' : 'ok') + '" data-daily-go="' + s.id + '">' + (ok ? '✅ 再挑戦' : '▶ 挑戦する') + '</button>' +
-          '</div>';
-      }).join("");
-      panel.innerHTML =
-        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
-        '  <strong style="color:#fef08a;">📅 今日のデイリー3試練 (' + dProg.dateKey + ')</strong>' +
-        '  <span class="v19-r-pill">🔥 連続達成 ' + dProg.streak + '日 / 累計 ' + dProg.totalDone + '回</span>' +
-        '</div>' +
-        '<div style="font-size:11.5px;color:#93c5fd;margin-bottom:6px;">3本すべてクリアするとデイリー大宝箱（1,500G〜＆1,800EXP〜＆スターP）を自動獲得！' + (dProg.chestClaimed ? ' 【本日受取済🎉】' : '') + '</div>' +
-        '<div style="display:grid;gap:6px;">' + listHtml + '</div>';
+      var dHd = rMk("div", { style: "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:6px;" });
+      dHd.appendChild(rMk("strong", { style: "color:#fef08a;" }, "📅 今日のデイリー3試練 (" + dProg.dateKey + ")"));
+      dHd.appendChild(rMk("span", { className: "v19-r-pill" }, "🔥 連続達成 " + dProg.streak + "日 / 累計 " + dProg.totalDone + "回"));
+      panel.appendChild(dHd);
+      panel.appendChild(rMk("div", { style: "font-size:11.5px;color:#93c5fd;margin-bottom:6px;" }, "3本すべてクリアするとデイリー大宝箱（1,500G〜＆1,800EXP〜＆スターP）を自動獲得！" + (dProg.chestClaimed ? " 【本日受取済🎉】" : "")));
+      var dGrid = rMk("div", { style: "display:grid;gap:6px;" });
+      dProg.stages.forEach(function (stItem, idx) {
+        var ok = dProg.clearedIds.indexOf(stItem.id) !== -1;
+        var card = rMk("div", { className: "v19-ext-tcard" + (ok ? " on" : ""), style: "display:flex;justify-content:space-between;align-items:center;gap:8px;" });
+        var info = rMk("div");
+        info.appendChild(rMk("strong", { style: "color:#fef08a;" }, "試練" + (idx + 1) + ": #" + stItem.no + " " + (stItem.name || "") + " (" + stItem.era + ")"));
+        info.appendChild(rMk("div", { style: "font-size:11px;color:#cbd5e1;" }, stItem.desc || ""));
+        card.appendChild(info);
+        card.appendChild(rMk("button", { type: "button", className: "v19-r-btn " + (ok ? "sec" : "ok"), attrs: { "data-daily-go": stItem.id } }, ok ? "✅ 再挑戦" : "▶ 挑戦する"));
+        dGrid.appendChild(card);
+      });
+      panel.appendChild(dGrid);
       panel.querySelectorAll("[data-daily-go]").forEach(function (b) {
         b.addEventListener("click", function () {
           openSubPanel = "";
@@ -662,17 +680,23 @@
     }
 
     if (openSubPanel === "arcade") {
-      var cHtml = ARCADE_COURSES.map(function (c) {
+      var aHd = rMk("div", { style: "margin-bottom:6px;" });
+      aHd.appendChild(rMk("strong", { style: "color:#fef08a;" }, "🔥 5連戦アーケード・スコアアタック"));
+      aHd.appendChild(rMk("span", { style: "font-size:11px;color:#93c5fd;margin-left:6px;" }, "5ステージ連続で挑み、合計スコアで称号＆完走ボーナスを獲得！"));
+      panel.appendChild(aHd);
+      var aGrid = rMk("div", { style: "display:grid;gap:6px;" });
+      ARCADE_COURSES.forEach(function (c) {
         var b = ext.arcadeBest[c.id];
-        return '<div class="v19-ext-tcard on" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
-          '<div><strong>' + c.icon + ' ' + esc(c.name) + '</strong><div style="font-size:11px;color:#cbd5e1;">' + esc(c.desc) + '</div>' +
-          '<div style="font-size:10.5px;color:#fde047;">' + (b ? ('ベスト: ' + b.bestScore.toLocaleString() + '点（' + esc(b.bestRank) + '）/' + b.clears + '回完走') : '未挑戦') + '</div></div>' +
-          '<button type="button" class="v19-r-btn ok" data-arc-start="' + c.id + '">🔥 5連戦開始</button>' +
-          '</div>';
-      }).join("");
-      panel.innerHTML =
-        '<div style="margin-bottom:6px;"><strong style="color:#fef08a;">🔥 5連戦アーケード・スコアアタック</strong> <span style="font-size:11px;color:#93c5fd;">5ステージ連続で挑み、合計スコアで称号＆完走ボーナスを獲得！</span></div>' +
-        '<div style="display:grid;gap:6px;">' + cHtml + '</div>';
+        var card = rMk("div", { className: "v19-ext-tcard on", style: "display:flex;justify-content:space-between;align-items:center;gap:8px;" });
+        var info = rMk("div");
+        info.appendChild(rMk("strong", null, c.icon + " " + (c.name || "")));
+        info.appendChild(rMk("div", { style: "font-size:11px;color:#cbd5e1;" }, c.desc || ""));
+        info.appendChild(rMk("div", { style: "font-size:10.5px;color:#fde047;" }, b ? ("ベスト: " + b.bestScore.toLocaleString() + "点（" + (b.bestRank || "") + "）/" + b.clears + "回完走") : "未挑戦"));
+        card.appendChild(info);
+        card.appendChild(rMk("button", { type: "button", className: "v19-r-btn ok", attrs: { "data-arc-start": c.id } }, "🔥 5連戦開始"));
+        aGrid.appendChild(card);
+      });
+      panel.appendChild(aGrid);
       panel.querySelectorAll("[data-arc-start]").forEach(function (b) {
         b.addEventListener("click", function () {
           var run = startArcadeCourse(b.getAttribute("data-arc-start"));
@@ -686,20 +710,24 @@
     }
 
     if (openSubPanel === "sound") {
-      var tRows = TRACK_SPECS.map(function (tr, i) {
-        return '<div class="v19-ext-tcard" style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
-          '<div><strong>#' + (i + 1) + ' ' + esc(tr.name) + '</strong><div style="font-size:10px;color:#94a3b8;">BPM ' + tr.bpm + '</div></div>' +
-          '<div style="display:flex;gap:4px;">' +
-          '  <button type="button" class="v19-r-btn sec" style="font-size:10.5px;padding:3px 7px;" data-st-play="' + tr.id + '" data-st-era="FC">▶ FC</button>' +
-          '  <button type="button" class="v19-r-btn pri" style="font-size:10.5px;padding:3px 7px;" data-st-play="' + tr.id + '" data-st-era="SFC">▶ SFC</button>' +
-          '</div></div>';
-      }).join("");
-      panel.innerHTML =
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
-        '  <strong style="color:#fef08a;">🎹 オリジナル・チップチューン サウンドテスト（全20トラック）</strong>' +
-        '  <button type="button" id="v19-ext-st-stop" class="v19-r-btn sec" style="font-size:11px;padding:3px 9px;">⏹ 停止</button>' +
-        '</div>' +
-        '<div class="v19-ext-tgrid">' + tRows + '</div>';
+      var sHd = rMk("div", { style: "display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;" });
+      sHd.appendChild(rMk("strong", { style: "color:#fef08a;" }, "🎹 オリジナル・チップチューン サウンドテスト（全20トラック）"));
+      sHd.appendChild(rMk("button", { type: "button", id: "v19-ext-st-stop", className: "v19-r-btn sec", style: "font-size:11px;padding:3px 9px;" }, "⏹ 停止"));
+      panel.appendChild(sHd);
+      var sGrid = rMk("div", { className: "v19-ext-tgrid" });
+      TRACK_SPECS.forEach(function (tr, i) {
+        var card = rMk("div", { className: "v19-ext-tcard", style: "display:flex;justify-content:space-between;align-items:center;gap:6px;" });
+        var info = rMk("div");
+        info.appendChild(rMk("strong", null, "#" + (i + 1) + " " + (tr.name || "")));
+        info.appendChild(rMk("div", { style: "font-size:10px;color:#94a3b8;" }, "BPM " + tr.bpm));
+        card.appendChild(info);
+        var btns = rMk("div", { style: "display:flex;gap:4px;" });
+        btns.appendChild(rMk("button", { type: "button", className: "v19-r-btn sec", style: "font-size:10.5px;padding:3px 7px;", attrs: { "data-st-play": tr.id, "data-st-era": "FC" } }, "▶ FC"));
+        btns.appendChild(rMk("button", { type: "button", className: "v19-r-btn pri", style: "font-size:10.5px;padding:3px 7px;", attrs: { "data-st-play": tr.id, "data-st-era": "SFC" } }, "▶ SFC"));
+        card.appendChild(btns);
+        sGrid.appendChild(card);
+      });
+      panel.appendChild(sGrid);
       var stStop = panel.querySelector("#v19-ext-st-stop");
       if (stStop) stStop.addEventListener("click", stopBGM);
       panel.querySelectorAll("[data-st-play]").forEach(function (b) {

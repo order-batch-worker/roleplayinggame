@@ -12,7 +12,7 @@
       return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m];
     });
   }
-  function playSE(k) { try { P.playSE && P.playSE(k); } catch (_) {} }
+  function playSE(k) { try { P.playSE && P.playSE(k); } catch (e) { void e; } }
   function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
   function shuffle(arr) {
@@ -41,7 +41,7 @@
   function clearActiveTimers() {
     while (activeTimers.length) {
       var it = activeTimers.pop();
-      try { if (it.type === "i") clearInterval(it.id); else clearTimeout(it.id); } catch (_) {}
+      try { if (it.type === "i") clearInterval(it.id); else clearTimeout(it.id); } catch (e) { void e; }
     }
   }
 
@@ -100,7 +100,7 @@
           }
         }
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     var pool = subjHint ? FALLBACK_BANK.filter(function (x) { return x.subj.indexOf(subjHint) >= 0; }) : FALLBACK_BANK;
     var base = pick(pool.length ? pool : FALLBACK_BANK);
     return { subj: base.subj, q: base.q, opts: base.opts.slice(), ans: base.ans, exp: base.exp };
@@ -226,6 +226,83 @@
   // ==========================================================================
   // 共通ヘッダー・参加パスヘルパー
   // ==========================================================================
+
+  function p17Clr(el) {
+    while (el && el.firstChild) el.removeChild(el.firstChild);
+  }
+  function p17DecodeEnt(str) {
+    return String(str || "").replace(/&(amp|lt|gt|quot|#39|nbsp);/g, function (_, k) {
+      return ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", nbsp: " " })[k] || "";
+    });
+  }
+  function p17Txt(str) {
+    if (typeof document.createTextNode === "function") return document.createTextNode(String(str || ""));
+    var sp = document.createElement("span");
+    sp.textContent = String(str || "");
+    return sp;
+  }
+  function p17SetMarkup(rootEl, markup) {
+    p17Clr(rootEl);
+    var ALLOWED_HTML = {"div":1,"span":1,"strong":1,"br":1,"button":1,"input":1};
+    var ALLOWED_SVG = {"svg":1,"rect":1,"path":1,"line":1,"circle":1,"text":1};
+    var VOID_TAGS = { br: 1, hr: 1, input: 1 };
+    var ALLOWED_ATTR = {"id":1,"class":1,"style":1,"type":1,"value":1,"min":1,"max":1,"step":1,"placeholder":1,"disabled":1,"width":1,"height":1,"viewbox":1,"x":1,"y":1,"rx":1,"d":1,"fill":1,"stroke":1,"stroke-width":1,"stroke-linecap":1,"stroke-linejoin":1};
+    var SVG_NS = "http://www.w3.org/2000/svg";
+    var stack = [{ el: rootEl, tag: "", svg: false }];
+    var skipTag = "";
+    var re = /<!--[\s\S]*?-->|<\/?([a-zA-Z][a-zA-Z0-9:-]*)((?:"[^"]*"|'[^']*'|[^<>])*?)(\/?)>|([^<]+|<)/g;
+    var attrRe = /([a-zA-Z_:][a-zA-Z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'`=<>]+)))?/g;
+    var m;
+    while ((m = re.exec(String(markup || ""))) !== null) {
+      if (m[4] != null) {
+        if (!skipTag) stack[stack.length - 1].el.appendChild(p17Txt(p17DecodeEnt(m[4])));
+        continue;
+      }
+      if (!m[1]) continue;
+      var tag = m[1].toLowerCase();
+      var isClose = m[0].charAt(1) === "/";
+      var selfClose = !!m[3] || !!VOID_TAGS[tag];
+      if (isClose) {
+        if (skipTag) { if (tag === skipTag) skipTag = ""; continue; }
+        for (var si = stack.length - 1; si > 0; si--) {
+          if (stack[si].tag === tag) { stack.length = si; break; }
+        }
+        continue;
+      }
+      if (skipTag) continue;
+      if (tag === "script" || tag === "style" || tag === "iframe" || tag === "object" || tag === "embed") {
+        if (!selfClose) skipTag = tag;
+        continue;
+      }
+      var parent = stack[stack.length - 1];
+      var inSvg = (tag === "svg") || (parent.svg && !!ALLOWED_SVG[tag]);
+      if (!inSvg && !ALLOWED_HTML[tag]) continue;
+      var node = (inSvg && typeof document.createElementNS === "function")
+        ? document.createElementNS(SVG_NS, tag)
+        : document.createElement(tag);
+      var rawAttrs = m[2] || "";
+      attrRe.lastIndex = 0;
+      var am;
+      while ((am = attrRe.exec(rawAttrs)) !== null) {
+        var an = am[1], anLow = an.toLowerCase();
+        var isData = /^data-[a-z0-9-]+$/.test(anLow);
+        if (!isData && !ALLOWED_ATTR[anLow]) continue;
+        var hasVal = am[2] != null || am[3] != null || am[4] != null;
+        var av = hasVal ? p17DecodeEnt(am[2] != null ? am[2] : (am[3] != null ? am[3] : am[4])) : "";
+        if (anLow === "style" && /expression\s*\(|url\s*\(\s*['"]?\s*javascript:/i.test(av)) continue;
+        if (anLow === "disabled") {
+          node.disabled = true;
+          node.setAttribute("disabled", "");
+          continue;
+        }
+        node.setAttribute(inSvg && anLow === "viewbox" ? "viewBox" : an, av);
+        if (anLow === "value" && tag === "input") node.value = av;
+      }
+      parent.el.appendChild(node);
+      if (!selfClose) stack.push({ el: node, tag: tag, svg: inSvg });
+    }
+  }
+
   function makeCardShell(def, metaText, paid, bodyHtml, msgHtml) {
     return (
       '<div class="v14-pk-card">' +
@@ -366,7 +443,7 @@
             return '<button type="button" class="v14-pk-btn" style="min-height:66px;font-size:13.5px;background:' + (idx === 0 ? "linear-gradient(135deg,#0369a1,#0284c7)" : "linear-gradient(135deg,#7c2d12,#c2410c)") + ';" data-tr="' + idx + '">' + (idx === 0 ? "⬅️ 左レール" : "➡️ 右レール") + '<br><strong>' + esc(p.t) + '</strong></button>';
           }).join("") +
           '</div>';
-        el.innerHTML = makeCardShell(def, "進捗 " + state.step + "/" + state.goal + " ❤️×" + state.lives, state.paid, bHtml, esc(state.msg));
+        p17SetMarkup(el, makeCardShell(def, "進捗 " + state.step + "/" + state.goal + " ❤️×" + state.lives, state.paid, bHtml, esc(state.msg)));
         el.querySelectorAll("[data-tr]").forEach(function (b) {
           b.addEventListener("click", function () {
             var p = state.pair[Number(b.getAttribute("data-tr"))];
@@ -418,7 +495,7 @@
           }).join("") +
           '<button type="button" class="v14-pk-btn sec" data-r5-bs="1">⌫ 1文字消す</button>' +
           '</div>';
-        el.innerHTML = makeCardShell(def, state.picked.length + "/" + targetLen + "文字", state.paid, bHtml2, esc(state.msg));
+        p17SetMarkup(el, makeCardShell(def, state.picked.length + "/" + targetLen + "文字", state.paid, bHtml2, esc(state.msg)));
         el.querySelectorAll("[data-r5]").forEach(function (b) {
           b.addEventListener("click", function () {
             if (state.picked.length >= targetLen) return;
@@ -471,7 +548,7 @@
           '  <button type="button" class="v14-pk-btn sec" data-lf="hint"' + (state.lfHint ? '' : ' disabled') + '>💡 知恵コール</button>' +
           (safePrize > 0 ? '  <button type="button" class="v14-pk-btn" data-lf="drop">💰 ' + safePrize + 'ptで確定</button>' : '') +
           '</div>';
-        el.innerHTML = makeCardShell(def, "現在挑戦 " + curPrize + "pt", state.paid, bHtml3, esc(state.msg));
+        p17SetMarkup(el, makeCardShell(def, "現在挑戦 " + curPrize + "pt", state.paid, bHtml3, esc(state.msg)));
         el.querySelectorAll("[data-mil]").forEach(function (b) {
           b.addEventListener("click", function () {
             var pickIdx = Number(b.getAttribute("data-mil"));
@@ -535,7 +612,7 @@
           (!state.buzzed
             ? '<div style="text-align:center;"><button type="button" id="v17-bz-btn" class="v14-pk-btn" style="font-size:17px;padding:12px 26px;background:linear-gradient(135deg,#dc2626,#ea580c);border-color:#fde047;">🚨 早押し！（ピンポン！）</button></div>'
             : '<div class="v14-pk-grid2">' + state.q.opts.map(function (op, i) { return '<button type="button" class="v14-pk-btn sec" data-bza="' + i + '">' + esc(op) + '</button>'; }).join("") + '</div>');
-        el.innerHTML = makeCardShell(def, "勝利 " + state.wins + "/" + state.goal, state.paid, bHtml4, esc(state.msg));
+        p17SetMarkup(el, makeCardShell(def, "勝利 " + state.wins + "/" + state.goal, state.paid, bHtml4, esc(state.msg)));
         if (!state.buzzed) {
           regInterval(function () {
             if (!state || state.buzzed) return;
@@ -591,7 +668,7 @@
           }).join("") + '</div>';
         var qHtml = '<div style="font-size:13.5px;font-weight:800;margin-bottom:6px;">' + (state.selCell >= 0 ? ('マス' + (state.selCell + 1) + 'を狙う！：' + esc(state.q.q)) : 'まず取りたい空きマス（1〜25）をタップしよう！') + '</div>' +
           (state.selCell >= 0 ? '<div class="v14-pk-grid2">' + state.q.opts.map(function (op, i) { return '<button type="button" class="v14-pk-btn sec" data-p25a="' + i + '">' + esc(op) + '</button>'; }).join("") + '</div>' : '');
-        el.innerHTML = makeCardShell(def, "青:" + pCnt + " vs 赤:" + cCnt + " (残" + (state.maxTurns - state.turns) + "手)", state.paid, gridHtml + qHtml, esc(state.msg));
+        p17SetMarkup(el, makeCardShell(def, "青:" + pCnt + " vs 赤:" + cCnt + " (残" + (state.maxTurns - state.turns) + "手)", state.paid, gridHtml + qHtml, esc(state.msg)));
         el.querySelectorAll("[data-p25c]").forEach(function (b) {
           b.addEventListener("click", function () {
             var idx = Number(b.getAttribute("data-p25c"));
@@ -654,7 +731,7 @@
             var sty = stP === "ok" ? "background:#15803d;border-color:#4ade80;" : (stP === "ng" ? "background:#991b1b;border-color:#f87171;" : "");
             return '<button type="button" class="v14-pk-btn sec" style="' + sty + '" data-bm="' + idx + '"' + (stP ? ' disabled' : '') + '>' + esc(it.t) + '</button>';
           }).join("") + '</div>';
-        el.innerHTML = makeCardShell(def, "解除 " + hitCnt + "/" + reqCnt, state.paid, bHtml6, esc(state.msg));
+        p17SetMarkup(el, makeCardShell(def, "解除 " + hitCnt + "/" + reqCnt, state.paid, bHtml6, esc(state.msg)));
         el.querySelectorAll("[data-bm]").forEach(function (b) {
           b.addEventListener("click", function () {
             var idx = Number(b.getAttribute("data-bm"));
@@ -694,7 +771,7 @@
           '<div class="v14-pk-grid2">' +
           state.q.opts.map(function (op, i) { return '<button type="button" class="v14-pk-btn sec" data-spr="' + i + '">' + esc(op) + '</button>'; }).join("") +
           '</div>';
-        el.innerHTML = makeCardShell(def, state.streak + "/" + state.target + "問", state.paid, bHtml7, esc(state.msg));
+        p17SetMarkup(el, makeCardShell(def, state.streak + "/" + state.target + "問", state.paid, bHtml7, esc(state.msg)));
         regInterval(function () {
           state.timeLeft--;
           var sp = el.querySelector("#v17-sp-sec");
@@ -749,7 +826,7 @@
           '<div class="v14-pk-grid4">' +
           state.item.opts.map(function (op) { return '<button type="button" class="v14-pk-btn sec" style="font-size:20px;" data-ksa="' + esc(op) + '">' + esc(op) + '</button>'; }).join("") +
           '</div>';
-        el.innerHTML = makeCardShell(def, "クリア " + state.round + "/" + state.goal, state.paid, bHtml8, esc(state.msg));
+        p17SetMarkup(el, makeCardShell(def, "クリア " + state.round + "/" + state.goal, state.paid, bHtml8, esc(state.msg)));
         var mBtn = el.querySelector("[data-ks-more]");
         if (mBtn) mBtn.addEventListener("click", function () { state.shown = Math.min(state.item.strokes.length, state.shown + 1); playSE("cursor"); rerender(); });
         el.querySelectorAll("[data-ksa]").forEach(function (b) {
@@ -791,7 +868,7 @@
           '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px;">' +
           state.cands.map(function (w) { return '<button type="button" class="v14-pk-btn sec" data-wg="' + esc(w) + '">' + esc(w) + '</button>'; }).join("") +
           '</div>';
-        el.innerHTML = makeCardShell(def, "試行 " + state.guesses.length + "/" + state.maxTries, state.paid, bHtml9, esc(state.msg));
+        p17SetMarkup(el, makeCardShell(def, "試行 " + state.guesses.length + "/" + state.maxTries, state.paid, bHtml9, esc(state.msg)));
         el.querySelectorAll("[data-wg]").forEach(function (b) {
           b.addEventListener("click", function () {
             var w = b.getAttribute("data-wg");
@@ -824,7 +901,7 @@
           '<div class="v14-pk-grid2">' +
           state.item.opts.map(function (op, i) { return '<button type="button" class="v14-pk-btn sec" data-h3a="' + i + '">' + esc(op) + '</button>'; }).join("") +
           '</div>';
-        el.innerHTML = makeCardShell(def, "問題 " + (state.round + 1) + "/" + state.goal, state.paid, bHtml10, esc(state.msg));
+        p17SetMarkup(el, makeCardShell(def, "問題 " + (state.round + 1) + "/" + state.goal, state.paid, bHtml10, esc(state.msg)));
         var hm = el.querySelector("[data-h3m]");
         if (hm) hm.addEventListener("click", function () { state.openHints++; playSE("cursor"); rerender(); });
         el.querySelectorAll("[data-h3a]").forEach(function (b) {
@@ -858,7 +935,7 @@
           '<div style="display:flex;flex-direction:column;gap:6px;">' +
           state.item.items.map(function (tx, i) { return '<button type="button" class="v14-pk-btn sec" style="text-align:left;" data-fk="' + i + '">' + (i + 1) + '. ' + esc(tx) + '</button>'; }).join("") +
           '</div>';
-        el.innerHTML = makeCardShell(def, "見抜き " + state.round + "/" + state.goal, state.paid, bHtml11, esc(state.msg));
+        p17SetMarkup(el, makeCardShell(def, "見抜き " + state.round + "/" + state.goal, state.paid, bHtml11, esc(state.msg)));
         el.querySelectorAll("[data-fk]").forEach(function (b) {
           b.addEventListener("click", function () {
             if (Number(b.getAttribute("data-fk")) === state.item.fakeIdx) {
@@ -895,7 +972,7 @@
             var used = state.picked.indexOf(tx) >= 0;
             return '<button type="button" class="v14-pk-btn sec" data-st="' + i + '"' + (used ? ' disabled' : '') + '>' + esc(tx) + '</button>';
           }).join("") + '</div>';
-        el.innerHTML = makeCardShell(def, state.picked.length + "/4選択", state.paid, bHtml12, esc(state.msg));
+        p17SetMarkup(el, makeCardShell(def, state.picked.length + "/4選択", state.paid, bHtml12, esc(state.msg)));
         el.querySelectorAll("[data-st]").forEach(function (b) {
           b.addEventListener("click", function () {
             var tx = state.pool[Number(b.getAttribute("data-st"))];
@@ -934,7 +1011,7 @@
           '  <div style="font-size:16px;font-weight:900;color:#fde047;">予想：<span id="v17-fm-v">' + state.val + '</span> ' + esc(fm.unit) + '</div>' +
           '  <button type="button" id="v17-fm-go" class="v14-pk-btn" style="margin-top:6px;">🎯 この数値で勝負！</button>' +
           '</div>';
-        el.innerHTML = makeCardShell(def, "達成 " + state.round + "/" + state.goal, state.paid, bHtml13, esc(state.msg));
+        p17SetMarkup(el, makeCardShell(def, "達成 " + state.round + "/" + state.goal, state.paid, bHtml13, esc(state.msg)));
         var rng = el.querySelector("#v17-fm-rng");
         if (rng) rng.addEventListener("input", function () {
           state.val = Number(rng.value);
@@ -975,7 +1052,7 @@
           '<div style="font-size:12px;color:#86efac;margin-bottom:4px;">▼ 真相を選択：</div>' +
           '<div class="v14-pk-grid2">' +
           lt.opts.map(function (op, i) { return '<button type="button" class="v14-pk-btn" data-lta="' + i + '">' + esc(op) + '</button>'; }).join("") + '</div>';
-        el.innerHTML = makeCardShell(def, "手がかり " + Object.keys(state.asked).length + "/" + lt.qa.length, state.paid, bHtml14, esc(state.msg));
+        p17SetMarkup(el, makeCardShell(def, "手がかり " + Object.keys(state.asked).length + "/" + lt.qa.length, state.paid, bHtml14, esc(state.msg)));
         el.querySelectorAll("[data-ltq]").forEach(function (b) {
           b.addEventListener("click", function () { state.asked[b.getAttribute("data-ltq")] = true; playSE("cursor"); rerender(); });
         });
@@ -1008,7 +1085,7 @@
           '  </div>' +
           '  <div style="position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:12px;color:#fde047;">🚀 正解のターゲットをタップして撃破しよう！（撃破 ' + state.hits + '/' + state.goal + '）</div>' +
           '</div>';
-        el.innerHTML = makeCardShell(def, "撃破 " + state.hits + "/" + state.goal, state.paid, bHtml15, esc(state.msg));
+        p17SetMarkup(el, makeCardShell(def, "撃破 " + state.hits + "/" + state.goal, state.paid, bHtml15, esc(state.msg)));
         el.querySelectorAll("[data-sh]").forEach(function (b) {
           b.addEventListener("click", function () {
             var ln = state.lanes[Number(b.getAttribute("data-sh"))];
@@ -1048,7 +1125,7 @@
         '  <div style="font-weight:800;margin-bottom:5px;">💡 シールド補充クイズ：' + esc(state.q.q) + '</div>' +
         '  <div class="v14-pk-grid2">' + state.q.opts.map(function (op, i) { return '<button type="button" class="v14-pk-btn sec" style="font-size:11.5px;" data-bgq="' + i + '">' + esc(op) + '</button>'; }).join("") + '</div>' +
         '</div>';
-      el.innerHTML = makeCardShell(def, "開拓 " + state.safeOpened + "/" + state.targetSafe + " 🛡️×" + state.shield, state.paid, bHtml16, esc(state.msg));
+      p17SetMarkup(el, makeCardShell(def, "開拓 " + state.safeOpened + "/" + state.targetSafe + " 🛡️×" + state.shield, state.paid, bHtml16, esc(state.msg)));
       el.querySelectorAll("[data-bgc]").forEach(function (b) {
         b.addEventListener("click", function () {
           var c = state.grid[Number(b.getAttribute("data-bgc"))];
