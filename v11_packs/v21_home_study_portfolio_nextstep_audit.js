@@ -258,7 +258,7 @@
         try {
           var lastEv = SL.V18StudyInquiryNextCurriculum.getLastEvaluation();
           if (lastEv && typeof lastEv === "object") list.push(lastEv);
-        } catch (_) {}
+        } catch (e) { void e; }
       }
     }
     list = list.filter(function (r) { return r && typeof r === "object"; });
@@ -316,13 +316,13 @@
       if (typeof sessionStorage !== "undefined") {
         sessionStorage.setItem(NEXT_STEP_KEY, JSON.stringify(rec));
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     var dispatched = false;
     if (typeof G.dispatchEvent === "function" && typeof G.CustomEvent === "function") {
       try {
         G.dispatchEvent(new G.CustomEvent("sl:v21-next-step", { detail: rec }));
         dispatched = true;
-      } catch (_) {}
+      } catch (e) { void e; }
     }
     if (typeof document !== "undefined") {
       try {
@@ -430,7 +430,7 @@
           };
           if (typeof guide.scrollIntoView === "function") guide.scrollIntoView({ behavior: "smooth", block: "start" });
         }
-      } catch (_) {}
+      } catch (e) { void e; }
     }
     return { ok: true, dispatched: dispatched, recommendation: rec };
   }
@@ -495,7 +495,7 @@
         var k = typeof st.key === "function" ? st.key(i) : null;
         if (!k) continue;
         var v = "";
-        try { v = String(st.getItem(k) || ""); } catch (_) {}
+        try { v = String(st.getItem(k) || ""); } catch (e) { void e; }
         var bytes = (k.length + v.length) * 2;
         totalBytes += bytes;
         if (k === PORTFOLIO_KEY) {
@@ -503,7 +503,7 @@
           try {
             var arr = JSON.parse(v);
             if (Array.isArray(arr)) recordCount = arr.length;
-          } catch (_) {}
+          } catch (e) { void e; }
         }
         if (BASE64_RE.test(v)) {
           base64Leaks.push({ key: k, bytes: bytes });
@@ -555,7 +555,7 @@
       try {
         var g = v19.groupPortfolioBySubject(records);
         if (Array.isArray(g)) return g;
-      } catch (_) {}
+      } catch (e) { void e; }
     }
     var bySubj = {};
     (records || []).forEach(function (r) {
@@ -672,7 +672,33 @@
       nextEl.appendChild(document.createTextNode(String(next.missionTitle || "") + " — " + String(next.perspectiveHint || "")));
     }
     var listEl = box.querySelector("[data-v21-list]");
-    if (listEl) listEl.innerHTML = renderDeleteListHtml(filtered);
+    if (listEl) {
+      listEl.textContent = "";
+      while (listEl.firstChild) listEl.removeChild(listEl.firstChild);
+      if (!filtered.length) {
+        var emptyRow = document.createElement("div");
+        emptyRow.style.cssText = "font-size:12px;color:#64748b;";
+        emptyRow.textContent = "条件に一致する記録はありません。";
+        listEl.appendChild(emptyRow);
+      } else {
+        filtered.slice(0, 12).forEach(function (r) {
+          var key = getRecordKey(r);
+          var label = normStr(r.subject, "未設定") + " / " + normStr(r.unit || r.title, "単元未設定") + "（" + String(r.date || r.savedAt || "").slice(0, 10) + "）";
+          var row = document.createElement("div");
+          row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dashed #e2e8f0;font-size:12px;";
+          var sp = document.createElement("span");
+          sp.textContent = label;
+          var delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.setAttribute("data-v21-del", String(key));
+          delBtn.style.cssText = "padding:2px 6px;font-size:11px;border:1px solid #ef4444;color:#b91c1c;background:#fff;border-radius:4px;cursor:pointer;";
+          delBtn.textContent = "🔒 削除";
+          row.appendChild(sp);
+          row.appendChild(delBtn);
+          listEl.appendChild(row);
+        });
+      }
+    }
   }
   function injectModalToolkit() {
     if (typeof document === "undefined") return;

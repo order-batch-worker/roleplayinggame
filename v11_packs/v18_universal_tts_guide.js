@@ -40,7 +40,7 @@
         var kind = typeof Q.getSpeechKind === "function" ? Q.getSpeechKind() : "";
         if (kind === "quiz") return true;
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     if (typeof document !== "undefined") {
       var qm = document.getElementById("sl-battle-quiz-modal");
       if (qm && qm.classList && qm.classList.contains("open")) return true;
@@ -75,12 +75,12 @@
         Q.stopForSceneChange(reason || "guide_stop");
         return;
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     try {
       if (typeof window !== "undefined" && window.speechSynthesis && !isQuizSpeechActive()) {
         window.speechSynthesis.cancel();
       }
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   function isBattleActiveNow() {
@@ -90,7 +90,7 @@
         var bo = document.getElementById("battle-overlay");
         if (bo && bo.classList && bo.classList.contains("open")) return true;
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     return false;
   }
 
@@ -117,7 +117,7 @@
         if (opts.force && typeof Q.allowManualRead === "function") Q.allowManualRead(6000);
         Q.speakDialogue(cleaned, opts.speaker || "", { force: !!opts.force, rate: opts.rate || getRate(), kind: opts.kind || "guide" });
         return true;
-      } catch (_) {}
+      } catch (e) { void e; }
     }
 
     // 2) フォールバック：Web Speech API 直接発話
@@ -128,13 +128,13 @@
         u.lang = "ja-JP";
         u.rate = opts.rate || getRate();
         if (Q && typeof Q._setTtsBgmDuck === "function") {
-          try { Q._setTtsBgmDuck(true, 0.14); } catch (_) {}
-          u.onend = function () { try { Q._setTtsBgmDuck(false); } catch (_) {} };
-          u.onerror = function () { try { Q._setTtsBgmDuck(false); } catch (_) {} };
+          try { Q._setTtsBgmDuck(true, 0.14); } catch (e) { void e; }
+          u.onend = function () { try { Q._setTtsBgmDuck(false); } catch (e) { void e; } };
+          u.onerror = function () { try { Q._setTtsBgmDuck(false); } catch (e) { void e; } };
         }
         window.speechSynthesis.speak(u);
         return true;
-      } catch (_) {}
+      } catch (e) { void e; }
     }
     return false;
   }
@@ -205,7 +205,7 @@
         try {
           var speakTxt = [title || "", promptText || ""].filter(Boolean).join("。");
           if (speakTxt) speakDebounced(speakTxt, { kind: "choice" }, 120);
-        } catch (_) {}
+        } catch (e) { void e; }
         return origChoices.apply(this, arguments);
       };
     }
@@ -271,7 +271,7 @@
             var list = SL.V17MegaHub.GAMES || [];
             var g = list.find(function (x) { return x.id === id; });
             if (g) speakDebounced((g.title || g.name || "") + "。" + (g.desc || ""), { kind: "megahub_game", dedupeMs: 2500 }, 180);
-          } catch (_) {}
+          } catch (e) { void e; }
           return r;
         };
       }

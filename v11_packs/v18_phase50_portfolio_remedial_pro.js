@@ -175,7 +175,7 @@
             ts: Number(it.ts) || Date.now()
           });
         });
-      } catch (_) {}
+      } catch (e) { void e; }
     }
     var seen = {}, dedup = [];
     list.forEach(function (e) {
@@ -391,12 +391,12 @@
             highContrast: p.highContrast
           });
         }
-      } catch (_) {}
+      } catch (e) { void e; }
       try {
         if (SL.V18Phase49LessonOpsLitePro && typeof SL.V18Phase49LessonOpsLitePro.setLitePrefs === "function") {
           SL.V18Phase49LessonOpsLitePro.setLitePrefs({ liteRender: p.liteRender, syncUd: p.liteRender });
         }
-      } catch (_) {}
+      } catch (e) { void e; }
       return { ok: true, compat: "SLCFG50", payload: p };
     }
     if (SL.V18Phase49LessonOpsLitePro && typeof SL.V18Phase49LessonOpsLitePro.applyLessonFlowOrLegacyCode === "function") {
@@ -420,7 +420,7 @@
       if (SL.V18Phase46SchoolPro && typeof SL.V18Phase46SchoolPro.generateHomeEncouragementHints === "function") {
         hints = SL.V18Phase46SchoolPro.generateHomeEncouragementHints() || [];
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     if (!hints.length) {
       hints = ["「どこが一番むずかしかった？」より「どこで工夫できた？」と声をかけるのがおすすめです。", "1日" + pack.dailyMins + "分をめやすに、短い区切りで続けると定着しやすくなります。"];
     }
@@ -561,7 +561,7 @@
         var u = SL.V18Phase45Pro.loadUdPrefs();
         if (u && typeof u.ttsRate === "number") rate = u.ttsRate;
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     var msg = sanitizePii(text || "", 200);
     try {
       if (typeof window !== "undefined" && window.speechSynthesis && typeof SpeechSynthesisUtterance === "function") {
@@ -571,11 +571,11 @@
         ut.rate = rate;
         window.speechSynthesis.speak(ut);
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     return { ok: true, rate: rate, text: msg };
   }
   function stopTtsSafely() {
-    try { if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
+    try { if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { void e; }
   }
 
   /* === 5. Modal UI & Exclusion === */
@@ -613,97 +613,177 @@
     var ov = document.createElement("div");
     ov.id = MODAL_ID;
 
+    function buildYearComparisonSvgDom(comp) {
+      var c = comp || computeCrossUnitComparison();
+      if (typeof document === "undefined" || typeof document.createElementNS !== "function") {
+        var fb = document.createElement("div");
+        fb.textContent = "総記録: " + c.totalEntries + "件 / 直近年度比: " + (c.yearDelta >= 0 ? "+" : "") + c.yearDelta + "点";
+        return fb;
+      }
+      var ns = "http://www.w3.org/2000/svg";
+      var mkSvg = function (tag, attrs, text) {
+        var el = document.createElementNS(ns, tag);
+        if (attrs) {
+          Object.keys(attrs).forEach(function (k) { el.setAttribute(k, String(attrs[k])); });
+        }
+        if (text !== undefined && text !== null) el.textContent = String(text);
+        return el;
+      };
+      var years = c.years || [];
+      var w = 520, h = 190, left = 42, top = 26, ch = 104, cw = 210;
+      var svg = mkSvg("svg", {
+        viewBox: "0 0 " + w + " " + h,
+        role: "img",
+        "aria-label": "年度跨ぎ比較と6観点グラフ",
+        style: "width:100%;max-width:520px;height:auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;"
+      });
+      svg.appendChild(mkSvg("text", { x: 16, y: 18, "font-size": 11, "font-weight": "bold", fill: "#0f172a" }, "年度別平均スコア比較"));
+      svg.appendChild(mkSvg("text", { x: 278, y: 18, "font-size": 11, "font-weight": "bold", fill: "#0f172a" }, "6観点の活用バランス"));
+      if (!years.length) {
+        svg.appendChild(mkSvg("text", { x: 48, y: 88, "font-size": 11, fill: "#64748b" }, "記録が追加されると表示されます"));
+      } else {
+        var recent = years.slice(-5);
+        var barW = Math.min(48, Math.floor((cw - 16) / years.length) - 8);
+        recent.forEach(function (y, i) {
+          var bx = left + i * (barW + 12);
+          var bh = Math.max(4, Math.round((Math.min(100, y.avgScore) / 100) * ch));
+          var by = top + (ch - bh);
+          var col = i === recent.length - 1 ? "#0284c7" : "#64748b";
+          svg.appendChild(mkSvg("rect", { x: bx, y: by, width: barW, height: bh, rx: 4, fill: col }));
+          svg.appendChild(mkSvg("text", { x: bx + barW / 2, y: by - 4, "text-anchor": "middle", "font-size": 9, fill: "#0f172a" }, y.avgScore));
+          svg.appendChild(mkSvg("text", { x: bx + barW / 2, y: top + ch + 14, "text-anchor": "middle", "font-size": 9, fill: "#334155" }, y.yearLabel));
+        });
+      }
+      var maxAsp = 1;
+      ASPECTS.forEach(function (a) { maxAsp = Math.max(maxAsp, c.aspectTotals[a.key] || 0); });
+      ASPECTS.forEach(function (a, idx) {
+        var val = c.aspectTotals[a.key] || 0;
+        var ry = 32 + idx * 24;
+        var rw = Math.round((val / maxAsp) * 120);
+        svg.appendChild(mkSvg("text", { x: 278, y: ry + 10, "font-size": 9, fill: "#334155" }, a.label));
+        svg.appendChild(mkSvg("rect", { x: 350, y: ry, width: 120, height: 12, rx: 3, fill: "#e2e8f0" }));
+        svg.appendChild(mkSvg("rect", { x: 350, y: ry, width: rw, height: 12, rx: 3, fill: "#10b981" }));
+        svg.appendChild(mkSvg("text", { x: 478, y: ry + 10, "font-size": 9, fill: "#0f172a" }, val));
+      });
+      svg.appendChild(mkSvg("text", { x: 16, y: 176, "font-size": 9, fill: "#475569" }, "総記録: " + c.totalEntries + "件 / 直近年度比: " + (c.yearDelta >= 0 ? "+" : "") + c.yearDelta + "点"));
+      return svg;
+    }
+
     function render(t) {
       activeTab = t;
-      var bodyHtml = "";
+      var mkTxt = function (txt) {
+        if (typeof document.createTextNode === "function") return document.createTextNode(String(txt));
+        var sp = document.createElement("span"); sp.textContent = String(txt); return sp;
+      };
+      var mkEl = function (tag, cls, css, text, id) {
+        var el = document.createElement(tag);
+        if (id) el.id = id;
+        if (cls) el.className = cls;
+        if (css) el.style.cssText = css;
+        if (text !== undefined && text !== null) el.textContent = String(text);
+        return el;
+      };
+      var mkBtn = function (id, cls, text, onClick) {
+        var b = mkEl("button", cls, "", text, id);
+        b.type = "button";
+        if (onClick) b.addEventListener("click", onClick);
+        return b;
+      };
+      ov.textContent = "";
+      while (ov.firstChild) ov.removeChild(ov.firstChild);
+
+      var box = mkEl("div", "v18-p50-box");
+      var head = mkEl("div", "", "display:flex;justify-content:space-between;align-items:center;");
+      head.appendChild(mkEl("b", "", "", "📊 学びのまとめ・おうち共有・にがて克服"));
+      head.appendChild(mkBtn("v18-p50a-close", "", "閉じる", closeModal));
+      box.appendChild(head);
+
+      var tabs = mkEl("div", "v18-p50-tabs");
+      tabs.appendChild(mkBtn("v18-p50a-tab-portfolio", t === "portfolio" ? "active" : "", "📊 単元横断ポートフォリオ", function () { render("portfolio"); }));
+      tabs.appendChild(mkBtn("v18-p50a-tab-family", t === "family" ? "active" : "", "🏠 保護者共有パック", function () { render("family"); }));
+      tabs.appendChild(mkBtn("v18-p50a-tab-remedial", t === "remedial" ? "active" : "", "🎯 適応型リメディアル", function () { render("remedial"); }));
+      box.appendChild(tabs);
+
       if (t === "portfolio") {
         var comp = computeCrossUnitComparison();
-        bodyHtml =
-          "<div>総記録: <b>" + comp.totalEntries + "</b>件 ／ 直近年度比: <b>" + (comp.yearDelta >= 0 ? "+" : "") + comp.yearDelta + "</b>点</div>" +
-          "<div style='margin:8px 0;'>" + buildYearComparisonSvg(comp) + "</div>" +
-          "<div style='display:flex;gap:6px;flex-wrap:wrap;'>" +
-          "<button type='button' id='v18-p50a-print-pf'>🖨️ A4ポートフォリオ表示</button>" +
-          "<button type='button' id='v18-p50a-dl-csv'>📄 CSV出力(BOM付)</button>" +
-          "<button type='button' id='v18-p50a-speak'>🔊 要約を読み上げ</button></div>";
+        var sumDiv = mkEl("div");
+        sumDiv.appendChild(mkTxt("総記録: "));
+        sumDiv.appendChild(mkEl("b", "", "", comp.totalEntries));
+        sumDiv.appendChild(mkTxt("件 ／ 直近年度比: "));
+        sumDiv.appendChild(mkEl("b", "", "", (comp.yearDelta >= 0 ? "+" : "") + comp.yearDelta));
+        sumDiv.appendChild(mkTxt("点"));
+        box.appendChild(sumDiv);
+
+        var svgWrap = mkEl("div", "", "margin:8px 0;");
+        svgWrap.appendChild(buildYearComparisonSvgDom(comp));
+        box.appendChild(svgWrap);
+
+        var actRow = mkEl("div", "", "display:flex;gap:6px;flex-wrap:wrap;");
+        actRow.appendChild(mkBtn("v18-p50a-print-pf", "", "🖨️ A4ポートフォリオ表示", function () {
+          var _v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+          if (_v24 && typeof _v24.openSafePrintWindow === "function") _v24.openSafePrintWindow(buildCrossUnitPortfolioA4Html()); // Phase 156
+        }));
+        actRow.appendChild(mkBtn("v18-p50a-dl-csv", "", "📄 CSV出力(BOM付)", function () {
+          var csv = exportPortfolioCsv();
+          try {
+            var a = document.createElement("a");
+            a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+            a.download = "star_lineage_portfolio_p50.csv";
+            a.click();
+          } catch (e) { void e; }
+        }));
+        actRow.appendChild(mkBtn("v18-p50a-speak", "", "🔊 要約を読み上げ", function () {
+          var comp2 = computeCrossUnitComparison();
+          speakGuide("単元横断ポートフォリオの記録は" + comp2.totalEntries + "件です。直近年度比は" + comp2.yearDelta + "点です。");
+        }));
+        box.appendChild(actRow);
       } else if (t === "family") {
         var act = loadActiveFamilyPack();
-        bodyHtml =
-          "<div>現在の保護者共有パック: <b>" + (act ? esc(act.unitFocus) + "（1日" + act.dailyMins + "分）" : "未適用") + "</b></div>" +
-          "<label>共有コード (SLCFG50 / 49 / 48 / 47 互換)</label>" +
-          "<input id='v18-p50a-code-inp' placeholder='SLCFG50-... または SLCFG49-...' />" +
-          "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;'>" +
-          "<button type='button' id='v18-p50a-apply-code'>✅ コードを適用</button>" +
-          "<button type='button' id='v18-p50a-issue-code'>📦 標準パック発行</button>" +
-          "<button type='button' id='v18-p50a-print-fam'>🖨️ 家庭A4サマリー</button></div>" +
-          "<div id='v18-p50a-code-msg' style='margin-top:6px;color:#38bdf8;font-size:12px;'></div>";
+        var curDiv = mkEl("div");
+        curDiv.appendChild(mkTxt("現在の保護者共有パック: "));
+        curDiv.appendChild(mkEl("b", "", "", act ? (String(act.unitFocus || "") + "（1日" + act.dailyMins + "分）") : "未適用"));
+        box.appendChild(curDiv);
+        box.appendChild(mkEl("label", "", "", "共有コード (SLCFG50 / 49 / 48 / 47 互換)"));
+        var inp = mkEl("input", "", "", null, "v18-p50a-code-inp");
+        inp.setAttribute("placeholder", "SLCFG50-... または SLCFG49-...");
+        box.appendChild(inp);
+        var msg = mkEl("div", "", "margin-top:6px;color:#38bdf8;font-size:12px;", "", "v18-p50a-code-msg");
+        var fRow = mkEl("div", "", "display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;");
+        fRow.appendChild(mkBtn("v18-p50a-apply-code", "", "✅ コードを適用", function () {
+          var res = applyFamilyShareOrLegacyCode(inp ? inp.value : "");
+          msg.textContent = res.ok ? ("適用しました (" + res.compat + ")") : ("エラー: " + res.error);
+        }));
+        fRow.appendChild(mkBtn("v18-p50a-issue-code", "", "📦 標準パック発行", function () {
+          var res = encodeFamilyShareCode({ unitFocus: "今日の復習ユニット", dailyMins: 15 });
+          inp.value = res.code;
+          msg.textContent = "共有コードを発行しました (" + res.code.slice(0, 24) + "...)";
+        }));
+        fRow.appendChild(mkBtn("v18-p50a-print-fam", "", "🖨️ 家庭A4サマリー", function () {
+          var _v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
+          if (_v24 && typeof _v24.openSafePrintWindow === "function") _v24.openSafePrintWindow(buildFamilyShareSummaryA4Html()); // Phase 156
+        }));
+        box.appendChild(fRow);
+        box.appendChild(msg);
       } else {
         var plan = getRemedialPlan({ limit: 8 });
-        var rows = plan.queue.map(function (q) {
-          return "<div style='padding:6px;border:1px solid #334155;border-radius:6px;margin:4px 0;'>" +
-            "<b>" + esc(q.unitName) + "</b>（優先度 " + q.priorityScore + " / " + esc(q.tierLabel) + "）<br>" +
-            "<span style='color:#94a3b8;'>正答率 " + q.accuracy + "% / 停滞 " + q.stalled + " / 誤概念 " + q.misconception + " — " + esc(q.scaffoldHint) + "</span></div>";
-        }).join("") || "<div>現在、優先復習が必要な単元はありません。</div>";
-        bodyHtml = "<div>追跡単元数: <b>" + plan.totalTrackedUnits + "</b></div>" + rows;
+        var trkDiv = mkEl("div");
+        trkDiv.appendChild(mkTxt("追跡単元数: "));
+        trkDiv.appendChild(mkEl("b", "", "", plan.totalTrackedUnits));
+        box.appendChild(trkDiv);
+        if (plan.queue.length) {
+          plan.queue.forEach(function (q) {
+            var card = mkEl("div", "", "padding:6px;border:1px solid #334155;border-radius:6px;margin:4px 0;");
+            card.appendChild(mkEl("b", "", "", q.unitName));
+            card.appendChild(mkTxt("（優先度 " + q.priorityScore + " / " + String(q.tierLabel || "") + "）"));
+            card.appendChild(document.createElement("br"));
+            card.appendChild(mkEl("span", "", "color:#94a3b8;", "正答率 " + q.accuracy + "% / 停滞 " + q.stalled + " / 誤概念 " + q.misconception + " — " + String(q.scaffoldHint || "")));
+            box.appendChild(card);
+          });
+        } else {
+          box.appendChild(mkEl("div", "", "", "現在、優先復習が必要な単元はありません。"));
+        }
       }
-      ov.innerHTML =
-        "<div class='v18-p50-box'>" +
-        "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
-        "<b>📊 学びのまとめ・おうち共有・にがて克服</b>" +
-        "<button type='button' id='v18-p50a-close'>閉じる</button></div>" +
-        "<div class='v18-p50-tabs'>" +
-        "<button type='button' id='v18-p50a-tab-portfolio' class='" + (t === "portfolio" ? "active" : "") + "'>📊 単元横断ポートフォリオ</button>" +
-        "<button type='button' id='v18-p50a-tab-family' class='" + (t === "family" ? "active" : "") + "'>🏠 保護者共有パック</button>" +
-        "<button type='button' id='v18-p50a-tab-remedial' class='" + (t === "remedial" ? "active" : "") + "'>🎯 適応型リメディアル</button></div>" +
-        bodyHtml + "</div>";
-
-      var bClose = ov.querySelector("#v18-p50a-close");
-      if (bClose) bClose.addEventListener("click", closeModal);
-      var t1 = ov.querySelector("#v18-p50a-tab-portfolio");
-      var t2 = ov.querySelector("#v18-p50a-tab-family");
-      var t3 = ov.querySelector("#v18-p50a-tab-remedial");
-      if (t1) t1.addEventListener("click", function () { render("portfolio"); });
-      if (t2) t2.addEventListener("click", function () { render("family"); });
-      if (t3) t3.addEventListener("click", function () { render("remedial"); });
-      var bp = ov.querySelector("#v18-p50a-print-pf");
-      if (bp) bp.addEventListener("click", function () {
-        var _v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
-        if (_v24 && typeof _v24.openSafePrintWindow === "function") _v24.openSafePrintWindow(buildCrossUnitPortfolioA4Html()); // Phase 156
-      });
-      var bc = ov.querySelector("#v18-p50a-dl-csv");
-      if (bc) bc.addEventListener("click", function () {
-        var csv = exportPortfolioCsv();
-        try {
-          var a = document.createElement("a");
-          a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-          a.download = "star_lineage_portfolio_p50.csv";
-          a.click();
-        } catch (_) {}
-      });
-      var bs = ov.querySelector("#v18-p50a-speak");
-      if (bs) bs.addEventListener("click", function () {
-        var comp2 = computeCrossUnitComparison();
-        speakGuide("単元横断ポートフォリオの記録は" + comp2.totalEntries + "件です。直近年度比は" + comp2.yearDelta + "点です。");
-      });
-      var bApply = ov.querySelector("#v18-p50a-apply-code");
-      if (bApply) bApply.addEventListener("click", function () {
-        var inp = ov.querySelector("#v18-p50a-code-inp");
-        var msg = ov.querySelector("#v18-p50a-code-msg");
-        var res = applyFamilyShareOrLegacyCode(inp ? inp.value : "");
-        if (msg) msg.textContent = res.ok ? ("適用しました (" + res.compat + ")") : ("エラー: " + res.error);
-      });
-      var bIssue = ov.querySelector("#v18-p50a-issue-code");
-      if (bIssue) bIssue.addEventListener("click", function () {
-        var res = encodeFamilyShareCode({ unitFocus: "今日の復習ユニット", dailyMins: 15 });
-        var inp = ov.querySelector("#v18-p50a-code-inp");
-        var msg = ov.querySelector("#v18-p50a-code-msg");
-        if (inp) inp.value = res.code;
-        if (msg) msg.textContent = "共有コードを発行しました (" + res.code.slice(0, 24) + "...)";
-      });
-      var bFam = ov.querySelector("#v18-p50a-print-fam");
-      if (bFam) bFam.addEventListener("click", function () {
-        var _v24 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
-        if (_v24 && typeof _v24.openSafePrintWindow === "function") _v24.openSafePrintWindow(buildFamilyShareSummaryA4Html()); // Phase 156
-      });
+      ov.appendChild(box);
     }
 
     render(activeTab);

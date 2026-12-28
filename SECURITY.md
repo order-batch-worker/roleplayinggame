@@ -127,3 +127,8 @@
 - `v12_mp_ui.js` / `v18_study_inquiry_next_curriculum.js` / `v12_spell_crit_fx.js` / `v18_quality_polish_pro.js` の空 catch を 0 化、`v18_phase47_school_cfg_repair_pro.js` / `v18_phase54_growth_gallery_rollover.js` / `v18_study_rpg_island_sync.js` の DOM シンクおよび空 catch を 0 化（計7パック完全クリーン化）。
 - `scripts/security_audit_baseline.json` を引き下げ（total 3841 -> 3661, JS_DIRECT_DOM_SINK 828 -> 814, AI_FAIL_OPEN_EMPTY_CATCH 2964 -> 2798）。
 - `v19_quiz_srs_loop_pro.js` 復習キューに期限超過のみ絞り込みトグル（`#p169-overdue-only`、`aria-pressed`・リセット連動）および 0 件時のワンクリック「↺ フィルタを解除」ボタン（`#p169-empty-reset`）を追加し、実 Chrome E2E（`verify_phase177_dom_ec_and_p169_overdue_e2e.mjs`）で検証。
+
+### Phase 178（7パック完全クリーン化 & 復習キュー フィルタ永続化・絞込件数バッジUX強化）
+- `v18_universal_tts_guide.js` / `v12_epic_field_bgm.js` / `v12_mp_bridge.js` / `v16_group_gather_chat.js` の空 catch を 0 化、`v18_phase47_srs_cert_pro.js` / `v21_home_study_portfolio_nextstep_audit.js` / `v18_phase50_portfolio_remedial_pro.js` の DOM シンクおよび空 catch を 0 化（計7パック完全クリーン化、P50 年度比較グラフは SVG DOM API 化）。
+- `scripts/security_audit_baseline.json` を引き下げ（total 3661 -> 3469, JS_DIRECT_DOM_SINK 814 -> 805, AI_FAIL_OPEN_EMPTY_CATCH 2798 -> 2615）。
+- `v19_quiz_srs_loop_pro.js` 復習キューにフィルタ条件の `localStorage` 自動永続化＆復元および適用中の絞込条件数バッジ（`#p169-filter-active-badge`）を追加し、実 Chrome E2E（`verify_phase178_dom_ec_and_p169_persist_e2e.mjs`）で検証。

@@ -50,11 +50,11 @@
   }
 
   function toast(msg) {
-    try { if (SL.UI && SL.UI.showToast) SL.UI.showToast(msg); } catch (_) {}
+    try { if (SL.UI && SL.UI.showToast) SL.UI.showToast(msg); } catch (e) { void e; }
   }
 
   function playSE(name) {
-    try { if (SL.Audio && SL.Audio.playSE) SL.Audio.playSE(name); } catch (_) {}
+    try { if (SL.Audio && SL.Audio.playSE) SL.Audio.playSE(name); } catch (e) { void e; }
   }
 
   function getT() { return (SL.MP && SL.MP.Transport) || null; }
@@ -88,7 +88,7 @@
         var m = SL.Maps.get(mapId);
         if (m && m.name) return m.name;
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     return mapId || "現在の場所";
   }
 
@@ -149,7 +149,7 @@
         }
       }
       state.chatAgreed = localStorage.getItem(STORE_AGREE_KEY) === "1";
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   function saveGroupMeta() {
@@ -162,7 +162,7 @@
           leaderName: state.leaderName
         }));
       }
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   function loadChatMessages() {
@@ -179,7 +179,7 @@
       if (typeof localStorage !== "undefined") {
         localStorage.setItem(STORE_CHAT_MSG_KEY, JSON.stringify(list.slice(-150)));
       }
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   function loadSubmittedAuditLog() {
@@ -199,7 +199,7 @@
       if (typeof localStorage !== "undefined") {
         localStorage.setItem(STORE_SUBMIT_LOG_KEY, JSON.stringify(log.slice(-500)));
       }
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   function getTeacherEndpoint() {
@@ -212,7 +212,7 @@
         var ep = SL.V14StudyInquiry100.getSheetEndpoint();
         if (ep && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/i.test(String(ep).trim())) return String(ep).trim();
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     return "";
   }
 
@@ -230,7 +230,7 @@
     submitChatToTeacherImmediately._ts.push(_nowP150);
     try {
       var _chatCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
-      var _chatTimer = _chatCtrl ? setTimeout(function () { try { _chatCtrl.abort(); } catch (_) {} }, 10000) : null;
+      var _chatTimer = _chatCtrl ? setTimeout(function () { try { _chatCtrl.abort(); } catch (e) { void e; } }, 10000) : null;
       var _chatOpts = {
         method: "POST",
         mode: "no-cors",
@@ -292,7 +292,7 @@
       if (state.bc && typeof state.bc.postMessage === "function") {
         state.bc.postMessage({ type: type, targetIds: targetIds || "ALL", payload: packet });
       }
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   function applyLocalWarp(dest) {
@@ -463,7 +463,7 @@
           }
           handleIncomingPacket(d.type, payload);
         };
-      } catch (_) {}
+      } catch (e) { void e; }
     }
   }
 
@@ -535,7 +535,7 @@
             refreshOpenModal();
           });
         }
-      } catch (_) {}
+      } catch (e) { void e; }
     }
     saveGroupMeta();
     state.statusMsg = "🔗 グループ『" + code + "』への参加を開始しました！";
@@ -1049,7 +1049,7 @@
     var agreeB = ov.querySelector("#v16-warn-agree");
     if (agreeB) agreeB.addEventListener("click", function () {
       state.chatAgreed = true;
-      try { if (typeof localStorage !== "undefined") localStorage.setItem(STORE_AGREE_KEY, "1"); } catch (_) {}
+      try { if (typeof localStorage !== "undefined") localStorage.setItem(STORE_AGREE_KEY, "1"); } catch (e) { void e; }
       closeById(WARN_MODAL_ID);
       renderChatModal();
     });
@@ -1219,7 +1219,7 @@
           mountFieldDock();
         } finally {
           if (mo && typeof mo.takeRecords === "function") {
-            try { mo.takeRecords(); } catch (_) {}
+            try { mo.takeRecords(); } catch (e) { void e; }
           }
           dockSyncBusy = false;
         }

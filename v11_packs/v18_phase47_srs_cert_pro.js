@@ -34,7 +34,7 @@
     try { return g.localStorage ? g.localStorage.getItem(k) : null; } catch (_) { return null; }
   }
   function safeSet(k, v) {
-    try { if (g.localStorage) { g.localStorage.setItem(k, String(v)); return true; } } catch (_) {}
+    try { if (g.localStorage) { g.localStorage.setItem(k, String(v)); return true; } } catch (e) { void e; }
     return false;
   }
   function safeParse(raw, fallback) {
@@ -252,12 +252,12 @@
       if (SL.V18Phase45Pro && typeof SL.V18Phase45Pro.stopUdSpeech === "function") {
         SL.V18Phase45Pro.stopUdSpeech();
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     try {
       if (g.speechSynthesis && typeof g.speechSynthesis.cancel === "function") {
         g.speechSynthesis.cancel();
       }
-    } catch (_) {}
+    } catch (e) { void e; }
   }
 
   function speakSrsCard(item) {
@@ -271,7 +271,7 @@
         var ud = SL.V18Phase45Pro.loadUdPrefs();
         if (ud && ud.ttsRate) rate = clamp(ud.ttsRate, 0.6, 1.4);
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     var text = String(item.subject || "") + "の単元、" + String(item.unitName || "") + "。前回の得点は" + String(item.lastScore != null ? item.lastScore : 0) + "点です。もう一度ふり返ってみましょう。";
     try {
       var Utter = g.SpeechSynthesisUtterance;
@@ -338,20 +338,20 @@
         var srl = SL.V18Phase45Pro.loadSrlState();
         srlCount = ((srl.goals && srl.goals.length) || 0) + ((srl.reflections && srl.reflections.length) || 0);
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     try {
       if (SL.V18Phase46SchoolPro && SL.V18Phase46SchoolPro.loadCollabState) {
         var col = SL.V18Phase46SchoolPro.loadCollabState();
         collabCount = (col.cards && col.cards.length) || 0;
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     try {
       if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.loadRpgState) {
         var rpg = SL.V18Phase46RpgUxPro.loadRpgState();
         memorialCount = (rpg.claimedMemorials && rpg.claimedMemorials.length) || 0;
         zukanCount = (rpg.unlockedZukan && rpg.unlockedZukan.length) || 0;
       }
-    } catch (_) {}
+    } catch (e) { void e; }
     var m = Object.assign({
       srsMastered: trends.masteredUnits,
       srsTotal: trends.totalUnits,
@@ -479,16 +479,53 @@
     var queue = getDueReviewQueue({ limit: 8 });
     var trends = computeGrowthTrends();
     var inh = evaluateInheritanceTraits();
-    wrap.innerHTML = '<div style="background:#fff;color:#0f172a;width:min(760px,96vw);max-height:88vh;overflow:auto;border-radius:14px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.35);">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #e2e8f0;padding-bottom:8px;">' +
-      '<strong style="font-size:16px;">星渡りの復習星図（SRS）＆知恵の継承・A4証書</strong>' +
-      '<button type="button" data-p47-close="1" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;">閉じる</button></div>' +
-      '<div style="margin-top:10px;font-size:13px;">' +
-      '<p>要復習キュー: <strong>' + queue.length + '件</strong> ／ 記録単元: <strong>' + trends.totalUnits + '単元</strong>（定着 ' + trends.masteredUnits + '） ／ 継承ランク: <strong>' + esc(inh.tier) + '</strong>（表示タブ: ' + esc(tab) + '）</p>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">' +
-      '<button type="button" data-p47-print="certificate" style="padding:8px 12px;border-radius:8px;border:none;background:#1d4ed8;color:#fff;cursor:pointer;">A4修了証書を印刷</button>' +
-      '<button type="button" data-p47-print="poster" style="padding:8px 12px;border-radius:8px;border:none;background:#0f766e;color:#fff;cursor:pointer;">探究成果ポスターを印刷</button>' +
-      '</div></div></div>';
+    var mkTxt = function (t) {
+      if (typeof document.createTextNode === "function") return document.createTextNode(String(t));
+      var sp = document.createElement("span"); sp.textContent = String(t); return sp;
+    };
+    var panel = document.createElement("div");
+    panel.style.cssText = "background:#fff;color:#0f172a;width:min(760px,96vw);max-height:88vh;overflow:auto;border-radius:14px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.35);";
+    var head = document.createElement("div");
+    head.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #e2e8f0;padding-bottom:8px;";
+    var titleEl = document.createElement("strong");
+    titleEl.style.cssText = "font-size:16px;";
+    titleEl.textContent = "星渡りの復習星図（SRS）＆知恵の継承・A4証書";
+    var closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.setAttribute("data-p47-close", "1");
+    closeBtn.style.cssText = "padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;";
+    closeBtn.textContent = "閉じる";
+    head.appendChild(titleEl);
+    head.appendChild(closeBtn);
+    var bodyBox = document.createElement("div");
+    bodyBox.style.cssText = "margin-top:10px;font-size:13px;";
+    var p = document.createElement("p");
+    p.appendChild(mkTxt("要復習キュー: "));
+    var s1 = document.createElement("strong"); s1.textContent = queue.length + "件"; p.appendChild(s1);
+    p.appendChild(mkTxt(" ／ 記録単元: "));
+    var s2 = document.createElement("strong"); s2.textContent = trends.totalUnits + "単元"; p.appendChild(s2);
+    p.appendChild(mkTxt("（定着 " + trends.masteredUnits + "） ／ 継承ランク: "));
+    var s3 = document.createElement("strong"); s3.textContent = String(inh.tier || ""); p.appendChild(s3);
+    p.appendChild(mkTxt("（表示タブ: " + String(tab || "") + "）"));
+    var btnRow = document.createElement("div");
+    btnRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;";
+    var certBtn = document.createElement("button");
+    certBtn.type = "button";
+    certBtn.setAttribute("data-p47-print", "certificate");
+    certBtn.style.cssText = "padding:8px 12px;border-radius:8px;border:none;background:#1d4ed8;color:#fff;cursor:pointer;";
+    certBtn.textContent = "A4修了証書を印刷";
+    var posterBtn = document.createElement("button");
+    posterBtn.type = "button";
+    posterBtn.setAttribute("data-p47-print", "poster");
+    posterBtn.style.cssText = "padding:8px 12px;border-radius:8px;border:none;background:#0f766e;color:#fff;cursor:pointer;";
+    posterBtn.textContent = "探究成果ポスターを印刷";
+    btnRow.appendChild(certBtn);
+    btnRow.appendChild(posterBtn);
+    bodyBox.appendChild(p);
+    bodyBox.appendChild(btnRow);
+    panel.appendChild(head);
+    panel.appendChild(bodyBox);
+    wrap.appendChild(panel);
     wrap.addEventListener && wrap.addEventListener("click", function (ev) {
       var t = ev && ev.target;
       if (!t) return;

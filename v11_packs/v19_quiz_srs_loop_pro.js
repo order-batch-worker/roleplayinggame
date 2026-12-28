@@ -10,6 +10,7 @@
   if (SL.V19QuizSrsLoop && SL.V19QuizSrsLoop._ver >= 169) return;
 
   var META_KEY = "SL_V19_QUIZ_SRS_META_V1";
+  var FILTER_PREF_KEY = "SL_V19_P169_QUEUE_FILTERS_V1";
   var MODAL_ID = "v19-quiz-srs-loop-modal";
   var PILL_ID = "v19-srs-loop-pill";
   var STYLE_ID = "v19-quiz-srs-loop-style";
@@ -85,6 +86,35 @@
       logDiag("parseJson", err);
       return fallback;
     }
+  }
+
+  function loadSavedQueueFilters() {
+    var d = parseJson(lsGet(FILTER_PREF_KEY), null);
+    if (!d || typeof d !== "object") return null;
+    var sortVal = (d.sort === "overdue" || d.sort === "grade") ? d.sort : "priority";
+    return {
+      subject: safeStr(d.subject, 32),
+      grade: safeStr(d.grade, 16),
+      tier: safeStr(d.tier, 24),
+      onlyDue: typeof d.onlyDue === "boolean" ? d.onlyDue : true,
+      onlyOverdue: !!d.onlyOverdue,
+      keyword: safeStr(d.keyword, 64),
+      sort: sortVal
+    };
+  }
+
+  function saveQueueFilters(fl) {
+    if (!fl || typeof fl !== "object") return;
+    var sortVal = (fl.sort === "overdue" || fl.sort === "grade") ? fl.sort : "priority";
+    lsSet(FILTER_PREF_KEY, JSON.stringify({
+      subject: safeStr(fl.subject, 32),
+      grade: safeStr(fl.grade, 16),
+      tier: safeStr(fl.tier, 24),
+      onlyDue: !!fl.onlyDue,
+      onlyOverdue: !!fl.onlyOverdue,
+      keyword: safeStr(fl.keyword, 64),
+      sort: sortVal
+    }));
   }
 
   function isHomeStudyOnly() {
@@ -1113,7 +1143,7 @@
     var sSel = makeEl("select", {
       id: "p169-subject-filter",
       attrs: { "aria-label": "教科フィルタ" },
-      onChange: function () { filters.subject = sSel.value; renderQueueTab(body, filters, switchTab); }
+      onChange: function () { filters.subject = sSel.value; saveQueueFilters(filters); renderQueueTab(body, filters, switchTab); }
     });
     var subjOpts = ["", "国語", "算数・数学", "理科", "社会", "英語", "音楽", "美術", "保健体育", "技術・家庭", "総合"];
     for (var si = 0; si < subjOpts.length; si++) {
@@ -1126,7 +1156,7 @@
 
     var gSel = makeEl("select", {
       attrs: { "aria-label": "学年フィルタ" },
-      onChange: function () { filters.grade = gSel.value; renderQueueTab(body, filters, switchTab); }
+      onChange: function () { filters.grade = gSel.value; saveQueueFilters(filters); renderQueueTab(body, filters, switchTab); }
     });
     gSel.appendChild(makeEl("option", { value: "", text: "全学年" }));
     for (var gi = 0; gi < GRADES_9.length; gi++) {
@@ -1138,7 +1168,7 @@
 
     var tSel = makeEl("select", {
       attrs: { "aria-label": "支援段階フィルタ" },
-      onChange: function () { filters.tier = tSel.value; renderQueueTab(body, filters, switchTab); }
+      onChange: function () { filters.tier = tSel.value; saveQueueFilters(filters); renderQueueTab(body, filters, switchTab); }
     });
     var tierOpts = [
       ["", "全段階"],
@@ -1157,7 +1187,7 @@
       type: "button",
       className: "p169-btn" + (filters.onlyDue ? " active" : ""),
       text: filters.onlyDue ? "期限・弱点のみ" : "すべて表示",
-      onClick: function () { filters.onlyDue = !filters.onlyDue; renderQueueTab(body, filters, switchTab); }
+      onClick: function () { filters.onlyDue = !filters.onlyDue; saveQueueFilters(filters); renderQueueTab(body, filters, switchTab); }
     });
     filterRow.appendChild(dueBtn);
 
@@ -1167,7 +1197,7 @@
       className: "p169-btn" + (filters.onlyOverdue ? " active" : ""),
       attrs: { "aria-pressed": filters.onlyOverdue ? "true" : "false" },
       text: filters.onlyOverdue ? "⏰ 超過のみON" : "⏰ 超過のみ",
-      onClick: function () { filters.onlyOverdue = !filters.onlyOverdue; renderQueueTab(body, filters, switchTab); }
+      onClick: function () { filters.onlyOverdue = !filters.onlyOverdue; saveQueueFilters(filters); renderQueueTab(body, filters, switchTab); }
     });
     filterRow.appendChild(overdueBtn);
 
@@ -1179,6 +1209,7 @@
       style: { padding: "4px 8px", borderRadius: "6px", border: "1px solid #475569", background: "#0f172a", color: "#f8fafc", fontSize: "12px", minWidth: "130px" },
       onInput: function () {
         filters.keyword = kwInp.value;
+        saveQueueFilters(filters);
         renderQueueTab(body, filters, switchTab);
         var re = document.getElementById("p169-keyword-filter");
         if (re) { re.focus(); try { re.setSelectionRange(re.value.length, re.value.length); } catch (e) { void e; } }
@@ -1189,7 +1220,7 @@
     var sortSel = makeEl("select", {
       id: "p169-sort-filter",
       attrs: { "aria-label": "並び替え" },
-      onChange: function () { filters.sort = sortSel.value; renderQueueTab(body, filters, switchTab); }
+      onChange: function () { filters.sort = sortSel.value; saveQueueFilters(filters); renderQueueTab(body, filters, switchTab); }
     });
     var sortOpts = [
       ["priority", "優先度順"],
@@ -1204,7 +1235,15 @@
     }
     filterRow.appendChild(sortSel);
 
-    var hasFilter = !!(filters.subject || filters.grade || filters.tier || filters.onlyDue || filters.onlyOverdue || (filters.keyword && filters.keyword.trim()) || (curSort !== "priority"));
+    var activeFilterCount = 0;
+    if (filters.subject) activeFilterCount++;
+    if (filters.grade) activeFilterCount++;
+    if (filters.tier) activeFilterCount++;
+    if (filters.onlyDue) activeFilterCount++;
+    if (filters.onlyOverdue) activeFilterCount++;
+    if (filters.keyword && filters.keyword.trim()) activeFilterCount++;
+    if (curSort !== "priority") activeFilterCount++;
+    var hasFilter = activeFilterCount > 0;
     function resetAllFilters() {
       filters.subject = "";
       filters.grade = "";
@@ -1213,6 +1252,7 @@
       filters.onlyOverdue = false;
       filters.keyword = "";
       filters.sort = "priority";
+      saveQueueFilters(filters);
       renderQueueTab(body, filters, switchTab);
     }
     var resetBtn = makeEl("button", {
@@ -1263,10 +1303,18 @@
       });
     }
 
+    var activeBadge = makeEl("span", {
+      id: "p169-filter-active-badge",
+      className: "p169-badge" + (activeFilterCount > 0 ? " grade" : ""),
+      style: { marginLeft: "auto", alignSelf: "center" },
+      text: activeFilterCount > 0 ? ("絞込 " + activeFilterCount + "件") : "絞込なし"
+    });
+    filterRow.appendChild(activeBadge);
+
     var countBadge = makeEl("span", {
       id: "p169-queue-count",
       className: "p169-badge",
-      style: { marginLeft: "auto", alignSelf: "center" },
+      style: { alignSelf: "center" },
       text: "表示 " + queue.length + "件"
     });
     filterRow.appendChild(countBadge);
@@ -1568,7 +1616,24 @@
     var tabs = makeEl("div", { className: "p169-tabs" });
     var body = makeEl("div");
     var initOpts = opts && typeof opts === "object" ? opts : {};
-    var filters = { subject: safeStr(initOpts.subject, 32), grade: safeStr(initOpts.grade, 16), tier: "", onlyDue: true, onlyOverdue: false };
+    var savedFl = loadSavedQueueFilters();
+    var filters = savedFl ? {
+      subject: safeStr(initOpts.subject, 32) || savedFl.subject,
+      grade: safeStr(initOpts.grade, 16) || savedFl.grade,
+      tier: savedFl.tier,
+      onlyDue: savedFl.onlyDue,
+      onlyOverdue: savedFl.onlyOverdue,
+      keyword: savedFl.keyword,
+      sort: savedFl.sort
+    } : {
+      subject: safeStr(initOpts.subject, 32),
+      grade: safeStr(initOpts.grade, 16),
+      tier: "",
+      onlyDue: true,
+      onlyOverdue: false,
+      keyword: "",
+      sort: "priority"
+    };
     var tabDefs = [
       ["queue", "今日の復習キュー"],
       ["drill", "即復習チャレンジ"],

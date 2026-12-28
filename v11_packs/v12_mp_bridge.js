@@ -115,13 +115,13 @@
       try {
         var gs = S.adapter.getState();
         if (gs && typeof gs === "object") return gs;
-      } catch (_) {}
+      } catch (e) { void e; }
     }
     if (typeof SL.getState === "function") {
       try {
         var s2 = SL.getState();
         if (s2 && typeof s2 === "object") return s2;
-      } catch (_) {}
+      } catch (e) { void e; }
     }
     if (SL.state && Array.isArray(SL.state.party)) return SL.state;
     if (global.state && Array.isArray(global.state.party)) return global.state;
@@ -183,10 +183,10 @@
     syncArrayInPlace(gs.party, snap.party || []);
     syncArrayInPlace(gs.wagon, snap.wagon || []);
     if (S.battleCtx && S.battleCtx.cbs && typeof S.battleCtx.cbs.renderParty === "function") {
-      try { S.battleCtx.cbs.renderParty(); } catch (_) {}
+      try { S.battleCtx.cbs.renderParty(); } catch (e) { void e; }
     }
     if (typeof S.adapter.renderPartyTab === "function") {
-      try { S.adapter.renderPartyTab(); } catch (_) {}
+      try { S.adapter.renderPartyTab(); } catch (e) { void e; }
     }
     return true;
   }
@@ -208,14 +208,14 @@
       try {
         var customS = S.adapter.getSubjects(st);
         if (Array.isArray(customS) && customS.length) subjects = customS.map(String);
-      } catch (_) {}
+      } catch (e) { void e; }
     }
     var items = [];
     if (typeof S.adapter.getItems === "function") {
       try {
         var customI = S.adapter.getItems(st);
         if (Array.isArray(customI)) items = clean(customI) || [];
-      } catch (_) {}
+      } catch (e) { void e; }
     } else if (st && st.items && typeof st.items === "object") {
       var ik = Object.keys(st.items);
       for (var i = 0; i < ik.length; i++) {
@@ -554,7 +554,7 @@
       if ("py" in gs) gs.py = Math.round(warp.y);
       if ("dir" in gs && warp.dir) gs.dir = warp.dir;
       if (typeof S.adapter.renderField === "function") {
-        try { S.adapter.renderField(); } catch (_) {}
+        try { S.adapter.renderField(); } catch (e) { void e; }
       }
       onFieldPosition({ mapId: warp.mapId, x: warp.x, y: warp.y, dir: warp.dir }, { force: true });
       return true;
@@ -950,7 +950,7 @@
         if (UI) UI.showToast("⚡ 操作を引き継ぎました", "warn");
         renderHostLockBanner();
         if (S.battleCtx && S.battleCtx.cbs && typeof S.battleCtx.cbs.showCommands === "function" && B.getState().phase === "command") {
-          try { S.battleCtx.cbs.showCommands(); } catch (_) {}
+          try { S.battleCtx.cbs.showCommands(); } catch (e) { void e; }
         }
       }
     } else if (act === "cycle_ctrl" && P) {
@@ -1045,7 +1045,7 @@
             renderHostLockBanner();
             renderGuestBattleOverlay();
             if (typeof S.adapter.renderPartyTab === "function") {
-              try { S.adapter.renderPartyTab(); } catch (_) {}
+              try { S.adapter.renderPartyTab(); } catch (e) { void e; }
             }
           }
         });
@@ -1118,13 +1118,13 @@
           if (!isGuest() || !fx) return;
           if (fx.se) {
             if (typeof S.adapter.playSE === "function") {
-              try { S.adapter.playSE(fx.se); } catch (_) {}
+              try { S.adapter.playSE(fx.se); } catch (e) { void e; }
             } else if (SL.Audio && typeof SL.Audio.playSE === "function") {
-              try { SL.Audio.playSE(fx.se); } catch (_) {}
+              try { SL.Audio.playSE(fx.se); } catch (e) { void e; }
             }
           }
           if (fx.spell && typeof S.adapter.playSpellFX === "function") {
-            try { S.adapter.playSpellFX(fx.spell, fx.opts || {}); } catch (_) {}
+            try { S.adapter.playSpellFX(fx.spell, fx.opts || {}); } catch (e) { void e; }
           }
         });
         B.on("battle_end", function () {
@@ -1316,7 +1316,7 @@
           if (typeof args[ai] === "function") {
             (function (idx, origCb) {
               args[idx] = function () {
-                try { B.onBattleEnd(arguments[0]); } catch (_) {}
+                try { B.onBattleEnd(arguments[0]); } catch (e) { void e; }
                 return origCb.apply(this, arguments);
               };
             })(ai, args[ai]);
@@ -1335,7 +1335,7 @@
                 if (typeof SL._mpCoreRenderParty === "function") SL._mpCoreRenderParty();
               }
             });
-          } catch (_) {}
+          } catch (e) { void e; }
         }
         return origStart.apply(SL.Battle, args);
       };
