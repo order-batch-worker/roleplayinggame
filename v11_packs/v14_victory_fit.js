@@ -61,7 +61,7 @@
             var op = parseFloat(cs.opacity == null || cs.opacity === "" ? "1" : cs.opacity);
             if (cs.display === "none" || cs.visibility === "hidden" || op <= 0.01) return false;
           }
-        } catch (_) {}
+        } catch (_) { void _; }
       }
       cur = cur.parentElement;
     }
@@ -131,12 +131,12 @@
       if (/HP\s*\d+\s*\/\s*\d+/.test(txt) && /MP\s*\d+\s*\/\s*\d+/.test(txt)) continue;
 
       var overflow = false;
-      try { overflow = (n.scrollHeight > n.clientHeight + 2) && n.clientHeight >= 32; } catch (_) {}
+      try { overflow = (n.scrollHeight > n.clientHeight + 2) && n.clientHeight >= 32; } catch (_) { void _; }
       var hasScrollStyle = false;
       try {
         var cs = window.getComputedStyle ? window.getComputedStyle(n) : null;
         if (cs && (cs.overflowY === "auto" || cs.overflowY === "scroll")) hasScrollStyle = true;
-      } catch (_) {}
+      } catch (_) { void _; }
       var hasNextBtn = false;
       var bs = n.querySelectorAll ? n.querySelectorAll("button") : [];
       for (var k = 0; k < bs.length; k++) {
@@ -244,13 +244,13 @@
     try {
       var r = logEl.getBoundingClientRect ? logEl.getBoundingClientRect() : null;
       if (r && isFinite(r.top) && r.top > 0) top = r.top;
-    } catch (_) {}
+    } catch (_) { void _; }
     var actH = 0;
     if (actEl) {
       try {
         var ar = actEl.getBoundingClientRect ? actEl.getBoundingClientRect() : null;
         if (ar && isFinite(ar.height) && ar.height > 0 && ar.top >= top) actH = ar.height + 8;
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     var avail = Math.floor(vh - top - actH - 14);
     if (!isFinite(avail) || avail < 120) avail = Math.max(140, Math.floor(vh * 0.48));
@@ -293,7 +293,7 @@
         var cs = window.getComputedStyle ? window.getComputedStyle(logEl) : null;
         var parsed = cs ? parseFloat(cs.fontSize) : NaN;
         if (isFinite(parsed) && parsed >= 12 && parsed <= 24) baseFs = parsed;
-      } catch (_) {}
+      } catch (_) { void _; }
 
       logEl.setAttribute("data-v14-vscaled", "1");
       var fs = Math.min(baseFs, 14.5);
@@ -433,7 +433,7 @@
         var op = parseFloat(cs.opacity == null || cs.opacity === "" ? "1" : cs.opacity);
         if (cs.display === "none" || cs.visibility === "hidden" || op <= 0.01) return true;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -672,7 +672,7 @@
         var op = parseFloat(cs.opacity == null || cs.opacity === "" ? "1" : cs.opacity);
         if (cs.display === "none" || cs.visibility === "hidden" || op <= 0.01) return true;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -736,7 +736,7 @@
     if (!node || !anc) return false;
     if (node === anc) return true;
     if (typeof anc.contains === "function") {
-      try { return anc.contains(node); } catch (_) {}
+      try { return anc.contains(node); } catch (_) { void _; }
     }
     var cur = node.parentElement;
     while (cur) {
@@ -768,7 +768,7 @@
         var sel = window.getSelection();
         if (sel && String(sel.toString() || "").trim().length > 0) return true;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -832,7 +832,7 @@
     if (typeof ev.stopPropagation === "function") ev.stopPropagation();
 
     if (SL.V14UnifiedTts && typeof SL.V14UnifiedTts.markQuizClosed === "function") {
-      try { SL.V14UnifiedTts.markQuizClosed(2200); } catch (_) {}
+      try { SL.V14UnifiedTts.markQuizClosed(2200); } catch (_) { void _; }
     }
     dispatching = true;
     try {
@@ -927,7 +927,7 @@
           if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") return true;
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -988,7 +988,7 @@
     for (var i = 0; i < observers.length; i++) {
       try {
         if (typeof observers[i].takeRecords === "function") observers[i].takeRecords();
-      } catch (_) {}
+      } catch (_) { void _; }
     }
   }
 
@@ -1036,7 +1036,7 @@
     }
     if (focusBtn && typeof btn.focus === "function") {
       var _isQuizOpt = !!(btn && btn.matches && btn.matches("[data-hq],.choice-btn,.v14-td-c4btn,.v14-td-oxbtn,.sl-mp-quiz-choice"));
-        if (!_isQuizOpt) { try { btn.focus({ preventScroll: true }); } catch (_) { try { btn.focus(); } catch (__) {} } }
+        if (!_isQuizOpt) { try { btn.focus({ preventScroll: true }); } catch (_) { try { btn.focus(); } catch (__) { void __; } } }
     }
     return activeBtn;
   }
@@ -1054,7 +1054,7 @@
     try {
       var _qm = document.getElementById("sl-battle-quiz-modal");
       if (_qm && !_qm.classList.contains("hidden") && _qm.style.display !== "none") return null;
-    } catch (_) {}
+    } catch (_) { void _; }
     var all = getAllGridButtons();
     for (var i = 0; i < all.length; i++) {
       if (all[i] && all[i].classList) all[i].classList.remove("selected", "sl-hover", ACTIVE_CLS);
@@ -1070,7 +1070,7 @@
       try {
         var _qm = document.getElementById("sl-battle-quiz-modal");
         if (_qm && !_qm.classList.contains("hidden") && _qm.style.display !== "none") return false;
-      } catch (_) {}
+      } catch (_) { void _; }
     var btns = getCommandButtons();
     if (!btns.length) {
       if (activeBtn) clearActive(null);

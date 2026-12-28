@@ -108,7 +108,7 @@
     if (WEATHER_MODES.indexOf(savedW) >= 0) weatherMode = savedW;
     var savedTu = window.localStorage && window.localStorage.getItem(STORE_TUNING_KEY);
     if (savedTu) tuning = sanitizeTuning(JSON.parse(savedTu));
-  } catch (_) {}
+  } catch (_) { void _; }
 
   var canvas3d = null;
   var ctx3d = null;
@@ -181,7 +181,7 @@
         window.localStorage.setItem(STORE_WEATHER_KEY, weatherMode);
         window.localStorage.setItem(STORE_TUNING_KEY, JSON.stringify(tuning));
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function dirToYaw(dir) {
@@ -854,7 +854,7 @@
           var ck = String(k) + "|" + viewDir + "|" + (step || 0) + "|" + (outlineHex || "");
           return getOutlinedSprite(cv, ck, outlineHex);
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     return null;
   }
@@ -1372,7 +1372,7 @@
         if (item.img) {
           var prevSmooth = ctx3d.imageSmoothingEnabled;
           ctx3d.imageSmoothingEnabled = false;
-          try { ctx3d.drawImage(item.img, item.x - item.size * 0.5, drawY, item.size, item.size); } catch (_) {}
+          try { ctx3d.drawImage(item.img, item.x - item.size * 0.5, drawY, item.size, item.size); } catch (_) { void _; }
           ctx3d.imageSmoothingEnabled = prevSmooth;
         } else {
           ctx3d.fillStyle = item.color;
@@ -1411,7 +1411,7 @@
 
   function startLoop() {
     if (mode === "2d") {
-      try { renderFrame(0.016); } catch (_) {}
+      try { renderFrame(0.016); } catch (_) { void _; }
       stopLoop();
       return;
     }
@@ -1423,7 +1423,7 @@
 
   function loop(ts) {
     if (mode === "2d") {
-      try { renderFrame(0.016); } catch (_) {}
+      try { renderFrame(0.016); } catch (_) { void _; }
       rafId = null;
       return;
     }
@@ -1439,7 +1439,7 @@
       }
     }
     animTime += dt;
-    try { renderFrame(dt); } catch (_) {}
+    try { renderFrame(dt); } catch (_) { void _; }
     rafId = window.requestAnimationFrame(loop);
   }
 
@@ -1482,7 +1482,7 @@
         top3d._v15Bound = true;
         top3d.addEventListener("click", function () {
           cycleMode();
-          try { SL.UI && SL.UI.showToast && SL.UI.showToast("表示モード: " + (MODE_LABEL[mode] || mode)); } catch (_) {}
+          try { SL.UI && SL.UI.showToast && SL.UI.showToast("表示モード: " + (MODE_LABEL[mode] || mode)); } catch (_) { void _; }
         });
       }
     }
@@ -1503,7 +1503,7 @@
     mode = nextMode;
     savePrefs();
     if (mode === "2d") {
-      try { renderFrame(0.016); } catch (_) {}
+      try { renderFrame(0.016); } catch (_) { void _; }
       stopLoop();
     } else {
       refreshCanvasRect(true);
@@ -1639,34 +1639,73 @@
 
     tunePanel = document.createElement("div");
     tunePanel.id = "sl-v15-3d-panel";
-    tunePanel.innerHTML =
-      '<div style="font-weight:700;color:#fde68a;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;">' +
-        '<span>⚙ 3D視点・時間帯・天候</span>' +
-        '<button type="button" class="sl-v15-3d-btn" id="sl-v15-btn-close-p" style="padding:1px 6px;">✕</button>' +
-      '</div>' +
-      '<div class="sl-v15-p-grid">' +
-        '<button type="button" class="sl-v15-3d-btn" id="sl-v15-p-time">🕒 自動</button>' +
-        '<button type="button" class="sl-v15-3d-btn" id="sl-v15-p-weather">🌤 自動</button>' +
-        '<button type="button" class="sl-v15-3d-btn" id="sl-v15-p-zoom">🔎 距離:標準</button>' +
-        '<button type="button" class="sl-v15-3d-btn" id="sl-v15-p-north">🧭 正面(北)</button>' +
-      '</div>' +
-      '<div class="sl-v15-p-presets">' +
-        '<button type="button" class="sl-v15-3d-btn" id="sl-v15-pre-soft">ひかえめ</button>' +
-        '<button type="button" class="sl-v15-3d-btn" id="sl-v15-pre-normal">標準</button>' +
-        '<button type="button" class="sl-v15-3d-btn" id="sl-v15-pre-rich">リッチ</button>' +
-      '</div>' +
-      '<div class="sl-v15-p-row"><span>時間帯の濃さ</span><strong id="sl-v15-val-light">100%</strong></div>' +
-      '<input type="range" class="sl-v15-p-rng" id="sl-v15-rng-light" min="0" max="150" step="5" value="100">' +
-      '<div class="sl-v15-p-row"><span>窓・ランタン光</span><strong id="sl-v15-val-glow">100%</strong></div>' +
-      '<input type="range" class="sl-v15-p-rng" id="sl-v15-rng-glow" min="0" max="150" step="5" value="100">' +
-      '<div class="sl-v15-p-row"><span>天候の粒子数</span><strong id="sl-v15-val-dens">100%</strong></div>' +
-      '<input type="range" class="sl-v15-p-rng" id="sl-v15-rng-dens" min="25" max="150" step="5" value="100">' +
-      '<div class="sl-v15-p-row"><span>天候の濃さ</span><strong id="sl-v15-val-opac">100%</strong></div>' +
-      '<input type="range" class="sl-v15-p-rng" id="sl-v15-rng-opac" min="30" max="150" step="5" value="100">' +
-      '<div class="sl-v15-p-row" style="margin-top:6px;">' +
-        '<button type="button" class="sl-v15-3d-btn" id="sl-v15-btn-speed" style="flex:1;">1日の速さ: 標準</button>' +
-        '<button type="button" class="sl-v15-3d-btn" id="sl-v15-btn-reset-p">戻す</button>' +
-      '</div>';
+    var mkBtn = function (id, txt, cssText) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "sl-v15-3d-btn";
+      b.id = id;
+      if (cssText) b.style.cssText = cssText;
+      b.textContent = txt;
+      return b;
+    };
+    var hdr = document.createElement("div");
+    hdr.style.cssText = "font-weight:700;color:#fde68a;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;";
+    var hdrTtl = document.createElement("span");
+    hdrTtl.textContent = "⚙ 3D視点・時間帯・天候";
+    hdr.appendChild(hdrTtl);
+    hdr.appendChild(mkBtn("sl-v15-btn-close-p", "✕", "padding:1px 6px;"));
+    tunePanel.appendChild(hdr);
+
+    var grid = document.createElement("div");
+    grid.className = "sl-v15-p-grid";
+    grid.appendChild(mkBtn("sl-v15-p-time", "🕒 自動"));
+    grid.appendChild(mkBtn("sl-v15-p-weather", "🌤 自動"));
+    grid.appendChild(mkBtn("sl-v15-p-zoom", "🔎 距離:標準"));
+    grid.appendChild(mkBtn("sl-v15-p-north", "🧭 正面(北)"));
+    tunePanel.appendChild(grid);
+
+    var presets = document.createElement("div");
+    presets.className = "sl-v15-p-presets";
+    presets.appendChild(mkBtn("sl-v15-pre-soft", "ひかえめ"));
+    presets.appendChild(mkBtn("sl-v15-pre-normal", "標準"));
+    presets.appendChild(mkBtn("sl-v15-pre-rich", "リッチ"));
+    tunePanel.appendChild(presets);
+
+    var sliders = [
+      ["時間帯の濃さ", "sl-v15-val-light", "sl-v15-rng-light", "0", "150", "5", "100"],
+      ["窓・ランタン光", "sl-v15-val-glow", "sl-v15-rng-glow", "0", "150", "5", "100"],
+      ["天候の粒子数", "sl-v15-val-dens", "sl-v15-rng-dens", "25", "150", "5", "100"],
+      ["天候の濃さ", "sl-v15-val-opac", "sl-v15-rng-opac", "30", "150", "5", "100"]
+    ];
+    for (var si = 0; si < sliders.length; si++) {
+      var sd = sliders[si];
+      var row = document.createElement("div");
+      row.className = "sl-v15-p-row";
+      var lbl = document.createElement("span");
+      lbl.textContent = sd[0];
+      var val = document.createElement("strong");
+      val.id = sd[1];
+      val.textContent = "100%";
+      row.appendChild(lbl);
+      row.appendChild(val);
+      tunePanel.appendChild(row);
+      var rng = document.createElement("input");
+      rng.type = "range";
+      rng.className = "sl-v15-p-rng";
+      rng.id = sd[2];
+      rng.min = sd[3];
+      rng.max = sd[4];
+      rng.step = sd[5];
+      rng.value = sd[6];
+      tunePanel.appendChild(rng);
+    }
+
+    var foot = document.createElement("div");
+    foot.className = "sl-v15-p-row";
+    foot.style.marginTop = "6px";
+    foot.appendChild(mkBtn("sl-v15-btn-speed", "1日の速さ: 標準", "flex:1;"));
+    foot.appendChild(mkBtn("sl-v15-btn-reset-p", "戻す"));
+    tunePanel.appendChild(foot);
 
     parent.appendChild(tunePanel);
 

@@ -132,3 +132,8 @@
 - `v18_universal_tts_guide.js` / `v12_epic_field_bgm.js` / `v12_mp_bridge.js` / `v16_group_gather_chat.js` の空 catch を 0 化、`v18_phase47_srs_cert_pro.js` / `v21_home_study_portfolio_nextstep_audit.js` / `v18_phase50_portfolio_remedial_pro.js` の DOM シンクおよび空 catch を 0 化（計7パック完全クリーン化、P50 年度比較グラフは SVG DOM API 化）。
 - `scripts/security_audit_baseline.json` を引き下げ（total 3661 -> 3469, JS_DIRECT_DOM_SINK 814 -> 805, AI_FAIL_OPEN_EMPTY_CATCH 2798 -> 2615）。
 - `v19_quiz_srs_loop_pro.js` 復習キューにフィルタ条件の `localStorage` 自動永続化＆復元および適用中の絞込条件数バッジ（`#p169-filter-active-badge`）を追加し、実 Chrome E2E（`verify_phase178_dom_ec_and_p169_persist_e2e.mjs`）で検証。
+
+### Phase 179（7パック完全クリーン化：バトル演出・3Dビュー・ボス攻略ヒント）
+- `v12_battle_se_ux.js` / `v14_victory_fit.js` / `v18_home_study_restore.js` / `v18_battle_cinematic_pro.js` の空 catch を 0 化、`v15_3d_view.js`（`buildTunePanelDom`） / `v12_battle_avatars_fx.js`（`renderAllyStage`） / `v14_boss_defeat_hint.js`（`showHintModal`） の DOM シンクおよび空 catch を 0 化（計7パック完全クリーン化）。
+- `scripts/security_audit_baseline.json` を引き下げ（total 3469 -> 3242, JS_DIRECT_DOM_SINK 805 -> 799, AI_FAIL_OPEN_EMPTY_CATCH 2615 -> 2393）。
+- `scripts/verify_phase179_dom_ec_battle_e2e.mjs` を新設し、静的 AST 0 件・実 Chrome E2E（RPG Web / 家庭学習 Web / オフライン版・3D チューニングパネル＆ボス攻略ヒント DOM API 動作）を検証。

@@ -216,10 +216,10 @@
   }
   function clearFx() {
     _anims = []; _dashes = []; _casts = []; _parts = []; _floats = []; _banners = [];
-    if (_raf && typeof window !== "undefined" && window.cancelAnimationFrame) { try { window.cancelAnimationFrame(_raf); } catch (_) {} }
+    if (_raf && typeof window !== "undefined" && window.cancelAnimationFrame) { try { window.cancelAnimationFrame(_raf); } catch (_) { void _; } }
     _raf = 0;
     if (_ctx && _cv) {
-      try { try{_ctx.setTransform(1,0,0,1,0,0);}catch(_){} _ctx.clearRect(0,0,(_cv&&_cv.width)||4096,(_cv&&_cv.height)||4096); try{var _dpr=Math.min(window.devicePixelRatio||1,2);_ctx.setTransform(_dpr,0,0,_dpr,0,0);}catch(_){}; } catch (_) {}
+      try { try{_ctx.setTransform(1,0,0,1,0,0);}catch (_) { void _; } _ctx.clearRect(0,0,(_cv&&_cv.width)||4096,(_cv&&_cv.height)||4096); try{var _dpr=Math.min(window.devicePixelRatio||1,2);_ctx.setTransform(_dpr,0,0,_dpr,0,0);}catch (_) { void _; }; } catch (_) { void _; }
       _cv.classList.remove("open");
     }
     setAllyHidden(-1, false); setEnemyHidden(-1, false);
@@ -299,7 +299,7 @@
       if (cvs[i].width < 96) { cvs[i].width = 96; cvs[i].height = 96; changed = true; }
     }
     if (changed && SL.BattleAvatars && typeof SL.BattleAvatars.refresh === "function") {
-      try { SL.BattleAvatars.refresh(); } catch (_) {}
+      try { SL.BattleAvatars.refresh(); } catch (_) { void _; }
     }
   }
   function getEnemyTargetPoint(enemyIdx) {
@@ -463,16 +463,16 @@
   function getAllySpriteCanvas(unit, idx, dir, step) {
     if (typeof document === "undefined") return null;
     var monId = unit && (unit.monsterId || unit.speciesId);
-    if (monId && typeof SL._getMonFollowerCv === "function") { try { var mc = SL._getMonFollowerCv(monId); if (mc && mc.width > 0) return mc; } catch (_) {} }
+    if (monId && typeof SL._getMonFollowerCv === "function") { try { var mc = SL._getMonFollowerCv(monId); if (mc && mc.width > 0) return mc; } catch (_) { void _; } }
     var sp = SL.Sprites;
     if (sp && typeof sp.getChar === "function") {
       var role = "hero";
       if (idx !== 0 && unit && !unit.isHero && unit.id !== "hero") {
         role = unit.sprite || unit.role || unit.avatar || unit.charRole || unit.id || "hero";
-        try { if (typeof SL._resolveHumanRole === "function") role = SL._resolveHumanRole(unit) || role; } catch (_) {}
+        try { if (typeof SL._resolveHumanRole === "function") role = SL._resolveHumanRole(unit) || role; } catch (_) { void _; }
       }
-      try { var hc = sp.getChar(role, dir || "up", step ? 1 : 0); if (hc && hc.width > 0) return hc; } catch (_) {}
-      try { var h2 = sp.getChar("hero", dir || "up", step ? 1 : 0); if (h2 && h2.width > 0) return h2; } catch (_) {}
+      try { var hc = sp.getChar(role, dir || "up", step ? 1 : 0); if (hc && hc.width > 0) return hc; } catch (_) { void _; }
+      try { var h2 = sp.getChar("hero", dir || "up", step ? 1 : 0); if (h2 && h2.width > 0) return h2; } catch (_) { void _; }
     }
     var stage = document.getElementById("v13-ally-stage");
     if (stage) { var scv = stage.querySelector('.v13-ally-slot[data-ally-idx="' + idx + '"] .v13-ally-cv'); if (scv && scv.width > 0) return scv; }
@@ -487,7 +487,7 @@
     if (ec && ec.width > 0) return ec;
     if (enemyObj && enemyObj.species && SL.Monsters && typeof SL.Monsters.drawMonster === "function") {
       var tmp = document.createElement("canvas"); tmp.width = 32; tmp.height = 32;
-      try { SL.Monsters.drawMonster(tmp, enemyObj.species); return tmp; } catch (_) {}
+      try { SL.Monsters.drawMonster(tmp, enemyObj.species); return tmp; } catch (_) { void _; }
     }
     return null;
   }
@@ -508,7 +508,7 @@
         g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);
         o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + 0.30);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
   function spawnParts(x, y, count, cols, spd, grav, size, life) {
     var now = Date.now();
@@ -577,7 +577,7 @@
       }
     } else {
       var ec = document.getElementById("enemy-canvas");
-      if (ec) { ec.classList.remove("v18-single-hit"); try { void ec.offsetWidth; } catch (_) {} ec.classList.add("v18-single-hit"); setTimeout(function () { if (ec) ec.classList.remove("v18-single-hit"); }, 500); }
+      if (ec) { ec.classList.remove("v18-single-hit"); try { void ec.offsetWidth; } catch (_) { void _; } ec.classList.add("v18-single-hit"); setTimeout(function () { if (ec) ec.classList.remove("v18-single-hit"); }, 500); }
       var ptS = getEnemyTargetPoint(0);
       pushImpactBurst(ptS, crit ? "crit" : "slash", crit ? PALETTES.thunder : PALETTES.slash, crit ? 3 : 2);
       if (crit) addFloat("会心!!", ptS.x, ptS.y - 38, "#fde047", true);
@@ -588,7 +588,7 @@
     if (typeof document === "undefined" || !isBattleVisible()) return;
     var pt = getAllyPoint(allyIdx), stage = document.getElementById("v13-ally-stage");
     var slot = stage && stage.querySelector('.v13-ally-slot[data-ally-idx="' + allyIdx + '"]');
-    if (slot) { slot.classList.remove("anim-hit", "anim-def"); try { void slot.offsetWidth; } catch (_) {} slot.classList.add(blocked ? "anim-def" : "anim-hit"); setTimeout(function () { if (slot) slot.classList.remove("anim-hit", "anim-def"); }, 420); }
+    if (slot) { slot.classList.remove("anim-hit", "anim-def"); try { void slot.offsetWidth; } catch (_) { void _; } slot.classList.add(blocked ? "anim-def" : "anim-hit"); setTimeout(function () { if (slot) slot.classList.remove("anim-hit", "anim-def"); }, 420); }
     if (blocked) { addFloat("GUARD!", pt.x, pt.y - 16, "#7dd3fc", true); spawnParts(pt.x, pt.y, 16, ["#e0f2fe", "#38bdf8", "#facc15"], 110, -20, 4.5, 420); }
     else { addFloat("-" + dmg, pt.x, pt.y - 12, "#fca5a5", dmg >= 25); spawnParts(pt.x, pt.y, 14, ["#ffffff", "#fb7185", "#ef4444"], 110, 45, 4.5, 380); }
     kickRaf();
@@ -649,7 +649,7 @@
           ec.style.setProperty("--v13-ely", ly + "px");
           ec.style.setProperty("animation-duration", animDur, "important");
           ec.classList.remove("v13-enemy-lunge");
-          try { void ec.offsetWidth; } catch (_) {}
+          try { void ec.offsetWidth; } catch (_) { void _; }
           ec.classList.add("v13-enemy-lunge");
           setTimeout(function () { if (ec) { ec.classList.remove("v13-enemy-lunge"); ec.style.removeProperty("animation-duration"); } }, actDur);
         }
@@ -670,7 +670,7 @@
       if (SL.V18MultiBattle && SL.V18MultiBattle.pulseEnemyActor) SL.V18MultiBattle.pulseEnemyActor(ov, enemyIdx, "cast", castDur + 120);
     } else {
       var ec2 = document.getElementById("enemy-canvas");
-      if (ec2) { ec2.style.setProperty("--v18-cast-glow", info.pal.glow); ec2.classList.remove("v18-single-cast"); try { void ec2.offsetWidth; } catch (_) {} ec2.classList.add("v18-single-cast"); setTimeout(function () { if (ec2) ec2.classList.remove("v18-single-cast"); }, castDur + 140); }
+      if (ec2) { ec2.style.setProperty("--v18-cast-glow", info.pal.glow); ec2.classList.remove("v18-single-cast"); try { void ec2.offsetWidth; } catch (_) { void _; } ec2.classList.add("v18-single-cast"); setTimeout(function () { if (ec2) ec2.classList.remove("v18-single-cast"); }, castDur + 140); }
     }
     setEnemyHidden(enemyIdx, true);
     playCastChargeSE(info.pal, true);
@@ -973,9 +973,9 @@
   function tick() {
     if (!_ctx || !_cv || !isBattleVisible()) { clearFx(); return; }
     resizeCanvas();
-    try { _ctx.save(); _ctx.setTransform(1, 0, 0, 1, 0, 0); _ctx.clearRect(0, 0, _cv.width, _cv.height); _ctx.restore(); } catch (_) {}
+    try { _ctx.save(); _ctx.setTransform(1, 0, 0, 1, 0, 0); _ctx.clearRect(0, 0, _cv.width, _cv.height); _ctx.restore(); } catch (_) { void _; }
     if (_dashes.length) { for (var _di = 0; _di < _dashes.length; _di++) { setAllyHidden(_dashes[_di].idx, true); } }
-    var now = Date.now(); try{_ctx.setTransform(1,0,0,1,0,0);}catch(_){} _ctx.clearRect(0,0,(_cv&&_cv.width)||4096,(_cv&&_cv.height)||4096); try{var _dpr=Math.min(window.devicePixelRatio||1,2);_ctx.setTransform(_dpr,0,0,_dpr,0,0);}catch(_){};
+    var now = Date.now(); try{_ctx.setTransform(1,0,0,1,0,0);}catch (_) { void _; } _ctx.clearRect(0,0,(_cv&&_cv.width)||4096,(_cv&&_cv.height)||4096); try{var _dpr=Math.min(window.devicePixelRatio||1,2);_ctx.setTransform(_dpr,0,0,_dpr,0,0);}catch (_) { void _; };
     _casts = _casts.filter(function (c) { return drawCastSequence(_ctx, c, now); });
     _anims = _anims.filter(function (a) { var ap = (now - a.t0) / a.dur; if (ap < 1) { drawSpellAnim(_ctx, a, Math.max(0, ap)); return true; } return false; });
     if (_dashes.length > 1) { for (var _k = 0; _k < _dashes.length - 1; _k++) { setAllyHidden(_dashes[_k].idx, false); } _dashes = [_dashes[_dashes.length - 1]]; }
@@ -1024,5 +1024,5 @@
   };
   if (typeof document !== "undefined") { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
 
-  try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p106-ally-hide-style")) { var _p106 = document.createElement("style"); _p106.id = "v18-p106-ally-hide-style"; _p106.textContent = "/* v18-p106-ally-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing *{opacity:0!important;visibility:hidden!important;animation:none!important;filter:none!important;}"; document.head.appendChild(_p106); } } catch (_) {}
+  try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p106-ally-hide-style")) { var _p106 = document.createElement("style"); _p106.id = "v18-p106-ally-hide-style"; _p106.textContent = "/* v18-p106-ally-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing *{opacity:0!important;visibility:hidden!important;animation:none!important;filter:none!important;}"; document.head.appendChild(_p106); } } catch (_) { void _; }
 })();

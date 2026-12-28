@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "phase": 178,
-  "updatedAt": "2026-12-28T03:38:39.078Z",
+  "phase": 179,
+  "updatedAt": "2026-12-28T05:13:54.609Z",
   "policy": {
     "criticalMaxAllowedOutsideAllowlist": 0,
     "allowRuleCountIncrease": false,
@@ -20,12 +20,12 @@
   },
   "tools": {
     "sec_ast_audit": {
-      "total": 3469,
+      "total": 3242,
       "rules": {
-        "AI_FAIL_OPEN_EMPTY_CATCH": 2615,
-        "JS_DIRECT_DOM_SINK": 805,
+        "AI_FAIL_OPEN_EMPTY_CATCH": 2393,
+        "HTML_INLINE_EVENT": 45,
         "JS_DANGEROUS_URL_SCHEME": 5,
-        "HTML_INLINE_EVENT": 44
+        "JS_DIRECT_DOM_SINK": 799
       },
       "byRuleFile": {
         "AI_FAIL_OPEN_EMPTY_CATCH": {
@@ -39,26 +39,21 @@
           "scripts/verify_phase126_rpg_e2e.mjs": 4,
           "scripts/verify_regression_vm.mjs": 7,
           "star_lineage_edu_original-v11.html": 22,
-          "star_lineage_home_study_offline.html": 669,
-          "star_lineage_school_offline.html": 927,
+          "star_lineage_home_study_offline.html": 637,
+          "star_lineage_school_offline.html": 832,
           "v11_packs/v11_core_engine.js": 45,
           "v11_packs/v12_adaptive_director.js": 19,
-          "v11_packs/v12_battle_avatars_fx.js": 10,
-          "v11_packs/v12_battle_se_ux.js": 15,
           "v11_packs/v12_bgm_engine.js": 26,
           "v11_packs/v12_mp_transport.js": 37,
           "v11_packs/v12_party_save_zoom.js": 2,
           "v11_packs/v12_party_swap_ux.js": 6,
           "v11_packs/v12_party_ui.js": 5,
           "v11_packs/v12_stage_hint.js": 4,
-          "v11_packs/v14_boss_defeat_hint.js": 10,
           "v11_packs/v14_park_core.js": 70,
           "v11_packs/v14_quiz_bgm.js": 61,
           "v11_packs/v14_quiz_tts.js": 92,
           "v11_packs/v14_study_inquiry100.js": 11,
           "v11_packs/v14_tabdori_quiz.js": 24,
-          "v11_packs/v14_victory_fit.js": 16,
-          "v11_packs/v15_3d_view.js": 9,
           "v11_packs/v15_study_quick.js": 19,
           "v11_packs/v16_animal_island.js": 15,
           "v11_packs/v16_epilogue.js": 14,
@@ -69,10 +64,8 @@
           "v11_packs/v17_craft_verse.js": 5,
           "v11_packs/v17_mega_hub.js": 11,
           "v11_packs/v17_park_100_engine.js": 3,
-          "v11_packs/v18_battle_cinematic_pro.js": 19,
           "v11_packs/v18_fullscreen_battle_megahub_pro.js": 6,
           "v11_packs/v18_hero_skins_bonuses.js": 1,
-          "v11_packs/v18_home_study_restore.js": 16,
           "v11_packs/v18_island_slowlife_pro.js": 8,
           "v11_packs/v18_megahub_rich_ext.js": 3,
           "v11_packs/v18_multi_enemy_battle.js": 7,
@@ -105,7 +98,7 @@
         "HTML_INLINE_EVENT": {
           "star_lineage_edu_original-v11.html": 36,
           "star_lineage_home_study_offline.html": 4,
-          "star_lineage_school_offline.html": 4
+          "star_lineage_school_offline.html": 5
         },
         "JS_DANGEROUS_URL_SCHEME": {
           "scripts/verify_phase149_security_hardening.mjs": 5
@@ -118,16 +111,14 @@
           "scripts/verify_regression_vm.mjs": 6,
           "star_lineage_edu_original-v11.html": 36,
           "star_lineage_home_study_offline.html": 169,
-          "star_lineage_school_offline.html": 282,
+          "star_lineage_school_offline.html": 279,
           "v11_packs/v11_core_engine.js": 27,
           "v11_packs/v12_adaptive_director.js": 5,
-          "v11_packs/v12_battle_avatars_fx.js": 1,
           "v11_packs/v12_enemy_hp_ui.js": 2,
           "v11_packs/v12_party_save_zoom.js": 5,
           "v11_packs/v12_party_swap_ux.js": 2,
           "v11_packs/v12_party_ui.js": 2,
           "v11_packs/v12_stage_hint.js": 3,
-          "v11_packs/v14_boss_defeat_hint.js": 1,
           "v11_packs/v14_exp_ui.js": 2,
           "v11_packs/v14_park_core.js": 27,
           "v11_packs/v14_park_games_a.js": 4,
@@ -135,7 +126,6 @@
           "v11_packs/v14_quiz_tts.js": 2,
           "v11_packs/v14_study_inquiry100.js": 1,
           "v11_packs/v14_tabdori_quiz.js": 12,
-          "v11_packs/v15_3d_view.js": 1,
           "v11_packs/v15_study_quick.js": 2,
           "v11_packs/v16_animal_island.js": 1,
           "v11_packs/v16_epilogue.js": 1,

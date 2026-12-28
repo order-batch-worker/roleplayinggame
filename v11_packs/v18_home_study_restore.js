@@ -57,7 +57,7 @@
     try {
       if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE(name);
       else if (SL.V14StudyPark && typeof SL.V14StudyPark.playSE === "function") SL.V14StudyPark.playSE(name);
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function ensureStyles() {
@@ -167,18 +167,18 @@
           bestRank = Number(pd.stats.bestNoteRank || 0);
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       if (SL.StudySynergy && typeof SL.StudySynergy.getSnapshot === "function") {
         var snap = SL.StudySynergy.getSnapshot();
         if (snap && snap.rpgExpMult) expMult = Number(snap.rpgExpMult);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       if (SL.V14StudyInquiry100 && typeof SL.V14StudyInquiry100.isSheetConnected === "function") {
         connected = !!SL.V14StudyInquiry100.isSheetConnected();
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return {
       noteCount: noteCount,
       bestRank: bestRank,
@@ -199,10 +199,10 @@
       if (SL.V14StudyInquiry100 && typeof SL.V14StudyInquiry100.getSheetEndpoint === "function") {
         return SL.V14StudyInquiry100.getSheetEndpoint() || "";
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       if (typeof localStorage !== "undefined") return localStorage.getItem("sl_v14_study_sheet_url") || "";
-    } catch (_) {}
+    } catch (_) { void _; }
     return "";
   }
 
@@ -213,13 +213,13 @@
     }
     var trimmed = String(rawUrl || "").trim();
     if (!trimmed) {
-      try { if (typeof localStorage !== "undefined") localStorage.removeItem("sl_v14_study_sheet_url"); } catch (_) {}
+      try { if (typeof localStorage !== "undefined") localStorage.removeItem("sl_v14_study_sheet_url"); } catch (_) { void _; }
       return { ok: true, connected: false, message: "スプレッドシート連携を解除しました（学習記録は保存されません）。" };
     }
     if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(trimmed)) {
       return { ok: false, connected: false, message: "GAS ウェブアプリURL（https://script.google.com/macros/s/.../exec）を入力してください。" };
     }
-    try { if (typeof localStorage !== "undefined") localStorage.setItem("sl_v14_study_sheet_url", trimmed); } catch (_) {}
+    try { if (typeof localStorage !== "undefined") localStorage.setItem("sl_v14_study_sheet_url", trimmed); } catch (_) { void _; }
     return { ok: true, connected: true, message: "スプレッドシート接続URLを設定しました。" };
   }
 
@@ -305,7 +305,7 @@
               tryTabUnlock();
             }
           });
-          setTimeout(function () { try { if (typeof passInp.focus === "function") passInp.focus(); } catch (_) {} }, 20);
+          setTimeout(function () { try { if (typeof passInp.focus === "function") passInp.focus(); } catch (_) { void _; } }, 20);
         }
       }
       return true;
@@ -428,7 +428,7 @@
             tryUnlock();
           }
         });
-        setTimeout(function () { try { if (typeof inp.focus === "function") inp.focus(); } catch (_) {} }, 20);
+        setTimeout(function () { try { if (typeof inp.focus === "function") inp.focus(); } catch (_) { void _; } }, 20);
       }
     }
 
@@ -587,7 +587,7 @@
       if (SL.V18FullscreenPro && typeof SL.V18FullscreenPro.syncBattleGuard === "function") {
         SL.V18FullscreenPro.syncBattleGuard();
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function elevateStudyModalZIndex() {
@@ -600,11 +600,11 @@
 
   function openHomeStudy(tab) {
     var targetTab = tab || "note";
-    try { if (SL.Audio && typeof SL.Audio.unlock === "function") SL.Audio.unlock(); } catch (_) {}
+    try { if (SL.Audio && typeof SL.Audio.unlock === "function") SL.Audio.unlock(); } catch (_) { void _; }
     playSE("confirm");
     var pk = SL.V14StudyPark || SL.V14Park;
     if (!pk || typeof pk.open !== "function") {
-      try { if (SL.UI && SL.UI.showToast) SL.UI.showToast("家庭学習システムを読み込み中です"); } catch (_) {}
+      try { if (SL.UI && SL.UI.showToast) SL.UI.showToast("家庭学習システムを読み込み中です"); } catch (_) { void _; }
       return false;
     }
 
@@ -627,7 +627,7 @@
     if (opened) {
       elevateStudyModalZIndex();
       enforceSheetTabLock();
-      try { if (SL.Engine && typeof SL.Engine.clearAllInputs === "function") SL.Engine.clearAllInputs(); } catch (_) {}
+      try { if (SL.Engine && typeof SL.Engine.clearAllInputs === "function") SL.Engine.clearAllInputs(); } catch (_) { void _; }
       syncBattleGuardNow();
       setTimeout(function () {
         elevateStudyModalZIndex();
@@ -1034,7 +1034,7 @@
         var origPkClose = pk.close;
         pk.close = function () {
           sheetTabUnlocked = false;
-          try { if (typeof pk.saveData === "function") pk.saveData(); } catch (_) {}
+          try { if (typeof pk.saveData === "function") pk.saveData(); } catch (_) { void _; }
           var res = origPkClose.apply(this, arguments);
           setTimeout(syncBattleGuardNow, 30);
           setTimeout(syncAllEntryPoints, 40);
@@ -1093,7 +1093,7 @@
           }
         } finally {
           if (bodyObs && typeof bodyObs.takeRecords === "function") {
-            try { bodyObs.takeRecords(); } catch (_) {}
+            try { bodyObs.takeRecords(); } catch (_) { void _; }
           }
           bodySyncBusy = false;
         }

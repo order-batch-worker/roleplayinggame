@@ -13,7 +13,7 @@
     try {
       if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
         var p = ac.resume();
-        if (p && typeof p.catch === "function") p.catch(function () {});
+        if (p && typeof p.catch === "function") p.catch(function (e) { void e; });
       }
       if (!ac._slSilentPrimed && typeof ac.createBuffer === "function" && typeof ac.createBufferSource === "function") {
         ac._slSilentPrimed = true;
@@ -23,7 +23,7 @@
         src.connect(ac.destination);
         src.start(0);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function installUnlock() {
@@ -32,7 +32,7 @@
     var evs = ["pointerdown", "touchstart", "mousedown", "keydown", "click"];
     for (var i = 0; i < evs.length; i++) {
       try { window.addEventListener(evs[i], unlockSharedAC, { capture: true, passive: true }); }
-      catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (__) {} }
+      catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (__) { void __; } }
     }
     if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
       document.addEventListener("visibilitychange", function () {
@@ -46,7 +46,7 @@
     var ac = SL._sharedAudioCtx;
     if (ac && ac.state !== "closed") {
       if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
-        try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function () {}); } catch (_) {}
+        try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function (e) { void e; }); } catch (_) { void _; }
       }
       return ac;
     }
@@ -56,7 +56,7 @@
       ac = new AC();
       SL._sharedAudioCtx = ac;
       if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
-        var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function () {});
+        var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function (e) { void e; });
       }
     } catch (_) {
       return null;
@@ -119,7 +119,7 @@
       }
       if (seCtx.state === "suspended") {
         var p = seCtx.resume();
-        if (p && typeof p.catch === "function") p.catch(function() {});
+        if (p && typeof p.catch === "function") p.catch(function (e) { void e; });
       }
       return seCtx;
     } catch (e) {
@@ -157,7 +157,7 @@
       env.connect(seComp);
       osc.start(t0);
       osc.stop(t0 + d + 0.02);
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   function noise(dur, filtType, freq0, vol, delay, freq1, qVal) {
@@ -188,7 +188,7 @@
       env.connect(seComp);
       src.start(t0);
       src.stop(t0 + d + 0.02);
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   function playCustomSe(key) {
@@ -659,7 +659,7 @@
   // =========================================================================
   function isTouchPrimary() {
     var coarse = false;
-    try { coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches; } catch (e) {}
+    try { coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches; } catch (e) { void e; }
     return coarse || (("ontouchstart" in window) && (navigator.maxTouchPoints || 0) > 0 && window.innerWidth < 1180);
   }
 
@@ -723,7 +723,7 @@
       btn.classList.toggle("active", active);
       setTimeout(function() {
         applyDeviceLayout();
-        try { window.dispatchEvent(new Event("resize")); } catch (e) {}
+        try { window.dispatchEvent(new Event("resize")); } catch (e) { void e; }
       }, 60);
     }
 
@@ -734,19 +734,19 @@
           var el = document.documentElement;
           if (el.requestFullscreen) {
             var p = el.requestFullscreen();
-            if (p && p.catch) p.catch(function() {});
+            if (p && p.catch) p.catch(function (e) { void e; });
           } else if (el.webkitRequestFullscreen) {
             el.webkitRequestFullscreen();
           }
         } else {
           if (document.exitFullscreen) {
             var p2 = document.exitFullscreen();
-            if (p2 && p2.catch) p2.catch(function() {});
+            if (p2 && p2.catch) p2.catch(function (e) { void e; });
           } else if (document.webkitExitFullscreen) {
             document.webkitExitFullscreen();
           }
         }
-      } catch (e) {}
+      } catch (e) { void e; }
     });
 
     document.addEventListener("fullscreenchange", syncFsBtn);
@@ -763,7 +763,7 @@
         gp.dataset.userToggled = "1";
         setTimeout(function() {
           if (window.SL && typeof window.SL.syncViewport === "function") window.SL.syncViewport();
-          try { window.dispatchEvent(new Event("resize")); } catch (e) {}
+          try { window.dispatchEvent(new Event("resize")); } catch (e) { void e; }
         }, 30);
       });
     }

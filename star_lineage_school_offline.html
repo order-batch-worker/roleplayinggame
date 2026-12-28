@@ -2425,7 +2425,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20365410,"compactedBytes":19588657,"savedBytes":776753,"savedPct":3.8,"inlinedCount":123,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20367685,"compactedBytes":19590776,"savedBytes":776909,"savedPct":3.8,"inlinedCount":123,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -17633,7 +17633,7 @@ if (!ac || ac.state === "closed") return;
 try {
 if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
 var p = ac.resume();
-if (p && typeof p.catch === "function") p.catch(function () {});
+if (p && typeof p.catch === "function") p.catch(function (e) { void e; });
 }
 if (!ac._slSilentPrimed && typeof ac.createBuffer === "function" && typeof ac.createBufferSource === "function") {
 ac._slSilentPrimed = true;
@@ -17643,7 +17643,7 @@ src.buffer = buf;
 src.connect(ac.destination);
 src.start(0);
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 function installUnlock() {
 if (unlockInstalled) return;
@@ -17651,7 +17651,7 @@ unlockInstalled = true;
 var evs = ["pointerdown", "touchstart", "mousedown", "keydown", "click"];
 for (var i = 0; i < evs.length; i++) {
 try { window.addEventListener(evs[i], unlockSharedAC, { capture: true, passive: true }); }
-catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (__) {} }
+catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (__) { void __; } }
 }
 if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
 document.addEventListener("visibilitychange", function () {
@@ -17664,7 +17664,7 @@ installUnlock();
 var ac = SL._sharedAudioCtx;
 if (ac && ac.state !== "closed") {
 if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
-try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function () {}); } catch (_) {}
+try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function (e) { void e; }); } catch (_) { void _; }
 }
 return ac;
 }
@@ -17674,7 +17674,7 @@ try {
 ac = new AC();
 SL._sharedAudioCtx = ac;
 if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
-var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function () {});
+var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function (e) { void e; });
 }
 } catch (_) {
 return null;
@@ -17726,7 +17726,7 @@ seMaster.gain.setValueAtTime((isAudioOn() ? Math.min(1.00, Math.max(0.0, (window
 }
 if (seCtx.state === "suspended") {
 var p = seCtx.resume();
-if (p && typeof p.catch === "function") p.catch(function() {});
+if (p && typeof p.catch === "function") p.catch(function (e) { void e; });
 }
 return seCtx;
 } catch (e) {
@@ -17759,7 +17759,7 @@ filt.connect(env);
 env.connect(seComp);
 osc.start(t0);
 osc.stop(t0 + d + 0.02);
-} catch (e) {}
+} catch (e) { void e; }
 }
 function noise(dur, filtType, freq0, vol, delay, freq1, qVal) {
 if (!isAudioOn()) return;
@@ -17787,7 +17787,7 @@ filt.connect(env);
 env.connect(seComp);
 src.start(t0);
 src.stop(t0 + d + 0.02);
-} catch (e) {}
+} catch (e) { void e; }
 }
 function playCustomSe(key) {
 if (!isAudioOn()) return true;
@@ -18202,7 +18202,7 @@ label: effGrade + "目安・" + stats.displayLen + "字"
 };
 function isTouchPrimary() {
 var coarse = false;
-try { coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches; } catch (e) {}
+try { coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches; } catch (e) { void e; }
 return coarse || (("ontouchstart" in window) && (navigator.maxTouchPoints || 0) > 0 && window.innerWidth < 1180);
 }
 function applyDeviceLayout() {
@@ -18256,7 +18256,7 @@ btn.textContent = active ? "⛶ 解除" : "⛶ 全画面";
 btn.classList.toggle("active", active);
 setTimeout(function() {
 applyDeviceLayout();
-try { window.dispatchEvent(new Event("resize")); } catch (e) {}
+try { window.dispatchEvent(new Event("resize")); } catch (e) { void e; }
 }, 60);
 }
 btn.addEventListener("click", function() {
@@ -18266,19 +18266,19 @@ if (!active) {
 var el = document.documentElement;
 if (el.requestFullscreen) {
 var p = el.requestFullscreen();
-if (p && p.catch) p.catch(function() {});
+if (p && p.catch) p.catch(function (e) { void e; });
 } else if (el.webkitRequestFullscreen) {
 el.webkitRequestFullscreen();
 }
 } else {
 if (document.exitFullscreen) {
 var p2 = document.exitFullscreen();
-if (p2 && p2.catch) p2.catch(function() {});
+if (p2 && p2.catch) p2.catch(function (e) { void e; });
 } else if (document.webkitExitFullscreen) {
 document.webkitExitFullscreen();
 }
 }
-} catch (e) {}
+} catch (e) { void e; }
 });
 document.addEventListener("fullscreenchange", syncFsBtn);
 document.addEventListener("webkitfullscreenchange", syncFsBtn);
@@ -18293,7 +18293,7 @@ pb.addEventListener("click", function() {
 gp.dataset.userToggled = "1";
 setTimeout(function() {
 if (window.SL && typeof window.SL.syncViewport === "function") window.SL.syncViewport();
-try { window.dispatchEvent(new Event("resize")); } catch (e) {}
+try { window.dispatchEvent(new Event("resize")); } catch (e) { void e; }
 }, 30);
 });
 }
@@ -37305,7 +37305,7 @@ try {
 if (window.SL && window.SL.State && typeof window.SL.State.get === "function") {
 return window.SL.State.get();
 }
-} catch (_) {}
+} catch (_) { void _; }
 return null;
 }
 function getParty() {
@@ -37381,7 +37381,7 @@ if (typeof window.SL._resolveHumanRole === "function") {
 var r = window.SL._resolveHumanRole(u);
 if (r) return r;
 }
-} catch (_) {}
+} catch (_) { void _; }
 var cand = u.sprite || u.role || u.avatar || u.charRole || u.id || "";
 var nm = String(u.name || "");
 if (!cand) {
@@ -37401,7 +37401,7 @@ if (typeof window.SL._getMonFollowerCv === "function") {
 var c0 = window.SL._getMonFollowerCv(monId);
 if (c0 && c0.width > 0) return c0;
 }
-} catch (_) {}
+} catch (_) { void _; }
 var sp = window.SL && window.SL.Sprites;
 if (!sp) return null;
 var getters = ["getMonster", "getEnemy", "renderMonster", "getSpecies", "monsterCanvas"];
@@ -37411,7 +37411,7 @@ if (typeof fn === "function") {
 try {
 var res = fn.call(sp, monId);
 if (res && res.width > 0) return res;
-} catch (_) {}
+} catch (_) { void _; }
 }
 }
 if (typeof sp.drawMonster === "function") {
@@ -37425,7 +37425,7 @@ var g = cv.getContext("2d");
 sp.drawMonster(g, monId, 0, 0, 32, 32);
 spriteCache[ck] = cv;
 return cv;
-} catch (_) {}
+} catch (_) { void _; }
 }
 return null;
 }
@@ -37444,11 +37444,11 @@ var stp = step ? 1 : 0;
 try {
 var hc = sp.getChar(role, d, stp);
 if (hc && hc.width > 0) return { img: hc, isMon: false };
-} catch (_) {}
+} catch (_) { void _; }
 try {
 var hc2 = sp.getChar("hero", d, stp);
 if (hc2 && hc2.width > 0) return { img: hc2, isMon: false };
-} catch (_) {}
+} catch (_) { void _; }
 }
 return { img: buildFallbackSprite(u, false), isMon: false };
 }
@@ -37578,7 +37578,7 @@ sigParts.push((u.id || "") + ":" + (u.monsterId || u.speciesId || "") + ":" + (u
 var sig = sigParts.join("|");
 if (force || sig !== partySig || stage.children.length !== party.length) {
 partySig = sig;
-stage.innerHTML = "";
+while (stage.firstChild) { stage.removeChild(stage.firstChild); }
 for (var j = 0; j < party.length; j++) {
 var pu = party[j] || {};
 var slot = document.createElement("div");
@@ -38430,8 +38430,8 @@ var _ov = document.getElementById("battle-overlay");
 if (_ov && _ov.style) { _ov.style.setProperty("--v13-elx", lx + "px"); _ov.style.setProperty("--v13-ely", ly + "px"); }
 var _me = document.getElementById("v18-multi-enemy-row");
 if (_me && _me.style) { _me.style.setProperty("--v13-elx", lx + "px"); _me.style.setProperty("--v13-ely", ly + "px"); }
-} catch (_) {}
- try { var _meRow = document.getElementById("v18-multi-enemy-row"); if (_meRow) { _meRow.style.setProperty("--v13-elx", lx + "px"); _meRow.style.setProperty("--v13-ely", ly + "px"); } } catch (_) {}
+} catch (_) { void _; }
+ try { var _meRow = document.getElementById("v18-multi-enemy-row"); if (_meRow) { _meRow.style.setProperty("--v13-elx", lx + "px"); _meRow.style.setProperty("--v13-ely", ly + "px"); } } catch (_) { void _; }
  pulseEnemyClass("v13-enemy-lunge", 520, { "--v13-elx": lx + "px", "--v13-ely": ly + "px" });
 setTimeout(function () {
 if (!isOverlayOpen()) return;
@@ -38778,7 +38778,7 @@ else playAllyAttack(lastActorIdx, { crit: !!(info.crit || info.finish) });
 }
 }
 }
-} catch (_) {}
+} catch (_) { void _; }
 return ret;
 };
 }
@@ -39611,9 +39611,9 @@ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
 }
 function getSt(){return SL.State&&SL.State.get?SL.State.get():null;}
 function getDefs(){return (SL.State&&SL.State.ITEM_DEFS)||{};}
-function se(k){try{SL.Audio&&SL.Audio.playSE&&SL.Audio.playSE(k);}catch(_){}}
+function se(k){try{SL.Audio&&SL.Audio.playSE&&SL.Audio.playSE(k);}catch (_) { void _; }}
 function isBattleOpen(){
-try{if(SL.Battle&&SL.Battle.isActive&&SL.Battle.isActive())return true;}catch(_){}
+try{if(SL.Battle&&SL.Battle.isActive&&SL.Battle.isActive())return true;}catch (_) { void _; }
 var el=typeof document!=="undefined"?document.getElementById("battle-overlay"):null;
 if(!el)return false;
 if(el.classList&&el.classList.contains("open"))return true;
@@ -39633,7 +39633,7 @@ ec.classList.contains("v14-av-super")||ec.classList.contains("v14-av-omega")));
 }
 function stageByMap(mid,sp){
 var si=null;
-try{if(mid&&SL.V14Stages&&SL.V14Stages.getByMap)si=SL.V14Stages.getByMap(mid);}catch(_){}
+try{if(mid&&SL.V14Stages&&SL.V14Stages.getByMap)si=SL.V14Stages.getByMap(mid);}catch (_) { void _; }
 if(!si&&sp){
 var ls=SL.V14_STAGE_LIST||[],id=String(sp.id||""),sn=Number(sp.stageNo||0);
 for(var i=0;i<ls.length;i++){
@@ -39805,28 +39805,40 @@ lastShown=now;injectCss();closeModal();
 var res=buildHints(snap),tLbl={req:"必須",imp:"重要",rec:"おすすめ",tip:"コツ"};
 var bName=(snap.enemy&&snap.enemy.name)||"ステージボス";
 var sLbl=snap.stage&&snap.stage.no?("第"+snap.stage.no+"ステージ"+(snap.stage.name?"「"+snap.stage.name+"」":"")):"";
-var pills='<span class="v14-bh-pill">平均 Lv.'+res.avgLv+(res.recLv>0?' / 目安 Lv.'+res.recLv:'')+'</span>'+
-(res.avgGear!=null?'<span class="v14-bh-pill">装備スコア '+res.avgGear+(snap.expGear>0?' / 推奨 '+snap.expGear:'')+'</span>':'')+
-'<span class="v14-bh-pill">パーティ '+snap.party.length+'/4人</span>'+
-'<span class="v14-bh-pill">所持金 '+snap.gold+'G</span>';
-var rows=res.hints.map(function(h){
-return '<div class="v14-bh-item '+h.lvl+'"><div class="v14-bh-it">'+
-'<span class="v14-bh-tag '+h.lvl+'">'+tLbl[h.lvl]+'</span>'+
-'<span>'+h.ico+' '+esc(h.title)+'</span></div>'+
-'<div class="v14-bh-ib">'+esc(h.body)+'</div></div>';
-}).join("");
 var canMenu=!!(SL.UI&&SL.UI.openMenu&&!(SL.UI.isBusy&&SL.UI.isBusy()));
 var ov=document.createElement("div");ov.id="v14-bh-ov";ov.className="v14-bh-ov";
-ov.innerHTML='<div class="v14-bh-box" role="dialog" aria-modal="true">'+
-'<div class="v14-bh-hd"><div class="v14-bh-ttl">💡 ボス攻略ヒント</div>'+
-'<span style="font-size:11px;color:#fca5a5;font-weight:700;">vs '+esc(bName)+'</span></div>'+
-'<div class="v14-bh-sub">'+(sLbl?esc(sLbl)+'の':'')+'ボスは強敵だ！次のポイントを見直して再挑戦しよう。</div>'+
-'<div class="v14-bh-pills">'+pills+'</div><div class="v14-bh-list">'+rows+'</div>'+
-'<div class="v14-bh-acts">'+
-(canMenu?'<button type="button" class="v14-bh-btn sub" id="v14-bh-bag">🎒 バッグ・そうび</button>':'')+
-(canMenu?'<button type="button" class="v14-bh-btn sub" id="v14-bh-pty">👥 なかま編成</button>':'')+
-'<button type="button" class="v14-bh-btn pri" id="v14-bh-ok">わかった！（とじる）</button>'+
-'</div></div>';
+var box=document.createElement("div");box.className="v14-bh-box";box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");
+var hd=document.createElement("div");hd.className="v14-bh-hd";
+var ttl=document.createElement("div");ttl.className="v14-bh-ttl";ttl.textContent="💡 ボス攻略ヒント";
+var vs=document.createElement("span");vs.style.cssText="font-size:11px;color:#fca5a5;font-weight:700;";vs.textContent="vs "+bName;
+hd.appendChild(ttl);hd.appendChild(vs);box.appendChild(hd);
+var sub=document.createElement("div");sub.className="v14-bh-sub";
+sub.textContent=(sLbl?sLbl+"の":"")+"ボスは強敵だ！次のポイントを見直して再挑戦しよう。";
+box.appendChild(sub);
+var pillsEl=document.createElement("div");pillsEl.className="v14-bh-pills";
+var addPill=function(txt){var sp=document.createElement("span");sp.className="v14-bh-pill";sp.textContent=txt;pillsEl.appendChild(sp);};
+addPill("平均 Lv."+res.avgLv+(res.recLv>0?" / 目安 Lv."+res.recLv:""));
+if(res.avgGear!=null)addPill("装備スコア "+res.avgGear+(snap.expGear>0?" / 推奨 "+snap.expGear:""));
+addPill("パーティ "+snap.party.length+"/4人");
+addPill("所持金 "+snap.gold+"G");
+box.appendChild(pillsEl);
+var listEl=document.createElement("div");listEl.className="v14-bh-list";
+for(var hi=0;hi<res.hints.length;hi++){
+var h=res.hints[hi];
+var item=document.createElement("div");item.className="v14-bh-item "+h.lvl;
+var it=document.createElement("div");it.className="v14-bh-it";
+var tag=document.createElement("span");tag.className="v14-bh-tag "+h.lvl;tag.textContent=tLbl[h.lvl]||"";
+var ht=document.createElement("span");ht.textContent=(h.ico||"")+" "+(h.title||"");
+it.appendChild(tag);it.appendChild(ht);item.appendChild(it);
+var ib=document.createElement("div");ib.className="v14-bh-ib";ib.textContent=h.body||"";
+item.appendChild(ib);listEl.appendChild(item);
+}
+box.appendChild(listEl);
+var acts=document.createElement("div");acts.className="v14-bh-acts";
+var addAct=function(id,cls,txt){var bt=document.createElement("button");bt.type="button";bt.className=cls;bt.id=id;bt.textContent=txt;acts.appendChild(bt);};
+if(canMenu){addAct("v14-bh-bag","v14-bh-btn sub","🎒 バッグ・そうび");addAct("v14-bh-pty","v14-bh-btn sub","👥 なかま編成");}
+addAct("v14-bh-ok","v14-bh-btn pri","わかった！（とじる）");
+box.appendChild(acts);ov.appendChild(box);
 var done=function(){
 if(window.removeEventListener)window.removeEventListener("keydown",onKey,true);
 se("confirm");closeModal();
@@ -39848,12 +39860,12 @@ var _guNm = (snap && ((snap.enemy && snap.enemy.name) || snap.bossName)) || "ボ
 if (_hd) _hd.textContent = "🏳 撤退アドバイス：『" + _guNm + "』を倒すための攻略法";
 var _sub = ov.querySelector(".v14-bh-sub,.v14-bh-lead,p");
 if (_sub) _sub.textContent = "無理せずあきらめて態勢を整えるのも立派な作戦！ 次のポイントを準備すれば勝てるようになるよ。";
-} catch (_) {}
+} catch (_) { void _; }
 }
 if(window.addEventListener)window.addEventListener("keydown",onKey,true);
-var ok=document.getElementById("v14-bh-ok");if(ok){ok.onclick=done;try{ok.focus();}catch(_){}}
-var bg=document.getElementById("v14-bh-bag");if(bg)bg.onclick=function(){done();try{SL.UI.openMenu("bag");}catch(_){}};
-var pt=document.getElementById("v14-bh-pty");if(pt)pt.onclick=function(){done();try{SL.UI.openMenu("party");}catch(_){}};
+var ok=document.getElementById("v14-bh-ok");if(ok){ok.onclick=done;try{ok.focus();}catch (_) { void _; }}
+var bg=document.getElementById("v14-bh-bag");if(bg)bg.onclick=function(){done();try{SL.UI.openMenu("bag");}catch (_) { void _; }};
+var pt=document.getElementById("v14-bh-pty");if(pt)pt.onclick=function(){done();try{SL.UI.openMenu("party");}catch (_) { void _; }};
 se("cursor");return true;
 }
 function flush(){
@@ -39906,7 +39918,7 @@ function attach(){
 if(SL.Monsters&&SL.Monsters.drawMonster&&!SL.Monsters._v14BhWrap){
 var od=SL.Monsters.drawMonster;SL.Monsters._v14BhWrap=true;
 SL.Monsters.drawMonster=function(cv,sp){
-try{if(cv&&cv.id==="enemy-canvas"&&sp)captureEnemy(sp);}catch(_){}
+try{if(cv&&cv.id==="enemy-canvas"&&sp)captureEnemy(sp);}catch (_) { void _; }
 return od.apply(this,arguments);
 };
 }
@@ -39919,7 +39931,7 @@ SL.Battle[fn]=function(a,b){
 try{
 var sp=(a&&typeof a==="object")?a:null;
 if(sp){if(b&&b.isBoss&&!sp.isBoss)sp=Object.assign({},sp,{isBoss:true});captureEnemy(sp);}
-}catch(_){}
+}catch (_) { void _; }
 return ob.apply(this,arguments);
 };
 }
@@ -39936,7 +39948,7 @@ var j=[].slice.call(arguments).map(function(x){
 return Array.isArray(x)?x.join(" "):typeof x==="string"?x:"";
 }).join(" ");
 if(j)checkText(j);
-}catch(_){}
+}catch (_) { void _; }
 return ou.apply(this,arguments);
 };
 }
@@ -47582,7 +47594,7 @@ if (cs) {
 var op = parseFloat(cs.opacity == null || cs.opacity === "" ? "1" : cs.opacity);
 if (cs.display === "none" || cs.visibility === "hidden" || op <= 0.01) return false;
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 cur = cur.parentElement;
 }
@@ -47644,12 +47656,12 @@ if (txt.length < 10 || txt.length > 3200) continue;
 if (!VICTORY_RE.test(txt)) continue;
 if (/HP\s*\d+\s*\/\s*\d+/.test(txt) && /MP\s*\d+\s*\/\s*\d+/.test(txt)) continue;
 var overflow = false;
-try { overflow = (n.scrollHeight > n.clientHeight + 2) && n.clientHeight >= 32; } catch (_) {}
+try { overflow = (n.scrollHeight > n.clientHeight + 2) && n.clientHeight >= 32; } catch (_) { void _; }
 var hasScrollStyle = false;
 try {
 var cs = window.getComputedStyle ? window.getComputedStyle(n) : null;
 if (cs && (cs.overflowY === "auto" || cs.overflowY === "scroll")) hasScrollStyle = true;
-} catch (_) {}
+} catch (_) { void _; }
 var hasNextBtn = false;
 var bs = n.querySelectorAll ? n.querySelectorAll("button") : [];
 for (var k = 0; k < bs.length; k++) {
@@ -47748,13 +47760,13 @@ var top = 0;
 try {
 var r = logEl.getBoundingClientRect ? logEl.getBoundingClientRect() : null;
 if (r && isFinite(r.top) && r.top > 0) top = r.top;
-} catch (_) {}
+} catch (_) { void _; }
 var actH = 0;
 if (actEl) {
 try {
 var ar = actEl.getBoundingClientRect ? actEl.getBoundingClientRect() : null;
 if (ar && isFinite(ar.height) && ar.height > 0 && ar.top >= top) actH = ar.height + 8;
-} catch (_) {}
+} catch (_) { void _; }
 }
 var avail = Math.floor(vh - top - actH - 14);
 if (!isFinite(avail) || avail < 120) avail = Math.max(140, Math.floor(vh * 0.48));
@@ -47790,7 +47802,7 @@ try {
 var cs = window.getComputedStyle ? window.getComputedStyle(logEl) : null;
 var parsed = cs ? parseFloat(cs.fontSize) : NaN;
 if (isFinite(parsed) && parsed >= 12 && parsed <= 24) baseFs = parsed;
-} catch (_) {}
+} catch (_) { void _; }
 logEl.setAttribute("data-v14-vscaled", "1");
 var fs = Math.min(baseFs, 14.5);
 while (fs >= 11) {
@@ -47911,7 +47923,7 @@ if (cs) {
 var op = parseFloat(cs.opacity == null || cs.opacity === "" ? "1" : cs.opacity);
 if (cs.display === "none" || cs.visibility === "hidden" || op <= 0.01) return true;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function isTreeVisible(el) {
@@ -48125,7 +48137,7 @@ if (cs) {
 var op = parseFloat(cs.opacity == null || cs.opacity === "" ? "1" : cs.opacity);
 if (cs.display === "none" || cs.visibility === "hidden" || op <= 0.01) return true;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function isTreeVisible(el) {
@@ -48182,7 +48194,7 @@ function isInside(node, anc) {
 if (!node || !anc) return false;
 if (node === anc) return true;
 if (typeof anc.contains === "function") {
-try { return anc.contains(node); } catch (_) {}
+try { return anc.contains(node); } catch (_) { void _; }
 }
 var cur = node.parentElement;
 while (cur) {
@@ -48208,7 +48220,7 @@ if (typeof window.getSelection === "function") {
 var sel = window.getSelection();
 if (sel && String(sel.toString() || "").trim().length > 0) return true;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function onMouseDown(ev) {
@@ -48265,7 +48277,7 @@ if (typeof ev.preventDefault === "function") ev.preventDefault();
 if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
 if (typeof ev.stopPropagation === "function") ev.stopPropagation();
 if (SL.V14UnifiedTts && typeof SL.V14UnifiedTts.markQuizClosed === "function") {
-try { SL.V14UnifiedTts.markQuizClosed(2200); } catch (_) {}
+try { SL.V14UnifiedTts.markQuizClosed(2200); } catch (_) { void _; }
 }
 dispatching = true;
 try {
@@ -48351,7 +48363,7 @@ if (cs) {
 if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") return true;
 }
 }
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function isSubpanelBlocking() {
@@ -48406,7 +48418,7 @@ function drainObserverRecords() {
 for (var i = 0; i < observers.length; i++) {
 try {
 if (typeof observers[i].takeRecords === "function") observers[i].takeRecords();
-} catch (_) {}
+} catch (_) { void _; }
 }
 }
 function clearActive(exceptBtn) {
@@ -48452,7 +48464,7 @@ isMutating = false;
 }
 if (focusBtn && typeof btn.focus === "function") {
 var _isQuizOpt = !!(btn && btn.matches && btn.matches("[data-hq],.choice-btn,.v14-td-c4btn,.v14-td-oxbtn,.sl-mp-quiz-choice"));
-if (!_isQuizOpt) { try { btn.focus({ preventScroll: true }); } catch (_) { try { btn.focus(); } catch (__) {} } }
+if (!_isQuizOpt) { try { btn.focus({ preventScroll: true }); } catch (_) { try { btn.focus(); } catch (__) { void __; } } }
 }
 return activeBtn;
 }
@@ -48468,7 +48480,7 @@ hoverGuardUntil = Date.now() + 160;
 try {
 var _qm = document.getElementById("sl-battle-quiz-modal");
 if (_qm && !_qm.classList.contains("hidden") && _qm.style.display !== "none") return null;
-} catch (_) {}
+} catch (_) { void _; }
 var all = getAllGridButtons();
 for (var i = 0; i < all.length; i++) {
 if (all[i] && all[i].classList) all[i].classList.remove("selected", "sl-hover", ACTIVE_CLS);
@@ -48483,7 +48495,7 @@ function ensureInitialActive(focusBtn) {
 try {
 var _qm = document.getElementById("sl-battle-quiz-modal");
 if (_qm && !_qm.classList.contains("hidden") && _qm.style.display !== "none") return false;
-} catch (_) {}
+} catch (_) { void _; }
 var btns = getCommandButtons();
 if (!btns.length) {
 if (activeBtn) clearActive(null);
@@ -74594,7 +74606,7 @@ var savedW = window.localStorage && window.localStorage.getItem(STORE_WEATHER_KE
 if (WEATHER_MODES.indexOf(savedW) >= 0) weatherMode = savedW;
 var savedTu = window.localStorage && window.localStorage.getItem(STORE_TUNING_KEY);
 if (savedTu) tuning = sanitizeTuning(JSON.parse(savedTu));
-} catch (_) {}
+} catch (_) { void _; }
 var canvas3d = null;
 var ctx3d = null;
 var uiWrap = null;
@@ -74658,7 +74670,7 @@ window.localStorage.setItem(STORE_TIME_KEY, timeMode);
 window.localStorage.setItem(STORE_WEATHER_KEY, weatherMode);
 window.localStorage.setItem(STORE_TUNING_KEY, JSON.stringify(tuning));
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 function dirToYaw(dir) {
 if (dir === "up") return 0;
@@ -75289,7 +75301,7 @@ if (cv && (cv.width > 0 || cv.tagName === "CANVAS")) {
 var ck = String(k) + "|" + viewDir + "|" + (step || 0) + "|" + (outlineHex || "");
 return getOutlinedSprite(cv, ck, outlineHex);
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 return null;
 }
@@ -75763,7 +75775,7 @@ var drawY = item.y - item.size - item.bob;
 if (item.img) {
 var prevSmooth = ctx3d.imageSmoothingEnabled;
 ctx3d.imageSmoothingEnabled = false;
-try { ctx3d.drawImage(item.img, item.x - item.size * 0.5, drawY, item.size, item.size); } catch (_) {}
+try { ctx3d.drawImage(item.img, item.x - item.size * 0.5, drawY, item.size, item.size); } catch (_) { void _; }
 ctx3d.imageSmoothingEnabled = prevSmooth;
 } else {
 ctx3d.fillStyle = item.color;
@@ -75798,7 +75810,7 @@ lastTs = 0;
 }
 function startLoop() {
 if (mode === "2d") {
-try { renderFrame(0.016); } catch (_) {}
+try { renderFrame(0.016); } catch (_) { void _; }
 stopLoop();
 return;
 }
@@ -75809,7 +75821,7 @@ rafId = window.requestAnimationFrame(loop);
 }
 function loop(ts) {
 if (mode === "2d") {
-try { renderFrame(0.016); } catch (_) {}
+try { renderFrame(0.016); } catch (_) { void _; }
 rafId = null;
 return;
 }
@@ -75825,7 +75837,7 @@ else if (_avgFrameMs < 19 && _perfResScale < 0.99) _perfResScale = Math.min(1.0,
 }
 }
 animTime += dt;
-try { renderFrame(dt); } catch (_) {}
+try { renderFrame(dt); } catch (_) { void _; }
 rafId = window.requestAnimationFrame(loop);
 }
 function syncTunePanelInputs() {
@@ -75865,7 +75877,7 @@ if (!top3d._v15Bound) {
 top3d._v15Bound = true;
 top3d.addEventListener("click", function () {
 cycleMode();
-try { SL.UI && SL.UI.showToast && SL.UI.showToast("表示モード: " + (MODE_LABEL[mode] || mode)); } catch (_) {}
+try { SL.UI && SL.UI.showToast && SL.UI.showToast("表示モード: " + (MODE_LABEL[mode] || mode)); } catch (_) { void _; }
 });
 }
 }
@@ -75884,7 +75896,7 @@ if (MODES.indexOf(nextMode) < 0) return;
 mode = nextMode;
 savePrefs();
 if (mode === "2d") {
-try { renderFrame(0.016); } catch (_) {}
+try { renderFrame(0.016); } catch (_) { void _; }
 stopLoop();
 } else {
 refreshCanvasRect(true);
@@ -76010,34 +76022,69 @@ var oldP = document.getElementById("sl-v15-3d-panel");
 if (oldP && oldP.parentNode) oldP.parentNode.removeChild(oldP);
 tunePanel = document.createElement("div");
 tunePanel.id = "sl-v15-3d-panel";
-tunePanel.innerHTML =
-'<div style="font-weight:700;color:#fde68a;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;">' +
-'<span>⚙ 3D視点・時間帯・天候</span>' +
-'<button type="button" class="sl-v15-3d-btn" id="sl-v15-btn-close-p" style="padding:1px 6px;">✕</button>' +
-'</div>' +
-'<div class="sl-v15-p-grid">' +
-'<button type="button" class="sl-v15-3d-btn" id="sl-v15-p-time">🕒 自動</button>' +
-'<button type="button" class="sl-v15-3d-btn" id="sl-v15-p-weather">🌤 自動</button>' +
-'<button type="button" class="sl-v15-3d-btn" id="sl-v15-p-zoom">🔎 距離:標準</button>' +
-'<button type="button" class="sl-v15-3d-btn" id="sl-v15-p-north">🧭 正面(北)</button>' +
-'</div>' +
-'<div class="sl-v15-p-presets">' +
-'<button type="button" class="sl-v15-3d-btn" id="sl-v15-pre-soft">ひかえめ</button>' +
-'<button type="button" class="sl-v15-3d-btn" id="sl-v15-pre-normal">標準</button>' +
-'<button type="button" class="sl-v15-3d-btn" id="sl-v15-pre-rich">リッチ</button>' +
-'</div>' +
-'<div class="sl-v15-p-row"><span>時間帯の濃さ</span><strong id="sl-v15-val-light">100%</strong></div>' +
-'<input type="range" class="sl-v15-p-rng" id="sl-v15-rng-light" min="0" max="150" step="5" value="100">' +
-'<div class="sl-v15-p-row"><span>窓・ランタン光</span><strong id="sl-v15-val-glow">100%</strong></div>' +
-'<input type="range" class="sl-v15-p-rng" id="sl-v15-rng-glow" min="0" max="150" step="5" value="100">' +
-'<div class="sl-v15-p-row"><span>天候の粒子数</span><strong id="sl-v15-val-dens">100%</strong></div>' +
-'<input type="range" class="sl-v15-p-rng" id="sl-v15-rng-dens" min="25" max="150" step="5" value="100">' +
-'<div class="sl-v15-p-row"><span>天候の濃さ</span><strong id="sl-v15-val-opac">100%</strong></div>' +
-'<input type="range" class="sl-v15-p-rng" id="sl-v15-rng-opac" min="30" max="150" step="5" value="100">' +
-'<div class="sl-v15-p-row" style="margin-top:6px;">' +
-'<button type="button" class="sl-v15-3d-btn" id="sl-v15-btn-speed" style="flex:1;">1日の速さ: 標準</button>' +
-'<button type="button" class="sl-v15-3d-btn" id="sl-v15-btn-reset-p">戻す</button>' +
-'</div>';
+var mkBtn = function (id, txt, cssText) {
+var b = document.createElement("button");
+b.type = "button";
+b.className = "sl-v15-3d-btn";
+b.id = id;
+if (cssText) b.style.cssText = cssText;
+b.textContent = txt;
+return b;
+};
+var hdr = document.createElement("div");
+hdr.style.cssText = "font-weight:700;color:#fde68a;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;";
+var hdrTtl = document.createElement("span");
+hdrTtl.textContent = "⚙ 3D視点・時間帯・天候";
+hdr.appendChild(hdrTtl);
+hdr.appendChild(mkBtn("sl-v15-btn-close-p", "✕", "padding:1px 6px;"));
+tunePanel.appendChild(hdr);
+var grid = document.createElement("div");
+grid.className = "sl-v15-p-grid";
+grid.appendChild(mkBtn("sl-v15-p-time", "🕒 自動"));
+grid.appendChild(mkBtn("sl-v15-p-weather", "🌤 自動"));
+grid.appendChild(mkBtn("sl-v15-p-zoom", "🔎 距離:標準"));
+grid.appendChild(mkBtn("sl-v15-p-north", "🧭 正面(北)"));
+tunePanel.appendChild(grid);
+var presets = document.createElement("div");
+presets.className = "sl-v15-p-presets";
+presets.appendChild(mkBtn("sl-v15-pre-soft", "ひかえめ"));
+presets.appendChild(mkBtn("sl-v15-pre-normal", "標準"));
+presets.appendChild(mkBtn("sl-v15-pre-rich", "リッチ"));
+tunePanel.appendChild(presets);
+var sliders = [
+["時間帯の濃さ", "sl-v15-val-light", "sl-v15-rng-light", "0", "150", "5", "100"],
+["窓・ランタン光", "sl-v15-val-glow", "sl-v15-rng-glow", "0", "150", "5", "100"],
+["天候の粒子数", "sl-v15-val-dens", "sl-v15-rng-dens", "25", "150", "5", "100"],
+["天候の濃さ", "sl-v15-val-opac", "sl-v15-rng-opac", "30", "150", "5", "100"]
+];
+for (var si = 0; si < sliders.length; si++) {
+var sd = sliders[si];
+var row = document.createElement("div");
+row.className = "sl-v15-p-row";
+var lbl = document.createElement("span");
+lbl.textContent = sd[0];
+var val = document.createElement("strong");
+val.id = sd[1];
+val.textContent = "100%";
+row.appendChild(lbl);
+row.appendChild(val);
+tunePanel.appendChild(row);
+var rng = document.createElement("input");
+rng.type = "range";
+rng.className = "sl-v15-p-rng";
+rng.id = sd[2];
+rng.min = sd[3];
+rng.max = sd[4];
+rng.step = sd[5];
+rng.value = sd[6];
+tunePanel.appendChild(rng);
+}
+var foot = document.createElement("div");
+foot.className = "sl-v15-p-row";
+foot.style.marginTop = "6px";
+foot.appendChild(mkBtn("sl-v15-btn-speed", "1日の速さ: 標準", "flex:1;"));
+foot.appendChild(mkBtn("sl-v15-btn-reset-p", "戻す"));
+tunePanel.appendChild(foot);
 parent.appendChild(tunePanel);
 var bind = function (id, ev, fn) {
 var el = document.getElementById(id);
@@ -77003,7 +77050,7 @@ function playSE(name) {
 try {
 if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE(name);
 else if (SL.V14StudyPark && typeof SL.V14StudyPark.playSE === "function") SL.V14StudyPark.playSE(name);
-} catch (_) {}
+} catch (_) { void _; }
 }
 function ensureStyles() {
 if (typeof document === "undefined" || document.getElementById(STYLE_ID)) return;
@@ -77108,18 +77155,18 @@ noteCount = Number(pd.stats.noteCount || 0);
 bestRank = Number(pd.stats.bestNoteRank || 0);
 }
 }
-} catch (_) {}
+} catch (_) { void _; }
 try {
 if (SL.StudySynergy && typeof SL.StudySynergy.getSnapshot === "function") {
 var snap = SL.StudySynergy.getSnapshot();
 if (snap && snap.rpgExpMult) expMult = Number(snap.rpgExpMult);
 }
-} catch (_) {}
+} catch (_) { void _; }
 try {
 if (SL.V14StudyInquiry100 && typeof SL.V14StudyInquiry100.isSheetConnected === "function") {
 connected = !!SL.V14StudyInquiry100.isSheetConnected();
 }
-} catch (_) {}
+} catch (_) { void _; }
 return {
 noteCount: noteCount,
 bestRank: bestRank,
@@ -77138,10 +77185,10 @@ try {
 if (SL.V14StudyInquiry100 && typeof SL.V14StudyInquiry100.getSheetEndpoint === "function") {
 return SL.V14StudyInquiry100.getSheetEndpoint() || "";
 }
-} catch (_) {}
+} catch (_) { void _; }
 try {
 if (typeof localStorage !== "undefined") return localStorage.getItem("sl_v14_study_sheet_url") || "";
-} catch (_) {}
+} catch (_) { void _; }
 return "";
 }
 function saveSheetUrlValue(rawUrl) {
@@ -77151,13 +77198,13 @@ return iq.setSheetEndpoint(rawUrl);
 }
 var trimmed = String(rawUrl || "").trim();
 if (!trimmed) {
-try { if (typeof localStorage !== "undefined") localStorage.removeItem("sl_v14_study_sheet_url"); } catch (_) {}
+try { if (typeof localStorage !== "undefined") localStorage.removeItem("sl_v14_study_sheet_url"); } catch (_) { void _; }
 return { ok: true, connected: false, message: "スプレッドシート連携を解除しました（学習記録は保存されません）。" };
 }
 if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(trimmed)) {
 return { ok: false, connected: false, message: "GAS ウェブアプリURL（https://script.google.com/macros/s/.../exec）を入力してください。" };
 }
-try { if (typeof localStorage !== "undefined") localStorage.setItem("sl_v14_study_sheet_url", trimmed); } catch (_) {}
+try { if (typeof localStorage !== "undefined") localStorage.setItem("sl_v14_study_sheet_url", trimmed); } catch (_) { void _; }
 return { ok: true, connected: true, message: "スプレッドシート接続URLを設定しました。" };
 }
 function lockSheetTab() {
@@ -77232,7 +77279,7 @@ if (typeof ev.preventDefault === "function") ev.preventDefault();
 tryTabUnlock();
 }
 });
-setTimeout(function () { try { if (typeof passInp.focus === "function") passInp.focus(); } catch (_) {} }, 20);
+setTimeout(function () { try { if (typeof passInp.focus === "function") passInp.focus(); } catch (_) { void _; } }, 20);
 }
 }
 return true;
@@ -77346,7 +77393,7 @@ if (typeof ev.preventDefault === "function") ev.preventDefault();
 tryUnlock();
 }
 });
-setTimeout(function () { try { if (typeof inp.focus === "function") inp.focus(); } catch (_) {} }, 20);
+setTimeout(function () { try { if (typeof inp.focus === "function") inp.focus(); } catch (_) { void _; } }, 20);
 }
 }
 function renderConfigStep(statusMsg, statusColor) {
@@ -77495,7 +77542,7 @@ try {
 if (SL.V18FullscreenPro && typeof SL.V18FullscreenPro.syncBattleGuard === "function") {
 SL.V18FullscreenPro.syncBattleGuard();
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 function elevateStudyModalZIndex() {
 if (typeof document === "undefined") return;
@@ -77506,11 +77553,11 @@ m.style.zIndex = "2147482800";
 }
 function openHomeStudy(tab) {
 var targetTab = tab || "note";
-try { if (SL.Audio && typeof SL.Audio.unlock === "function") SL.Audio.unlock(); } catch (_) {}
+try { if (SL.Audio && typeof SL.Audio.unlock === "function") SL.Audio.unlock(); } catch (_) { void _; }
 playSE("confirm");
 var pk = SL.V14StudyPark || SL.V14Park;
 if (!pk || typeof pk.open !== "function") {
-try { if (SL.UI && SL.UI.showToast) SL.UI.showToast("家庭学習システムを読み込み中です"); } catch (_) {}
+try { if (SL.UI && SL.UI.showToast) SL.UI.showToast("家庭学習システムを読み込み中です"); } catch (_) { void _; }
 return false;
 }
 var bo = typeof document !== "undefined" ? document.getElementById("battle-overlay") : null;
@@ -77532,7 +77579,7 @@ bo.classList.add("open");
 if (opened) {
 elevateStudyModalZIndex();
 enforceSheetTabLock();
-try { if (SL.Engine && typeof SL.Engine.clearAllInputs === "function") SL.Engine.clearAllInputs(); } catch (_) {}
+try { if (SL.Engine && typeof SL.Engine.clearAllInputs === "function") SL.Engine.clearAllInputs(); } catch (_) { void _; }
 syncBattleGuardNow();
 setTimeout(function () {
 elevateStudyModalZIndex();
@@ -77909,7 +77956,7 @@ if (typeof pk.close === "function") {
 var origPkClose = pk.close;
 pk.close = function () {
 sheetTabUnlocked = false;
-try { if (typeof pk.saveData === "function") pk.saveData(); } catch (_) {}
+try { if (typeof pk.saveData === "function") pk.saveData(); } catch (_) { void _; }
 var res = origPkClose.apply(this, arguments);
 setTimeout(syncBattleGuardNow, 30);
 setTimeout(syncAllEntryPoints, 40);
@@ -77965,7 +78012,7 @@ syncTtsPillPosition();
 }
 } finally {
 if (bodyObs && typeof bodyObs.takeRecords === "function") {
-try { bodyObs.takeRecords(); } catch (_) {}
+try { bodyObs.takeRecords(); } catch (_) { void _; }
 }
 bodySyncBusy = false;
 }
@@ -79066,10 +79113,10 @@ _raf = rf(tick);
 }
 function clearFx() {
 _anims = []; _dashes = []; _casts = []; _parts = []; _floats = []; _banners = [];
-if (_raf && typeof window !== "undefined" && window.cancelAnimationFrame) { try { window.cancelAnimationFrame(_raf); } catch (_) {} }
+if (_raf && typeof window !== "undefined" && window.cancelAnimationFrame) { try { window.cancelAnimationFrame(_raf); } catch (_) { void _; } }
 _raf = 0;
 if (_ctx && _cv) {
-try { try{_ctx.setTransform(1,0,0,1,0,0);}catch(_){} _ctx.clearRect(0,0,(_cv&&_cv.width)||4096,(_cv&&_cv.height)||4096); try{var _dpr=Math.min(window.devicePixelRatio||1,2);_ctx.setTransform(_dpr,0,0,_dpr,0,0);}catch(_){}; } catch (_) {}
+try { try{_ctx.setTransform(1,0,0,1,0,0);}catch (_) { void _; } _ctx.clearRect(0,0,(_cv&&_cv.width)||4096,(_cv&&_cv.height)||4096); try{var _dpr=Math.min(window.devicePixelRatio||1,2);_ctx.setTransform(_dpr,0,0,_dpr,0,0);}catch (_) { void _; }; } catch (_) { void _; }
 _cv.classList.remove("open");
 }
 setAllyHidden(-1, false); setEnemyHidden(-1, false);
@@ -79149,7 +79196,7 @@ for (var i = 0; i < cvs.length; i++) {
 if (cvs[i].width < 96) { cvs[i].width = 96; cvs[i].height = 96; changed = true; }
 }
 if (changed && SL.BattleAvatars && typeof SL.BattleAvatars.refresh === "function") {
-try { SL.BattleAvatars.refresh(); } catch (_) {}
+try { SL.BattleAvatars.refresh(); } catch (_) { void _; }
 }
 }
 function getEnemyTargetPoint(enemyIdx) {
@@ -79308,16 +79355,16 @@ if (ec) ec.style.opacity = (idx >= 0 && hidden) ? "0.14" : "";
 function getAllySpriteCanvas(unit, idx, dir, step) {
 if (typeof document === "undefined") return null;
 var monId = unit && (unit.monsterId || unit.speciesId);
-if (monId && typeof SL._getMonFollowerCv === "function") { try { var mc = SL._getMonFollowerCv(monId); if (mc && mc.width > 0) return mc; } catch (_) {} }
+if (monId && typeof SL._getMonFollowerCv === "function") { try { var mc = SL._getMonFollowerCv(monId); if (mc && mc.width > 0) return mc; } catch (_) { void _; } }
 var sp = SL.Sprites;
 if (sp && typeof sp.getChar === "function") {
 var role = "hero";
 if (idx !== 0 && unit && !unit.isHero && unit.id !== "hero") {
 role = unit.sprite || unit.role || unit.avatar || unit.charRole || unit.id || "hero";
-try { if (typeof SL._resolveHumanRole === "function") role = SL._resolveHumanRole(unit) || role; } catch (_) {}
+try { if (typeof SL._resolveHumanRole === "function") role = SL._resolveHumanRole(unit) || role; } catch (_) { void _; }
 }
-try { var hc = sp.getChar(role, dir || "up", step ? 1 : 0); if (hc && hc.width > 0) return hc; } catch (_) {}
-try { var h2 = sp.getChar("hero", dir || "up", step ? 1 : 0); if (h2 && h2.width > 0) return h2; } catch (_) {}
+try { var hc = sp.getChar(role, dir || "up", step ? 1 : 0); if (hc && hc.width > 0) return hc; } catch (_) { void _; }
+try { var h2 = sp.getChar("hero", dir || "up", step ? 1 : 0); if (h2 && h2.width > 0) return h2; } catch (_) { void _; }
 }
 var stage = document.getElementById("v13-ally-stage");
 if (stage) { var scv = stage.querySelector('.v13-ally-slot[data-ally-idx="' + idx + '"] .v13-ally-cv'); if (scv && scv.width > 0) return scv; }
@@ -79332,7 +79379,7 @@ var ec = document.getElementById("enemy-canvas");
 if (ec && ec.width > 0) return ec;
 if (enemyObj && enemyObj.species && SL.Monsters && typeof SL.Monsters.drawMonster === "function") {
 var tmp = document.createElement("canvas"); tmp.width = 32; tmp.height = 32;
-try { SL.Monsters.drawMonster(tmp, enemyObj.species); return tmp; } catch (_) {}
+try { SL.Monsters.drawMonster(tmp, enemyObj.species); return tmp; } catch (_) { void _; }
 }
 return null;
 }
@@ -79353,7 +79400,7 @@ g.gain.linearRampToValueAtTime(0.08, t0 + 0.03);
 g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);
 o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + 0.30);
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 function spawnParts(x, y, count, cols, spd, grav, size, life) {
 var now = Date.now();
@@ -79422,7 +79469,7 @@ if (typeof dmgOrList === "number") addFloat(dmgOrList > 0 ? ("-" + dmgOrList) : 
 }
 } else {
 var ec = document.getElementById("enemy-canvas");
-if (ec) { ec.classList.remove("v18-single-hit"); try { void ec.offsetWidth; } catch (_) {} ec.classList.add("v18-single-hit"); setTimeout(function () { if (ec) ec.classList.remove("v18-single-hit"); }, 500); }
+if (ec) { ec.classList.remove("v18-single-hit"); try { void ec.offsetWidth; } catch (_) { void _; } ec.classList.add("v18-single-hit"); setTimeout(function () { if (ec) ec.classList.remove("v18-single-hit"); }, 500); }
 var ptS = getEnemyTargetPoint(0);
 pushImpactBurst(ptS, crit ? "crit" : "slash", crit ? PALETTES.thunder : PALETTES.slash, crit ? 3 : 2);
 if (crit) addFloat("会心!!", ptS.x, ptS.y - 38, "#fde047", true);
@@ -79433,7 +79480,7 @@ function triggerAllyHit(allyIdx, dmg, blocked) {
 if (typeof document === "undefined" || !isBattleVisible()) return;
 var pt = getAllyPoint(allyIdx), stage = document.getElementById("v13-ally-stage");
 var slot = stage && stage.querySelector('.v13-ally-slot[data-ally-idx="' + allyIdx + '"]');
-if (slot) { slot.classList.remove("anim-hit", "anim-def"); try { void slot.offsetWidth; } catch (_) {} slot.classList.add(blocked ? "anim-def" : "anim-hit"); setTimeout(function () { if (slot) slot.classList.remove("anim-hit", "anim-def"); }, 420); }
+if (slot) { slot.classList.remove("anim-hit", "anim-def"); try { void slot.offsetWidth; } catch (_) { void _; } slot.classList.add(blocked ? "anim-def" : "anim-hit"); setTimeout(function () { if (slot) slot.classList.remove("anim-hit", "anim-def"); }, 420); }
 if (blocked) { addFloat("GUARD!", pt.x, pt.y - 16, "#7dd3fc", true); spawnParts(pt.x, pt.y, 16, ["#e0f2fe", "#38bdf8", "#facc15"], 110, -20, 4.5, 420); }
 else { addFloat("-" + dmg, pt.x, pt.y - 12, "#fca5a5", dmg >= 25); spawnParts(pt.x, pt.y, 14, ["#ffffff", "#fb7185", "#ef4444"], 110, 45, 4.5, 380); }
 kickRaf();
@@ -79493,7 +79540,7 @@ ec.style.setProperty("--v13-elx", lx + "px");
 ec.style.setProperty("--v13-ely", ly + "px");
 ec.style.setProperty("animation-duration", animDur, "important");
 ec.classList.remove("v13-enemy-lunge");
-try { void ec.offsetWidth; } catch (_) {}
+try { void ec.offsetWidth; } catch (_) { void _; }
 ec.classList.add("v13-enemy-lunge");
 setTimeout(function () { if (ec) { ec.classList.remove("v13-enemy-lunge"); ec.style.removeProperty("animation-duration"); } }, actDur);
 }
@@ -79514,7 +79561,7 @@ if (ov && ov.querySelector && ov.querySelector("#v18-multi-enemy-row.active")) {
 if (SL.V18MultiBattle && SL.V18MultiBattle.pulseEnemyActor) SL.V18MultiBattle.pulseEnemyActor(ov, enemyIdx, "cast", castDur + 120);
 } else {
 var ec2 = document.getElementById("enemy-canvas");
-if (ec2) { ec2.style.setProperty("--v18-cast-glow", info.pal.glow); ec2.classList.remove("v18-single-cast"); try { void ec2.offsetWidth; } catch (_) {} ec2.classList.add("v18-single-cast"); setTimeout(function () { if (ec2) ec2.classList.remove("v18-single-cast"); }, castDur + 140); }
+if (ec2) { ec2.style.setProperty("--v18-cast-glow", info.pal.glow); ec2.classList.remove("v18-single-cast"); try { void ec2.offsetWidth; } catch (_) { void _; } ec2.classList.add("v18-single-cast"); setTimeout(function () { if (ec2) ec2.classList.remove("v18-single-cast"); }, castDur + 140); }
 }
 setEnemyHidden(enemyIdx, true);
 playCastChargeSE(info.pal, true);
@@ -79817,9 +79864,9 @@ g.restore();
 function tick() {
 if (!_ctx || !_cv || !isBattleVisible()) { clearFx(); return; }
 resizeCanvas();
-try { _ctx.save(); _ctx.setTransform(1, 0, 0, 1, 0, 0); _ctx.clearRect(0, 0, _cv.width, _cv.height); _ctx.restore(); } catch (_) {}
+try { _ctx.save(); _ctx.setTransform(1, 0, 0, 1, 0, 0); _ctx.clearRect(0, 0, _cv.width, _cv.height); _ctx.restore(); } catch (_) { void _; }
 if (_dashes.length) { for (var _di = 0; _di < _dashes.length; _di++) { setAllyHidden(_dashes[_di].idx, true); } }
-var now = Date.now(); try{_ctx.setTransform(1,0,0,1,0,0);}catch(_){} _ctx.clearRect(0,0,(_cv&&_cv.width)||4096,(_cv&&_cv.height)||4096); try{var _dpr=Math.min(window.devicePixelRatio||1,2);_ctx.setTransform(_dpr,0,0,_dpr,0,0);}catch(_){};
+var now = Date.now(); try{_ctx.setTransform(1,0,0,1,0,0);}catch (_) { void _; } _ctx.clearRect(0,0,(_cv&&_cv.width)||4096,(_cv&&_cv.height)||4096); try{var _dpr=Math.min(window.devicePixelRatio||1,2);_ctx.setTransform(_dpr,0,0,_dpr,0,0);}catch (_) { void _; };
 _casts = _casts.filter(function (c) { return drawCastSequence(_ctx, c, now); });
 _anims = _anims.filter(function (a) { var ap = (now - a.t0) / a.dur; if (ap < 1) { drawSpellAnim(_ctx, a, Math.max(0, ap)); return true; } return false; });
 if (_dashes.length > 1) { for (var _k = 0; _k < _dashes.length - 1; _k++) { setAllyHidden(_dashes[_k].idx, false); } _dashes = [_dashes[_dashes.length - 1]]; }
@@ -79867,7 +79914,7 @@ cycleBattleTempoP168: cycleBattleTempoP168, scaleMsP168: scaleMs,
 playComboCutinP168: playComboCutinP168
 };
 if (typeof document !== "undefined") { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
-try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p106-ally-hide-style")) { var _p106 = document.createElement("style"); _p106.id = "v18-p106-ally-hide-style"; _p106.textContent = "/* v18-p106-ally-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing *{opacity:0!important;visibility:hidden!important;animation:none!important;filter:none!important;}"; document.head.appendChild(_p106); } } catch (_) {}
+try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p106-ally-hide-style")) { var _p106 = document.createElement("style"); _p106.id = "v18-p106-ally-hide-style"; _p106.textContent = "/* v18-p106-ally-hide */ #battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing,#battle-overlay #v13-ally-stage .v13-ally-slot.is-dashing *{opacity:0!important;visibility:hidden!important;animation:none!important;filter:none!important;}"; document.head.appendChild(_p106); } } catch (_) { void _; }
 })();
 
 </script>

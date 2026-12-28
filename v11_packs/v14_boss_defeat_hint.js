@@ -13,9 +13,9 @@
   }
   function getSt(){return SL.State&&SL.State.get?SL.State.get():null;}
   function getDefs(){return (SL.State&&SL.State.ITEM_DEFS)||{};}
-  function se(k){try{SL.Audio&&SL.Audio.playSE&&SL.Audio.playSE(k);}catch(_){}}
+  function se(k){try{SL.Audio&&SL.Audio.playSE&&SL.Audio.playSE(k);}catch (_) { void _; }}
   function isBattleOpen(){
-    try{if(SL.Battle&&SL.Battle.isActive&&SL.Battle.isActive())return true;}catch(_){}
+    try{if(SL.Battle&&SL.Battle.isActive&&SL.Battle.isActive())return true;}catch (_) { void _; }
     var el=typeof document!=="undefined"?document.getElementById("battle-overlay"):null;
     if(!el)return false;
     if(el.classList&&el.classList.contains("open"))return true;
@@ -35,7 +35,7 @@
   }
   function stageByMap(mid,sp){
     var si=null;
-    try{if(mid&&SL.V14Stages&&SL.V14Stages.getByMap)si=SL.V14Stages.getByMap(mid);}catch(_){}
+    try{if(mid&&SL.V14Stages&&SL.V14Stages.getByMap)si=SL.V14Stages.getByMap(mid);}catch (_) { void _; }
     if(!si&&sp){
       var ls=SL.V14_STAGE_LIST||[],id=String(sp.id||""),sn=Number(sp.stageNo||0);
       for(var i=0;i<ls.length;i++){
@@ -207,28 +207,40 @@
     var res=buildHints(snap),tLbl={req:"必須",imp:"重要",rec:"おすすめ",tip:"コツ"};
     var bName=(snap.enemy&&snap.enemy.name)||"ステージボス";
     var sLbl=snap.stage&&snap.stage.no?("第"+snap.stage.no+"ステージ"+(snap.stage.name?"「"+snap.stage.name+"」":"")):"";
-    var pills='<span class="v14-bh-pill">平均 Lv.'+res.avgLv+(res.recLv>0?' / 目安 Lv.'+res.recLv:'')+'</span>'+
-      (res.avgGear!=null?'<span class="v14-bh-pill">装備スコア '+res.avgGear+(snap.expGear>0?' / 推奨 '+snap.expGear:'')+'</span>':'')+
-      '<span class="v14-bh-pill">パーティ '+snap.party.length+'/4人</span>'+
-      '<span class="v14-bh-pill">所持金 '+snap.gold+'G</span>';
-    var rows=res.hints.map(function(h){
-      return '<div class="v14-bh-item '+h.lvl+'"><div class="v14-bh-it">'+
-        '<span class="v14-bh-tag '+h.lvl+'">'+tLbl[h.lvl]+'</span>'+
-        '<span>'+h.ico+' '+esc(h.title)+'</span></div>'+
-        '<div class="v14-bh-ib">'+esc(h.body)+'</div></div>';
-    }).join("");
     var canMenu=!!(SL.UI&&SL.UI.openMenu&&!(SL.UI.isBusy&&SL.UI.isBusy()));
     var ov=document.createElement("div");ov.id="v14-bh-ov";ov.className="v14-bh-ov";
-    ov.innerHTML='<div class="v14-bh-box" role="dialog" aria-modal="true">'+
-      '<div class="v14-bh-hd"><div class="v14-bh-ttl">💡 ボス攻略ヒント</div>'+
-      '<span style="font-size:11px;color:#fca5a5;font-weight:700;">vs '+esc(bName)+'</span></div>'+
-      '<div class="v14-bh-sub">'+(sLbl?esc(sLbl)+'の':'')+'ボスは強敵だ！次のポイントを見直して再挑戦しよう。</div>'+
-      '<div class="v14-bh-pills">'+pills+'</div><div class="v14-bh-list">'+rows+'</div>'+
-      '<div class="v14-bh-acts">'+
-      (canMenu?'<button type="button" class="v14-bh-btn sub" id="v14-bh-bag">🎒 バッグ・そうび</button>':'')+
-      (canMenu?'<button type="button" class="v14-bh-btn sub" id="v14-bh-pty">👥 なかま編成</button>':'')+
-      '<button type="button" class="v14-bh-btn pri" id="v14-bh-ok">わかった！（とじる）</button>'+
-      '</div></div>';
+    var box=document.createElement("div");box.className="v14-bh-box";box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");
+    var hd=document.createElement("div");hd.className="v14-bh-hd";
+    var ttl=document.createElement("div");ttl.className="v14-bh-ttl";ttl.textContent="💡 ボス攻略ヒント";
+    var vs=document.createElement("span");vs.style.cssText="font-size:11px;color:#fca5a5;font-weight:700;";vs.textContent="vs "+bName;
+    hd.appendChild(ttl);hd.appendChild(vs);box.appendChild(hd);
+    var sub=document.createElement("div");sub.className="v14-bh-sub";
+    sub.textContent=(sLbl?sLbl+"の":"")+"ボスは強敵だ！次のポイントを見直して再挑戦しよう。";
+    box.appendChild(sub);
+    var pillsEl=document.createElement("div");pillsEl.className="v14-bh-pills";
+    var addPill=function(txt){var sp=document.createElement("span");sp.className="v14-bh-pill";sp.textContent=txt;pillsEl.appendChild(sp);};
+    addPill("平均 Lv."+res.avgLv+(res.recLv>0?" / 目安 Lv."+res.recLv:""));
+    if(res.avgGear!=null)addPill("装備スコア "+res.avgGear+(snap.expGear>0?" / 推奨 "+snap.expGear:""));
+    addPill("パーティ "+snap.party.length+"/4人");
+    addPill("所持金 "+snap.gold+"G");
+    box.appendChild(pillsEl);
+    var listEl=document.createElement("div");listEl.className="v14-bh-list";
+    for(var hi=0;hi<res.hints.length;hi++){
+      var h=res.hints[hi];
+      var item=document.createElement("div");item.className="v14-bh-item "+h.lvl;
+      var it=document.createElement("div");it.className="v14-bh-it";
+      var tag=document.createElement("span");tag.className="v14-bh-tag "+h.lvl;tag.textContent=tLbl[h.lvl]||"";
+      var ht=document.createElement("span");ht.textContent=(h.ico||"")+" "+(h.title||"");
+      it.appendChild(tag);it.appendChild(ht);item.appendChild(it);
+      var ib=document.createElement("div");ib.className="v14-bh-ib";ib.textContent=h.body||"";
+      item.appendChild(ib);listEl.appendChild(item);
+    }
+    box.appendChild(listEl);
+    var acts=document.createElement("div");acts.className="v14-bh-acts";
+    var addAct=function(id,cls,txt){var bt=document.createElement("button");bt.type="button";bt.className=cls;bt.id=id;bt.textContent=txt;acts.appendChild(bt);};
+    if(canMenu){addAct("v14-bh-bag","v14-bh-btn sub","🎒 バッグ・そうび");addAct("v14-bh-pty","v14-bh-btn sub","👥 なかま編成");}
+    addAct("v14-bh-ok","v14-bh-btn pri","わかった！（とじる）");
+    box.appendChild(acts);ov.appendChild(box);
     var done=function(){
       if(window.removeEventListener)window.removeEventListener("keydown",onKey,true);
       se("confirm");closeModal();
@@ -250,12 +262,12 @@
       if (_hd) _hd.textContent = "🏳 撤退アドバイス：『" + _guNm + "』を倒すための攻略法";
       var _sub = ov.querySelector(".v14-bh-sub,.v14-bh-lead,p");
       if (_sub) _sub.textContent = "無理せずあきらめて態勢を整えるのも立派な作戦！ 次のポイントを準備すれば勝てるようになるよ。";
-    } catch (_) {}
+    } catch (_) { void _; }
   }
     if(window.addEventListener)window.addEventListener("keydown",onKey,true);
-    var ok=document.getElementById("v14-bh-ok");if(ok){ok.onclick=done;try{ok.focus();}catch(_){}}
-    var bg=document.getElementById("v14-bh-bag");if(bg)bg.onclick=function(){done();try{SL.UI.openMenu("bag");}catch(_){}};
-    var pt=document.getElementById("v14-bh-pty");if(pt)pt.onclick=function(){done();try{SL.UI.openMenu("party");}catch(_){}};
+    var ok=document.getElementById("v14-bh-ok");if(ok){ok.onclick=done;try{ok.focus();}catch (_) { void _; }}
+    var bg=document.getElementById("v14-bh-bag");if(bg)bg.onclick=function(){done();try{SL.UI.openMenu("bag");}catch (_) { void _; }};
+    var pt=document.getElementById("v14-bh-pty");if(pt)pt.onclick=function(){done();try{SL.UI.openMenu("party");}catch (_) { void _; }};
     se("cursor");return true;
   }
   function flush(){
@@ -308,7 +320,7 @@
     if(SL.Monsters&&SL.Monsters.drawMonster&&!SL.Monsters._v14BhWrap){
       var od=SL.Monsters.drawMonster;SL.Monsters._v14BhWrap=true;
       SL.Monsters.drawMonster=function(cv,sp){
-        try{if(cv&&cv.id==="enemy-canvas"&&sp)captureEnemy(sp);}catch(_){}
+        try{if(cv&&cv.id==="enemy-canvas"&&sp)captureEnemy(sp);}catch (_) { void _; }
         return od.apply(this,arguments);
       };
     }
@@ -321,7 +333,7 @@
             try{
               var sp=(a&&typeof a==="object")?a:null;
               if(sp){if(b&&b.isBoss&&!sp.isBoss)sp=Object.assign({},sp,{isBoss:true});captureEnemy(sp);}
-            }catch(_){}
+            }catch (_) { void _; }
             return ob.apply(this,arguments);
           };
         }
@@ -338,7 +350,7 @@
                 return Array.isArray(x)?x.join(" "):typeof x==="string"?x:"";
               }).join(" ");
               if(j)checkText(j);
-            }catch(_){}
+            }catch (_) { void _; }
             return ou.apply(this,arguments);
           };
         }

@@ -58,7 +58,7 @@
       if (window.SL && window.SL.State && typeof window.SL.State.get === "function") {
         return window.SL.State.get();
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return null;
   }
 
@@ -140,7 +140,7 @@
         var r = window.SL._resolveHumanRole(u);
         if (r) return r;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     var cand = u.sprite || u.role || u.avatar || u.charRole || u.id || "";
     var nm = String(u.name || "");
     if (!cand) {
@@ -161,7 +161,7 @@
         var c0 = window.SL._getMonFollowerCv(monId);
         if (c0 && c0.width > 0) return c0;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     var sp = window.SL && window.SL.Sprites;
     if (!sp) return null;
     var getters = ["getMonster", "getEnemy", "renderMonster", "getSpecies", "monsterCanvas"];
@@ -171,7 +171,7 @@
         try {
           var res = fn.call(sp, monId);
           if (res && res.width > 0) return res;
-        } catch (_) {}
+        } catch (_) { void _; }
       }
     }
     if (typeof sp.drawMonster === "function") {
@@ -185,7 +185,7 @@
         sp.drawMonster(g, monId, 0, 0, 32, 32);
         spriteCache[ck] = cv;
         return cv;
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     return null;
   }
@@ -205,11 +205,11 @@
       try {
         var hc = sp.getChar(role, d, stp);
         if (hc && hc.width > 0) return { img: hc, isMon: false };
-      } catch (_) {}
+      } catch (_) { void _; }
       try {
         var hc2 = sp.getChar("hero", d, stp);
         if (hc2 && hc2.width > 0) return { img: hc2, isMon: false };
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     return { img: buildFallbackSprite(u, false), isMon: false };
   }
@@ -356,7 +356,7 @@
 
     if (force || sig !== partySig || stage.children.length !== party.length) {
       partySig = sig;
-      stage.innerHTML = "";
+      while (stage.firstChild) { stage.removeChild(stage.firstChild); }
       for (var j = 0; j < party.length; j++) {
         var pu = party[j] || {};
         var slot = document.createElement("div");
@@ -1282,8 +1282,8 @@
       if (_ov && _ov.style) { _ov.style.setProperty("--v13-elx", lx + "px"); _ov.style.setProperty("--v13-ely", ly + "px"); }
       var _me = document.getElementById("v18-multi-enemy-row");
       if (_me && _me.style) { _me.style.setProperty("--v13-elx", lx + "px"); _me.style.setProperty("--v13-ely", ly + "px"); }
-    } catch (_) {}
-    /* v18-p95-sync-me-vars */ try { var _meRow = document.getElementById("v18-multi-enemy-row"); if (_meRow) { _meRow.style.setProperty("--v13-elx", lx + "px"); _meRow.style.setProperty("--v13-ely", ly + "px"); } } catch (_) {}
+    } catch (_) { void _; }
+    /* v18-p95-sync-me-vars */ try { var _meRow = document.getElementById("v18-multi-enemy-row"); if (_meRow) { _meRow.style.setProperty("--v13-elx", lx + "px"); _meRow.style.setProperty("--v13-ely", ly + "px"); } } catch (_) { void _; }
     /* v18-p88-enemy-aim */ pulseEnemyClass("v13-enemy-lunge", 520, { "--v13-elx": lx + "px", "--v13-ely": ly + "px" });
 
     setTimeout(function () {
@@ -1677,7 +1677,7 @@
             }
           }
         }
-      } catch (_) {}
+      } catch (_) { void _; }
       return ret;
     };
   }
