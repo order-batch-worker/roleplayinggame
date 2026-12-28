@@ -153,3 +153,8 @@
 - `v14_quiz_tts.js`（空 catch 92 件＋音声/速度設定モーダル DOM API 化）、`v15_study_quick.js`、`v16_study_synergy.js`、`v16_event_fx.js`、`v18_fullscreen_battle_megahub_pro.js`、`v18_phase49_lesson_ops_lite_pro.js`（Pre/Post グラフ SVG DOM API 化）、`v18_phase50_raid_perf_ops_pro.js` の直接 DOM シンク（14件）および空 catch（153件）をすべて 0 件化（計7パック完全クリーン化）。
 - `scripts/security_audit_baseline.json` を引き下げ（total 2673 -> 2189, JS_DIRECT_DOM_SINK 755 -> 717, AI_FAIL_OPEN_EMPTY_CATCH 1868 -> 1422）。
 - `scripts/verify_phase182_dom_ec_tts_ops_e2e.mjs` を新設し、静的 AST 0 件・実 Chrome E2E（TTS速度設定・P49/P50モーダル＆家庭学習版レイド遮断・連動ボード・CSP/エラー 0 件）を検証。
+
+### Phase 183（7パック完全クリーン化：オンボーディング・ヒント・パーティUI・家庭だより・評価UI・複数敵・MegaHub拡張 DOM API 移行）
+- `v18_multi_enemy_battle.js` / `v18_phase46_school_collab_family_pro.js` / `v18_megahub_rich_ext.js` / `v18_onboarding_ux.js` / `v12_stage_hint.js` / `v18_study_result_ui_pro.js` / `v12_party_ui.js` の直接 DOM シンク（20件）および空 catch（34件）をすべて 0 件化（計7パック完全クリーン化）。
+- `scripts/security_audit_baseline.json` を引き下げ（total 2189 -> 2057, JS_DIRECT_DOM_SINK 717 -> 668, AI_FAIL_OPEN_EMPTY_CATCH 1422 -> 1339）。
+- `scripts/verify_phase183_dom_ec_ui_onboarding_e2e.mjs` を新設し、静的 AST 0 件・実 Chrome E2E（はじめてガイド3タブ・冒険ヒント段階展開・家庭だより/匿名協働・パーティクイック・家庭学習評価UI・CSP/エラー 0 件）を検証。

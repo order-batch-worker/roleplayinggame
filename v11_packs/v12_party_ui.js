@@ -106,17 +106,68 @@
     '</div>';
   }
 
+  function buildMeterDom(lbl, lblCls, valText, maxText, valCls, pct, fillCls, barCls) {
+    var m = document.createElement("div"); m.className = "bp-meter";
+    var ln = document.createElement("div"); ln.className = "bp-line";
+    var lb = document.createElement("span"); lb.className = "bp-lbl " + lblCls; lb.textContent = lbl;
+    var vl = document.createElement("span"); vl.className = "bp-val " + valCls; vl.appendChild(document.createTextNode(String(valText)));
+    if (maxText != null) { var sm = document.createElement("small"); sm.textContent = "/" + String(maxText); vl.appendChild(sm); }
+    ln.appendChild(lb); ln.appendChild(vl);
+    var bar = document.createElement("div"); bar.className = "bp-bar " + (barCls || "");
+    var fi = document.createElement("i"); fi.className = fillCls; fi.style.width = pct + "%";
+    bar.appendChild(fi); m.appendChild(ln); m.appendChild(bar); return m;
+  }
+  function buildCardDom(u, idx, opts) {
+    opts = opts || {};
+    var card = document.createElement("div"); card.setAttribute("data-party-idx", String(idx));
+    if (!u) {
+      card.className = "bp-card bp-empty"; card.style.opacity = "0.25";
+      var h0 = document.createElement("div"); h0.className = "bp-head";
+      var n0 = document.createElement("span"); n0.className = "bp-name"; n0.textContent = "---";
+      var l0 = document.createElement("span"); l0.className = "bp-lv"; l0.textContent = "Lv--";
+      h0.appendChild(n0); h0.appendChild(l0); card.appendChild(h0);
+      card.appendChild(buildMeterDom("HP", "hp", "--", "--", "", 0, "fill-hp-ok"));
+      card.appendChild(buildMeterDom("MP", "mp", "--", "--", "mp", 0, "fill-mp"));
+      card.appendChild(buildMeterDom("ひP", "ip", "--", "--", "ip", 0, "fill-ip", "bp-bar-ip"));
+      return card;
+    }
+    var hp = Math.max(0, Math.round(Number(u.hp) || 0)), mhp = Math.max(1, Math.round(Number(u.maxHp) || 1));
+    var mp = Math.max(0, Math.round(Number(u.mp) || 0)), mmp = Math.max(0, Math.round(Number(u.maxMp) || 0));
+    var hpR = hp / mhp, hpPct = hp <= 0 ? 0 : Math.max(2, Math.min(100, Math.round(hpR * 100)));
+    var hpTone = hp <= 0 ? "dead" : (hpR <= 0.25 ? "crit" : (hpR <= 0.5 ? "warn" : "ok"));
+    var mpPct = mmp > 0 ? Math.max(0, Math.min(100, Math.round((mp / mmp) * 100))) : 0;
+    var hasIp = (u.ip !== undefined || u.maxIp !== undefined);
+    var ip = Math.max(0, Math.round(Number(u.ip) || 0)), mip = Math.max(1, Math.round(Number(u.maxIp) || 1));
+    var ipPct = hasIp ? Math.max(0, Math.min(100, Math.round((ip / mip) * 100))) : 0;
+    var cls = "bp-card";
+    if (!opts.turnLocked && idx === opts.actingIdx) cls += " active-turn";
+    if (hp <= 0) cls += " dead"; else if (hpR <= 0.3) cls += " low-hp";
+    card.className = cls;
+    var hd = document.createElement("div"); hd.className = "bp-head";
+    var nm = document.createElement("span"); nm.className = "bp-name"; nm.textContent = String(u.name || "");
+    var lv = document.createElement("span"); lv.className = "bp-lv"; lv.textContent = "Lv" + (u.lv || 1);
+    hd.appendChild(nm); hd.appendChild(lv); card.appendChild(hd);
+    card.appendChild(buildMeterDom("HP", hpTone === "ok" ? "hp" : ("hp-" + hpTone), String(hp), String(mhp), hpTone === "ok" ? "" : ("hp-" + hpTone), hpPct, "fill-hp-" + hpTone));
+    card.appendChild(buildMeterDom("MP", "mp", String(mp), String(mmp), "mp", mpPct, "fill-mp"));
+    card.appendChild(buildMeterDom("ひP", "ip", hasIp ? String(ip) : "0", hasIp ? String(mip) : "0", "ip", ipPct, "fill-ip", "bp-bar-ip"));
+    if (window.SL && window.SL.V14Exp && typeof window.SL.V14Exp.info === "function") {
+      var ed = window.SL.V14Exp.info(u);
+      if (ed) {
+        card.appendChild(buildMeterDom("EXP", "exp", ed.isMax ? "★MAX" : ("あと" + Number(ed.rem || 0).toLocaleString()), ed.isMax ? null : Number(ed.span || 0).toLocaleString(), "exp", ed.pct || 0, "fill-exp", "bp-bar-exp"));
+      }
+    }
+    return card;
+  }
   function renderRow(partyRow, st, actingIdx, turnLocked, escFn, beforeUnitFn) {
     if (!partyRow || !st || !st.party) return;
     injectStyle();
-    var html = "";
+    while (partyRow.firstChild) partyRow.removeChild(partyRow.firstChild);
     var slotCount = Math.max(4, Math.min(6, st.party.length));
     for (var i = 0; i < slotCount; i++) {
       var u = st.party[i];
       if (u && beforeUnitFn) beforeUnitFn(u);
-      html += renderCard(u, i, { actingIdx: actingIdx, turnLocked: turnLocked, esc: escFn || esc });
+      partyRow.appendChild(buildCardDom(u, i, { actingIdx: actingIdx, turnLocked: turnLocked, esc: escFn || esc }));
     }
-    partyRow.innerHTML = html;
   }
 
   function ensureFxOnTop() {
@@ -234,7 +285,7 @@
       if (SL.Engine && typeof SL.Engine.isInTitle === "function" && SL.Engine.isInTitle()) return true;
       var tOv = document.getElementById("title-overlay");
       if (tOv && !tOv.classList.contains("hidden")) return true;
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -243,7 +294,7 @@
       if (SL.Battle && typeof SL.Battle.isActive === "function" && SL.Battle.isActive()) return true;
       var bOv = document.getElementById("battle-overlay");
       if (bOv && bOv.classList.contains("open")) return true;
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -315,50 +366,64 @@
     var wagon = (st && Array.isArray(st.wagon)) ? st.wagon : [];
     var gold = st ? Math.max(0, Math.floor(Number(st.gold) || 0)) : 0;
 
-    var cardsHtml = party.map(function (m, idx) {
-      var u = getUnitSummary(m);
-      var cardCls = u.state === "dead" ? " is-dead" : (u.state === "warn" ? " is-warn" : "");
-      var hpCol = u.state === "dead" ? "#ef4444" : (u.state === "warn" ? "#f59e0b" : "#22c55e");
-      var tagHtml = u.state === "dead"
-        ? '<span class="v16-pq-tag dead">戦闘不能</span>'
-        : (u.state === "warn" ? '<span class="v16-pq-tag warn">HP注意</span>' : '<span class="v16-pq-tag">' + (idx === 0 ? '先頭' : '先発') + '</span>');
-      return (
-        '<div class="v16-pq-card' + cardCls + '">' +
-          '<div class="v16-pq-top">' +
-            '<span>' + esc(u.name) + ' <small style="color:#fde68a;">Lv.' + u.lv + '</small></span>' +
-            tagHtml +
-          '</div>' +
-          '<div class="v16-pq-row"><span class="v16-pq-lbl">HP</span><div class="v16-pq-bar"><div class="v16-pq-fill" style="width:' + u.hpPct + '%;background:' + hpCol + ';"></div></div><span class="v16-pq-num">' + u.hp + '/' + u.maxHp + '</span></div>' +
-          '<div class="v16-pq-row"><span class="v16-pq-lbl">MP</span><div class="v16-pq-bar"><div class="v16-pq-fill" style="width:' + u.mpPct + '%;background:#38bdf8;"></div></div><span class="v16-pq-num">' + u.mp + '/' + u.maxMp + '</span></div>' +
-          (u.hasIp ? '<div class="v16-pq-row"><span class="v16-pq-lbl">ひP</span><div class="v16-pq-bar"><div class="v16-pq-fill" style="width:' + u.ipPct + '%;background:#facc15;"></div></div><span class="v16-pq-num">' + u.ip + '/' + u.maxIp + '</span></div>' : '') +
-        '</div>'
-      );
-    }).join("");
-
-    var wagonHtml = "";
-    if (wagon.length > 0) {
-      wagonHtml = '<div class="v16-pq-subttl">🐴 馬車メンバー（' + wagon.length + '人）</div><div class="v16-pq-wagon">' +
-        wagon.map(function (wm) {
-          var wu = getUnitSummary(wm);
-          var hpStyle = wu.state === "dead" ? "color:#fca5a5;" : (wu.state === "warn" ? "color:#fde68a;" : "color:#86efac;");
-          return '<div class="v16-pq-wrow"><span>' + esc(wu.name) + ' Lv.' + wu.lv + '</span><span><strong style="' + hpStyle + '">HP ' + wu.hp + '/' + wu.maxHp + '</strong> / <span style="color:#7dd3fc;">MP ' + wu.mp + '/' + wu.maxMp + '</span></span></div>';
-        }).join("") +
-        '</div>';
-    }
-
     var canFieldMenu = !isInBattleNow() && !isInTitleNow();
-    pop.innerHTML =
-      '<div class="v16-pq-hd">' +
-        '<div class="v16-pq-ttl">💚 パーティ状態 <small style="color:#fde68a;margin-left:4px;">' + gold + 'G</small></div>' +
-        '<button type="button" class="v16-pq-close" id="v16-pq-close-btn">✕ とじる</button>' +
-      '</div>' +
-      '<div class="v16-pq-list">' + (cardsHtml || '<div style="font-size:12px;color:#94a3b8;">パーティ情報はありません</div>') + '</div>' +
-      wagonHtml +
-      '<div class="v16-pq-ft">' +
-        (canFieldMenu ? '<button type="button" class="v16-pq-act" id="v16-pq-heal-btn">🎒 どうぐ・回復</button>' : '') +
-        (canFieldMenu ? '<button type="button" class="v16-pq-act" id="v16-pq-party-btn">👥 パーティ詳細</button>' : '') +
-        '<button type="button" class="v16-pq-act" id="v16-pq-ok-btn">とじる</button>' +
-      '</div>';
+    while (pop.firstChild) pop.removeChild(pop.firstChild);
+    var _hd = document.createElement("div"); _hd.className = "v16-pq-hd";
+    var _tt = document.createElement("div"); _tt.className = "v16-pq-ttl"; _tt.appendChild(document.createTextNode("💚 パーティ状態 "));
+    var _gd = document.createElement("small"); _gd.style.cssText = "color:#fde68a;margin-left:4px;"; _gd.textContent = gold + "G"; _tt.appendChild(_gd);
+    var _cb = document.createElement("button"); _cb.type = "button"; _cb.className = "v16-pq-close"; _cb.id = "v16-pq-close-btn"; _cb.textContent = "✕ とじる";
+    _hd.appendChild(_tt); _hd.appendChild(_cb); pop.appendChild(_hd);
+    var _list = document.createElement("div"); _list.className = "v16-pq-list";
+    if (party.length === 0) {
+      var _em = document.createElement("div"); _em.style.cssText = "font-size:12px;color:#94a3b8;"; _em.textContent = "パーティ情報はありません"; _list.appendChild(_em);
+    } else {
+      var _mkRow = function (lbl, pct, col, numTxt) {
+        var r = document.createElement("div"); r.className = "v16-pq-row";
+        var l = document.createElement("span"); l.className = "v16-pq-lbl"; l.textContent = lbl;
+        var b = document.createElement("div"); b.className = "v16-pq-bar";
+        var f = document.createElement("div"); f.className = "v16-pq-fill"; f.style.cssText = "width:" + pct + "%;background:" + col + ";"; b.appendChild(f);
+        var n = document.createElement("span"); n.className = "v16-pq-num"; n.textContent = numTxt;
+        r.appendChild(l); r.appendChild(b); r.appendChild(n); return r;
+      };
+      party.forEach(function (m, idx) {
+        var u = getUnitSummary(m);
+        var cd = document.createElement("div"); cd.className = "v16-pq-card" + (u.state === "dead" ? " is-dead" : (u.state === "warn" ? " is-warn" : ""));
+        var tp = document.createElement("div"); tp.className = "v16-pq-top";
+        var nm = document.createElement("span"); nm.appendChild(document.createTextNode(String(u.name || "") + " "));
+        var lv = document.createElement("small"); lv.style.color = "#fde68a"; lv.textContent = "Lv." + u.lv; nm.appendChild(lv);
+        var tg = document.createElement("span");
+        if (u.state === "dead") { tg.className = "v16-pq-tag dead"; tg.textContent = "戦闘不能"; }
+        else if (u.state === "warn") { tg.className = "v16-pq-tag warn"; tg.textContent = "HP注意"; }
+        else { tg.className = "v16-pq-tag"; tg.textContent = idx === 0 ? "先頭" : "先発"; }
+        tp.appendChild(nm); tp.appendChild(tg); cd.appendChild(tp);
+        var hpCol = u.state === "dead" ? "#ef4444" : (u.state === "warn" ? "#f59e0b" : "#22c55e");
+        cd.appendChild(_mkRow("HP", u.hpPct, hpCol, u.hp + "/" + u.maxHp));
+        cd.appendChild(_mkRow("MP", u.mpPct, "#38bdf8", u.mp + "/" + u.maxMp));
+        if (u.hasIp) cd.appendChild(_mkRow("ひP", u.ipPct, "#facc15", u.ip + "/" + u.maxIp));
+        _list.appendChild(cd);
+      });
+    }
+    pop.appendChild(_list);
+    if (wagon.length > 0) {
+      var _wt = document.createElement("div"); _wt.className = "v16-pq-subttl"; _wt.textContent = "🐴 馬車メンバー（" + wagon.length + "人）"; pop.appendChild(_wt);
+      var _wg = document.createElement("div"); _wg.className = "v16-pq-wagon";
+      wagon.forEach(function (wm) {
+        var wu = getUnitSummary(wm);
+        var wr = document.createElement("div"); wr.className = "v16-pq-wrow";
+        var wl = document.createElement("span"); wl.textContent = String(wu.name || "") + " Lv." + wu.lv;
+        var wv = document.createElement("span");
+        var wh = document.createElement("strong"); wh.style.cssText = wu.state === "dead" ? "color:#fca5a5;" : (wu.state === "warn" ? "color:#fde68a;" : "color:#86efac;"); wh.textContent = "HP " + wu.hp + "/" + wu.maxHp;
+        var wmSp = document.createElement("span"); wmSp.style.color = "#7dd3fc"; wmSp.textContent = "MP " + wu.mp + "/" + wu.maxMp;
+        wv.appendChild(wh); wv.appendChild(document.createTextNode(" / ")); wv.appendChild(wmSp);
+        wr.appendChild(wl); wr.appendChild(wv); _wg.appendChild(wr);
+      });
+      pop.appendChild(_wg);
+    }
+    var _ft = document.createElement("div"); _ft.className = "v16-pq-ft";
+    var _mkAct = function (id, txt) { var bt = document.createElement("button"); bt.type = "button"; bt.className = "v16-pq-act"; bt.id = id; bt.textContent = txt; return bt; };
+    if (canFieldMenu) { _ft.appendChild(_mkAct("v16-pq-heal-btn", "🎒 どうぐ・回復")); _ft.appendChild(_mkAct("v16-pq-party-btn", "👥 パーティ詳細")); }
+    _ft.appendChild(_mkAct("v16-pq-ok-btn", "とじる"));
+    pop.appendChild(_ft);
 
     var cBtn = pop.querySelector("#v16-pq-close-btn");
     var oBtn = pop.querySelector("#v16-pq-ok-btn");
@@ -368,11 +433,11 @@
     if (oBtn) oBtn.addEventListener("click", close);
     if (hBtn) hBtn.addEventListener("click", function () {
       close();
-      try { if (SL.UI && typeof SL.UI.openMenu === "function") SL.UI.openMenu("bag"); } catch (_) {}
+      try { if (SL.UI && typeof SL.UI.openMenu === "function") SL.UI.openMenu("bag"); } catch (_) { void _; }
     });
     if (pBtn) pBtn.addEventListener("click", function () {
       close();
-      try { if (SL.UI && typeof SL.UI.openMenu === "function") SL.UI.openMenu("party"); } catch (_) {}
+      try { if (SL.UI && typeof SL.UI.openMenu === "function") SL.UI.openMenu("party"); } catch (_) { void _; }
     });
   }
 
@@ -384,7 +449,7 @@
     renderPanel();
     pop.classList.add("open");
     syncButtonState();
-    try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("cursor"); } catch (_) {}
+    try { SL.Audio && SL.Audio.playSE && SL.Audio.playSE("cursor"); } catch (_) { void _; }
     return true;
   }
 

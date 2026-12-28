@@ -19,6 +19,13 @@ function makeClassList(el) {
 
 function makeDoc() {
   const byId = new Map();
+  function serializeNode(n) {
+    const t = String(n.tagName || "div").toLowerCase();
+    const id = n.id ? ` id="${n.id}"` : "";
+    const cls = n.className ? ` class="${n.className}"` : "";
+    const body = n.children && n.children.length ? n.children.map(serializeNode).join("") : (n._html || n._text || "");
+    return `<${t}${id}${cls}>${body}</${t}>`;
+  }
   function createEl(tag, id) {
     let _id = id || "";
     const el = {
@@ -37,10 +44,11 @@ function makeDoc() {
         _id = String(v || "");
         if (_id) byId.set(_id, el);
       },
-      get textContent() { return this._text || this._html.replace(/<[^>]+>/g, ""); },
-      set textContent(v) { this._text = String(v || ""); this._html = this._text; },
-      get innerHTML() { return this._html; },
-      set innerHTML(v) { this._html = String(v || ""); },
+      get firstChild() { return this.children[0] || null; },
+      get textContent() { return this.children.length ? this.children.map(c => c.textContent).join("") : (this._text || this._html.replace(/<[^>]+>/g, "")); },
+      set textContent(v) { this.children.length = 0; this._text = String(v || ""); this._html = this._text; },
+      get innerHTML() { return this.children.length ? this.children.map(serializeNode).join("") : this._html; },
+      set innerHTML(v) { this.children.length = 0; this._html = String(v || ""); },
       get nextSibling() {
         if (!this.parentNode) return null;
         const i = this.parentNode.children.indexOf(this);
@@ -82,7 +90,7 @@ function makeDoc() {
       },
       querySelector(sel) {
         if (sel === ".title-menu") return this.children.find(c => c.className.includes("title-menu")) || null;
-        if (sel === ".v18-tp-lbl") return this._html.includes("v18-tp-lbl") ? { className: "v18-tp-lbl" } : null;
+        if (sel === ".v18-tp-lbl") return this.children.find(c => c.className.includes("v18-tp-lbl")) || (this._html.includes("v18-tp-lbl") ? { className: "v18-tp-lbl" } : null);
         if (sel.startsWith("#")) return byId.get(sel.slice(1)) || null;
         return null;
       },

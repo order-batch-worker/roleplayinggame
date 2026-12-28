@@ -21,7 +21,7 @@
   function se(name) {
     try {
       if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE(name);
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   var MODES = [
@@ -159,14 +159,14 @@
           pref = Object.assign(defaultPref(), parsed);
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return pref;
   }
 
   function savePref() {
     try {
       if (typeof localStorage !== "undefined") localStorage.setItem(STORE_KEY, JSON.stringify(pref));
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function shouldAutoShow() {
@@ -296,121 +296,107 @@
 
     function renderModal() {
       var rec = getRecommendations(pref.band);
-      var bodyHtml = "";
-
+      while (ov.firstChild) ov.removeChild(ov.firstChild);
+      var mkDiv = function (cls, css, txt) { var d = document.createElement("div"); if (cls) d.className = cls; if (css) d.style.cssText = css; if (txt != null) d.textContent = String(txt); return d; };
+      var mkStrong = function (txt, css) { var s = document.createElement("strong"); if (css) s.style.cssText = css; s.textContent = String(txt); return s; };
+      var mkLiRich = function (parts) {
+        var li = document.createElement("li");
+        parts.forEach(function (p) {
+          if (typeof p === "string") li.appendChild(document.createTextNode(p));
+          else if (p.strong) li.appendChild(mkStrong(p.strong));
+          else if (p.code) { var cd = document.createElement("code"); cd.textContent = p.code; li.appendChild(cd); }
+        });
+        return li;
+      };
+      var box = mkDiv("v18-onb-box");
+      var hd = mkDiv("v18-onb-hd");
+      var hdL = mkDiv(""); hdL.appendChild(mkStrong("🌟 星渡りの系譜 はじめて＆あそび方ガイド", "font-size:15px;color:#fde047;"));
+      hdL.appendChild(mkDiv("", "font-size:11px;color:#93c5fd;", "いつでも画面上の「❓ ガイド」から開き直せます"));
+      var btnCl = document.createElement("button"); btnCl.type = "button"; btnCl.id = "v18-onb-close"; btnCl.className = "v18-onb-tab"; btnCl.textContent = "✕ とじる";
+      hd.appendChild(hdL); hd.appendChild(btnCl); box.appendChild(hd);
+      var bd = mkDiv("v18-onb-bd");
+      var tabsEl = mkDiv("v18-onb-tabs");
+      GUIDE_TABS.forEach(function (t) {
+        var tb = document.createElement("button"); tb.type = "button"; tb.className = "v18-onb-tab " + (activeTab === t.id ? "active" : "");
+        tb.setAttribute("data-v18tab", t.id); tb.textContent = String(t.label || ""); tabsEl.appendChild(tb);
+      });
+      bd.appendChild(tabsEl);
       if (activeTab === "start") {
-        bodyHtml =
-          '<div style="padding:9px 11px;border-radius:10px;background:rgba(30,58,138,.45);border:1px solid #38bdf8;margin-bottom:10px;">' +
-          '  <div style="font-weight:900;color:#fde047;font-size:13.5px;margin-bottom:4px;">✨ 3ステップで すぐあそべる！</div>' +
-          '  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;font-size:12px;">' +
-          '    <div style="padding:7px;border-radius:8px;background:rgba(15,23,42,.75);"><strong>① 学年をえらぶ</strong><br>現在の設定：<span style="color:#7dd3fc;font-weight:800;">' + esc(getCurrentGradeLabel()) + '</span><br><button type="button" id="v18-onb-grade" class="v18-onb-chip" style="margin-top:4px;font-size:11px;">🎓 学年を変更する</button></div>' +
-          '    <div style="padding:7px;border-radius:8px;background:rgba(15,23,42,.75);"><strong>② 4つの入口から選ぶ</strong><br>下の4カードから、きょう遊びたいワールドを1つタップ！</div>' +
-          '    <div style="padding:7px;border-radius:8px;background:rgba(15,23,42,.75);"><strong>③ ぜんぶ連動で成長！</strong><br>どのモードでクイズに答えても、図鑑・スターPt・ごほうびが共通でたまるよ！</div>' +
-          '  </div>' +
-          '</div>' +
-          '<div style="margin-bottom:8px;">' +
-          '  <div style="font-size:12px;font-weight:800;color:#bae6fd;margin-bottom:5px;">🎯 だれが遊ぶ？（おすすめコースを案内）</div>' +
-          '  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;">' +
-          [
-            ["elem_low",  "🌱 小1〜3"],
-            ["elem_high", "⭐ 小4〜6"],
-            ["junior",    "🔥 中学生"],
-            ["teacher",   "🏫 先生・保護者"]
-          ].map(function (b) {
-            return '<button type="button" class="v18-onb-tab ' + (pref.band === b[0] ? "active" : "") + '" style="padding:4px 9px;font-size:11.5px;" data-v18band="' + b[0] + '">' + b[1] + '</button>';
-          }).join("") +
-          '  </div>' +
-          '  <div style="padding:8px 10px;border-radius:9px;background:rgba(6,78,59,.35);border:1px solid #34d399;">' +
-          '    <div style="font-weight:900;color:#86efac;margin-bottom:3px;">' + esc(rec.title) + '</div>' +
-          '    <ol style="margin:0;padding-left:18px;font-size:12px;color:#e2e8f0;">' +
-          rec.steps.map(function (st) { return '<li>' + esc(st) + '</li>'; }).join("") +
-          '    </ol>' +
-          '  </div>' +
-          '</div>' +
-          '<div style="font-size:12px;font-weight:800;color:#fde047;margin-top:8px;">🚀 4つのあそび方（ここからもすぐ開始できます）</div>' +
-          '<div class="v18-onb-grid">' +
-          MODES.map(function (m) {
-            return '<div class="v18-onb-card" style="border-color:' + m.color + ';">' +
-              '<div>' +
-              '  <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">' +
-              '    <strong style="font-size:13px;color:' + m.color + ';">' + m.icon + ' ' + esc(m.name) + '</strong>' +
-              '    <span style="font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.1);color:#fde68a;">' + esc(m.time) + '</span>' +
-              '  </div>' +
-              '  <div style="font-size:10.5px;color:#93c5fd;font-weight:700;margin:2px 0;">' + esc(m.tag) + '</div>' +
-              '  <div style="font-size:11.5px;color:#e2e8f0;">' + esc(m.desc) + '</div>' +
-              '</div>' +
-              '<button type="button" class="v18-onb-chip gold" style="width:100%;" data-v18launch="' + m.id + '">▶ このモードをはじめる</button>' +
-              '</div>';
-          }).join("") +
-          '</div>';
+        var sBox = mkDiv("", "padding:9px 11px;border-radius:10px;background:rgba(30,58,138,.45);border:1px solid #38bdf8;margin-bottom:10px;");
+        sBox.appendChild(mkDiv("", "font-weight:900;color:#fde047;font-size:13.5px;margin-bottom:4px;", "✨ 3ステップで すぐあそべる！"));
+        var sGrid = mkDiv("", "display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;font-size:12px;");
+        var st1 = mkDiv("", "padding:7px;border-radius:8px;background:rgba(15,23,42,.75);");
+        st1.appendChild(mkStrong("① 学年をえらぶ")); st1.appendChild(document.createElement("br"));
+        st1.appendChild(document.createTextNode("現在の設定："));
+        var gSp = document.createElement("span"); gSp.style.cssText = "color:#7dd3fc;font-weight:800;"; gSp.textContent = getCurrentGradeLabel(); st1.appendChild(gSp);
+        st1.appendChild(document.createElement("br"));
+        var gBtn = document.createElement("button"); gBtn.type = "button"; gBtn.id = "v18-onb-grade"; gBtn.className = "v18-onb-chip"; gBtn.style.cssText = "margin-top:4px;font-size:11px;"; gBtn.textContent = "🎓 学年を変更する"; st1.appendChild(gBtn);
+        var st2 = mkDiv("", "padding:7px;border-radius:8px;background:rgba(15,23,42,.75);");
+        st2.appendChild(mkStrong("② 4つの入口から選ぶ")); st2.appendChild(document.createElement("br")); st2.appendChild(document.createTextNode("下の4カードから、きょう遊びたいワールドを1つタップ！"));
+        var st3 = mkDiv("", "padding:7px;border-radius:8px;background:rgba(15,23,42,.75);");
+        st3.appendChild(mkStrong("③ ぜんぶ連動で成長！")); st3.appendChild(document.createElement("br")); st3.appendChild(document.createTextNode("どのモードでクイズに答えても、図鑑・スターPt・ごほうびが共通でたまるよ！"));
+        sGrid.appendChild(st1); sGrid.appendChild(st2); sGrid.appendChild(st3); sBox.appendChild(sGrid); bd.appendChild(sBox);
+        var bWrap = mkDiv("", "margin-bottom:8px;");
+        bWrap.appendChild(mkDiv("", "font-size:12px;font-weight:800;color:#bae6fd;margin-bottom:5px;", "🎯 だれが遊ぶ？（おすすめコースを案内）"));
+        var bRow = mkDiv("", "display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;");
+        [["elem_low","🌱 小1〜3"],["elem_high","⭐ 小4〜6"],["junior","🔥 中学生"],["teacher","🏫 先生・保護者"]].forEach(function (b) {
+          var bt = document.createElement("button"); bt.type = "button"; bt.className = "v18-onb-tab " + (pref.band === b[0] ? "active" : "");
+          bt.style.cssText = "padding:4px 9px;font-size:11.5px;"; bt.setAttribute("data-v18band", b[0]); bt.textContent = b[1]; bRow.appendChild(bt);
+        });
+        bWrap.appendChild(bRow);
+        var rBox = mkDiv("", "padding:8px 10px;border-radius:9px;background:rgba(6,78,59,.35);border:1px solid #34d399;");
+        rBox.appendChild(mkDiv("", "font-weight:900;color:#86efac;margin-bottom:3px;", rec.title));
+        var rOl = document.createElement("ol"); rOl.style.cssText = "margin:0;padding-left:18px;font-size:12px;color:#e2e8f0;";
+        rec.steps.forEach(function (st) { var li = document.createElement("li"); li.textContent = String(st); rOl.appendChild(li); });
+        rBox.appendChild(rOl); bWrap.appendChild(rBox); bd.appendChild(bWrap);
+        bd.appendChild(mkDiv("", "font-size:12px;font-weight:800;color:#fde047;margin-top:8px;", "🚀 4つのあそび方（ここからもすぐ開始できます）"));
+        var mGrid = mkDiv("v18-onb-grid");
+        MODES.forEach(function (m) {
+          var mc = mkDiv("v18-onb-card", "border-color:" + m.color + ";");
+          var mt = mkDiv("");
+          var mTop = mkDiv("", "display:flex;justify-content:space-between;align-items:center;gap:4px;");
+          mTop.appendChild(mkStrong(m.icon + " " + String(m.name || ""), "font-size:13px;color:" + m.color + ";"));
+          var tm = document.createElement("span"); tm.style.cssText = "font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.1);color:#fde68a;"; tm.textContent = String(m.time || ""); mTop.appendChild(tm);
+          mt.appendChild(mTop); mt.appendChild(mkDiv("", "font-size:10.5px;color:#93c5fd;font-weight:700;margin:2px 0;", m.tag)); mt.appendChild(mkDiv("", "font-size:11.5px;color:#e2e8f0;", m.desc));
+          var lb = document.createElement("button"); lb.type = "button"; lb.className = "v18-onb-chip gold"; lb.style.width = "100%"; lb.setAttribute("data-v18launch", m.id); lb.textContent = "▶ このモードをはじめる";
+          mc.appendChild(mt); mc.appendChild(lb); mGrid.appendChild(mc);
+        });
+        bd.appendChild(mGrid);
       } else if (activeTab === "howto") {
-        bodyHtml =
-          '<div class="v18-onb-grid">' +
-          '  <div class="v18-onb-card" style="border-color:#38bdf8;">' +
-          '    <strong style="color:#7dd3fc;">💻 PC・Chromebookの操作</strong>' +
-          '    <ul style="margin:4px 0 0;padding-left:18px;font-size:12px;">' +
-          '      <li><strong>移動</strong>：矢印キー または W/A/S/D</li>' +
-          '      <li><strong>調べる・決定</strong>：Zキー または Enter / スペース</li>' +
-          '      <li><strong>キャンセル・メニュー</strong>：Xキー または Mキー</li>' +
-          '      <li><strong>3D視点回転（アイランドEX）</strong>：Q / Eキー</li>' +
-          '    </ul>' +
-          '  </div>' +
-          '  <div class="v18-onb-card" style="border-color:#34d399;">' +
-          '    <strong style="color:#86efac;">📱 タブレット・スマホの操作</strong>' +
-          '    <ul style="margin:4px 0 0;padding-left:18px;font-size:12px;">' +
-          '      <li>画面下の<strong>仮想十字キー＆決定ボタン</strong>でかんたん操作</li>' +
-          '      <li>クイズ・メニュー・島クリエイトは直接タップOK</li>' +
-          '      <li>画面が狭い時は上の<strong>「⚙ すっきり」</strong>で上部ボタンを整理できます</li>' +
-          '    </ul>' +
-          '  </div>' +
-          '  <div class="v18-onb-card" style="border-color:#facc15;">' +
-          '    <strong style="color:#fde047;">💾 安心セーブ＆困ったとき</strong>' +
-          '    <ul style="margin:4px 0 0;padding-left:18px;font-size:12px;">' +
-          '      <li>終了時に自動でセーブされるので安心</li>' +
-          '      <li>操作が止まったら上の<strong>「復帰」</strong>でデータを保ったまま復帰</li>' +
-          '      <li>未習の問題が出たらクイズ画面の<strong>「習った範囲へ変更」</strong>で差し替え可能</li>' +
-          '    </ul>' +
-          '  </div>' +
-          '</div>';
+        var hGrid = mkDiv("v18-onb-grid");
+        var addHowCard = function (bdCol, tCol, ttlTxt, listParts) {
+          var hc = mkDiv("v18-onb-card", "border-color:" + bdCol + ";");
+          hc.appendChild(mkStrong(ttlTxt, "color:" + tCol + ";"));
+          var ul = document.createElement("ul"); ul.style.cssText = "margin:4px 0 0;padding-left:18px;font-size:12px;";
+          listParts.forEach(function (lp) { ul.appendChild(mkLiRich(lp)); });
+          hc.appendChild(ul); hGrid.appendChild(hc);
+        };
+        addHowCard("#38bdf8", "#7dd3fc", "💻 PC・Chromebookの操作", [[{strong:"移動"},"：矢印キー または W/A/S/D"],[{strong:"調べる・決定"},"：Zキー または Enter / スペース"],[{strong:"キャンセル・メニュー"},"：Xキー または Mキー"],[{strong:"3D視点回転（アイランドEX）"},"：Q / Eキー"]]);
+        addHowCard("#34d399", "#86efac", "📱 タブレット・スマホの操作", [["画面下の",{strong:"仮想十字キー＆決定ボタン"},"でかんたん操作"],["クイズ・メニュー・島クリエイトは直接タップOK"],["画面が狭い時は上の",{strong:"「⚙ すっきり」"},"で上部ボタンを整理できます"]]);
+        addHowCard("#facc15", "#fde047", "💾 安心セーブ＆困ったとき", [["終了時に自動でセーブされるので安心"],["操作が止まったら上の",{strong:"「復帰」"},"でデータを保ったまま復帰"],["未習の問題が出たらクイズ画面の",{strong:"「習った範囲へ変更」"},"で差し替え可能"]]);
+        bd.appendChild(hGrid);
       } else {
-        bodyHtml =
-          '<div style="padding:10px 12px;border-radius:10px;background:rgba(15,23,42,.88);border:1px solid #60a5fa;margin-bottom:8px;">' +
-          '  <strong style="color:#fde047;font-size:13.5px;">🏫 学校・家庭学習での運用ポイント</strong>' +
-          '  <ul style="margin:6px 0 0;padding-left:18px;font-size:12px;">' +
-          '    <li><strong>小1〜中3・全教科対応</strong>：上部バー「学年」で対象学年を切り替えると、各モードの問題プール・漢字水準が連動します。</li>' +
-          '    <li><strong>オフライン1ファイル版</strong>：<code>star_lineage_school_offline.html</code> を端末へ配布すれば、インターネット接続や外部サーバーなしで動作します。</li>' +
-          '    <li><strong>家庭学習提出機能</strong>：自主学習ノートの内容を提出するとフィードバックとスターPtが付与され、RPG・島・大型ゲームのモチベーションにつながります。</li>' +
-          '    <li><strong>安全な設計</strong>：投機的・不適切な表現を排除し、季節と天候のグラフ読解（旬のマルシェ＆SDGs循環農園）や真贋美術館など教育的コンテンツで構成しています。</li>' +
-          '    <li><strong>データ持ち運び</strong>：メニューのセーブ管理から <code>.json</code> ファイル書き出し／復元ができ、別端末への引き継ぎにも対応しています。</li>' +
-          '  </ul>' +
-          '</div>';
+        var scBox = mkDiv("", "padding:10px 12px;border-radius:10px;background:rgba(15,23,42,.88);border:1px solid #60a5fa;margin-bottom:8px;");
+        scBox.appendChild(mkStrong("🏫 学校・家庭学習での運用ポイント", "color:#fde047;font-size:13.5px;"));
+        var scUl = document.createElement("ul"); scUl.style.cssText = "margin:6px 0 0;padding-left:18px;font-size:12px;";
+        [
+          [{strong:"小1〜中3・全教科対応"},"：上部バー「学年」で対象学年を切り替えると、各モードの問題プール・漢字水準が連動します。"],
+          [{strong:"オフライン1ファイル版"},"：",{code:"star_lineage_school_offline.html"}," を端末へ配布すれば、インターネット接続や外部サーバーなしで動作します。"],
+          [{strong:"家庭学習提出機能"},"：自主学習ノートの内容を提出するとフィードバックとスターPtが付与され、RPG・島・大型ゲームのモチベーションにつながります。"],
+          [{strong:"安全な設計"},"：投機的・不適切な表現を排除し、季節と天候のグラフ読解（旬のマルシェ＆SDGs循環農園）や真贋美術館など教育的コンテンツで構成しています。"],
+          [{strong:"データ持ち運び"},"：メニューのセーブ管理から ",{code:".json"}," ファイル書き出し／復元ができ、別端末への引き継ぎにも対応しています。"]
+        ].forEach(function (lp) { scUl.appendChild(mkLiRich(lp)); });
+        scBox.appendChild(scUl); bd.appendChild(scBox);
       }
-
-      ov.innerHTML =
-        '<div class="v18-onb-box">' +
-        '  <div class="v18-onb-hd">' +
-        '    <div><strong style="font-size:15px;color:#fde047;">🌟 星渡りの系譜 はじめて＆あそび方ガイド</strong>' +
-        '      <div style="font-size:11px;color:#93c5fd;">いつでも画面上の「❓ ガイド」から開き直せます</div></div>' +
-        '    <button type="button" id="v18-onb-close" class="v18-onb-tab">✕ とじる</button>' +
-        '  </div>' +
-        '  <div class="v18-onb-bd">' +
-        '    <div class="v18-onb-tabs">' +
-        GUIDE_TABS.map(function (t) {
-          return '<button type="button" class="v18-onb-tab ' + (activeTab === t.id ? "active" : "") + '" data-v18tab="' + t.id + '">' + esc(t.label) + '</button>';
-        }).join("") +
-        '    </div>' +
-        bodyHtml +
-        '  </div>' +
-        '  <div class="v18-onb-ft">' +
-        '    <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#cbd5e1;">' +
-        '      <input type="checkbox" id="v18-onb-nosee"' + (pref.seen ? " checked" : "") + '> 次回から自動で開かない' +
-        '    </label>' +
-        '    <div style="display:flex;gap:6px;">' +
-        '      <button type="button" id="v18-onb-start-rpg" class="v18-onb-chip gold">⚔️ すぐ本編RPGをはじめる</button>' +
-        '      <button type="button" id="v18-onb-ok" class="v18-onb-chip">OK（タイトルへ）</button>' +
-        '    </div>' +
-        '  </div>' +
-        '</div>';
+      box.appendChild(bd);
+      var ft = mkDiv("v18-onb-ft");
+      var nsLbl = document.createElement("label"); nsLbl.style.cssText = "display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#cbd5e1;";
+      var nsChk = document.createElement("input"); nsChk.type = "checkbox"; nsChk.id = "v18-onb-nosee"; nsChk.checked = !!pref.seen;
+      nsLbl.appendChild(nsChk); nsLbl.appendChild(document.createTextNode(" 次回から自動で開かない"));
+      var ftR = mkDiv("", "display:flex;gap:6px;");
+      var bRpg = document.createElement("button"); bRpg.type = "button"; bRpg.id = "v18-onb-start-rpg"; bRpg.className = "v18-onb-chip gold"; bRpg.textContent = "⚔️ すぐ本編RPGをはじめる";
+      var bOk = document.createElement("button"); bOk.type = "button"; bOk.id = "v18-onb-ok"; bOk.className = "v18-onb-chip"; bOk.textContent = "OK（タイトルへ）";
+      ftR.appendChild(bRpg); ftR.appendChild(bOk); ft.appendChild(nsLbl); ft.appendChild(ftR); box.appendChild(ft); ov.appendChild(box);
 
       var cl = ov.querySelector("#v18-onb-close");
       var okBtn = ov.querySelector("#v18-onb-ok");
@@ -487,12 +473,11 @@
       bar = document.createElement("div");
       bar.id = "v18-title-guide-bar";
       bar.className = "v18-onb-bar";
-      bar.innerHTML =
-        '<span id="v18-tb-grade" style="font-weight:800;color:#fde68a;">' + esc(getCurrentGradeLabel()) + '</span>' +
-        '<span style="display:flex;gap:5px;flex-wrap:wrap;">' +
-        '  <button type="button" id="v18-tb-chg-grade" class="v18-onb-chip">🎓 学年えらび</button>' +
-        '  <button type="button" id="v18-tb-open-guide" class="v18-onb-chip gold">❓ あそび方</button>' +
-        '</span>';
+      var _gs = document.createElement("span"); _gs.id = "v18-tb-grade"; _gs.style.cssText = "font-weight:800;color:#fde68a;"; _gs.textContent = getCurrentGradeLabel();
+      var _bs = document.createElement("span"); _bs.style.cssText = "display:flex;gap:5px;flex-wrap:wrap;";
+      var _bcg = document.createElement("button"); _bcg.type = "button"; _bcg.id = "v18-tb-chg-grade"; _bcg.className = "v18-onb-chip"; _bcg.textContent = "🎓 学年えらび";
+      var _bog = document.createElement("button"); _bog.type = "button"; _bog.id = "v18-tb-open-guide"; _bog.className = "v18-onb-chip gold"; _bog.textContent = "❓ あそび方";
+      _bs.appendChild(_bcg); _bs.appendChild(_bog); bar.appendChild(_gs); bar.appendChild(_bs);
       overlay.insertBefore(bar, menu);
     }
     var gSpan = document.getElementById("v18-tb-grade");
@@ -547,10 +532,11 @@
       btn.style.background = spec.bg;
       btn.style.borderColor = spec.bd;
       btn.style.color = "#f8fafc";
-      btn.innerHTML =
-        '<span class="v18-tp-ico">' + spec.ico + '</span>' +
-        '<span class="v18-tp-lbl">' + esc(spec.lbl) + '</span>' +
-        (meta ? '<span class="v18-tp-meta">' + esc(meta) + '</span>' : '');
+      while (btn.firstChild) btn.removeChild(btn.firstChild);
+      var _si = document.createElement("span"); _si.className = "v18-tp-ico"; _si.textContent = spec.ico;
+      var _sl = document.createElement("span"); _sl.className = "v18-tp-lbl"; _sl.textContent = spec.lbl;
+      btn.appendChild(_si); btn.appendChild(_sl);
+      if (meta) { var _sm = document.createElement("span"); _sm.className = "v18-tp-meta"; _sm.textContent = meta; btn.appendChild(_sm); }
       menu.appendChild(btn);
     });
     return true;

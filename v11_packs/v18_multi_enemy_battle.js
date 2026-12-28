@@ -238,7 +238,7 @@
     else en.attrSubject = en.attrSubject || en.subject || "国語";
     en._baseName = en.name;
     if (SL.V14Balance && typeof SL.V14Balance.applyShinyVariant === "function") {
-      try { SL.V14Balance.applyShinyVariant(en); } catch (_) {}
+      try { SL.V14Balance.applyShinyVariant(en); } catch (_) { void _; }
     }
     en._sleepTurns = 0; en._blindTurns = 0; en._sealTurns = 0; en._countedDead = false;
     return en;
@@ -254,7 +254,7 @@
           try {
             var cand = SL.Monsters.pickForZone(zoneType);
             if (cand && !isBossLike(cand) && !cand.isMetal) sp = cand;
-          } catch (_) {}
+          } catch (_) { void _; }
         }
         list.push(createSingleEnemy(sp, pickAttrFn));
       }
@@ -319,7 +319,7 @@
         var c = root.querySelector('.v18-me-card[data-me-idx="' + idx + '"]');
         if (c && !c.classList.contains("dead")) {
           c.classList.remove("v18-me-lock-flash");
-          try { void c.offsetWidth; } catch (_) {}
+          try { void c.offsetWidth; } catch (_) { void _; }
           c.classList.add("v18-me-lock-flash");
         }
       }
@@ -355,7 +355,7 @@
       arena.classList.remove("v18-multi-mode");
       row.classList.remove("active", "v18-me-targetable");
       row.removeAttribute("data-count");
-      row.innerHTML = "";
+      while (row.firstChild) row.removeChild(row.firstChild);
       return;
     }
     arena.classList.add("v18-multi-mode");
@@ -363,7 +363,7 @@
     if (targetSelectActive) row.classList.add("v18-me-targetable");
     else row.classList.remove("v18-me-targetable");
     row.setAttribute("data-count", String(enemies.length));
-    row.innerHTML = "";
+    while (row.firstChild) row.removeChild(row.firstChild);
     var subjCols = (SL.DB && SL.DB.SUBJECT_COLORS) || {};
     for (var i = 0; i < enemies.length; i++) {
       (function (idx, en) {
@@ -377,7 +377,7 @@
         tgtSlot.appendChild(tgt); card.appendChild(tgtSlot);
         var cvWrap = document.createElement("div"); cvWrap.className = "v18-me-cv-wrap";
         var cv = document.createElement("canvas"); cv.className = "v18-me-cv"; cv.width = 32; cv.height = 32;
-        try { if (SL.Monsters && typeof SL.Monsters.drawMonster === "function" && en.species) SL.Monsters.drawMonster(cv, en.species); } catch (_) {}
+        try { if (SL.Monsters && typeof SL.Monsters.drawMonster === "function" && en.species) SL.Monsters.drawMonster(cv, en.species); } catch (_) { void _; }
         cvWrap.appendChild(cv); card.appendChild(cvWrap);
         var nm = document.createElement("div"); nm.className = "v18-me-name"; nm.textContent = en.name; card.appendChild(nm);
         var attr = document.createElement("div"); attr.className = "v18-me-attr"; attr.style.background = subjCols[en.attrSubject] || "#2563eb"; attr.textContent = en.attrSubject || "国語"; card.appendChild(attr);
@@ -402,7 +402,7 @@
       var hitOk = idxList ? (idxList.indexOf(idx) !== -1) : (allHit || idx === targetIdx);
       if (hitOk && !c.classList.contains("dead")) {
         c.classList.remove("hit", "v18-me-hit-strong");
-        try { void c.offsetWidth; } catch (_) {}
+        try { void c.offsetWidth; } catch (_) { void _; }
         c.classList.add("v18-me-hit-strong");
         (function (el) { setTimeout(function () { el.classList.remove("hit", "v18-me-hit-strong"); }, 500); })(c);
       }
@@ -414,7 +414,7 @@
     if (!card || card.classList.contains("dead")) return;
     var cls = mode === "cast" ? "v18-me-casting" : "v18-me-acting";
     card.classList.remove("v18-me-acting", "v18-me-casting");
-    try { void card.offsetWidth; } catch (_) {}
+    try { void card.offsetWidth; } catch (_) { void _; }
     card.classList.add(cls);
     setTimeout(function () { card.classList.remove(cls); }, durMs || (mode === "cast" ? 860 : 480));
   }
@@ -423,7 +423,7 @@
     var arena = overlay.querySelector(".battle-arena");
     if (arena) arena.classList.remove("v18-multi-mode");
     var row = overlay.querySelector("#v18-multi-enemy-row");
-    if (row) { row.classList.remove("active"); row.removeAttribute("data-count"); row.innerHTML = ""; }
+    if (row) { row.classList.remove("active"); row.removeAttribute("data-count"); while (row.firstChild) row.removeChild(row.firstChild); }
   }
 
   SL.V18MultiBattle = {
@@ -433,5 +433,5 @@
     renderArena: renderArena, setTargetSelectMode: setTargetSelectMode, isTargetSelectMode: isTargetSelectMode, flashTargetLock: flashTargetLock, flashTarget: flashTarget, pulseEnemyActor: pulseEnemyActor, clearArena: clearArena
   };
 
-  try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p89-me-hide-style")) { var _st = document.createElement("style"); _st.id = "v18-p89-me-hide-style"; _st.textContent = "/* v18-p89-me-hide */ /* v18-p90-me-cast-hide */ .v18-me-card.v18-me-casting .v18-me-name,.v18-me-card.v18-me-casting .v18-me-attr,.v18-me-card.v18-me-casting .v18-me-hpbar,.v18-me-card.v18-me-casting .v18-me-hptxt,.v18-me-card.v18-me-casting .v18-me-tgt-slot,.v18-me-card.v18-me-acting .v18-me-name,.v18-me-card.v18-me-acting .v18-me-attr,.v18-me-card.v18-me-acting .v18-me-hpbar,.v18-me-card.v18-me-acting .v18-me-hptxt,.v18-me-card.v18-me-acting .v18-me-tgt-slot{opacity:0!important;visibility:hidden!important;}"; document.head.appendChild(_st); } } catch (_) {}
+  try { if (typeof document !== "undefined" && document.head && !document.getElementById("v18-p89-me-hide-style")) { var _st = document.createElement("style"); _st.id = "v18-p89-me-hide-style"; _st.textContent = "/* v18-p89-me-hide */ /* v18-p90-me-cast-hide */ .v18-me-card.v18-me-casting .v18-me-name,.v18-me-card.v18-me-casting .v18-me-attr,.v18-me-card.v18-me-casting .v18-me-hpbar,.v18-me-card.v18-me-casting .v18-me-hptxt,.v18-me-card.v18-me-casting .v18-me-tgt-slot,.v18-me-card.v18-me-acting .v18-me-name,.v18-me-card.v18-me-acting .v18-me-attr,.v18-me-card.v18-me-acting .v18-me-hpbar,.v18-me-card.v18-me-acting .v18-me-hptxt,.v18-me-card.v18-me-acting .v18-me-tgt-slot{opacity:0!important;visibility:hidden!important;}"; document.head.appendChild(_st); } } catch (_) { void _; }
 })();

@@ -420,14 +420,14 @@
         var p = JSON.parse(raw);
         if (p && typeof p === "object") claimedMissions = p;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return claimedMissions;
   }
 
   function saveClaimed() {
     try {
       if (typeof localStorage !== "undefined") localStorage.setItem(MISSION_STORE_KEY, JSON.stringify(claimedMissions));
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function getMissionProgress(m) {
@@ -521,27 +521,30 @@
     if (!missionOpen) { host.style.display = "none"; return; }
     host.style.display = "block";
     var doneCnt = CROSS_MISSIONS.filter(function (m) { return !!claimedMissions[m.id]; }).length;
-    host.innerHTML =
-      '<div style="padding:10px;border-radius:11px;background:rgba(15,23,42,0.95);border:1.5px solid #facc15;">' +
-      '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
-      '    <strong style="color:#fde047;font-size:13.5px;">🏅 8タイトル横断ミッション＆総合称号（達成受取 ' + doneCnt + '/' + CROSS_MISSIONS.length + '）</strong>' +
-      '    <button type="button" class="v17-mh-btn sec" id="v18-mh-mclose" style="font-size:11px;padding:3px 8px;">✕ 閉じる</button>' +
-      '  </div>' +
-      '  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px;">' +
-      CROSS_MISSIONS.map(function (m) {
-        var cur = getMissionProgress(m);
-        var ok = cur >= m.need;
-        var cl = !!claimedMissions[m.id];
-        return '<div style="padding:7px 9px;border-radius:8px;background:rgba(30,41,59,0.85);border:1px solid ' + (cl ? "#4ade80" : (ok ? "#facc15" : "#475569")) + ';font-size:11.5px;">' +
-          '<div style="font-weight:800;color:#fef08a;">' + m.icon + ' ' + esc(m.title) + '</div>' +
-          '<div style="color:#cbd5e1;font-size:10.5px;margin:2px 0 4px;">' + esc(m.desc) + '（' + Math.min(cur, m.need) + '/' + m.need + '）</div>' +
-          (cl ? '<span style="color:#86efac;font-weight:800;">✅ 受取済み</span>'
-              : '<button type="button" class="v17-mh-btn ' + (ok ? "" : "sec") + '" style="font-size:10.5px;padding:3px 8px;" data-v18m="' + m.id + '"' + (ok ? "" : " disabled") + '>🎁 +' + m.pts + 'Pt / +' + m.gold + 'G</button>') +
-          '</div>';
-      }).join("") +
-      '  </div>' +
-      '  <div id="v18-mh-mmsg" style="margin-top:6px;font-size:11.5px;color:#86efac;font-weight:700;"></div>' +
-      '</div>';
+    while (host.firstChild) host.removeChild(host.firstChild);
+    var _box = document.createElement("div"); _box.style.cssText = "padding:10px;border-radius:11px;background:rgba(15,23,42,0.95);border:1.5px solid #facc15;";
+    var _hd = document.createElement("div"); _hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;";
+    var _st = document.createElement("strong"); _st.style.cssText = "color:#fde047;font-size:13.5px;"; _st.textContent = "🏅 8タイトル横断ミッション＆総合称号（達成受取 " + doneCnt + "/" + CROSS_MISSIONS.length + "）";
+    var _cl = document.createElement("button"); _cl.type = "button"; _cl.className = "v17-mh-btn sec"; _cl.id = "v18-mh-mclose"; _cl.style.cssText = "font-size:11px;padding:3px 8px;"; _cl.textContent = "✕ 閉じる";
+    _hd.appendChild(_st); _hd.appendChild(_cl); _box.appendChild(_hd);
+    var _gr = document.createElement("div"); _gr.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px;";
+    CROSS_MISSIONS.forEach(function (m) {
+      var cur = getMissionProgress(m), ok = cur >= m.need, cl = !!claimedMissions[m.id];
+      var _c = document.createElement("div"); _c.style.cssText = "padding:7px 9px;border-radius:8px;background:rgba(30,41,59,0.85);border:1px solid " + (cl ? "#4ade80" : (ok ? "#facc15" : "#475569")) + ";font-size:11.5px;";
+      var _t = document.createElement("div"); _t.style.cssText = "font-weight:800;color:#fef08a;"; _t.textContent = String(m.icon || "") + " " + String(m.title || "");
+      var _d = document.createElement("div"); _d.style.cssText = "color:#cbd5e1;font-size:10.5px;margin:2px 0 4px;"; _d.textContent = String(m.desc || "") + "（" + Math.min(cur, m.need) + "/" + m.need + "）";
+      _c.appendChild(_t); _c.appendChild(_d);
+      if (cl) {
+        var _sp = document.createElement("span"); _sp.style.cssText = "color:#86efac;font-weight:800;"; _sp.textContent = "✅ 受取済み"; _c.appendChild(_sp);
+      } else {
+        var _bt = document.createElement("button"); _bt.type = "button"; _bt.className = "v17-mh-btn " + (ok ? "" : "sec"); _bt.style.cssText = "font-size:10.5px;padding:3px 8px;"; _bt.setAttribute("data-v18m", m.id);
+        if (!ok) _bt.disabled = true;
+        _bt.textContent = "🎁 +" + m.pts + "Pt / +" + m.gold + "G"; _c.appendChild(_bt);
+      }
+      _gr.appendChild(_c);
+    });
+    var _mm = document.createElement("div"); _mm.id = "v18-mh-mmsg"; _mm.style.cssText = "margin-top:6px;font-size:11.5px;color:#86efac;font-weight:700;";
+    _box.appendChild(_gr); _box.appendChild(_mm); host.appendChild(_box);
 
     var cbtn = host.querySelector("#v18-mh-mclose");
     if (cbtn) cbtn.addEventListener("click", function () { missionOpen = false; renderMissionPanel(modal); });
@@ -587,11 +590,12 @@
         var bar = document.createElement("div");
         bar.id = "v18-ja-stbar";
         bar.style.cssText = "display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:7px;padding:6px 8px;border-radius:8px;background:rgba(30,58,138,0.45);border:1px solid #38bdf8;";
-        bar.innerHTML = '<strong style="font-size:11.5px;color:#fde047;">🗺️ ステージ選択(全5面)：</strong>' +
-          [1, 2, 3, 4, 5].map(function (lv) {
-            var lbl = ["1:草原基礎", "2:加速中級", "3:高難度", "4:達人級", "5:星王級"][lv - 1];
-            return '<button type="button" class="v17-mh-btn ' + (curLv === lv ? "active" : "sec") + '" style="font-size:11px;padding:3px 8px;" data-v18jlv="' + lv + '">' + lbl + '</button>';
-          }).join("");
+        var _sl = document.createElement("strong"); _sl.style.cssText = "font-size:11.5px;color:#fde047;"; _sl.textContent = "🗺️ ステージ選択(全5面)："; bar.appendChild(_sl);
+        [1, 2, 3, 4, 5].forEach(function (lv) {
+          var lbl = ["1:草原基礎", "2:加速中級", "3:高難度", "4:達人級", "5:星王級"][lv - 1];
+          var bt = document.createElement("button"); bt.type = "button"; bt.className = "v17-mh-btn " + (curLv === lv ? "active" : "sec");
+          bt.style.cssText = "font-size:11px;padding:3px 8px;"; bt.setAttribute("data-v18jlv", String(lv)); bt.textContent = lbl; bar.appendChild(bt);
+        });
         stageEl.insertBefore(bar, stageEl.firstChild);
         bar.querySelectorAll("[data-v18jlv]").forEach(function (b) {
           b.addEventListener("click", function () {
@@ -605,10 +609,11 @@
         var dbar = document.createElement("div");
         dbar.id = "v18-dr-dgbar";
         dbar.style.cssText = "display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:7px;padding:6px 8px;border-radius:8px;background:rgba(88,28,135,0.4);border:1px solid #c084fc;";
-        dbar.innerHTML = '<strong style="font-size:11.5px;color:#fde047;">🏰 ダンジョン選択(全5コース・25敵)：</strong>' +
-          DROP_DUNGEONS.map(function (dg) {
-            return '<button type="button" class="v17-mh-btn ' + (activeDropDungeonId === dg.id ? "active" : "sec") + '" style="font-size:10.5px;padding:3px 7px;" data-v18dg="' + dg.id + '">' + esc(dg.name) + '</button>';
-          }).join("");
+        var _dl = document.createElement("strong"); _dl.style.cssText = "font-size:11.5px;color:#fde047;"; _dl.textContent = "🏰 ダンジョン選択(全5コース・25敵)："; dbar.appendChild(_dl);
+        DROP_DUNGEONS.forEach(function (dg) {
+          var bt = document.createElement("button"); bt.type = "button"; bt.className = "v17-mh-btn " + (activeDropDungeonId === dg.id ? "active" : "sec");
+          bt.style.cssText = "font-size:10.5px;padding:3px 7px;"; bt.setAttribute("data-v18dg", String(dg.id)); bt.textContent = String(dg.name || ""); dbar.appendChild(bt);
+        });
         stageEl.insertBefore(dbar, stageEl.firstChild);
         dbar.querySelectorAll("[data-v18dg]").forEach(function (b) {
           b.addEventListener("click", function () {
@@ -636,7 +641,7 @@
         if (modal) enhanceMegaHubModal(modal);
       } finally {
         if (mo && typeof mo.takeRecords === "function") {
-          try { mo.takeRecords(); } catch (_) {}
+          try { mo.takeRecords(); } catch (_) { void _; }
         }
         mhBusy = false;
       }

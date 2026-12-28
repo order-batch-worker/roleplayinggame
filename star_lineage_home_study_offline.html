@@ -2426,7 +2426,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17805339,"compactedBytes":17367313,"savedBytes":438026,"savedPct":2.5,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17818958,"compactedBytes":17380519,"savedBytes":438439,"savedPct":2.5,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -38015,7 +38015,7 @@ return String(s == null ? "" : s)
 function se(name) {
 try {
 if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE(name);
-} catch (_) {}
+} catch (_) { void _; }
 }
 var MODES = [
 {
@@ -38144,13 +38144,13 @@ if (parsed && typeof parsed === "object") {
 pref = Object.assign(defaultPref(), parsed);
 }
 }
-} catch (_) {}
+} catch (_) { void _; }
 return pref;
 }
 function savePref() {
 try {
 if (typeof localStorage !== "undefined") localStorage.setItem(STORE_KEY, JSON.stringify(pref));
-} catch (_) {}
+} catch (_) { void _; }
 }
 function shouldAutoShow() {
 loadPref();
@@ -38268,119 +38268,107 @@ ov.id = MODAL_ID;
 ov.className = "v18-onb-ov";
 function renderModal() {
 var rec = getRecommendations(pref.band);
-var bodyHtml = "";
+while (ov.firstChild) ov.removeChild(ov.firstChild);
+var mkDiv = function (cls, css, txt) { var d = document.createElement("div"); if (cls) d.className = cls; if (css) d.style.cssText = css; if (txt != null) d.textContent = String(txt); return d; };
+var mkStrong = function (txt, css) { var s = document.createElement("strong"); if (css) s.style.cssText = css; s.textContent = String(txt); return s; };
+var mkLiRich = function (parts) {
+var li = document.createElement("li");
+parts.forEach(function (p) {
+if (typeof p === "string") li.appendChild(document.createTextNode(p));
+else if (p.strong) li.appendChild(mkStrong(p.strong));
+else if (p.code) { var cd = document.createElement("code"); cd.textContent = p.code; li.appendChild(cd); }
+});
+return li;
+};
+var box = mkDiv("v18-onb-box");
+var hd = mkDiv("v18-onb-hd");
+var hdL = mkDiv(""); hdL.appendChild(mkStrong("🌟 星渡りの系譜 はじめて＆あそび方ガイド", "font-size:15px;color:#fde047;"));
+hdL.appendChild(mkDiv("", "font-size:11px;color:#93c5fd;", "いつでも画面上の「❓ ガイド」から開き直せます"));
+var btnCl = document.createElement("button"); btnCl.type = "button"; btnCl.id = "v18-onb-close"; btnCl.className = "v18-onb-tab"; btnCl.textContent = "✕ とじる";
+hd.appendChild(hdL); hd.appendChild(btnCl); box.appendChild(hd);
+var bd = mkDiv("v18-onb-bd");
+var tabsEl = mkDiv("v18-onb-tabs");
+GUIDE_TABS.forEach(function (t) {
+var tb = document.createElement("button"); tb.type = "button"; tb.className = "v18-onb-tab " + (activeTab === t.id ? "active" : "");
+tb.setAttribute("data-v18tab", t.id); tb.textContent = String(t.label || ""); tabsEl.appendChild(tb);
+});
+bd.appendChild(tabsEl);
 if (activeTab === "start") {
-bodyHtml =
-'<div style="padding:9px 11px;border-radius:10px;background:rgba(30,58,138,.45);border:1px solid #38bdf8;margin-bottom:10px;">' +
-'  <div style="font-weight:900;color:#fde047;font-size:13.5px;margin-bottom:4px;">✨ 3ステップで すぐあそべる！</div>' +
-'  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;font-size:12px;">' +
-'    <div style="padding:7px;border-radius:8px;background:rgba(15,23,42,.75);"><strong>① 学年をえらぶ</strong><br>現在の設定：<span style="color:#7dd3fc;font-weight:800;">' + esc(getCurrentGradeLabel()) + '</span><br><button type="button" id="v18-onb-grade" class="v18-onb-chip" style="margin-top:4px;font-size:11px;">🎓 学年を変更する</button></div>' +
-'    <div style="padding:7px;border-radius:8px;background:rgba(15,23,42,.75);"><strong>② 4つの入口から選ぶ</strong><br>下の4カードから、きょう遊びたいワールドを1つタップ！</div>' +
-'    <div style="padding:7px;border-radius:8px;background:rgba(15,23,42,.75);"><strong>③ ぜんぶ連動で成長！</strong><br>どのモードでクイズに答えても、図鑑・スターPt・ごほうびが共通でたまるよ！</div>' +
-'  </div>' +
-'</div>' +
-'<div style="margin-bottom:8px;">' +
-'  <div style="font-size:12px;font-weight:800;color:#bae6fd;margin-bottom:5px;">🎯 だれが遊ぶ？（おすすめコースを案内）</div>' +
-'  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;">' +
-[
-["elem_low",  "🌱 小1〜3"],
-["elem_high", "⭐ 小4〜6"],
-["junior",    "🔥 中学生"],
-["teacher",   "🏫 先生・保護者"]
-].map(function (b) {
-return '<button type="button" class="v18-onb-tab ' + (pref.band === b[0] ? "active" : "") + '" style="padding:4px 9px;font-size:11.5px;" data-v18band="' + b[0] + '">' + b[1] + '</button>';
-}).join("") +
-'  </div>' +
-'  <div style="padding:8px 10px;border-radius:9px;background:rgba(6,78,59,.35);border:1px solid #34d399;">' +
-'    <div style="font-weight:900;color:#86efac;margin-bottom:3px;">' + esc(rec.title) + '</div>' +
-'    <ol style="margin:0;padding-left:18px;font-size:12px;color:#e2e8f0;">' +
-rec.steps.map(function (st) { return '<li>' + esc(st) + '</li>'; }).join("") +
-'    </ol>' +
-'  </div>' +
-'</div>' +
-'<div style="font-size:12px;font-weight:800;color:#fde047;margin-top:8px;">🚀 4つのあそび方（ここからもすぐ開始できます）</div>' +
-'<div class="v18-onb-grid">' +
-MODES.map(function (m) {
-return '<div class="v18-onb-card" style="border-color:' + m.color + ';">' +
-'<div>' +
-'  <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">' +
-'    <strong style="font-size:13px;color:' + m.color + ';">' + m.icon + ' ' + esc(m.name) + '</strong>' +
-'    <span style="font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.1);color:#fde68a;">' + esc(m.time) + '</span>' +
-'  </div>' +
-'  <div style="font-size:10.5px;color:#93c5fd;font-weight:700;margin:2px 0;">' + esc(m.tag) + '</div>' +
-'  <div style="font-size:11.5px;color:#e2e8f0;">' + esc(m.desc) + '</div>' +
-'</div>' +
-'<button type="button" class="v18-onb-chip gold" style="width:100%;" data-v18launch="' + m.id + '">▶ このモードをはじめる</button>' +
-'</div>';
-}).join("") +
-'</div>';
+var sBox = mkDiv("", "padding:9px 11px;border-radius:10px;background:rgba(30,58,138,.45);border:1px solid #38bdf8;margin-bottom:10px;");
+sBox.appendChild(mkDiv("", "font-weight:900;color:#fde047;font-size:13.5px;margin-bottom:4px;", "✨ 3ステップで すぐあそべる！"));
+var sGrid = mkDiv("", "display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;font-size:12px;");
+var st1 = mkDiv("", "padding:7px;border-radius:8px;background:rgba(15,23,42,.75);");
+st1.appendChild(mkStrong("① 学年をえらぶ")); st1.appendChild(document.createElement("br"));
+st1.appendChild(document.createTextNode("現在の設定："));
+var gSp = document.createElement("span"); gSp.style.cssText = "color:#7dd3fc;font-weight:800;"; gSp.textContent = getCurrentGradeLabel(); st1.appendChild(gSp);
+st1.appendChild(document.createElement("br"));
+var gBtn = document.createElement("button"); gBtn.type = "button"; gBtn.id = "v18-onb-grade"; gBtn.className = "v18-onb-chip"; gBtn.style.cssText = "margin-top:4px;font-size:11px;"; gBtn.textContent = "🎓 学年を変更する"; st1.appendChild(gBtn);
+var st2 = mkDiv("", "padding:7px;border-radius:8px;background:rgba(15,23,42,.75);");
+st2.appendChild(mkStrong("② 4つの入口から選ぶ")); st2.appendChild(document.createElement("br")); st2.appendChild(document.createTextNode("下の4カードから、きょう遊びたいワールドを1つタップ！"));
+var st3 = mkDiv("", "padding:7px;border-radius:8px;background:rgba(15,23,42,.75);");
+st3.appendChild(mkStrong("③ ぜんぶ連動で成長！")); st3.appendChild(document.createElement("br")); st3.appendChild(document.createTextNode("どのモードでクイズに答えても、図鑑・スターPt・ごほうびが共通でたまるよ！"));
+sGrid.appendChild(st1); sGrid.appendChild(st2); sGrid.appendChild(st3); sBox.appendChild(sGrid); bd.appendChild(sBox);
+var bWrap = mkDiv("", "margin-bottom:8px;");
+bWrap.appendChild(mkDiv("", "font-size:12px;font-weight:800;color:#bae6fd;margin-bottom:5px;", "🎯 だれが遊ぶ？（おすすめコースを案内）"));
+var bRow = mkDiv("", "display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;");
+[["elem_low","🌱 小1〜3"],["elem_high","⭐ 小4〜6"],["junior","🔥 中学生"],["teacher","🏫 先生・保護者"]].forEach(function (b) {
+var bt = document.createElement("button"); bt.type = "button"; bt.className = "v18-onb-tab " + (pref.band === b[0] ? "active" : "");
+bt.style.cssText = "padding:4px 9px;font-size:11.5px;"; bt.setAttribute("data-v18band", b[0]); bt.textContent = b[1]; bRow.appendChild(bt);
+});
+bWrap.appendChild(bRow);
+var rBox = mkDiv("", "padding:8px 10px;border-radius:9px;background:rgba(6,78,59,.35);border:1px solid #34d399;");
+rBox.appendChild(mkDiv("", "font-weight:900;color:#86efac;margin-bottom:3px;", rec.title));
+var rOl = document.createElement("ol"); rOl.style.cssText = "margin:0;padding-left:18px;font-size:12px;color:#e2e8f0;";
+rec.steps.forEach(function (st) { var li = document.createElement("li"); li.textContent = String(st); rOl.appendChild(li); });
+rBox.appendChild(rOl); bWrap.appendChild(rBox); bd.appendChild(bWrap);
+bd.appendChild(mkDiv("", "font-size:12px;font-weight:800;color:#fde047;margin-top:8px;", "🚀 4つのあそび方（ここからもすぐ開始できます）"));
+var mGrid = mkDiv("v18-onb-grid");
+MODES.forEach(function (m) {
+var mc = mkDiv("v18-onb-card", "border-color:" + m.color + ";");
+var mt = mkDiv("");
+var mTop = mkDiv("", "display:flex;justify-content:space-between;align-items:center;gap:4px;");
+mTop.appendChild(mkStrong(m.icon + " " + String(m.name || ""), "font-size:13px;color:" + m.color + ";"));
+var tm = document.createElement("span"); tm.style.cssText = "font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.1);color:#fde68a;"; tm.textContent = String(m.time || ""); mTop.appendChild(tm);
+mt.appendChild(mTop); mt.appendChild(mkDiv("", "font-size:10.5px;color:#93c5fd;font-weight:700;margin:2px 0;", m.tag)); mt.appendChild(mkDiv("", "font-size:11.5px;color:#e2e8f0;", m.desc));
+var lb = document.createElement("button"); lb.type = "button"; lb.className = "v18-onb-chip gold"; lb.style.width = "100%"; lb.setAttribute("data-v18launch", m.id); lb.textContent = "▶ このモードをはじめる";
+mc.appendChild(mt); mc.appendChild(lb); mGrid.appendChild(mc);
+});
+bd.appendChild(mGrid);
 } else if (activeTab === "howto") {
-bodyHtml =
-'<div class="v18-onb-grid">' +
-'  <div class="v18-onb-card" style="border-color:#38bdf8;">' +
-'    <strong style="color:#7dd3fc;">💻 PC・Chromebookの操作</strong>' +
-'    <ul style="margin:4px 0 0;padding-left:18px;font-size:12px;">' +
-'      <li><strong>移動</strong>：矢印キー または W/A/S/D</li>' +
-'      <li><strong>調べる・決定</strong>：Zキー または Enter / スペース</li>' +
-'      <li><strong>キャンセル・メニュー</strong>：Xキー または Mキー</li>' +
-'      <li><strong>3D視点回転（アイランドEX）</strong>：Q / Eキー</li>' +
-'    </ul>' +
-'  </div>' +
-'  <div class="v18-onb-card" style="border-color:#34d399;">' +
-'    <strong style="color:#86efac;">📱 タブレット・スマホの操作</strong>' +
-'    <ul style="margin:4px 0 0;padding-left:18px;font-size:12px;">' +
-'      <li>画面下の<strong>仮想十字キー＆決定ボタン</strong>でかんたん操作</li>' +
-'      <li>クイズ・メニュー・島クリエイトは直接タップOK</li>' +
-'      <li>画面が狭い時は上の<strong>「⚙ すっきり」</strong>で上部ボタンを整理できます</li>' +
-'    </ul>' +
-'  </div>' +
-'  <div class="v18-onb-card" style="border-color:#facc15;">' +
-'    <strong style="color:#fde047;">💾 安心セーブ＆困ったとき</strong>' +
-'    <ul style="margin:4px 0 0;padding-left:18px;font-size:12px;">' +
-'      <li>終了時に自動でセーブされるので安心</li>' +
-'      <li>操作が止まったら上の<strong>「復帰」</strong>でデータを保ったまま復帰</li>' +
-'      <li>未習の問題が出たらクイズ画面の<strong>「習った範囲へ変更」</strong>で差し替え可能</li>' +
-'    </ul>' +
-'  </div>' +
-'</div>';
+var hGrid = mkDiv("v18-onb-grid");
+var addHowCard = function (bdCol, tCol, ttlTxt, listParts) {
+var hc = mkDiv("v18-onb-card", "border-color:" + bdCol + ";");
+hc.appendChild(mkStrong(ttlTxt, "color:" + tCol + ";"));
+var ul = document.createElement("ul"); ul.style.cssText = "margin:4px 0 0;padding-left:18px;font-size:12px;";
+listParts.forEach(function (lp) { ul.appendChild(mkLiRich(lp)); });
+hc.appendChild(ul); hGrid.appendChild(hc);
+};
+addHowCard("#38bdf8", "#7dd3fc", "💻 PC・Chromebookの操作", [[{strong:"移動"},"：矢印キー または W/A/S/D"],[{strong:"調べる・決定"},"：Zキー または Enter / スペース"],[{strong:"キャンセル・メニュー"},"：Xキー または Mキー"],[{strong:"3D視点回転（アイランドEX）"},"：Q / Eキー"]]);
+addHowCard("#34d399", "#86efac", "📱 タブレット・スマホの操作", [["画面下の",{strong:"仮想十字キー＆決定ボタン"},"でかんたん操作"],["クイズ・メニュー・島クリエイトは直接タップOK"],["画面が狭い時は上の",{strong:"「⚙ すっきり」"},"で上部ボタンを整理できます"]]);
+addHowCard("#facc15", "#fde047", "💾 安心セーブ＆困ったとき", [["終了時に自動でセーブされるので安心"],["操作が止まったら上の",{strong:"「復帰」"},"でデータを保ったまま復帰"],["未習の問題が出たらクイズ画面の",{strong:"「習った範囲へ変更」"},"で差し替え可能"]]);
+bd.appendChild(hGrid);
 } else {
-bodyHtml =
-'<div style="padding:10px 12px;border-radius:10px;background:rgba(15,23,42,.88);border:1px solid #60a5fa;margin-bottom:8px;">' +
-'  <strong style="color:#fde047;font-size:13.5px;">🏫 学校・家庭学習での運用ポイント</strong>' +
-'  <ul style="margin:6px 0 0;padding-left:18px;font-size:12px;">' +
-'    <li><strong>小1〜中3・全教科対応</strong>：上部バー「学年」で対象学年を切り替えると、各モードの問題プール・漢字水準が連動します。</li>' +
-'    <li><strong>オフライン1ファイル版</strong>：<code>star_lineage_school_offline.html</code> を端末へ配布すれば、インターネット接続や外部サーバーなしで動作します。</li>' +
-'    <li><strong>家庭学習提出機能</strong>：自主学習ノートの内容を提出するとフィードバックとスターPtが付与され、RPG・島・大型ゲームのモチベーションにつながります。</li>' +
-'    <li><strong>安全な設計</strong>：投機的・不適切な表現を排除し、季節と天候のグラフ読解（旬のマルシェ＆SDGs循環農園）や真贋美術館など教育的コンテンツで構成しています。</li>' +
-'    <li><strong>データ持ち運び</strong>：メニューのセーブ管理から <code>.json</code> ファイル書き出し／復元ができ、別端末への引き継ぎにも対応しています。</li>' +
-'  </ul>' +
-'</div>';
+var scBox = mkDiv("", "padding:10px 12px;border-radius:10px;background:rgba(15,23,42,.88);border:1px solid #60a5fa;margin-bottom:8px;");
+scBox.appendChild(mkStrong("🏫 学校・家庭学習での運用ポイント", "color:#fde047;font-size:13.5px;"));
+var scUl = document.createElement("ul"); scUl.style.cssText = "margin:6px 0 0;padding-left:18px;font-size:12px;";
+[
+[{strong:"小1〜中3・全教科対応"},"：上部バー「学年」で対象学年を切り替えると、各モードの問題プール・漢字水準が連動します。"],
+[{strong:"オフライン1ファイル版"},"：",{code:"star_lineage_school_offline.html"}," を端末へ配布すれば、インターネット接続や外部サーバーなしで動作します。"],
+[{strong:"家庭学習提出機能"},"：自主学習ノートの内容を提出するとフィードバックとスターPtが付与され、RPG・島・大型ゲームのモチベーションにつながります。"],
+[{strong:"安全な設計"},"：投機的・不適切な表現を排除し、季節と天候のグラフ読解（旬のマルシェ＆SDGs循環農園）や真贋美術館など教育的コンテンツで構成しています。"],
+[{strong:"データ持ち運び"},"：メニューのセーブ管理から ",{code:".json"}," ファイル書き出し／復元ができ、別端末への引き継ぎにも対応しています。"]
+].forEach(function (lp) { scUl.appendChild(mkLiRich(lp)); });
+scBox.appendChild(scUl); bd.appendChild(scBox);
 }
-ov.innerHTML =
-'<div class="v18-onb-box">' +
-'  <div class="v18-onb-hd">' +
-'    <div><strong style="font-size:15px;color:#fde047;">🌟 星渡りの系譜 はじめて＆あそび方ガイド</strong>' +
-'      <div style="font-size:11px;color:#93c5fd;">いつでも画面上の「❓ ガイド」から開き直せます</div></div>' +
-'    <button type="button" id="v18-onb-close" class="v18-onb-tab">✕ とじる</button>' +
-'  </div>' +
-'  <div class="v18-onb-bd">' +
-'    <div class="v18-onb-tabs">' +
-GUIDE_TABS.map(function (t) {
-return '<button type="button" class="v18-onb-tab ' + (activeTab === t.id ? "active" : "") + '" data-v18tab="' + t.id + '">' + esc(t.label) + '</button>';
-}).join("") +
-'    </div>' +
-bodyHtml +
-'  </div>' +
-'  <div class="v18-onb-ft">' +
-'    <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#cbd5e1;">' +
-'      <input type="checkbox" id="v18-onb-nosee"' + (pref.seen ? " checked" : "") + '> 次回から自動で開かない' +
-'    </label>' +
-'    <div style="display:flex;gap:6px;">' +
-'      <button type="button" id="v18-onb-start-rpg" class="v18-onb-chip gold">⚔️ すぐ本編RPGをはじめる</button>' +
-'      <button type="button" id="v18-onb-ok" class="v18-onb-chip">OK（タイトルへ）</button>' +
-'    </div>' +
-'  </div>' +
-'</div>';
+box.appendChild(bd);
+var ft = mkDiv("v18-onb-ft");
+var nsLbl = document.createElement("label"); nsLbl.style.cssText = "display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#cbd5e1;";
+var nsChk = document.createElement("input"); nsChk.type = "checkbox"; nsChk.id = "v18-onb-nosee"; nsChk.checked = !!pref.seen;
+nsLbl.appendChild(nsChk); nsLbl.appendChild(document.createTextNode(" 次回から自動で開かない"));
+var ftR = mkDiv("", "display:flex;gap:6px;");
+var bRpg = document.createElement("button"); bRpg.type = "button"; bRpg.id = "v18-onb-start-rpg"; bRpg.className = "v18-onb-chip gold"; bRpg.textContent = "⚔️ すぐ本編RPGをはじめる";
+var bOk = document.createElement("button"); bOk.type = "button"; bOk.id = "v18-onb-ok"; bOk.className = "v18-onb-chip"; bOk.textContent = "OK（タイトルへ）";
+ftR.appendChild(bRpg); ftR.appendChild(bOk); ft.appendChild(nsLbl); ft.appendChild(ftR); box.appendChild(ft); ov.appendChild(box);
 var cl = ov.querySelector("#v18-onb-close");
 var okBtn = ov.querySelector("#v18-onb-ok");
 var nosee = ov.querySelector("#v18-onb-nosee");
@@ -38446,12 +38434,11 @@ if (!bar) {
 bar = document.createElement("div");
 bar.id = "v18-title-guide-bar";
 bar.className = "v18-onb-bar";
-bar.innerHTML =
-'<span id="v18-tb-grade" style="font-weight:800;color:#fde68a;">' + esc(getCurrentGradeLabel()) + '</span>' +
-'<span style="display:flex;gap:5px;flex-wrap:wrap;">' +
-'  <button type="button" id="v18-tb-chg-grade" class="v18-onb-chip">🎓 学年えらび</button>' +
-'  <button type="button" id="v18-tb-open-guide" class="v18-onb-chip gold">❓ あそび方</button>' +
-'</span>';
+var _gs = document.createElement("span"); _gs.id = "v18-tb-grade"; _gs.style.cssText = "font-weight:800;color:#fde68a;"; _gs.textContent = getCurrentGradeLabel();
+var _bs = document.createElement("span"); _bs.style.cssText = "display:flex;gap:5px;flex-wrap:wrap;";
+var _bcg = document.createElement("button"); _bcg.type = "button"; _bcg.id = "v18-tb-chg-grade"; _bcg.className = "v18-onb-chip"; _bcg.textContent = "🎓 学年えらび";
+var _bog = document.createElement("button"); _bog.type = "button"; _bog.id = "v18-tb-open-guide"; _bog.className = "v18-onb-chip gold"; _bog.textContent = "❓ あそび方";
+_bs.appendChild(_bcg); _bs.appendChild(_bog); bar.appendChild(_gs); bar.appendChild(_bs);
 overlay.insertBefore(bar, menu);
 }
 var gSpan = document.getElementById("v18-tb-grade");
@@ -38502,10 +38489,11 @@ if (mGem) meta = "かけら " + mGem[1];
 btn.style.background = spec.bg;
 btn.style.borderColor = spec.bd;
 btn.style.color = "#f8fafc";
-btn.innerHTML =
-'<span class="v18-tp-ico">' + spec.ico + '</span>' +
-'<span class="v18-tp-lbl">' + esc(spec.lbl) + '</span>' +
-(meta ? '<span class="v18-tp-meta">' + esc(meta) + '</span>' : '');
+while (btn.firstChild) btn.removeChild(btn.firstChild);
+var _si = document.createElement("span"); _si.className = "v18-tp-ico"; _si.textContent = spec.ico;
+var _sl = document.createElement("span"); _sl.className = "v18-tp-lbl"; _sl.textContent = spec.lbl;
+btn.appendChild(_si); btn.appendChild(_sl);
+if (meta) { var _sm = document.createElement("span"); _sm.className = "v18-tp-meta"; _sm.textContent = meta; btn.appendChild(_sm); }
 menu.appendChild(btn);
 });
 return true;
@@ -43834,7 +43822,7 @@ try {
 if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
 return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return fallbackCopy(text); });
 }
-} catch (_) {}
+} catch (_) { void _; }
 return Promise.resolve(fallbackCopy(text));
 }
 function fallbackCopy(text) {
@@ -43959,6 +43947,100 @@ return (
 '</div>'
 );
 }
+function fillRibbonDom(ribbon, res) {
+var p37 = SL.V18StudyInquiryNextCurriculum;
+var lv = res.attainmentLevel || "L1";
+var gradeNum = res.gradeNum || 5;
+var tier = gradeNum <= 2 ? "low" : (gradeNum <= 4 ? "mid" : (gradeNum <= 6 ? "high" : "jh"));
+var lvOrder = ["L1", "L2", "L3", "L4"];
+var curIdx = Math.max(0, lvOrder.indexOf(lv));
+var lvMap = (p37 && p37.ATTAINMENT_LEVELS) || {};
+var lvMeta = lvMap[lv] || { code: lv, title: res.attainmentLabel || "", easyTitle: res.attainmentLabel || "", desc: "", easyDesc: "" };
+var iconMap = { L4: "🏆", L3: "🌟", L2: "✨", L1: "🌱" };
+var badgeLabel = res.attainmentLabelDisplay || toReadable(lv + "：" + (tier === "low" ? lvMeta.easyTitle : lvMeta.title), gradeNum);
+var descText = toReadable(tier === "low" ? (lvMeta.easyDesc || lvMeta.desc) : lvMeta.desc, gradeNum);
+var top = document.createElement("div"); top.className = "v18-p38-ribbon-top";
+var badge = document.createElement("span"); badge.className = "v18-p38-badge lv-" + String(lv); badge.textContent = (iconMap[lv] || "⭐") + " " + String(badgeLabel);
+var ladder = document.createElement("div"); ladder.className = "v18-p38-ladder"; ladder.setAttribute("aria-label", "到達段階ステップ");
+lvOrder.forEach(function (code, idx) {
+if (idx > 0) { var ar = document.createElement("span"); ar.style.cssText = "color:#64748b;font-size:10px;"; ar.textContent = "▶"; ladder.appendChild(ar); }
+var st = document.createElement("span"); st.className = idx === curIdx ? "v18-p38-step current" : (idx < curIdx ? "v18-p38-step done" : "v18-p38-step"); st.textContent = code; ladder.appendChild(st);
+});
+top.appendChild(badge); top.appendChild(ladder); ribbon.appendChild(top);
+if (descText) { var descEl = document.createElement("div"); descEl.className = "v18-p38-desc"; descEl.textContent = descText; ribbon.appendChild(descEl); }
+var chipDefs = [];
+if ((res.growthBonus || 0) > 0) chipDefs.push(["growth", "🌱 " + toReadable(tier === "low" ? "まえより のびたよ！(＋3点)" : "前回比グロース ＋3点！", gradeNum)]);
+if (res.reasoningChain) chipDefs.push(["chain", "🔗 " + toReadable(tier === "low" ? "といと わけが つながったよ" : "論証チェーン成立", gradeNum)]);
+if (res.aiVerifyHits && res.aiVerifyHits.length > 0) chipDefs.push(["verify", "🔍 " + toReadable(tier === "low" ? "じぶんで たしかめられたよ" : "情報・AI検証スキル", gradeNum)]);
+if (res.photoFairnessAdjusted) chipDefs.push(["photo", "📸 " + toReadable(tier === "low" ? "ノートの くふうを しっかり 見たよ" : "ノート構造 公平評価ON", gradeNum)]);
+if (res.wordStuffingGuard) chipDefs.push(["guard", "📝 " + toReadable(tier === "low" ? "ことばを つなげて ぶんで かいてみよう" : "ことばをつなげて文で説明してみよう", gradeNum)]);
+if (chipDefs.length) {
+var chipsEl = document.createElement("div"); chipsEl.className = "v18-p38-chips";
+chipDefs.forEach(function (cd) { var sp = document.createElement("span"); sp.className = "v18-p38-chip " + cd[0]; sp.textContent = cd[1]; chipsEl.appendChild(sp); });
+ribbon.appendChild(chipsEl);
+}
+var kwItems = [];
+var t2 = Array.isArray(res.tier2Hits) ? res.tier2Hits : [];
+for (var i = 0; i < Math.min(4, t2.length); i++) kwItems.push(["v18-p38-kw", "◆ " + String(t2[i])]);
+var srl = res.srlLayerHits || {};
+var srlList = [].concat(srl.l3 || [], srl.l2 || [], srl.l4 || []);
+for (var j = 0; j < Math.min(3, srlList.length); j++) kwItems.push(["v18-p38-kw srl", "★ " + String(srlList[j])]);
+if (kwItems.length > 0) {
+var kwRow = document.createElement("div"); kwRow.className = "v18-p38-kw-row";
+var kwLbl = document.createElement("span"); kwLbl.textContent = toReadable(tier === "low" ? "みつけた いい ことば：" : "輝いていた概念・学び方：", gradeNum); kwRow.appendChild(kwLbl);
+kwItems.forEach(function (ki) { var sp = document.createElement("span"); sp.className = ki[0]; sp.textContent = ki[1]; kwRow.appendChild(sp); });
+ribbon.appendChild(kwRow);
+}
+}
+function fillActionGridDom(actionGrid, res) {
+var gradeNum = res.gradeNum || 5;
+var tier = gradeNum <= 2 ? "low" : (gradeNum <= 4 ? "mid" : (gradeNum <= 6 ? "high" : "jh"));
+var d5Map = extractDom5FromRes(res);
+var weakDomKey = res.weakestDomain5 || ["d1", "d2", "d3", "d4", "d5"].reduce(function (best, k) { return d5Map[k] < d5Map[best] ? k : best; }, "d1");
+var weakName = axisLabel(weakDomKey, tier);
+var scafTitle = toReadable(tier === "low" ? "✏️ ノートに かける 1ぎょうヒント" : "✏️ ノートにそのまま書ける1行ヒント", gradeNum);
+var weakTag = toReadable(tier === "low" ? "のびしろ：" + weakName : "伸びしろ：" + weakName, gradeNum);
+var seedTitle = toReadable(tier === "low" ? "💡 つぎに つながる「といの たね」" : "💡 次につながる「問いの種」", gradeNum);
+var copyLabel = toReadable(tier === "low" ? "📋 この 1ぎょうを コピーする" : "📋 1行ヒントをコピー", gradeNum);
+var scaffoldText = res.scaffoldTemplate || res.improveAdvice || "";
+var seedText = res.inquirySeed || res.challengeAdvice || "";
+var c1 = document.createElement("div"); c1.className = "v18-p38-card scaffold";
+var hd1 = document.createElement("div"); hd1.className = "v18-p38-card-hd";
+var t1 = document.createElement("span"); t1.className = "v18-p38-card-title"; t1.textContent = scafTitle;
+var m1 = document.createElement("span"); m1.className = "v18-p38-mini-tag"; m1.textContent = weakTag;
+hd1.appendChild(t1); hd1.appendChild(m1); c1.appendChild(hd1);
+if (res.wordStuffingGuard) {
+var gn = document.createElement("div"); gn.className = "v18-p38-guard-note";
+gn.textContent = toReadable(tier === "low" ? "だいじな ことばを たくさん しっているね！つぎは したの ぶんを まねして つなげてみよう。" : "大事な言葉をたくさん知っていますね！次は下の1行を参考に、言葉をつなげて文にしてみよう。", gradeNum);
+c1.appendChild(gn);
+}
+var nq = document.createElement("div"); nq.className = "v18-p38-note-quote"; nq.textContent = String(scaffoldText); c1.appendChild(nq);
+var ft1 = document.createElement("div"); ft1.className = "v18-p38-card-foot";
+var cp = document.createElement("button"); cp.type = "button"; cp.className = "v18-p38-copy-btn"; cp.setAttribute("data-p38-copy", "1"); cp.textContent = copyLabel;
+ft1.appendChild(cp); c1.appendChild(ft1); actionGrid.appendChild(c1);
+var c2 = document.createElement("div"); c2.className = "v18-p38-card seed";
+var hd2 = document.createElement("div"); hd2.className = "v18-p38-card-hd";
+var t2 = document.createElement("span"); t2.className = "v18-p38-card-title"; t2.textContent = seedTitle;
+var m2 = document.createElement("span"); m2.className = "v18-p38-mini-tag"; m2.textContent = String(res.subject || "");
+hd2.appendChild(t2); hd2.appendChild(m2); c2.appendChild(hd2);
+var sq = document.createElement("div"); sq.className = "v18-p38-seed-quote"; sq.textContent = String(seedText); c2.appendChild(sq);
+actionGrid.appendChild(c2);
+}
+function fillTeacherBarDom(teacherBar, res) {
+var d5 = extractDom5FromRes(res);
+var guards = (res.guardFlags && res.guardFlags.length) ? res.guardFlags.join(", ") : "なし";
+var t2Str = (res.tier2Hits && res.tier2Hits.length) ? res.tier2Hits.slice(0, 6).join("・") : "（未検出）";
+var sm = document.createElement("summary"); sm.textContent = "👩\u200d🏫 先生・保護者向け 見取りメモ（タップで開閉）"; teacherBar.appendChild(sm);
+var bd = document.createElement("div"); bd.className = "v18-p38-teacher-body";
+var addRow = function (lbl, val) {
+var d = document.createElement("div"); var s = document.createElement("strong"); s.textContent = lbl;
+d.appendChild(s); d.appendChild(document.createTextNode(String(val))); bd.appendChild(d);
+};
+addRow("見取りメモ：", res.teacherMemo || "");
+addRow("詳細指標：", "到達 " + String(res.attainmentLevel || "L1") + "（" + String(res.attainmentLabel || "") + "） ／ ①:" + d5.d1 + "・②:" + d5.d2 + "・③:" + d5.d3 + "・④:" + d5.d4 + "・⑤:" + d5.d5 + "（各1000点・合計" + (d5.d1 + d5.d2 + d5.d3 + d5.d4 + d5.d5) + "/5000÷50＝ランク） ／ 前回比成長: +" + (res.growthBonus || 0) + " ／ ガード: " + guards);
+addRow("検出中核概念(Tier2)：", t2Str);
+teacherBar.appendChild(bd);
+}
 function enhanceResultBox(evBox, res) {
 if (!evBox || !res || !res.attainmentLevel) return false;
 var renderKey = String(res.hash || "") + "|" + String(res.rank || 0) + "|" + String(res.attainmentLevel || "") + "|" + String(res.growthBonus || 0);
@@ -43974,7 +44056,7 @@ if (oldNodes[i] && oldNodes[i].parentNode) oldNodes[i].parentNode.removeChild(ol
 }
 var ribbon = document.createElement("div");
 ribbon.className = RIBBON_CLASS;
-ribbon.innerHTML = buildRibbonHtml(res);
+fillRibbonDom(ribbon, res);
 var grid2 = evBox.querySelector(".v14-pk-grid2");
 if (grid2 && grid2.parentNode === evBox) {
 evBox.insertBefore(ribbon, grid2);
@@ -43983,7 +44065,7 @@ evBox.appendChild(ribbon);
 }
 var actionGrid = document.createElement("div");
 actionGrid.className = ACTION_CLASS;
-actionGrid.innerHTML = buildActionGridHtml(res);
+fillActionGridDom(actionGrid, res);
 var copyBtn = actionGrid.querySelector('[data-p38-copy="1"]');
 if (copyBtn) {
 copyBtn.addEventListener("click", function () {
@@ -44007,7 +44089,7 @@ evBox.appendChild(actionGrid);
 }
 var teacherBar = document.createElement("details");
 teacherBar.className = TEACHER_CLASS;
-teacherBar.innerHTML = buildTeacherBarHtml(res);
+fillTeacherBarDom(teacherBar, res);
 evBox.appendChild(teacherBar);
 if (evBox.setAttribute) evBox.setAttribute("data-p38-rendered", renderKey);
 return true;
@@ -44042,7 +44124,7 @@ if (!modal) return;
 var body = modal.querySelector(".v14-pk-body");
 if (!body || body === observedBodyEl) return;
 if (bodyObserver) {
-try { bodyObserver.disconnect(); } catch (_) {}
+try { bodyObserver.disconnect(); } catch (_) { void _; }
 }
 observedBodyEl = body;
 bodyObserver = new MutationObserver(function () {
@@ -51649,7 +51731,7 @@ if (SL.V18Phase44Pro && SL.V18Phase44Pro.isTeacherUnlocked) return !!SL.V18Phase
 if (SL.V18Phase43Pro && SL.V18Phase43Pro.isTeacherUnlocked) return !!SL.V18Phase43Pro.isTeacherUnlocked();
 if (SL.V18StudyPortfolioTeacherPro && SL.V18StudyPortfolioTeacherPro.isTeacherUnlocked) return !!SL.V18StudyPortfolioTeacherPro.isTeacherUnlocked();
 if (SL.V18HomeStudyRestore && SL.V18HomeStudyRestore.isTeacherUnlocked) return !!SL.V18HomeStudyRestore.isTeacherUnlocked();
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function clearTeacherMemory() {
@@ -51658,10 +51740,10 @@ teacherMemory.lastStorageReport = null; teacherMemory.lastMaintenanceBackup = nu
 }
 function openPrint(title, htmlStr, filename) {
 if (SL.V18Phase44Pro && SL.V18Phase44Pro.openPrintPreview) {
-try { SL.V18Phase44Pro.openPrintPreview(title, htmlStr, filename || ("star_lineage_" + ymd() + ".html")); return true; } catch (_) {}
+try { SL.V18Phase44Pro.openPrintPreview(title, htmlStr, filename || ("star_lineage_" + ymd() + ".html")); return true; } catch (_) { void _; }
 }
 if (SL.V18StudyPrintKartePro && SL.V18StudyPrintKartePro.openPrintPreview) {
-try { SL.V18StudyPrintKartePro.openPrintPreview(title, htmlStr, true); return true; } catch (_) {}
+try { SL.V18StudyPrintKartePro.openPrintPreview(title, htmlStr, true); return true; } catch (_) { void _; }
 }
 return false;
 }
@@ -51692,13 +51774,13 @@ if (!isBloat && v.length > 20000 && v.charAt(0) === "{") {
 try {
 var o = JSON.parse(v);
 if (o && ((Array.isArray(o.history) && o.history.length > 150) || (Array.isArray(o.logs) && o.logs.length > 150))) isBloat = true;
-} catch (_) {}
+} catch (_) { void _; }
 }
 entries.push({ key: k, bytes: bytes, kb: Math.round((bytes / 1024) * 10) / 10 });
 if (isBloat) bloatedKeys.push(k);
 }
 }
-} catch (_) {}
+} catch (_) { void _; }
 entries.sort(function (a, b) { return b.bytes - a.bytes; });
 var pct = Math.round((totalBytes / budget) * 1000) / 10;
 var status = pct >= 85 ? "critical" : (pct >= 60 || bloatedKeys.length > 0 ? "warn" : "ok");
@@ -51729,11 +51811,11 @@ if (Array.isArray(p[fn]) && p[fn].length > keepLimit) { p[fn] = p[fn].slice(p[fn
 });
 }
 if (changed) { W.localStorage.setItem(key, JSON.stringify(p)); compactedKeys.push(key); }
-} catch (_) {}
+} catch (_) { void _; }
 }
 }
 }
-} catch (_) {}
+} catch (_) { void _; }
 var after = inspectStorageHealth();
 var meta = safeParse(safeStorageGet(ARCHIVE_META_KEY), { academicYear: new Date().getFullYear(), archivedCount: 0 });
 meta.lastMaintenanceAt = nowIso(); safeStorageSet(ARCHIVE_META_KEY, JSON.stringify(meta));
@@ -51805,7 +51887,7 @@ return { version: 1, furigana: pickB ? (b.furigana !== false) : (a.furigana !== 
 function collectStudentGrowthSnapshot(override) {
 override = override || {};
 var srl = null;
-if (SL.V18Phase45Pro && SL.V18Phase45Pro.computeSrlSummary) { try { srl = SL.V18Phase45Pro.computeSrlSummary(); } catch (_) {} }
+if (SL.V18Phase45Pro && SL.V18Phase45Pro.computeSrlSummary) { try { srl = SL.V18Phase45Pro.computeSrlSummary(); } catch (_) { void _; } }
 var collab = loadCollabState(), aspectScores = {};
 MIKATA_ASPECTS.forEach(function (asp) {
 var base = (override.aspectScores && Number(override.aspectScores[asp.id])) || (srl && srl.aspectCounts && Number(srl.aspectCounts[asp.id]) * 20) || 35;
@@ -51957,7 +52039,7 @@ if (SL.V18Phase45Pro && typeof SL.V18Phase45Pro.addSrlReflection === "function")
 try {
 SL.V18Phase45Pro.addSrlReflection({ aspect: found.aspect, text: "【友だちの工夫(" + found.alias + ")】" + found.insight, nextStep: found.strategy });
 srlLinked = true;
-} catch (_) {}
+} catch (_) { void _; }
 }
 if (st.adoptedIds.indexOf(cardId) < 0) st.adoptedIds.push(cardId);
 saveCollabState(st);
@@ -52001,20 +52083,59 @@ return false;
 function openFamilyCollabModal(initialTab) {
 if (typeof document === "undefined" || !document.body) return false;
 ensureStyles();
-if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.closeAllPhase46Modals) { try { SL.V18Phase46RpgUxPro.closeAllPhase46Modals(MODAL_ID); } catch (_) {} }
+if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.closeAllPhase46Modals) { try { SL.V18Phase46RpgUxPro.closeAllPhase46Modals(MODAL_ID); } catch (_) { void _; } }
 closeFamilyCollabModal();
 var tab = initialTab === "collab" ? "collab" : "family";
 var bg = document.createElement("div"); bg.id = MODAL_ID; bg.className = "v18-p46-modal-bg";
 var box = document.createElement("div"); box.className = "v18-p46-modal-box";
 function renderBody() {
 var snap = collectStudentGrowthSnapshot(), fam = loadFamilyState(), col = loadCollabState(), hints = generateHomeEncouragementHints(snap);
-var h = "<div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;'><b>🏠 家庭だより ＆ 🤝 匿名協働まなびあい</b><button type='button' class='v18-p46-btn sub' id='v18-p46-fc-close'>✕ 閉じる</button></div><div style='margin-bottom:8px;'><button type='button' class='v18-p46-btn" + (tab === "family" ? "" : " sub") + "' id='v18-p46-tab-fam'>🏠 持ち帰りシート</button><button type='button' class='v18-p46-btn" + (tab === "collab" ? "" : " sub") + "' id='v18-p46-tab-col'>🤝 匿名協働 (" + col.cards.length + ")</button></div>";
+while (box.firstChild) box.removeChild(box.firstChild);
+var mkTxt = function (s) { return typeof document.createTextNode === "function" ? document.createTextNode(String(s)) : (function () { var sp = document.createElement("span"); sp.textContent = String(s); return sp; })(); };
+var mkBtn = function (id, cls, txt) { var bt = document.createElement("button"); bt.type = "button"; bt.className = cls; bt.id = id; bt.textContent = txt; return bt; };
+var mkB = function (txt) { var b = document.createElement("b"); b.textContent = String(txt); return b; };
+var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;";
+hd.appendChild(mkB("🏠 家庭だより ＆ 🤝 匿名協働まなびあい"));
+hd.appendChild(mkBtn("v18-p46-fc-close", "v18-p46-btn sub", "✕ 閉じる"));
+box.appendChild(hd);
+var tRow = document.createElement("div"); tRow.style.marginBottom = "8px";
+tRow.appendChild(mkBtn("v18-p46-tab-fam", "v18-p46-btn" + (tab === "family" ? "" : " sub"), "🏠 持ち帰りシート"));
+tRow.appendChild(mkBtn("v18-p46-tab-col", "v18-p46-btn" + (tab === "collab" ? "" : " sub"), "🤝 匿名協働 (" + col.cards.length + ")"));
+box.appendChild(tRow);
 if (tab === "family") {
-h += "<div class='v18-p46-card'><b>おうちの方へひとこと</b><input id='v18-p46-home-note' type='text' value='" + esc(fam.homeNote) + "' style='width:100%;margin-top:6px;padding:6px;'><label style='display:block;margin-top:6px;'><input id='v18-p46-ruby-chk' type='checkbox'" + (fam.furigana ? " checked" : "") + "> ふりがな付き</label><button type='button' class='v18-p46-btn' id='v18-p46-print-fam'>🖨️ A4持ち帰りシートを開く</button></div><div class='v18-p46-card'><b>声かけヒント</b>" + hints.map(function (x) { return "<div style='margin-top:6px;'><b>" + esc(x.title) + "</b><br>" + esc(x.prompt) + "</div>"; }).join("") + "</div>";
+var c1 = document.createElement("div"); c1.className = "v18-p46-card";
+c1.appendChild(mkB("おうちの方へひとこと"));
+var inp = document.createElement("input"); inp.id = "v18-p46-home-note"; inp.type = "text"; inp.value = String(fam.homeNote || ""); inp.style.cssText = "width:100%;margin-top:6px;padding:6px;";
+var lbl = document.createElement("label"); lbl.style.cssText = "display:block;margin-top:6px;";
+var chk = document.createElement("input"); chk.id = "v18-p46-ruby-chk"; chk.type = "checkbox"; chk.checked = !!fam.furigana;
+lbl.appendChild(chk); lbl.appendChild(mkTxt(" ふりがな付き"));
+c1.appendChild(inp); c1.appendChild(lbl); c1.appendChild(mkBtn("v18-p46-print-fam", "v18-p46-btn", "🖨️ A4持ち帰りシートを開く"));
+box.appendChild(c1);
+var c2 = document.createElement("div"); c2.className = "v18-p46-card";
+c2.appendChild(mkB("声かけヒント"));
+hints.forEach(function (x) {
+var hd2 = document.createElement("div"); hd2.style.marginTop = "6px";
+hd2.appendChild(mkB(x.title || "")); hd2.appendChild(document.createElement("br")); hd2.appendChild(mkTxt(x.prompt || ""));
+c2.appendChild(hd2);
+});
+box.appendChild(c2);
 } else {
-h += "<div class='v18-p46-card'><b>匿名カード作成（" + esc(col.alias) + "）</b><input id='v18-p46-c-unit' type='text' placeholder='単元名' style='width:100%;margin-top:4px;'><input id='v18-p46-c-insight' type='text' placeholder='気づいたこと・良い考え方' style='width:100%;margin-top:4px;'><input id='v18-p46-c-strategy' type='text' placeholder='工夫' style='width:100%;margin-top:4px;'><button type='button' class='v18-p46-btn' id='v18-p46-c-create'>✨ SLC46コード作成</button><div id='v18-p46-c-code-out' style='word-break:break-all;font-size:11px;color:#0369a1;'></div></div><div class='v18-p46-card'><b>SLC46取り込み</b><input id='v18-p46-c-import' type='text' placeholder='SLC46-...' style='width:100%;margin-top:4px;'><button type='button' class='v18-p46-btn' id='v18-p46-c-import-btn'>📥 検証して取り込む</button><span id='v18-p46-c-msg'></span></div>";
+var c3 = document.createElement("div"); c3.className = "v18-p46-card";
+c3.appendChild(mkB("匿名カード作成（" + String(col.alias || "") + "）"));
+var mkInp = function (id, ph) { var el = document.createElement("input"); el.id = id; el.type = "text"; el.placeholder = ph; el.style.cssText = "width:100%;margin-top:4px;"; return el; };
+c3.appendChild(mkInp("v18-p46-c-unit", "単元名"));
+c3.appendChild(mkInp("v18-p46-c-insight", "気づいたこと・良い考え方"));
+c3.appendChild(mkInp("v18-p46-c-strategy", "工夫"));
+c3.appendChild(mkBtn("v18-p46-c-create", "v18-p46-btn", "✨ SLC46コード作成"));
+var out = document.createElement("div"); out.id = "v18-p46-c-code-out"; out.style.cssText = "word-break:break-all;font-size:11px;color:#0369a1;";
+c3.appendChild(out); box.appendChild(c3);
+var c4 = document.createElement("div"); c4.className = "v18-p46-card";
+c4.appendChild(mkB("SLC46取り込み"));
+c4.appendChild(mkInp("v18-p46-c-import", "SLC46-..."));
+c4.appendChild(mkBtn("v18-p46-c-import-btn", "v18-p46-btn", "📥 検証して取り込む"));
+var msg = document.createElement("span"); msg.id = "v18-p46-c-msg"; c4.appendChild(msg);
+box.appendChild(c4);
 }
-box.innerHTML = h;
 var c1 = box.querySelector("#v18-p46-fc-close"); if (c1) c1.addEventListener("click", closeFamilyCollabModal);
 var tf = box.querySelector("#v18-p46-tab-fam"); if (tf) tf.addEventListener("click", function () { tab = "family"; renderBody(); });
 var tc = box.querySelector("#v18-p46-tab-col"); if (tc) tc.addEventListener("click", function () { tab = "collab"; renderBody(); });
@@ -52042,7 +52163,12 @@ var root = document.getElementById("v18-p39-portfolio-root"); if (!root) return 
 ensureStyles();
 var p = document.getElementById(STUDENT_PANEL_ID);
 if (!p) { p = document.createElement("div"); p.id = STUDENT_PANEL_ID; p.className = "v18-p46-card"; root.appendChild(p); }
-p.innerHTML = "<b>🏠 おうちだより ＆ 🤝 みんなで学ぶ</b><div><button type='button' class='v18-p46-btn' id='v18-p46-open-fam-btn'>🏠 家庭だより</button><button type='button' class='v18-p46-btn sub' id='v18-p46-open-col-btn'>🤝 匿名協働</button></div>";
+while (p.firstChild) p.removeChild(p.firstChild);
+var _pb = document.createElement("b"); _pb.textContent = "🏠 おうちだより ＆ 🤝 みんなで学ぶ"; p.appendChild(_pb);
+var _pd = document.createElement("div");
+var _bf = document.createElement("button"); _bf.type = "button"; _bf.className = "v18-p46-btn"; _bf.id = "v18-p46-open-fam-btn"; _bf.textContent = "🏠 家庭だより";
+var _bc = document.createElement("button"); _bc.type = "button"; _bc.className = "v18-p46-btn sub"; _bc.id = "v18-p46-open-col-btn"; _bc.textContent = "🤝 匿名協働";
+_pd.appendChild(_bf); _pd.appendChild(_bc); p.appendChild(_pd);
 var b1 = p.querySelector("#v18-p46-open-fam-btn"); if (b1) b1.addEventListener("click", function () { openFamilyCollabModal("family"); });
 var b2 = p.querySelector("#v18-p46-open-col-btn"); if (b2) b2.addEventListener("click", function () { openFamilyCollabModal("collab"); });
 return true;
@@ -52055,7 +52181,14 @@ var host = document.getElementById("v18-p39-teacher-dashboard"); if (!host) retu
 ensureStyles();
 if (!ex) { ex = document.createElement("div"); ex.id = TEACHER_PANEL_ID; ex.className = "v18-p46-card"; host.appendChild(ex); }
 var h = inspectStorageHealth();
-ex.innerHTML = "<b>🗂️ 年度更新アーカイブ ＆ 容量メンテナンス（認証済み教員専用）</b><div style='font-size:12px;'>使用率: " + esc(h.usagePct) + "% (" + esc(h.totalKb) + "KB)</div><button type='button' class='v18-p46-btn' id='v18-p46-tc-archive'>📦 匿名JSON</button><button type='button' class='v18-p46-btn sub' id='v18-p46-tc-csv'>📊 引き継ぎCSV</button><button type='button' class='v18-p46-btn sub' id='v18-p46-tc-print'>🖨️ A4サマリー</button><button type='button' class='v18-p46-btn warn' id='v18-p46-tc-compact'>🧹 安全圧縮</button>";
+while (ex.firstChild) ex.removeChild(ex.firstChild);
+var _eb = document.createElement("b"); _eb.textContent = "🗂️ 年度更新アーカイブ ＆ 容量メンテナンス（認証済み教員専用）"; ex.appendChild(_eb);
+var _ed = document.createElement("div"); _ed.style.fontSize = "12px"; _ed.textContent = "使用率: " + String(h.usagePct) + "% (" + String(h.totalKb) + "KB)"; ex.appendChild(_ed);
+var _mkTb = function (id, cls, txt) { var bt = document.createElement("button"); bt.type = "button"; bt.className = cls; bt.id = id; bt.textContent = txt; return bt; };
+ex.appendChild(_mkTb("v18-p46-tc-archive", "v18-p46-btn", "📦 匿名JSON"));
+ex.appendChild(_mkTb("v18-p46-tc-csv", "v18-p46-btn sub", "📊 引き継ぎCSV"));
+ex.appendChild(_mkTb("v18-p46-tc-print", "v18-p46-btn sub", "🖨️ A4サマリー"));
+ex.appendChild(_mkTb("v18-p46-tc-compact", "v18-p46-btn warn", "🧹 安全圧縮"));
 var bA = ex.querySelector("#v18-p46-tc-archive"); if (bA) bA.addEventListener("click", function () { var r = buildYearRolloverArchive(); if (r.ok) downloadText("star_lineage_year_archive_" + ymd() + ".json", JSON.stringify(r.archive, null, 2), "application/json;charset=utf-8"); });
 var bC = ex.querySelector("#v18-p46-tc-csv"); if (bC) bC.addEventListener("click", function () { var r = buildYearRolloverArchive(); if (r.ok) downloadText("star_lineage_handover_" + ymd() + ".csv", buildYearHandoverCsv(r.archive), "text/csv;charset=utf-8"); });
 var bP = ex.querySelector("#v18-p46-tc-print"); if (bP) bP.addEventListener("click", function () { var r = buildYearRolloverArchive(); if (r.ok) openPrint("年度引き継ぎサマリー", buildYearHandoverPrintHtml(r.archive)); });

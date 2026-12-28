@@ -25,7 +25,7 @@
         if (parsed.visited && typeof parsed.visited === "object") visitedMaps = parsed.visited;
         if (parsed.talked && typeof parsed.talked === "object") talkedNpcs = parsed.talked;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function saveProgress() {
@@ -34,7 +34,7 @@
         visited: visitedMaps,
         talked: talkedNpcs
       }));
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function getState() {
@@ -42,7 +42,7 @@
       if (window.SL && window.SL.State && typeof window.SL.State.get === "function") {
         return window.SL.State.get();
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return null;
   }
 
@@ -369,7 +369,7 @@
       try {
         var res = customRules[cr](st, { isVisited: isVisited, hasFlag: hasFlag, getMapInfo: getMapInfo });
         if (res && Array.isArray(res.steps) && res.steps.length >= 4) return res;
-      } catch (_) {}
+      } catch (_) { void _; }
     }
 
     var mapId = st && st.mapId ? st.mapId : "";
@@ -713,23 +713,22 @@
       modal.setAttribute("role", "dialog");
       modal.setAttribute("aria-modal", "true");
       modal.setAttribute("aria-label", "冒険のヒント");
-      modal.innerHTML =
-        '<div class="v13-hint-header">' +
-          '<div class="v13-hint-title-wrap">' +
-            '<h3 class="v13-hint-title">💡 冒険のヒント</h3>' +
-            '<div class="v13-hint-loc" id="v13-hint-loc"></div>' +
-          '</div>' +
-          '<button type="button" class="v13-hint-close" id="v13-hint-close-btn">✕ とじる</button>' +
-        '</div>' +
-        '<div class="v13-hint-meter">' +
-          '<span id="v13-hint-step-label">ヒント 1 / 4</span>' +
-          '<span class="v13-hint-dots" id="v13-hint-dots"></span>' +
-        '</div>' +
-        '<div class="v13-hint-body" id="v13-hint-body"></div>' +
-        '<div class="v13-hint-footer">' +
-          '<button type="button" class="v13-hint-more" id="v13-hint-more-btn"></button>' +
-          '<button type="button" class="v13-hint-reset" id="v13-hint-reset-btn">↻ 最初から</button>' +
-        '</div>';
+      var _hd = document.createElement("div"); _hd.className = "v13-hint-header";
+      var _tw = document.createElement("div"); _tw.className = "v13-hint-title-wrap";
+      var _h3 = document.createElement("h3"); _h3.className = "v13-hint-title"; _h3.textContent = "💡 冒険のヒント";
+      var _lc = document.createElement("div"); _lc.className = "v13-hint-loc"; _lc.id = "v13-hint-loc";
+      _tw.appendChild(_h3); _tw.appendChild(_lc);
+      var _cb = document.createElement("button"); _cb.type = "button"; _cb.className = "v13-hint-close"; _cb.id = "v13-hint-close-btn"; _cb.textContent = "✕ とじる";
+      _hd.appendChild(_tw); _hd.appendChild(_cb); modal.appendChild(_hd);
+      var _mt = document.createElement("div"); _mt.className = "v13-hint-meter";
+      var _sl = document.createElement("span"); _sl.id = "v13-hint-step-label"; _sl.textContent = "ヒント 1 / 4";
+      var _dt = document.createElement("span"); _dt.className = "v13-hint-dots"; _dt.id = "v13-hint-dots";
+      _mt.appendChild(_sl); _mt.appendChild(_dt); modal.appendChild(_mt);
+      var _bd = document.createElement("div"); _bd.className = "v13-hint-body"; _bd.id = "v13-hint-body"; modal.appendChild(_bd);
+      var _ft = document.createElement("div"); _ft.className = "v13-hint-footer";
+      var _mb = document.createElement("button"); _mb.type = "button"; _mb.className = "v13-hint-more"; _mb.id = "v13-hint-more-btn";
+      var _rb = document.createElement("button"); _rb.type = "button"; _rb.className = "v13-hint-reset"; _rb.id = "v13-hint-reset-btn"; _rb.textContent = "↻ 最初から";
+      _ft.appendChild(_mb); _ft.appendChild(_rb); modal.appendChild(_ft);
       document.body.appendChild(modal);
 
       modal.querySelector("#v13-hint-close-btn").addEventListener("click", closeModal);
@@ -758,27 +757,26 @@
     els.modal.querySelector("#v13-hint-loc").textContent = "現在地：" + res.locName;
     els.modal.querySelector("#v13-hint-step-label").textContent = "ヒント " + currentLevel + " / " + total + (currentLevel < total ? "（わからなければ次を押そう）" : "（すべて表示中）");
 
-    var dotsHtml = "";
+    var dotsEl = els.modal.querySelector("#v13-hint-dots");
+    while (dotsEl.firstChild) dotsEl.removeChild(dotsEl.firstChild);
     for (var d = 1; d <= total; d++) {
-      dotsHtml += '<span class="v13-hint-dot' + (d <= currentLevel ? " on" : "") + '"></span>';
+      var dot = document.createElement("span");
+      dot.className = "v13-hint-dot" + (d <= currentLevel ? " on" : "");
+      dotsEl.appendChild(dot);
     }
-    els.modal.querySelector("#v13-hint-dots").innerHTML = dotsHtml;
 
-    var bodyHtml = "";
+    var bodyEl = els.modal.querySelector("#v13-hint-body");
+    while (bodyEl.firstChild) bodyEl.removeChild(bodyEl.firstChild);
     for (var i = 0; i < currentLevel; i++) {
       var item = res.steps[i];
-      var latest = (i === currentLevel - 1) ? " is-latest" : "";
-      bodyHtml +=
-        '<div class="v13-hint-card' + latest + '">' +
-          '<div class="v13-hint-tag">' + esc(item.tag) + '</div>' +
-          '<div class="v13-hint-text">' + esc(item.text) + '</div>' +
-        '</div>';
+      var card = document.createElement("div"); card.className = "v13-hint-card" + (i === currentLevel - 1 ? " is-latest" : "");
+      var tag = document.createElement("div"); tag.className = "v13-hint-tag"; tag.textContent = String(item.tag || "");
+      var txt = document.createElement("div"); txt.className = "v13-hint-text"; txt.textContent = String(item.text || "");
+      card.appendChild(tag); card.appendChild(txt); bodyEl.appendChild(card);
     }
     if (res.warning) {
-      bodyHtml += '<div class="v13-hint-warn">' + esc(res.warning) + '</div>';
+      var wn = document.createElement("div"); wn.className = "v13-hint-warn"; wn.textContent = String(res.warning); bodyEl.appendChild(wn);
     }
-    var bodyEl = els.modal.querySelector("#v13-hint-body");
-    bodyEl.innerHTML = bodyHtml;
     bodyEl.scrollTop = bodyEl.scrollHeight;
 
     var moreBtn = els.modal.querySelector("#v13-hint-more-btn");

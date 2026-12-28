@@ -112,7 +112,7 @@
       if (SL.V18Phase43Pro && SL.V18Phase43Pro.isTeacherUnlocked) return !!SL.V18Phase43Pro.isTeacherUnlocked();
       if (SL.V18StudyPortfolioTeacherPro && SL.V18StudyPortfolioTeacherPro.isTeacherUnlocked) return !!SL.V18StudyPortfolioTeacherPro.isTeacherUnlocked();
       if (SL.V18HomeStudyRestore && SL.V18HomeStudyRestore.isTeacherUnlocked) return !!SL.V18HomeStudyRestore.isTeacherUnlocked();
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
   function clearTeacherMemory() {
@@ -121,10 +121,10 @@
   }
   function openPrint(title, htmlStr, filename) {
     if (SL.V18Phase44Pro && SL.V18Phase44Pro.openPrintPreview) {
-      try { SL.V18Phase44Pro.openPrintPreview(title, htmlStr, filename || ("star_lineage_" + ymd() + ".html")); return true; } catch (_) {}
+      try { SL.V18Phase44Pro.openPrintPreview(title, htmlStr, filename || ("star_lineage_" + ymd() + ".html")); return true; } catch (_) { void _; }
     }
     if (SL.V18StudyPrintKartePro && SL.V18StudyPrintKartePro.openPrintPreview) {
-      try { SL.V18StudyPrintKartePro.openPrintPreview(title, htmlStr, true); return true; } catch (_) {}
+      try { SL.V18StudyPrintKartePro.openPrintPreview(title, htmlStr, true); return true; } catch (_) { void _; }
     }
     return false;
   }
@@ -157,13 +157,13 @@
             try {
               var o = JSON.parse(v);
               if (o && ((Array.isArray(o.history) && o.history.length > 150) || (Array.isArray(o.logs) && o.logs.length > 150))) isBloat = true;
-            } catch (_) {}
+            } catch (_) { void _; }
           }
           entries.push({ key: k, bytes: bytes, kb: Math.round((bytes / 1024) * 10) / 10 });
           if (isBloat) bloatedKeys.push(k);
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     entries.sort(function (a, b) { return b.bytes - a.bytes; });
     var pct = Math.round((totalBytes / budget) * 1000) / 10;
     var status = pct >= 85 ? "critical" : (pct >= 60 || bloatedKeys.length > 0 ? "warn" : "ok");
@@ -194,11 +194,11 @@
                 });
               }
               if (changed) { W.localStorage.setItem(key, JSON.stringify(p)); compactedKeys.push(key); }
-            } catch (_) {}
+            } catch (_) { void _; }
           }
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     var after = inspectStorageHealth();
     var meta = safeParse(safeStorageGet(ARCHIVE_META_KEY), { academicYear: new Date().getFullYear(), archivedCount: 0 });
     meta.lastMaintenanceAt = nowIso(); safeStorageSet(ARCHIVE_META_KEY, JSON.stringify(meta));
@@ -272,7 +272,7 @@
   function collectStudentGrowthSnapshot(override) {
     override = override || {};
     var srl = null;
-    if (SL.V18Phase45Pro && SL.V18Phase45Pro.computeSrlSummary) { try { srl = SL.V18Phase45Pro.computeSrlSummary(); } catch (_) {} }
+    if (SL.V18Phase45Pro && SL.V18Phase45Pro.computeSrlSummary) { try { srl = SL.V18Phase45Pro.computeSrlSummary(); } catch (_) { void _; } }
     var collab = loadCollabState(), aspectScores = {};
     MIKATA_ASPECTS.forEach(function (asp) {
       var base = (override.aspectScores && Number(override.aspectScores[asp.id])) || (srl && srl.aspectCounts && Number(srl.aspectCounts[asp.id]) * 20) || 35;
@@ -426,7 +426,7 @@
       try {
         SL.V18Phase45Pro.addSrlReflection({ aspect: found.aspect, text: "【友だちの工夫(" + found.alias + ")】" + found.insight, nextStep: found.strategy });
         srlLinked = true;
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     if (st.adoptedIds.indexOf(cardId) < 0) st.adoptedIds.push(cardId);
     saveCollabState(st);
@@ -471,20 +471,59 @@
   function openFamilyCollabModal(initialTab) {
     if (typeof document === "undefined" || !document.body) return false;
     ensureStyles();
-    if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.closeAllPhase46Modals) { try { SL.V18Phase46RpgUxPro.closeAllPhase46Modals(MODAL_ID); } catch (_) {} }
+    if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.closeAllPhase46Modals) { try { SL.V18Phase46RpgUxPro.closeAllPhase46Modals(MODAL_ID); } catch (_) { void _; } }
     closeFamilyCollabModal();
     var tab = initialTab === "collab" ? "collab" : "family";
     var bg = document.createElement("div"); bg.id = MODAL_ID; bg.className = "v18-p46-modal-bg";
     var box = document.createElement("div"); box.className = "v18-p46-modal-box";
     function renderBody() {
       var snap = collectStudentGrowthSnapshot(), fam = loadFamilyState(), col = loadCollabState(), hints = generateHomeEncouragementHints(snap);
-      var h = "<div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;'><b>🏠 家庭だより ＆ 🤝 匿名協働まなびあい</b><button type='button' class='v18-p46-btn sub' id='v18-p46-fc-close'>✕ 閉じる</button></div><div style='margin-bottom:8px;'><button type='button' class='v18-p46-btn" + (tab === "family" ? "" : " sub") + "' id='v18-p46-tab-fam'>🏠 持ち帰りシート</button><button type='button' class='v18-p46-btn" + (tab === "collab" ? "" : " sub") + "' id='v18-p46-tab-col'>🤝 匿名協働 (" + col.cards.length + ")</button></div>";
+      while (box.firstChild) box.removeChild(box.firstChild);
+      var mkTxt = function (s) { return typeof document.createTextNode === "function" ? document.createTextNode(String(s)) : (function () { var sp = document.createElement("span"); sp.textContent = String(s); return sp; })(); };
+      var mkBtn = function (id, cls, txt) { var bt = document.createElement("button"); bt.type = "button"; bt.className = cls; bt.id = id; bt.textContent = txt; return bt; };
+      var mkB = function (txt) { var b = document.createElement("b"); b.textContent = String(txt); return b; };
+      var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;";
+      hd.appendChild(mkB("🏠 家庭だより ＆ 🤝 匿名協働まなびあい"));
+      hd.appendChild(mkBtn("v18-p46-fc-close", "v18-p46-btn sub", "✕ 閉じる"));
+      box.appendChild(hd);
+      var tRow = document.createElement("div"); tRow.style.marginBottom = "8px";
+      tRow.appendChild(mkBtn("v18-p46-tab-fam", "v18-p46-btn" + (tab === "family" ? "" : " sub"), "🏠 持ち帰りシート"));
+      tRow.appendChild(mkBtn("v18-p46-tab-col", "v18-p46-btn" + (tab === "collab" ? "" : " sub"), "🤝 匿名協働 (" + col.cards.length + ")"));
+      box.appendChild(tRow);
       if (tab === "family") {
-        h += "<div class='v18-p46-card'><b>おうちの方へひとこと</b><input id='v18-p46-home-note' type='text' value='" + esc(fam.homeNote) + "' style='width:100%;margin-top:6px;padding:6px;'><label style='display:block;margin-top:6px;'><input id='v18-p46-ruby-chk' type='checkbox'" + (fam.furigana ? " checked" : "") + "> ふりがな付き</label><button type='button' class='v18-p46-btn' id='v18-p46-print-fam'>🖨️ A4持ち帰りシートを開く</button></div><div class='v18-p46-card'><b>声かけヒント</b>" + hints.map(function (x) { return "<div style='margin-top:6px;'><b>" + esc(x.title) + "</b><br>" + esc(x.prompt) + "</div>"; }).join("") + "</div>";
+        var c1 = document.createElement("div"); c1.className = "v18-p46-card";
+        c1.appendChild(mkB("おうちの方へひとこと"));
+        var inp = document.createElement("input"); inp.id = "v18-p46-home-note"; inp.type = "text"; inp.value = String(fam.homeNote || ""); inp.style.cssText = "width:100%;margin-top:6px;padding:6px;";
+        var lbl = document.createElement("label"); lbl.style.cssText = "display:block;margin-top:6px;";
+        var chk = document.createElement("input"); chk.id = "v18-p46-ruby-chk"; chk.type = "checkbox"; chk.checked = !!fam.furigana;
+        lbl.appendChild(chk); lbl.appendChild(mkTxt(" ふりがな付き"));
+        c1.appendChild(inp); c1.appendChild(lbl); c1.appendChild(mkBtn("v18-p46-print-fam", "v18-p46-btn", "🖨️ A4持ち帰りシートを開く"));
+        box.appendChild(c1);
+        var c2 = document.createElement("div"); c2.className = "v18-p46-card";
+        c2.appendChild(mkB("声かけヒント"));
+        hints.forEach(function (x) {
+          var hd2 = document.createElement("div"); hd2.style.marginTop = "6px";
+          hd2.appendChild(mkB(x.title || "")); hd2.appendChild(document.createElement("br")); hd2.appendChild(mkTxt(x.prompt || ""));
+          c2.appendChild(hd2);
+        });
+        box.appendChild(c2);
       } else {
-        h += "<div class='v18-p46-card'><b>匿名カード作成（" + esc(col.alias) + "）</b><input id='v18-p46-c-unit' type='text' placeholder='単元名' style='width:100%;margin-top:4px;'><input id='v18-p46-c-insight' type='text' placeholder='気づいたこと・良い考え方' style='width:100%;margin-top:4px;'><input id='v18-p46-c-strategy' type='text' placeholder='工夫' style='width:100%;margin-top:4px;'><button type='button' class='v18-p46-btn' id='v18-p46-c-create'>✨ SLC46コード作成</button><div id='v18-p46-c-code-out' style='word-break:break-all;font-size:11px;color:#0369a1;'></div></div><div class='v18-p46-card'><b>SLC46取り込み</b><input id='v18-p46-c-import' type='text' placeholder='SLC46-...' style='width:100%;margin-top:4px;'><button type='button' class='v18-p46-btn' id='v18-p46-c-import-btn'>📥 検証して取り込む</button><span id='v18-p46-c-msg'></span></div>";
+        var c3 = document.createElement("div"); c3.className = "v18-p46-card";
+        c3.appendChild(mkB("匿名カード作成（" + String(col.alias || "") + "）"));
+        var mkInp = function (id, ph) { var el = document.createElement("input"); el.id = id; el.type = "text"; el.placeholder = ph; el.style.cssText = "width:100%;margin-top:4px;"; return el; };
+        c3.appendChild(mkInp("v18-p46-c-unit", "単元名"));
+        c3.appendChild(mkInp("v18-p46-c-insight", "気づいたこと・良い考え方"));
+        c3.appendChild(mkInp("v18-p46-c-strategy", "工夫"));
+        c3.appendChild(mkBtn("v18-p46-c-create", "v18-p46-btn", "✨ SLC46コード作成"));
+        var out = document.createElement("div"); out.id = "v18-p46-c-code-out"; out.style.cssText = "word-break:break-all;font-size:11px;color:#0369a1;";
+        c3.appendChild(out); box.appendChild(c3);
+        var c4 = document.createElement("div"); c4.className = "v18-p46-card";
+        c4.appendChild(mkB("SLC46取り込み"));
+        c4.appendChild(mkInp("v18-p46-c-import", "SLC46-..."));
+        c4.appendChild(mkBtn("v18-p46-c-import-btn", "v18-p46-btn", "📥 検証して取り込む"));
+        var msg = document.createElement("span"); msg.id = "v18-p46-c-msg"; c4.appendChild(msg);
+        box.appendChild(c4);
       }
-      box.innerHTML = h;
       var c1 = box.querySelector("#v18-p46-fc-close"); if (c1) c1.addEventListener("click", closeFamilyCollabModal);
       var tf = box.querySelector("#v18-p46-tab-fam"); if (tf) tf.addEventListener("click", function () { tab = "family"; renderBody(); });
       var tc = box.querySelector("#v18-p46-tab-col"); if (tc) tc.addEventListener("click", function () { tab = "collab"; renderBody(); });
@@ -512,7 +551,12 @@
     ensureStyles();
     var p = document.getElementById(STUDENT_PANEL_ID);
     if (!p) { p = document.createElement("div"); p.id = STUDENT_PANEL_ID; p.className = "v18-p46-card"; root.appendChild(p); }
-    p.innerHTML = "<b>🏠 おうちだより ＆ 🤝 みんなで学ぶ</b><div><button type='button' class='v18-p46-btn' id='v18-p46-open-fam-btn'>🏠 家庭だより</button><button type='button' class='v18-p46-btn sub' id='v18-p46-open-col-btn'>🤝 匿名協働</button></div>";
+    while (p.firstChild) p.removeChild(p.firstChild);
+    var _pb = document.createElement("b"); _pb.textContent = "🏠 おうちだより ＆ 🤝 みんなで学ぶ"; p.appendChild(_pb);
+    var _pd = document.createElement("div");
+    var _bf = document.createElement("button"); _bf.type = "button"; _bf.className = "v18-p46-btn"; _bf.id = "v18-p46-open-fam-btn"; _bf.textContent = "🏠 家庭だより";
+    var _bc = document.createElement("button"); _bc.type = "button"; _bc.className = "v18-p46-btn sub"; _bc.id = "v18-p46-open-col-btn"; _bc.textContent = "🤝 匿名協働";
+    _pd.appendChild(_bf); _pd.appendChild(_bc); p.appendChild(_pd);
     var b1 = p.querySelector("#v18-p46-open-fam-btn"); if (b1) b1.addEventListener("click", function () { openFamilyCollabModal("family"); });
     var b2 = p.querySelector("#v18-p46-open-col-btn"); if (b2) b2.addEventListener("click", function () { openFamilyCollabModal("collab"); });
     return true;
@@ -525,7 +569,14 @@
     ensureStyles();
     if (!ex) { ex = document.createElement("div"); ex.id = TEACHER_PANEL_ID; ex.className = "v18-p46-card"; host.appendChild(ex); }
     var h = inspectStorageHealth();
-    ex.innerHTML = "<b>🗂️ 年度更新アーカイブ ＆ 容量メンテナンス（認証済み教員専用）</b><div style='font-size:12px;'>使用率: " + esc(h.usagePct) + "% (" + esc(h.totalKb) + "KB)</div><button type='button' class='v18-p46-btn' id='v18-p46-tc-archive'>📦 匿名JSON</button><button type='button' class='v18-p46-btn sub' id='v18-p46-tc-csv'>📊 引き継ぎCSV</button><button type='button' class='v18-p46-btn sub' id='v18-p46-tc-print'>🖨️ A4サマリー</button><button type='button' class='v18-p46-btn warn' id='v18-p46-tc-compact'>🧹 安全圧縮</button>";
+    while (ex.firstChild) ex.removeChild(ex.firstChild);
+    var _eb = document.createElement("b"); _eb.textContent = "🗂️ 年度更新アーカイブ ＆ 容量メンテナンス（認証済み教員専用）"; ex.appendChild(_eb);
+    var _ed = document.createElement("div"); _ed.style.fontSize = "12px"; _ed.textContent = "使用率: " + String(h.usagePct) + "% (" + String(h.totalKb) + "KB)"; ex.appendChild(_ed);
+    var _mkTb = function (id, cls, txt) { var bt = document.createElement("button"); bt.type = "button"; bt.className = cls; bt.id = id; bt.textContent = txt; return bt; };
+    ex.appendChild(_mkTb("v18-p46-tc-archive", "v18-p46-btn", "📦 匿名JSON"));
+    ex.appendChild(_mkTb("v18-p46-tc-csv", "v18-p46-btn sub", "📊 引き継ぎCSV"));
+    ex.appendChild(_mkTb("v18-p46-tc-print", "v18-p46-btn sub", "🖨️ A4サマリー"));
+    ex.appendChild(_mkTb("v18-p46-tc-compact", "v18-p46-btn warn", "🧹 安全圧縮"));
     var bA = ex.querySelector("#v18-p46-tc-archive"); if (bA) bA.addEventListener("click", function () { var r = buildYearRolloverArchive(); if (r.ok) downloadText("star_lineage_year_archive_" + ymd() + ".json", JSON.stringify(r.archive, null, 2), "application/json;charset=utf-8"); });
     var bC = ex.querySelector("#v18-p46-tc-csv"); if (bC) bC.addEventListener("click", function () { var r = buildYearRolloverArchive(); if (r.ok) downloadText("star_lineage_handover_" + ymd() + ".csv", buildYearHandoverCsv(r.archive), "text/csv;charset=utf-8"); });
     var bP = ex.querySelector("#v18-p46-tc-print"); if (bP) bP.addEventListener("click", function () { var r = buildYearRolloverArchive(); if (r.ok) openPrint("年度引き継ぎサマリー", buildYearHandoverPrintHtml(r.archive)); });
