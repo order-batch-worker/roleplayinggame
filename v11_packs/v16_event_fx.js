@@ -48,7 +48,7 @@
   function playAudio(seName) {
     try {
       if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE(seName);
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function duckBgm(duck) {
@@ -56,7 +56,7 @@
       if (SL.Audio && typeof SL.Audio.setBGMVolume === "function") {
         SL.Audio.setBGMVolume(duck ? 0.18 : 1.0);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function showBanner(text, ms) {
@@ -75,7 +75,7 @@
     var fl = ensureLayer("v16-efx-flash");
     if (!fl) return;
     fl.className = "";
-    try { void fl.offsetWidth; } catch (_) {}
+    try { void fl.offsetWidth; } catch (_) { void _; }
     fl.className = kind;
     clearTimeout(fl._tm);
     fl._tm = setTimeout(function () { fl.className = ""; }, 1250);
@@ -99,14 +99,17 @@
     busySleep = true;
     var cur = ensureLayer("v16-efx-curtain");
     cur.className = "";
-    cur.innerHTML = '<div id="v16-efx-icon">' + icon + '</div><div id="v16-efx-label">' + label + '</div>';
+    while (cur.firstChild) cur.removeChild(cur.firstChild);
+    var _si = document.createElement("div"); _si.id = "v16-efx-icon"; _si.textContent = String(icon || "");
+    var _sl = document.createElement("div"); _sl.id = "v16-efx-label"; _sl.textContent = String(label || "");
+    cur.appendChild(_si); cur.appendChild(_sl);
     duckBgm(true);
     setTimeout(function () {
       cur.classList.add("active");
       playAudio("inn");
     }, 20);
     setTimeout(function () {
-      try { if (typeof onMiddle === "function") onMiddle(); } catch (_) {}
+      try { if (typeof onMiddle === "function") onMiddle(); } catch (_) { void _; }
       var lb = document.getElementById("v16-efx-label");
       var ic = document.getElementById("v16-efx-icon");
       if (ic) ic.textContent = "🌅✨";
@@ -118,7 +121,7 @@
     }, 1780);
     setTimeout(function () {
       busySleep = false;
-      try { if (typeof onDone === "function") onDone(); } catch (_) {}
+      try { if (typeof onDone === "function") onDone(); } catch (_) { void _; }
     }, 2280);
   }
 
@@ -127,7 +130,7 @@
     var text = o.label || (o.name ? ("✨ " + o.name + " に いのちの光が もどった！") : "✨ いのちの星光が 降り注いだ！");
     triggerFlash("revive", "revive", text);
     if (typeof onDone === "function") {
-      setTimeout(function () { try { onDone(); } catch (_) {} }, o.delay || 720);
+      setTimeout(function () { try { onDone(); } catch (_) { void _; } }, o.delay || 720);
     }
   }
 
@@ -140,12 +143,15 @@
     }
     var cur = ensureLayer("v16-efx-curtain");
     cur.className = "defeat-mode";
-    cur.innerHTML = '<div id="v16-efx-icon">💫</div><div id="v16-efx-label">' + (o.label || "目の前が まっ暗になった……") + '</div>';
+    while (cur.firstChild) cur.removeChild(cur.firstChild);
+    var _di = document.createElement("div"); _di.id = "v16-efx-icon"; _di.textContent = "💫";
+    var _dl = document.createElement("div"); _dl.id = "v16-efx-label"; _dl.textContent = String(o.label || "目の前が まっ暗になった……");
+    cur.appendChild(_di); cur.appendChild(_dl);
     setTimeout(function () { cur.classList.add("active"); }, 20);
     setTimeout(function () { cur.classList.remove("active"); }, 1150);
     setTimeout(function () {
       cur.className = "";
-      if (typeof onDone === "function") { try { onDone(); } catch (_) {} }
+      if (typeof onDone === "function") { try { onDone(); } catch (_) { void _; } }
     }, 1600);
   }
 

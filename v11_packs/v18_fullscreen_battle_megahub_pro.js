@@ -108,7 +108,7 @@
         if (bo) {
           bo.classList.add("v18-battle-paused");
           bo.setAttribute("aria-hidden", "true");
-          try { bo.inert = true; } catch (e) {}
+          try { bo.inert = true; } catch (e) { void e; }
         }
       }
     } else if (!extOpen && _battlePausedByExt) {
@@ -116,14 +116,14 @@
       if (bo) {
         bo.classList.remove("v18-battle-paused");
         bo.removeAttribute("aria-hidden");
-        try { bo.inert = false; } catch (e) {}
+        try { bo.inert = false; } catch (e) { void e; }
       }
       // 戦闘へフォーカス・操作を即座に復帰
       if (battleOpen) {
         try {
           var firstBtn = bo && bo.querySelector("button:not([disabled])");
           if (firstBtn && typeof firstBtn.focus === "function") firstBtn.focus();
-        } catch (e) {}
+        } catch (e) { void e; }
         if (SL.UI && typeof SL.UI.showToast === "function") {
           SL.UI.showToast("⚔️ 戦闘画面を再開しました");
         }
@@ -151,14 +151,14 @@
     try {
       var raw = window.localStorage && window.localStorage.getItem(MISSION_KEY);
       if (raw) return JSON.parse(raw);
-    } catch (e) {}
+    } catch (e) { void e; }
     return { plays: 0, maxCombo: 0, proPoints: 0, badges: [] };
   }
 
   function saveMissions(m) {
     try {
       if (window.localStorage) window.localStorage.setItem(MISSION_KEY, JSON.stringify(m));
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   function spawnFxPop(text, x, y) {
@@ -211,7 +211,7 @@
       var ev = new KeyboardEvent(type, { key: key, code: code, bubbles: true, cancelable: true });
       window.dispatchEvent(ev);
       document.dispatchEvent(ev);
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   function updateProBarStatus() {
@@ -235,17 +235,17 @@
       var bar = document.createElement("div");
       bar.id = "v18-mh-probar";
       bar.className = "v18-mh-probar";
-      bar.innerHTML =
-        "<div class=\"v18-mh-probar-grp\">" +
-          "<span style=\"font-weight:900;color:#fde047;\">✨ MegaHub Pro</span>" +
-          "<span id=\"v18-mh-pro-stat\" style=\"color:#a7f3d0;font-weight:700;\"></span>" +
-        "</div>" +
-        "<div class=\"v18-mh-probar-grp\">" +
-          "<button type=\"button\" class=\"v18-mh-pbtn\" id=\"v18-mh-btn-focus\">📺 画面最大化</button>" +
-          "<button type=\"button\" class=\"v18-mh-pbtn\" id=\"v18-mh-btn-diff\">⚙️ 難易度切替</button>" +
-          "<button type=\"button\" class=\"v18-mh-pbtn\" id=\"v18-mh-btn-pad\">🎮 操作パッド</button>" +
-          "<button type=\"button\" class=\"v18-mh-pbtn gold\" id=\"v18-mh-btn-boost\">⚡ 応援ブースト</button>" +
-        "</div>";
+      var _g1 = document.createElement("div"); _g1.className = "v18-mh-probar-grp";
+      var _spT = document.createElement("span"); _spT.style.cssText = "font-weight:900;color:#fde047;"; _spT.textContent = "✨ MegaHub Pro";
+      var _spS = document.createElement("span"); _spS.id = "v18-mh-pro-stat"; _spS.style.cssText = "color:#a7f3d0;font-weight:700;";
+      _g1.appendChild(_spT); _g1.appendChild(_spS);
+      var _g2 = document.createElement("div"); _g2.className = "v18-mh-probar-grp";
+      var _mkPb = function (id, cls, txt) { var bt = document.createElement("button"); bt.type = "button"; bt.className = cls; bt.id = id; bt.textContent = txt; return bt; };
+      _g2.appendChild(_mkPb("v18-mh-btn-focus", "v18-mh-pbtn", "📺 画面最大化"));
+      _g2.appendChild(_mkPb("v18-mh-btn-diff", "v18-mh-pbtn", "⚙️ 難易度切替"));
+      _g2.appendChild(_mkPb("v18-mh-btn-pad", "v18-mh-pbtn", "🎮 操作パッド"));
+      _g2.appendChild(_mkPb("v18-mh-btn-boost", "v18-mh-pbtn gold", "⚡ 応援ブースト"));
+      bar.appendChild(_g1); bar.appendChild(_g2);
       stage.parentNode.insertBefore(bar, stage);
 
       var _bF = bar.querySelector("#v18-mh-btn-focus"); if (_bF) _bF.addEventListener("click", function () {
@@ -277,17 +277,18 @@
       pad.id = "v18-mh-touchpad";
       pad.className = "v18-mh-pad";
       pad.style.display = _padVisible ? "flex" : "none";
-      pad.innerHTML =
-        "<div class=\"v18-mh-dpad\">" +
-          "<div></div><button type=\"button\" data-k=\"ArrowUp\" data-c=\"ArrowUp\">▲</button><div></div>" +
-          "<button type=\"button\" data-k=\"ArrowLeft\" data-c=\"ArrowLeft\">◀</button>" +
-          "<button type=\"button\" data-k=\"ArrowDown\" data-c=\"ArrowDown\">▼</button>" +
-          "<button type=\"button\" data-k=\"ArrowRight\" data-c=\"ArrowRight\">▶</button>" +
-        "</div>" +
-        "<div class=\"v18-mh-ab\">" +
-          "<button type=\"button\" data-k=\" \" data-c=\"Space\">A / 跳</button>" +
-          "<button type=\"button\" data-k=\"Enter\" data-c=\"Enter\">B / 決定</button>" +
-        "</div>";
+      var _mkKb = function (k, c, txt) { var bt = document.createElement("button"); bt.type = "button"; bt.setAttribute("data-k", k); bt.setAttribute("data-c", c); bt.textContent = txt; return bt; };
+      var _dp = document.createElement("div"); _dp.className = "v18-mh-dpad";
+      _dp.appendChild(document.createElement("div"));
+      _dp.appendChild(_mkKb("ArrowUp", "ArrowUp", "▲"));
+      _dp.appendChild(document.createElement("div"));
+      _dp.appendChild(_mkKb("ArrowLeft", "ArrowLeft", "◀"));
+      _dp.appendChild(_mkKb("ArrowDown", "ArrowDown", "▼"));
+      _dp.appendChild(_mkKb("ArrowRight", "ArrowRight", "▶"));
+      var _ab = document.createElement("div"); _ab.className = "v18-mh-ab";
+      _ab.appendChild(_mkKb(" ", "Space", "A / 跳"));
+      _ab.appendChild(_mkKb("Enter", "Enter", "B / 決定"));
+      pad.appendChild(_dp); pad.appendChild(_ab);
       stage.parentNode.insertBefore(pad, stage.nextSibling);
 
       pad.querySelectorAll("button[data-k]").forEach(function (btn) {

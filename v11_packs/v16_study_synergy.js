@@ -121,7 +121,7 @@
     try {
       if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE(name);
       else if (SL.V14StudyPark && typeof SL.V14StudyPark.playSE === "function") SL.V14StudyPark.playSE(name);
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function loadStore() {
@@ -131,7 +131,7 @@
       if (st && st.v16StudySynergy && typeof st.v16StudySynergy === "object") {
         data.claimed = Object.assign({}, st.v16StudySynergy.claimed || {});
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       if (typeof localStorage !== "undefined") {
         var raw = localStorage.getItem(STORE_KEY);
@@ -140,7 +140,7 @@
           if (p && p.claimed) data.claimed = Object.assign(data.claimed, p.claimed);
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return data;
   }
 
@@ -151,10 +151,10 @@
         st.v16StudySynergy = { claimed: Object.assign({}, data.claimed || {}) };
         if (SL.State.markDirty) SL.State.markDirty();
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       if (typeof localStorage !== "undefined") localStorage.setItem(STORE_KEY, JSON.stringify(data));
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function getReachedStage() {
@@ -163,7 +163,7 @@
       if (SL.DQCatalog && typeof SL.DQCatalog.getReachedStage === "function") {
         return Math.max(1, Math.min(20, Number(SL.DQCatalog.getReachedStage(st)) || 1));
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return 1;
   }
 
@@ -196,7 +196,7 @@
         Object.keys(clearedMap).forEach(function (k) { totalGameClears += Number(clearedMap[k] || 0); });
         if ((s.gamesWon || 0) > totalGameClears) totalGameClears = Number(s.gamesWon || 0);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
 
     var uniqueGames = Object.keys(clearedMap).length;
     var dynByCat = {};
@@ -214,7 +214,7 @@
           (dynByCat[cid] = dynByCat[cid] || []).push(gid);
         });
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     var catSummary = CATEGORY_META.map(function (c) {
       var ids = (dynByCat[c.id] && dynByCat[c.id].length) ? dynByCat[c.id] : c.ids;
       var done = ids.filter(function (id) { return (clearedMap[id] || 0) > 0; }).length;
@@ -242,14 +242,14 @@
           : (typeof SL.V16Island.getData === "function" ? SL.V16Island.getData() : null);
         if (idata) islandBadges = Object.keys(idata.resBadges || {}).length;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
 
     var reachedStage = getReachedStage();
     var battlesWon = 0;
     try {
       var st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null;
       if (st) battlesWon = Number(st.battlesWon || 0);
-    } catch (_) {}
+    } catch (_) { void _; }
 
     return {
       noteCount: noteCount,
@@ -361,19 +361,19 @@
           });
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       if (rw.parkPts && SL.V14StudyPark && typeof SL.V14StudyPark.addPoints === "function") {
         SL.V14StudyPark.addPoints(rw.parkPts, { fromGame: false, exp: 12 });
         notes.push("✨+" + rw.parkPts + "pt");
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       if (rw.gems && SL.V16LoginGacha && typeof SL.V16LoginGacha.addGems === "function") {
         SL.V16LoginGacha.addGems(rw.gems, true);
         notes.push("💎星のかけら+" + rw.gems);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
 
     playSE("fanfare");
     return { ok: true, msg: "🎉『" + ms.title + "』報酬を受け取った！ " + notes.join(" ／ ") };
@@ -415,65 +415,70 @@
     var m = snap.metrics;
     var msgText = o.msg || ("RPG本編・家庭学習・ミニゲーム" + (m.totalGames || 100) + "種・ほしぞらアイランドの成果がすべて相互にパワーアップします！");
 
-    var buffHtml =
-      '<div class="v16-syn-grid">' +
-      '  <div class="v16-syn-stat"><div style="font-size:11px;color:#93c5fd;">⚔️ RPG本編 バトル応援</div>' +
-      '    <div style="font-size:15px;font-weight:900;color:#fde047;margin-top:2px;">EXP ×' + snap.rpgExpMult.toFixed(2) + ' ／ G ×' + snap.rpgGoldMult.toFixed(2) + '</div>' +
-      '    <div style="font-size:11px;color:#cbd5e1;">仲間加入 ×' + snap.rpgRecruitMult.toFixed(2) + ' ／ 会心 +' + (snap.rpgCritBonus * 100).toFixed(1) + '%</div></div>' +
-      '  <div class="v16-syn-stat"><div style="font-size:11px;color:#6ee7b7;">🎡 パーク＆ミニゲーム' + (m.totalGames || 100) + '種</div>' +
-      '    <div style="font-size:15px;font-weight:900;color:#4ade80;margin-top:2px;">スターPt ×' + snap.parkPtMult.toFixed(2) + '</div>' +
-      '    <div style="font-size:11px;color:#cbd5e1;">RPG到達 S' + m.reachedStage + '/20 ＆ 学習家具 +' + m.islandStudyBonusPct + '%</div></div>' +
-      '  <div class="v16-syn-stat"><div style="font-size:11px;color:#f9a8d4;">🏝️ ほしぞらアイランド</div>' +
-      '    <div style="font-size:15px;font-weight:900;color:#f472b6;margin-top:2px;">レア出現 +' + Math.round(snap.islandRareBonus * 100) + '%</div>' +
-      '    <div style="font-size:11px;color:#cbd5e1;">島★' + m.islandRank + ' ／ 総合図鑑 ' + m.islandDexPct + '% ／ 絆バッジ ' + m.islandBadges + '個</div></div>' +
-      '  <div class="v16-syn-stat"><div style="font-size:11px;color:#fde68a;">📓 家庭学習＆4領域制覇</div>' +
-      '    <div style="font-size:15px;font-weight:900;color:#fbbf24;margin-top:2px;">提出 ' + m.noteCount + '回（最高R' + m.bestNoteRank + '）</div>' +
-      '    <div style="font-size:11px;color:#cbd5e1;">クリア種目 ' + m.uniqueGames + '/' + (m.totalGames || 100) + ' ／ ' + m.clearedCats + '/' + m.catSummary.length + '領域</div></div>' +
-      '</div>';
-
-    var catHtml = m.catSummary.map(function (c) {
-      return '<div style="padding:7px 10px;border-radius:10px;background:rgba(15,23,42,.7);border:1px solid ' + (c.cleared ? '#34d399' : '#475569') + ';display:flex;justify-content:space-between;align-items:center;font-size:12px;">' +
-        '<span>' + c.icon + ' <strong>' + esc(c.name) + '</strong></span>' +
-        '<span style="color:' + (c.cleared ? '#4ade80' : '#94a3b8') + ';font-weight:800;">' + c.done + ' / ' + c.total + '種</span></div>';
-    }).join("");
-
-    var msHtml = snap.milestones.map(function (ms) {
-      var btnHtml = ms.claimed
-        ? '<button type="button" class="v16-syn-btn sec" disabled>✅ 受取済</button>'
-        : (ms.done
-          ? '<button type="button" class="v16-syn-btn" data-syn-claim="' + ms.id + '">🎁 報酬を受け取る</button>'
-          : '<button type="button" class="v16-syn-btn sec" disabled>🔒 ' + esc(ms.prog) + '</button>');
-      return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:11px;background:rgba(15,23,42,.72);border:1px solid ' + (ms.done && !ms.claimed ? '#fbbf24' : '#334155') + ';margin-bottom:6px;">' +
-        '<div><div style="font-weight:800;font-size:13px;">' + ms.icon + ' ' + esc(ms.title) + ' <span style="font-size:11px;color:#93c5fd;">（' + esc(ms.prog) + '）</span></div>' +
-        '<div style="font-size:11px;color:#cbd5e1;">' + esc(ms.desc) + ' ／ 報酬：' + esc(formatRewardText(ms.rewards)) + '</div></div>' +
-        btnHtml + '</div>';
-    }).join("");
-
-    var stageHtml = STAGE_UNLOCK_GUIDE.map(function (u) {
+    while (container.firstChild) container.removeChild(container.firstChild);
+    var mkDiv = function (cls, css, txt) { var d = document.createElement("div"); if (cls) d.className = cls; if (css) d.style.cssText = css; if (txt != null) d.textContent = String(txt); return d; };
+    var c1 = mkDiv("v16-syn-card", "background:linear-gradient(135deg,rgba(30,58,138,.92),rgba(88,28,135,.88));border-color:#fde047;");
+    var c1Top = mkDiv("", "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;");
+    var c1Ttl = document.createElement("strong"); c1Ttl.style.cssText = "font-size:14.5px;color:#fef08a;"; c1Ttl.textContent = "🌟 学びの連動ボード（発動中の全クロスボーナス）";
+    var jRow = mkDiv("", "display:flex;gap:6px;flex-wrap:wrap;");
+    var mkJump = function (to, txt) { var b = document.createElement("button"); b.type = "button"; b.className = "v16-syn-btn mint"; b.setAttribute("data-syn-jump", to); b.textContent = txt; return b; };
+    jRow.appendChild(mkJump("park", "🎡 ミニゲーム" + (m.totalGames || 100) + "種へ"));
+    jRow.appendChild(mkJump("note", "📓 家庭学習提出へ"));
+    jRow.appendChild(mkJump("island", "🏝️ アイランドへ"));
+    c1Top.appendChild(c1Ttl); c1Top.appendChild(jRow); c1.appendChild(c1Top);
+    var msgEl = mkDiv("", "font-size:12px;color:#fde68a;margin-bottom:8px;font-weight:700;", msgText); msgEl.id = "v16-syn-msg"; c1.appendChild(msgEl);
+    var bGrid = mkDiv("v16-syn-grid");
+    var addStat = function (tCol, tTxt, vCol, vTxt, sTxt) {
+      var stD = mkDiv("v16-syn-stat");
+      stD.appendChild(mkDiv("", "font-size:11px;color:" + tCol + ";", tTxt));
+      stD.appendChild(mkDiv("", "font-size:15px;font-weight:900;color:" + vCol + ";margin-top:2px;", vTxt));
+      stD.appendChild(mkDiv("", "font-size:11px;color:#cbd5e1;", sTxt));
+      bGrid.appendChild(stD);
+    };
+    addStat("#93c5fd", "⚔️ RPG本編 バトル応援", "#fde047", "EXP ×" + snap.rpgExpMult.toFixed(2) + " ／ G ×" + snap.rpgGoldMult.toFixed(2), "仲間加入 ×" + snap.rpgRecruitMult.toFixed(2) + " ／ 会心 +" + (snap.rpgCritBonus * 100).toFixed(1) + "%");
+    addStat("#6ee7b7", "🎡 パーク＆ミニゲーム" + (m.totalGames || 100) + "種", "#4ade80", "スターPt ×" + snap.parkPtMult.toFixed(2), "RPG到達 S" + m.reachedStage + "/20 ＆ 学習家具 +" + m.islandStudyBonusPct + "%");
+    addStat("#f9a8d4", "🏝️ ほしぞらアイランド", "#f472b6", "レア出現 +" + Math.round(snap.islandRareBonus * 100) + "%", "島★" + m.islandRank + " ／ 総合図鑑 " + m.islandDexPct + "% ／ 絆バッジ " + m.islandBadges + "個");
+    addStat("#fde68a", "📓 家庭学習＆4領域制覇", "#fbbf24", "提出 " + m.noteCount + "回（最高R" + m.bestNoteRank + "）", "クリア種目 " + m.uniqueGames + "/" + (m.totalGames || 100) + " ／ " + m.clearedCats + "/" + m.catSummary.length + "領域");
+    c1.appendChild(bGrid); container.appendChild(c1);
+    var c2 = mkDiv("v16-syn-card");
+    c2.appendChild(mkDiv("", "font-weight:900;color:#93c5fd;margin-bottom:6px;", "🧩 ミニゲーム" + (m.totalGames || 100) + "種・カテゴリ制覇状況（4領域以上制覇で会心＆加入率UP！）"));
+    var catGrid = mkDiv("", "display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;");
+    m.catSummary.forEach(function (c) {
+      var cr = mkDiv("", "padding:7px 10px;border-radius:10px;background:rgba(15,23,42,.7);border:1px solid " + (c.cleared ? "#34d399" : "#475569") + ";display:flex;justify-content:space-between;align-items:center;font-size:12px;");
+      var s1 = document.createElement("span"); s1.appendChild(document.createTextNode(String(c.icon || "") + " "));
+      var sb = document.createElement("strong"); sb.textContent = String(c.name || ""); s1.appendChild(sb);
+      var s2 = document.createElement("span"); s2.style.cssText = "color:" + (c.cleared ? "#4ade80" : "#94a3b8") + ";font-weight:800;"; s2.textContent = c.done + " / " + c.total + "種";
+      cr.appendChild(s1); cr.appendChild(s2); catGrid.appendChild(cr);
+    });
+    c2.appendChild(catGrid); container.appendChild(c2);
+    var c3 = mkDiv("v16-syn-card");
+    c3.appendChild(mkDiv("", "font-weight:900;color:#fde047;margin-bottom:6px;", "🎁 学び連動マイルストーン補給品（RPG本編＆島へ即時支給）"));
+    snap.milestones.forEach(function (ms) {
+      var mr = mkDiv("", "display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:11px;background:rgba(15,23,42,.72);border:1px solid " + (ms.done && !ms.claimed ? "#fbbf24" : "#334155") + ";margin-bottom:6px;");
+      var ml = mkDiv("");
+      var mt = mkDiv("", "font-weight:800;font-size:13px;");
+      mt.appendChild(document.createTextNode(String(ms.icon || "") + " " + String(ms.title || "") + " "));
+      var mp = document.createElement("span"); mp.style.cssText = "font-size:11px;color:#93c5fd;"; mp.textContent = "（" + String(ms.prog || "") + "）"; mt.appendChild(mp);
+      ml.appendChild(mt);
+      ml.appendChild(mkDiv("", "font-size:11px;color:#cbd5e1;", String(ms.desc || "") + " ／ 報酬：" + formatRewardText(ms.rewards)));
+      var mb = document.createElement("button"); mb.type = "button";
+      if (ms.claimed) { mb.className = "v16-syn-btn sec"; mb.disabled = true; mb.textContent = "✅ 受取済"; }
+      else if (ms.done) { mb.className = "v16-syn-btn"; mb.setAttribute("data-syn-claim", ms.id); mb.textContent = "🎁 報酬を受け取る"; }
+      else { mb.className = "v16-syn-btn sec"; mb.disabled = true; mb.textContent = "🔒 " + String(ms.prog || ""); }
+      mr.appendChild(ml); mr.appendChild(mb); c3.appendChild(mr);
+    });
+    container.appendChild(c3);
+    var c4 = mkDiv("v16-syn-card");
+    c4.appendChild(mkDiv("", "font-weight:900;color:#6ee7b7;margin-bottom:6px;", "⚔️ RPG本編（S1〜S20）到達によるアイランド限定解放"));
+    var stGrid = mkDiv("", "display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px;");
+    STAGE_UNLOCK_GUIDE.forEach(function (u) {
       var ok = m.reachedStage >= u.stage;
-      return '<div style="padding:6px 10px;border-radius:9px;background:rgba(15,23,42,.68);border:1px solid ' + (ok ? '#38bdf8' : '#334155') + ';font-size:11.5px;display:flex;justify-content:space-between;gap:6px;">' +
-        '<span>' + u.icon + ' ' + esc(u.label) + '</span>' +
-        '<strong style="color:' + (ok ? '#4ade80' : '#f59e0b') + ';white-space:nowrap;">' + (ok ? '✅ 解放済' : ('🔒 S' + u.stage + '到達')) + '</strong></div>';
-    }).join("");
-
-    container.innerHTML =
-      '<div class="v16-syn-card" style="background:linear-gradient(135deg,rgba(30,58,138,.92),rgba(88,28,135,.88));border-color:#fde047;">' +
-      '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
-      '    <strong style="font-size:14.5px;color:#fef08a;">🌟 学びの連動ボード（発動中の全クロスボーナス）</strong>' +
-      '    <div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-      '      <button type="button" class="v16-syn-btn mint" data-syn-jump="park">🎡 ミニゲーム' + (m.totalGames || 100) + '種へ</button>' +
-      '      <button type="button" class="v16-syn-btn mint" data-syn-jump="note">📓 家庭学習提出へ</button>' +
-      '      <button type="button" class="v16-syn-btn mint" data-syn-jump="island">🏝️ アイランドへ</button>' +
-      '    </div>' +
-      '  </div>' +
-      '  <div id="v16-syn-msg" style="font-size:12px;color:#fde68a;margin-bottom:8px;font-weight:700;">' + esc(msgText) + '</div>' +
-      buffHtml +
-      '</div>' +
-      '<div class="v16-syn-card"><div style="font-weight:900;color:#93c5fd;margin-bottom:6px;">🧩 ミニゲーム' + (m.totalGames || 100) + '種・カテゴリ制覇状況（4領域以上制覇で会心＆加入率UP！）</div>' +
-      '  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;">' + catHtml + '</div></div>' +
-      '<div class="v16-syn-card"><div style="font-weight:900;color:#fde047;margin-bottom:6px;">🎁 学び連動マイルストーン補給品（RPG本編＆島へ即時支給）</div>' + msHtml + '</div>' +
-      '<div class="v16-syn-card"><div style="font-weight:900;color:#6ee7b7;margin-bottom:6px;">⚔️ RPG本編（S1〜S20）到達によるアイランド限定解放</div>' +
-      '  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px;">' + stageHtml + '</div></div>';
+      var sr = mkDiv("", "padding:6px 10px;border-radius:9px;background:rgba(15,23,42,.68);border:1px solid " + (ok ? "#38bdf8" : "#334155") + ";font-size:11.5px;display:flex;justify-content:space-between;gap:6px;");
+      var sl = document.createElement("span"); sl.textContent = String(u.icon || "") + " " + String(u.label || "");
+      var sv = document.createElement("strong"); sv.style.cssText = "color:" + (ok ? "#4ade80" : "#f59e0b") + ";white-space:nowrap;"; sv.textContent = ok ? "✅ 解放済" : ("🔒 S" + u.stage + "到達");
+      sr.appendChild(sl); sr.appendChild(sv); stGrid.appendChild(sr);
+    });
+    c4.appendChild(stGrid); container.appendChild(c4);
 
     container.querySelectorAll("[data-syn-claim]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -498,14 +503,13 @@
     ensureStyles();
     var ov = document.createElement("div");
     ov.id = MODAL_ID;
-    ov.innerHTML =
-      '<div class="v16-syn-shell">' +
-      '  <div class="v16-syn-head">' +
-      '    <strong style="font-size:16px;color:#fef08a;">🌟 学びの連動ボード（RPG × 家庭学習 × ミニゲーム100種 × 島）</strong>' +
-      '    <button type="button" id="v16-syn-close" class="v16-syn-btn sec">✕ とじる</button>' +
-      '  </div>' +
-      '  <div class="v16-syn-body" id="v16-syn-modal-body"></div>' +
-      '</div>';
+    var _sh = document.createElement("div"); _sh.className = "v16-syn-shell";
+    var _hd = document.createElement("div"); _hd.className = "v16-syn-head";
+    var _st = document.createElement("strong"); _st.style.cssText = "font-size:16px;color:#fef08a;"; _st.textContent = "🌟 学びの連動ボード（RPG × 家庭学習 × ミニゲーム100種 × 島）";
+    var _cl = document.createElement("button"); _cl.type = "button"; _cl.id = "v16-syn-close"; _cl.className = "v16-syn-btn sec"; _cl.textContent = "✕ とじる";
+    _hd.appendChild(_st); _hd.appendChild(_cl);
+    var _bd = document.createElement("div"); _bd.className = "v16-syn-body"; _bd.id = "v16-syn-modal-body";
+    _sh.appendChild(_hd); _sh.appendChild(_bd); ov.appendChild(_sh);
     document.body.appendChild(ov);
     var cl = ov.querySelector("#v16-syn-close");
     if (cl) cl.addEventListener("click", closeBoard);

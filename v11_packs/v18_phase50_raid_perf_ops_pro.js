@@ -221,8 +221,8 @@
     if (typeof document === "undefined" || !document.body) return;
     var mode = (prefs && prefs.effectiveMode) || (prefs && prefs.mode) || "balanced";
     document.body._v18ThrottleMode = mode;
-    try { if (document.body.setAttribute) document.body.setAttribute("data-v18-throttle", mode); } catch (_) {}
-    try { if (document.body.classList) document.body.classList.toggle("v18-throttle-eco", mode === "eco"); } catch (_) {}
+    try { if (document.body.setAttribute) document.body.setAttribute("data-v18-throttle", mode); } catch (_) { void _; }
+    try { if (document.body.classList) document.body.classList.toggle("v18-throttle-eco", mode === "eco"); } catch (_) { void _; }
   }
   function setThrottlePrefs(patch) {
     var cur = loadThrottlePrefs();
@@ -238,7 +238,7 @@
         if (SL.V18Phase49LessonOpsLitePro && typeof SL.V18Phase49LessonOpsLitePro.setLitePrefs === "function") {
           SL.V18Phase49LessonOpsLitePro.setLitePrefs({ liteRender: true, syncUd: false });
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     return next;
   }
@@ -283,7 +283,7 @@
       if (typeof document !== "undefined" && document.querySelectorAll) {
         inlineNodes = Array.prototype.slice.call(document.querySelectorAll('script[type="application/x-sl-pack"][data-pack-src]'));
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     var seen = {}, duplicates = [];
     inlineNodes.forEach(function (n) {
       var raw = String((n.getAttribute && n.getAttribute("data-pack-src")) || "").replace(/^\.\.\//, "");
@@ -294,7 +294,7 @@
     var loaderState = null;
     try {
       if (SL.LazyPackLoader && typeof SL.LazyPackLoader.getState === "function") loaderState = SL.LazyPackLoader.getState();
-    } catch (_) {}
+    } catch (_) { void _; }
     var foundPacks = Object.keys(seen).length;
     var loadedCount = loaderState && typeof loaderState.loaded === "number" ? loaderState.loaded : foundPacks;
     var v11PacksLen = Array.isArray(SL.V11_PACKS) ? SL.V11_PACKS.length : 0;
@@ -350,36 +350,51 @@
 
     function render(t) {
       activeTab = t;
-      var body = "";
+      while (ov.firstChild) ov.removeChild(ov.firstChild);
+      var mkTxt = function (s) { return typeof document.createTextNode === "function" ? document.createTextNode(String(s)) : (function () { var sp = document.createElement("span"); sp.textContent = String(s); return sp; })(); };
+      var mkBtn = function (id, txt, cls) { var bt = document.createElement("button"); bt.type = "button"; bt.id = id; if (cls) bt.className = cls; bt.textContent = txt; return bt; };
+      var mkB = function (txt) { var bEl = document.createElement("b"); bEl.textContent = String(txt); return bEl; };
+      var box = document.createElement("div"); box.className = "v18-p50b-box";
+      var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+      hd.appendChild(mkB("⚙️ 動作・表示設定")); hd.appendChild(mkBtn("v18-p50b-close", "閉じる"));
+      box.appendChild(hd);
+      var tabsEl = document.createElement("div"); tabsEl.className = "v18-p50b-tabs";
+      if (!homeOnly) tabsEl.appendChild(mkBtn("v18-p50b-tab-raid", "🤝 学級レイド (SLRD50)", t === "raid" ? "active" : ""));
+      tabsEl.appendChild(mkBtn("v18-p50b-tab-perf", "⚡ 描画スロットリング", t === "perf" ? "active" : ""));
+      tabsEl.appendChild(mkBtn("v18-p50b-tab-pack", "🧩 パック整合チェック", t === "pack" ? "active" : ""));
+      tabsEl.appendChild(mkBtn("v18-p50b-go-pf", "📊 ポートフォリオ/復習へ"));
+      box.appendChild(tabsEl);
       if (t === "raid" && !homeOnly) {
         var b = RAID_BOSSES_50[0];
-        body = "<div>ボス: <b>" + esc(b.name) + "</b>（HP " + b.maxHp + " / " + esc(b.weakUnitHint) + "）</div>" +
-          "<div style='margin:6px 0;color:#94a3b8;'>Phase 1: 通常 ／ Phase 2(≤60%): 弱点1.8倍 ／ Phase 3(≤30%): 共鳴2.2倍</div>" +
-          "<button type='button' id='v18-p50b-gen-rd'>🤝 貢献コード生成 (SLRD50)</button>" +
-          "<div id='v18-p50b-rd-out' style='margin-top:6px;word-break:break-all;font-size:11px;color:#38bdf8;'></div>";
+        var r1 = document.createElement("div");
+        r1.appendChild(mkTxt("ボス: ")); r1.appendChild(mkB(b.name));
+        r1.appendChild(mkTxt("（HP " + b.maxHp + " / " + String(b.weakUnitHint || "") + "）"));
+        var r2 = document.createElement("div"); r2.style.cssText = "margin:6px 0;color:#94a3b8;";
+        r2.textContent = "Phase 1: 通常 ／ Phase 2(≤60%): 弱点1.8倍 ／ Phase 3(≤30%): 共鳴2.2倍";
+        var rOut = document.createElement("div"); rOut.id = "v18-p50b-rd-out"; rOut.style.cssText = "margin-top:6px;word-break:break-all;font-size:11px;color:#38bdf8;";
+        box.appendChild(r1); box.appendChild(r2); box.appendChild(mkBtn("v18-p50b-gen-rd", "🤝 貢献コード生成 (SLRD50)")); box.appendChild(rOut);
       } else if (t === "perf") {
         var tp = loadThrottlePrefs();
-        body = "<div>現在モード: <b>" + esc(tp.effectiveMode) + "</b> ／ 目標FPS: <b>" + tp.targetFps + "</b> ／ パーティクル停止: <b>" + (tp.disableParticles ? "ON" : "OFF") + "</b></div>" +
-          "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;'>" +
-          "<button type='button' id='v18-p50b-m-auto'>自動</button>" +
-          "<button type='button' id='v18-p50b-m-bal'>バランス(30fps)</button>" +
-          "<button type='button' id='v18-p50b-m-eco'>省電力(20fps)</button>" +
-          "<button type='button' id='v18-p50b-m-std'>標準(60fps)</button></div>";
+        var p1 = document.createElement("div");
+        p1.appendChild(mkTxt("現在モード: ")); p1.appendChild(mkB(tp.effectiveMode));
+        p1.appendChild(mkTxt(" ／ 目標FPS: ")); p1.appendChild(mkB(tp.targetFps));
+        p1.appendChild(mkTxt(" ／ パーティクル停止: ")); p1.appendChild(mkB(tp.disableParticles ? "ON" : "OFF"));
+        var pRow = document.createElement("div"); pRow.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;";
+        pRow.appendChild(mkBtn("v18-p50b-m-auto", "自動"));
+        pRow.appendChild(mkBtn("v18-p50b-m-bal", "バランス(30fps)"));
+        pRow.appendChild(mkBtn("v18-p50b-m-eco", "省電力(20fps)"));
+        pRow.appendChild(mkBtn("v18-p50b-m-std", "標準(60fps)"));
+        box.appendChild(p1); box.appendChild(pRow);
       } else {
         var integ = inspectLazyPackIntegrity();
-        body = "<div>遅延パック状態: <b>" + esc(integ.status) + "</b>（想定 " + integ.expected + " / 検出 " + integ.foundPacks + " / 読込 " + integ.loadedCount + " / 重複 " + integ.duplicatePacks.length + "）</div>" +
-          "<div style='margin-top:6px;'>クイズチャンク: V11=" + integ.v11PackChunks + " / QUIZ=" + integ.quizPackChunks + "</div>";
+        var k1 = document.createElement("div");
+        k1.appendChild(mkTxt("遅延パック状態: ")); k1.appendChild(mkB(integ.status));
+        k1.appendChild(mkTxt("（想定 " + integ.expected + " / 検出 " + integ.foundPacks + " / 読込 " + integ.loadedCount + " / 重複 " + integ.duplicatePacks.length + "）"));
+        var k2 = document.createElement("div"); k2.style.marginTop = "6px";
+        k2.textContent = "クイズチャンク: V11=" + integ.v11PackChunks + " / QUIZ=" + integ.quizPackChunks;
+        box.appendChild(k1); box.appendChild(k2);
       }
-      ov.innerHTML =
-        "<div class='v18-p50b-box'>" +
-        "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
-        "<b>⚙️ 動作・表示設定</b><button type='button' id='v18-p50b-close'>閉じる</button></div>" +
-        "<div class='v18-p50b-tabs'>" +
-        (homeOnly ? "" : "<button type='button' id='v18-p50b-tab-raid' class='" + (t === "raid" ? "active" : "") + "'>🤝 学級レイド (SLRD50)</button>") +
-        "<button type='button' id='v18-p50b-tab-perf' class='" + (t === "perf" ? "active" : "") + "'>⚡ 描画スロットリング</button>" +
-        "<button type='button' id='v18-p50b-tab-pack' class='" + (t === "pack" ? "active" : "") + "'>🧩 パック整合チェック</button>" +
-        "<button type='button' id='v18-p50b-go-pf'>📊 ポートフォリオ/復習へ</button></div>" +
-        body + "</div>";
+      ov.appendChild(box);
 
       var cl = ov.querySelector("#v18-p50b-close"); if (cl) cl.addEventListener("click", closeOpsHubModal);
       var tr = ov.querySelector("#v18-p50b-tab-raid"); if (tr) tr.addEventListener("click", function () { render("raid"); });
@@ -409,19 +424,21 @@
     if (!modal) return false;
     var grid = modal.querySelector ? (modal.querySelector(".v18-p46-grid") || modal) : modal;
     if (!grid.appendChild) return false;
-    function addTile(id, html, onClick) {
+    function addTile(id, title, sub, onClick) {
       if (document.getElementById(id)) return;
       var btn = document.createElement("button");
       btn.type = "button";
       btn.id = id;
-      btn.innerHTML = html;
+      var tb = document.createElement("b"); tb.textContent = title;
+      btn.appendChild(tb);
+      btn.appendChild(typeof document.createTextNode === "function" ? document.createTextNode(sub) : (function () { var sp = document.createElement("span"); sp.textContent = sub; return sp; })());
       btn.addEventListener("click", onClick);
       grid.appendChild(btn);
     }
-    addTile("v18-p50-go-portfolio", "<b>📊 横断ポートフォリオ</b>年度比較・SLCFG50・復習", function () {
+    addTile("v18-p50-go-portfolio", "📊 横断ポートフォリオ", "年度比較・SLCFG50・復習", function () {
       if (SL.V18Phase50PortfolioRemedialPro) SL.V18Phase50PortfolioRemedialPro.openModal("portfolio");
     });
-    addTile("v18-p50-go-hub", "<b>⚙️ Phase 50 統合ハブ</b>描画最適化・パック整合 (Alt+0)", function () {
+    addTile("v18-p50-go-hub", "⚙️ Phase 50 統合ハブ", "描画最適化・パック整合 (Alt+0)", function () {
       openOpsHubModal(SL._HOME_STUDY_ONLY ? "perf" : "raid");
     });
     return true;
@@ -465,7 +482,7 @@
           remCount = SL.V18Phase50PortfolioRemedialPro.getRemedialPlan({ limit: 20 }).queue.length;
           var tmA = SL.V18Phase50PortfolioRemedialPro.getTeacherMemoryState();
           memClean = memClean && !tmA.hasFamilyCode && !tmA.hasPortfolioCsv;
-        } catch (_) {}
+        } catch (_) { void _; }
       }
       var avgMs = frameSamples.length ? frameSamples.reduce(function (a, b) { return a + b; }, 0) / frameSamples.length : 16.7;
       res.phase50 = {

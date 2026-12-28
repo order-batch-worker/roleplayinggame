@@ -148,3 +148,8 @@
 - `v12_enemy_hp_ui.js` / `v14_exp_ui.js` / `v18_story_battle_town_pro.js` / `v18_hero_skins_bonuses.js` / `v16_epilogue.js` / `v18_phase46_rpg_ux_polish_pro.js` / `v18_phase51_perf_audit_ops_pro.js` の直接 DOM シンク（13件）および空 catch（26件）をすべて 0 件化（計7パック完全クリーン化）。
 - `scripts/security_audit_baseline.json` を引き下げ（total 2766 -> 2673, JS_DIRECT_DOM_SINK 787 -> 755, AI_FAIL_OPEN_EMPTY_CATCH 1929 -> 1868）。
 - `scripts/verify_phase181_dom_ec_rpg_ux_e2e.mjs` を新設し、静的 AST 0 件・実 Chrome E2E（スキンサロン・エピローグ再生・P46ランチャー＆ブレイク道場・P51保守監査モーダル・家庭学習版動作・CSP/エラー 0 件）を検証。
+
+### Phase 182（7パック完全クリーン化：TTS・学習クイック・連動ボード・演出・P49/P50 モーダル DOM/SVG API 移行）
+- `v14_quiz_tts.js`（空 catch 92 件＋音声/速度設定モーダル DOM API 化）、`v15_study_quick.js`、`v16_study_synergy.js`、`v16_event_fx.js`、`v18_fullscreen_battle_megahub_pro.js`、`v18_phase49_lesson_ops_lite_pro.js`（Pre/Post グラフ SVG DOM API 化）、`v18_phase50_raid_perf_ops_pro.js` の直接 DOM シンク（14件）および空 catch（153件）をすべて 0 件化（計7パック完全クリーン化）。
+- `scripts/security_audit_baseline.json` を引き下げ（total 2673 -> 2189, JS_DIRECT_DOM_SINK 755 -> 717, AI_FAIL_OPEN_EMPTY_CATCH 1868 -> 1422）。
+- `scripts/verify_phase182_dom_ec_tts_ops_e2e.mjs` を新設し、静的 AST 0 件・実 Chrome E2E（TTS速度設定・P49/P50モーダル＆家庭学習版レイド遮断・連動ボード・CSP/エラー 0 件）を検証。

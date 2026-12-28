@@ -2426,7 +2426,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17794618,"compactedBytes":17356846,"savedBytes":437772,"savedPct":2.5,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17805339,"compactedBytes":17367313,"savedBytes":438026,"savedPct":2.5,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -20680,7 +20680,7 @@ if (!ac || ac.state === "closed") return;
 try {
 if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
 var p = ac.resume();
-if (p && typeof p.catch === "function") p.catch(function () {});
+if (p && typeof p.catch === "function") p.catch(function (e) { void e; });
 }
 if (!ac._slSilentPrimed && typeof ac.createBuffer === "function" && typeof ac.createBufferSource === "function") {
 ac._slSilentPrimed = true;
@@ -20690,7 +20690,7 @@ src.buffer = buf;
 src.connect(ac.destination);
 src.start(0);
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 function installUnlock() {
 if (unlockInstalled) return;
@@ -20698,7 +20698,7 @@ unlockInstalled = true;
 var evs = ["pointerdown", "touchstart", "mousedown", "keydown", "click"];
 for (var i = 0; i < evs.length; i++) {
 try { window.addEventListener(evs[i], unlockSharedAC, { capture: true, passive: true }); }
-catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (__) {} }
+catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (__) { void __; } }
 }
 if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
 document.addEventListener("visibilitychange", function () {
@@ -20711,7 +20711,7 @@ installUnlock();
 var ac = SL._sharedAudioCtx;
 if (ac && ac.state !== "closed") {
 if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
-try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function () {}); } catch (_) {}
+try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function (e) { void e; }); } catch (_) { void _; }
 }
 return ac;
 }
@@ -20721,7 +20721,7 @@ try {
 ac = new AC();
 SL._sharedAudioCtx = ac;
 if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
-var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function () {});
+var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function (e) { void e; });
 }
 } catch (_) {
 return null;
@@ -20762,7 +20762,7 @@ if(g==="小3"||g==="小4")return 0.90;
 if(g==="小5"||g==="小6")return 1.00;
 if(g==="中1"||g==="中2")return 1.00;
 if(g==="中3")return 1.15;
-}catch(_){}
+}catch (_) { void _; }
 return 1.15;
 }
 function applyGradeAutoRateIfUndecided(){
@@ -20785,11 +20785,11 @@ if(typeof _p4.introMode==="string")cfg.introMode=_p4.introMode;
 }
 }else{cfg.rate=1.00;}
 }catch(_){cfg.rate=1.00;}
-function saveCfg(){try{if(typeof localStorage!=="undefined")localStorage.setItem(STORE_KEY,JSON.stringify(cfg));}catch(_){}}
+function saveCfg(){try{if(typeof localStorage!=="undefined")localStorage.setItem(STORE_KEY,JSON.stringify(cfg));}catch (_) { void _; }}
 function hasSynth(){return typeof window!=="undefined"&&!!window.speechSynthesis&&typeof SpeechSynthesisUtterance==="function";}
 function introInfo(){for(var i=0;i<INTRO_MODES.length;i++)if(INTRO_MODES[i].id===cfg.introMode)return INTRO_MODES[i];return INTRO_MODES[0];}
 function presetFor(r){var b=PRESETS[3],bd=99;for(var i=0;i<PRESETS.length;i++){var d=Math.abs(PRESETS[i].rate-r);if(d<bd){bd=d;b=PRESETS[i];}}return b;}
-function toast(m){try{SL.UI&&SL.UI.showToast&&SL.UI.showToast(m);}catch(_){}}
+function toast(m){try{SL.UI&&SL.UI.showToast&&SL.UI.showToast(m);}catch (_) { void _; }}
 var ac=null,chimeGain=null,chimeOscs=[],unlocked=false;
 function getAC(){
 var Ctx=typeof window!=="undefined"&&(window.AudioContext||window.webkitAudioContext);
@@ -20800,8 +20800,8 @@ return ac;
 function stopChime(){
 try{
 if(ac&&chimeGain){var n=ac.currentTime;chimeGain.gain.cancelScheduledValues(n);chimeGain.gain.setTargetAtTime(0.0001,n,0.015);}
-for(var i=0;i<chimeOscs.length;i++){try{chimeOscs[i].stop();}catch(_){}}
-}catch(_){}
+for(var i=0;i<chimeOscs.length;i++){try{chimeOscs[i].stop();}catch (_) { void _; }}
+}catch (_) { void _; }
 chimeOscs=[];chimeGain=null;
 }
 function _v15IsQuizResultShowing(){
@@ -20830,7 +20830,7 @@ var tx=String(el.textContent||"");
 if(tx.length>8&&tx.length<4000&&RES_RE.test(tx))return true;
 }
 }
-}catch(_){}
+}catch (_) { void _; }
 return false;
 }
 SL._v15IsQuizResultShowing=_v15IsQuizResultShowing;
@@ -20840,7 +20840,7 @@ var _nowC=Date.now();
 if(_nowC-(SL._v15LastChimePlayedAt||0)<2400)return 0;
 SL._v15LastChimePlayedAt=_nowC;
 stopChime();
-try{if(SL.Audio&&typeof SL.Audio.isMuted==="function"&&SL.Audio.isMuted())return 0;}catch(_){}
+try{if(SL.Audio&&typeof SL.Audio.isMuted==="function"&&SL.Audio.isMuted())return 0;}catch (_) { void _; }
 var ctx=getAC();if(!ctx)return 0;
 try{
 var t0=ctx.currentTime+0.01,mg=ctx.createGain();mg.gain.value=0.34;mg.connect(ctx.destination);
@@ -20954,13 +20954,13 @@ if(!qNow&&!mineDuck&&SL.Audio&&typeof SL.Audio.setBgmDuck==="function")SL.Audio.
 },180);
 if(duckRelTimer&&duckRelTimer.unref)duckRelTimer.unref();
 }
-}catch(_){}
+}catch (_) { void _; }
 }
 function startKeepAlive(){
 if(kaTimer)return;
 kaTimer=setInterval(function(){
 if(!speaking){stopKeepAlive();return;}
-try{if(hasSynth()&&window.speechSynthesis.paused)window.speechSynthesis.resume();}catch(_){}
+try{if(hasSynth()&&window.speechSynthesis.paused)window.speechSynthesis.resume();}catch (_) { void _; }
 },1500);
 if(kaTimer&&kaTimer.unref)kaTimer.unref();
 }
@@ -20980,8 +20980,8 @@ speaking=false;speechKind="";curUtt=null;liveUtts.length=0;clearHi();stopChime()
 setTtsBgmDuck(false);
 SL._v14LastCancelAt=Date.now();
 if(SL.V14QuizTTS&&typeof SL.V14QuizTTS._hardCancelRaw==="function"){
-try{SL.V14QuizTTS._hardCancelRaw();}catch(_){}
-}else if(hasSynth()){try{window.speechSynthesis.cancel();}catch(_){}}
+try{SL.V14QuizTTS._hardCancelRaw();}catch (_) { void _; }
+}else if(hasSynth()){try{window.speechSynthesis.cancel();}catch (_) { void _; }}
 updatePill();
 }
 function chunkJa(txt){
@@ -21088,9 +21088,9 @@ if(_lastAt>0&&(_nowSq-_lastAt)<10000&&(speaking||_qk===lastSig||(_nowSq-_lastAt)
 }
 SL._v139TtsActiveAt=_nowSq;
 SL._v139TtsPendingKey=_qk||"";
-if(force){try{if(SL.V14QuizTTS&&typeof SL.V14QuizTTS.allowManualRead==="function")SL.V14QuizTTS.allowManualRead(4000);}catch(_){}}
+if(force){try{if(SL.V14QuizTTS&&typeof SL.V14QuizTTS.allowManualRead==="function")SL.V14QuizTTS.allowManualRead(4000);}catch (_) { void _; }}
 else if(SL.V14QuizTTS&&typeof SL.V14QuizTTS._prepareQuizSpeech==="function"){
-try{if(SL.V14QuizTTS._prepareQuizSpeech(_qk,!!(opts&&opts.isQuizContext))===false)return false;}catch(_){}
+try{if(SL.V14QuizTTS._prepareQuizSpeech(_qk,!!(opts&&opts.isQuizContext))===false)return false;}catch (_) { void _; }
 }
 refreshVoices();
 var queue=buildQueue(qText,choices,btnEls,opts);
@@ -21100,11 +21100,11 @@ _v15SpokenQMap[_qk]=_nowSq;
 SL._v16AutoSpokenKeys[_qk]=_nowSq;
 var _ks=Object.keys(_v15SpokenQMap);if(_ks.length>60)delete _v15SpokenQMap[_ks[0]];
 var _ks2=Object.keys(SL._v16AutoSpokenKeys);if(_ks2.length>60)delete SL._v16AutoSpokenKeys[_ks2[0]];
-try{var _vm=document.getElementById("v12-modal-overlay");if(_vm&&isVis(_vm))_vm.setAttribute("data-v16-tts-done",_qk);}catch(_){}
+try{var _vm=document.getElementById("v12-modal-overlay");if(_vm&&isVis(_vm))_vm.setAttribute("data-v16-tts-done",_qk);}catch (_) { void _; }
 }
 SL._v16LastSpokenText=String(qText||"").trim()||SL._v16LastSpokenText||"";
 var wasBusy=false;
-try{wasBusy=!!(speaking||window.speechSynthesis.speaking||window.speechSynthesis.pending);}catch(_){}
+try{wasBusy=!!(speaking||window.speechSynthesis.speaking||window.speechSynthesis.pending);}catch (_) { void _; }
 stop();
 var _recentCancel=(Date.now()-(SL._v14LastCancelAt||0))<90;
 var _baseDelay=(wasBusy||_recentCancel)?125:45;
@@ -21160,10 +21160,10 @@ if(sTimer){clearTimeout(sTimer);sTimer=0;}
 sTimer=setTimeout(function(){
 if(done||myId!==runId)return;
 var stillSpeaking=false;
-try{stillSpeaking=!!(hasSynth()&&(window.speechSynthesis.speaking||window.speechSynthesis.pending));}catch(_){}
+try{stillSpeaking=!!(hasSynth()&&(window.speechSynthesis.speaking||window.speechSynthesis.pending));}catch (_) { void _; }
 if(stillSpeaking&&extCount<24&&(Date.now()-startedAt)<60000){
 extCount++;
-try{if(window.speechSynthesis.paused)window.speechSynthesis.resume();}catch(_){}
+try{if(window.speechSynthesis.paused)window.speechSynthesis.resume();}catch (_) { void _; }
 armWatch(2500);
 return;
 }
@@ -21215,11 +21215,11 @@ clearStartTimer();
 startTimer=setTimeout(function(){
 if(done||didStart||curUtt!==u||myId!==runId)return;
 var activeNow=false;
-try{activeNow=!!(hasSynth()&&(window.speechSynthesis.speaking||window.speechSynthesis.pending));}catch(_){}
+try{activeNow=!!(hasSynth()&&(window.speechSynthesis.speaking||window.speechSynthesis.pending));}catch (_) { void _; }
 if(activeNow){didStart=true;return;}
 if(retryCount<1){
 retryCount++;
-try{if(window.speechSynthesis.paused)window.speechSynthesis.resume();}catch(_){}
+try{if(window.speechSynthesis.paused)window.speechSynthesis.resume();}catch (_) { void _; }
 dispatchChunk(true);
 }else{
 adv();
@@ -21241,7 +21241,7 @@ try{
 var _bo77=(typeof document!=="undefined")?document.getElementById("battle-overlay"):null;
 var _inBtl=(SL.Battle&&typeof SL.Battle.isActive==="function"&&SL.Battle.isActive())||!!(_bo77&&_bo77.classList&&_bo77.classList.contains("open"));
 if(_inBtl)return false;
-}catch(_){}
+}catch (_) { void _; }
 }
 if(!cfg.enabled||!hasSynth())return false;
 var raw=String(text||"").trim();
@@ -21273,7 +21273,7 @@ queue.push({lang:segs[i].lang,text:segs[i].text,btn:null,gap:il?160:30});
 }
 if(!queue.length)return false;
 var wasBusyDlg=false;
-try{wasBusyDlg=!!(speaking||window.speechSynthesis.speaking||window.speechSynthesis.pending);}catch(_){}
+try{wasBusyDlg=!!(speaking||window.speechSynthesis.speaking||window.speechSynthesis.pending);}catch (_) { void _; }
 stopForSceneChange("dialogue_next");
 SL._v16LastSpokenText=raw;
 var dlgRate=(opts&&typeof opts.rate==="number"&&isFinite(opts.rate)&&opts.rate>0)?Math.max(0.6,Math.min(2.0,opts.rate)):undefined;
@@ -21287,13 +21287,13 @@ hookedChoices=null;lastSig="";pSig="";pTxt="";
 if(reason==="quiz_closed"||reason==="battle_start"||reason==="battle_end"||reason==="enter_battle"||reason==="leave_battle"||reason==="map_changed"){
 _v15SpokenQMap=Object.create(null);
 SL._v16AutoSpokenKeys=Object.create(null);
-if(SL.V14QuizTTS&&typeof SL.V14QuizTTS._resetPromptDedupe==="function"){try{SL.V14QuizTTS._resetPromptDedupe();}catch(_){}}
-if(SL.V14QuizTTS&&typeof SL.V14QuizTTS._resetUnifiedDedupe==="function"){try{SL.V14QuizTTS._resetUnifiedDedupe();}catch(_){}}
+if(SL.V14QuizTTS&&typeof SL.V14QuizTTS._resetPromptDedupe==="function"){try{SL.V14QuizTTS._resetPromptDedupe();}catch (_) { void _; }}
+if(SL.V14QuizTTS&&typeof SL.V14QuizTTS._resetUnifiedDedupe==="function"){try{SL.V14QuizTTS._resetUnifiedDedupe();}catch (_) { void _; }}
 }
 if(SL.V14QuizTTS&&typeof SL.V14QuizTTS._hardCancelRaw==="function"){
-try{SL.V14QuizTTS._hardCancelRaw();}catch(_){}
+try{SL.V14QuizTTS._hardCancelRaw();}catch (_) { void _; }
 }else if(hasSynth()){
-try{window.speechSynthesis.cancel();}catch(_){}
+try{window.speechSynthesis.cancel();}catch (_) { void _; }
 }
 setTtsBgmDuck(false);
 updatePill();
@@ -21349,7 +21349,7 @@ return /ボス戦|に挑む|挑戦しますか|準備する|やめておく|危�
 function isBossPreActive(){
 try{
 if(window.SL&&window.SL._isBossPrePopupActive&&window.SL._isBossPrePopupActive())return true;
-}catch(_){}
+}catch (_) { void _; }
 return false;
 }
 function detectQuiz(){
@@ -21512,7 +21512,7 @@ unlocked=true;
 try{
 if(speaking||window.speechSynthesis.speaking||window.speechSynthesis.pending)return;
 var u=new SpeechSynthesisUtterance(" ");u.volume=0;u.rate=2;u.lang="ja-JP";window.speechSynthesis.speak(u);
-}catch(_){}
+}catch (_) { void _; }
 }
 function toggleEnabled(){
 unlockAudio();cfg.enabled=!cfg.enabled;saveCfg();
@@ -21627,8 +21627,8 @@ if(lastSceneMapId&&_curMap&&_curMap!==lastSceneMapId){lastSceneMapId=_curMap;sto
 if(_curMap)lastSceneMapId=_curMap;
 var _boEl=document.getElementById("battle-overlay");
 var _boOpen=!!(_boEl&&_boEl.classList&&_boEl.classList.contains("open"));
-if(_boOpen!==lastBattleOpen){lastBattleOpen=_boOpen;var _bSynth=false;try{_bSynth=!!(hasSynth()&&(window.speechSynthesis.speaking||window.speechSynthesis.pending));}catch(_){}if(speaking||_bSynth)stopForSceneChange(_boOpen?"enter_battle":"leave_battle");return;}
-}catch(_){}
+if(_boOpen!==lastBattleOpen){lastBattleOpen=_boOpen;var _bSynth=false;try{_bSynth=!!(hasSynth()&&(window.speechSynthesis.speaking||window.speechSynthesis.pending));}catch (_) { void _; }if(speaking||_bSynth)stopForSceneChange(_boOpen?"enter_battle":"leave_battle");return;}
+}catch (_) { void _; }
 var qz=detectQuiz();
 if(!qz){
 var _v12Open=!!(document.getElementById("v12-modal-overlay")&&isVis(document.getElementById("v12-modal-overlay")));
@@ -21639,7 +21639,7 @@ var _extQuizOpen=!!(document.querySelector&&document.querySelector("#v17-mh-ov,#
 var _dlgEl=document.getElementById("dialogue-box");
 var _dlgOpen=!!(_dlgEl&&_dlgEl.classList&&_dlgEl.classList.contains("open"));
 var _spdOpen=!!(document.getElementById("v15-first-speed-modal")||document.getElementById("v14-human-tts-ov"));
-var _synthBusy=false;try{_synthBusy=!!(hasSynth()&&(window.speechSynthesis.speaking||window.speechSynthesis.pending));}catch(_){}
+var _synthBusy=false;try{_synthBusy=!!(hasSynth()&&(window.speechSynthesis.speaking||window.speechSynthesis.pending));}catch (_) { void _; }
 var _elapsedSp=Date.now()-(speechStartedAt||0);
 if(speechKind==="dialogue"){
 if(_dlgOpen)speechHadDlg=true;
@@ -21692,7 +21692,7 @@ if(typeof arguments[i]==="string"&&arguments[i].trim())strs.push(arguments[i].tr
 else if(Array.isArray(arguments[i])&&arguments[i].length>=3)arr=arguments[i];
 }
 if(arr&&strs.length)hookedChoices={q:strs.join(" "),at:Date.now()};
-}catch(_){}
+}catch (_) { void _; }
 var r=osc.apply(this,arguments);setTimeout(scan,20);return r;
 };
 }
@@ -21742,15 +21742,15 @@ isSpeaking:function(){return !!speaking;},getSpeechKind:function(){return speech
 detectQuiz:detectQuiz,scan:scan,isGenuineQuizPrompt:isGenuineQuizPrompt,isNonQuizPromptText:isNonQuizPromptText};
  (function(){
 var api = SL.V14QuizTTS = SL.V14QuizTTS || {};
-api._bumpRun = function(){ try{ runId = (Number(runId) || 0) + 1; }catch(_){} };
+api._bumpRun = function(){ try{ runId = (Number(runId) || 0) + 1; }catch (_) { void _; } };
 api._getRun = function(){ try{ return Number(runId) || 0; }catch(_){ return 0; } };
 api._clearTimers = function(){
-try{ clearAllLocalTimers(); }catch(_){}
+try{ clearAllLocalTimers(); }catch (_) { void _; }
 };
 api._setSpeaking = function(v){ speaking = !!v; };
-api._clearUtt = function(){ try{ curUtt = null; }catch(_){} };
-api._clearHi = function(){ try{ clearHi(); }catch(_){} };
-api._syncPill = function(){ try{ updatePill(); }catch(_){} };
+api._clearUtt = function(){ try{ curUtt = null; }catch (_) { void _; } };
+api._clearHi = function(){ try{ clearHi(); }catch (_) { void _; } };
+api._syncPill = function(){ try{ updatePill(); }catch (_) { void _; } };
 api.playChimeNow = function(){ try{ return playQuizChime(); }catch(_){ return 140; } };
 })();
  })();
@@ -21780,7 +21780,7 @@ if (SL.Audio) {
 if (typeof SL.Audio.isMuted === "function" && SL.Audio.isMuted()) return true;
 if (typeof SL.Audio.isEnabled === "function" && !SL.Audio.isEnabled()) return true;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function getBaseVolume() {
@@ -21790,7 +21790,7 @@ if (SL.Audio && typeof SL.Audio.getVolume === "function") {
 var v = Number(SL.Audio.getVolume());
 if (isFinite(v) && v >= 0) base = Math.max(0.58, Math.min(1.0, v));
 }
-} catch (_) {}
+} catch (_) { void _; }
 return base;
 }
 function playNoiseBurst(ctx, dst, startAt, dur, freq, gainPeak) {
@@ -21821,7 +21821,7 @@ ns.connect(g);
 g.connect(dst);
 ns.start(startAt);
 ns.stop(startAt + dur + 0.01);
-} catch (_) {}
+} catch (_) { void _; }
 }
 function playSparkleNote(ctx, dst, freq, startAt, dur, amp) {
 var o1 = ctx.createOscillator();
@@ -21885,15 +21885,15 @@ var nowMs = Date.now();
 if (!force && (nowMs - lastPlayAt < 2400 || nowMs - (SL._v15LastChimePlayedAt || 0) < 2400)) return 0;
 SL._v15LastChimePlayedAt = nowMs;
 lastPlayAt = nowMs;
-try { if (SL.V14QuizFanfare) { SL.V14QuizFanfare.lastChimeEndAt = nowMs + CHIME_DURATION_MS; SL.V14QuizFanfare._lastPlayAt = nowMs; } } catch (_) {}
-try { if (SL.V14QuizBGM && typeof SL.V14QuizBGM.notifyChimePlayed === "function") SL.V14QuizBGM.notifyChimePlayed(CHIME_DURATION_MS); } catch (_) {}
+try { if (SL.V14QuizFanfare) { SL.V14QuizFanfare.lastChimeEndAt = nowMs + CHIME_DURATION_MS; SL.V14QuizFanfare._lastPlayAt = nowMs; } } catch (_) { void _; }
+try { if (SL.V14QuizBGM && typeof SL.V14QuizBGM.notifyChimePlayed === "function") SL.V14QuizBGM.notifyChimePlayed(CHIME_DURATION_MS); } catch (_) { void _; }
 var ctx = getAudioCtx();
 if (!ctx) return 0;
 try {
 if (ctx.state === "suspended" && typeof ctx.resume === "function") {
-ctx.resume().catch(function () {});
+ctx.resume().catch(function (e) { void e; });
 }
-} catch (_) {}
+} catch (_) { void _; }
 try {
 var t0 = (typeof ctx.currentTime === "number" ? ctx.currentTime : 0) + 0.01;
 var master = ctx.createGain();
@@ -22010,11 +22010,11 @@ if (ps && typeof ps.naturalize === "boolean") hcfg.naturalize = ps.naturalize;
 if (ps && typeof ps.preferRateSafeLocal === "boolean") hcfg.preferRateSafeLocal = ps.preferRateSafeLocal;
 }
 }
-} catch (_) {}
+} catch (_) { void _; }
 function saveHcfg() {
 try {
 if (typeof localStorage !== "undefined") localStorage.setItem(STORE_KEY, JSON.stringify(hcfg));
-} catch (_) {}
+} catch (_) { void _; }
 }
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 function esc(s) {
@@ -22092,7 +22092,7 @@ if (typeof window !== "undefined" && window.speechSynthesis && typeof window.spe
 var list = window.speechSynthesis.getVoices();
 return Array.isArray(list) ? list : [];
 }
-} catch (_) {}
+} catch (_) { void _; }
 return [];
 }
 function listRankedVoices(langKind) {
@@ -22294,18 +22294,18 @@ return normKey(s);
 function clearTimerList(arr) {
 while (arr.length) {
 var id = arr.pop();
-try { clearTimeout(id); } catch (_) {}
+try { clearTimeout(id); } catch (_) { void _; }
 }
 }
 function clearSpeakDelay() {
 if (speakDelayTimer) {
-try { clearTimeout(speakDelayTimer); } catch (_) {}
+try { clearTimeout(speakDelayTimer); } catch (_) { void _; }
 speakDelayTimer = 0;
 }
 }
 function clearFallbackReadTimer() {
 if (fallbackReadTimer) {
-try { clearTimeout(fallbackReadTimer); } catch (_) {}
+try { clearTimeout(fallbackReadTimer); } catch (_) { void _; }
 fallbackReadTimer = 0;
 }
 }
@@ -22323,7 +22323,7 @@ if (cs) {
 var op = parseFloat(cs.opacity == null || cs.opacity === "" ? "1" : cs.opacity);
 if (cs.display === "none" || cs.visibility === "hidden" || op <= 0.01) return true;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function isTreeVisible(el) {
@@ -22341,7 +22341,7 @@ function isBattleNow() {
 if (typeof document === "undefined") return false;
 try {
 if (SL.Battle && typeof SL.Battle.isActive === "function") return !!SL.Battle.isActive();
-} catch (_) {}
+} catch (_) { void _; }
 var b = document.getElementById("battle-overlay");
 if (!b || !isTreeVisible(b)) return false;
 if (b.classList && (b.classList.contains("open") || b.classList.contains("active"))) return true;
@@ -22356,7 +22356,7 @@ function isInside(node, anc) {
 if (!node || !anc) return false;
 if (node === anc) return true;
 if (typeof anc.contains === "function") {
-try { return anc.contains(node); } catch (_) {}
+try { return anc.contains(node); } catch (_) { void _; }
 }
 var cur = node.parentElement;
 while (cur) {
@@ -22611,10 +22611,10 @@ if (typeof Q._setSpeaking === "function") Q._setSpeaking(false);
 if (typeof Q._clearUtt === "function") Q._clearUtt();
 if (typeof Q._clearHi === "function") Q._clearHi();
 if (typeof Q._syncPill === "function") Q._syncPill();
-if (typeof Q._setTtsBgmDuck === "function") { try { Q._setTtsBgmDuck(false); } catch (_) {} }
+if (typeof Q._setTtsBgmDuck === "function") { try { Q._setTtsBgmDuck(false); } catch (_) { void _; } }
 SL._v14LastCancelAt = Date.now();
 if (typeof rawOrigCancel === "function") {
-try { rawOrigCancel(); } catch (_) {}
+try { rawOrigCancel(); } catch (_) { void _; }
 }
 }
 Q._hardCancelRaw = rawCancelNow;
@@ -22650,7 +22650,7 @@ resetQuizSession();
 };
 function clearExpReadTimer() {
 if (expReadTimer) {
-try { clearTimeout(expReadTimer); } catch (_) {}
+try { clearTimeout(expReadTimer); } catch (_) { void _; }
 expReadTimer = 0;
 }
 }
@@ -22833,14 +22833,14 @@ if (isUtteranceAlive && (activeReadingEndAt === 0 || now <= activeReadingEndAt))
 try {
 var ss = window.speechSynthesis;
 if (ss && (ss.speaking || ss.pending)) return true;
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function syncQuizSession() {
 var now = Date.now();
 if (isUtteranceAlive && activeReadingEndAt > 0 && now > activeReadingEndAt) {
 var _ssStill = false;
-try { _ssStill = !!(typeof window !== "undefined" && window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)); } catch (_) {}
+try { _ssStill = !!(typeof window !== "undefined" && window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)); } catch (_) { void _; }
 if (_ssStill) {
 activeReadingEndAt = now + 5000;
 } else {
@@ -23027,7 +23027,7 @@ if (root.querySelector && root.querySelector(".v14-td-fb.ok,.v14-td-fb.ng,.v14-t
 var rt = String(root.textContent || "");
 if (V15_RES_TXT_RE.test(rt)) return true;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function triggerChime(force) {
@@ -23063,14 +23063,14 @@ var kind = isEn ? "en" : "ja";
 var meta = utt._v14Meta || {};
 var v = pickVoice(kind);
 if (v) {
-try { utt.voice = v; utt.lang = v.lang || (isEn ? "en-US" : "ja-JP"); } catch (_) {}
+try { utt.voice = v; utt.lang = v.lang || (isEn ? "en-US" : "ja-JP"); } catch (_) { void _; }
 } else if (!utt.lang) {
 utt.lang = isEn ? "en-US" : "ja-JP";
 }
 var finalText = raw;
 if (hcfg.naturalize) {
 finalText = (isEn ? humanizeEnglish(raw) : humanizeJapanese(raw, meta)) || raw;
-try { utt.text = finalText; } catch (_) {}
+try { utt.text = finalText; } catch (_) { void _; }
 }
 var qInfo = v ? qualityInfo(v, kind) : { isNeural: false };
 var _cfgRate = (Q && Q.cfg && typeof Q.cfg.rate === "number" && isFinite(Q.cfg.rate)) ? Q.cfg.rate : 1.00;
@@ -23086,7 +23086,7 @@ utt.rate = +clamp(baseRate, 0.60, 2.00).toFixed(2);
 utt.rate = isEn ? +clamp(baseRate * 0.92, 0.60, 2.00).toFixed(2) : +clamp(baseRate, 0.60, 2.00).toFixed(2);
 }
 utt.volume = 1.0;
-} catch (_) {}
+} catch (_) { void _; }
 var estMs = Math.max(14000, Math.round(finalText.length * (isEn ? 280 : 520) / Math.max(0.55, utt.rate || 1.0)) + 9000);
 var settled = false;
 var guardTimer = 0;
@@ -23138,11 +23138,11 @@ guardTimer = 0;
 if (settled) return;
 if (Date.now() < suppressUntil && Date.now() >= manualUntil) { settled = true; return; }
 var busyNow = false;
-try { busyNow = !!(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)); } catch (_) {}
+try { busyNow = !!(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)); } catch (_) { void _; }
 if (busyNow && guardExt < 24) {
 guardExt++;
 if (activeUtt === utt) activeReadingEndAt = Math.max(activeReadingEndAt, Date.now() + 5000);
-try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (_) {}
+try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (_) { void _; }
 armGuard(2500);
 return;
 }
@@ -23209,7 +23209,7 @@ if (isSpeakingNow()) return;
 return rawCancelNow();
 };
 try { ss.cancel = wrappedCancel; } catch (_) {
-try { Object.defineProperty(ss, "cancel", { value: wrappedCancel, configurable: true, writable: true }); } catch (__) {}
+try { Object.defineProperty(ss, "cancel", { value: wrappedCancel, configurable: true, writable: true }); } catch (__) { void __; }
 }
 }
 if (typeof ss.speak === "function") {
@@ -23284,10 +23284,10 @@ markUtteranceSpoken(rawKey, now);
 if (finalKey && finalKey !== rawKey) markUtteranceSpoken(finalKey, now);
 if (!meta.isIntro && finalTxt && finalTxt.length >= 4) SL._v16LastSpokenText = finalTxt;
 if (Q && typeof Q._showPillForActiveSpeech === "function") {
-try { Q._showPillForActiveSpeech(); } catch (_) {}
+try { Q._showPillForActiveSpeech(); } catch (_) { void _; }
 }
 }
-if (typeof Q._setTtsBgmDuck === "function") { try { Q._setTtsBgmDuck(true, isSample ? 0.04 : 0.14); } catch (_) {} }
+if (typeof Q._setTtsBgmDuck === "function") { try { Q._setTtsBgmDuck(true, isSample ? 0.04 : 0.14); } catch (_) { void _; } }
 if (!isSample && !isDialogue && !isExp && !isManual && !answeredQuizCore && !isResultDisplayEl(findVisibleQuizRoot()) && Date.now() >= (SL._v15AnsChimeBlockUntil || 0) && (meta.isIntro || /^もんだい[！!]?$/.test(finalTxt) || (activeQuizCore && spokenCountInQuiz === 1))) {
 triggerChime(false);
 }
@@ -23301,7 +23301,7 @@ activeReadingEndAt = now + estDur;
 }
 isUtteranceAlive = true;
 speakSeq++;
-try { if (ss.paused && typeof ss.resume === "function") ss.resume(); } catch (_) {}
+try { if (ss.paused && typeof ss.resume === "function") ss.resume(); } catch (_) { void _; }
 return rawOrigSpeak(utt);
 };
 try {
@@ -23311,7 +23311,7 @@ ss._v14UnifiedHookedV2 = true;
 try {
 Object.defineProperty(ss, "speak", { value: wrappedSpeak, configurable: true, writable: true });
 ss._v14UnifiedHookedV2 = true;
-} catch (__) {}
+} catch (__) { void __; }
 }
 }
 }
@@ -23359,7 +23359,7 @@ u.onerror = function () { if (typeof Q._setTtsBgmDuck === "function") Q._setTtsB
 window.speechSynthesis.speak(u);
 }, 60);
 if (speakDelayTimer && speakDelayTimer.unref) speakDelayTimer.unref();
-} catch (_) {}
+} catch (_) { void _; }
 }
 function openPicker() {
 if (typeof document === "undefined" || !document.body) return;
@@ -23369,29 +23369,66 @@ var jaList = listRankedVoices("ja"), enList = listRankedVoices("en");
 var curJa = pickVoice("ja"), curJaInfo = curJa ? qualityInfo(curJa, "ja") : { badge: "⚠️ 音声未検出" };
 var ov = document.createElement("div");
 ov.id = MODAL_ID; ov.className = "v14-ht-ov";
-var mkOpts = function (arr, pref) {
-var h = '<option value="auto">✨ 自動（最も自然な声を優先）' + (arr[0] ? " — " + esc(arr[0].voice.name) : "") + "</option>";
+var fillVoiceOpts = function (selEl, arr, pref) {
+var o0 = document.createElement("option"); o0.value = "auto";
+o0.textContent = "✨ 自動（最も自然な声を優先）" + (arr[0] ? " — " + String(arr[0].voice.name) : "");
+selEl.appendChild(o0);
 arr.forEach(function (it) {
 var k = vKey(it.voice);
-h += '<option value="' + esc(k) + '"' + (pref === k ? " selected" : "") + ">" + esc(it.info.short + "｜" + it.voice.name) + "</option>";
+var op = document.createElement("option"); op.value = k;
+if (pref === k) op.selected = true;
+op.textContent = String(it.info.short) + "｜" + String(it.voice.name);
+selEl.appendChild(op);
 });
-return h;
 };
-ov.innerHTML =
-'<div class="v14-ht-box">' +
-'<div class="v14-ht-hd"><span class="v14-ht-ttl">🎙️ 読み上げの声・自然さ設定</span><button type="button" class="v14-ht-close" id="v14-ht-x">とじる</button></div>' +
-'<div class="v14-ht-row"><span>使用中の日本語：</span><span class="v14-ht-badge">' + esc(curJaInfo.badge) + (curJa ? "（" + esc(curJa.name) + "）" : "") + "</span></div>" +        (curJaInfo.id === "legacy" ? '<div style="font-size:11.5px;line-height:1.5;color:#fde68a;background:rgba(120,53,15,.35);border:1px solid #f59e0b;border-radius:8px;padding:6px 8px;">💡 この端末では機械音声のみ検出されました。<b>Microsoft Edge</b> で開くと無料のAI自然音声（Nanami等）で人間のように読み上げられます。</div>' : "") +
-'<div><label class="v14-ht-lbl">日本語の声</label><select class="v14-ht-sel" id="v14-ht-ja">' + mkOpts(jaList, hcfg.jaVoiceURI) + "</select></div>" +
-'<div><label class="v14-ht-lbl">英語の声</label><select class="v14-ht-sel" id="v14-ht-en">' + mkOpts(enList, hcfg.enVoiceURI) + "</select></div>" +
-'<div><label class="v14-ht-lbl">読み上げスピード</label><select class="v14-ht-sel" id="v14-ht-spd">' +
-((Q && Array.isArray(Q.PRESETS)) ? Q.PRESETS : [{rate:0.85,short:"0.85x",label:"ゆっくり"},{rate:1.0,short:"1.0x",label:"ふつう"},{rate:1.15,short:"1.15x",label:"標準"},{rate:1.3,short:"1.3x",label:"やや速"},{rate:1.5,short:"1.5x",label:"速め"},{rate:1.7,short:"1.7x",label:"超速"},{rate:2.0,short:"2.0x",label:"2倍速"}]).map(function(pr){
-var cr = (Q && Q.cfg && typeof Q.cfg.rate === "number") ? Q.cfg.rate : 1.15;
-var sel = Math.abs(pr.rate - cr) < 0.03 ? " selected" : "";
-return '<option value="' + pr.rate + '"' + sel + '>' + esc(pr.short + "（" + pr.label + "）") + "</option>";
-}).join("") + "</select></div>" +
-'<label class="v14-ht-row" style="cursor:pointer;"><input type="checkbox" id="v14-ht-nat"' + (hcfg.naturalize ? " checked" : "") + ' /><span>自然な読み補正（わかち書き詰め・数式/記号・抑揚）</span></label>' +
-'<label class="v14-ht-row" style="cursor:pointer;font-size:12px;color:#cbd5e1;"><input type="checkbox" id="v14-ht-rsafe"' + (hcfg.preferRateSafeLocal ? " checked" : "") + "> ⚡ 速度変化を最優先する（Chromeで速さが変わらない時用・ローカル音声優先）</label>" +        '<div class="v14-ht-row"><button type="button" class="v14-ht-act" id="v14-ht-tja">🔊 試し聞き（日本語）</button><button type="button" class="v14-ht-act sub" id="v14-ht-ten">🔊 試し聞き（英語）</button></div>' +
-"</div>";
+var _box = document.createElement("div"); _box.className = "v14-ht-box";
+var _hd = document.createElement("div"); _hd.className = "v14-ht-hd";
+var _ttl = document.createElement("span"); _ttl.className = "v14-ht-ttl"; _ttl.textContent = "🎙️ 読み上げの声・自然さ設定";
+var _btnX = document.createElement("button"); _btnX.type = "button"; _btnX.className = "v14-ht-close"; _btnX.id = "v14-ht-x"; _btnX.textContent = "とじる";
+_hd.appendChild(_ttl); _hd.appendChild(_btnX); _box.appendChild(_hd);
+var _rCur = document.createElement("div"); _rCur.className = "v14-ht-row";
+var _spL = document.createElement("span"); _spL.textContent = "使用中の日本語：";
+var _spB = document.createElement("span"); _spB.className = "v14-ht-badge";
+_spB.textContent = String(curJaInfo.badge || "") + (curJa ? "（" + String(curJa.name) + "）" : "");
+_rCur.appendChild(_spL); _rCur.appendChild(_spB); _box.appendChild(_rCur);
+if (curJaInfo.id === "legacy") {
+var _tip = document.createElement("div");
+_tip.style.cssText = "font-size:11.5px;line-height:1.5;color:#fde68a;background:rgba(120,53,15,.35);border:1px solid #f59e0b;border-radius:8px;padding:6px 8px;";
+_tip.appendChild(document.createTextNode("💡 この端末では機械音声のみ検出されました。"));
+var _edgeB = document.createElement("b"); _edgeB.textContent = "Microsoft Edge"; _tip.appendChild(_edgeB);
+_tip.appendChild(document.createTextNode(" で開くと無料のAI自然音声（Nanami等）で人間のように読み上げられます。"));
+_box.appendChild(_tip);
+}
+var _mkSelRow = function (lblTxt, selId) {
+var d = document.createElement("div");
+var l = document.createElement("label"); l.className = "v14-ht-lbl"; l.textContent = lblTxt;
+var s = document.createElement("select"); s.className = "v14-ht-sel"; s.id = selId;
+d.appendChild(l); d.appendChild(s); _box.appendChild(d); return s;
+};
+fillVoiceOpts(_mkSelRow("日本語の声", "v14-ht-ja"), jaList, hcfg.jaVoiceURI);
+fillVoiceOpts(_mkSelRow("英語の声", "v14-ht-en"), enList, hcfg.enVoiceURI);
+var _selSpd = _mkSelRow("読み上げスピード", "v14-ht-spd");
+var _spdList = (Q && Array.isArray(Q.PRESETS)) ? Q.PRESETS : [{rate:0.85,short:"0.85x",label:"ゆっくり"},{rate:1.0,short:"1.0x",label:"ふつう"},{rate:1.15,short:"1.15x",label:"標準"},{rate:1.3,short:"1.3x",label:"やや速"},{rate:1.5,short:"1.5x",label:"速め"},{rate:1.7,short:"1.7x",label:"超速"},{rate:2.0,short:"2.0x",label:"2倍速"}];
+var _cr = (Q && Q.cfg && typeof Q.cfg.rate === "number") ? Q.cfg.rate : 1.15;
+_spdList.forEach(function (pr) {
+var op = document.createElement("option"); op.value = String(pr.rate);
+if (Math.abs(pr.rate - _cr) < 0.03) op.selected = true;
+op.textContent = String(pr.short) + "（" + String(pr.label) + "）";
+_selSpd.appendChild(op);
+});
+var _lNat = document.createElement("label"); _lNat.className = "v14-ht-row"; _lNat.style.cursor = "pointer";
+var _cbNat = document.createElement("input"); _cbNat.type = "checkbox"; _cbNat.id = "v14-ht-nat"; _cbNat.checked = !!hcfg.naturalize;
+var _spNat = document.createElement("span"); _spNat.textContent = "自然な読み補正（わかち書き詰め・数式/記号・抑揚）";
+_lNat.appendChild(_cbNat); _lNat.appendChild(_spNat); _box.appendChild(_lNat);
+var _lRs = document.createElement("label"); _lRs.className = "v14-ht-row"; _lRs.style.cssText = "cursor:pointer;font-size:12px;color:#cbd5e1;";
+var _cbRs = document.createElement("input"); _cbRs.type = "checkbox"; _cbRs.id = "v14-ht-rsafe"; _cbRs.checked = !!hcfg.preferRateSafeLocal;
+_lRs.appendChild(_cbRs); _lRs.appendChild(document.createTextNode(" ⚡ 速度変化を最優先する（Chromeで速さが変わらない時用・ローカル音声優先）"));
+_box.appendChild(_lRs);
+var _rAct = document.createElement("div"); _rAct.className = "v14-ht-row";
+var _bJa = document.createElement("button"); _bJa.type = "button"; _bJa.className = "v14-ht-act"; _bJa.id = "v14-ht-tja"; _bJa.textContent = "🔊 試し聞き（日本語）";
+var _bEn = document.createElement("button"); _bEn.type = "button"; _bEn.className = "v14-ht-act sub"; _bEn.id = "v14-ht-ten"; _bEn.textContent = "🔊 試し聞き（英語）";
+_rAct.appendChild(_bJa); _rAct.appendChild(_bEn); _box.appendChild(_rAct);
+ov.appendChild(_box);
 ov.addEventListener("click", function (ev) { if (ev.target === ov) closePicker(); });
 document.body.appendChild(ov);
 var bx = document.getElementById("v14-ht-x"), sJa = document.getElementById("v14-ht-ja"), sEn = document.getElementById("v14-ht-en"), cNat = document.getElementById("v14-ht-nat"), tJa = document.getElementById("v14-ht-tja"), tEn = document.getElementById("v14-ht-ten");
@@ -23405,8 +23442,8 @@ if (isFinite(v) && v >= 0.7 && v <= 2.0 && Q && Q.cfg) {
 Q.cfg.rate = v;
 Q.cfg.userDecided = true;
 Q.cfg.speedPromptV = 2;
-try { localStorage.setItem("sl_v14_tts_cfg_v4", JSON.stringify(Q.cfg)); } catch (_) {}
-try { if (typeof Q._syncPill === "function") Q._syncPill(); } catch (_) {}
+try { localStorage.setItem("sl_v14_tts_cfg_v4", JSON.stringify(Q.cfg)); } catch (_) { void _; }
+try { if (typeof Q._syncPill === "function") Q._syncPill(); } catch (_) { void _; }
 }
 });
 if (cNat) cNat.addEventListener("change", function () { hcfg.naturalize = !!cNat.checked; saveHcfg(); });
@@ -23439,7 +23476,7 @@ if (typeof SL.V14QuizBGM.forceStopAfterAnswer === "function") SL.V14QuizBGM.forc
 else if (typeof SL.V14QuizBGM.stopHiramekiEvent === "function") SL.V14QuizBGM.stopHiramekiEvent();
 }
 if (SL.V14AdaptiveQBGM && typeof SL.V14AdaptiveQBGM.stopNow === "function") SL.V14AdaptiveQBGM.stopNow();
-} catch (_) {}
+} catch (_) { void _; }
 }
 function isManualReadBtn(btn) {
 if (!btn) return false;
@@ -23638,7 +23675,7 @@ if (ss) {
 if (typeof ss.getVoices === "function") ss.getVoices();
 if (typeof ss.addEventListener === "function") ss.addEventListener("voiceschanged", function () { getVoices(); });
 }
-} catch (_) {}
+} catch (_) { void _; }
 if (typeof document !== "undefined") {
 mountButtons();
 syncQuizSession();
@@ -23763,7 +23800,7 @@ try {
 if (SL.V14Audio5 && typeof SL.V14Audio5.isBossIntroPopupActive === "function") {
 return !!SL.V14Audio5.isBossIntroPopupActive();
 }
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 ["speak", "speakQuestion", "speakNow", "readCurrentQuiz"].forEach(function (fnName) {
@@ -23778,9 +23815,9 @@ Q[fnName] = wrapped;
 });
 if (typeof Q.stopAllForField !== "function") {
 Q.stopAllForField = function () {
-try { if (typeof Q.stop === "function") Q.stop(); } catch (_) {}
-try { if (typeof Q.cancel === "function") Q.cancel(); } catch (_) {}
-try { if (window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") window.speechSynthesis.cancel(); } catch (_) {}
+try { if (typeof Q.stop === "function") Q.stop(); } catch (_) { void _; }
+try { if (typeof Q.cancel === "function") Q.cancel(); } catch (_) { void _; }
+try { if (window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") window.speechSynthesis.cancel(); } catch (_) { void _; }
 return true;
 };
 }
@@ -23834,7 +23871,7 @@ return origSpeak.apply(this,arguments);
 if(!isManualReplay){
 var prevAt=typeof spokenPromptKeys[key]==="number"?spokenPromptKeys[key]:0;
 var stillBusy=false;
-try{stillBusy=!!((typeof api.isSpeaking==="function"&&api.isSpeaking())||(typeof window!=="undefined"&&window.speechSynthesis&&(window.speechSynthesis.speaking||window.speechSynthesis.pending)));}catch(_){}
+try{stillBusy=!!((typeof api.isSpeaking==="function"&&api.isSpeaking())||(typeof window!=="undefined"&&window.speechSynthesis&&(window.speechSynthesis.speaking||window.speechSynthesis.pending)));}catch (_) { void _; }
 if(key && prevAt>0 && (nowW-prevAt)<8000 && (stillBusy || key===lastPromptKey)){
 return false;
 }
@@ -23873,8 +23910,8 @@ function saveRate(rate, decided) {
 if (!Q || !Q.cfg) return;
 Q.cfg.rate = rate;
 if (decided) { Q.cfg.userDecided = true; Q.cfg.speedPromptV = 2; }
-try { localStorage.setItem("sl_v14_tts_cfg_v4", JSON.stringify(Q.cfg)); } catch (_) {}
-try { if (typeof Q._syncPill === "function") Q._syncPill(); } catch (_) {}
+try { localStorage.setItem("sl_v14_tts_cfg_v4", JSON.stringify(Q.cfg)); } catch (_) { void _; }
+try { if (typeof Q._syncPill === "function") Q._syncPill(); } catch (_) { void _; }
 }
 var previewTimer = 0;
 function speakPreview(rate) {
@@ -23884,7 +23921,7 @@ if (previewTimer) { clearTimeout(previewTimer); previewTimer = 0; }
 var r = (typeof rate === "number" && isFinite(rate)) ? rate : 1.15;
 if (typeof Q.allowManualRead === "function") Q.allowManualRead(4000);
 if (typeof Q.stopAll === "function") Q.stopAll(0);
-try { window.speechSynthesis.cancel(); } catch (_) {}
+try { window.speechSynthesis.cancel(); } catch (_) { void _; }
 previewTimer = setTimeout(function () {
 previewTimer = 0;
 try {
@@ -23899,9 +23936,9 @@ u.onend = function () { if (typeof Q._setTtsBgmDuck === "function") Q._setTtsBgm
 u.onerror = function () { if (typeof Q._setTtsBgmDuck === "function") Q._setTtsBgmDuck(false); };
 if (window.speechSynthesis.paused) window.speechSynthesis.resume();
 window.speechSynthesis.speak(u);
-} catch (_) {}
+} catch (_) { void _; }
 }, 65);
-} catch (_) {}
+} catch (_) { void _; }
 }
 function closePrompt() {
 if (typeof document === "undefined") return;
@@ -23932,23 +23969,33 @@ var presets = Array.isArray(Q.PRESETS) ? Q.PRESETS : [
 var ov = document.createElement("div");
 ov.id = MODAL_ID;
 ov.style.cssText = "position:fixed;inset:0;z-index:2147483300;background:rgba(2,6,23,0.78);display:flex;align-items:center;justify-content:center;padding:14px;";
-var btnsHtml = presets.map(function (p) {
+var _card = document.createElement("div");
+_card.style.cssText = "width:min(460px,95vw);background:linear-gradient(180deg,#0f172a,#1e293b);border:2px solid #38bdf8;border-radius:16px;padding:16px;color:#f8fafc;box-shadow:0 16px 40px rgba(0,0,0,0.65);";
+var _hd = document.createElement("div"); _hd.style.cssText = "font-size:16px;font-weight:900;color:#fef08a;margin-bottom:6px;";
+_hd.textContent = "🔊 読み上げスピードを決めよう！"; _card.appendChild(_hd);
+var _desc = document.createElement("div"); _desc.style.cssText = "font-size:13px;line-height:1.6;color:#e2e8f0;margin-bottom:10px;";
+_desc.appendChild(document.createTextNode("問題文を読み上げる前に、聞きやすい速さを決めよう！")); _desc.appendChild(document.createElement("br"));
+if (gLbl) { _desc.appendChild(document.createTextNode("【" + gLbl + "】に合わせたおすすめ速度（" + curRate + "x）を選んでいます。")); _desc.appendChild(document.createElement("br")); }
+_desc.appendChild(document.createTextNode("速度ボタンを押すと試し聞きできるよ。")); _desc.appendChild(document.createElement("br"));
+var _note = document.createElement("span"); _note.style.cssText = "font-size:11.5px;color:#94a3b8;";
+_note.textContent = "※決定後はすべてこの速さになり、あとから画面上のボタンでも変更できます。";
+_desc.appendChild(_note); _card.appendChild(_desc);
+var _ch = document.createElement("div"); _ch.id = "v15-spd-choices"; _ch.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px;";
+presets.forEach(function (p) {
 var active = Math.abs(p.rate - curRate) < 0.03;
-return "<button type=\"button\" data-v15-spd=\"" + p.rate + "\" style=\"padding:7px 10px;border-radius:9px;border:2px solid " + (active ? "#facc15" : "#475569") + ";background:" + (active ? "#0369a1" : "#1e293b") + ";color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;\">" + p.short + "（" + p.label + "）</button>";
-}).join("");
-ov.innerHTML =
-"<div style=\"width:min(460px,95vw);background:linear-gradient(180deg,#0f172a,#1e293b);border:2px solid #38bdf8;border-radius:16px;padding:16px;color:#f8fafc;box-shadow:0 16px 40px rgba(0,0,0,0.65);\">" +
-"  <div style=\"font-size:16px;font-weight:900;color:#fef08a;margin-bottom:6px;\">🔊 読み上げスピードを決めよう！</div>" +
-"  <div style=\"font-size:13px;line-height:1.6;color:#e2e8f0;margin-bottom:10px;\">" +
-"    問題文を読み上げる前に、聞きやすい速さを決めよう！<br>" +
-(gLbl ? "【" + gLbl + "】に合わせたおすすめ速度（" + curRate + "x）を選んでいます。<br>" : "") +
-"    速度ボタンを押すと試し聞きできるよ。<br><span style=\"font-size:11.5px;color:#94a3b8;\">※決定後はすべてこの速さになり、あとから画面上のボタンでも変更できます。</span></div>" +
-"  <div id=\"v15-spd-choices\" style=\"display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px;\">" + btnsHtml + "</div>" +
-"  <div style=\"display:flex;gap:8px;justify-content:center;flex-wrap:wrap;\">" +
-"    <button type=\"button\" id=\"v15-spd-test\" style=\"padding:8px 14px;border-radius:10px;border:1px solid #38bdf8;background:#0f172a;color:#bae6fd;font-size:13px;font-weight:700;cursor:pointer;\">🔊 今の速さを試し聞き</button>" +
-"    <button type=\"button\" id=\"v15-spd-ok\" style=\"padding:9px 18px;border-radius:10px;border:2px solid #4ade80;background:#15803d;color:#fff;font-size:14px;font-weight:800;cursor:pointer;\">✅ この速さ（" + curRate + "x）に決定！</button>" +
-"  </div>" +
-"</div>";
+var bt = document.createElement("button"); bt.type = "button"; bt.setAttribute("data-v15-spd", String(p.rate));
+bt.style.cssText = "padding:7px 10px;border-radius:9px;border:2px solid " + (active ? "#facc15" : "#475569") + ";background:" + (active ? "#0369a1" : "#1e293b") + ";color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;";
+bt.textContent = p.short + "（" + p.label + "）"; _ch.appendChild(bt);
+});
+_card.appendChild(_ch);
+var _acts = document.createElement("div"); _acts.style.cssText = "display:flex;gap:8px;justify-content:center;flex-wrap:wrap;";
+var _bTest = document.createElement("button"); _bTest.type = "button"; _bTest.id = "v15-spd-test";
+_bTest.style.cssText = "padding:8px 14px;border-radius:10px;border:1px solid #38bdf8;background:#0f172a;color:#bae6fd;font-size:13px;font-weight:700;cursor:pointer;";
+_bTest.textContent = "🔊 今の速さを試し聞き";
+var _bOk = document.createElement("button"); _bOk.type = "button"; _bOk.id = "v15-spd-ok";
+_bOk.style.cssText = "padding:9px 18px;border-radius:10px;border:2px solid #4ade80;background:#15803d;color:#fff;font-size:14px;font-weight:800;cursor:pointer;";
+_bOk.textContent = "✅ この速さ（" + curRate + "x）に決定！";
+_acts.appendChild(_bTest); _acts.appendChild(_bOk); _card.appendChild(_acts); ov.appendChild(_card);
 document.body.appendChild(ov);
 var selectedRate = curRate;
 var okBtn = ov.querySelector("#v15-spd-ok");
@@ -23975,11 +24022,11 @@ if (okBtn) okBtn.addEventListener("click", function () {
 if (previewTimer) { clearTimeout(previewTimer); previewTimer = 0; }
 saveRate(selectedRate, true);
 closePrompt();
-try { if (typeof Q.stopForSceneChange === "function") Q.stopForSceneChange("speed_decided"); else if (window.speechSynthesis && window.speechSynthesis.cancel) window.speechSynthesis.cancel(); } catch (_) {}
+try { if (typeof Q.stopForSceneChange === "function") Q.stopForSceneChange("speed_decided"); else if (window.speechSynthesis && window.speechSynthesis.cancel) window.speechSynthesis.cancel(); } catch (_) { void _; }
 var cb = pendingCallback;
 pendingCallback = null;
 if (typeof cb === "function") {
-setTimeout(function () { try { cb(); } catch (_) {} }, 120);
+setTimeout(function () { try { cb(); } catch (_) { void _; } }, 120);
 }
 });
 return true;
@@ -23992,7 +24039,7 @@ Q.resetSpeedPrompt = function () {
 if (!Q.cfg) return;
 Q.cfg.userDecided = false;
 Q.cfg.speedPromptV = 0;
-try { localStorage.setItem("sl_v14_tts_cfg_v4", JSON.stringify(Q.cfg)); } catch (_) {}
+try { localStorage.setItem("sl_v14_tts_cfg_v4", JSON.stringify(Q.cfg)); } catch (_) { void _; }
 };
 }
 if (typeof document !== "undefined" && document.addEventListener && !document._v16NewGameTtsHook) {
@@ -36114,7 +36161,7 @@ function playSE(name) {
 try {
 if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE(name);
 else if (SL.V14StudyPark && typeof SL.V14StudyPark.playSE === "function") SL.V14StudyPark.playSE(name);
-} catch (_) {}
+} catch (_) { void _; }
 }
 function loadStore() {
 var data = { claimed: {} };
@@ -36123,7 +36170,7 @@ var st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null;
 if (st && st.v16StudySynergy && typeof st.v16StudySynergy === "object") {
 data.claimed = Object.assign({}, st.v16StudySynergy.claimed || {});
 }
-} catch (_) {}
+} catch (_) { void _; }
 try {
 if (typeof localStorage !== "undefined") {
 var raw = localStorage.getItem(STORE_KEY);
@@ -36132,7 +36179,7 @@ var p = JSON.parse(raw);
 if (p && p.claimed) data.claimed = Object.assign(data.claimed, p.claimed);
 }
 }
-} catch (_) {}
+} catch (_) { void _; }
 return data;
 }
 function saveStore(data) {
@@ -36142,10 +36189,10 @@ if (st) {
 st.v16StudySynergy = { claimed: Object.assign({}, data.claimed || {}) };
 if (SL.State.markDirty) SL.State.markDirty();
 }
-} catch (_) {}
+} catch (_) { void _; }
 try {
 if (typeof localStorage !== "undefined") localStorage.setItem(STORE_KEY, JSON.stringify(data));
-} catch (_) {}
+} catch (_) { void _; }
 }
 function getReachedStage() {
 try {
@@ -36153,7 +36200,7 @@ var st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null;
 if (SL.DQCatalog && typeof SL.DQCatalog.getReachedStage === "function") {
 return Math.max(1, Math.min(20, Number(SL.DQCatalog.getReachedStage(st)) || 1));
 }
-} catch (_) {}
+} catch (_) { void _; }
 return 1;
 }
 function isStageUnlocked(reqStage) {
@@ -36184,7 +36231,7 @@ if ((s.gardenItems || 0) >= 3 && !clearedMap.garden) clearedMap.garden = 1;
 Object.keys(clearedMap).forEach(function (k) { totalGameClears += Number(clearedMap[k] || 0); });
 if ((s.gamesWon || 0) > totalGameClears) totalGameClears = Number(s.gamesWon || 0);
 }
-} catch (_) {}
+} catch (_) { void _; }
 var uniqueGames = Object.keys(clearedMap).length;
 var dynByCat = {};
 var totalRegistered = 0;
@@ -36201,7 +36248,7 @@ if (found && found.cat) cid = found.cat;
 (dynByCat[cid] = dynByCat[cid] || []).push(gid);
 });
 }
-} catch (_) {}
+} catch (_) { void _; }
 var catSummary = CATEGORY_META.map(function (c) {
 var ids = (dynByCat[c.id] && dynByCat[c.id].length) ? dynByCat[c.id] : c.ids;
 var done = ids.filter(function (id) { return (clearedMap[id] || 0) > 0; }).length;
@@ -36228,13 +36275,13 @@ var idata = (typeof SL.V16Island.peekData === "function")
 : (typeof SL.V16Island.getData === "function" ? SL.V16Island.getData() : null);
 if (idata) islandBadges = Object.keys(idata.resBadges || {}).length;
 }
-} catch (_) {}
+} catch (_) { void _; }
 var reachedStage = getReachedStage();
 var battlesWon = 0;
 try {
 var st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null;
 if (st) battlesWon = Number(st.battlesWon || 0);
-} catch (_) {}
+} catch (_) { void _; }
 return {
 noteCount: noteCount,
 bestNoteRank: bestNoteRank,
@@ -36334,19 +36381,19 @@ notes.push("🎒" + pair[0] + "×" + pair[1]);
 });
 }
 }
-} catch (_) {}
+} catch (_) { void _; }
 try {
 if (rw.parkPts && SL.V14StudyPark && typeof SL.V14StudyPark.addPoints === "function") {
 SL.V14StudyPark.addPoints(rw.parkPts, { fromGame: false, exp: 12 });
 notes.push("✨+" + rw.parkPts + "pt");
 }
-} catch (_) {}
+} catch (_) { void _; }
 try {
 if (rw.gems && SL.V16LoginGacha && typeof SL.V16LoginGacha.addGems === "function") {
 SL.V16LoginGacha.addGems(rw.gems, true);
 notes.push("💎星のかけら+" + rw.gems);
 }
-} catch (_) {}
+} catch (_) { void _; }
 playSE("fanfare");
 return { ok: true, msg: "🎉『" + ms.title + "』報酬を受け取った！ " + notes.join(" ／ ") };
 }
@@ -36383,61 +36430,70 @@ var o = opts || {};
 var snap = getSnapshot();
 var m = snap.metrics;
 var msgText = o.msg || ("RPG本編・家庭学習・ミニゲーム" + (m.totalGames || 100) + "種・ほしぞらアイランドの成果がすべて相互にパワーアップします！");
-var buffHtml =
-'<div class="v16-syn-grid">' +
-'  <div class="v16-syn-stat"><div style="font-size:11px;color:#93c5fd;">⚔️ RPG本編 バトル応援</div>' +
-'    <div style="font-size:15px;font-weight:900;color:#fde047;margin-top:2px;">EXP ×' + snap.rpgExpMult.toFixed(2) + ' ／ G ×' + snap.rpgGoldMult.toFixed(2) + '</div>' +
-'    <div style="font-size:11px;color:#cbd5e1;">仲間加入 ×' + snap.rpgRecruitMult.toFixed(2) + ' ／ 会心 +' + (snap.rpgCritBonus * 100).toFixed(1) + '%</div></div>' +
-'  <div class="v16-syn-stat"><div style="font-size:11px;color:#6ee7b7;">🎡 パーク＆ミニゲーム' + (m.totalGames || 100) + '種</div>' +
-'    <div style="font-size:15px;font-weight:900;color:#4ade80;margin-top:2px;">スターPt ×' + snap.parkPtMult.toFixed(2) + '</div>' +
-'    <div style="font-size:11px;color:#cbd5e1;">RPG到達 S' + m.reachedStage + '/20 ＆ 学習家具 +' + m.islandStudyBonusPct + '%</div></div>' +
-'  <div class="v16-syn-stat"><div style="font-size:11px;color:#f9a8d4;">🏝️ ほしぞらアイランド</div>' +
-'    <div style="font-size:15px;font-weight:900;color:#f472b6;margin-top:2px;">レア出現 +' + Math.round(snap.islandRareBonus * 100) + '%</div>' +
-'    <div style="font-size:11px;color:#cbd5e1;">島★' + m.islandRank + ' ／ 総合図鑑 ' + m.islandDexPct + '% ／ 絆バッジ ' + m.islandBadges + '個</div></div>' +
-'  <div class="v16-syn-stat"><div style="font-size:11px;color:#fde68a;">📓 家庭学習＆4領域制覇</div>' +
-'    <div style="font-size:15px;font-weight:900;color:#fbbf24;margin-top:2px;">提出 ' + m.noteCount + '回（最高R' + m.bestNoteRank + '）</div>' +
-'    <div style="font-size:11px;color:#cbd5e1;">クリア種目 ' + m.uniqueGames + '/' + (m.totalGames || 100) + ' ／ ' + m.clearedCats + '/' + m.catSummary.length + '領域</div></div>' +
-'</div>';
-var catHtml = m.catSummary.map(function (c) {
-return '<div style="padding:7px 10px;border-radius:10px;background:rgba(15,23,42,.7);border:1px solid ' + (c.cleared ? '#34d399' : '#475569') + ';display:flex;justify-content:space-between;align-items:center;font-size:12px;">' +
-'<span>' + c.icon + ' <strong>' + esc(c.name) + '</strong></span>' +
-'<span style="color:' + (c.cleared ? '#4ade80' : '#94a3b8') + ';font-weight:800;">' + c.done + ' / ' + c.total + '種</span></div>';
-}).join("");
-var msHtml = snap.milestones.map(function (ms) {
-var btnHtml = ms.claimed
-? '<button type="button" class="v16-syn-btn sec" disabled>✅ 受取済</button>'
-: (ms.done
-? '<button type="button" class="v16-syn-btn" data-syn-claim="' + ms.id + '">🎁 報酬を受け取る</button>'
-: '<button type="button" class="v16-syn-btn sec" disabled>🔒 ' + esc(ms.prog) + '</button>');
-return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:11px;background:rgba(15,23,42,.72);border:1px solid ' + (ms.done && !ms.claimed ? '#fbbf24' : '#334155') + ';margin-bottom:6px;">' +
-'<div><div style="font-weight:800;font-size:13px;">' + ms.icon + ' ' + esc(ms.title) + ' <span style="font-size:11px;color:#93c5fd;">（' + esc(ms.prog) + '）</span></div>' +
-'<div style="font-size:11px;color:#cbd5e1;">' + esc(ms.desc) + ' ／ 報酬：' + esc(formatRewardText(ms.rewards)) + '</div></div>' +
-btnHtml + '</div>';
-}).join("");
-var stageHtml = STAGE_UNLOCK_GUIDE.map(function (u) {
+while (container.firstChild) container.removeChild(container.firstChild);
+var mkDiv = function (cls, css, txt) { var d = document.createElement("div"); if (cls) d.className = cls; if (css) d.style.cssText = css; if (txt != null) d.textContent = String(txt); return d; };
+var c1 = mkDiv("v16-syn-card", "background:linear-gradient(135deg,rgba(30,58,138,.92),rgba(88,28,135,.88));border-color:#fde047;");
+var c1Top = mkDiv("", "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;");
+var c1Ttl = document.createElement("strong"); c1Ttl.style.cssText = "font-size:14.5px;color:#fef08a;"; c1Ttl.textContent = "🌟 学びの連動ボード（発動中の全クロスボーナス）";
+var jRow = mkDiv("", "display:flex;gap:6px;flex-wrap:wrap;");
+var mkJump = function (to, txt) { var b = document.createElement("button"); b.type = "button"; b.className = "v16-syn-btn mint"; b.setAttribute("data-syn-jump", to); b.textContent = txt; return b; };
+jRow.appendChild(mkJump("park", "🎡 ミニゲーム" + (m.totalGames || 100) + "種へ"));
+jRow.appendChild(mkJump("note", "📓 家庭学習提出へ"));
+jRow.appendChild(mkJump("island", "🏝️ アイランドへ"));
+c1Top.appendChild(c1Ttl); c1Top.appendChild(jRow); c1.appendChild(c1Top);
+var msgEl = mkDiv("", "font-size:12px;color:#fde68a;margin-bottom:8px;font-weight:700;", msgText); msgEl.id = "v16-syn-msg"; c1.appendChild(msgEl);
+var bGrid = mkDiv("v16-syn-grid");
+var addStat = function (tCol, tTxt, vCol, vTxt, sTxt) {
+var stD = mkDiv("v16-syn-stat");
+stD.appendChild(mkDiv("", "font-size:11px;color:" + tCol + ";", tTxt));
+stD.appendChild(mkDiv("", "font-size:15px;font-weight:900;color:" + vCol + ";margin-top:2px;", vTxt));
+stD.appendChild(mkDiv("", "font-size:11px;color:#cbd5e1;", sTxt));
+bGrid.appendChild(stD);
+};
+addStat("#93c5fd", "⚔️ RPG本編 バトル応援", "#fde047", "EXP ×" + snap.rpgExpMult.toFixed(2) + " ／ G ×" + snap.rpgGoldMult.toFixed(2), "仲間加入 ×" + snap.rpgRecruitMult.toFixed(2) + " ／ 会心 +" + (snap.rpgCritBonus * 100).toFixed(1) + "%");
+addStat("#6ee7b7", "🎡 パーク＆ミニゲーム" + (m.totalGames || 100) + "種", "#4ade80", "スターPt ×" + snap.parkPtMult.toFixed(2), "RPG到達 S" + m.reachedStage + "/20 ＆ 学習家具 +" + m.islandStudyBonusPct + "%");
+addStat("#f9a8d4", "🏝️ ほしぞらアイランド", "#f472b6", "レア出現 +" + Math.round(snap.islandRareBonus * 100) + "%", "島★" + m.islandRank + " ／ 総合図鑑 " + m.islandDexPct + "% ／ 絆バッジ " + m.islandBadges + "個");
+addStat("#fde68a", "📓 家庭学習＆4領域制覇", "#fbbf24", "提出 " + m.noteCount + "回（最高R" + m.bestNoteRank + "）", "クリア種目 " + m.uniqueGames + "/" + (m.totalGames || 100) + " ／ " + m.clearedCats + "/" + m.catSummary.length + "領域");
+c1.appendChild(bGrid); container.appendChild(c1);
+var c2 = mkDiv("v16-syn-card");
+c2.appendChild(mkDiv("", "font-weight:900;color:#93c5fd;margin-bottom:6px;", "🧩 ミニゲーム" + (m.totalGames || 100) + "種・カテゴリ制覇状況（4領域以上制覇で会心＆加入率UP！）"));
+var catGrid = mkDiv("", "display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;");
+m.catSummary.forEach(function (c) {
+var cr = mkDiv("", "padding:7px 10px;border-radius:10px;background:rgba(15,23,42,.7);border:1px solid " + (c.cleared ? "#34d399" : "#475569") + ";display:flex;justify-content:space-between;align-items:center;font-size:12px;");
+var s1 = document.createElement("span"); s1.appendChild(document.createTextNode(String(c.icon || "") + " "));
+var sb = document.createElement("strong"); sb.textContent = String(c.name || ""); s1.appendChild(sb);
+var s2 = document.createElement("span"); s2.style.cssText = "color:" + (c.cleared ? "#4ade80" : "#94a3b8") + ";font-weight:800;"; s2.textContent = c.done + " / " + c.total + "種";
+cr.appendChild(s1); cr.appendChild(s2); catGrid.appendChild(cr);
+});
+c2.appendChild(catGrid); container.appendChild(c2);
+var c3 = mkDiv("v16-syn-card");
+c3.appendChild(mkDiv("", "font-weight:900;color:#fde047;margin-bottom:6px;", "🎁 学び連動マイルストーン補給品（RPG本編＆島へ即時支給）"));
+snap.milestones.forEach(function (ms) {
+var mr = mkDiv("", "display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:11px;background:rgba(15,23,42,.72);border:1px solid " + (ms.done && !ms.claimed ? "#fbbf24" : "#334155") + ";margin-bottom:6px;");
+var ml = mkDiv("");
+var mt = mkDiv("", "font-weight:800;font-size:13px;");
+mt.appendChild(document.createTextNode(String(ms.icon || "") + " " + String(ms.title || "") + " "));
+var mp = document.createElement("span"); mp.style.cssText = "font-size:11px;color:#93c5fd;"; mp.textContent = "（" + String(ms.prog || "") + "）"; mt.appendChild(mp);
+ml.appendChild(mt);
+ml.appendChild(mkDiv("", "font-size:11px;color:#cbd5e1;", String(ms.desc || "") + " ／ 報酬：" + formatRewardText(ms.rewards)));
+var mb = document.createElement("button"); mb.type = "button";
+if (ms.claimed) { mb.className = "v16-syn-btn sec"; mb.disabled = true; mb.textContent = "✅ 受取済"; }
+else if (ms.done) { mb.className = "v16-syn-btn"; mb.setAttribute("data-syn-claim", ms.id); mb.textContent = "🎁 報酬を受け取る"; }
+else { mb.className = "v16-syn-btn sec"; mb.disabled = true; mb.textContent = "🔒 " + String(ms.prog || ""); }
+mr.appendChild(ml); mr.appendChild(mb); c3.appendChild(mr);
+});
+container.appendChild(c3);
+var c4 = mkDiv("v16-syn-card");
+c4.appendChild(mkDiv("", "font-weight:900;color:#6ee7b7;margin-bottom:6px;", "⚔️ RPG本編（S1〜S20）到達によるアイランド限定解放"));
+var stGrid = mkDiv("", "display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px;");
+STAGE_UNLOCK_GUIDE.forEach(function (u) {
 var ok = m.reachedStage >= u.stage;
-return '<div style="padding:6px 10px;border-radius:9px;background:rgba(15,23,42,.68);border:1px solid ' + (ok ? '#38bdf8' : '#334155') + ';font-size:11.5px;display:flex;justify-content:space-between;gap:6px;">' +
-'<span>' + u.icon + ' ' + esc(u.label) + '</span>' +
-'<strong style="color:' + (ok ? '#4ade80' : '#f59e0b') + ';white-space:nowrap;">' + (ok ? '✅ 解放済' : ('🔒 S' + u.stage + '到達')) + '</strong></div>';
-}).join("");
-container.innerHTML =
-'<div class="v16-syn-card" style="background:linear-gradient(135deg,rgba(30,58,138,.92),rgba(88,28,135,.88));border-color:#fde047;">' +
-'  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
-'    <strong style="font-size:14.5px;color:#fef08a;">🌟 学びの連動ボード（発動中の全クロスボーナス）</strong>' +
-'    <div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-'      <button type="button" class="v16-syn-btn mint" data-syn-jump="park">🎡 ミニゲーム' + (m.totalGames || 100) + '種へ</button>' +
-'      <button type="button" class="v16-syn-btn mint" data-syn-jump="note">📓 家庭学習提出へ</button>' +
-'      <button type="button" class="v16-syn-btn mint" data-syn-jump="island">🏝️ アイランドへ</button>' +
-'    </div>' +
-'  </div>' +
-'  <div id="v16-syn-msg" style="font-size:12px;color:#fde68a;margin-bottom:8px;font-weight:700;">' + esc(msgText) + '</div>' +
-buffHtml +
-'</div>' +
-'<div class="v16-syn-card"><div style="font-weight:900;color:#93c5fd;margin-bottom:6px;">🧩 ミニゲーム' + (m.totalGames || 100) + '種・カテゴリ制覇状況（4領域以上制覇で会心＆加入率UP！）</div>' +
-'  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;">' + catHtml + '</div></div>' +
-'<div class="v16-syn-card"><div style="font-weight:900;color:#fde047;margin-bottom:6px;">🎁 学び連動マイルストーン補給品（RPG本編＆島へ即時支給）</div>' + msHtml + '</div>' +
-'<div class="v16-syn-card"><div style="font-weight:900;color:#6ee7b7;margin-bottom:6px;">⚔️ RPG本編（S1〜S20）到達によるアイランド限定解放</div>' +
-'  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px;">' + stageHtml + '</div></div>';
+var sr = mkDiv("", "padding:6px 10px;border-radius:9px;background:rgba(15,23,42,.68);border:1px solid " + (ok ? "#38bdf8" : "#334155") + ";font-size:11.5px;display:flex;justify-content:space-between;gap:6px;");
+var sl = document.createElement("span"); sl.textContent = String(u.icon || "") + " " + String(u.label || "");
+var sv = document.createElement("strong"); sv.style.cssText = "color:" + (ok ? "#4ade80" : "#f59e0b") + ";white-space:nowrap;"; sv.textContent = ok ? "✅ 解放済" : ("🔒 S" + u.stage + "到達");
+sr.appendChild(sl); sr.appendChild(sv); stGrid.appendChild(sr);
+});
+c4.appendChild(stGrid); container.appendChild(c4);
 container.querySelectorAll("[data-syn-claim]").forEach(function (btn) {
 btn.addEventListener("click", function () {
 var r = claimMilestone(btn.getAttribute("data-syn-claim"));
@@ -36460,14 +36516,13 @@ closeBoard();
 ensureStyles();
 var ov = document.createElement("div");
 ov.id = MODAL_ID;
-ov.innerHTML =
-'<div class="v16-syn-shell">' +
-'  <div class="v16-syn-head">' +
-'    <strong style="font-size:16px;color:#fef08a;">🌟 学びの連動ボード（RPG × 家庭学習 × ミニゲーム100種 × 島）</strong>' +
-'    <button type="button" id="v16-syn-close" class="v16-syn-btn sec">✕ とじる</button>' +
-'  </div>' +
-'  <div class="v16-syn-body" id="v16-syn-modal-body"></div>' +
-'</div>';
+var _sh = document.createElement("div"); _sh.className = "v16-syn-shell";
+var _hd = document.createElement("div"); _hd.className = "v16-syn-head";
+var _st = document.createElement("strong"); _st.style.cssText = "font-size:16px;color:#fef08a;"; _st.textContent = "🌟 学びの連動ボード（RPG × 家庭学習 × ミニゲーム100種 × 島）";
+var _cl = document.createElement("button"); _cl.type = "button"; _cl.id = "v16-syn-close"; _cl.className = "v16-syn-btn sec"; _cl.textContent = "✕ とじる";
+_hd.appendChild(_st); _hd.appendChild(_cl);
+var _bd = document.createElement("div"); _bd.className = "v16-syn-body"; _bd.id = "v16-syn-modal-body";
+_sh.appendChild(_hd); _sh.appendChild(_bd); ov.appendChild(_sh);
 document.body.appendChild(ov);
 var cl = ov.querySelector("#v16-syn-close");
 if (cl) cl.addEventListener("click", closeBoard);
@@ -39158,7 +39213,7 @@ if (old && old.parentNode) old.parentNode.removeChild(old);
 function stopParkWatch() {
 waitingPostStudy = false;
 if (parkObserver) {
-try { parkObserver.disconnect(); } catch (_) {}
+try { parkObserver.disconnect(); } catch (_) { void _; }
 parkObserver = null;
 }
 }
@@ -39210,7 +39265,7 @@ parkObserver.observe(modal, { attributes: true, attributeFilter: ["class"] });
 function openStudySubmit(opts) {
 opts = opts || {};
 if (SL.Audio && typeof SL.Audio.playSE === "function") {
-try { SL.Audio.playSE("confirm"); } catch (_) {}
+try { SL.Audio.playSE("confirm"); } catch (_) { void _; }
 }
 if (SL.V14Park && typeof SL.V14Park.open === "function") {
 hookParkClose();
@@ -39221,7 +39276,7 @@ var opened = false;
 try {
 opened = SL.V14Park.open("note") !== false;
 } catch (_) {
-try { opened = SL.V14Park.open() !== false; } catch (__) {}
+try { opened = SL.V14Park.open() !== false; } catch (__) { void __; }
 }
 if (!opened) {
 stopParkWatch();
@@ -39248,18 +39303,19 @@ var hero = (SL.State && typeof SL.State.getHeroName === "function") ? SL.State.g
 var wrap = document.createElement("div");
 wrap.id = "sl-v15-sq-modal";
 wrap.className = "sl-v15-sq-backdrop";
-wrap.innerHTML =
-'<div class="sl-v15-sq-card">' +
-'<div class="sl-v15-sq-title">セーブID ' + escHtml(ctx.slotNo) + '（' + escHtml(hero) + '）を選択しました</div>' +
-'<div class="sl-v15-sq-desc">ゲームを始める前に家庭学習を提出してフィードバックを受けることもできます。<br>どちらを行いますか？</div>' +
-'<div class="sl-v15-sq-btns">' +
-'<button type="button" class="sl-v15-sq-btn study" id="sl-v15-sq-do-study">📘 家庭学習を提出する</button>' +
-'<button type="button" class="sl-v15-sq-btn primary" id="sl-v15-sq-do-play">▶ このままゲームを始める</button>' +
-(typeof ctx.backFn === "function"
-? '<button type="button" class="sl-v15-sq-btn sub" id="sl-v15-sq-back">← セーブIDを選び直す</button>'
-: '') +
-'</div>' +
-'</div>';
+var _c = document.createElement("div"); _c.className = "sl-v15-sq-card";
+var _t = document.createElement("div"); _t.className = "sl-v15-sq-title";
+_t.textContent = "セーブID " + String(ctx.slotNo) + "（" + String(hero) + "）を選択しました";
+var _d = document.createElement("div"); _d.className = "sl-v15-sq-desc";
+_d.appendChild(document.createTextNode("ゲームを始める前に家庭学習を提出してフィードバックを受けることもできます。"));
+_d.appendChild(document.createElement("br"));
+_d.appendChild(document.createTextNode("どちらを行いますか？"));
+var _bs = document.createElement("div"); _bs.className = "sl-v15-sq-btns";
+var _mkB = function (id, cls, txt) { var bt = document.createElement("button"); bt.type = "button"; bt.className = cls; bt.id = id; bt.textContent = txt; return bt; };
+_bs.appendChild(_mkB("sl-v15-sq-do-study", "sl-v15-sq-btn study", "📘 家庭学習を提出する"));
+_bs.appendChild(_mkB("sl-v15-sq-do-play", "sl-v15-sq-btn primary", "▶ このままゲームを始める"));
+if (typeof ctx.backFn === "function") _bs.appendChild(_mkB("sl-v15-sq-back", "sl-v15-sq-btn sub", "← セーブIDを選び直す"));
+_c.appendChild(_t); _c.appendChild(_d); _c.appendChild(_bs); wrap.appendChild(_c);
 document.body.appendChild(wrap);
 document.getElementById("sl-v15-sq-do-study").addEventListener("click", function () {
 removeModal();
@@ -39290,16 +39346,18 @@ var hero = (SL.State && typeof SL.State.getHeroName === "function") ? SL.State.g
 var wrap = document.createElement("div");
 wrap.id = "sl-v15-sq-modal";
 wrap.className = "sl-v15-sq-backdrop";
-wrap.innerHTML =
-'<div class="sl-v15-sq-card">' +
-'<div class="sl-v15-sq-title">家庭学習の提出・確認が完了しました</div>' +
-'<div class="sl-v15-sq-desc">セーブID ' + escHtml(ctx.slotNo) + '（' + escHtml(hero) + '）で続けてゲームを始めますか？<br>「提出とフィードバックだけで終わる」を選ぶと、記録を保存してタイトルへ戻ります。</div>' +
-'<div class="sl-v15-sq-btns">' +
-'<button type="button" class="sl-v15-sq-btn primary" id="sl-v15-sq-post-play">▶ ゲームを始める</button>' +
-'<button type="button" class="sl-v15-sq-btn finish" id="sl-v15-sq-post-finish">🏠 提出とフィードバックだけで終わる</button>' +
-'<button type="button" class="sl-v15-sq-btn study" id="sl-v15-sq-post-again">📘 もう一度家庭学習画面を開く</button>' +
-'</div>' +
-'</div>';
+var _c2 = document.createElement("div"); _c2.className = "sl-v15-sq-card";
+var _t2 = document.createElement("div"); _t2.className = "sl-v15-sq-title"; _t2.textContent = "家庭学習の提出・確認が完了しました";
+var _d2 = document.createElement("div"); _d2.className = "sl-v15-sq-desc";
+_d2.appendChild(document.createTextNode("セーブID " + String(ctx.slotNo) + "（" + String(hero) + "）で続けてゲームを始めますか？"));
+_d2.appendChild(document.createElement("br"));
+_d2.appendChild(document.createTextNode("「提出とフィードバックだけで終わる」を選ぶと、記録を保存してタイトルへ戻ります。"));
+var _bs2 = document.createElement("div"); _bs2.className = "sl-v15-sq-btns";
+var _mkB2 = function (id, cls, txt) { var bt = document.createElement("button"); bt.type = "button"; bt.className = cls; bt.id = id; bt.textContent = txt; return bt; };
+_bs2.appendChild(_mkB2("sl-v15-sq-post-play", "sl-v15-sq-btn primary", "▶ ゲームを始める"));
+_bs2.appendChild(_mkB2("sl-v15-sq-post-finish", "sl-v15-sq-btn finish", "🏠 提出とフィードバックだけで終わる"));
+_bs2.appendChild(_mkB2("sl-v15-sq-post-again", "sl-v15-sq-btn study", "📘 もう一度家庭学習画面を開く"));
+_c2.appendChild(_t2); _c2.appendChild(_d2); _c2.appendChild(_bs2); wrap.appendChild(_c2);
 document.body.appendChild(wrap);
 document.getElementById("sl-v15-sq-post-play").addEventListener("click", function () {
 var c = pendingStartCtx;
@@ -39312,12 +39370,12 @@ document.getElementById("sl-v15-sq-post-finish").addEventListener("click", funct
 var c = pendingStartCtx;
 pendingStartCtx = null;
 removeModal();
-try { if (SL.V14Park && typeof SL.V14Park.saveData === "function") SL.V14Park.saveData(); } catch (_) {}
+try { if (SL.V14Park && typeof SL.V14Park.saveData === "function") SL.V14Park.saveData(); } catch (_) { void _; }
 try {
 if (SL.State && typeof SL.State.saveToSlot === "function" && c && c.slotNo) {
 SL.State.saveToSlot(c.slotNo);
 }
-} catch (_) {}
+} catch (_) { void _; }
 syncTopStudyBtn();
 if (c && typeof c.titleFn === "function") {
 c.titleFn("家庭学習の提出記録をスロット " + (c.slotNo || "") + " に保存して終了しました。");
@@ -39401,11 +39459,11 @@ st.textContent = [
 document.head.appendChild(st);
 }
 function openMiniGames(fromTitle) {
-try { window.SL.Audio && window.SL.Audio.unlock && window.SL.Audio.unlock(); } catch (_) {}
-try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("confirm"); } catch (_) {}
+try { window.SL.Audio && window.SL.Audio.unlock && window.SL.Audio.unlock(); } catch (_) { void _; }
+try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("confirm"); } catch (_) { void _; }
 var pk = window.SL && (window.SL.V14StudyPark || window.SL.V14Park);
 if (!pk || typeof pk.open !== "function") {
-try { window.SL.UI && window.SL.UI.showToast && window.SL.UI.showToast("ミニゲーム広場を読み込み中です"); } catch (_) {}
+try { window.SL.UI && window.SL.UI.showToast && window.SL.UI.showToast("ミニゲーム広場を読み込み中です"); } catch (_) { void _; }
 return;
 }
 try { pk.open("park"); } catch (e) { console.error("openMiniGames error:", e); }
@@ -39414,7 +39472,7 @@ if (!pk._v15CloseSaveHooked && typeof pk.close === "function") {
 pk._v15CloseSaveHooked = true;
 var _origClose = pk.close;
 pk.close = function () {
-try { if (typeof pk.saveData === "function") pk.saveData(); } catch (_) {}
+try { if (typeof pk.saveData === "function") pk.saveData(); } catch (_) { void _; }
 var ret = _origClose.apply(this, arguments);
 try {
 var ov = document.getElementById("title-overlay");
@@ -39423,11 +39481,11 @@ if (!inTitleNow && window.SL.State && typeof window.SL.State.saveToSlot === "fun
 var slNo = window.SL.State.getActiveSlot();
 if (slNo) window.SL.State.saveToSlot(slNo);
 }
-} catch (_) {}
+} catch (_) { void _; }
 return ret;
 };
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 function syncTopMinigamesBtn() {
 var topStudy = document.getElementById("btn-top-study");
@@ -39456,7 +39514,7 @@ var HOVER_SEL = ".choice-btn, [data-hq], .bcmd-btn, .v14-td-c4btn, .v14-td-oxbtn
 var curHoverEl = null;
 function clearHover() {
 if (curHoverEl) {
-try { curHoverEl.classList.remove("sl-hover"); } catch (_) {}
+try { curHoverEl.classList.remove("sl-hover"); } catch (_) { void _; }
 curHoverEl = null;
 }
 }
@@ -39465,7 +39523,7 @@ if (el === curHoverEl) return;
 clearHover();
 if (el && !el.disabled) {
 curHoverEl = el;
-try { curHoverEl.classList.add("sl-hover"); } catch (_) {}
+try { curHoverEl.classList.add("sl-hover"); } catch (_) { void _; }
 }
 }
 function handleMove(ev) {
@@ -39501,10 +39559,9 @@ if (ae && ae.matches && ae.matches("[data-hq], .choice-btn, .v14-td-c4btn, .v14-
 ae.blur();
 }
 }
-} catch (_) {
-} finally {
+} catch (_) { void _; } finally {
 if (obs && typeof obs.takeRecords === "function") {
-try { obs.takeRecords(); } catch (_) {}
+try { obs.takeRecords(); } catch (_) { void _; }
 }
 obsBusy = false;
 }
@@ -39598,7 +39655,7 @@ if (!ctx || !btn) return;
 ensureUxCss();
 clearActive(ctx.container);
 btn.classList.add("sl-arrow-active");
-try { btn.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (_) {}
+try { btn.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (_) { void _; }
 }
 function move2D(btns, curIdx, dir) {
 if (!btns.length) return -1;
@@ -39630,7 +39687,7 @@ for (var i = 0; i < ctx.btns.length; i++) if (ctx.btns[i].classList.contains("sl
 var nextIdx = move2D(ctx.btns, curIdx, dir);
 if (nextIdx >= 0 && ctx.btns[nextIdx]) {
 setActiveBtn(ctx, ctx.btns[nextIdx]);
-try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("cursor"); } catch (_) {}
+try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("cursor"); } catch (_) { void _; }
 return true;
 }
 return false;
@@ -39758,7 +39815,7 @@ if (!hasAct) setActiveBtn(ctx, ctx.btns[0]);
 });
 mo.observe(spEl, { childList: true, attributes: true, attributeFilter: ["class"] });
 }
-} catch (_) {}
+} catch (_) { void _; }
 window.SL.V15UxNav = {
 getActiveChoiceContext: getActiveChoiceContext,
 move2D: move2D,
@@ -39801,7 +39858,7 @@ var r = el.getBoundingClientRect();
 return r.width > 8 && r.height > 8 && r.bottom > 0 && r.top < window.innerHeight;
 }
 function clearGuide() {
-if (currentEl) { try { currentEl.classList.remove("sl-idle-guide-pulse"); } catch (_) {} currentEl = null; }
+if (currentEl) { try { currentEl.classList.remove("sl-idle-guide-pulse"); } catch (_) { void _; } currentEl = null; }
 if (badgeEl) badgeEl.style.display = "none";
 }
 function pickGuideTarget() {
@@ -55320,7 +55377,7 @@ if (SL.V18Phase48ClassOpsPro && typeof SL.V18Phase48ClassOpsPro.isTeacherUnlocke
 if (SL.V18Phase47SchoolRepairPro && typeof SL.V18Phase47SchoolRepairPro.isTeacherUnlocked === "function" && SL.V18Phase47SchoolRepairPro.isTeacherUnlocked()) return true;
 if (SL.V18Phase46SchoolPro && typeof SL.V18Phase46SchoolPro.isTeacherUnlocked === "function" && SL.V18Phase46SchoolPro.isTeacherUnlocked()) return true;
 if (SL.V18Phase45Pro && typeof SL.V18Phase45Pro.isTeacherUnlocked === "function" && SL.V18Phase45Pro.isTeacherUnlocked()) return true;
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function clearTeacherMemory() {
@@ -55375,7 +55432,7 @@ applyLiteDomState(cur.liteRender);
 if (p.syncUd && SL.V18Phase45Pro && typeof SL.V18Phase45Pro.setUdPrefs === "function") {
 try {
 SL.V18Phase45Pro.setUdPrefs({ reducedMotion: cur.liteRender, ecoSync: cur.liteRender });
-} catch (_) {}
+} catch (_) { void _; }
 }
 return cur;
 }
@@ -55439,7 +55496,7 @@ ttsRate: p.ttsRate,
 ecoSync: !!p.ecoMode || !!p.liteRender
 });
 }
-} catch (_) {}
+} catch (_) { void _; }
 setLitePrefs({ liteRender: !!p.liteRender });
 return { ok: true, compat: "SLCFG49", payload: p };
 }
@@ -55540,6 +55597,34 @@ bars +
 "<text x='30' y='204' font-size='10' fill='#64748b'>■灰: 単元前(Pre)  ■青: 単元後(Post)</text>" +
 "</svg>";
 }
+function buildPrePostSvgEl(analysis) {
+var NS = "http://www.w3.org/2000/svg";
+var mkSvg = function (tag, attrs) {
+var el = (typeof document.createElementNS === "function") ? document.createElementNS(NS, tag) : document.createElement(tag);
+if (attrs) {
+var ks = Object.keys(attrs);
+for (var i = 0; i < ks.length; i++) el.setAttribute(ks[i], String(attrs[ks[i]]));
+}
+return el;
+};
+var svg = mkSvg("svg", { viewBox: "0 0 560 210", width: "560", height: "210", role: "img", "aria-label": "単元前後6観点変容グラフ" });
+svg.appendChild(mkSvg("line", { x1: 24, y1: 165, x2: 540, y2: 165, stroke: "#334155", "stroke-width": "1.5" }));
+var rows = (analysis && analysis.aspectRows) || [];
+rows.forEach(function (r, idx) {
+var x = 42 + idx * 84;
+var h1 = Math.max(4, Math.round((r.preAvg / 100) * 130));
+var h2 = Math.max(4, Math.round((r.postAvg / 100) * 130));
+var dTxt = (r.delta >= 0 ? "+" : "") + r.delta;
+svg.appendChild(mkSvg("rect", { x: x, y: 165 - h1, width: 22, height: h1, fill: "#94a3b8", rx: 3 }));
+svg.appendChild(mkSvg("rect", { x: x + 26, y: 165 - h2, width: 22, height: h2, fill: "#2563eb", rx: 3 }));
+var t1 = mkSvg("text", { x: x + 24, y: 184, "text-anchor": "middle", "font-size": "11", fill: "#cbd5e1" }); t1.textContent = String(r.label || ""); svg.appendChild(t1);
+var t2 = mkSvg("text", { x: x + 24, y: Math.max(14, 158 - Math.max(h1, h2)), "text-anchor": "middle", "font-size": "10", fill: "#34d399" }); t2.textContent = dTxt; svg.appendChild(t2);
+});
+var leg = mkSvg("text", { x: 30, y: 204, "font-size": "10", fill: "#94a3b8" });
+leg.textContent = "■灰: 単元前(Pre)  ■青: 単元後(Post)";
+svg.appendChild(leg);
+return svg;
+}
 function buildPrePostA4Html(opts) {
 if (!isTeacherUnlocked() || !teacherMemory.lastPrePost) return "";
 var a = teacherMemory.lastPrePost;
@@ -55636,22 +55721,24 @@ input.addEventListener("input", function () { filterLauncherTiles(input.value); 
 bar.appendChild(input);
 container.appendChild(bar);
 }
-function addTile(id, html, onClick) {
+function addTile(id, title, sub, onClick) {
 if (document.getElementById(id)) return;
 var btn = document.createElement("button");
 btn.type = "button";
 btn.id = id;
 btn.className = "v18-p46-tile";
-btn.innerHTML = html;
+var tb = document.createElement("b"); tb.textContent = title;
+btn.appendChild(tb);
+btn.appendChild(typeof document.createTextNode === "function" ? document.createTextNode(sub) : (function () { var sp = document.createElement("span"); sp.textContent = sub; return sp; })());
 if (typeof btn.addEventListener === "function") btn.addEventListener("click", onClick);
 grid.appendChild(btn);
 }
-addTile("v18-p49-go-hub", "<b>📋 授業展開＆軽量</b>SLCFG49・Pre/Post (Alt+9)", function () { openOpsLiteModal("flow"); });
-addTile("v18-p49-go-inquiry", "<b>🌟 ミニ探究＆レイド</b>6観点ルーブリック・三代リレー", function () {
+addTile("v18-p49-go-hub", "📋 授業展開＆軽量", "SLCFG49・Pre/Post (Alt+9)", function () { openOpsLiteModal("flow"); });
+addTile("v18-p49-go-inquiry", "🌟 ミニ探究＆レイド", "6観点ルーブリック・三代リレー", function () {
 if (SL.V18Phase49InquiryRelayPro) SL.V18Phase49InquiryRelayPro.openInquiryRelayModal("inquiry");
 });
 var lite = loadLitePrefs().liteRender;
-addTile("v18-p49-toggle-lite", "<b>⚡ 省電力・軽量描画: " + (lite ? "ON" : "OFF") + "</b>低負荷端末モード", function () {
+addTile("v18-p49-toggle-lite", "⚡ 省電力・軽量描画: " + (lite ? "ON" : "OFF"), "低負荷端末モード", function () {
 setLitePrefs({ liteRender: !loadLitePrefs().liteRender, syncUd: true });
 if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.openLauncherModal) SL.V18Phase46RpgUxPro.openLauncherModal();
 });
@@ -55659,12 +55746,12 @@ filterLauncherTiles("");
 return true;
 }
  function closeOtherModals() {
-try { if (SL.V18Phase49InquiryRelayPro && SL.V18Phase49InquiryRelayPro.closeInquiryRelayModal) SL.V18Phase49InquiryRelayPro.closeInquiryRelayModal(); } catch (_) {}
-try { if (SL.V18Phase48ClassOpsPro && SL.V18Phase48ClassOpsPro.closeClassOpsModal) SL.V18Phase48ClassOpsPro.closeClassOpsModal(); } catch (_) {}
-try { if (SL.V18Phase48LessonReflectPro && SL.V18Phase48LessonReflectPro.closeLessonReflectModal) SL.V18Phase48LessonReflectPro.closeLessonReflectModal(); } catch (_) {}
-try { if (SL.V18Phase47SrsCertPro && SL.V18Phase47SrsCertPro.closeSrsCertModal) SL.V18Phase47SrsCertPro.closeSrsCertModal(); } catch (_) {}
-try { if (SL.V18Phase47SchoolRepairPro && SL.V18Phase47SchoolRepairPro.closeHubModal) SL.V18Phase47SchoolRepairPro.closeHubModal(); } catch (_) {}
-try { if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.closeAllPhase46Modals) SL.V18Phase46RpgUxPro.closeAllPhase46Modals(); } catch (_) {}
+try { if (SL.V18Phase49InquiryRelayPro && SL.V18Phase49InquiryRelayPro.closeInquiryRelayModal) SL.V18Phase49InquiryRelayPro.closeInquiryRelayModal(); } catch (_) { void _; }
+try { if (SL.V18Phase48ClassOpsPro && SL.V18Phase48ClassOpsPro.closeClassOpsModal) SL.V18Phase48ClassOpsPro.closeClassOpsModal(); } catch (_) { void _; }
+try { if (SL.V18Phase48LessonReflectPro && SL.V18Phase48LessonReflectPro.closeLessonReflectModal) SL.V18Phase48LessonReflectPro.closeLessonReflectModal(); } catch (_) { void _; }
+try { if (SL.V18Phase47SrsCertPro && SL.V18Phase47SrsCertPro.closeSrsCertModal) SL.V18Phase47SrsCertPro.closeSrsCertModal(); } catch (_) { void _; }
+try { if (SL.V18Phase47SchoolRepairPro && SL.V18Phase47SchoolRepairPro.closeHubModal) SL.V18Phase47SchoolRepairPro.closeHubModal(); } catch (_) { void _; }
+try { if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.closeAllPhase46Modals) SL.V18Phase46RpgUxPro.closeAllPhase46Modals(); } catch (_) { void _; }
 }
 function closeOpsLiteModal() {
 if (typeof document === "undefined") return false;
@@ -55685,28 +55772,34 @@ box.style.cssText = "background:#0f172a;color:#f8fafc;border:1px solid #334155;b
 function render() {
 var flow = loadActiveFlow(), lite = loadLitePrefs();
 var unlocked = isTeacherUnlocked();
-var header = "<div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px;'>" +
-"<b>📋 授業サポート・省電力設定</b>" +
-"<button type='button' id='v18-p49b-close'>✕ 閉じる</button></div>" +
-"<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;'>" +
-"<button type='button' id='v18-p49b-t-flow'>⏱️ 授業展開 (SLCFG49)</button>" +
-"<button type='button' id='v18-p49b-t-prepost'>📈 Pre/Post変容分析</button>" +
-"<button type='button' id='v18-p49b-t-lite'>⚡ 省電力・軽量描画</button>" +
-"<button type='button' id='v18-p49b-go-p49a'>🌟 ミニ探究＆レイドへ</button></div>";
-var body = "";
+while (box.firstChild) box.removeChild(box.firstChild);
+var mkTxt = function (s) { return typeof document.createTextNode === "function" ? document.createTextNode(String(s)) : (function () { var sp = document.createElement("span"); sp.textContent = String(s); return sp; })(); };
+var mkBtn = function (id, txt) { var bt = document.createElement("button"); bt.type = "button"; bt.id = id; bt.textContent = txt; return bt; };
+var mkB = function (txt) { var bEl = document.createElement("b"); bEl.textContent = String(txt); return bEl; };
+var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px;";
+hd.appendChild(mkB("📋 授業サポート・省電力設定")); hd.appendChild(mkBtn("v18-p49b-close", "✕ 閉じる")); box.appendChild(hd);
+var tabs = document.createElement("div"); tabs.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;";
+tabs.appendChild(mkBtn("v18-p49b-t-flow", "⏱️ 授業展開 (SLCFG49)"));
+tabs.appendChild(mkBtn("v18-p49b-t-prepost", "📈 Pre/Post変容分析"));
+tabs.appendChild(mkBtn("v18-p49b-t-lite", "⚡ 省電力・軽量描画"));
+tabs.appendChild(mkBtn("v18-p49b-go-p49a", "🌟 ミニ探究＆レイドへ"));
+box.appendChild(tabs);
+var bodyEl = document.createElement("div");
 if (tab === "flow") {
-body = "<div><div>現在適用中: <b>" + esc(flow.label) + "</b>（注目観点: " + esc(flow.focusAspect) + "）</div>" +
-"<div>教員認証: " + (unlocked ? "解除済（SLCFG49発行可能）" : "ロック中（児童生徒はSLCFG49/48/47コード適用のみ可能）") + "</div></div>";
+var f1 = document.createElement("div"); f1.appendChild(mkTxt("現在適用中: ")); f1.appendChild(mkB(flow.label)); f1.appendChild(mkTxt("（注目観点: " + String(flow.focusAspect || "") + "）"));
+var f2 = document.createElement("div"); f2.textContent = "教員認証: " + (unlocked ? "解除済（SLCFG49発行可能）" : "ロック中（児童生徒はSLCFG49/48/47コード適用のみ可能）");
+bodyEl.appendChild(f1); bodyEl.appendChild(f2);
 } else if (tab === "prepost") {
-body = unlocked
-? "<div><div>単元前後（Pre/Post）の匿名データ・SLC46から6観点の伸びSVGとA4/BOM付CSVを生成できます。</div>" + (teacherMemory.lastPrePost ? buildPrePostSvg(teacherMemory.lastPrePost) : "") + "</div>"
-: "<div>教員認証を解除するとPre/Post変容分析・CSV出力が利用できます。</div>";
+var pp = document.createElement("div");
+pp.textContent = unlocked ? "単元前後（Pre/Post）の匿名データ・SLC46から6観点の伸びSVGとA4/BOM付CSVを生成できます。" : "教員認証を解除するとPre/Post変容分析・CSV出力が利用できます。";
+bodyEl.appendChild(pp);
+if (unlocked && teacherMemory.lastPrePost) bodyEl.appendChild(buildPrePostSvgEl(teacherMemory.lastPrePost));
 } else {
-body = "<div><div>省電力・軽量描画モード: <b>" + (lite.liteRender ? "ON" : "OFF") + "</b></div>" +
-"<div>ランチャーピン留め数: " + lite.pinnedTiles.length + "件</div>" +
-"<button type='button' id='v18-p49b-lite-btn'>軽量描画を切り替える</button></div>";
+var l1 = document.createElement("div"); l1.appendChild(mkTxt("省電力・軽量描画モード: ")); l1.appendChild(mkB(lite.liteRender ? "ON" : "OFF"));
+var l2 = document.createElement("div"); l2.textContent = "ランチャーピン留め数: " + lite.pinnedTiles.length + "件";
+bodyEl.appendChild(l1); bodyEl.appendChild(l2); bodyEl.appendChild(mkBtn("v18-p49b-lite-btn", "軽量描画を切り替える"));
 }
-box.innerHTML = header + body;
+box.appendChild(bodyEl);
 var cl = box.querySelector("#v18-p49b-close"); if (cl) cl.addEventListener("click", closeOpsLiteModal);
 var b1 = box.querySelector("#v18-p49b-t-flow"); if (b1) b1.addEventListener("click", function () { tab = "flow"; render(); });
 var b2 = box.querySelector("#v18-p49b-t-prepost"); if (b2) b2.addEventListener("click", function () { tab = "prepost"; render(); });
@@ -55772,7 +55865,7 @@ if (SL.V18Phase49InquiryRelayPro) {
 inqCount = SL.V18Phase49InquiryRelayPro.loadInquiryState().entries.length;
 steleCount = SL.V18Phase49InquiryRelayPro.loadRelayState().steleInscriptions.length;
 }
-} catch (_) {}
+} catch (_) { void _; }
 var lite = loadLitePrefs();
 return Object.assign({}, base, {
 phase49: {
@@ -56903,8 +56996,8 @@ function applyThrottleDomState(prefs) {
 if (typeof document === "undefined" || !document.body) return;
 var mode = (prefs && prefs.effectiveMode) || (prefs && prefs.mode) || "balanced";
 document.body._v18ThrottleMode = mode;
-try { if (document.body.setAttribute) document.body.setAttribute("data-v18-throttle", mode); } catch (_) {}
-try { if (document.body.classList) document.body.classList.toggle("v18-throttle-eco", mode === "eco"); } catch (_) {}
+try { if (document.body.setAttribute) document.body.setAttribute("data-v18-throttle", mode); } catch (_) { void _; }
+try { if (document.body.classList) document.body.classList.toggle("v18-throttle-eco", mode === "eco"); } catch (_) { void _; }
 }
 function setThrottlePrefs(patch) {
 var cur = loadThrottlePrefs();
@@ -56920,7 +57013,7 @@ try {
 if (SL.V18Phase49LessonOpsLitePro && typeof SL.V18Phase49LessonOpsLitePro.setLitePrefs === "function") {
 SL.V18Phase49LessonOpsLitePro.setLitePrefs({ liteRender: true, syncUd: false });
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 return next;
 }
@@ -56963,7 +57056,7 @@ try {
 if (typeof document !== "undefined" && document.querySelectorAll) {
 inlineNodes = Array.prototype.slice.call(document.querySelectorAll('script[type="application/x-sl-pack"][data-pack-src]'));
 }
-} catch (_) {}
+} catch (_) { void _; }
 var seen = {}, duplicates = [];
 inlineNodes.forEach(function (n) {
 var raw = String((n.getAttribute && n.getAttribute("data-pack-src")) || "").replace(/^\.\.\//, "");
@@ -56974,7 +57067,7 @@ seen[raw] = true;
 var loaderState = null;
 try {
 if (SL.LazyPackLoader && typeof SL.LazyPackLoader.getState === "function") loaderState = SL.LazyPackLoader.getState();
-} catch (_) {}
+} catch (_) { void _; }
 var foundPacks = Object.keys(seen).length;
 var loadedCount = loaderState && typeof loaderState.loaded === "number" ? loaderState.loaded : foundPacks;
 var v11PacksLen = Array.isArray(SL.V11_PACKS) ? SL.V11_PACKS.length : 0;
@@ -57027,36 +57120,51 @@ var ov = document.createElement("div");
 ov.id = MODAL_ID;
 function render(t) {
 activeTab = t;
-var body = "";
+while (ov.firstChild) ov.removeChild(ov.firstChild);
+var mkTxt = function (s) { return typeof document.createTextNode === "function" ? document.createTextNode(String(s)) : (function () { var sp = document.createElement("span"); sp.textContent = String(s); return sp; })(); };
+var mkBtn = function (id, txt, cls) { var bt = document.createElement("button"); bt.type = "button"; bt.id = id; if (cls) bt.className = cls; bt.textContent = txt; return bt; };
+var mkB = function (txt) { var bEl = document.createElement("b"); bEl.textContent = String(txt); return bEl; };
+var box = document.createElement("div"); box.className = "v18-p50b-box";
+var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+hd.appendChild(mkB("⚙️ 動作・表示設定")); hd.appendChild(mkBtn("v18-p50b-close", "閉じる"));
+box.appendChild(hd);
+var tabsEl = document.createElement("div"); tabsEl.className = "v18-p50b-tabs";
+if (!homeOnly) tabsEl.appendChild(mkBtn("v18-p50b-tab-raid", "🤝 学級レイド (SLRD50)", t === "raid" ? "active" : ""));
+tabsEl.appendChild(mkBtn("v18-p50b-tab-perf", "⚡ 描画スロットリング", t === "perf" ? "active" : ""));
+tabsEl.appendChild(mkBtn("v18-p50b-tab-pack", "🧩 パック整合チェック", t === "pack" ? "active" : ""));
+tabsEl.appendChild(mkBtn("v18-p50b-go-pf", "📊 ポートフォリオ/復習へ"));
+box.appendChild(tabsEl);
 if (t === "raid" && !homeOnly) {
 var b = RAID_BOSSES_50[0];
-body = "<div>ボス: <b>" + esc(b.name) + "</b>（HP " + b.maxHp + " / " + esc(b.weakUnitHint) + "）</div>" +
-"<div style='margin:6px 0;color:#94a3b8;'>Phase 1: 通常 ／ Phase 2(≤60%): 弱点1.8倍 ／ Phase 3(≤30%): 共鳴2.2倍</div>" +
-"<button type='button' id='v18-p50b-gen-rd'>🤝 貢献コード生成 (SLRD50)</button>" +
-"<div id='v18-p50b-rd-out' style='margin-top:6px;word-break:break-all;font-size:11px;color:#38bdf8;'></div>";
+var r1 = document.createElement("div");
+r1.appendChild(mkTxt("ボス: ")); r1.appendChild(mkB(b.name));
+r1.appendChild(mkTxt("（HP " + b.maxHp + " / " + String(b.weakUnitHint || "") + "）"));
+var r2 = document.createElement("div"); r2.style.cssText = "margin:6px 0;color:#94a3b8;";
+r2.textContent = "Phase 1: 通常 ／ Phase 2(≤60%): 弱点1.8倍 ／ Phase 3(≤30%): 共鳴2.2倍";
+var rOut = document.createElement("div"); rOut.id = "v18-p50b-rd-out"; rOut.style.cssText = "margin-top:6px;word-break:break-all;font-size:11px;color:#38bdf8;";
+box.appendChild(r1); box.appendChild(r2); box.appendChild(mkBtn("v18-p50b-gen-rd", "🤝 貢献コード生成 (SLRD50)")); box.appendChild(rOut);
 } else if (t === "perf") {
 var tp = loadThrottlePrefs();
-body = "<div>現在モード: <b>" + esc(tp.effectiveMode) + "</b> ／ 目標FPS: <b>" + tp.targetFps + "</b> ／ パーティクル停止: <b>" + (tp.disableParticles ? "ON" : "OFF") + "</b></div>" +
-"<div style='display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;'>" +
-"<button type='button' id='v18-p50b-m-auto'>自動</button>" +
-"<button type='button' id='v18-p50b-m-bal'>バランス(30fps)</button>" +
-"<button type='button' id='v18-p50b-m-eco'>省電力(20fps)</button>" +
-"<button type='button' id='v18-p50b-m-std'>標準(60fps)</button></div>";
+var p1 = document.createElement("div");
+p1.appendChild(mkTxt("現在モード: ")); p1.appendChild(mkB(tp.effectiveMode));
+p1.appendChild(mkTxt(" ／ 目標FPS: ")); p1.appendChild(mkB(tp.targetFps));
+p1.appendChild(mkTxt(" ／ パーティクル停止: ")); p1.appendChild(mkB(tp.disableParticles ? "ON" : "OFF"));
+var pRow = document.createElement("div"); pRow.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;";
+pRow.appendChild(mkBtn("v18-p50b-m-auto", "自動"));
+pRow.appendChild(mkBtn("v18-p50b-m-bal", "バランス(30fps)"));
+pRow.appendChild(mkBtn("v18-p50b-m-eco", "省電力(20fps)"));
+pRow.appendChild(mkBtn("v18-p50b-m-std", "標準(60fps)"));
+box.appendChild(p1); box.appendChild(pRow);
 } else {
 var integ = inspectLazyPackIntegrity();
-body = "<div>遅延パック状態: <b>" + esc(integ.status) + "</b>（想定 " + integ.expected + " / 検出 " + integ.foundPacks + " / 読込 " + integ.loadedCount + " / 重複 " + integ.duplicatePacks.length + "）</div>" +
-"<div style='margin-top:6px;'>クイズチャンク: V11=" + integ.v11PackChunks + " / QUIZ=" + integ.quizPackChunks + "</div>";
+var k1 = document.createElement("div");
+k1.appendChild(mkTxt("遅延パック状態: ")); k1.appendChild(mkB(integ.status));
+k1.appendChild(mkTxt("（想定 " + integ.expected + " / 検出 " + integ.foundPacks + " / 読込 " + integ.loadedCount + " / 重複 " + integ.duplicatePacks.length + "）"));
+var k2 = document.createElement("div"); k2.style.marginTop = "6px";
+k2.textContent = "クイズチャンク: V11=" + integ.v11PackChunks + " / QUIZ=" + integ.quizPackChunks;
+box.appendChild(k1); box.appendChild(k2);
 }
-ov.innerHTML =
-"<div class='v18-p50b-box'>" +
-"<div style='display:flex;justify-content:space-between;align-items:center;'>" +
-"<b>⚙️ 動作・表示設定</b><button type='button' id='v18-p50b-close'>閉じる</button></div>" +
-"<div class='v18-p50b-tabs'>" +
-(homeOnly ? "" : "<button type='button' id='v18-p50b-tab-raid' class='" + (t === "raid" ? "active" : "") + "'>🤝 学級レイド (SLRD50)</button>") +
-"<button type='button' id='v18-p50b-tab-perf' class='" + (t === "perf" ? "active" : "") + "'>⚡ 描画スロットリング</button>" +
-"<button type='button' id='v18-p50b-tab-pack' class='" + (t === "pack" ? "active" : "") + "'>🧩 パック整合チェック</button>" +
-"<button type='button' id='v18-p50b-go-pf'>📊 ポートフォリオ/復習へ</button></div>" +
-body + "</div>";
+ov.appendChild(box);
 var cl = ov.querySelector("#v18-p50b-close"); if (cl) cl.addEventListener("click", closeOpsHubModal);
 var tr = ov.querySelector("#v18-p50b-tab-raid"); if (tr) tr.addEventListener("click", function () { render("raid"); });
 var tpBtn = ov.querySelector("#v18-p50b-tab-perf"); if (tpBtn) tpBtn.addEventListener("click", function () { render("perf"); });
@@ -57084,19 +57192,21 @@ var modal = document.getElementById("v18-p46-launcher-modal");
 if (!modal) return false;
 var grid = modal.querySelector ? (modal.querySelector(".v18-p46-grid") || modal) : modal;
 if (!grid.appendChild) return false;
-function addTile(id, html, onClick) {
+function addTile(id, title, sub, onClick) {
 if (document.getElementById(id)) return;
 var btn = document.createElement("button");
 btn.type = "button";
 btn.id = id;
-btn.innerHTML = html;
+var tb = document.createElement("b"); tb.textContent = title;
+btn.appendChild(tb);
+btn.appendChild(typeof document.createTextNode === "function" ? document.createTextNode(sub) : (function () { var sp = document.createElement("span"); sp.textContent = sub; return sp; })());
 btn.addEventListener("click", onClick);
 grid.appendChild(btn);
 }
-addTile("v18-p50-go-portfolio", "<b>📊 横断ポートフォリオ</b>年度比較・SLCFG50・復習", function () {
+addTile("v18-p50-go-portfolio", "📊 横断ポートフォリオ", "年度比較・SLCFG50・復習", function () {
 if (SL.V18Phase50PortfolioRemedialPro) SL.V18Phase50PortfolioRemedialPro.openModal("portfolio");
 });
-addTile("v18-p50-go-hub", "<b>⚙️ Phase 50 統合ハブ</b>描画最適化・パック整合 (Alt+0)", function () {
+addTile("v18-p50-go-hub", "⚙️ Phase 50 統合ハブ", "描画最適化・パック整合 (Alt+0)", function () {
 openOpsHubModal(SL._HOME_STUDY_ONLY ? "perf" : "raid");
 });
 return true;
@@ -57140,7 +57250,7 @@ pfCount = SL.V18Phase50PortfolioRemedialPro.loadPortfolioState().entries.length;
 remCount = SL.V18Phase50PortfolioRemedialPro.getRemedialPlan({ limit: 20 }).queue.length;
 var tmA = SL.V18Phase50PortfolioRemedialPro.getTeacherMemoryState();
 memClean = memClean && !tmA.hasFamilyCode && !tmA.hasPortfolioCsv;
-} catch (_) {}
+} catch (_) { void _; }
 }
 var avgMs = frameSamples.length ? frameSamples.reduce(function (a, b) { return a + b; }, 0) / frameSamples.length : 16.7;
 res.phase50 = {

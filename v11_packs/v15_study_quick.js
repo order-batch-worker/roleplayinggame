@@ -50,7 +50,7 @@
   function stopParkWatch() {
     waitingPostStudy = false;
     if (parkObserver) {
-      try { parkObserver.disconnect(); } catch (_) {}
+      try { parkObserver.disconnect(); } catch (_) { void _; }
       parkObserver = null;
     }
   }
@@ -108,7 +108,7 @@
   function openStudySubmit(opts) {
     opts = opts || {};
     if (SL.Audio && typeof SL.Audio.playSE === "function") {
-      try { SL.Audio.playSE("confirm"); } catch (_) {}
+      try { SL.Audio.playSE("confirm"); } catch (_) { void _; }
     }
     if (SL.V14Park && typeof SL.V14Park.open === "function") {
       hookParkClose();
@@ -119,7 +119,7 @@
       try {
         opened = SL.V14Park.open("note") !== false;
       } catch (_) {
-        try { opened = SL.V14Park.open() !== false; } catch (__) {}
+        try { opened = SL.V14Park.open() !== false; } catch (__) { void __; }
       }
       if (!opened) {
         stopParkWatch();
@@ -148,18 +148,19 @@
     var wrap = document.createElement("div");
     wrap.id = "sl-v15-sq-modal";
     wrap.className = "sl-v15-sq-backdrop";
-    wrap.innerHTML =
-      '<div class="sl-v15-sq-card">' +
-        '<div class="sl-v15-sq-title">セーブID ' + escHtml(ctx.slotNo) + '（' + escHtml(hero) + '）を選択しました</div>' +
-        '<div class="sl-v15-sq-desc">ゲームを始める前に家庭学習を提出してフィードバックを受けることもできます。<br>どちらを行いますか？</div>' +
-        '<div class="sl-v15-sq-btns">' +
-          '<button type="button" class="sl-v15-sq-btn study" id="sl-v15-sq-do-study">📘 家庭学習を提出する</button>' +
-          '<button type="button" class="sl-v15-sq-btn primary" id="sl-v15-sq-do-play">▶ このままゲームを始める</button>' +
-          (typeof ctx.backFn === "function"
-            ? '<button type="button" class="sl-v15-sq-btn sub" id="sl-v15-sq-back">← セーブIDを選び直す</button>'
-            : '') +
-        '</div>' +
-      '</div>';
+    var _c = document.createElement("div"); _c.className = "sl-v15-sq-card";
+    var _t = document.createElement("div"); _t.className = "sl-v15-sq-title";
+    _t.textContent = "セーブID " + String(ctx.slotNo) + "（" + String(hero) + "）を選択しました";
+    var _d = document.createElement("div"); _d.className = "sl-v15-sq-desc";
+    _d.appendChild(document.createTextNode("ゲームを始める前に家庭学習を提出してフィードバックを受けることもできます。"));
+    _d.appendChild(document.createElement("br"));
+    _d.appendChild(document.createTextNode("どちらを行いますか？"));
+    var _bs = document.createElement("div"); _bs.className = "sl-v15-sq-btns";
+    var _mkB = function (id, cls, txt) { var bt = document.createElement("button"); bt.type = "button"; bt.className = cls; bt.id = id; bt.textContent = txt; return bt; };
+    _bs.appendChild(_mkB("sl-v15-sq-do-study", "sl-v15-sq-btn study", "📘 家庭学習を提出する"));
+    _bs.appendChild(_mkB("sl-v15-sq-do-play", "sl-v15-sq-btn primary", "▶ このままゲームを始める"));
+    if (typeof ctx.backFn === "function") _bs.appendChild(_mkB("sl-v15-sq-back", "sl-v15-sq-btn sub", "← セーブIDを選び直す"));
+    _c.appendChild(_t); _c.appendChild(_d); _c.appendChild(_bs); wrap.appendChild(_c);
     document.body.appendChild(wrap);
 
     document.getElementById("sl-v15-sq-do-study").addEventListener("click", function () {
@@ -192,16 +193,18 @@
     var wrap = document.createElement("div");
     wrap.id = "sl-v15-sq-modal";
     wrap.className = "sl-v15-sq-backdrop";
-    wrap.innerHTML =
-      '<div class="sl-v15-sq-card">' +
-        '<div class="sl-v15-sq-title">家庭学習の提出・確認が完了しました</div>' +
-        '<div class="sl-v15-sq-desc">セーブID ' + escHtml(ctx.slotNo) + '（' + escHtml(hero) + '）で続けてゲームを始めますか？<br>「提出とフィードバックだけで終わる」を選ぶと、記録を保存してタイトルへ戻ります。</div>' +
-        '<div class="sl-v15-sq-btns">' +
-          '<button type="button" class="sl-v15-sq-btn primary" id="sl-v15-sq-post-play">▶ ゲームを始める</button>' +
-          '<button type="button" class="sl-v15-sq-btn finish" id="sl-v15-sq-post-finish">🏠 提出とフィードバックだけで終わる</button>' +
-          '<button type="button" class="sl-v15-sq-btn study" id="sl-v15-sq-post-again">📘 もう一度家庭学習画面を開く</button>' +
-        '</div>' +
-      '</div>';
+    var _c2 = document.createElement("div"); _c2.className = "sl-v15-sq-card";
+    var _t2 = document.createElement("div"); _t2.className = "sl-v15-sq-title"; _t2.textContent = "家庭学習の提出・確認が完了しました";
+    var _d2 = document.createElement("div"); _d2.className = "sl-v15-sq-desc";
+    _d2.appendChild(document.createTextNode("セーブID " + String(ctx.slotNo) + "（" + String(hero) + "）で続けてゲームを始めますか？"));
+    _d2.appendChild(document.createElement("br"));
+    _d2.appendChild(document.createTextNode("「提出とフィードバックだけで終わる」を選ぶと、記録を保存してタイトルへ戻ります。"));
+    var _bs2 = document.createElement("div"); _bs2.className = "sl-v15-sq-btns";
+    var _mkB2 = function (id, cls, txt) { var bt = document.createElement("button"); bt.type = "button"; bt.className = cls; bt.id = id; bt.textContent = txt; return bt; };
+    _bs2.appendChild(_mkB2("sl-v15-sq-post-play", "sl-v15-sq-btn primary", "▶ ゲームを始める"));
+    _bs2.appendChild(_mkB2("sl-v15-sq-post-finish", "sl-v15-sq-btn finish", "🏠 提出とフィードバックだけで終わる"));
+    _bs2.appendChild(_mkB2("sl-v15-sq-post-again", "sl-v15-sq-btn study", "📘 もう一度家庭学習画面を開く"));
+    _c2.appendChild(_t2); _c2.appendChild(_d2); _c2.appendChild(_bs2); wrap.appendChild(_c2);
     document.body.appendChild(wrap);
 
     document.getElementById("sl-v15-sq-post-play").addEventListener("click", function () {
@@ -215,12 +218,12 @@
       var c = pendingStartCtx;
       pendingStartCtx = null;
       removeModal();
-      try { if (SL.V14Park && typeof SL.V14Park.saveData === "function") SL.V14Park.saveData(); } catch (_) {}
+      try { if (SL.V14Park && typeof SL.V14Park.saveData === "function") SL.V14Park.saveData(); } catch (_) { void _; }
       try {
         if (SL.State && typeof SL.State.saveToSlot === "function" && c && c.slotNo) {
           SL.State.saveToSlot(c.slotNo);
         }
-      } catch (_) {}
+      } catch (_) { void _; }
       syncTopStudyBtn();
       if (c && typeof c.titleFn === "function") {
         c.titleFn("家庭学習の提出記録をスロット " + (c.slotNo || "") + " に保存して終了しました。");
@@ -313,11 +316,11 @@
   }
 
   function openMiniGames(fromTitle) {
-    try { window.SL.Audio && window.SL.Audio.unlock && window.SL.Audio.unlock(); } catch (_) {}
-    try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("confirm"); } catch (_) {}
+    try { window.SL.Audio && window.SL.Audio.unlock && window.SL.Audio.unlock(); } catch (_) { void _; }
+    try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("confirm"); } catch (_) { void _; }
     var pk = window.SL && (window.SL.V14StudyPark || window.SL.V14Park);
     if (!pk || typeof pk.open !== "function") {
-      try { window.SL.UI && window.SL.UI.showToast && window.SL.UI.showToast("ミニゲーム広場を読み込み中です"); } catch (_) {}
+      try { window.SL.UI && window.SL.UI.showToast && window.SL.UI.showToast("ミニゲーム広場を読み込み中です"); } catch (_) { void _; }
       return;
     }
     try { pk.open("park"); } catch (e) { console.error("openMiniGames error:", e); }
@@ -326,7 +329,7 @@
         pk._v15CloseSaveHooked = true;
         var _origClose = pk.close;
         pk.close = function () {
-          try { if (typeof pk.saveData === "function") pk.saveData(); } catch (_) {}
+          try { if (typeof pk.saveData === "function") pk.saveData(); } catch (_) { void _; }
           var ret = _origClose.apply(this, arguments);
           try {
             var ov = document.getElementById("title-overlay");
@@ -335,11 +338,11 @@
               var slNo = window.SL.State.getActiveSlot();
               if (slNo) window.SL.State.saveToSlot(slNo);
             }
-          } catch (_) {}
+          } catch (_) { void _; }
           return ret;
         };
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function syncTopMinigamesBtn() {
@@ -371,7 +374,7 @@
 
     function clearHover() {
       if (curHoverEl) {
-        try { curHoverEl.classList.remove("sl-hover"); } catch (_) {}
+        try { curHoverEl.classList.remove("sl-hover"); } catch (_) { void _; }
         curHoverEl = null;
       }
     }
@@ -380,7 +383,7 @@
       clearHover();
       if (el && !el.disabled) {
         curHoverEl = el;
-        try { curHoverEl.classList.add("sl-hover"); } catch (_) {}
+        try { curHoverEl.classList.add("sl-hover"); } catch (_) { void _; }
       }
     }
     function handleMove(ev) {
@@ -418,10 +421,9 @@
               ae.blur();
             }
           }
-        } catch (_) {
-        } finally {
+        } catch (_) { void _; } finally {
           if (obs && typeof obs.takeRecords === "function") {
-            try { obs.takeRecords(); } catch (_) {}
+            try { obs.takeRecords(); } catch (_) { void _; }
           }
           obsBusy = false;
         }
@@ -520,7 +522,7 @@
     ensureUxCss();
     clearActive(ctx.container);
     btn.classList.add("sl-arrow-active");
-    try { btn.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (_) {}
+    try { btn.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (_) { void _; }
   }
   function move2D(btns, curIdx, dir) {
     if (!btns.length) return -1;
@@ -552,7 +554,7 @@
     var nextIdx = move2D(ctx.btns, curIdx, dir);
     if (nextIdx >= 0 && ctx.btns[nextIdx]) {
       setActiveBtn(ctx, ctx.btns[nextIdx]);
-      try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("cursor"); } catch (_) {}
+      try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("cursor"); } catch (_) { void _; }
       return true;
     }
     return false;
@@ -680,7 +682,7 @@
       });
       mo.observe(spEl, { childList: true, attributes: true, attributeFilter: ["class"] });
     }
-  } catch (_) {}
+  } catch (_) { void _; }
   window.SL.V15UxNav = {
     getActiveChoiceContext: getActiveChoiceContext,
     move2D: move2D,
@@ -729,7 +731,7 @@
   }
 
   function clearGuide() {
-    if (currentEl) { try { currentEl.classList.remove("sl-idle-guide-pulse"); } catch (_) {} currentEl = null; }
+    if (currentEl) { try { currentEl.classList.remove("sl-idle-guide-pulse"); } catch (_) { void _; } currentEl = null; }
     if (badgeEl) badgeEl.style.display = "none";
   }
 

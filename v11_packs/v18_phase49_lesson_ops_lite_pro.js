@@ -168,7 +168,7 @@
       if (SL.V18Phase47SchoolRepairPro && typeof SL.V18Phase47SchoolRepairPro.isTeacherUnlocked === "function" && SL.V18Phase47SchoolRepairPro.isTeacherUnlocked()) return true;
       if (SL.V18Phase46SchoolPro && typeof SL.V18Phase46SchoolPro.isTeacherUnlocked === "function" && SL.V18Phase46SchoolPro.isTeacherUnlocked()) return true;
       if (SL.V18Phase45Pro && typeof SL.V18Phase45Pro.isTeacherUnlocked === "function" && SL.V18Phase45Pro.isTeacherUnlocked()) return true;
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -229,7 +229,7 @@
     if (p.syncUd && SL.V18Phase45Pro && typeof SL.V18Phase45Pro.setUdPrefs === "function") {
       try {
         SL.V18Phase45Pro.setUdPrefs({ reducedMotion: cur.liteRender, ecoSync: cur.liteRender });
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     return cur;
   }
@@ -298,7 +298,7 @@
             ecoSync: !!p.ecoMode || !!p.liteRender
           });
         }
-      } catch (_) {}
+      } catch (_) { void _; }
       setLitePrefs({ liteRender: !!p.liteRender });
       return { ok: true, compat: "SLCFG49", payload: p };
     }
@@ -408,6 +408,35 @@
       "</svg>";
   }
 
+  function buildPrePostSvgEl(analysis) {
+    var NS = "http://www.w3.org/2000/svg";
+    var mkSvg = function (tag, attrs) {
+      var el = (typeof document.createElementNS === "function") ? document.createElementNS(NS, tag) : document.createElement(tag);
+      if (attrs) {
+        var ks = Object.keys(attrs);
+        for (var i = 0; i < ks.length; i++) el.setAttribute(ks[i], String(attrs[ks[i]]));
+      }
+      return el;
+    };
+    var svg = mkSvg("svg", { viewBox: "0 0 560 210", width: "560", height: "210", role: "img", "aria-label": "単元前後6観点変容グラフ" });
+    svg.appendChild(mkSvg("line", { x1: 24, y1: 165, x2: 540, y2: 165, stroke: "#334155", "stroke-width": "1.5" }));
+    var rows = (analysis && analysis.aspectRows) || [];
+    rows.forEach(function (r, idx) {
+      var x = 42 + idx * 84;
+      var h1 = Math.max(4, Math.round((r.preAvg / 100) * 130));
+      var h2 = Math.max(4, Math.round((r.postAvg / 100) * 130));
+      var dTxt = (r.delta >= 0 ? "+" : "") + r.delta;
+      svg.appendChild(mkSvg("rect", { x: x, y: 165 - h1, width: 22, height: h1, fill: "#94a3b8", rx: 3 }));
+      svg.appendChild(mkSvg("rect", { x: x + 26, y: 165 - h2, width: 22, height: h2, fill: "#2563eb", rx: 3 }));
+      var t1 = mkSvg("text", { x: x + 24, y: 184, "text-anchor": "middle", "font-size": "11", fill: "#cbd5e1" }); t1.textContent = String(r.label || ""); svg.appendChild(t1);
+      var t2 = mkSvg("text", { x: x + 24, y: Math.max(14, 158 - Math.max(h1, h2)), "text-anchor": "middle", "font-size": "10", fill: "#34d399" }); t2.textContent = dTxt; svg.appendChild(t2);
+    });
+    var leg = mkSvg("text", { x: 30, y: 204, "font-size": "10", fill: "#94a3b8" });
+    leg.textContent = "■灰: 単元前(Pre)  ■青: 単元後(Post)";
+    svg.appendChild(leg);
+    return svg;
+  }
+
   function buildPrePostA4Html(opts) {
     if (!isTeacherUnlocked() || !teacherMemory.lastPrePost) return "";
     var a = teacherMemory.lastPrePost;
@@ -512,23 +541,25 @@
       container.appendChild(bar);
     }
 
-    function addTile(id, html, onClick) {
+    function addTile(id, title, sub, onClick) {
       if (document.getElementById(id)) return;
       var btn = document.createElement("button");
       btn.type = "button";
       btn.id = id;
       btn.className = "v18-p46-tile";
-      btn.innerHTML = html;
+      var tb = document.createElement("b"); tb.textContent = title;
+      btn.appendChild(tb);
+      btn.appendChild(typeof document.createTextNode === "function" ? document.createTextNode(sub) : (function () { var sp = document.createElement("span"); sp.textContent = sub; return sp; })());
       if (typeof btn.addEventListener === "function") btn.addEventListener("click", onClick);
       grid.appendChild(btn);
     }
 
-    addTile("v18-p49-go-hub", "<b>📋 授業展開＆軽量</b>SLCFG49・Pre/Post (Alt+9)", function () { openOpsLiteModal("flow"); });
-    addTile("v18-p49-go-inquiry", "<b>🌟 ミニ探究＆レイド</b>6観点ルーブリック・三代リレー", function () {
+    addTile("v18-p49-go-hub", "📋 授業展開＆軽量", "SLCFG49・Pre/Post (Alt+9)", function () { openOpsLiteModal("flow"); });
+    addTile("v18-p49-go-inquiry", "🌟 ミニ探究＆レイド", "6観点ルーブリック・三代リレー", function () {
       if (SL.V18Phase49InquiryRelayPro) SL.V18Phase49InquiryRelayPro.openInquiryRelayModal("inquiry");
     });
     var lite = loadLitePrefs().liteRender;
-    addTile("v18-p49-toggle-lite", "<b>⚡ 省電力・軽量描画: " + (lite ? "ON" : "OFF") + "</b>低負荷端末モード", function () {
+    addTile("v18-p49-toggle-lite", "⚡ 省電力・軽量描画: " + (lite ? "ON" : "OFF"), "低負荷端末モード", function () {
       setLitePrefs({ liteRender: !loadLitePrefs().liteRender, syncUd: true });
       if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.openLauncherModal) SL.V18Phase46RpgUxPro.openLauncherModal();
     });
@@ -538,12 +569,12 @@
 
   /* === 案D: Alt+9 ハブ＆モーダル排他＆安全Escape＆PerfDiag === */
   function closeOtherModals() {
-    try { if (SL.V18Phase49InquiryRelayPro && SL.V18Phase49InquiryRelayPro.closeInquiryRelayModal) SL.V18Phase49InquiryRelayPro.closeInquiryRelayModal(); } catch (_) {}
-    try { if (SL.V18Phase48ClassOpsPro && SL.V18Phase48ClassOpsPro.closeClassOpsModal) SL.V18Phase48ClassOpsPro.closeClassOpsModal(); } catch (_) {}
-    try { if (SL.V18Phase48LessonReflectPro && SL.V18Phase48LessonReflectPro.closeLessonReflectModal) SL.V18Phase48LessonReflectPro.closeLessonReflectModal(); } catch (_) {}
-    try { if (SL.V18Phase47SrsCertPro && SL.V18Phase47SrsCertPro.closeSrsCertModal) SL.V18Phase47SrsCertPro.closeSrsCertModal(); } catch (_) {}
-    try { if (SL.V18Phase47SchoolRepairPro && SL.V18Phase47SchoolRepairPro.closeHubModal) SL.V18Phase47SchoolRepairPro.closeHubModal(); } catch (_) {}
-    try { if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.closeAllPhase46Modals) SL.V18Phase46RpgUxPro.closeAllPhase46Modals(); } catch (_) {}
+    try { if (SL.V18Phase49InquiryRelayPro && SL.V18Phase49InquiryRelayPro.closeInquiryRelayModal) SL.V18Phase49InquiryRelayPro.closeInquiryRelayModal(); } catch (_) { void _; }
+    try { if (SL.V18Phase48ClassOpsPro && SL.V18Phase48ClassOpsPro.closeClassOpsModal) SL.V18Phase48ClassOpsPro.closeClassOpsModal(); } catch (_) { void _; }
+    try { if (SL.V18Phase48LessonReflectPro && SL.V18Phase48LessonReflectPro.closeLessonReflectModal) SL.V18Phase48LessonReflectPro.closeLessonReflectModal(); } catch (_) { void _; }
+    try { if (SL.V18Phase47SrsCertPro && SL.V18Phase47SrsCertPro.closeSrsCertModal) SL.V18Phase47SrsCertPro.closeSrsCertModal(); } catch (_) { void _; }
+    try { if (SL.V18Phase47SchoolRepairPro && SL.V18Phase47SchoolRepairPro.closeHubModal) SL.V18Phase47SchoolRepairPro.closeHubModal(); } catch (_) { void _; }
+    try { if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.closeAllPhase46Modals) SL.V18Phase46RpgUxPro.closeAllPhase46Modals(); } catch (_) { void _; }
   }
 
   function closeOpsLiteModal() {
@@ -567,28 +598,34 @@
     function render() {
       var flow = loadActiveFlow(), lite = loadLitePrefs();
       var unlocked = isTeacherUnlocked();
-      var header = "<div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px;'>" +
-        "<b>📋 授業サポート・省電力設定</b>" +
-        "<button type='button' id='v18-p49b-close'>✕ 閉じる</button></div>" +
-        "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;'>" +
-        "<button type='button' id='v18-p49b-t-flow'>⏱️ 授業展開 (SLCFG49)</button>" +
-        "<button type='button' id='v18-p49b-t-prepost'>📈 Pre/Post変容分析</button>" +
-        "<button type='button' id='v18-p49b-t-lite'>⚡ 省電力・軽量描画</button>" +
-        "<button type='button' id='v18-p49b-go-p49a'>🌟 ミニ探究＆レイドへ</button></div>";
-      var body = "";
+      while (box.firstChild) box.removeChild(box.firstChild);
+      var mkTxt = function (s) { return typeof document.createTextNode === "function" ? document.createTextNode(String(s)) : (function () { var sp = document.createElement("span"); sp.textContent = String(s); return sp; })(); };
+      var mkBtn = function (id, txt) { var bt = document.createElement("button"); bt.type = "button"; bt.id = id; bt.textContent = txt; return bt; };
+      var mkB = function (txt) { var bEl = document.createElement("b"); bEl.textContent = String(txt); return bEl; };
+      var hd = document.createElement("div"); hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px;";
+      hd.appendChild(mkB("📋 授業サポート・省電力設定")); hd.appendChild(mkBtn("v18-p49b-close", "✕ 閉じる")); box.appendChild(hd);
+      var tabs = document.createElement("div"); tabs.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;";
+      tabs.appendChild(mkBtn("v18-p49b-t-flow", "⏱️ 授業展開 (SLCFG49)"));
+      tabs.appendChild(mkBtn("v18-p49b-t-prepost", "📈 Pre/Post変容分析"));
+      tabs.appendChild(mkBtn("v18-p49b-t-lite", "⚡ 省電力・軽量描画"));
+      tabs.appendChild(mkBtn("v18-p49b-go-p49a", "🌟 ミニ探究＆レイドへ"));
+      box.appendChild(tabs);
+      var bodyEl = document.createElement("div");
       if (tab === "flow") {
-        body = "<div><div>現在適用中: <b>" + esc(flow.label) + "</b>（注目観点: " + esc(flow.focusAspect) + "）</div>" +
-          "<div>教員認証: " + (unlocked ? "解除済（SLCFG49発行可能）" : "ロック中（児童生徒はSLCFG49/48/47コード適用のみ可能）") + "</div></div>";
+        var f1 = document.createElement("div"); f1.appendChild(mkTxt("現在適用中: ")); f1.appendChild(mkB(flow.label)); f1.appendChild(mkTxt("（注目観点: " + String(flow.focusAspect || "") + "）"));
+        var f2 = document.createElement("div"); f2.textContent = "教員認証: " + (unlocked ? "解除済（SLCFG49発行可能）" : "ロック中（児童生徒はSLCFG49/48/47コード適用のみ可能）");
+        bodyEl.appendChild(f1); bodyEl.appendChild(f2);
       } else if (tab === "prepost") {
-        body = unlocked
-          ? "<div><div>単元前後（Pre/Post）の匿名データ・SLC46から6観点の伸びSVGとA4/BOM付CSVを生成できます。</div>" + (teacherMemory.lastPrePost ? buildPrePostSvg(teacherMemory.lastPrePost) : "") + "</div>"
-          : "<div>教員認証を解除するとPre/Post変容分析・CSV出力が利用できます。</div>";
+        var pp = document.createElement("div");
+        pp.textContent = unlocked ? "単元前後（Pre/Post）の匿名データ・SLC46から6観点の伸びSVGとA4/BOM付CSVを生成できます。" : "教員認証を解除するとPre/Post変容分析・CSV出力が利用できます。";
+        bodyEl.appendChild(pp);
+        if (unlocked && teacherMemory.lastPrePost) bodyEl.appendChild(buildPrePostSvgEl(teacherMemory.lastPrePost));
       } else {
-        body = "<div><div>省電力・軽量描画モード: <b>" + (lite.liteRender ? "ON" : "OFF") + "</b></div>" +
-          "<div>ランチャーピン留め数: " + lite.pinnedTiles.length + "件</div>" +
-          "<button type='button' id='v18-p49b-lite-btn'>軽量描画を切り替える</button></div>";
+        var l1 = document.createElement("div"); l1.appendChild(mkTxt("省電力・軽量描画モード: ")); l1.appendChild(mkB(lite.liteRender ? "ON" : "OFF"));
+        var l2 = document.createElement("div"); l2.textContent = "ランチャーピン留め数: " + lite.pinnedTiles.length + "件";
+        bodyEl.appendChild(l1); bodyEl.appendChild(l2); bodyEl.appendChild(mkBtn("v18-p49b-lite-btn", "軽量描画を切り替える"));
       }
-      box.innerHTML = header + body;
+      box.appendChild(bodyEl);
       var cl = box.querySelector("#v18-p49b-close"); if (cl) cl.addEventListener("click", closeOpsLiteModal);
       var b1 = box.querySelector("#v18-p49b-t-flow"); if (b1) b1.addEventListener("click", function () { tab = "flow"; render(); });
       var b2 = box.querySelector("#v18-p49b-t-prepost"); if (b2) b2.addEventListener("click", function () { tab = "prepost"; render(); });
@@ -657,7 +694,7 @@
           inqCount = SL.V18Phase49InquiryRelayPro.loadInquiryState().entries.length;
           steleCount = SL.V18Phase49InquiryRelayPro.loadRelayState().steleInscriptions.length;
         }
-      } catch (_) {}
+      } catch (_) { void _; }
       var lite = loadLitePrefs();
       return Object.assign({}, base, {
         phase49: {
