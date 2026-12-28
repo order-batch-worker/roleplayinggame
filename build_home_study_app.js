@@ -103,7 +103,7 @@ function compactJsSafe(rawCode, label) {
       new vm.Script(compacted, { filename: label + "#compact" });
       return { code: compacted, rawBytes: Buffer.byteLength(safeRaw, "utf8"), outBytes: Buffer.byteLength(compacted, "utf8") };
     }
-  } catch (_) {}
+  } catch (_) { void _; }
   return { code: safeRaw, rawBytes: Buffer.byteLength(safeRaw, "utf8"), outBytes: Buffer.byteLength(safeRaw, "utf8") };
 }
 

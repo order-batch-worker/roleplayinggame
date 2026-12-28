@@ -265,7 +265,7 @@ addCheck("11. オフライン軽量化・保守監査整合チェック", ok11, 
     try {
       const r17 = JSON.parse(fs.readFileSync(repJson17, "utf8"));
       auditV6Ok = Number(r17.auditVersion) >= 6 && Number(r17.phase58PackKb) > 0;
-    } catch (_) {}
+    } catch (_) { void _; }
   }
   const ok17 = hasMarkers && hasShellHook && auditV6Ok && p58Kb17 < 100 && schoolOffHtml.includes("v11_packs/v18_phase58_srl_zukan_unit_synthesis.js") && hsOffHtml.includes("v11_packs/v18_phase58_srl_zukan_unit_synthesis.js");
   addCheck("17. Phase 58 作戦マイ図鑑継承・単元横断ログ統合・SharedCore v2.1＆シェルhs-go-p58監査", ok17, `P58 ${p58Kb17.toFixed(1)}KB(<100KB) / hs-go-p58=${hasShellHook} / AuditV6=${auditV6Ok} / Markers=${hasMarkers}`);

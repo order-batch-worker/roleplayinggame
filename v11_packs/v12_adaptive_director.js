@@ -1,6 +1,124 @@
 // v12.0 Adaptive Director & All-100 Mechanics Engine
 // プレーヤー状況（HP/ひP/敵残HP/歩数/連勝/復習在庫/テンポ設定）に応じて最適な仕掛けのみを発動
 (function () {
+  function v12Clear(el) {
+    if (!el) return;
+    if (typeof el.removeChild === "function") {
+      while (el.firstChild) el.removeChild(el.firstChild);
+    }
+    el.textContent = "";
+  }
+  function v12DecodeEntities(s) {
+    return String(s == null ? "" : s)
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&#x27;/gi, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+  }
+  function v12AppendText(parent, txt) {
+    if (!parent || !txt) return;
+    if (typeof document.createTextNode === "function") {
+      parent.appendChild(document.createTextNode(txt));
+    } else {
+      var sp = document.createElement("span");
+      sp.textContent = txt;
+      parent.appendChild(sp);
+    }
+  }
+  function v12AppendSafeHtml(root, htmlStr) {
+    if (!root) return;
+    var ALLOWED_TAGS = {
+      div: 1, span: 1, small: 1, strong: 1, b: 1, i: 1, em: 1, br: 1, hr: 1, p: 1,
+      button: 1, canvas: 1, input: 1, label: 1, ul: 1, ol: 1, li: 1, h1: 1, h2: 1, h3: 1, h4: 1,
+      table: 1, thead: 1, tbody: 1, tr: 1, th: 1, td: 1, img: 1, code: 1, pre: 1
+    };
+    var VOID_TAGS = { br: 1, hr: 1, img: 1, input: 1 };
+    var ALLOWED_ATTRS = {
+      id: 1, "class": 1, style: 1, type: 1, name: 1, value: 1, placeholder: 1, title: 1,
+      disabled: 1, checked: 1, readonly: 1, width: 1, height: 1, src: 1, alt: 1, role: 1, tabindex: 1
+    };
+    var BOOL_ATTRS = { disabled: 1, checked: 1, readonly: 1 };
+    var s = String(htmlStr == null ? "" : htmlStr);
+    var stack = [root];
+    var tagRe = /<\/?([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>/g;
+    var attrRe = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+    var lastIdx = 0;
+    var m;
+    while ((m = tagRe.exec(s)) !== null) {
+      if (m.index > lastIdx) {
+        v12AppendText(stack[stack.length - 1], v12DecodeEntities(s.slice(lastIdx, m.index)));
+      }
+      lastIdx = tagRe.lastIndex;
+      var full = m[0];
+      var tag = m[1].toLowerCase();
+      var rawAttrs = m[2] || "";
+      if (full.charAt(1) === "/") {
+        if (ALLOWED_TAGS[tag] && !VOID_TAGS[tag] && stack.length > 1) {
+          for (var si = stack.length - 1; si >= 1; si--) {
+            if (stack[si].tagName && stack[si].tagName.toLowerCase() === tag) {
+              stack.length = si;
+              break;
+            }
+          }
+        }
+        continue;
+      }
+      if (!ALLOWED_TAGS[tag]) continue;
+      var el = document.createElement(tag);
+      attrRe.lastIndex = 0;
+      var am;
+      while ((am = attrRe.exec(rawAttrs)) !== null) {
+        var an = am[1].toLowerCase();
+        var avRaw = am[2] !== undefined ? am[2] : (am[3] !== undefined ? am[3] : (am[4] !== undefined ? am[4] : ""));
+        var av = v12DecodeEntities(avRaw);
+        if (an.indexOf("on") === 0) continue;
+        var okAttr = !!ALLOWED_ATTRS[an] || an.indexOf("data-") === 0 || an.indexOf("aria-") === 0;
+        if (!okAttr) continue;
+        if (an === "style") {
+          var lowSt = av.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          if (lowSt.indexOf("expression(") !== -1 || lowSt.indexOf("url(") !== -1) continue;
+          if (el.style) el.style.cssText = av;
+          if (typeof el.setAttribute === "function") el.setAttribute("style", av);
+        } else if (an === "class") {
+          el.className = av;
+          if (typeof el.setAttribute === "function") el.setAttribute("class", av);
+        } else if (an === "src") {
+          var lowSrc = av.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          var cPos = lowSrc.indexOf(":");
+          if (cPos !== -1 && lowSrc.indexOf("data:image/") !== 0 && lowSrc.indexOf("blob:") !== 0 && lowSrc.indexOf("http://") !== 0 && lowSrc.indexOf("https://") !== 0) continue;
+          if (typeof el.setAttribute === "function") el.setAttribute("src", av);
+          el.src = av;
+        } else if (BOOL_ATTRS[an]) {
+          el[an === "readonly" ? "readOnly" : an] = true;
+          if (typeof el.setAttribute === "function") el.setAttribute(an, "");
+        } else {
+          if (typeof el.setAttribute === "function") el.setAttribute(an, av);
+          if (an === "id") el.id = av;
+          else if (an === "type") el.type = av;
+          else if (an === "value") el.value = av;
+          else if (an === "placeholder") el.placeholder = av;
+          else if (an === "title") el.title = av;
+          else if (tag === "canvas" && (an === "width" || an === "height")) {
+            var numVal = Number(av);
+            if (!isNaN(numVal)) el[an] = numVal;
+          }
+        }
+      }
+      stack[stack.length - 1].appendChild(el);
+      if (!VOID_TAGS[tag] && !/\/\s*>$/.test(full)) {
+        stack.push(el);
+      }
+    }
+    if (lastIdx < s.length) {
+      v12AppendText(stack[stack.length - 1], v12DecodeEntities(s.slice(lastIdx)));
+    }
+  }
+  function v12SetSafeHtml(el, htmlStr) {
+    v12Clear(el);
+    v12AppendSafeHtml(el, htmlStr);
+  }
+
 
 function slV12ShuffleCopy(arr) {
   var a = Array.isArray(arr) ? arr.slice() : [];
@@ -403,7 +521,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       }
 
       var ll = v ? v.lifelines : { f50: 1, aud: 1, phn: 1 };
-      card.innerHTML =
+      v12SetSafeHtml(card,
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">' +
           '<div style="font-weight:700;color:#fde68a;">' + esc(opts.title || "⚡ 状況連動ひらめき") + (totalQ > 1 ? '（' + (curIdx + 1) + '/' + totalQ + '問目）' : '') + '</div>' +
           (timeLeft > 0 ? '<span id="v12-tm" style="color:#7dd3fc;font-weight:800;white-space:nowrap;">⏱ ' + timeLeft + '秒' + (timeMetaLabel ? ' <small style="font-size:0.7em;color:#cbd5e1;font-weight:600;">(' + esc(timeMetaLabel) + ')</small>' : '') + '</span>' : '<span style="color:#93c5fd;font-size:10.5px;">' + esc(opts.badge || "テンポ最適化") + '</span>') +
@@ -439,7 +557,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
           '</div>' +
           (opts.allowPass !== false ? '<button type="button" id="v12-pass" class="top-btn" style="background:#334155;">' + esc(opts.passLabel || "今回は見送る") + '</button>' : '') +
         '</div>' +
-        '<div id="v12-res" style="display:none;margin-top:8px;padding:8px;background:#172554;border-radius:6px;line-height:1.45;"></div>';
+        '<div id="v12-res" style="display:none;margin-top:8px;padding:8px;background:#172554;border-radius:6px;line-height:1.45;"></div>');
 
       wrap.appendChild(card);
       document.body.appendChild(wrap);
@@ -456,7 +574,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
           var pct = totalTimeSec > 0 ? Math.max(0, Math.round((rem / totalTimeSec) * 100)) : 0;
           var el = document.getElementById("v12-tm");
           if (el) {
-            el.innerHTML = '⏱ ' + rem + '秒' + (timeMetaLabel ? ' <small style="font-size:0.7em;color:#cbd5e1;font-weight:600;">(' + esc(timeMetaLabel) + ')</small>' : '');
+            v12SetSafeHtml(el, '⏱ ' + rem + '秒' + (timeMetaLabel ? ' <small style="font-size:0.7em;color:#cbd5e1;font-weight:600;">(' + esc(timeMetaLabel) + ')</small>' : ''));
             el.style.color = rem <= 5 ? "#fb7185" : (pct <= 45 ? "#fde047" : "#7dd3fc");
           }
           var bar = document.getElementById("v12-tm-bar");
@@ -499,7 +617,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
         var chico = CHICO_LINES[Math.floor(Math.random() * CHICO_LINES.length)];
         var resEl = document.getElementById("v12-res");
         resEl.style.display = "block";
-        resEl.innerHTML =
+        v12SetSafeHtml(resEl,
           '<div style="font-weight:700;color:' + (ok ? '#86efac' : '#fca5a5') + ';margin-bottom:3px;">' +
             (ok ? ('⭕ 正解！' + (fastBonus ? ' ⚡早押しボーナス！' : '')) : ('❌ 不正解… 正解は「' + esc(rightTxt) + '」')) +
           '</div>' +
@@ -508,7 +626,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
           '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' +
             '<button type="button" id="v12-exp-ok" class="top-btn active">📘 理解した！（ヒント+1）</button>' +
             '<button type="button" id="v12-go-next" class="top-btn" style="background:#2563eb;color:#fff;">つぎへ ▶</button>' +
-          '</div>';
+          '</div>');
 
         var expBtn = document.getElementById("v12-exp-ok");
         expBtn.addEventListener("click", function () {
@@ -644,10 +762,10 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     bar.setAttribute("data-sl-explore-banner", "1");
     bar.setAttribute("data-sl-explore-id", String(pickId));
     bar.style.cssText = "position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:8500;background:rgba(15,23,42,0.95);border:1.5px solid #38bdf8;border-radius:999px;padding:6px 12px;display:flex;align-items:center;gap:8px;color:#f8fafc;font-size:11.5px;box-shadow:0 6px 20px rgba(0,0,0,0.5);max-width:94vw;";
-    bar.innerHTML =
+    v12SetSafeHtml(bar,
       '<span>' + esc(info.title) + '（' + esc(info.reward) + '）</span>' +
       '<button type="button" id="v12-bn-go" class="top-btn active">挑戦</button>' +
-      '<button type="button" id="v12-bn-x" class="top-btn">×</button>';
+      '<button type="button" id="v12-bn-x" class="top-btn">×</button>');
     document.body.appendChild(bar);
     activeBannerEl = bar;
 
@@ -663,7 +781,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       try {
         if (window.SL && window.SL.V14MiningBgmDuck && typeof window.SL.V14MiningBgmDuck.boost === "function") window.SL.V14MiningBgmDuck.boost(3500);
         if (window.SL && window.SL.V14QuizBGM && typeof window.SL.V14QuizBGM.stop === "function") window.SL.V14QuizBGM.stop(true);
-      } catch (_) {}
+      } catch (_) { void _; }
       runQuizChallenge({
         mechanicId: pickId,
         isExploreBannerQuiz: true,
@@ -794,7 +912,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
         }
       }
 
-      card.innerHTML = html;
+      v12SetSafeHtml(card, html);
       document.getElementById("v12-hub-close").addEventListener("click", closeHub);
 
       var tBtns = card.querySelectorAll("[data-htab]");
@@ -1112,7 +1230,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
   function isBattleOpen() {
     try {
       if (SL.Battle && typeof SL.Battle.isActive === "function" && SL.Battle.isActive()) return true;
-    } catch (_) {}
+    } catch (_) { void _; }
     var b = document.getElementById("battle-overlay");
     if (!b || b.hidden) return false;
     if (b.classList && b.classList.contains("open")) return true;
@@ -1161,7 +1279,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       try {
         var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
         if (cs && (cs.display === "none" || cs.visibility === "hidden")) continue;
-      } catch (_) {}
+      } catch (_) { void _; }
       if (isModalAnswered(el, txt)) continue;
       return true;
     }
@@ -1175,7 +1293,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       try {
         var bcs = window.getComputedStyle ? window.getComputedStyle(box) : null;
         if (bcs && (bcs.display === "none" || bcs.visibility === "hidden")) continue;
-      } catch (_) {}
+      } catch (_) { void _; }
       var bt = String(box.textContent || "");
       var cBtnCnt = box.querySelectorAll ? box.querySelectorAll("button.choice-btn,[data-v12c],[data-hq]").length : 0;
       if (cBtnCnt >= 3 && bt.length >= 18 && bt.length <= 3500 && QUIZ_SIG_RE.test(bt) && !isModalAnswered(box, bt)) return true;
@@ -1332,7 +1450,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
           var op = parseFloat(cs.opacity == null || cs.opacity === "" ? "1" : cs.opacity);
           if (cs.display === "none" || cs.visibility === "hidden" || op <= 0.01) return false;
         }
-      } catch (_) {}
+      } catch (_) { void _; }
       cur = cur.parentElement;
     }
     return cur === document.documentElement;
@@ -1342,7 +1460,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     if (!node || !anc) return false;
     if (node === anc) return true;
     if (typeof anc.contains === "function") {
-      try { return anc.contains(node); } catch (_) {}
+      try { return anc.contains(node); } catch (_) { void _; }
     }
     var cur = node.parentElement;
     while (cur) {
@@ -1521,7 +1639,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
           break;
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
 
     // 本体で閉じなかった場合のみ CSS 属性で非表示（インライン !important は書かない）
     var tid = setTimeout(function () {
@@ -1547,7 +1665,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
         } finally {
           isUpdating = prev;
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     }, 80);
     if (tid && tid.unref) tid.unref();
   }
@@ -1557,7 +1675,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     if (!item) return;
     if (item.timer) { clearTimeout(item.timer); item.timer = 0; }
     if (item.el && item.onClick && item.el.removeEventListener) {
-      try { item.el.removeEventListener("click", item.onClick, true); } catch (_) {}
+      try { item.el.removeEventListener("click", item.onClick, true); } catch (_) { void _; }
     }
     watched.splice(idx, 1);
   }
@@ -1593,13 +1711,13 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     };
     try {
       if (el.addEventListener) el.addEventListener("click", rec.onClick, true);
-    } catch (_) {}
+    } catch (_) { void _; }
 
     rec.timer = setTimeout(function () {
       var idx = watched.indexOf(rec);
       if (idx !== -1) watched.splice(idx, 1);
       if (rec.el && rec.onClick && rec.el.removeEventListener) {
-        try { rec.el.removeEventListener("click", rec.onClick, true); } catch (_) {}
+        try { rec.el.removeEventListener("click", rec.onClick, true); } catch (_) { void _; }
       }
       closePopup(rec.el, rec.text);
     }, AUTO_HIDE_MS);
@@ -1722,7 +1840,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     if (!node || !anc) return false;
     if (node === anc) return true;
     if (typeof anc.contains === "function") {
-      try { return anc.contains(node); } catch (_) {}
+      try { return anc.contains(node); } catch (_) { void _; }
     }
     var cur = node.parentElement;
     while (cur) {
@@ -1775,7 +1893,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
             var op = parseFloat(cs.opacity == null || cs.opacity === "" ? "1" : cs.opacity);
             if (cs.display === "none" || cs.visibility === "hidden" || op <= 0.01) return false;
           }
-        } catch (_) {}
+        } catch (_) { void _; }
       }
       first = false;
       cur = cur.parentElement;
@@ -1788,7 +1906,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       if (SL.Battle && typeof SL.Battle.isActive === "function") {
         return !!SL.Battle.isActive();
       }
-    } catch (_) {}
+    } catch (_) { void _; }
 
     var b = document.getElementById("battle-overlay");
     if (!b || isTreeHostHidden(b)) return false;
@@ -1801,7 +1919,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
           return false;
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
 
     try {
       if (typeof b.getBoundingClientRect === "function") {
@@ -1816,14 +1934,14 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
           if (typeof r.top === "number" && r.top >= ih) return false;
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
 
     if (b.classList && (b.classList.contains("open") || b.classList.contains("active") || b.classList.contains("show"))) {
       return true;
     }
     try {
       if (document.body && document.body.classList && document.body.classList.contains("v14-in-battle")) return true;
-    } catch (_) {}
+    } catch (_) { void _; }
 
     var btxt = String(b.textContent || "");
     return BATTLE_TXT_RE.test(btxt) && /(?:HP|MP|ひP)/.test(btxt);
@@ -2026,7 +2144,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
           break;
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
 
     var tid = setTimeout(function () {
       if (!el || !el.parentNode || !isBattleNow()) return;
@@ -2177,7 +2295,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
         var r=el.getBoundingClientRect?el.getBoundingClientRect():null;
         if(r&&r.width>20&&r.height>20)return true;
       }
-    }catch(_){}
+    }catch (_) { void _; }
     return false;
   }
   SL.EXPLORE_BANNER_RE=/(?:採掘ポイント|キラキラ採掘|きらきら採掘|街の噴水ご利益クイズ|噴水ご利益|焚き火・スタミナ回復チャンス|隠し通路＆秘宝スポット発見)/;

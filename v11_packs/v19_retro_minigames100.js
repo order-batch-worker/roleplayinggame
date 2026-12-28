@@ -1,6 +1,124 @@
 /* v19_retro_minigames100.js - Phase 112: 100 Copyright-Safe Original FC/SFC Style Mini-Stages */
 (function () {
   "use strict";
+  function v19rClear(el) {
+    if (!el) return;
+    if (typeof el.removeChild === "function") {
+      while (el.firstChild) el.removeChild(el.firstChild);
+    }
+    el.textContent = "";
+  }
+  function v19rDecodeEntities(s) {
+    return String(s == null ? "" : s)
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&#x27;/gi, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+  }
+  function v19rAppendText(parent, txt) {
+    if (!parent || !txt) return;
+    if (typeof document.createTextNode === "function") {
+      parent.appendChild(document.createTextNode(txt));
+    } else {
+      var sp = document.createElement("span");
+      sp.textContent = txt;
+      parent.appendChild(sp);
+    }
+  }
+  function v19rAppendSafeHtml(root, htmlStr) {
+    if (!root) return;
+    var ALLOWED_TAGS = {
+      div: 1, span: 1, small: 1, strong: 1, b: 1, i: 1, em: 1, br: 1, hr: 1, p: 1,
+      button: 1, canvas: 1, input: 1, label: 1, ul: 1, ol: 1, li: 1, h1: 1, h2: 1, h3: 1, h4: 1,
+      table: 1, thead: 1, tbody: 1, tr: 1, th: 1, td: 1, img: 1, code: 1, pre: 1
+    };
+    var VOID_TAGS = { br: 1, hr: 1, img: 1, input: 1 };
+    var ALLOWED_ATTRS = {
+      id: 1, "class": 1, style: 1, type: 1, name: 1, value: 1, placeholder: 1, title: 1,
+      disabled: 1, checked: 1, readonly: 1, width: 1, height: 1, src: 1, alt: 1, role: 1, tabindex: 1
+    };
+    var BOOL_ATTRS = { disabled: 1, checked: 1, readonly: 1 };
+    var s = String(htmlStr == null ? "" : htmlStr);
+    var stack = [root];
+    var tagRe = /<\/?([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>/g;
+    var attrRe = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+    var lastIdx = 0;
+    var m;
+    while ((m = tagRe.exec(s)) !== null) {
+      if (m.index > lastIdx) {
+        v19rAppendText(stack[stack.length - 1], v19rDecodeEntities(s.slice(lastIdx, m.index)));
+      }
+      lastIdx = tagRe.lastIndex;
+      var full = m[0];
+      var tag = m[1].toLowerCase();
+      var rawAttrs = m[2] || "";
+      if (full.charAt(1) === "/") {
+        if (ALLOWED_TAGS[tag] && !VOID_TAGS[tag] && stack.length > 1) {
+          for (var si = stack.length - 1; si >= 1; si--) {
+            if (stack[si].tagName && stack[si].tagName.toLowerCase() === tag) {
+              stack.length = si;
+              break;
+            }
+          }
+        }
+        continue;
+      }
+      if (!ALLOWED_TAGS[tag]) continue;
+      var el = document.createElement(tag);
+      attrRe.lastIndex = 0;
+      var am;
+      while ((am = attrRe.exec(rawAttrs)) !== null) {
+        var an = am[1].toLowerCase();
+        var avRaw = am[2] !== undefined ? am[2] : (am[3] !== undefined ? am[3] : (am[4] !== undefined ? am[4] : ""));
+        var av = v19rDecodeEntities(avRaw);
+        if (an.indexOf("on") === 0) continue;
+        var okAttr = !!ALLOWED_ATTRS[an] || an.indexOf("data-") === 0 || an.indexOf("aria-") === 0;
+        if (!okAttr) continue;
+        if (an === "style") {
+          var lowSt = av.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          if (lowSt.indexOf("expression(") !== -1 || lowSt.indexOf("url(") !== -1) continue;
+          if (el.style) el.style.cssText = av;
+          if (typeof el.setAttribute === "function") el.setAttribute("style", av);
+        } else if (an === "class") {
+          el.className = av;
+          if (typeof el.setAttribute === "function") el.setAttribute("class", av);
+        } else if (an === "src") {
+          var lowSrc = av.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          var cPos = lowSrc.indexOf(":");
+          if (cPos !== -1 && lowSrc.indexOf("data:image/") !== 0 && lowSrc.indexOf("blob:") !== 0 && lowSrc.indexOf("http://") !== 0 && lowSrc.indexOf("https://") !== 0) continue;
+          if (typeof el.setAttribute === "function") el.setAttribute("src", av);
+          el.src = av;
+        } else if (BOOL_ATTRS[an]) {
+          el[an === "readonly" ? "readOnly" : an] = true;
+          if (typeof el.setAttribute === "function") el.setAttribute(an, "");
+        } else {
+          if (typeof el.setAttribute === "function") el.setAttribute(an, av);
+          if (an === "id") el.id = av;
+          else if (an === "type") el.type = av;
+          else if (an === "value") el.value = av;
+          else if (an === "placeholder") el.placeholder = av;
+          else if (an === "title") el.title = av;
+          else if (tag === "canvas" && (an === "width" || an === "height")) {
+            var numVal = Number(av);
+            if (!isNaN(numVal)) el[an] = numVal;
+          }
+        }
+      }
+      stack[stack.length - 1].appendChild(el);
+      if (!VOID_TAGS[tag] && !/\/\s*>$/.test(full)) {
+        stack.push(el);
+      }
+    }
+    if (lastIdx < s.length) {
+      v19rAppendText(stack[stack.length - 1], v19rDecodeEntities(s.slice(lastIdx)));
+    }
+  }
+  function v19rSetSafeHtml(el, htmlStr) {
+    v19rClear(el);
+    v19rAppendSafeHtml(el, htmlStr);
+  }
+
   if (typeof window === "undefined") return;
   var SL = (window.SL = window.SL || {});
   if (SL.V19Retro100 && SL.V19Retro100._ver >= 1) return;
@@ -57,7 +175,7 @@
 
   function resolveHeroSkin() {
     var st = null;
-    try { st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null; } catch (_) {}
+    try { st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null; } catch (_) { void _; }
     try {
       if (SL.V18HeroSkins && typeof SL.V18HeroSkins.getCurrentSkin === "function") {
         var cur = SL.V18HeroSkins.getCurrentSkin(st);
@@ -67,7 +185,7 @@
         var found = SL.V18HeroSkins.SKINS.find(function (x) { return x && x.id === st.heroSkinId; });
         if (found && found.tunic) return found;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     var id = (st && st.heroSkinId) ? String(st.heroSkinId) : "default";
     return HERO_SKIN_FALLBACK[id] || HERO_SKIN_FALLBACK.default;
   }
@@ -108,7 +226,7 @@
       if (typeof hs.openModal === "function") { hs.openModal(); return true; }
       if (typeof hs.open === "function") { hs.open(); return true; }
       if (typeof hs.openWardrobe === "function") { hs.openWardrobe(); return true; }
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -336,14 +454,14 @@
     try {
       var st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null;
       if (st && st.v19Retro100 && typeof st.v19Retro100 === "object") raw = st.v19Retro100;
-    } catch (_) {}
+    } catch (_) { void _; }
     if (!raw) {
       try {
         if (typeof localStorage !== "undefined") {
           var s = localStorage.getItem(STORE_KEY);
           if (s) raw = JSON.parse(s);
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     if (raw && typeof raw === "object") {
       data = Object.assign(defaultData(), raw);
@@ -357,10 +475,10 @@
       var st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null;
       if (st) st.v19Retro100 = data;
       if (SL.State && typeof SL.State.markDirty === "function") SL.State.markDirty();
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       if (typeof localStorage !== "undefined") localStorage.setItem(STORE_KEY, JSON.stringify(data));
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function esc(s) {
@@ -375,7 +493,7 @@
     try {
       if (type === "fanfare" && SL.Audio && SL.Audio.playSE) { SL.Audio.playSE("fanfare"); return; }
       if (type === "cursor" && SL.Audio && SL.Audio.playSE) { SL.Audio.playSE("cursor"); return; }
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -400,7 +518,7 @@
       g.connect(_beepCtx.destination);
       osc.start(now);
       osc.stop(now + dur + 0.01);
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function getStats() {
@@ -495,7 +613,7 @@
           goldM: Math.min(2.2, goldM)
         });
       };
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function rankOrder(r) { return r === "S" ? 4 : (r === "A" ? 3 : (r === "B" ? 2 : (r === "C" ? 1 : 0))); }
@@ -525,7 +643,7 @@
           expMul = Number(bInfo.expM) || 1.0;
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
 
     var boostMul = opts.studyBoost ? 1.5 : 1.0;
     var rankMul = rank === "S" ? 1.8 : (rank === "A" ? 1.35 : (rank === "B" ? 1.0 : 0.45));
@@ -556,14 +674,14 @@
         st.v16Island.miles = (Number(st.v16Island.miles) || 0) + islandMiles;
       }
       if (SL.UI && typeof SL.UI.updateHUD === "function") SL.UI.updateHUD();
-    } catch (_) {}
+    } catch (_) { void _; }
 
     // ミニゲーム広場スターポイント反映
     try {
       if (SL.V14StudyPark && typeof SL.V14StudyPark.addPoints === "function") {
         SL.V14StudyPark.addPoints(parkPts, "レトロ100選:" + stg.name);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
 
     var isNewRecord = score > rec.bestScore;
     rec.plays += 1;
@@ -600,7 +718,7 @@
       studyBoost: !!opts.studyBoost,
       stats: getStats()
     };
-    try { if (SL.V19Retro100 && typeof SL.V19Retro100._onComplete === "function") SL.V19Retro100._onComplete(_resObj, opts); } catch (_) {}
+    try { if (SL.V19Retro100 && typeof SL.V19Retro100._onComplete === "function") SL.V19Retro100._onComplete(_resObj, opts); } catch (_) { void _; }
     return _resObj;
   }
 
@@ -646,7 +764,7 @@
   var _activeCleanup = null;
   function stopActiveGame() {
     if (typeof _activeCleanup === "function") {
-      try { _activeCleanup(); } catch (_) {}
+      try { _activeCleanup(); } catch (_) { void _; }
     }
     _activeCleanup = null;
   }
@@ -701,7 +819,7 @@
       return;
     }
 
-    hostEl.innerHTML =
+    v19rSetSafeHtml(hostEl,
       '<div class="v19-r-stage-wrap">' +
       '  <div style="width:min(640px,100%);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;">' +
       '    <div><span class="v19-r-era ' + stg.era + '">' + stg.era + '</span> <strong>#' + stg.no + ' ' + esc(stg.name) + '</strong> <span style="color:#94a3b8;">目標:' + stg.cfg.target + '</span></div>' +
@@ -716,7 +834,7 @@
       '    <div style="font-size:11px;color:#cbd5e1;line-height:1.45;flex:1;">' + esc(stg.desc) + '<br><span style="color:#93c5fd;">PC: 矢印/WASD + Space / タッチ: パッド＆A</span></div>' +
       '    <button type="button" class="v19-r-abtn" data-k="act">A<br><span style="font-size:10px;">ACTION</span></button>' +
       '  </div>' +
-      '</div>';
+      '</div>');
 
     var cv = hostEl.querySelector("#v19-r-cv");
     var hud = hostEl.querySelector("#v19-r-hud");
@@ -1414,7 +1532,7 @@
     _activeCleanup = function () { timers.forEach(function (id) { clearTimeout(id); }); timers = []; };
 
     var score = 0;
-    hostEl.innerHTML =
+    v19rSetSafeHtml(hostEl,
       '<div class="v19-r-stage-wrap">' +
       '  <div style="width:min(480px,100%);display:flex;justify-content:space-between;align-items:center;font-size:12px;">' +
       '    <div><span class="v19-r-era ' + stg.era + '">' + stg.era + '</span> <strong>#' + stg.no + ' ' + esc(stg.name) + '</strong></div>' +
@@ -1422,7 +1540,7 @@
       '  </div>' +
       '  <div id="v19-l-msg" style="font-size:12.5px;color:#93c5fd;font-weight:700;">' + esc(stg.desc) + '</div>' +
       '  <div id="v19-l-board" class="v19-r-logic-grid"></div>' +
-      '</div>';
+      '</div>');
 
     var hud = hostEl.querySelector("#v19-l-hud");
     var msg = hostEl.querySelector("#v19-l-msg");
@@ -1479,7 +1597,7 @@
       board.style.gridTemplateColumns = "repeat(" + gn + ",1fr)";
       var startMs = Date.now(), nextNum = 1;
       function buildOrderRound() {
-        board.innerHTML = ""; nextNum = 1;
+        v19rClear(board); nextNum = 1;
         var nums = []; for (var k = 1; k <= cnt; k++) nums.push(k);
         for (var s = nums.length - 1; s > 0; s--) { var j = Math.floor(Math.random() * (s + 1)); var tmp = nums[s]; nums[s] = nums[j]; nums[j] = tmp; }
         msg.textContent = "ROUND " + curR + "/" + maxR + "：1〜" + cnt + "を順番にタップ！";
@@ -1520,7 +1638,7 @@
       for (var m = 0; m < (c.moves || 4); m++) toggleAt(Math.floor(Math.random() * state.length));
       if (state.every(Boolean)) toggleAt(Math.floor(state.length / 2));
       function renderLights() {
-        board.innerHTML = "";
+        v19rClear(board);
         state.forEach(function (on, idx) {
           var b = document.createElement("button");
           b.type = "button"; b.className = "v19-r-tile " + (on ? "lit" : "");
@@ -1550,7 +1668,7 @@
     board.style.gridTemplateColumns = "repeat(" + mc + ",1fr)";
     var open = [], matched = new Array(deck.length).fill(false), turns = 0, lockMem = false;
     function renderMem() {
-      board.innerHTML = "";
+      v19rClear(board);
       deck.forEach(function (sym, idx) {
         var isShow = matched[idx] || open.indexOf(idx) !== -1;
         var b = document.createElement("button");
@@ -1628,7 +1746,7 @@
       var r = uiState.lastResult;
       var nextNo = activeStg.no < CATALOG.length ? activeStg.no + 1 : 1;
       var nextStg = CATALOG[nextNo - 1];
-      container.innerHTML =
+      v19rSetSafeHtml(container,
         headerStats +
         '<div style="max-width:580px;margin:8px auto;padding:16px;border-radius:12px;background:linear-gradient(155deg,#1e1b4b,#0f172a);border:2px solid ' + (r.cleared ? '#4ade80' : '#f87171') + ';text-align:center;">' +
         '  <div style="font-size:12px;color:#93c5fd;">#' + activeStg.no + ' ' + esc(activeStg.name) + ' (' + activeStg.era + ')</div>' +
@@ -1647,7 +1765,7 @@
         '    <button type="button" id="v19-r-next" class="v19-r-btn ok">▶ 次へ (#' + nextStg.no + ' ' + esc(nextStg.name) + ')</button>' +
         '    <button type="button" id="v19-r-list2" class="v19-r-btn sec">📋 一覧へ</button>' +
         '  </div>' +
-        '</div>';
+        '</div>');
       bindCommonHeaderEvents(container, opts);
       var bRetry = container.querySelector("#v19-r-retry");
       if (bRetry) bRetry.addEventListener("click", function () { uiState.lastResult = null; renderInto(container, opts); });
@@ -1655,13 +1773,13 @@
       if (bNext) bNext.addEventListener("click", function () { uiState.activeStageId = nextStg.id; uiState.lastResult = null; renderInto(container, opts); });
       var bList2 = container.querySelector("#v19-r-list2");
       if (bList2) bList2.addEventListener("click", function () { uiState.activeStageId = ""; uiState.lastResult = null; renderInto(container, opts); });
-      try { if (SL.V19Retro100 && typeof SL.V19Retro100._onRender === "function") SL.V19Retro100._onRender(container, { view: "result", stage: activeStg, result: r, opts: opts }); } catch (_) {}
+      try { if (SL.V19Retro100 && typeof SL.V19Retro100._onRender === "function") SL.V19Retro100._onRender(container, { view: "result", stage: activeStg, result: r, opts: opts }); } catch (_) { void _; }
       return;
     }
 
     // 実プレイ画面
     if (activeStg) {
-      container.innerHTML =
+      v19rSetSafeHtml(container,
         headerStats +
         '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' +
         '  <div style="font-size:11.5px;color:#cbd5e1;">難易度:' + "★".repeat(activeStg.diff) + ' / ベスト:' + ((data.records[activeStg.id] && data.records[activeStg.id].bestScore) || 0) + '</div>' +
@@ -1670,7 +1788,7 @@
         '    <button type="button" id="v19-r-giveup" class="v19-r-btn sec" style="font-size:11px;padding:4px 9px;">⏹ 終了してスコア確定</button>' +
         '  </div>' +
         '</div>' +
-        '<div id="v19-r-play-host"></div>';
+        '<div id="v19-r-play-host"></div>');
       bindCommonHeaderEvents(container, opts);
 
       var host = container.querySelector("#v19-r-play-host");
@@ -1698,7 +1816,7 @@
       if (gu) gu.addEventListener("click", function () { finishNow(0); });
 
       mountStagePlayer(host, activeStg, { studyBoost: uiState.studyBoost }, finishNow);
-      try { if (SL.V19Retro100 && typeof SL.V19Retro100._onRender === "function") SL.V19Retro100._onRender(container, { view: "play", stage: activeStg, opts: opts }); } catch (_) {}
+      try { if (SL.V19Retro100 && typeof SL.V19Retro100._onRender === "function") SL.V19Retro100._onRender(container, { view: "play", stage: activeStg, opts: opts }); } catch (_) { void _; }
       return;
     }
 
@@ -1728,7 +1846,7 @@
         '</div>';
     }).join("");
 
-    container.innerHTML =
+    v19rSetSafeHtml(container,
       headerStats +
       '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;">' +
       '  <input id="v19-r-search" type="text" value="' + esc(uiState.search) + '" placeholder="ステージ名・番号で検索..." style="padding:5px 9px;border-radius:7px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;width:190px;">' +
@@ -1738,7 +1856,7 @@
       '  <button type="button" id="v19-r-rand" class="v19-r-btn ok" style="font-size:11.5px;padding:4px 10px;">🎲 おまかせ1本プレイ</button>' +
       '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:4px;">' + catBtns + '</div>' +
-      '<div class="v19-r-grid">' + (cards || '<div style="color:#94a3b8;padding:12px;">該当ステージがありません。</div>') + '</div>';
+      '<div class="v19-r-grid">' + (cards || '<div style="color:#94a3b8;padding:12px;">該当ステージがありません。</div>') + '</div>');
 
     bindCommonHeaderEvents(container, opts);
     container.querySelectorAll("[data-rcat]").forEach(function (b) {
@@ -1763,7 +1881,7 @@
         renderInto(container, opts);
       });
     });
-    try { if (SL.V19Retro100 && typeof SL.V19Retro100._onRender === "function") SL.V19Retro100._onRender(container, { view: "list", stage: null, opts: opts }); } catch (_) {}
+    try { if (SL.V19Retro100 && typeof SL.V19Retro100._onRender === "function") SL.V19Retro100._onRender(container, { view: "list", stage: null, opts: opts }); } catch (_) { void _; }
   }
 
   function bindCommonHeaderEvents(container, opts) {
@@ -1795,14 +1913,14 @@
 
     var ov = document.createElement("div");
     ov.id = MODAL_ID;
-    ov.innerHTML =
+    v19rSetSafeHtml(ov,
       '<div class="v19-r-shell">' +
       '  <div class="v19-r-hd">' +
       '    <div><strong style="font-size:15px;color:#fef08a;">🕹️ 星渡りレトロ100選 DX</strong> <span style="font-size:11px;color:#cbd5e1;">FC/SFC風オリジナルミニステージ全100種</span></div>' +
       '    <button type="button" id="v19-r-close" class="v19-r-btn sec">✕ とじる</button>' +
       '  </div>' +
       '  <div class="v19-r-body" id="v19-r-modal-body"></div>' +
-      '</div>';
+      '</div>');
     document.body.appendChild(ov);
     var cl = ov.querySelector("#v19-r-close");
     if (cl) cl.addEventListener("click", close);
@@ -1815,7 +1933,7 @@
     if (typeof document === "undefined") return;
     var ov = document.getElementById(MODAL_ID);
     if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
-    try { if (SL.V19Retro100 && typeof SL.V19Retro100._onClose === "function") SL.V19Retro100._onClose(); } catch (_) {}
+    try { if (SL.V19Retro100 && typeof SL.V19Retro100._onClose === "function") SL.V19Retro100._onClose(); } catch (_) { void _; }
   }
 
   // =========================================================================
@@ -1841,7 +1959,7 @@
           }
         });
       }
-    } catch (_) {}
+    } catch (_) { void _; }
 
     // 2. ミニゲーム広場 (SL.V14StudyPark) へ代表ランチャー登録＋タブバー非破壊注入
     try {
@@ -1865,7 +1983,7 @@
           return res;
         };
       }
-    } catch (_) {}
+    } catch (_) { void _; }
 
     // 3. ほしぞらアイランド モーダルへのショートカットボタン非破壊注入
     if (typeof document !== "undefined" && document.body && !window._v19DomObserver) {
@@ -1882,14 +2000,14 @@
               injectParkTab();
               injectIslandButton();
             } finally {
-              try { if (typeof obs.takeRecords === "function") obs.takeRecords(); } catch (_) {}
+              try { if (typeof obs.takeRecords === "function") obs.takeRecords(); } catch (_) { void _; }
               _v19ObsBusy = false;
             }
           }, 40);
         });
         obs.observe(document.body, { childList: true, subtree: true });
         window._v19DomObserver = obs;
-      } catch (_) {}
+      } catch (_) { void _; }
     }
   }
 

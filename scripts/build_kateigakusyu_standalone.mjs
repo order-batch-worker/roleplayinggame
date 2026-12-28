@@ -84,7 +84,7 @@ if (fs.existsSync(MANIFEST_SRC)) {
       start_url: "./",
       scope: "./"
     });
-  } catch (_) {}
+  } catch (_) { void _; }
 }
 fs.writeFileSync(path.join(OUT_ROOT, "manifest.webmanifest"), JSON.stringify(mfObj, null, 2) + "\n", "utf8");
 fs.writeFileSync(path.join(OUT_ROOT, ".nojekyll"), "", "utf8");

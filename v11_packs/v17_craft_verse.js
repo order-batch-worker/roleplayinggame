@@ -1,6 +1,120 @@
 /* V17_CRAFT_VERSE_START - Multi-World Plaza & UGC Course Creator with Learning Integration */
 (function () {
   "use strict";
+  function v17cvClear(el) {
+    if (!el) return;
+    if (typeof el.removeChild === "function") {
+      while (el.firstChild) el.removeChild(el.firstChild);
+    }
+    el.textContent = "";
+  }
+  function v17cvDecodeEntities(s) {
+    return String(s == null ? "" : s)
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&#x27;/gi, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+  }
+  function v17cvAppendText(parent, txt) {
+    if (!parent || !txt) return;
+    if (typeof document.createTextNode === "function") {
+      parent.appendChild(document.createTextNode(txt));
+    } else {
+      var sp = document.createElement("span");
+      sp.textContent = txt;
+      parent.appendChild(sp);
+    }
+  }
+  function v17cvAppendSafeHtml(root, htmlStr) {
+    if (!root) return;
+    var ALLOWED_TAGS = {
+      div: 1, span: 1, small: 1, strong: 1, b: 1, i: 1, em: 1, br: 1, hr: 1, p: 1,
+      button: 1, canvas: 1, input: 1, label: 1, ul: 1, ol: 1, li: 1, h1: 1, h2: 1, h3: 1, h4: 1,
+      img: 1, code: 1, pre: 1
+    };
+    var VOID_TAGS = { br: 1, hr: 1, img: 1, input: 1 };
+    var ALLOWED_ATTRS = {
+      id: 1, "class": 1, style: 1, type: 1, name: 1, value: 1, placeholder: 1, title: 1,
+      maxlength: 1, disabled: 1, checked: 1, readonly: 1, width: 1, height: 1, src: 1, alt: 1, role: 1, tabindex: 1
+    };
+    var BOOL_ATTRS = { disabled: 1, checked: 1, readonly: 1 };
+    var s = String(htmlStr == null ? "" : htmlStr);
+    var stack = [root];
+    var tagRe = /<\/?([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>/g;
+    var attrRe = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+    var lastIdx = 0;
+    var m;
+    while ((m = tagRe.exec(s)) !== null) {
+      if (m.index > lastIdx) {
+        v17cvAppendText(stack[stack.length - 1], v17cvDecodeEntities(s.slice(lastIdx, m.index)));
+      }
+      lastIdx = tagRe.lastIndex;
+      var full = m[0];
+      var tag = m[1].toLowerCase();
+      var rawAttrs = m[2] || "";
+      if (full.charAt(1) === "/") {
+        if (ALLOWED_TAGS[tag] && !VOID_TAGS[tag] && stack.length > 1) {
+          for (var si = stack.length - 1; si >= 1; si--) {
+            if (stack[si].tagName && stack[si].tagName.toLowerCase() === tag) {
+              stack.length = si;
+              break;
+            }
+          }
+        }
+        continue;
+      }
+      if (!ALLOWED_TAGS[tag]) continue;
+      var el = document.createElement(tag);
+      attrRe.lastIndex = 0;
+      var am;
+      while ((am = attrRe.exec(rawAttrs)) !== null) {
+        var an = am[1].toLowerCase();
+        var avRaw = am[2] !== undefined ? am[2] : (am[3] !== undefined ? am[3] : (am[4] !== undefined ? am[4] : ""));
+        var av = v17cvDecodeEntities(avRaw);
+        if (an.indexOf("on") === 0) continue;
+        var okAttr = !!ALLOWED_ATTRS[an] || an.indexOf("data-") === 0 || an.indexOf("aria-") === 0;
+        if (!okAttr) continue;
+        if (an === "style") {
+          var lowSt = av.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          if (lowSt.indexOf("expression(") !== -1 || lowSt.indexOf("url(") !== -1) continue;
+          if (el.style) el.style.cssText = av;
+          if (typeof el.setAttribute === "function") el.setAttribute("style", av);
+        } else if (an === "class") {
+          el.className = av;
+          if (typeof el.setAttribute === "function") el.setAttribute("class", av);
+        } else if (an === "src") {
+          var lowSrc = av.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          var cPos = lowSrc.indexOf(":");
+          if (cPos !== -1 && lowSrc.indexOf("data:image/") !== 0 && lowSrc.indexOf("blob:") !== 0 && lowSrc.indexOf("http://") !== 0 && lowSrc.indexOf("https://") !== 0) continue;
+          if (typeof el.setAttribute === "function") el.setAttribute("src", av);
+          el.src = av;
+        } else if (BOOL_ATTRS[an]) {
+          el[an === "readonly" ? "readOnly" : an] = true;
+          if (typeof el.setAttribute === "function") el.setAttribute(an, "");
+        } else {
+          if (typeof el.setAttribute === "function") el.setAttribute(an, av);
+          if (an === "id") el.id = av;
+          else if (an === "type") el.type = av;
+          else if (an === "value") el.value = av;
+          else if (an === "placeholder") el.placeholder = av;
+          else if (an === "title") el.title = av;
+          else if (an === "maxlength") { var ml = Number(av); if (!isNaN(ml)) el.maxLength = ml; }
+          else if (tag === "canvas" && (an === "width" || an === "height")) { var numVal = Number(av); if (!isNaN(numVal)) el[an] = numVal; }
+        }
+      }
+      stack[stack.length - 1].appendChild(el);
+      if (!VOID_TAGS[tag] && !/\/\s*>$/.test(full)) stack.push(el);
+    }
+    if (lastIdx < s.length) {
+      v17cvAppendText(stack[stack.length - 1], v17cvDecodeEntities(s.slice(lastIdx)));
+    }
+  }
+  function v17cvSetSafeHtml(el, htmlStr) {
+    v17cvClear(el);
+    v17cvAppendSafeHtml(el, htmlStr);
+  }
+
   if (typeof window === "undefined") return;
   var SL = (window.SL = window.SL || {});
   var Hub = SL.V17MegaHub;
@@ -96,14 +210,14 @@
     try {
       var st = SL.State && SL.State.get ? SL.State.get() : null;
       if (st && st.v17CraftVerse && typeof st.v17CraftVerse === "object") raw = st.v17CraftVerse;
-    } catch (_) {}
+    } catch (_) { void _; }
     if (!raw) {
       try {
         if (typeof localStorage !== "undefined") {
           var s = localStorage.getItem(STORE_KEY);
           if (s) raw = JSON.parse(s);
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     if (raw && typeof raw === "object") {
       data = Object.assign(defaultData(), raw);
@@ -119,10 +233,10 @@
       var st = SL.State && SL.State.get ? SL.State.get() : null;
       if (st) st.v17CraftVerse = data;
       if (SL.State && SL.State.markDirty) SL.State.markDirty();
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       if (typeof localStorage !== "undefined") localStorage.setItem(STORE_KEY, JSON.stringify(data));
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function updateAvatar(patch) {
@@ -629,7 +743,7 @@
       if (activeRaf && typeof cancelAnimationFrame === "function") cancelAnimationFrame(activeRaf);
       activeRaf = 0;
       while (activeTimers.length) {
-        try { clearInterval(activeTimers.pop()); } catch (_) {}
+        try { clearInterval(activeTimers.pop()); } catch (_) { void _; }
       }
       while (activeKeyHandlers.length) {
         var h = activeKeyHandlers.pop();
@@ -715,7 +829,7 @@
     function mountCourseRunner(host, courseObj, isUgc) {
       var st = createCourseRunState(courseObj, isUgc);
       var keys = { left: false, right: false, jump: false };
-      host.innerHTML =
+      v17cvSetSafeHtml(host,
         '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' +
         '  <strong style="color:#fde047;">🗼 ' + Hub.esc(st.title) + '</strong>' +
         '  <span id="v17-cv-hud" class="v17-mh-pill">🪙0 ｜ 🏆0点</span>' +
@@ -733,7 +847,7 @@
         '  </div>' +
         '  <div style="font-size:11px;color:#93c5fd;">PC：←→移動 / Space・↑ジャンプ</div>' +
         '  <button type="button" class="v17-mh-btn pri" data-cvk="jump" style="min-width:86px;min-height:40px;">⬆ ジャンプ</button>' +
-        '</div>';
+        '</div>');
 
       var cv = host.querySelector("#v17-cv-canvas");
       var updateHud = function () {
@@ -799,7 +913,7 @@
         { id: "editor", label: "✏️ UGCコース創作" }
       ];
 
-      stageEl.innerHTML =
+      v17cvSetSafeHtml(stageEl,
         '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
         '  <strong style="color:#fde047;">🧱 クラフト・バース（マルチワールド＆UGCクリエイター広場）</strong>' +
         '  <span class="v17-mh-pill">' + av.hat + av.body + ' ' + Hub.esc(av.nick) + ' ｜ 🪙クラフトコイン ' + data.craftCoins + '</span>' +
@@ -809,7 +923,7 @@
           return '<button type="button" class="v17-mh-btn sec ' + (mode === t.id ? "active" : "") + '" style="font-size:11.5px;padding:4px 9px;" data-cvm="' + t.id + '">' + t.label + '</button>';
         }).join("") +
         '</div>' +
-        '<div id="v17-cv-body"></div>';
+        '<div id="v17-cv-body"></div>');
 
       stageEl.querySelectorAll("[data-cvm]").forEach(function (b) {
         b.addEventListener("click", function () { mode = b.getAttribute("data-cvm"); editorTesting = false; Hub.playSE("cursor"); render(); });
@@ -820,7 +934,7 @@
 
       if (mode === "lobby") {
         var wc = data.worldClears;
-        body.innerHTML =
+        v17cvSetSafeHtml(body,
           '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;">' +
           '  <div style="padding:10px;border-radius:10px;background:rgba(15,23,42,0.88);border:1.5px solid ' + av.col + ';">' +
           '    <div style="font-weight:900;color:#fde047;margin-bottom:6px;">🧑‍🚀 アバターカスタマイズ</div>' +
@@ -841,7 +955,7 @@
           '      <button type="button" class="v17-mh-btn" data-cvm2="editor">✏️ UGCコース創作＆共有コード（保存 ' + data.savedCourses.length + '作）</button>' +
           '    </div>' +
           '  </div>' +
-          '</div>';
+          '</div>');
         var nInp = body.querySelector("#v17-cv-nick");
         if (nInp) nInp.addEventListener("change", function () { updateAvatar({ nick: nInp.value }); render(); });
         body.querySelectorAll("[data-avh]").forEach(function (b) { b.addEventListener("click", function () { updateAvatar({ hat: b.getAttribute("data-avh") }); render(); }); });
@@ -850,13 +964,13 @@
         body.querySelectorAll("[data-cvm2]").forEach(function (b) { b.addEventListener("click", function () { mode = b.getAttribute("data-cvm2"); Hub.playSE("cursor"); render(); }); });
       } else if (mode === "obby") {
         var obIdx = Math.max(0, Math.min(PRESET_COURSES.length - 1, Number(body._obbyIdx || 0)));
-        body.innerHTML =
+        v17cvSetSafeHtml(body,
           '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.85);border:1px solid #38bdf8;">' +
           '<strong style="font-size:11px;color:#fde047;width:100%;">🏔️ 公式アスレチック選択（全' + PRESET_COURSES.length + 'コース）：</strong>' +
           PRESET_COURSES.map(function (pr, idx) {
             return '<button type="button" class="v17-mh-btn ' + (idx === obIdx ? "active" : "sec") + '" style="font-size:10.5px;padding:3px 7px;" data-obc="' + idx + '">' + Hub.esc(pr.title) + '</button>';
           }).join("") +
-          '</div><div id="v17-cv-obhost"></div>';
+          '</div><div id="v17-cv-obhost"></div>');
         var obHost = body.querySelector("#v17-cv-obhost");
         mountCourseRunner(obHost, PRESET_COURSES[obIdx], false);
         body.querySelectorAll("[data-obc]").forEach(function (b) {
@@ -868,7 +982,7 @@
         });
       } else if (mode === "race") {
         var rs = createRaceState();
-        body.innerHTML =
+        v17cvSetSafeHtml(body,
           '<div style="padding:10px;border-radius:10px;background:rgba(15,23,42,0.9);border:1.5px solid #38bdf8;">' +
           '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
           '    <strong style="color:#fde047;">🏁 クイズ障害物レース（1,000m）</strong>' +
@@ -881,16 +995,16 @@
           '    <button type="button" id="v17-rc-retry" class="v17-mh-btn sec">🔄 リトライ</button>' +
           '  </div>' +
           '  <div id="v17-rc-msg" style="margin-top:8px;font-size:12px;color:#fef08a;text-align:center;"></div>' +
-          '</div>';
+          '</div>');
         var paintRace = function () {
           var tr = body.querySelector("#v17-rc-tracks");
           if (tr) {
             var rows = [{ name: av.nick + "（あなた）", icon: av.body, dist: rs.dist, col: av.col }].concat(rs.rivals.map(function (r) { return { name: r.name, icon: r.icon, dist: r.dist, col: "#f87171" }; }));
-            tr.innerHTML = rows.map(function (x) {
+            v17cvSetSafeHtml(tr, rows.map(function (x) {
               var pct = Math.min(100, Math.round((x.dist / rs.target) * 100));
               return '<div><div style="display:flex;justify-content:space-between;font-size:11.5px;"><span>' + x.icon + ' ' + Hub.esc(x.name) + '</span><span>' + Math.round(x.dist) + 'm / ' + rs.target + 'm</span></div>' +
                 '<div style="height:12px;background:#1e293b;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:' + x.col + ';"></div></div></div>';
-            }).join("");
+            }).join(""));
           }
           var pEl = body.querySelector("#v17-rc-pos"); if (pEl) pEl.textContent = "現在 " + rs.rankPos + "位";
           var mEl = body.querySelector("#v17-rc-msg"); if (mEl) mEl.textContent = rs.msg;
@@ -921,7 +1035,7 @@
         var paintTycoon = function () {
           var boosted = Date.now() < (ts.boostUntil || 0);
           var pct = Math.min(100, Math.round((ts.totalEarned / ts.goalCoins) * 100));
-          body.innerHTML =
+          v17cvSetSafeHtml(body,
             '<div style="padding:10px;border-radius:10px;background:rgba(15,23,42,0.9);border:1.5px solid #f59e0b;">' +
             '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
             '    <strong style="color:#fde047;">🏪 知恵カフェ経営タイクーン（目標：累計' + ts.goalCoins + 'コイン）</strong>' +
@@ -941,7 +1055,7 @@
             }).join("") +
             '  </div>' +
             '  <div style="margin-top:8px;font-size:12px;color:#fef08a;text-align:center;">' + Hub.esc(ts.msg) + '</div>' +
-            '</div>';
+            '</div>');
           var _cvEl = body.querySelector("#v17-ty-serve"); if (_cvEl) _cvEl.addEventListener("click", function () { ts.coins += 15; ts.totalEarned += 15; checkTycoonGoal(ts); Hub.playSE("cursor"); paintTycoon(); });
           var _cvEl = body.querySelector("#v17-ty-quiz"); if (_cvEl) _cvEl.addEventListener("click", function () {
             Hub.openQuizOverlay(stageEl, { title: "💡 経営戦略クイズ！正解で助成金＆20秒間収益2倍！" }, function (res) {
@@ -960,7 +1074,7 @@
       } else if (mode === "tag") {
         var tg = createTagState();
         var tKeys = { left: false, right: false, up: false, down: false };
-        body.innerHTML =
+        v17cvSetSafeHtml(body,
           '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' +
           '  <strong style="color:#fde047;">👻 星鬼ごっこサバイバル（オーブ5個回収）</strong>' +
           '  <span id="v17-tg-hud" class="v17-mh-pill">❤️×3 ｜ 🔮0/5</span>' +
@@ -970,7 +1084,7 @@
           '<div id="v17-tg-msg" style="margin-top:6px;font-size:12px;color:#fef08a;text-align:center;">' + Hub.esc(tg.msg) + '</div>' +
           '<div style="display:flex;justify-content:center;gap:6px;margin-top:6px;">' +
           '  <button type="button" class="v17-mh-btn sec" data-tgk="left">◀</button><button type="button" class="v17-mh-btn sec" data-tgk="up">▲</button><button type="button" class="v17-mh-btn sec" data-tgk="down">▼</button><button type="button" class="v17-mh-btn sec" data-tgk="right">▶</button>' +
-          '</div>';
+          '</div>');
         var cv2 = body.querySelector("#v17-tg-cv");
         addKey("keydown", function (ev) {
           if (ev.code === "ArrowLeft" || ev.code === "KeyA") { tKeys.left = true; ev.preventDefault(); }
@@ -1037,7 +1151,7 @@
             gridCells += '<button type="button" data-ec="' + r + ',' + c + '" style="aspect-ratio:1/1;border:1px solid #334155;background:' + bg + ';color:#fff;font-size:13px;padding:0;cursor:pointer;">' + lbl + '</button>';
           }
         }
-        body.innerHTML =
+        v17cvSetSafeHtml(body,
           '<div style="padding:10px;border-radius:10px;background:rgba(15,23,42,0.9);border:1.5px solid #a78bfa;">' +
           '  <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:7px;">' +
           '    <input id="v17-ed-title" value="' + Hub.esc(editorCourse.title) + '" maxlength="24" style="flex:1 1 160px;padding:5px 8px;border-radius:7px;background:#1e293b;color:#fff;border:1px solid #64748b;font-size:12px;">' +
@@ -1056,7 +1170,7 @@
           '  </div>' +
           (data.savedCourses.length ? ('<div style="margin-top:7px;font-size:11px;color:#93c5fd;">保存済みマイコース：' + data.savedCourses.map(function (sc, idx) { return '<button type="button" class="v17-mh-btn sec" style="font-size:10.5px;padding:2px 7px;margin:2px;" data-eld="' + idx + '">📂 ' + Hub.esc(sc.title) + '</button>'; }).join("") + '</div>') : '') +
           (shareNote ? '<div style="margin-top:6px;font-size:11.5px;color:#fef08a;">' + Hub.esc(shareNote) + '</div>' : '') +
-          '</div>';
+          '</div>');
 
         var tInp = body.querySelector("#v17-ed-title");
         if (tInp) tInp.addEventListener("input", function () { editorCourse.title = tInp.value; });

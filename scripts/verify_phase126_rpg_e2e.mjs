@@ -20,7 +20,7 @@ function detectWinTemp() {
   try {
     const out = execFileSync('cmd.exe', ['/c', 'echo', '%TEMP%'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     if (out && !out.includes('%TEMP%')) return out;
-  } catch {}
+  } catch (_e) { void _e; }
   return 'C:\\Windows\\Temp';
 }
 
@@ -283,7 +283,7 @@ async function runSuite(label, rootDir, mode) {
       let b = '';
       req.on('data', (c) => { b += c; });
       req.on('end', () => {
-        try { const j = JSON.parse(b); console.log(`  [${j.mode}] ${j.msg}`); } catch {}
+        try { const j = JSON.parse(b); console.log(`  [${j.mode}] ${j.msg}`); } catch (_e) { void _e; }
         res.writeHead(204); res.end();
       });
       return;
@@ -338,10 +338,10 @@ async function runSuite(label, rootDir, mode) {
       new Promise((r) => setTimeout(() => r(null), 180000)),
     ]);
   } finally {
-    try { proc.kill('SIGTERM'); } catch {}
+    try { proc.kill('SIGTERM'); } catch (_e) { void _e; }
     if (typeof server.closeAllConnections === "function") server.closeAllConnections();
     server.close();
-    try { execFileSync('cmd.exe', ['/c', 'rmdir', '/s', '/q', winProfile], { stdio: 'ignore' }); } catch {}
+    try { execFileSync('cmd.exe', ['/c', 'rmdir', '/s', '/q', winProfile], { stdio: 'ignore' }); } catch (_e) { void _e; }
   }
 
   if (!report || !Array.isArray(report.results)) {

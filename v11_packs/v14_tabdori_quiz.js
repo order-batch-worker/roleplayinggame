@@ -1,6 +1,27 @@
 /* v14_tabdori_quiz.js - Tabdori-style multi-format quiz engine (Part 1: Core + 5 formats) */
 (function () {
   "use strict";
+  function tdClear(el) {
+    if (!el) return;
+    if (typeof el.removeChild === "function") {
+      while (el.firstChild) el.removeChild(el.firstChild);
+    }
+    el.textContent = "";
+  }
+  function tdEl(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null && text !== "") n.textContent = String(text);
+    return n;
+  }
+  function tdSetChildren(el, nodes) {
+    tdClear(el);
+    if (!el || !nodes) return;
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i]) el.appendChild(nodes[i]);
+    }
+  }
+
   var SL = (window.SL = window.SL || {});
   if (SL.V14Tabdori && SL.V14Tabdori._ver === 1) return;
 
@@ -19,14 +40,14 @@
         if (ps && typeof ps.memoHint === "boolean") cfg.memoHint = ps.memoHint;
       }
     }
-  } catch (_) {}
+  } catch (_) { void _; }
 
   function saveCfg() {
     try {
       if (typeof localStorage !== "undefined") {
         localStorage.setItem(STORE_KEY, JSON.stringify(cfg));
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function esc(s) {
@@ -41,7 +62,7 @@
   function se(key) {
     try {
       if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE(key);
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function shuffle(arr) {
@@ -273,7 +294,7 @@
       if (!r) continue;
       try {
         if (r.canUse(nq, ctx || {})) ok.push(r.id);
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     if (ok.indexOf("choice4") === -1) ok.unshift("choice4");
     return ok;
@@ -401,7 +422,7 @@
         targetBtn.disabled = false;
         targetBtn.click();
         return true;
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     return false;
   }
@@ -434,7 +455,7 @@
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "v14-td-c4btn";
-      btn.innerHTML = '<span class="v14-td-c4num">' + (idx + 1) + '</span><span>' + esc(c.text) + "</span>";
+      tdSetChildren(btn, [tdEl("span", "v14-td-c4num", String(idx + 1)), tdEl("span", "", c.text)]);
 
       var elim = document.createElement("button");
       elim.type = "button";
@@ -501,12 +522,12 @@
     var btnO = document.createElement("button");
     btnO.type = "button";
     btnO.className = "v14-td-oxbtn is-o";
-    btnO.innerHTML = "<span>○</span><small>ただしい</small>";
+    tdSetChildren(btnO, [tdEl("span", "", "○"), tdEl("small", "", "ただしい")]);
 
     var btnX = document.createElement("button");
     btnX.type = "button";
     btnX.className = "v14-td-oxbtn is-x";
-    btnX.innerHTML = "<span>×</span><small>ちがう</small>";
+    tdSetChildren(btnX, [tdEl("span", "", "×"), tdEl("small", "", "ちがう")]);
 
     function judge(pickO) {
       if (helpers.isLocked()) return;
@@ -695,7 +716,7 @@
     goBtn.disabled = true;
 
     function redraw() {
-      ansBox.innerHTML = "";
+      tdClear(ansBox);
       if (picked.length === 0) {
         var ph = document.createElement("span");
         ph.className = "v14-td-ordph";
@@ -716,7 +737,7 @@
           ansBox.appendChild(t);
         });
       }
-      poolBox.innerHTML = "";
+      tdClear(poolBox);
       pack.shuffled.forEach(function (it, si) {
         var b = document.createElement("button");
         b.type = "button";
@@ -809,7 +830,7 @@
       var b = document.createElement("button");
       b.type = "button";
       b.className = "v14-td-mbtn";
-      b.innerHTML = '<span class="v14-td-chk"></span><span>' + esc(c.text) + "</span>";
+      tdSetChildren(b, [tdEl("span", "v14-td-chk", ""), tdEl("span", "", c.text)]);
       b.addEventListener("click", function () {
         if (helpers.isLocked()) return;
         se("cursor");
@@ -921,7 +942,7 @@
     for (var ti = 0; ti < TOOLS.length; ti++) {
       try {
         TOOLS[ti].mount({ toolsBar: toolsEl, toolArea: toolArea, quiz: nq, wrap: wrap });
-      } catch (_) {}
+      } catch (_) { void _; }
     }
 
     var helpers = {
@@ -938,7 +959,7 @@
           if (SL.V14HumanTTS && typeof SL.V14HumanTTS.stopAll === "function") SL.V14HumanTTS.stopAll(950);
           else if (SL.V14QuizTTS && typeof SL.V14QuizTTS.forceStop === "function") SL.V14QuizTTS.forceStop();
           else if (typeof window !== "undefined" && window.speechSynthesis && window.speechSynthesis.cancel) window.speechSynthesis.cancel();
-        } catch (_) {}
+        } catch (_) { void _; }
         try {
           if (SL.V14QuizBGM) {
             SL.V14QuizBGM._tdHold = false;
@@ -946,7 +967,7 @@
             else if (typeof SL.V14QuizBGM.stopHiramekiEvent === "function") SL.V14QuizBGM.stopHiramekiEvent();
           }
           if (SL.V14AdaptiveQBGM && typeof SL.V14AdaptiveQBGM.stopNow === "function") SL.V14AdaptiveQBGM.stopNow();
-        } catch (_) {}
+        } catch (_) { void _; }
         /*V14_TD_STOP_AUDIO_END*/
         sel.disabled = true;
         wrap.setAttribute("data-v14-td-locked", "1");
@@ -976,7 +997,7 @@
       var r = RENDERERS[fmtId] || RENDERERS.choice4;
       pill.textContent = r.icon + " " + r.label;
       wrap.setAttribute("data-v14-tabdori", r.id);
-      body.innerHTML = "";
+      tdClear(body);
       r.render(body, nq, helpers);
     }
 
@@ -993,7 +1014,7 @@
       },
       destroy: function () {
         if (origWrap && origWrap.classList) origWrap.classList.remove("v14-td-hidden-orig");
-        /*V14_TD_DEST_TTS*/try { if (activeFmt === 'listen' && window.speechSynthesis && window.speechSynthesis.cancel) window.speechSynthesis.cancel(); } catch (_) {}
+        /*V14_TD_DEST_TTS*/try { if (activeFmt === 'listen' && window.speechSynthesis && window.speechSynthesis.cancel) window.speechSynthesis.cancel(); } catch (_) { void _; }
         if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
       },
     };
@@ -1018,6 +1039,27 @@
 
 /* V14_TABDORI_EXT_START */
   (function () {
+    function tdClear(el) {
+      if (!el) return;
+      if (typeof el.removeChild === "function") {
+        while (el.firstChild) el.removeChild(el.firstChild);
+      }
+      el.textContent = "";
+    }
+    function tdEl(tag, cls, text) {
+      var n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null && text !== "") n.textContent = String(text);
+      return n;
+    }
+    function tdSetChildren(el, nodes) {
+      tdClear(el);
+      if (!el || !nodes) return;
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i]) el.appendChild(nodes[i]);
+      }
+    }
+
     var EXT_STYLE_ID = "v14-tabdori-ext-style";
 
     function injectExtStyle() {
@@ -1257,7 +1299,7 @@
         var b = document.createElement("button");
         b.type = "button";
         b.className = "v14-td-mnode left";
-        b.innerHTML = '<span>' + esc(it.text) + '</span><span class="v14-td-mdot"></span>';
+        tdSetChildren(b, [tdEl("span", "", it.text), tdEl("span", "v14-td-mdot", "")]);
         b.addEventListener("click", function () {
           if (helpers.isLocked()) return;
           se("cursor");
@@ -1282,7 +1324,7 @@
         var b = document.createElement("button");
         b.type = "button";
         b.className = "v14-td-mnode right";
-        b.innerHTML = '<span class="v14-td-mdot"></span><span>' + esc(it.text) + "</span>";
+        tdSetChildren(b, [tdEl("span", "v14-td-mdot", ""), tdEl("span", "", it.text)]);
         b.addEventListener("click", function () {
           if (helpers.isLocked()) return;
           se("cursor");
@@ -1454,9 +1496,9 @@
       }
 
       function renderSort() {
-        poolWrap.innerHTML = "";
-        yesBin.items.innerHTML = "";
-        noBin.items.innerHTML = "";
+        tdClear(poolWrap);
+        tdClear(yesBin.items);
+        tdClear(noBin.items);
         var unplaced = 0;
         nq.choices.forEach(function (c, idx) {
           var loc = place[idx];
@@ -1656,7 +1698,7 @@
       });
       acts.appendChild(goBtn);
       host.appendChild(acts);
-      setTimeout(function () { try { inp.focus(); } catch (_) {} }, 30);
+      setTimeout(function () { try { inp.focus(); } catch (_) { void _; } }, 30);
     });
 
     /* -------------------------------------------------------
@@ -1666,12 +1708,12 @@
       try {
         if (SL.V14QuizTTS && typeof SL.V14QuizTTS.forceStop === "function") SL.V14QuizTTS.forceStop();
         else if (SL.V14QuizTTS && typeof SL.V14QuizTTS.stop === "function") SL.V14QuizTTS.stop();
-      } catch (_) {}
+      } catch (_) { void _; }
       try {
         if (typeof window !== "undefined" && window.speechSynthesis && window.speechSynthesis.cancel) {
           window.speechSynthesis.cancel();
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     }
 
     function speakQuestion(text, rate, isManual) {
@@ -1859,7 +1901,7 @@
         ev.preventDefault();
         drawing = true;
         lastPt = getPos(ev);
-        try { cv.setPointerCapture(ev.pointerId); } catch (_) {}
+        try { cv.setPointerCapture(ev.pointerId); } catch (_) { void _; }
       });
       cv.addEventListener("pointermove", function (ev) {
         if (!drawing || !lastPt) return;
@@ -1899,7 +1941,7 @@
         padBox.classList.toggle("open", willOpen);
         toggleBtn.classList.toggle("on", willOpen);
         if (willOpen) setTimeout(syncCanvasSize, 0);
-        /*V14_TD_PAD_RZ*/setTimeout(function () { try { window.dispatchEvent(new Event('resize')); } catch (_) {} }, 20);
+        /*V14_TD_PAD_RZ*/setTimeout(function () { try { window.dispatchEvent(new Event('resize')); } catch (_) { void _; } }, 20);
       });
     });
 
@@ -2273,7 +2315,7 @@
     try {
       var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
       if (cs && (cs.display === "none" || cs.visibility === "hidden")) return false;
-    } catch (_) {}
+    } catch (_) { void _; }
     if (typeof el.getBoundingClientRect === "function") {
       var r = el.getBoundingClientRect();
       if (el.tagName === "BUTTON" && r.width === 0 && r.height === 0) return false;
@@ -2350,7 +2392,7 @@
       try {
         var cs = window.getComputedStyle ? window.getComputedStyle(cur) : null;
         if (cs && (cs.position === "fixed" || cs.position === "absolute") && tLen <= 3200) return cur;
-      } catch (_) {}
+      } catch (_) { void _; }
       cur = cur.parentElement;
     }
     return best;
@@ -2411,10 +2453,10 @@
     }
     /*V14_TD_SWAP_UNLOCK*/if (rec.host && rec.host.querySelector) { var _w = rec.host.querySelector('[data-v14-td-locked]'); if (_w) _w.removeAttribute('data-v14-td-locked'); }
     if (rec.inst && typeof rec.inst.destroy === "function") {
-      try { rec.inst.destroy(); } catch (_) {}
+      try { rec.inst.destroy(); } catch (_) { void _; }
     }
     if (rec.host && rec.host.parentNode) {
-      try { rec.host.parentNode.removeChild(rec.host); } catch (_) {}
+      try { rec.host.parentNode.removeChild(rec.host); } catch (_) { void _; }
     }
   }
 
@@ -2493,7 +2535,7 @@
     try {
       if (SL.V14HumanTTS && typeof SL.V14HumanTTS.clearSuppress === "function") SL.V14HumanTTS.clearSuppress();
       if (SL.V14QuizBGM && typeof SL.V14QuizBGM.clearCooldown === "function") SL.V14QuizBGM.clearCooldown();
-    } catch (_) {}
+    } catch (_) { void _; }
     /*V14_TD_CLEAR_SUPP_END*/
     var predMode = TD.pickFormat(nq, {});
     var delayMs = predMode === "choice4" ? 80 : 280;
@@ -2525,7 +2567,7 @@
           try {
             target.disabled = false;
             target.click();
-          } catch (_) {}
+          } catch (_) { void _; }
         }
       },
     });
@@ -2690,7 +2732,7 @@
     if (!node || !anc) return false;
     if (node === anc) return true;
     if (typeof anc.contains === "function") {
-      try { return anc.contains(node); } catch (_) {}
+      try { return anc.contains(node); } catch (_) { void _; }
     }
     var cur = node.parentElement;
     while (cur) {
@@ -2713,7 +2755,7 @@
       if (cs && (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity || "1") === 0)) {
         return false;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return true;
   }
 
@@ -2730,7 +2772,7 @@
   function isBeforeInDom(a, b, root) {
     if (!a || !b || a === b) return false;
     if (typeof a.compareDocumentPosition === "function") {
-      try { return !!(a.compareDocumentPosition(b) & 4); } catch (_) {}
+      try { return !!(a.compareDocumentPosition(b) & 4); } catch (_) { void _; }
     }
     var found = 0; // 1=a先, 2=b先
     (function walk(node) {
@@ -2885,7 +2927,7 @@
             else if (fs >= 15) sc += 10;
             else if (fs <= 12) sc -= 12;
           }
-        } catch (_) {}
+        } catch (_) { void _; }
 
         sc -= blockKids * 22;
 

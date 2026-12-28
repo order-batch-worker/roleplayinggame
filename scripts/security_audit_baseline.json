@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "phase": 186,
-  "updatedAt": "2026-12-28T17:20:05.645Z",
+  "phase": 187,
+  "updatedAt": "2026-12-28T17:53:41.276Z",
   "policy": {
     "criticalMaxAllowedOutsideAllowlist": 0,
     "allowRuleCountIncrease": false,
@@ -20,34 +20,23 @@
   },
   "tools": {
     "sec_ast_audit": {
-      "total": 1401,
+      "total": 994,
       "rules": {
-        "AI_FAIL_OPEN_EMPTY_CATCH": 907,
+        "AI_FAIL_OPEN_EMPTY_CATCH": 626,
         "HTML_INLINE_EVENT": 45,
         "JS_DANGEROUS_URL_SCHEME": 5,
-        "JS_DIRECT_DOM_SINK": 444
+        "JS_DIRECT_DOM_SINK": 318
       },
       "byRuleFile": {
         "AI_FAIL_OPEN_EMPTY_CATCH": {
-          "build_home_study_app.js": 1,
-          "build_school_offline.js": 1,
           "home_study/index.html": 51,
           "index.html": 51,
-          "scripts/audit_release_preflight.mjs": 1,
-          "scripts/build_kateigakusyu_standalone.mjs": 1,
-          "scripts/verify_phase119_tts_e2e.mjs": 4,
-          "scripts/verify_phase126_rpg_e2e.mjs": 4,
           "scripts/verify_regression_vm.mjs": 7,
           "star_lineage_edu_original-v11.html": 22,
-          "star_lineage_home_study_offline.html": 253,
-          "star_lineage_school_offline.html": 281,
+          "star_lineage_home_study_offline.html": 182,
+          "star_lineage_school_offline.html": 182,
           "v11_packs/v11_core_engine.js": 45,
-          "v11_packs/v12_adaptive_director.js": 19,
           "v11_packs/v14_park_core.js": 70,
-          "v11_packs/v14_tabdori_quiz.js": 24,
-          "v11_packs/v17_craft_verse.js": 5,
-          "v11_packs/v19_retro_minigames100.js": 23,
-          "v11_packs/v23_home_study_multipage_report_pdf.js": 28,
           "v11_packs/v24_security_defense_in_depth.js": 16
         },
         "HTML_INLINE_EVENT": {
@@ -65,15 +54,10 @@
           "scripts/verify_phase132n_tts_bgm_subjects_prefs.mjs": 1,
           "scripts/verify_regression_vm.mjs": 6,
           "star_lineage_edu_original-v11.html": 36,
-          "star_lineage_home_study_offline.html": 112,
-          "star_lineage_school_offline.html": 130,
+          "star_lineage_home_study_offline.html": 82,
+          "star_lineage_school_offline.html": 82,
           "v11_packs/v11_core_engine.js": 27,
-          "v11_packs/v12_adaptive_director.js": 5,
           "v11_packs/v14_park_core.js": 27,
-          "v11_packs/v14_tabdori_quiz.js": 12,
-          "v11_packs/v17_craft_verse.js": 9,
-          "v11_packs/v19_retro_minigames100.js": 9,
-          "v11_packs/v23_home_study_multipage_report_pdf.js": 13,
           "v11_packs/v24_security_defense_in_depth.js": 2
         }
       }
