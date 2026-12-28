@@ -13,7 +13,7 @@
     try {
       if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
         var p = ac.resume();
-        if (p && typeof p.catch === "function") p.catch(function () {});
+        if (p && typeof p.catch === "function") p.catch(function (e) { void e; });
       }
       if (!ac._slSilentPrimed && typeof ac.createBuffer === "function" && typeof ac.createBufferSource === "function") {
         ac._slSilentPrimed = true;
@@ -23,7 +23,7 @@
         src.connect(ac.destination);
         src.start(0);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function installUnlock() {
@@ -32,7 +32,7 @@
     var evs = ["pointerdown", "touchstart", "mousedown", "keydown", "click"];
     for (var i = 0; i < evs.length; i++) {
       try { window.addEventListener(evs[i], unlockSharedAC, { capture: true, passive: true }); }
-      catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (__) {} }
+      catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (__) { void __; } }
     }
     if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
       document.addEventListener("visibilitychange", function () {
@@ -46,7 +46,7 @@
     var ac = SL._sharedAudioCtx;
     if (ac && ac.state !== "closed") {
       if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
-        try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function () {}); } catch (_) {}
+        try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function (e) { void e; }); } catch (_) { void _; }
       }
       return ac;
     }
@@ -56,7 +56,7 @@
       ac = new AC();
       SL._sharedAudioCtx = ac;
       if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
-        var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function () {});
+        var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function (e) { void e; });
       }
     } catch (_) {
       return null;
@@ -86,7 +86,7 @@
         SL._v14DuckRegistry.push({ ctx: ctx, gain: g });
         return g;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return ctx.destination;
   };
 })();
@@ -108,9 +108,9 @@
       var old=localStorage.getItem("sl_v14_qbgm_cfg_v1");
       if(old){var op=JSON.parse(old);if(typeof op.enabled==="boolean")cfg.enabled=op.enabled;}
     }
-  }catch(_){}
-  function saveCfg(){try{if(typeof localStorage!=="undefined")localStorage.setItem(STORE_KEY,JSON.stringify(cfg));}catch(_){}}
-  function toast(m){try{SL.UI&&SL.UI.showToast&&SL.UI.showToast(m);}catch(_){}}
+  }catch (_) { void _; }
+  function saveCfg(){try{if(typeof localStorage!=="undefined")localStorage.setItem(STORE_KEY,JSON.stringify(cfg));}catch (_) { void _; }}
+  function toast(m){try{SL.UI&&SL.UI.showToast&&SL.UI.showToast(m);}catch (_) { void _; }}
   function m2f(m){return 440*Math.pow(2,(m-69)/12);}
 
   /* Original 8-bar thinking loops (A: standard Dm 136BPM, B: hirameki Em 146BPM) */
@@ -150,7 +150,7 @@
         if(typeof A.isEnabled==="function"&&!A.isEnabled())return true;
         if(A.muted===true||A.enabled===false)return true;
       }
-    }catch(_){}
+    }catch (_) { void _; }
     return false;
   }
   function getAC(){
@@ -168,14 +168,14 @@
         var ch=noiseBuf.getChannelData(0);
         for(var i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.2);
       }
-      if(ac.state==="suspended")ac.resume().catch(function(){});
+      if(ac.state==="suspended")ac.resume().catch(function (e) { void e; });
       return ac;
     }catch(_){return null;}
   }
   function targetGain(){return (!playing||!cfg.enabled||isGlobalMuted())?0:cfg.volume*(duckedTTS?0.52:1.0);}
   function syncGain(tc){
     if(!ac||!masterGain)return;
-    try{var n=ac.currentTime;masterGain.gain.cancelScheduledValues(n);masterGain.gain.setTargetAtTime(targetGain(),n,tc||0.045);}catch(_){}
+    try{var n=ac.currentTime;masterGain.gain.cancelScheduledValues(n);masterGain.gain.setTargetAtTime(targetGain(),n,tc||0.045);}catch (_) { void _; }
   }
   function trigBass(t,midi,acc){
     var o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();
@@ -231,12 +231,12 @@
     try{
       if(on&&!masterConnected){masterGain.connect(ac.destination);masterConnected=true;}
       else if(!on&&masterConnected){masterGain.disconnect();masterConnected=false;}
-    }catch(_){}
+    }catch (_) { void _; }
   }
   function pump(){
     if(!playing||!ac)return;
     if(!manualMode&&!detectQuiz()){stop(true);return;}
-    if(ac.state==="suspended"){try{ac.resume().catch(function(){});}catch(_){}return;}
+    if(ac.state==="suspended"){try{ac.resume().catch(function (e) { void e; });}catch (_) { void _; }return;}
     var tr=(curMode==="hirameki")?TRACK_HIRA:TRACK_STD,sd=60/tr.bpm/4;
     if(nextTime<ac.currentTime-0.25)nextTime=ac.currentTime+0.02;
     while(nextTime<ac.currentTime+0.13){scheduleStep(nextTime,stepIdx);nextTime+=sd;stepIdx=(stepIdx+1)%128;}
@@ -249,7 +249,7 @@
     var A=SL.Audio;
     try{
       /*V14_QGATE_CALL*/ if(A&&typeof A.setQuizBgmMute==="function"){A.setQuizBgmMute(!!on,on?0.035:0.16);}else if(A&&typeof A.setBgmDuck==="function"){A.setBgmDuck(on?0.0001:1.0,on?0.06:0.16);}
-    }catch(_){}
+    }catch (_) { void _; }
     if(on&&!bgmHeld){
       bgmHeld=true;savedElems=[];
       if(typeof document!=="undefined"){
@@ -258,7 +258,7 @@
       }
     }else if(!on&&bgmHeld){
       bgmHeld=false;
-      for(var i=0;i<savedElems.length;i++){try{savedElems[i].el.volume=savedElems[i].v;}catch(_){}}
+      for(var i=0;i<savedElems.length;i++){try{savedElems[i].el.volume=savedElems[i].v;}catch (_) { void _; }}
       savedElems=[];
     }
   }
@@ -268,7 +268,7 @@
       var bo=typeof document!=="undefined"?document.getElementById("battle-overlay"):null;
       if(bo&&bo.classList&&bo.classList.contains("open"))return true;
       if(bo&&typeof getComputedStyle==="function"){var bcs=getComputedStyle(bo);if(bcs&&bcs.display!=="none"&&bcs.visibility!=="hidden"&&parseFloat(bcs.opacity||"1")>0.01){var br=bo.getBoundingClientRect();if(br.width>50&&br.height>50)return true;}}
-    }catch(_){}
+    }catch (_) { void _; }
     return false;
   }
   function _v15IsMiningActive(){
@@ -290,7 +290,7 @@
         var r=el.getBoundingClientRect?el.getBoundingClientRect():null;
         if(r&&r.width>20&&r.height>20)return true;
       }
-    }catch(_){}
+    }catch (_) { void _; }
     return false;
   }
   function _v15ShouldBlockQuizBgm(){ return _v15IsBattleActive() || _v15IsMiningActive(); }
@@ -300,7 +300,7 @@
       if(window.SL&&window.SL._isBossPrePopupActive&&window.SL._isBossPrePopupActive())return;
       if(_v15ShouldBlockQuizBgm()){stop(true);return false;}
       if(!manualMode&&!detectQuiz())return;
-    }catch(_){}
+    }catch (_) { void _; }
     if(SL.V14QuizBGM&&SL.V14QuizBGM._ansCoolUntil&&Date.now()<SL.V14QuizBGM._ansCoolUntil)return;
     var m=(mode==="hirameki")?"hirameki":"std";
     if(!cfg.enabled||isGlobalMuted())return false;
@@ -321,7 +321,7 @@
     if(!playing&&!bgmHeld&&!masterConnected)return;
     playing=false;curMode="";
     if(schedId){clearInterval(schedId);schedId=0;}
-    try{if(ac&&masterGain){var _tn=ac.currentTime;masterGain.gain.cancelScheduledValues(_tn);masterGain.gain.setValueAtTime(0,_tn);}}catch(_){}
+    try{if(ac&&masterGain){var _tn=ac.currentTime;masterGain.gain.cancelScheduledValues(_tn);masterGain.gain.setValueAtTime(0,_tn);}}catch (_) { void _; }
     ensureMasterConnected(false);
     duckGameBGM(false);updateBtn();
   }
@@ -512,7 +512,7 @@
   function tick(){
     if(typeof document==="undefined")return;
     var ttsBusy=false;
-    try{ttsBusy=!!(window.speechSynthesis&&window.speechSynthesis.speaking);}catch(_){}
+    try{ttsBusy=!!(window.speechSynthesis&&window.speechSynthesis.speaking);}catch (_) { void _; }
     if(ttsBusy!==duckedTTS){duckedTTS=ttsBusy;syncGain(0.08);}
     var d=detectQuiz();
     if(d&&d.sig===answeredSig&&(Date.now()-answeredAt)<4000)d=null;
@@ -529,7 +529,7 @@
     var A=SL.Audio;if(!A||typeof A.playSE!=="function"||A._v14QbgmSeWrap)return;
     A._v14QbgmSeWrap=true;var origSE=A.playSE;
     A.playSE=function(name){
-      try{if(playing&&(name==="spark"||name==="wrong"||name==="atk_miss"||name==="fanfare"||name==="run"||name==="recruit"))notifyQuizEnd(true);}catch(_){}
+      try{if(playing&&(name==="spark"||name==="wrong"||name==="atk_miss"||name==="fanfare"||name==="run"||name==="recruit"))notifyQuizEnd(true);}catch (_) { void _; }
       return origSE.apply(this,arguments);
     };
   }
@@ -568,7 +568,7 @@
   api._tdHold = false;
   api._ansCoolUntil = 0;
   function unlockCtx(){
-    try{ var c = getAC(); if(c && c.state==="suspended") c.resume().catch(function(){}); }catch(_){}
+    try{ var c = getAC(); if(c && c.state==="suspended") c.resume().catch(function (e) { void e; }); }catch (_) { void _; }
   }
   api.primeAudio = unlockCtx;
   api.clearCooldown = function(){ api._ansCoolUntil = 0; };
@@ -578,9 +578,9 @@
     api._evHold = false;
     api._ansCoolUntil = 0;
     unlockCtx();
-    try{ curMode = "hirameki"; }catch(_){}
-    try{ start("hirameki"); api._evHold = true; return true; }catch(_){}
-    try{ api._evHold = true; }catch(_){}
+    try{ curMode = "hirameki"; }catch (_) { void _; }
+    try{ start("hirameki"); api._evHold = true; return true; }catch (_) { void _; }
+    try{ api._evHold = true; }catch (_) { void _; }
     return false;
   };
   api.stopHiramekiEvent = function(){
@@ -588,7 +588,7 @@
     evActive = false;
     api._evHold = false;
     if(!was) return false;
-    try{ stop(); return true; }catch(_){}
+    try{ stop(); return true; }catch (_) { void _; }
     return false;
   };
   api.forceStopAfterAnswer = function(coolMs){
@@ -644,7 +644,7 @@
       if (typeof A.isMuted === "function" && A.isMuted()) return true;
       if (typeof A.isEnabled === "function" && !A.isEnabled()) return true;
       if (A.muted === true || A.enabled === false) return true;
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -654,7 +654,7 @@
         var v = Number((SL.Audio.getVolume()*(window.SL&&window.SL._v14MiningDuckScale!=null?window.SL._v14MiningDuckScale:1)/*V14_MINING_VOL_HOOK*/));
         if (isFinite(v) && v >= 0) return Math.min(0.18, Math.max(0.03, v * 0.14));
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return 0.1;
   }
 
@@ -663,7 +663,7 @@
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       if (!ac) ac = ((window.SL && window.SL._getSharedAudioCtx && window.SL._getSharedAudioCtx()) || new AC());
-      if (ac.state === "suspended") ac.resume().catch(function () {});
+      if (ac.state === "suspended") ac.resume().catch(function (e) { void e; });
       return ac;
     } catch (_) {
       return null;
@@ -772,14 +772,14 @@
 
   function clearResumeTimer() {
     if (resumeTimer) {
-      try { clearTimeout(resumeTimer); } catch (_) {}
+      try { clearTimeout(resumeTimer); } catch (_) { void _; }
       resumeTimer = 0;
     }
   }
 
   function stopWatch() {
     if (watchTimer) {
-      try { clearInterval(watchTimer); } catch (_) {}
+      try { clearInterval(watchTimer); } catch (_) { void _; }
       watchTimer = 0;
     }
     sawQuizPlaying = false;
@@ -791,7 +791,7 @@
       if (SL.Audio && typeof SL.Audio.isMuted === "function" && SL.Audio.isMuted()) return true;
       if (SL.Audio && typeof SL.Audio.isEnabled === "function" && !SL.Audio.isEnabled()) return true;
       if (SL.Audio && typeof SL.Audio.isBgmEnabled === "function" && !SL.Audio.isBgmEnabled()) return true;
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -819,7 +819,7 @@
         var v = obj[keys[i]];
         if (typeof v === "string" && v) return v;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return "";
   }
 
@@ -831,7 +831,7 @@
       if (typeof obj.isPaused === "function" && obj.isPaused()) return true;
       if (obj.paused === true) return true;
       if (obj._playing === false && obj.playing !== true && obj.active !== true) return true;
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -842,7 +842,7 @@
       if (typeof obj.isPlaying === "boolean") return obj.isPlaying;
       if (obj._playing === true || obj.playing === true || obj.active === true) return true;
       if (getTrackName(obj)) return true;
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -919,7 +919,7 @@
         pausedTargets.push({ kind: "gain", name: name, obj: obj, node: gNode, prevGain: pg });
         return true;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -963,7 +963,7 @@
           return true;
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -1040,7 +1040,7 @@
         } else if (it.kind === "audiostopplay") {
           if (!mutedNow && !isObjPlaying(SL.Audio)) SL.Audio.playBgm(it.track);
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     }
   }
 
@@ -1188,7 +1188,7 @@
         var op = parseFloat(cs.opacity == null || cs.opacity === "" ? "1" : cs.opacity);
         if (cs.display === "none" || cs.visibility === "hidden" || op <= 0.01) return true;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -1245,9 +1245,9 @@
           gp.linearRampToValueAtTime(scale, now + 0.08);
         }
         gp.value = scale;
-      } catch (_) {}
+      } catch (_) { void _; }
     }
-    if (settleTimer) { try { clearTimeout(settleTimer); } catch (_) {} }
+    if (settleTimer) { try { clearTimeout(settleTimer); } catch (_) { void _; } }
     settleTimer = setTimeout(function () {
       settleTimer = 0;
       var target = active ? duckRatio : 1;
@@ -1255,7 +1255,7 @@
       for (var j = 0; j < reg2.length; j++) {
         var r2 = reg2[j];
         if (r2 && r2.gain && r2.gain.gain) {
-          try { r2.gain.gain.value = target; } catch (_) {}
+          try { r2.gain.gain.value = target; } catch (_) { void _; }
         }
       }
     }, 100);
@@ -1292,7 +1292,7 @@
         gNode.gain.value = +(pg * duckRatio).toFixed(4);
         savedTargets.push({ kind: "gain", obj: obj, node: gNode, prev: pg });
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function applyDuck() {
@@ -1336,7 +1336,7 @@
         else if (it.kind === "bgmvol") it.obj.setBgmVolume(it.prev);
         else if (it.kind === "vol") it.obj.setVolume(it.prev);
         else if (it.kind === "gain" && it.node && it.node.gain) it.node.gain.value = it.prev;
-      } catch (_) {}
+      } catch (_) { void _; }
     }
   }
 
@@ -1436,13 +1436,13 @@
       if (SL.V14Audio5 && typeof SL.V14Audio5.isBossIntroPopupActive === "function") {
         return !!SL.V14Audio5.isBossIntroPopupActive();
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
   function clearPendingSeStart() {
     if (seWaitTimer) {
-      try { clearTimeout(seWaitTimer); } catch (_) {}
+      try { clearTimeout(seWaitTimer); } catch (_) { void _; }
       seWaitTimer = 0;
     }
     pendingStartFn = null;
@@ -1457,7 +1457,7 @@
       if (SL.V14QuizFanfare && typeof SL.V14QuizFanfare.lastChimeEndAt === "number") {
         endTs = Math.max(endTs, SL.V14QuizFanfare.lastChimeEndAt);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     var rem = endTs - now;
     if (rem <= 0) return 0;
     return Math.min(1200, rem);
@@ -1497,17 +1497,17 @@
         pendingStartArgs = args;
         try {
           if (SL.Audio && typeof SL.Audio.setQuizBgmMute === "function") SL.Audio.setQuizBgmMute(true, 0.04);
-        } catch (_) {}
+        } catch (_) { void _; }
         seWaitTimer = setTimeout(function () {
           var fn = pendingStartFn;
           var a = pendingStartArgs;
           clearPendingSeStart();
           if (isBossPopupNow() || (SL._v15ShouldBlockQuizBgm && SL._v15ShouldBlockQuizBgm())) {
-            try { if (SL.Audio && typeof SL.Audio.setQuizBgmMute === "function") SL.Audio.setQuizBgmMute(false, 0.06); } catch (_) {}
+            try { if (SL.Audio && typeof SL.Audio.setQuizBgmMute === "function") SL.Audio.setQuizBgmMute(false, 0.06); } catch (_) { void _; }
             return;
           }
           if (typeof fn === "function") {
-            try { fn.apply(Q, a || []); } catch (_) {}
+            try { fn.apply(Q, a || []); } catch (_) { void _; }
           }
         }, rem + 25);
         if (seWaitTimer && seWaitTimer.unref) seWaitTimer.unref();
@@ -1552,15 +1552,15 @@
     chimeEndAt = 0;
     Q._evHold = false;
     Q._tdHold = false;
-    try { if (typeof Q.stopHiramekiEvent === "function") Q.stopHiramekiEvent(); } catch (_) {}
-    try { if (typeof Q.stopTvQuizBgm === "function") Q.stopTvQuizBgm(0); } catch (_) {}
-    try { if (typeof Q.stop === "function") Q.stop(); } catch (_) {}
-    try { if (SL.V14QuizTTS && typeof SL.V14QuizTTS.stopAllForField === "function") SL.V14QuizTTS.stopAllForField(); } catch (_) {}
+    try { if (typeof Q.stopHiramekiEvent === "function") Q.stopHiramekiEvent(); } catch (_) { void _; }
+    try { if (typeof Q.stopTvQuizBgm === "function") Q.stopTvQuizBgm(0); } catch (_) { void _; }
+    try { if (typeof Q.stop === "function") Q.stop(); } catch (_) { void _; }
+    try { if (SL.V14QuizTTS && typeof SL.V14QuizTTS.stopAllForField === "function") SL.V14QuizTTS.stopAllForField(); } catch (_) { void _; }
     if (_wasRunning) {
       try {
         if (SL.Audio && typeof SL.Audio.setQuizBgmMute === "function") SL.Audio.setQuizBgmMute(false, 0.08);
         if (SL.Audio && typeof SL.Audio.setBgmDuck === "function") SL.Audio.setBgmDuck(1.0, 0.08);
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     fieldStoppedCount++;
     return true;
@@ -1584,9 +1584,9 @@
       var baseKey = String(name || "").split("@")[0];
       if (NON_BATTLE_RE.test(baseKey)) {
         var hasQ = false;
-        try { hasQ = !!(typeof Q.detectQuiz === "function" && Q.detectQuiz()); } catch (_) {}
+        try { hasQ = !!(typeof Q.detectQuiz === "function" && Q.detectQuiz()); } catch (_) { void _; }
         if (!hasQ && typeof Q.stopAllForField === "function") {
-          try { Q.stopAllForField(); } catch (_) {}
+          try { Q.stopAllForField(); } catch (_) { void _; }
         }
       }
       return prev.apply(A, arguments);

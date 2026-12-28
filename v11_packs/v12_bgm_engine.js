@@ -13,7 +13,7 @@
     try {
       if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
         var p = ac.resume();
-        if (p && typeof p.catch === "function") p.catch(function () {});
+        if (p && typeof p.catch === "function") p.catch(function (e) { void e; });
       }
       if (!ac._slSilentPrimed && typeof ac.createBuffer === "function" && typeof ac.createBufferSource === "function") {
         ac._slSilentPrimed = true;
@@ -23,7 +23,7 @@
         src.connect(ac.destination);
         src.start(0);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function installUnlock() {
@@ -32,7 +32,7 @@
     var evs = ["pointerdown", "touchstart", "mousedown", "keydown", "click"];
     for (var i = 0; i < evs.length; i++) {
       try { window.addEventListener(evs[i], unlockSharedAC, { capture: true, passive: true }); }
-      catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (__) {} }
+      catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (__) { void __; } }
     }
     if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
       document.addEventListener("visibilitychange", function () {
@@ -46,7 +46,7 @@
     var ac = SL._sharedAudioCtx;
     if (ac && ac.state !== "closed") {
       if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
-        try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function () {}); } catch (_) {}
+        try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function (e) { void e; }); } catch (_) { void _; }
       }
       return ac;
     }
@@ -56,7 +56,7 @@
       ac = new AC();
       SL._sharedAudioCtx = ac;
       if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
-        var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function () {});
+        var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function (e) { void e; });
       }
     } catch (_) {
       return null;
@@ -86,7 +86,7 @@
         SL._v14DuckRegistry.push({ ctx: ctx, gain: g });
         return g;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return ctx.destination;
   };
 })();
@@ -141,9 +141,9 @@
           b.gain.setValueAtTime(Math.max(0.0001, b.gain.value || 0.0001), now);
           b.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
         }
-      } catch (_) {}
+      } catch (_) { void _; }
       (function (node) {
-        setTimeout(function () { try { node && node.disconnect && node.disconnect(); } catch (_) {} }, 40);
+        setTimeout(function () { try { node && node.disconnect && node.disconnect(); } catch (_) { void _; } }, 40);
       })(b);
     }
   }
@@ -207,7 +207,7 @@
         if (enabled && currentKey && timerId === null && victoryTimer === null) {
           startLoop(currentKey, currentShift, currentKey === "victory");
         }
-      }).catch(function() {});
+      }).catch(function (e) { void e; });
     }
     return ctx;
   }
@@ -332,7 +332,7 @@
       out.gain.linearRampToValueAtTime(Math.max(0.0002, peak), t0 + atk);
       out.gain.exponentialRampToValueAtTime(Math.max(0.0002, sus), t0 + d);
       out.gain.exponentialRampToValueAtTime(0.0001, t0 + d + rel);
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   function playDrum(kind, vol, delay, dest) {
@@ -365,7 +365,7 @@
         src.connect(flt); flt.connect(gn); gn.connect(out);
         src.start(t0); src.stop(t0 + dn + 0.02);
       }
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   function playStep(tr, idx, shift) {
@@ -569,9 +569,9 @@
       stopVictoryFanfare();
       clearLoop();
       currentKey = null; currentSig = null;
-      try { origStop(); } catch (_) {}
-      try { if (window.SL && window.SL.V14QuizBGM && window.SL.V14QuizBGM.stopAllForField) window.SL.V14QuizBGM.stopAllForField(); } catch (_) {}
-      try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stop) window.SL.V14QuizTTS.stop(); } catch (_) {}
+      try { origStop(); } catch (_) { void _; }
+      try { if (window.SL && window.SL.V14QuizBGM && window.SL.V14QuizBGM.stopAllForField) window.SL.V14QuizBGM.stopAllForField(); } catch (_) { void _; }
+      try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stop) window.SL.V14QuizTTS.stop(); } catch (_) { void _; }
     };
     A.stopBGM = function() {
       stopVictoryFanfare();
@@ -679,7 +679,7 @@
           g.setValueAtTime(cur, now);
         }
         g.linearRampToValueAtTime(target, now + dur);
-      } catch (_) {}
+      } catch (_) { void _; }
     }
 
     function _resetBattleSeDuck() {
@@ -700,7 +700,7 @@
           g.setValueAtTime(cur, now);
         }
         g.linearRampToValueAtTime(1.0, now + 0.07);
-      } catch (_) {}
+      } catch (_) { void _; }
     }
 
     function _duckBgmForSE(targetGain, atkMs, holdMs, relMs) {
@@ -740,7 +740,7 @@
         } catch (_expErr) {
           g.linearRampToValueAtTime(1.0, now + atk + hold + rel);
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     }
 
     function _classifySeDuck(name) {
@@ -785,7 +785,7 @@
           try {
             var p = _classifySeDuck(name);
             if (p) _duckBgmForSE(p.gain, p.atkMs, p.holdMs, p.relMs);
-          } catch (_) {}
+          } catch (_) { void _; }
           return _origPlaySE.apply(curA, arguments);
         };
         _wrappedPlaySE._v13SeDuckWrapped = true;
@@ -806,7 +806,7 @@
                   _duckBgmForSE(cfg.crit.gain, cfg.crit.atkMs, cfg.crit.holdMs, cfg.crit.relMs);
                 }
               }
-            } catch (_) {}
+            } catch (_) { void _; }
             return _origCritFX.apply(FX, arguments);
           };
           _wrappedCritFX._v13SeDuckWrapped = true;
@@ -824,7 +824,7 @@
                 var spGain = Math.max(0.42, cfg.spell.gain - spDrop);
                 _duckBgmForSE(spGain, cfg.spell.atkMs, cfg.spell.holdMs, cfg.spell.relMs);
               }
-            } catch (_) {}
+            } catch (_) { void _; }
             return _origSpellFX.apply(FX, arguments);
           };
           _wrappedSpellFX._v13SeDuckWrapped = true;
@@ -958,7 +958,7 @@
         _v14QGate.gain.linearRampToValueAtTime(tgt, now + dur);
       }
     }
-    if (_v14PrevQM) { try { _v14PrevQM(nm, rampSec); } catch(_) {} }
+    if (_v14PrevQM) { try { _v14PrevQM(nm, rampSec); } catch (_) { void _; } }
   };
   _v14FnQM._v14Tag_main = true;
   A.setQuizBgmMute = _v14FnQM;
@@ -977,14 +977,14 @@
           master.gain.cancelScheduledValues(ctx.currentTime);
           master.gain.setTargetAtTime(0.0, ctx.currentTime, 0.015);
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     } else if (wasSup) {
       try {
         if (master && ctx) {
           master.gain.cancelScheduledValues(ctx.currentTime);
           master.gain.setTargetAtTime(enabled ? masterVol : 0.0, ctx.currentTime, 0.03);
         }
-      } catch (_) {}
+      } catch (_) { void _; }
       var toRes = _v14P132nSuppressed;
       _v14P132nSuppressed = null;
       if (enabled && toRes) {
@@ -1022,7 +1022,7 @@
         var d = SL.V14QuizBGM.detectQuiz();
         if (d) return true;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -1036,7 +1036,7 @@
           if (SL.V14QuizBGM && typeof SL.V14QuizBGM.stopAllForField === "function") {
             SL.V14QuizBGM.stopAllForField();
           }
-        } catch (_) {}
+        } catch (_) { void _; }
       }
       return prevPlayBGM.apply(A, arguments);
     };

@@ -137,3 +137,9 @@
 - `v12_battle_se_ux.js` / `v14_victory_fit.js` / `v18_home_study_restore.js` / `v18_battle_cinematic_pro.js` の空 catch を 0 化、`v15_3d_view.js`（`buildTunePanelDom`） / `v12_battle_avatars_fx.js`（`renderAllyStage`） / `v14_boss_defeat_hint.js`（`showHintModal`） の DOM シンクおよび空 catch を 0 化（計7パック完全クリーン化）。
 - `scripts/security_audit_baseline.json` を引き下げ（total 3469 -> 3242, JS_DIRECT_DOM_SINK 805 -> 799, AI_FAIL_OPEN_EMPTY_CATCH 2615 -> 2393）。
 - `scripts/verify_phase179_dom_ec_battle_e2e.mjs` を新設し、静的 AST 0 件・実 Chrome E2E（RPG Web / 家庭学習 Web / オフライン版・3D チューニングパネル＆ボス攻略ヒント DOM API 動作）を検証。
+
+### Phase 180（7パック完全クリーン化：BGM/通信・探究・P48/P49/P55 モーダル DOM/SVG/Streams 移行）
+- `v12_bgm_engine.js` / `v12_mp_transport.js` / `v14_quiz_bgm.js` の空 catch を 0 化（`v11_packs/` の DOM=0・空 catch 残存パックを完全 0 化）。
+- `v14_study_inquiry100.js`（`inflateRawBytes` を `ReadableStream.pipeThrough` へ移行）、`v18_phase48_lesson_reflection_pro.js` / `v18_phase49_inquiry_relay_pro.js`（レーダー SVG を DOM API 化） / `v18_phase55_demo_archive_classhub.js` の DOM シンクおよび空 catch を 0 化（計7パック完全クリーン化）。
+- `scripts/security_audit_baseline.json` を引き下げ（total 3242 -> 2766, JS_DIRECT_DOM_SINK 799 -> 787, AI_FAIL_OPEN_EMPTY_CATCH 2393 -> 1929）。
+- `scripts/verify_phase180_dom_ec_bgm_inquiry_e2e.mjs` を新設し、静的 AST 0 件・実 Chrome E2E（P48/P49/P55 モーダル操作・SVG 描画・家庭学習版教員タブ遮断・CSP/エラー 0 件）を検証。

@@ -219,7 +219,7 @@
       if (SL.V18Phase47SrsCertPro && typeof SL.V18Phase47SrsCertPro.getDueReviewQueue === "function") {
         queue = SL.V18Phase47SrsCertPro.getDueReviewQueue({ limit: 20 }) || [];
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     var aspectPenalty = {};
     for (var i = 0; i < ASPECT_DEFS.length; i++) {
       var aid = ASPECT_DEFS[i].id;
@@ -259,7 +259,7 @@
         var ud = SL.V18Phase45Pro.loadUdPrefs();
         if (ud && ud.ttsRate) rate = clamp(ud.ttsRate, 0.6, 1.4);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     var text = item
       ? ("重点復習：" + (item.unitName || "") + "。見方・考え方は" + (item.aspectLabel || "") + "。" + (item.guidePrompt || ""))
       : "今日の重点復習ルートを確認しましょう。";
@@ -274,7 +274,7 @@
         W.speechSynthesis.speak(utt);
         spoken = true;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return { ok: true, spoken: spoken, rate: rate, text: text };
   }
 
@@ -284,7 +284,7 @@
         W.speechSynthesis.cancel();
         return true;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -302,7 +302,7 @@
         });
         srlSynced = true;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     var memoRes = evaluateWisdomMemos();
     return {
       ok: true, entry: entry, totalCount: saved.entries.length,
@@ -402,10 +402,10 @@
   }
 
   function closeOtherModals() {
-    try { if (SL.V18Phase48ClassOpsPro && SL.V18Phase48ClassOpsPro.closeClassOpsModal) SL.V18Phase48ClassOpsPro.closeClassOpsModal(); } catch (_) {}
-    try { if (SL.V18Phase47SrsCertPro && SL.V18Phase47SrsCertPro.closeSrsCertModal) SL.V18Phase47SrsCertPro.closeSrsCertModal(); } catch (_) {}
-    try { if (SL.V18Phase47SchoolRepairPro && SL.V18Phase47SchoolRepairPro.closeHubModal) SL.V18Phase47SchoolRepairPro.closeHubModal(); } catch (_) {}
-    try { if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.closeAllPhase46Modals) SL.V18Phase46RpgUxPro.closeAllPhase46Modals(); } catch (_) {}
+    try { if (SL.V18Phase48ClassOpsPro && SL.V18Phase48ClassOpsPro.closeClassOpsModal) SL.V18Phase48ClassOpsPro.closeClassOpsModal(); } catch (_) { void _; }
+    try { if (SL.V18Phase47SrsCertPro && SL.V18Phase47SrsCertPro.closeSrsCertModal) SL.V18Phase47SrsCertPro.closeSrsCertModal(); } catch (_) { void _; }
+    try { if (SL.V18Phase47SchoolRepairPro && SL.V18Phase47SchoolRepairPro.closeHubModal) SL.V18Phase47SchoolRepairPro.closeHubModal(); } catch (_) { void _; }
+    try { if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.closeAllPhase46Modals) SL.V18Phase46RpgUxPro.closeAllPhase46Modals(); } catch (_) { void _; }
   }
 
   function closeLessonReflectModal() {
@@ -428,14 +428,39 @@
     wrap.setAttribute("role", "dialog");
     wrap.setAttribute("aria-label", "授業振り返り・重点復習ハブ");
     wrap.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(15,23,42,.68);display:flex;align-items:center;justify-content:center;padding:12px;";
-    wrap.innerHTML =
-      '<div style="background:#fff;color:#0f172a;border-radius:14px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:16px;">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-      '<b>🌟 重点復習ルート＆3分振り返り（' + esc(tab || "route") + '）</b>' +
-      '<button type="button" id="v18-p48a-close">✕ 閉じる</button></div>' +
-      '<p style="font-size:13px;margin:8px 0;">重点観点: <b>' + esc(route.weakAspectLabel) + '</b> ／ 共鳴: <b>' + esc(res.tier) + '</b>（+' + res.breakBoostPct + '%） ／ 知恵メモ: ' + memos.unlockedCount + '/' + WISDOM_MEMOS.length + '</p>' +
-      '<div style="font-size:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;">' +
-      '<b>ガイド：</b>' + esc(route.guidePrompt) + '（候補 ' + route.items.length + '件）</div></div>';
+    var card = document.createElement("div");
+    card.style.cssText = "background:#fff;color:#0f172a;border-radius:14px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:16px;";
+    var hd = document.createElement("div");
+    hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+    var ttl = document.createElement("b");
+    ttl.textContent = "🌟 重点復習ルート＆3分振り返り（" + String(tab || "route") + "）";
+    var clBtn = document.createElement("button");
+    clBtn.type = "button";
+    clBtn.id = "v18-p48a-close";
+    clBtn.textContent = "✕ 閉じる";
+    hd.appendChild(ttl);
+    hd.appendChild(clBtn);
+    card.appendChild(hd);
+    var meta = document.createElement("p");
+    meta.style.cssText = "font-size:13px;margin:8px 0;";
+    meta.appendChild(document.createTextNode("重点観点: "));
+    var bAsp = document.createElement("b");
+    bAsp.textContent = String(route.weakAspectLabel || "");
+    meta.appendChild(bAsp);
+    meta.appendChild(document.createTextNode(" ／ 共鳴: "));
+    var bTier = document.createElement("b");
+    bTier.textContent = String(res.tier || "");
+    meta.appendChild(bTier);
+    meta.appendChild(document.createTextNode("（+" + res.breakBoostPct + "%） ／ 知恵メモ: " + memos.unlockedCount + "/" + WISDOM_MEMOS.length));
+    card.appendChild(meta);
+    var gBox = document.createElement("div");
+    gBox.style.cssText = "font-size:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;";
+    var gLbl = document.createElement("b");
+    gLbl.textContent = "ガイド：";
+    gBox.appendChild(gLbl);
+    gBox.appendChild(document.createTextNode(String(route.guidePrompt || "") + "（候補 " + route.items.length + "件）"));
+    card.appendChild(gBox);
+    wrap.appendChild(card);
     document.body.appendChild(wrap);
     var closeBtn = document.getElementById("v18-p48a-close");
     if (closeBtn && typeof closeBtn.addEventListener === "function") closeBtn.addEventListener("click", closeLessonReflectModal);
@@ -451,10 +476,10 @@
       var ret = orig.apply(this, arguments);
       if (!(opts && opts.overwrite) && payload && payload.localStorage) {
         if (typeof payload.localStorage[REFLECT_KEY] === "string") {
-          try { saveReflectState(mergeReflectState(prevRef, JSON.parse(payload.localStorage[REFLECT_KEY]))); } catch (_) {}
+          try { saveReflectState(mergeReflectState(prevRef, JSON.parse(payload.localStorage[REFLECT_KEY]))); } catch (_) { void _; }
         }
         if (typeof payload.localStorage[RESONANCE_KEY] === "string") {
-          try { saveResonanceState(mergeResonanceState(prevRes, JSON.parse(payload.localStorage[RESONANCE_KEY]))); } catch (_) {}
+          try { saveResonanceState(mergeResonanceState(prevRes, JSON.parse(payload.localStorage[RESONANCE_KEY]))); } catch (_) { void _; }
         }
       }
       return ret;

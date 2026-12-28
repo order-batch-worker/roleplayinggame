@@ -262,7 +262,7 @@
       try {
         var st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null;
         if (st && st.grade) s = String(st.grade);
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     var mJ = /中\s*([1-3])|j([1-3])|jh([1-3])/i.exec(s);
     if (mJ) return 6 + parseInt(mJ[1] || mJ[2] || mJ[3], 10);
@@ -515,7 +515,7 @@
           var densityScore = inkRatio < 0.03 ? 12 : (inkRatio > 0.72 ? 30 : Math.min(100, Math.round(inkRatio * 260)));
           var structScore = Math.min(100, Math.round(activeBlocks * 4.5 + Math.min(35, edgeRatio * 220) + colorTypes * 8));
           var hash = "img_" + simpleHashString(String(label || "") + "|" + dataUrl.length + "|" + w + "x" + h + "|" + sig.join(""));
-          try { cvs.width = 0; cvs.height = 0; } catch (_) {}
+          try { cvs.width = 0; cvs.height = 0; } catch (_) { void _; }
           resolve({
             isTextMode: false,
             inkRatio: Math.round(inkRatio * 1000) / 10,
@@ -529,7 +529,7 @@
             metaText: "密度:" + Math.round(inkRatio * 100) + "% / 色:" + colorTypes + "色 / 構造:" + structScore
           });
         } catch (_) {
-          try { if (cvs) { cvs.width = 0; cvs.height = 0; } } catch (__) {}
+          try { if (cvs) { cvs.width = 0; cvs.height = 0; } } catch (__) { void __; }
           resolve(estimateMetricsFromDataUrlFallback(dataUrl, label));
         }
       };
@@ -544,10 +544,10 @@
     return new Promise(function (resolve, reject) {
       if (!file) { reject(new Error("ノートの写真を選んでください。")); return; }
       var objUrl = "";
-      try { if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function") objUrl = URL.createObjectURL(file); } catch (_) {}
+      try { if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function") objUrl = URL.createObjectURL(file); } catch (_) { void _; }
       var cleanup = function (cvs) {
-        if (objUrl && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") { try { URL.revokeObjectURL(objUrl); } catch (_) {} }
-        if (cvs) { try { cvs.width = 0; cvs.height = 0; } catch (_) {} }
+        if (objUrl && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") { try { URL.revokeObjectURL(objUrl); } catch (_) { void _; } }
+        if (cvs) { try { cvs.width = 0; cvs.height = 0; } catch (_) { void _; } }
       };
       var img = new Image();
       img.onload = function () {
@@ -1175,7 +1175,7 @@
       var utf8 = new TextDecoder("utf-8", { fatal: false }).decode(uint8);
       var badCnt = (utf8.match(/\uFFFD/g) || []).length;
       if (badCnt > 2 && badCnt > utf8.length * 0.02) {
-        try { return new TextDecoder("shift_jis").decode(uint8); } catch (_) {}
+        try { return new TextDecoder("shift_jis").decode(uint8); } catch (_) { void _; }
       }
       return utf8;
     } catch (_) {
@@ -1187,10 +1187,10 @@
     if (typeof DecompressionStream !== "function") return Promise.resolve(new Uint8Array(0));
     try {
       var ds = new DecompressionStream("deflate-raw");
-      var writer = ds.writable.getWriter();
-      writer.write(compBytes);
-      writer.close();
-      return new Response(ds.readable).arrayBuffer().then(function (ab) {
+      var readable = new ReadableStream({
+        start: function (ctrl) { ctrl.enqueue(compBytes); ctrl.close(); }
+      }).pipeThrough(ds);
+      return new Response(readable).arrayBuffer().then(function (ab) {
         return new Uint8Array(ab);
       }).catch(function () { return new Uint8Array(0); });
     } catch (_) {
@@ -1797,14 +1797,14 @@
         sheetConfig.enabled = true;
       }
     }
-  } catch (_) {}
+  } catch (_) { void _; }
 
   function setSheetEndpoint(url) {
     var trimmed = String(url || "").trim();
     if (!trimmed) {
       sheetConfig.url = "";
       sheetConfig.enabled = false;
-      try { if (typeof localStorage !== "undefined") localStorage.removeItem(SHEET_URL_KEY); } catch (_) {}
+      try { if (typeof localStorage !== "undefined") localStorage.removeItem(SHEET_URL_KEY); } catch (_) { void _; }
       return { ok: true, connected: false, message: "スプレッドシート連携を解除しました（学習記録は保存されません）。" };
     }
     if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(trimmed)) {
@@ -1812,7 +1812,7 @@
     }
     sheetConfig.url = trimmed;
     sheetConfig.enabled = true;
-    try { if (typeof localStorage !== "undefined") localStorage.setItem(SHEET_URL_KEY, trimmed); } catch (_) {}
+    try { if (typeof localStorage !== "undefined") localStorage.setItem(SHEET_URL_KEY, trimmed); } catch (_) { void _; }
     return { ok: true, connected: true, message: "スプレッドシート接続URLを設定しました。" };
   }
 
@@ -1851,7 +1851,7 @@
       return Promise.resolve({ saved: false, skipped: true, reason: "payload_too_large" });
     }
     var _sheetCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
-    var _sheetTimer = _sheetCtrl ? setTimeout(function () { try { _sheetCtrl.abort(); } catch (_) {} }, 10000) : null;
+    var _sheetTimer = _sheetCtrl ? setTimeout(function () { try { _sheetCtrl.abort(); } catch (_) { void _; } }, 10000) : null;
     var _sheetOpts = {
       method: "POST",
       mode: "no-cors",

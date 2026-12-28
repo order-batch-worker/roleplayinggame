@@ -236,7 +236,7 @@
           goal: entry.question, reflection: entry.explanation, nextAction: entry.nextUnitMemo
         });
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     evaluateWisdomStele();
     return { ok: true, entry: entry, totalCount: st.entries.length };
   }
@@ -291,6 +291,42 @@
       "</svg>";
   }
 
+  function buildRadarSvgEl(scoresMap) {
+    var NS = "http://www.w3.org/2000/svg";
+    var mkSvg = function (tag, attrs) {
+      var el = (typeof document.createElementNS === "function") ? document.createElementNS(NS, tag) : document.createElement(tag);
+      if (attrs) {
+        var ks = Object.keys(attrs);
+        for (var i = 0; i < ks.length; i++) el.setAttribute(ks[i], String(attrs[ks[i]]));
+      }
+      return el;
+    };
+    var cx = 140, cy = 130, maxR = 86;
+    function pt(idx, ratio) {
+      var ang = (-Math.PI / 2) + (idx * Math.PI * 2 / 6);
+      return [Math.round((cx + Math.cos(ang) * maxR * ratio) * 10) / 10, Math.round((cy + Math.sin(ang) * maxR * ratio) * 10) / 10];
+    }
+    var svg = mkSvg("svg", { viewBox: "0 0 280 260", width: "280", height: "260", role: "img", "aria-label": "6観点ルーブリック達成レーダー" });
+    [1 / 3, 2 / 3, 1].forEach(function (ratio) {
+      var pts = ASPECT_IDS.map(function (_, idx) { return pt(idx, ratio).join(","); }).join(" ");
+      svg.appendChild(mkSvg("polygon", { points: pts, fill: "none", stroke: "#cbd5e1", "stroke-width": "1" }));
+    });
+    ASPECT_IDS.forEach(function (id, idx) {
+      var p = pt(idx, 1), lp = pt(idx, 1.24);
+      svg.appendChild(mkSvg("line", { x1: cx, y1: cy, x2: p[0], y2: p[1], stroke: "#cbd5e1", "stroke-width": "1" }));
+      var t = mkSvg("text", { x: lp[0], y: lp[1], "text-anchor": "middle", "dominant-baseline": "middle", "font-size": "11", fill: "#cbd5e1" });
+      t.textContent = aspectLabel(id);
+      svg.appendChild(t);
+    });
+    var dataPts = ASPECT_IDS.map(function (id, idx) {
+      var sc = Number(scoresMap && scoresMap[id]) || 2;
+      var ratio = Math.max(0.15, Math.min(1, sc / 3));
+      return pt(idx, ratio).join(",");
+    }).join(" ");
+    svg.appendChild(mkSvg("polygon", { points: dataPts, fill: "rgba(37,99,235,0.28)", stroke: "#2563eb", "stroke-width": "2.5" }));
+    return svg;
+  }
+
   function buildMiniInquiryA4Html(opts) {
     var o = opts && typeof opts === "object" ? opts : {};
     var furigana = o.furigana !== false;
@@ -336,7 +372,7 @@
         var r = Number(SL.V18Phase45Pro.loadUdPrefs().ttsRate);
         if (isFinite(r) && r >= 0.5 && r <= 2.0) rate = r;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return rate;
   }
 
@@ -361,7 +397,7 @@
         u.rate = rate;
         window.speechSynthesis.speak(u);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return { ok: true, rate: rate, text: text };
   }
 
@@ -378,7 +414,7 @@
       if (SL.V18Phase48LessonReflectPro && typeof SL.V18Phase48LessonReflectPro.loadResonanceState === "function") {
         memoCount = (SL.V18Phase48LessonReflectPro.loadResonanceState().unlockedMemos || []).length;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
 
     var chain = 0, maxChain = 0, totalScore = 0, genMatchCount = 0, correctCount = 0;
     var stageLogs = [];
@@ -436,7 +472,7 @@
       if (SL.V18Phase48LessonReflectPro && typeof SL.V18Phase48LessonReflectPro.loadReflectState === "function") {
         refCount = (SL.V18Phase48LessonReflectPro.loadReflectState().entries || []).length;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
 
     var byId = {};
     for (var i = 0; i < rel.steleInscriptions.length; i++) {
@@ -561,12 +597,12 @@
 
   /* === モーダル排他＆UI === */
   function closeOtherModals() {
-    try { if (SL.V18Phase49LessonOpsLitePro && SL.V18Phase49LessonOpsLitePro.closeOpsLiteModal) SL.V18Phase49LessonOpsLitePro.closeOpsLiteModal(); } catch (_) {}
-    try { if (SL.V18Phase48ClassOpsPro && SL.V18Phase48ClassOpsPro.closeClassOpsModal) SL.V18Phase48ClassOpsPro.closeClassOpsModal(); } catch (_) {}
-    try { if (SL.V18Phase48LessonReflectPro && SL.V18Phase48LessonReflectPro.closeLessonReflectModal) SL.V18Phase48LessonReflectPro.closeLessonReflectModal(); } catch (_) {}
-    try { if (SL.V18Phase47SrsCertPro && SL.V18Phase47SrsCertPro.closeSrsCertModal) SL.V18Phase47SrsCertPro.closeSrsCertModal(); } catch (_) {}
-    try { if (SL.V18Phase47SchoolRepairPro && SL.V18Phase47SchoolRepairPro.closeHubModal) SL.V18Phase47SchoolRepairPro.closeHubModal(); } catch (_) {}
-    try { if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.closeAllPhase46Modals) SL.V18Phase46RpgUxPro.closeAllPhase46Modals(); } catch (_) {}
+    try { if (SL.V18Phase49LessonOpsLitePro && SL.V18Phase49LessonOpsLitePro.closeOpsLiteModal) SL.V18Phase49LessonOpsLitePro.closeOpsLiteModal(); } catch (_) { void _; }
+    try { if (SL.V18Phase48ClassOpsPro && SL.V18Phase48ClassOpsPro.closeClassOpsModal) SL.V18Phase48ClassOpsPro.closeClassOpsModal(); } catch (_) { void _; }
+    try { if (SL.V18Phase48LessonReflectPro && SL.V18Phase48LessonReflectPro.closeLessonReflectModal) SL.V18Phase48LessonReflectPro.closeLessonReflectModal(); } catch (_) { void _; }
+    try { if (SL.V18Phase47SrsCertPro && SL.V18Phase47SrsCertPro.closeSrsCertModal) SL.V18Phase47SrsCertPro.closeSrsCertModal(); } catch (_) { void _; }
+    try { if (SL.V18Phase47SchoolRepairPro && SL.V18Phase47SchoolRepairPro.closeHubModal) SL.V18Phase47SchoolRepairPro.closeHubModal(); } catch (_) { void _; }
+    try { if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.closeAllPhase46Modals) SL.V18Phase46RpgUxPro.closeAllPhase46Modals(); } catch (_) { void _; }
   }
 
   function closeInquiryRelayModal() {
@@ -590,24 +626,53 @@
 
     function render() {
       var inq = loadInquiryState(), rel = loadRelayState(), radar = computePortfolioRadarStats();
-      var header = "<div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px;'>" +
-        "<b>🌟 ミニ探究・三代リレー＆協力チャレンジ</b>" +
-        "<button type='button' id='v18-p49a-close'>✕ 閉じる</button></div>" +
-        "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;'>" +
-        "<button type='button' id='v18-p49a-tab-inq'>🔎 ミニ探究＆ルーブリック (" + inq.entries.length + ")</button>" +
-        "<button type='button' id='v18-p49a-tab-rel'>⚔️ 三代リレー＆知恵の石碑 (" + rel.steleInscriptions.length + ")</button>" +
-        "<button type='button' id='v18-p49a-tab-raid'>🤝 学級協力レイド (SLRD49)</button></div>";
-      var body = "";
+      while (box.firstChild) box.removeChild(box.firstChild);
+      var hd = document.createElement("div");
+      hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px;";
+      var ttl = document.createElement("b");
+      ttl.textContent = "🌟 ミニ探究・三代リレー＆協力チャレンジ";
+      var closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.id = "v18-p49a-close";
+      closeBtn.textContent = "✕ 閉じる";
+      hd.appendChild(ttl);
+      hd.appendChild(closeBtn);
+      box.appendChild(hd);
+      var tabBar = document.createElement("div");
+      tabBar.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;";
+      var mkTab = function (id, label) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.id = id;
+        b.textContent = label;
+        return b;
+      };
+      tabBar.appendChild(mkTab("v18-p49a-tab-inq", "🔎 ミニ探究＆ルーブリック (" + inq.entries.length + ")"));
+      tabBar.appendChild(mkTab("v18-p49a-tab-rel", "⚔️ 三代リレー＆知恵の石碑 (" + rel.steleInscriptions.length + ")"));
+      tabBar.appendChild(mkTab("v18-p49a-tab-raid", "🤝 学級協力レイド (SLRD49)"));
+      box.appendChild(tabBar);
+      var bodyEl = document.createElement("div");
       if (tab === "inquiry") {
-        body = "<div><div style='margin-bottom:8px;'>" + buildRadarSvg(radar.avgScores) + "</div>" +
-          "<div>記録数: " + inq.entries.length + "件 ／ A4ポートフォリオ出力・UD連動TTS対応</div></div>";
+        var svgWrap = document.createElement("div");
+        svgWrap.style.marginBottom = "8px";
+        svgWrap.appendChild(buildRadarSvgEl(radar.avgScores));
+        var info = document.createElement("div");
+        info.textContent = "記録数: " + inq.entries.length + "件 ／ A4ポートフォリオ出力・UD連動TTS対応";
+        bodyEl.appendChild(svgWrap);
+        bodyEl.appendChild(info);
       } else if (tab === "relay") {
-        body = "<div><div>リレークリア数: " + rel.relayClears + " ／ 最高スコア: " + rel.bestChainScore + "</div>" +
-          "<div>知恵の石碑: " + rel.steleInscriptions.map(function (s) { return esc(s.title); }).join(" / ") + "</div></div>";
+        var r1 = document.createElement("div");
+        r1.textContent = "リレークリア数: " + rel.relayClears + " ／ 最高スコア: " + rel.bestChainScore;
+        var r2 = document.createElement("div");
+        r2.textContent = "知恵の石碑: " + rel.steleInscriptions.map(function (s) { return String(s && s.title || ""); }).join(" / ");
+        bodyEl.appendChild(r1);
+        bodyEl.appendChild(r2);
       } else {
-        body = "<div><div>レイド参加記録: " + rel.raidContributions.length + "件 ／ 称号: " + rel.unlockedTitles.map(esc).join(" / ") + "</div></div>";
+        var rd = document.createElement("div");
+        rd.textContent = "レイド参加記録: " + rel.raidContributions.length + "件 ／ 称号: " + rel.unlockedTitles.join(" / ");
+        bodyEl.appendChild(rd);
       }
-      box.innerHTML = header + body;
+      box.appendChild(bodyEl);
       var cl = box.querySelector("#v18-p49a-close"); if (cl) cl.addEventListener("click", closeInquiryRelayModal);
       var t1 = box.querySelector("#v18-p49a-tab-inq"); if (t1) t1.addEventListener("click", function () { tab = "inquiry"; render(); });
       var t2 = box.querySelector("#v18-p49a-tab-rel"); if (t2) t2.addEventListener("click", function () { tab = "relay"; render(); });

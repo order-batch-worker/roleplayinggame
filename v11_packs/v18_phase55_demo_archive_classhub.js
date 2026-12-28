@@ -117,7 +117,7 @@
       if (typeof location !== "undefined" && location && String(location.pathname || "").indexOf("home_study") >= 0) {
         return true;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -218,7 +218,7 @@
         localStorage.setItem(key, JSON.stringify(val));
         return true;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -239,7 +239,7 @@
           if (localStorage.getItem(known[j]) !== null) out.push(known[j]);
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     out.sort();
     return out;
   }
@@ -422,7 +422,7 @@
     for (var i = 0; i < keys.length; i++) {
       try {
         snapshot[keys[i]] = localStorage.getItem(keys[i]);
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     var body = {
       schema: DEMO_BACKUP_SCHEMA,
@@ -478,7 +478,7 @@
     for (var i = 0; i < currentKeys.length; i++) {
       var ck = currentKeys[i];
       if (!Object.prototype.hasOwnProperty.call(savedKeys, ck)) {
-        try { localStorage.removeItem(ck); } catch (_) {}
+        try { localStorage.removeItem(ck); } catch (_) { void _; }
         removedKeys.push(ck);
       }
     }
@@ -492,9 +492,9 @@
           localStorage.setItem(rk, String(savedKeys[rk]));
         }
         restoredKeys.push(rk);
-      } catch (_) {}
+      } catch (_) { void _; }
     }
-    try { localStorage.removeItem(P55_DEMO_BACKUP_KEY); } catch (_) {}
+    try { localStorage.removeItem(P55_DEMO_BACKUP_KEY); } catch (_) { void _; }
 
     return {
       ok: true,
@@ -1186,7 +1186,7 @@
     var el = document.getElementById(MODAL_ID);
     if (el && el.parentNode) el.parentNode.removeChild(el);
     if (_mem.escHandler) {
-      try { document.removeEventListener("keydown", _mem.escHandler); } catch (_) {}
+      try { document.removeEventListener("keydown", _mem.escHandler); } catch (_) { void _; }
       _mem.escHandler = null;
     }
   }
@@ -1203,55 +1203,152 @@
     var rep = buildAnnualGrowthReport({});
     var share55 = encodeShareCode55({});
 
-    var bodyHtml = "";
+    var mkBtn = function (id, txt, cssText, extraAttr) {
+      var b = document.createElement("button");
+      b.type = "button";
+      if (id) b.id = id;
+      if (cssText) b.style.cssText = cssText;
+      if (extraAttr) b.setAttribute(extraAttr[0], extraAttr[1]);
+      b.textContent = txt;
+      return b;
+    };
+    var mkB = function (txt) {
+      var el = document.createElement("b");
+      el.textContent = txt;
+      return el;
+    };
+    var bodyEl = document.createElement("div");
+    bodyEl.style.cssText = "font-size:13px;line-height:1.6;";
     if (activeTab === "demo") {
-      bodyHtml =
-        "<div style='font-size:13px;line-height:1.6;'>" +
-        "<p><b>デモ状態:</b> " + (status.active ? ("<span style='color:#fde047;'>実行中</span>（" + escHtml(status.demoLabel) + " / 退避キー " + status.backedUpKeyCount + "件）") : "通常モード（本番データ）") + "</p>" +
-        "<div style='display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;'>" +
-        "<button type='button' id='p55-btn-demo-start' style='padding:7px 12px;border-radius:8px;border:none;background:#059669;color:#fff;cursor:pointer;'>🚀 安全デモ開始（本番退避）</button>" +
-        "<button type='button' id='p55-btn-demo-end' style='padding:7px 12px;border-radius:8px;border:none;background:#dc2626;color:#fff;cursor:pointer;'>↩️ デモ終了＆本番100%復元</button>" +
-        "</div>" +
-        "<div style='background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px;margin-top:8px;'>" +
-        "<b>" + escHtml(guide.title) + "</b><ol style='margin:6px 0 0 18px;padding:0;'>" +
-        guide.steps.map(function (s) { return "<li><b>[" + escHtml(s.min) + "] " + escHtml(s.title) + ":</b> " + escHtml(s.note) + "</li>"; }).join("") +
-        "</ol></div></div>";
+      var pSt = document.createElement("p");
+      pSt.appendChild(mkB("デモ状態:"));
+      pSt.appendChild(document.createTextNode(" "));
+      if (status.active) {
+        var spAct = document.createElement("span");
+        spAct.style.color = "#fde047";
+        spAct.textContent = "実行中";
+        pSt.appendChild(spAct);
+        pSt.appendChild(document.createTextNode("（" + String(status.demoLabel || "") + " / 退避キー " + status.backedUpKeyCount + "件）"));
+      } else {
+        pSt.appendChild(document.createTextNode("通常モード（本番データ）"));
+      }
+      bodyEl.appendChild(pSt);
+      var dActs = document.createElement("div");
+      dActs.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;";
+      dActs.appendChild(mkBtn("p55-btn-demo-start", "🚀 安全デモ開始（本番退避）", "padding:7px 12px;border-radius:8px;border:none;background:#059669;color:#fff;cursor:pointer;"));
+      dActs.appendChild(mkBtn("p55-btn-demo-end", "↩️ デモ終了＆本番100%復元", "padding:7px 12px;border-radius:8px;border:none;background:#dc2626;color:#fff;cursor:pointer;"));
+      bodyEl.appendChild(dActs);
+      var gBox = document.createElement("div");
+      gBox.style.cssText = "background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px;margin-top:8px;";
+      gBox.appendChild(mkB(String(guide.title || "")));
+      var ol = document.createElement("ol");
+      ol.style.cssText = "margin:6px 0 0 18px;padding:0;";
+      for (var gi = 0; gi < guide.steps.length; gi++) {
+        var gs = guide.steps[gi];
+        var li = document.createElement("li");
+        li.appendChild(mkB("[" + String(gs.min || "") + "] " + String(gs.title || "") + ":"));
+        li.appendChild(document.createTextNode(" " + String(gs.note || "")));
+        ol.appendChild(li);
+      }
+      gBox.appendChild(ol);
+      bodyEl.appendChild(gBox);
     } else if (activeTab === "annual") {
-      bodyHtml =
-        "<div style='font-size:13px;line-height:1.6;'>" +
-        "<p><b>過年度アーカイブ:</b> " + rep.archiveCount + "件 ／ <b>集計期間:</b> " + rep.periodCount + "期 ／ <b>通算記録:</b> " + rep.totals.logCount + "回（" + rep.totals.totalMinutes + "分） ／ <b>実施教科:</b> " + rep.totals.coveredSubjects + "/10</p>" +
-        "<p><b>光っている力:</b> " + escHtml(rep.topStrength.label) + " ／ <b>次の伸びしろ:</b> " + escHtml(rep.nextEdge.label) + "</p>" +
-        "<div style='margin:8px 0;'><label style='font-size:12px;'>SLCFG55 年間成長共有コード（教員所見遮断済）:</label>" +
-        "<textarea id='p55-share55-out' readonly style='width:100%;height:56px;background:#0f172a;color:#a7f3d0;border:1px solid #475569;border-radius:6px;padding:6px;'>" + escHtml(share55.code) + "</textarea></div>" +
-        "<button type='button' id='p55-btn-annual-a4' style='padding:7px 12px;border-radius:8px;border:none;background:#0284c7;color:#fff;cursor:pointer;'>🖨️ 年間成長推移A4プレビュー</button>" +
-        "</div>";
+      var pRep1 = document.createElement("p");
+      pRep1.appendChild(mkB("過年度アーカイブ:"));
+      pRep1.appendChild(document.createTextNode(" " + rep.archiveCount + "件 ／ "));
+      pRep1.appendChild(mkB("集計期間:"));
+      pRep1.appendChild(document.createTextNode(" " + rep.periodCount + "期 ／ "));
+      pRep1.appendChild(mkB("通算記録:"));
+      pRep1.appendChild(document.createTextNode(" " + rep.totals.logCount + "回（" + rep.totals.totalMinutes + "分） ／ "));
+      pRep1.appendChild(mkB("実施教科:"));
+      pRep1.appendChild(document.createTextNode(" " + rep.totals.coveredSubjects + "/10"));
+      bodyEl.appendChild(pRep1);
+      var pRep2 = document.createElement("p");
+      pRep2.appendChild(mkB("光っている力:"));
+      pRep2.appendChild(document.createTextNode(" " + String(rep.topStrength.label || "") + " ／ "));
+      pRep2.appendChild(mkB("次の伸びしろ:"));
+      pRep2.appendChild(document.createTextNode(" " + String(rep.nextEdge.label || "")));
+      bodyEl.appendChild(pRep2);
+      var shWrap = document.createElement("div");
+      shWrap.style.margin = "8px 0";
+      var shLbl = document.createElement("label");
+      shLbl.style.fontSize = "12px";
+      shLbl.textContent = "SLCFG55 年間成長共有コード（教員所見遮断済）:";
+      var shTa = document.createElement("textarea");
+      shTa.id = "p55-share55-out";
+      shTa.readOnly = true;
+      shTa.style.cssText = "width:100%;height:56px;background:#0f172a;color:#a7f3d0;border:1px solid #475569;border-radius:6px;padding:6px;";
+      shTa.value = String(share55.code || "");
+      shTa.textContent = String(share55.code || "");
+      shWrap.appendChild(shLbl);
+      shWrap.appendChild(shTa);
+      bodyEl.appendChild(shWrap);
+      bodyEl.appendChild(mkBtn("p55-btn-annual-a4", "🖨️ 年間成長推移A4プレビュー", "padding:7px 12px;border-radius:8px;border:none;background:#0284c7;color:#fff;cursor:pointer;"));
     } else if (activeTab === "classhub" && !homeOnly) {
       var unlocked = isTeacherUnlocked();
-      bodyHtml =
-        "<div style='font-size:13px;line-height:1.6;'>" +
-        "<p>教員専用：複数端末の <code>SLCFG51〜55</code> コードを完全ローカルで一括集約し、授業導入3分のモヤモヤ板書案・発問ヒントを生成します（家庭学習版では完全遮断）。</p>" +
-        (!unlocked
-          ? "<div style='display:flex;gap:8px;margin-bottom:8px;'><input id='p55-teacher-pin' type='password' placeholder='教員PIN（4文字以上）' style='padding:6px 8px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid #475569;'/><button type='button' id='p55-btn-unlock' style='padding:6px 12px;border-radius:8px;border:none;background:#be123c;color:#fff;cursor:pointer;'>🔓 ロック解除</button></div>"
-          : "<div style='margin-bottom:8px;'><textarea id='p55-batch-in' rows='4' placeholder='1行1コードで SLCFG51-/53:/54:/55: を貼り付け' style='width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:6px;'></textarea>" +
-            "<div style='display:flex;gap:8px;margin-top:6px;'><button type='button' id='p55-btn-ingest' style='padding:6px 12px;border-radius:8px;border:none;background:#4f46e5;color:#fff;cursor:pointer;'>📥 一括検証＆モヤモヤ分析</button>" +
-            "<button type='button' id='p55-btn-relock' style='padding:6px 12px;border-radius:8px;border:none;background:#475569;color:#fff;cursor:pointer;'>🔒 再ロック＆メモリ消去</button></div>" +
-            "<pre id='p55-class-out' style='margin-top:8px;max-height:150px;overflow:auto;background:#0f172a;padding:8px;border-radius:6px;font-size:11px;'></pre></div>") +
-        "</div>";
+      var pCh = document.createElement("p");
+      pCh.appendChild(document.createTextNode("教員専用：複数端末の "));
+      var codeEl = document.createElement("code");
+      codeEl.textContent = "SLCFG51〜55";
+      pCh.appendChild(codeEl);
+      pCh.appendChild(document.createTextNode(" コードを完全ローカルで一括集約し、授業導入3分のモヤモヤ板書案・発問ヒントを生成します（家庭学習版では完全遮断）。"));
+      bodyEl.appendChild(pCh);
+      if (!unlocked) {
+        var pinRow = document.createElement("div");
+        pinRow.style.cssText = "display:flex;gap:8px;margin-bottom:8px;";
+        var pinInp = document.createElement("input");
+        pinInp.id = "p55-teacher-pin";
+        pinInp.type = "password";
+        pinInp.placeholder = "教員PIN（4文字以上）";
+        pinInp.style.cssText = "padding:6px 8px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid #475569;";
+        pinRow.appendChild(pinInp);
+        pinRow.appendChild(mkBtn("p55-btn-unlock", "🔓 ロック解除", "padding:6px 12px;border-radius:8px;border:none;background:#be123c;color:#fff;cursor:pointer;"));
+        bodyEl.appendChild(pinRow);
+      } else {
+        var inWrap = document.createElement("div");
+        inWrap.style.marginBottom = "8px";
+        var taIn = document.createElement("textarea");
+        taIn.id = "p55-batch-in";
+        taIn.rows = 4;
+        taIn.placeholder = "1行1コードで SLCFG51-/53:/54:/55: を貼り付け";
+        taIn.style.cssText = "width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:6px;";
+        var actRow = document.createElement("div");
+        actRow.style.cssText = "display:flex;gap:8px;margin-top:6px;";
+        actRow.appendChild(mkBtn("p55-btn-ingest", "📥 一括検証＆モヤモヤ分析", "padding:6px 12px;border-radius:8px;border:none;background:#4f46e5;color:#fff;cursor:pointer;"));
+        actRow.appendChild(mkBtn("p55-btn-relock", "🔒 再ロック＆メモリ消去", "padding:6px 12px;border-radius:8px;border:none;background:#475569;color:#fff;cursor:pointer;"));
+        var preOut = document.createElement("pre");
+        preOut.id = "p55-class-out";
+        preOut.style.cssText = "margin-top:8px;max-height:150px;overflow:auto;background:#0f172a;padding:8px;border-radius:6px;font-size:11px;";
+        inWrap.appendChild(taIn);
+        inWrap.appendChild(actRow);
+        inWrap.appendChild(preOut);
+        bodyEl.appendChild(inWrap);
+      }
     }
 
     var wrap = document.createElement("div");
     wrap.id = MODAL_ID;
     wrap.style.cssText = "position:fixed;inset:0;z-index:2147482600;background:rgba(2,6,23,.82);display:flex;align-items:center;justify-content:center;padding:14px;";
-    wrap.innerHTML =
-      "<div style='width:min(780px,100%);max-height:90vh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:16px;font-family:sans-serif;'>" +
-      "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" +
-      "<h2 style='margin:0;font-size:17px;'>🧭 1年の成長まとめ＆体験モード</h2>" +
-      "<button type='button' id='p55-close-btn' style='padding:5px 10px;border-radius:8px;border:1px solid #64748b;background:#1e293b;color:#f8fafc;cursor:pointer;'>閉じる</button></div>" +
-      "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;'>" +
-      "<button type='button' id='p55-tab-annual' style='padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (activeTab === "annual" ? "#0284c7" : "#1e293b") + ";color:#fff;cursor:pointer;'>📊 年間成長・過年度アーカイブ</button>" +
-      "<button type='button' id='p55-tab-demo' style='padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (activeTab === "demo" ? "#059669" : "#1e293b") + ";color:#fff;cursor:pointer;'>🚀 安全デモ体験＆ガイド</button>" +
-      (homeOnly ? "" : "<button type='button' id='p55-tab-classhub' data-v18-teacher-only='1' style='padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (activeTab === "classhub" ? "#be123c" : "#1e293b") + ";color:#fff;cursor:pointer;'>👩‍🏫 学級コード集約・導入3分分析</button>") +
-      "</div>" + bodyHtml + "</div>";
+    var panel = document.createElement("div");
+    panel.style.cssText = "width:min(780px,100%);max-height:90vh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:16px;font-family:sans-serif;";
+    var topRow = document.createElement("div");
+    topRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;";
+    var h2 = document.createElement("h2");
+    h2.style.cssText = "margin:0;font-size:17px;";
+    h2.textContent = "🧭 1年の成長まとめ＆体験モード";
+    topRow.appendChild(h2);
+    topRow.appendChild(mkBtn("p55-close-btn", "閉じる", "padding:5px 10px;border-radius:8px;border:1px solid #64748b;background:#1e293b;color:#f8fafc;cursor:pointer;"));
+    panel.appendChild(topRow);
+    var tabsRow = document.createElement("div");
+    tabsRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;";
+    tabsRow.appendChild(mkBtn("p55-tab-annual", "📊 年間成長・過年度アーカイブ", "padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (activeTab === "annual" ? "#0284c7" : "#1e293b") + ";color:#fff;cursor:pointer;"));
+    tabsRow.appendChild(mkBtn("p55-tab-demo", "🚀 安全デモ体験＆ガイド", "padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (activeTab === "demo" ? "#059669" : "#1e293b") + ";color:#fff;cursor:pointer;"));
+    if (!homeOnly) {
+      tabsRow.appendChild(mkBtn("p55-tab-classhub", "👩‍🏫 学級コード集約・導入3分分析", "padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (activeTab === "classhub" ? "#be123c" : "#1e293b") + ";color:#fff;cursor:pointer;", ["data-v18-teacher-only", "1"]));
+    }
+    panel.appendChild(tabsRow);
+    panel.appendChild(bodyEl);
+    wrap.appendChild(panel);
 
     document.body.appendChild(wrap);
     var bind = function (sel, fn) {
@@ -1290,7 +1387,7 @@
         closeModal();
       }
     };
-    try { document.addEventListener("keydown", _mem.escHandler); } catch (_) {}
+    try { document.addEventListener("keydown", _mem.escHandler); } catch (_) { void _; }
     return wrap;
   }
 
@@ -1305,7 +1402,7 @@
         localStorage.removeItem(P55_STORAGE_KEY);
         localStorage.removeItem(P55_DEMO_BACKUP_KEY);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   SL.V18Phase55DemoArchiveClassHub = {

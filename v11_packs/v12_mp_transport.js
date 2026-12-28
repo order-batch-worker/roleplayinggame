@@ -56,7 +56,7 @@
       if (!store) return;
       if (val === null || val === undefined) store.removeItem(key);
       else store.setItem(key, String(val));
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function randStr(len, chars) {
@@ -184,7 +184,7 @@
         var timer = setTimeout(function () {
           if (done) return;
           done = true;
-          try { el.remove(); } catch (_) {}
+          try { el.remove(); } catch (_) { void _; }
           tryNext();
         }, 12000);
         el.src = url;
@@ -203,7 +203,7 @@
           if (done) return;
           done = true;
           clearTimeout(timer);
-          try { el.remove(); } catch (_) {}
+          try { el.remove(); } catch (_) { void _; }
           tryNext();
         };
         (doc.head || doc.documentElement).appendChild(el);
@@ -258,7 +258,7 @@
     try {
       var parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    } catch (_) {}
+    } catch (_) { void _; }
     return DEFAULT_ICE.slice();
   }
 
@@ -405,7 +405,7 @@
     try {
       var obj = JSON.parse(raw);
       if (obj && obj.roomCode && obj.role) return obj;
-    } catch (_) {}
+    } catch (_) { void _; }
     return null;
   }
 
@@ -429,20 +429,20 @@
     // PeerJS cleanup
     var cids = Object.keys(S.conns);
     for (var i = 0; i < cids.length; i++) {
-      try { S.conns[cids[i]].close(); } catch (_) {}
+      try { S.conns[cids[i]].close(); } catch (_) { void _; }
     }
     S.conns = {};
     if (S.hostConn) {
-      try { S.hostConn.close(); } catch (_) {}
+      try { S.hostConn.close(); } catch (_) { void _; }
       S.hostConn = null;
     }
     if (S.peer) {
-      try { S.peer.destroy(); } catch (_) {}
+      try { S.peer.destroy(); } catch (_) { void _; }
       S.peer = null;
     }
     // Firebase cleanup
     for (var j = 0; j < S.fbUnsubs.length; j++) {
-      try { S.fbUnsubs[j](); } catch (_) {}
+      try { S.fbUnsubs[j](); } catch (_) { void _; }
     }
     S.fbUnsubs = [];
     S.fbSeen = {};
@@ -467,7 +467,7 @@
     if (S.mode === "peer") {
       var c = S.conns[cid];
       if (c && c.open) {
-        try { c.send(pkt); return true; } catch (_) {}
+        try { c.send(pkt); return true; } catch (_) { void _; }
       }
       return false;
     }
@@ -475,7 +475,7 @@
       try {
         S.fbDb.ref("sl_mp_rooms/" + S.roomCode + "/inbox/" + cid).push(pkt);
         return true;
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     return false;
   }
@@ -484,7 +484,7 @@
     var pkt = cleanJson({ from: S.clientId, type: type, payload: payload, ts: now() });
     if (S.mode === "peer") {
       if (S.hostConn && S.hostConn.open) {
-        try { S.hostConn.send(pkt); return true; } catch (_) {}
+        try { S.hostConn.send(pkt); return true; } catch (_) { void _; }
       }
       return false;
     }
@@ -492,7 +492,7 @@
       try {
         S.fbDb.ref("sl_mp_rooms/" + S.roomCode + "/inbox/" + S.hostId).push(pkt);
         return true;
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     return false;
   }
@@ -512,14 +512,14 @@
         if (excludeCid && cid === excludeCid) continue;
         var c = S.conns[cid];
         if (c && c.open) {
-          try { c.send(pkt); } catch (_) {}
+          try { c.send(pkt); } catch (_) { void _; }
         }
       }
       return;
     }
     if (S.mode === "firebase" && S.fbDb && S.roomCode) {
       var ref = S.fbDb.ref("sl_mp_rooms/" + S.roomCode + "/bcast");
-      try { ref.push(pkt); } catch (_) {}
+      try { ref.push(pkt); } catch (_) { void _; }
       S.fbBcastCount++;
       if (S.fbBcastCount >= 15) {
         S.fbBcastCount = 0;
@@ -543,7 +543,7 @@
         for (var i = 0; i < drop; i++) updates[keys[i]] = null;
         ref.update(updates);
       });
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function hostBroadcastPeers() {
@@ -553,7 +553,7 @@
     if (S.mode === "firebase" && S.fbDb && S.roomCode) {
       try {
         S.fbDb.ref("sl_mp_rooms/" + S.roomCode + "/meta/updatedAt").set(now());
-      } catch (_) {}
+      } catch (_) { void _; }
     }
   }
 
@@ -566,8 +566,8 @@
       if (S.mode === "peer" && peerConn && peerConn.open) {
         try {
           peerConn.send({ from: S.clientId, type: "__mp_reject", payload: rej, ts: now() });
-        } catch (_) {}
-        setTimeout(function () { try { peerConn.close(); } catch (_) {} }, 250);
+        } catch (_) { void _; }
+        setTimeout(function () { try { peerConn.close(); } catch (_) { void _; } }, 250);
       } else {
         rawSendToClient(cid, "__mp_reject", rej);
       }
@@ -576,7 +576,7 @@
     if (S.mode === "peer" && peerConn) {
       var prevConn = S.conns[cid];
       if (prevConn && prevConn !== peerConn) {
-        try { prevConn.close(); } catch (_) {}
+        try { prevConn.close(); } catch (_) { void _; }
       }
       S.conns[cid] = peerConn;
     }
@@ -590,7 +590,7 @@
     if (S.mode === "firebase" && S.fbDb && S.roomCode) {
       try {
         S.fbDb.ref("sl_mp_rooms/" + S.roomCode + "/peers/" + cid).set(cleanJson(peerMeta));
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     rawSendToClient(cid, "__mp_hello_ack", {
       ok: true,
@@ -658,12 +658,12 @@
       var leaving = S.peers[from];
       if (!leaving) return;
       if (S.conns[from]) {
-        try { S.conns[from].close(); } catch (_) {}
+        try { S.conns[from].close(); } catch (_) { void _; }
         delete S.conns[from];
       }
       delete S.peers[from];
       if (S.mode === "firebase" && S.fbDb && S.roomCode) {
-        try { S.fbDb.ref("sl_mp_rooms/" + S.roomCode + "/peers/" + from).remove(); } catch (_) {}
+        try { S.fbDb.ref("sl_mp_rooms/" + S.roomCode + "/peers/" + from).remove(); } catch (_) { void _; }
       }
       emit("peer_leave", { clientId: from, peer: cleanJson(leaving), temporary: false });
       hostBroadcastPeers();
@@ -867,7 +867,7 @@
 
         peer.on("disconnected", function () {
           if (S.manualLeave || !S.peer) return;
-          try { S.peer.reconnect(); } catch (_) {}
+          try { S.peer.reconnect(); } catch (_) { void _; }
         });
 
         peer.on("error", function (err) {
@@ -964,7 +964,7 @@
 
         peer.on("disconnected", function () {
           if (S.manualLeave || !S.peer) return;
-          try { S.peer.reconnect(); } catch (_) {}
+          try { S.peer.reconnect(); } catch (_) { void _; }
         });
 
         peer.on("error", function (err) {
@@ -1044,13 +1044,13 @@
         var myPeerRef = base.child("peers/" + S.clientId);
         try {
           myPeerRef.onDisconnect().update({ status: "away", lastSeen: now() });
-        } catch (_) {}
+        } catch (_) { void _; }
 
         var inboxRef = base.child("inbox/" + S.clientId);
         fbListen(inboxRef, "child_added", function (snap) {
           var key = snap.key;
           var pkt = snap.val();
-          try { snap.ref.remove(); } catch (_) {}
+          try { snap.ref.remove(); } catch (_) { void _; }
           if (!pkt || !markFbSeen("in:" + key)) return;
           if (pkt.type === "__mp_hello") {
             var cid = (pkt.payload && pkt.payload.clientId) || pkt.from;
@@ -1123,7 +1123,7 @@
             if (S.hostId && S.peers[S.hostId]) S.peers[S.hostId].lastSeen = now();
             try {
               base.child("peers/" + S.clientId).onDisconnect().update({ status: "away" });
-            } catch (_) {}
+            } catch (_) { void _; }
             S.reconnectCount = 0;
             saveSession();
             setStatus("connected", "Firebaseルームに参加しました（コード: " + code + "）");
@@ -1155,7 +1155,7 @@
           fbListen(inboxRef, "child_added", function (s) {
             var key = s.key;
             var pkt = s.val();
-            try { s.ref.remove(); } catch (_) {}
+            try { s.ref.remove(); } catch (_) { void _; }
             if (!pkt || !markFbSeen("in:" + key)) return;
             handlePacket(pkt.from || S.hostId, pkt, onAck, onReject);
           });
@@ -1175,7 +1175,7 @@
             if (s.val() === true && settled && !S.manualLeave) {
               try {
                 base.child("peers/" + S.clientId).onDisconnect().update({ status: "away" });
-              } catch (_) {}
+              } catch (_) { void _; }
               rawSendToHost("__mp_ping", { t: now() });
             }
           });
@@ -1262,7 +1262,7 @@
       if (S.mode === "firebase" && S.fbDb) {
         try {
           S.fbDb.ref("sl_mp_rooms/" + S.roomCode + "/meta/active").set(false);
-        } catch (_) {}
+        } catch (_) { void _; }
       }
     } else if (S.role === "guest" && S.roomCode) {
       rawSendToHost("__mp_leave", { clientId: S.clientId, reason: msg });
@@ -1286,14 +1286,14 @@
     rawSendToClient(clientId, "__mp_kick", { reason: reason || "ホストにより退出されました" });
     var conn = S.conns[clientId];
     if (conn) {
-      setTimeout(function () { try { conn.close(); } catch (_) {} }, 150);
+      setTimeout(function () { try { conn.close(); } catch (_) { void _; } }, 150);
       delete S.conns[clientId];
     }
     delete S.peers[clientId];
     if (S.mode === "firebase" && S.fbDb && S.roomCode) {
       try {
         S.fbDb.ref("sl_mp_rooms/" + S.roomCode + "/peers/" + clientId).remove();
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     emit("peer_leave", { clientId: clientId, peer: cleanJson(p), temporary: false });
     hostBroadcastPeers();
@@ -1359,7 +1359,7 @@
       if (cfg) {
         try {
           params.push("mp_fb=" + encodeURIComponent(b64UrlEncode(JSON.stringify(cfg))));
-        } catch (_) {}
+        } catch (_) { void _; }
       }
     }
     return base + "#" + params.join("&");
@@ -1377,7 +1377,7 @@
       var fbCfg = null;
       var fbRaw = sp.get("mp_fb");
       if (fbRaw && fbRaw.length <= 4096) {
-        try { fbCfg = validateFirebaseConfig(b64UrlDecode(fbRaw)); } catch (_) {}
+        try { fbCfg = validateFirebaseConfig(b64UrlDecode(fbRaw)); } catch (_) { void _; }
       }
       return { roomCode: code, mode: mode, firebaseConfig: fbCfg };
     } catch (_) { return null; }
@@ -1397,7 +1397,7 @@
     if (S.manualLeave || !S.role || !S.roomCode) return;
     if (S.status === "connected") {
       if (S.mode === "peer" && S.peer && S.peer.disconnected) {
-        try { S.peer.reconnect(); } catch (_) {}
+        try { S.peer.reconnect(); } catch (_) { void _; }
       }
       if (S.role === "guest") {
         if (S.mode === "peer" && (!S.hostConn || !S.hostConn.open)) {
@@ -1407,7 +1407,7 @@
         }
       }
     } else if (S.status === "reconnecting" || S.status === "error") {
-      reconnectNow().catch(function () {});
+      reconnectNow().catch(function (e) { void e; });
     }
   }
 

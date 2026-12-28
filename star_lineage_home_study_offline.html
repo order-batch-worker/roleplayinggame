@@ -2426,7 +2426,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17782417,"compactedBytes":17346020,"savedBytes":436397,"savedPct":2.5,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":17790715,"compactedBytes":17353317,"savedBytes":437398,"savedPct":2.5,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -17821,7 +17821,7 @@ if (!ac || ac.state === "closed") return;
 try {
 if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
 var p = ac.resume();
-if (p && typeof p.catch === "function") p.catch(function () {});
+if (p && typeof p.catch === "function") p.catch(function (e) { void e; });
 }
 if (!ac._slSilentPrimed && typeof ac.createBuffer === "function" && typeof ac.createBufferSource === "function") {
 ac._slSilentPrimed = true;
@@ -17831,7 +17831,7 @@ src.buffer = buf;
 src.connect(ac.destination);
 src.start(0);
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 function installUnlock() {
 if (unlockInstalled) return;
@@ -17839,7 +17839,7 @@ unlockInstalled = true;
 var evs = ["pointerdown", "touchstart", "mousedown", "keydown", "click"];
 for (var i = 0; i < evs.length; i++) {
 try { window.addEventListener(evs[i], unlockSharedAC, { capture: true, passive: true }); }
-catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (__) {} }
+catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (__) { void __; } }
 }
 if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
 document.addEventListener("visibilitychange", function () {
@@ -17852,7 +17852,7 @@ installUnlock();
 var ac = SL._sharedAudioCtx;
 if (ac && ac.state !== "closed") {
 if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
-try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function () {}); } catch (_) {}
+try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function (e) { void e; }); } catch (_) { void _; }
 }
 return ac;
 }
@@ -17862,7 +17862,7 @@ try {
 ac = new AC();
 SL._sharedAudioCtx = ac;
 if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
-var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function () {});
+var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function (e) { void e; });
 }
 } catch (_) {
 return null;
@@ -17890,7 +17890,7 @@ ctx._v14BgmDuckGain = g;
 SL._v14DuckRegistry.push({ ctx: ctx, gain: g });
 return g;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return ctx.destination;
 };
 })();
@@ -17940,9 +17940,9 @@ b.gain.cancelScheduledValues(now);
 b.gain.setValueAtTime(Math.max(0.0001, b.gain.value || 0.0001), now);
 b.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
 }
-} catch (_) {}
+} catch (_) { void _; }
 (function (node) {
-setTimeout(function () { try { node && node.disconnect && node.disconnect(); } catch (_) {} }, 40);
+setTimeout(function () { try { node && node.disconnect && node.disconnect(); } catch (_) { void _; } }, 40);
 })(b);
 }
 }
@@ -18001,7 +18001,7 @@ ctx.resume().then(function() {
 if (enabled && currentKey && timerId === null && victoryTimer === null) {
 startLoop(currentKey, currentShift, currentKey === "victory");
 }
-}).catch(function() {});
+}).catch(function (e) { void e; });
 }
 return ctx;
 }
@@ -18122,7 +18122,7 @@ out.gain.setValueAtTime(0.0001, t0);
 out.gain.linearRampToValueAtTime(Math.max(0.0002, peak), t0 + atk);
 out.gain.exponentialRampToValueAtTime(Math.max(0.0002, sus), t0 + d);
 out.gain.exponentialRampToValueAtTime(0.0001, t0 + d + rel);
-} catch (e) {}
+} catch (e) { void e; }
 }
 function playDrum(kind, vol, delay, dest) {
 if (!enabled || !ctx || ctx.state !== "running" || !kind || kind === "." || kind === "R") return;
@@ -18154,7 +18154,7 @@ gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dn);
 src.connect(flt); flt.connect(gn); gn.connect(out);
 src.start(t0); src.stop(t0 + dn + 0.02);
 }
-} catch (e) {}
+} catch (e) { void e; }
 }
 function playStep(tr, idx, shift) {
 if (!enabled || !ctx || ctx.state !== "running" || !tr) return;
@@ -18345,9 +18345,9 @@ A.stopBattleAudio = function() {
 stopVictoryFanfare();
 clearLoop();
 currentKey = null; currentSig = null;
-try { origStop(); } catch (_) {}
-try { if (window.SL && window.SL.V14QuizBGM && window.SL.V14QuizBGM.stopAllForField) window.SL.V14QuizBGM.stopAllForField(); } catch (_) {}
-try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stop) window.SL.V14QuizTTS.stop(); } catch (_) {}
+try { origStop(); } catch (_) { void _; }
+try { if (window.SL && window.SL.V14QuizBGM && window.SL.V14QuizBGM.stopAllForField) window.SL.V14QuizBGM.stopAllForField(); } catch (_) { void _; }
+try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stop) window.SL.V14QuizTTS.stop(); } catch (_) { void _; }
 };
 A.stopBGM = function() {
 stopVictoryFanfare();
@@ -18449,7 +18449,7 @@ g.cancelScheduledValues(now);
 g.setValueAtTime(cur, now);
 }
 g.linearRampToValueAtTime(target, now + dur);
-} catch (_) {}
+} catch (_) { void _; }
 }
 function _resetBattleSeDuck() {
 if (!ctx || !seDuckGain) return;
@@ -18469,7 +18469,7 @@ g.cancelScheduledValues(now);
 g.setValueAtTime(cur, now);
 }
 g.linearRampToValueAtTime(1.0, now + 0.07);
-} catch (_) {}
+} catch (_) { void _; }
 }
 function _duckBgmForSE(targetGain, atkMs, holdMs, relMs) {
 if (!ctx || !seDuckGain || ctx.state !== "running") return;
@@ -18505,7 +18505,7 @@ g.exponentialRampToValueAtTime(1.0, now + atk + hold + rel);
 } catch (_expErr) {
 g.linearRampToValueAtTime(1.0, now + atk + hold + rel);
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 function _classifySeDuck(name) {
 var root = A.dqMixConfig;
@@ -18547,7 +18547,7 @@ var _wrappedPlaySE = function(name) {
 try {
 var p = _classifySeDuck(name);
 if (p) _duckBgmForSE(p.gain, p.atkMs, p.holdMs, p.relMs);
-} catch (_) {}
+} catch (_) { void _; }
 return _origPlaySE.apply(curA, arguments);
 };
 _wrappedPlaySE._v13SeDuckWrapped = true;
@@ -18568,7 +18568,7 @@ _duckBgmForSE(Math.min(0.90, cfg.crit.gain + 0.04), cfg.crit.atkMs, Math.max(160
 _duckBgmForSE(cfg.crit.gain, cfg.crit.atkMs, cfg.crit.holdMs, cfg.crit.relMs);
 }
 }
-} catch (_) {}
+} catch (_) { void _; }
 return _origCritFX.apply(FX, arguments);
 };
 _wrappedCritFX._v13SeDuckWrapped = true;
@@ -18586,7 +18586,7 @@ var spDrop = lv >= 4 ? 0.06 : (lv >= 3 ? 0.04 : 0.0);
 var spGain = Math.max(0.42, cfg.spell.gain - spDrop);
 _duckBgmForSE(spGain, cfg.spell.atkMs, cfg.spell.holdMs, cfg.spell.relMs);
 }
-} catch (_) {}
+} catch (_) { void _; }
 return _origSpellFX.apply(FX, arguments);
 };
 _wrappedSpellFX._v13SeDuckWrapped = true;
@@ -18711,7 +18711,7 @@ _v14QGate.gain.setValueAtTime(_v14QGate.gain.value, now);
 _v14QGate.gain.linearRampToValueAtTime(tgt, now + dur);
 }
 }
-if (_v14PrevQM) { try { _v14PrevQM(nm, rampSec); } catch(_) {} }
+if (_v14PrevQM) { try { _v14PrevQM(nm, rampSec); } catch (_) { void _; } }
 };
 _v14FnQM._v14Tag_main = true;
 A.setQuizBgmMute = _v14FnQM;
@@ -18730,14 +18730,14 @@ if (master && ctx) {
 master.gain.cancelScheduledValues(ctx.currentTime);
 master.gain.setTargetAtTime(0.0, ctx.currentTime, 0.015);
 }
-} catch (_) {}
+} catch (_) { void _; }
 } else if (wasSup) {
 try {
 if (master && ctx) {
 master.gain.cancelScheduledValues(ctx.currentTime);
 master.gain.setTargetAtTime(enabled ? masterVol : 0.0, ctx.currentTime, 0.03);
 }
-} catch (_) {}
+} catch (_) { void _; }
 var toRes = _v14P132nSuppressed;
 _v14P132nSuppressed = null;
 if (enabled && toRes) {
@@ -18770,7 +18770,7 @@ if (SL.V14QuizBGM && typeof SL.V14QuizBGM.detectQuiz === "function") {
 var d = SL.V14QuizBGM.detectQuiz();
 if (d) return true;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 var prevPlayBGM = A.playBGM;
@@ -18783,7 +18783,7 @@ try {
 if (SL.V14QuizBGM && typeof SL.V14QuizBGM.stopAllForField === "function") {
 SL.V14QuizBGM.stopAllForField();
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 return prevPlayBGM.apply(A, arguments);
 };
@@ -24015,7 +24015,7 @@ if (!ac || ac.state === "closed") return;
 try {
 if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
 var p = ac.resume();
-if (p && typeof p.catch === "function") p.catch(function () {});
+if (p && typeof p.catch === "function") p.catch(function (e) { void e; });
 }
 if (!ac._slSilentPrimed && typeof ac.createBuffer === "function" && typeof ac.createBufferSource === "function") {
 ac._slSilentPrimed = true;
@@ -24025,7 +24025,7 @@ src.buffer = buf;
 src.connect(ac.destination);
 src.start(0);
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 function installUnlock() {
 if (unlockInstalled) return;
@@ -24033,7 +24033,7 @@ unlockInstalled = true;
 var evs = ["pointerdown", "touchstart", "mousedown", "keydown", "click"];
 for (var i = 0; i < evs.length; i++) {
 try { window.addEventListener(evs[i], unlockSharedAC, { capture: true, passive: true }); }
-catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (__) {} }
+catch (_) { try { window.addEventListener(evs[i], unlockSharedAC, true); } catch (__) { void __; } }
 }
 if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
 document.addEventListener("visibilitychange", function () {
@@ -24046,7 +24046,7 @@ installUnlock();
 var ac = SL._sharedAudioCtx;
 if (ac && ac.state !== "closed") {
 if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
-try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function () {}); } catch (_) {}
+try { var r = ac.resume(); if (r && typeof r.catch === "function") r.catch(function (e) { void e; }); } catch (_) { void _; }
 }
 return ac;
 }
@@ -24056,7 +24056,7 @@ try {
 ac = new AC();
 SL._sharedAudioCtx = ac;
 if ((ac.state === "suspended" || ac.state === "interrupted") && typeof ac.resume === "function") {
-var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function () {});
+var r2 = ac.resume(); if (r2 && typeof r2.catch === "function") r2.catch(function (e) { void e; });
 }
 } catch (_) {
 return null;
@@ -24084,7 +24084,7 @@ ctx._v14BgmDuckGain = g;
 SL._v14DuckRegistry.push({ ctx: ctx, gain: g });
 return g;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return ctx.destination;
 };
 })();
@@ -24103,9 +24103,9 @@ if(typeof ps.volume==="number"&&ps.volume>=0.05&&ps.volume<=0.8)cfg.volume=ps.vo
 var old=localStorage.getItem("sl_v14_qbgm_cfg_v1");
 if(old){var op=JSON.parse(old);if(typeof op.enabled==="boolean")cfg.enabled=op.enabled;}
 }
-}catch(_){}
-function saveCfg(){try{if(typeof localStorage!=="undefined")localStorage.setItem(STORE_KEY,JSON.stringify(cfg));}catch(_){}}
-function toast(m){try{SL.UI&&SL.UI.showToast&&SL.UI.showToast(m);}catch(_){}}
+}catch (_) { void _; }
+function saveCfg(){try{if(typeof localStorage!=="undefined")localStorage.setItem(STORE_KEY,JSON.stringify(cfg));}catch (_) { void _; }}
+function toast(m){try{SL.UI&&SL.UI.showToast&&SL.UI.showToast(m);}catch (_) { void _; }}
 function m2f(m){return 440*Math.pow(2,(m-69)/12);}
  var TRACK_STD={
 name:"quiz_std",bpm:136,
@@ -24141,7 +24141,7 @@ if(typeof A.isMuted==="function"&&A.isMuted())return true;
 if(typeof A.isEnabled==="function"&&!A.isEnabled())return true;
 if(A.muted===true||A.enabled===false)return true;
 }
-}catch(_){}
+}catch (_) { void _; }
 return false;
 }
 function getAC(){
@@ -24159,14 +24159,14 @@ noiseBuf=ac.createBuffer(1,len,ac.sampleRate);
 var ch=noiseBuf.getChannelData(0);
 for(var i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.2);
 }
-if(ac.state==="suspended")ac.resume().catch(function(){});
+if(ac.state==="suspended")ac.resume().catch(function (e) { void e; });
 return ac;
 }catch(_){return null;}
 }
 function targetGain(){return (!playing||!cfg.enabled||isGlobalMuted())?0:cfg.volume*(duckedTTS?0.52:1.0);}
 function syncGain(tc){
 if(!ac||!masterGain)return;
-try{var n=ac.currentTime;masterGain.gain.cancelScheduledValues(n);masterGain.gain.setTargetAtTime(targetGain(),n,tc||0.045);}catch(_){}
+try{var n=ac.currentTime;masterGain.gain.cancelScheduledValues(n);masterGain.gain.setTargetAtTime(targetGain(),n,tc||0.045);}catch (_) { void _; }
 }
 function trigBass(t,midi,acc){
 var o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();
@@ -24222,12 +24222,12 @@ if(!ac||!masterGain)return;
 try{
 if(on&&!masterConnected){masterGain.connect(ac.destination);masterConnected=true;}
 else if(!on&&masterConnected){masterGain.disconnect();masterConnected=false;}
-}catch(_){}
+}catch (_) { void _; }
 }
 function pump(){
 if(!playing||!ac)return;
 if(!manualMode&&!detectQuiz()){stop(true);return;}
-if(ac.state==="suspended"){try{ac.resume().catch(function(){});}catch(_){}return;}
+if(ac.state==="suspended"){try{ac.resume().catch(function (e) { void e; });}catch (_) { void _; }return;}
 var tr=(curMode==="hirameki")?TRACK_HIRA:TRACK_STD,sd=60/tr.bpm/4;
 if(nextTime<ac.currentTime-0.25)nextTime=ac.currentTime+0.02;
 while(nextTime<ac.currentTime+0.13){scheduleStep(nextTime,stepIdx);nextTime+=sd;stepIdx=(stepIdx+1)%128;}
@@ -24239,7 +24239,7 @@ if(on===bgmHeld)return;
 var A=SL.Audio;
 try{
  if(A&&typeof A.setQuizBgmMute==="function"){A.setQuizBgmMute(!!on,on?0.035:0.16);}else if(A&&typeof A.setBgmDuck==="function"){A.setBgmDuck(on?0.0001:1.0,on?0.06:0.16);}
-}catch(_){}
+}catch (_) { void _; }
 if(on&&!bgmHeld){
 bgmHeld=true;savedElems=[];
 if(typeof document!=="undefined"){
@@ -24248,7 +24248,7 @@ for(var a=0;a<aus.length;a++)if(!aus[a].paused){savedElems.push({el:aus[a],v:aus
 }
 }else if(!on&&bgmHeld){
 bgmHeld=false;
-for(var i=0;i<savedElems.length;i++){try{savedElems[i].el.volume=savedElems[i].v;}catch(_){}}
+for(var i=0;i<savedElems.length;i++){try{savedElems[i].el.volume=savedElems[i].v;}catch (_) { void _; }}
 savedElems=[];
 }
 }
@@ -24258,7 +24258,7 @@ if(window.SL&&window.SL.Battle&&typeof window.SL.Battle.isActive==="function"&&w
 var bo=typeof document!=="undefined"?document.getElementById("battle-overlay"):null;
 if(bo&&bo.classList&&bo.classList.contains("open"))return true;
 if(bo&&typeof getComputedStyle==="function"){var bcs=getComputedStyle(bo);if(bcs&&bcs.display!=="none"&&bcs.visibility!=="hidden"&&parseFloat(bcs.opacity||"1")>0.01){var br=bo.getBoundingClientRect();if(br.width>50&&br.height>50)return true;}}
-}catch(_){}
+}catch (_) { void _; }
 return false;
 }
 function _v15IsMiningActive(){
@@ -24280,7 +24280,7 @@ if(cs&&(cs.display==="none"||cs.visibility==="hidden"||parseFloat(cs.opacity||"1
 var r=el.getBoundingClientRect?el.getBoundingClientRect():null;
 if(r&&r.width>20&&r.height>20)return true;
 }
-}catch(_){}
+}catch (_) { void _; }
 return false;
 }
 function _v15ShouldBlockQuizBgm(){ return _v15IsBattleActive() || _v15IsMiningActive(); }
@@ -24290,7 +24290,7 @@ try{
 if(window.SL&&window.SL._isBossPrePopupActive&&window.SL._isBossPrePopupActive())return;
 if(_v15ShouldBlockQuizBgm()){stop(true);return false;}
 if(!manualMode&&!detectQuiz())return;
-}catch(_){}
+}catch (_) { void _; }
 if(SL.V14QuizBGM&&SL.V14QuizBGM._ansCoolUntil&&Date.now()<SL.V14QuizBGM._ansCoolUntil)return;
 var m=(mode==="hirameki")?"hirameki":"std";
 if(!cfg.enabled||isGlobalMuted())return false;
@@ -24311,7 +24311,7 @@ if(force){manualMode="";manualUntil=0;hookMode="";hookAt=0;}
 if(!playing&&!bgmHeld&&!masterConnected)return;
 playing=false;curMode="";
 if(schedId){clearInterval(schedId);schedId=0;}
-try{if(ac&&masterGain){var _tn=ac.currentTime;masterGain.gain.cancelScheduledValues(_tn);masterGain.gain.setValueAtTime(0,_tn);}}catch(_){}
+try{if(ac&&masterGain){var _tn=ac.currentTime;masterGain.gain.cancelScheduledValues(_tn);masterGain.gain.setValueAtTime(0,_tn);}}catch (_) { void _; }
 ensureMasterConnected(false);
 duckGameBGM(false);updateBtn();
 }
@@ -24497,7 +24497,7 @@ var offCnt=0;
 function tick(){
 if(typeof document==="undefined")return;
 var ttsBusy=false;
-try{ttsBusy=!!(window.speechSynthesis&&window.speechSynthesis.speaking);}catch(_){}
+try{ttsBusy=!!(window.speechSynthesis&&window.speechSynthesis.speaking);}catch (_) { void _; }
 if(ttsBusy!==duckedTTS){duckedTTS=ttsBusy;syncGain(0.08);}
 var d=detectQuiz();
 if(d&&d.sig===answeredSig&&(Date.now()-answeredAt)<4000)d=null;
@@ -24514,7 +24514,7 @@ function wrapAudioSE(){
 var A=SL.Audio;if(!A||typeof A.playSE!=="function"||A._v14QbgmSeWrap)return;
 A._v14QbgmSeWrap=true;var origSE=A.playSE;
 A.playSE=function(name){
-try{if(playing&&(name==="spark"||name==="wrong"||name==="atk_miss"||name==="fanfare"||name==="run"||name==="recruit"))notifyQuizEnd(true);}catch(_){}
+try{if(playing&&(name==="spark"||name==="wrong"||name==="atk_miss"||name==="fanfare"||name==="run"||name==="recruit"))notifyQuizEnd(true);}catch (_) { void _; }
 return origSE.apply(this,arguments);
 };
 }
@@ -24551,7 +24551,7 @@ api._evHold = false;
 api._tdHold = false;
 api._ansCoolUntil = 0;
 function unlockCtx(){
-try{ var c = getAC(); if(c && c.state==="suspended") c.resume().catch(function(){}); }catch(_){}
+try{ var c = getAC(); if(c && c.state==="suspended") c.resume().catch(function (e) { void e; }); }catch (_) { void _; }
 }
 api.primeAudio = unlockCtx;
 api.clearCooldown = function(){ api._ansCoolUntil = 0; };
@@ -24561,9 +24561,9 @@ evActive = true;
 api._evHold = false;
 api._ansCoolUntil = 0;
 unlockCtx();
-try{ curMode = "hirameki"; }catch(_){}
-try{ start("hirameki"); api._evHold = true; return true; }catch(_){}
-try{ api._evHold = true; }catch(_){}
+try{ curMode = "hirameki"; }catch (_) { void _; }
+try{ start("hirameki"); api._evHold = true; return true; }catch (_) { void _; }
+try{ api._evHold = true; }catch (_) { void _; }
 return false;
 };
 api.stopHiramekiEvent = function(){
@@ -24571,7 +24571,7 @@ var was = evActive || api._evHold;
 evActive = false;
 api._evHold = false;
 if(!was) return false;
-try{ stop(); return true; }catch(_){}
+try{ stop(); return true; }catch (_) { void _; }
 return false;
 };
 api.forceStopAfterAnswer = function(coolMs){
@@ -24619,7 +24619,7 @@ if (!A) return false;
 if (typeof A.isMuted === "function" && A.isMuted()) return true;
 if (typeof A.isEnabled === "function" && !A.isEnabled()) return true;
 if (A.muted === true || A.enabled === false) return true;
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function getVol() { 
@@ -24628,7 +24628,7 @@ if (SL.Audio && typeof SL.Audio.getVolume === "function") {
 var v = Number((SL.Audio.getVolume()*(window.SL&&window.SL._v14MiningDuckScale!=null?window.SL._v14MiningDuckScale:1) ));
 if (isFinite(v) && v >= 0) return Math.min(0.18, Math.max(0.03, v * 0.14));
 }
-} catch (_) {}
+} catch (_) { void _; }
 return 0.1;
 }
 function ensureAC() {
@@ -24636,7 +24636,7 @@ try {
 var AC = window.AudioContext || window.webkitAudioContext;
 if (!AC) return null;
 if (!ac) ac = ((window.SL && window.SL._getSharedAudioCtx && window.SL._getSharedAudioCtx()) || new AC());
-if (ac.state === "suspended") ac.resume().catch(function () {});
+if (ac.state === "suspended") ac.resume().catch(function (e) { void e; });
 return ac;
 } catch (_) {
 return null;
@@ -24731,13 +24731,13 @@ var idleTicks = 0;
 var pausedTargets = [];
 function clearResumeTimer() {
 if (resumeTimer) {
-try { clearTimeout(resumeTimer); } catch (_) {}
+try { clearTimeout(resumeTimer); } catch (_) { void _; }
 resumeTimer = 0;
 }
 }
 function stopWatch() {
 if (watchTimer) {
-try { clearInterval(watchTimer); } catch (_) {}
+try { clearInterval(watchTimer); } catch (_) { void _; }
 watchTimer = 0;
 }
 sawQuizPlaying = false;
@@ -24748,7 +24748,7 @@ try {
 if (SL.Audio && typeof SL.Audio.isMuted === "function" && SL.Audio.isMuted()) return true;
 if (SL.Audio && typeof SL.Audio.isEnabled === "function" && !SL.Audio.isEnabled()) return true;
 if (SL.Audio && typeof SL.Audio.isBgmEnabled === "function" && !SL.Audio.isBgmEnabled()) return true;
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function isQuizPlayingNow() {
@@ -24774,7 +24774,7 @@ for (var i = 0; i < keys.length; i++) {
 var v = obj[keys[i]];
 if (typeof v === "string" && v) return v;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return "";
 }
 function isExplicitlyStopped(obj) {
@@ -24785,7 +24785,7 @@ if (typeof obj.isPlaying === "boolean" && !obj.isPlaying) return true;
 if (typeof obj.isPaused === "function" && obj.isPaused()) return true;
 if (obj.paused === true) return true;
 if (obj._playing === false && obj.playing !== true && obj.active !== true) return true;
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function isObjPlaying(obj) {
@@ -24795,7 +24795,7 @@ if (typeof obj.isPlaying === "function") return !!obj.isPlaying();
 if (typeof obj.isPlaying === "boolean") return obj.isPlaying;
 if (obj._playing === true || obj.playing === true || obj.active === true) return true;
 if (getTrackName(obj)) return true;
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function hasTarget(obj) {
@@ -24869,7 +24869,7 @@ gNode.gain.value = 0;
 pausedTargets.push({ kind: "gain", name: name, obj: obj, node: gNode, prevGain: pg });
 return true;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function pauseAudioFallback() {
@@ -24911,7 +24911,7 @@ pausedTargets.push({ kind: "audiostopplay", name: "Audio", obj: SL.Audio, track:
 return true;
 }
 }
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function suspendBaseBgm() {
@@ -24984,7 +24984,7 @@ SL.Audio.setBgmVolume(it.prevVol);
 } else if (it.kind === "audiostopplay") {
 if (!mutedNow && !isObjPlaying(SL.Audio)) SL.Audio.playBgm(it.track);
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 }
 function scheduleResumeBaseBgm(delayMs) {
@@ -25120,7 +25120,7 @@ if (cs) {
 var op = parseFloat(cs.opacity == null || cs.opacity === "" ? "1" : cs.opacity);
 if (cs.display === "none" || cs.visibility === "hidden" || op <= 0.01) return true;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function isTreeVisible(el) {
@@ -25173,9 +25173,9 @@ gp.setValueAtTime(curV, now);
 gp.linearRampToValueAtTime(scale, now + 0.08);
 }
 gp.value = scale;
-} catch (_) {}
+} catch (_) { void _; }
 }
-if (settleTimer) { try { clearTimeout(settleTimer); } catch (_) {} }
+if (settleTimer) { try { clearTimeout(settleTimer); } catch (_) { void _; } }
 settleTimer = setTimeout(function () {
 settleTimer = 0;
 var target = active ? duckRatio : 1;
@@ -25183,7 +25183,7 @@ var reg2 = SL._v14DuckRegistry || [];
 for (var j = 0; j < reg2.length; j++) {
 var r2 = reg2[j];
 if (r2 && r2.gain && r2.gain.gain) {
-try { r2.gain.gain.value = target; } catch (_) {}
+try { r2.gain.gain.value = target; } catch (_) { void _; }
 }
 }
 }, 100);
@@ -25219,7 +25219,7 @@ var pg = gNode.gain.value;
 gNode.gain.value = +(pg * duckRatio).toFixed(4);
 savedTargets.push({ kind: "gain", obj: obj, node: gNode, prev: pg });
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 function applyDuck() {
 SL._v14MiningDuckScale = duckRatio;
@@ -25260,7 +25260,7 @@ if (it.kind === "duck") it.obj.setDuck(false);
 else if (it.kind === "bgmvol") it.obj.setBgmVolume(it.prev);
 else if (it.kind === "vol") it.obj.setVolume(it.prev);
 else if (it.kind === "gain" && it.node && it.node.gain) it.node.gain.value = it.prev;
-} catch (_) {}
+} catch (_) { void _; }
 }
 }
 function sync() {
@@ -25349,12 +25349,12 @@ try {
 if (SL.V14Audio5 && typeof SL.V14Audio5.isBossIntroPopupActive === "function") {
 return !!SL.V14Audio5.isBossIntroPopupActive();
 }
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function clearPendingSeStart() {
 if (seWaitTimer) {
-try { clearTimeout(seWaitTimer); } catch (_) {}
+try { clearTimeout(seWaitTimer); } catch (_) { void _; }
 seWaitTimer = 0;
 }
 pendingStartFn = null;
@@ -25368,7 +25368,7 @@ try {
 if (SL.V14QuizFanfare && typeof SL.V14QuizFanfare.lastChimeEndAt === "number") {
 endTs = Math.max(endTs, SL.V14QuizFanfare.lastChimeEndAt);
 }
-} catch (_) {}
+} catch (_) { void _; }
 var rem = endTs - now;
 if (rem <= 0) return 0;
 return Math.min(1200, rem);
@@ -25405,17 +25405,17 @@ pendingStartFn = orig;
 pendingStartArgs = args;
 try {
 if (SL.Audio && typeof SL.Audio.setQuizBgmMute === "function") SL.Audio.setQuizBgmMute(true, 0.04);
-} catch (_) {}
+} catch (_) { void _; }
 seWaitTimer = setTimeout(function () {
 var fn = pendingStartFn;
 var a = pendingStartArgs;
 clearPendingSeStart();
 if (isBossPopupNow() || (SL._v15ShouldBlockQuizBgm && SL._v15ShouldBlockQuizBgm())) {
-try { if (SL.Audio && typeof SL.Audio.setQuizBgmMute === "function") SL.Audio.setQuizBgmMute(false, 0.06); } catch (_) {}
+try { if (SL.Audio && typeof SL.Audio.setQuizBgmMute === "function") SL.Audio.setQuizBgmMute(false, 0.06); } catch (_) { void _; }
 return;
 }
 if (typeof fn === "function") {
-try { fn.apply(Q, a || []); } catch (_) {}
+try { fn.apply(Q, a || []); } catch (_) { void _; }
 }
 }, rem + 25);
 if (seWaitTimer && seWaitTimer.unref) seWaitTimer.unref();
@@ -25456,15 +25456,15 @@ clearPendingSeStart();
 chimeEndAt = 0;
 Q._evHold = false;
 Q._tdHold = false;
-try { if (typeof Q.stopHiramekiEvent === "function") Q.stopHiramekiEvent(); } catch (_) {}
-try { if (typeof Q.stopTvQuizBgm === "function") Q.stopTvQuizBgm(0); } catch (_) {}
-try { if (typeof Q.stop === "function") Q.stop(); } catch (_) {}
-try { if (SL.V14QuizTTS && typeof SL.V14QuizTTS.stopAllForField === "function") SL.V14QuizTTS.stopAllForField(); } catch (_) {}
+try { if (typeof Q.stopHiramekiEvent === "function") Q.stopHiramekiEvent(); } catch (_) { void _; }
+try { if (typeof Q.stopTvQuizBgm === "function") Q.stopTvQuizBgm(0); } catch (_) { void _; }
+try { if (typeof Q.stop === "function") Q.stop(); } catch (_) { void _; }
+try { if (SL.V14QuizTTS && typeof SL.V14QuizTTS.stopAllForField === "function") SL.V14QuizTTS.stopAllForField(); } catch (_) { void _; }
 if (_wasRunning) {
 try {
 if (SL.Audio && typeof SL.Audio.setQuizBgmMute === "function") SL.Audio.setQuizBgmMute(false, 0.08);
 if (SL.Audio && typeof SL.Audio.setBgmDuck === "function") SL.Audio.setBgmDuck(1.0, 0.08);
-} catch (_) {}
+} catch (_) { void _; }
 }
 fieldStoppedCount++;
 return true;
@@ -25484,9 +25484,9 @@ var wrapped = function (name) {
 var baseKey = String(name || "").split("@")[0];
 if (NON_BATTLE_RE.test(baseKey)) {
 var hasQ = false;
-try { hasQ = !!(typeof Q.detectQuiz === "function" && Q.detectQuiz()); } catch (_) {}
+try { hasQ = !!(typeof Q.detectQuiz === "function" && Q.detectQuiz()); } catch (_) { void _; }
 if (!hasQ && typeof Q.stopAllForField === "function") {
-try { Q.stopAllForField(); } catch (_) {}
+try { Q.stopAllForField(); } catch (_) { void _; }
 }
 }
 return prev.apply(A, arguments);
@@ -29764,7 +29764,7 @@ if (!s) {
 try {
 var st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null;
 if (st && st.grade) s = String(st.grade);
-} catch (_) {}
+} catch (_) { void _; }
 }
 var mJ = /中\s*([1-3])|j([1-3])|jh([1-3])/i.exec(s);
 if (mJ) return 6 + parseInt(mJ[1] || mJ[2] || mJ[3], 10);
@@ -29998,7 +29998,7 @@ var activeBlocks = grid.filter(function (v) { return v >= (total / 16) * 0.05; }
 var densityScore = inkRatio < 0.03 ? 12 : (inkRatio > 0.72 ? 30 : Math.min(100, Math.round(inkRatio * 260)));
 var structScore = Math.min(100, Math.round(activeBlocks * 4.5 + Math.min(35, edgeRatio * 220) + colorTypes * 8));
 var hash = "img_" + simpleHashString(String(label || "") + "|" + dataUrl.length + "|" + w + "x" + h + "|" + sig.join(""));
-try { cvs.width = 0; cvs.height = 0; } catch (_) {}
+try { cvs.width = 0; cvs.height = 0; } catch (_) { void _; }
 resolve({
 isTextMode: false,
 inkRatio: Math.round(inkRatio * 1000) / 10,
@@ -30012,7 +30012,7 @@ hash: hash,
 metaText: "密度:" + Math.round(inkRatio * 100) + "% / 色:" + colorTypes + "色 / 構造:" + structScore
 });
 } catch (_) {
-try { if (cvs) { cvs.width = 0; cvs.height = 0; } } catch (__) {}
+try { if (cvs) { cvs.width = 0; cvs.height = 0; } } catch (__) { void __; }
 resolve(estimateMetricsFromDataUrlFallback(dataUrl, label));
 }
 };
@@ -30026,10 +30026,10 @@ function analyzeImageFile(file) {
 return new Promise(function (resolve, reject) {
 if (!file) { reject(new Error("ノートの写真を選んでください。")); return; }
 var objUrl = "";
-try { if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function") objUrl = URL.createObjectURL(file); } catch (_) {}
+try { if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function") objUrl = URL.createObjectURL(file); } catch (_) { void _; }
 var cleanup = function (cvs) {
-if (objUrl && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") { try { URL.revokeObjectURL(objUrl); } catch (_) {} }
-if (cvs) { try { cvs.width = 0; cvs.height = 0; } catch (_) {} }
+if (objUrl && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") { try { URL.revokeObjectURL(objUrl); } catch (_) { void _; } }
+if (cvs) { try { cvs.width = 0; cvs.height = 0; } catch (_) { void _; } }
 };
 var img = new Image();
 img.onload = function () {
@@ -30597,7 +30597,7 @@ try {
 var utf8 = new TextDecoder("utf-8", { fatal: false }).decode(uint8);
 var badCnt = (utf8.match(/\uFFFD/g) || []).length;
 if (badCnt > 2 && badCnt > utf8.length * 0.02) {
-try { return new TextDecoder("shift_jis").decode(uint8); } catch (_) {}
+try { return new TextDecoder("shift_jis").decode(uint8); } catch (_) { void _; }
 }
 return utf8;
 } catch (_) {
@@ -30608,10 +30608,10 @@ function inflateRawBytes(compBytes) {
 if (typeof DecompressionStream !== "function") return Promise.resolve(new Uint8Array(0));
 try {
 var ds = new DecompressionStream("deflate-raw");
-var writer = ds.writable.getWriter();
-writer.write(compBytes);
-writer.close();
-return new Response(ds.readable).arrayBuffer().then(function (ab) {
+var readable = new ReadableStream({
+start: function (ctrl) { ctrl.enqueue(compBytes); ctrl.close(); }
+}).pipeThrough(ds);
+return new Response(readable).arrayBuffer().then(function (ab) {
 return new Uint8Array(ab);
 }).catch(function () { return new Uint8Array(0); });
 } catch (_) {
@@ -31176,13 +31176,13 @@ sheetConfig.url = u.trim();
 sheetConfig.enabled = true;
 }
 }
-} catch (_) {}
+} catch (_) { void _; }
 function setSheetEndpoint(url) {
 var trimmed = String(url || "").trim();
 if (!trimmed) {
 sheetConfig.url = "";
 sheetConfig.enabled = false;
-try { if (typeof localStorage !== "undefined") localStorage.removeItem(SHEET_URL_KEY); } catch (_) {}
+try { if (typeof localStorage !== "undefined") localStorage.removeItem(SHEET_URL_KEY); } catch (_) { void _; }
 return { ok: true, connected: false, message: "スプレッドシート連携を解除しました（学習記録は保存されません）。" };
 }
 if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(trimmed)) {
@@ -31190,7 +31190,7 @@ return { ok: false, connected: false, message: "GAS ウェブアプリURL（http
 }
 sheetConfig.url = trimmed;
 sheetConfig.enabled = true;
-try { if (typeof localStorage !== "undefined") localStorage.setItem(SHEET_URL_KEY, trimmed); } catch (_) {}
+try { if (typeof localStorage !== "undefined") localStorage.setItem(SHEET_URL_KEY, trimmed); } catch (_) { void _; }
 return { ok: true, connected: true, message: "スプレッドシート接続URLを設定しました。" };
 }
 function isSheetConnected() { return !!(sheetConfig.enabled && sheetConfig.url); }
@@ -31226,7 +31226,7 @@ if (_safeBodyP150.length > 100000) {
 return Promise.resolve({ saved: false, skipped: true, reason: "payload_too_large" });
 }
 var _sheetCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
-var _sheetTimer = _sheetCtrl ? setTimeout(function () { try { _sheetCtrl.abort(); } catch (_) {} }, 10000) : null;
+var _sheetTimer = _sheetCtrl ? setTimeout(function () { try { _sheetCtrl.abort(); } catch (_) { void _; } }, 10000) : null;
 var _sheetOpts = {
 method: "POST",
 mode: "no-cors",
@@ -53710,7 +53710,7 @@ try {
 if (SL.V18Phase47SrsCertPro && typeof SL.V18Phase47SrsCertPro.getDueReviewQueue === "function") {
 queue = SL.V18Phase47SrsCertPro.getDueReviewQueue({ limit: 20 }) || [];
 }
-} catch (_) {}
+} catch (_) { void _; }
 var aspectPenalty = {};
 for (var i = 0; i < ASPECT_DEFS.length; i++) {
 var aid = ASPECT_DEFS[i].id;
@@ -53749,7 +53749,7 @@ if (SL.V18Phase45Pro && typeof SL.V18Phase45Pro.loadUdPrefs === "function") {
 var ud = SL.V18Phase45Pro.loadUdPrefs();
 if (ud && ud.ttsRate) rate = clamp(ud.ttsRate, 0.6, 1.4);
 }
-} catch (_) {}
+} catch (_) { void _; }
 var text = item
 ? ("重点復習：" + (item.unitName || "") + "。見方・考え方は" + (item.aspectLabel || "") + "。" + (item.guidePrompt || ""))
 : "今日の重点復習ルートを確認しましょう。";
@@ -53764,7 +53764,7 @@ utt.lang = "ja-JP"; utt.rate = rate;
 W.speechSynthesis.speak(utt);
 spoken = true;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return { ok: true, spoken: spoken, rate: rate, text: text };
 }
 function stopTtsSafely() {
@@ -53773,7 +53773,7 @@ if (W.speechSynthesis && typeof W.speechSynthesis.cancel === "function") {
 W.speechSynthesis.cancel();
 return true;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function recordLessonReflection(input) {
@@ -53790,7 +53790,7 @@ note: entry.learned, nextAction: entry.nextStep
 });
 srlSynced = true;
 }
-} catch (_) {}
+} catch (_) { void _; }
 var memoRes = evaluateWisdomMemos();
 return {
 ok: true, entry: entry, totalCount: saved.entries.length,
@@ -53886,10 +53886,10 @@ saveResonanceState(resSt);
 return { ok: true, unlockedCount: resSt.unlockedMemos.length, unlockedMemos: resSt.unlockedMemos, unlockedTitles: resSt.unlockedTitles, catalog: WISDOM_MEMOS };
 }
 function closeOtherModals() {
-try { if (SL.V18Phase48ClassOpsPro && SL.V18Phase48ClassOpsPro.closeClassOpsModal) SL.V18Phase48ClassOpsPro.closeClassOpsModal(); } catch (_) {}
-try { if (SL.V18Phase47SrsCertPro && SL.V18Phase47SrsCertPro.closeSrsCertModal) SL.V18Phase47SrsCertPro.closeSrsCertModal(); } catch (_) {}
-try { if (SL.V18Phase47SchoolRepairPro && SL.V18Phase47SchoolRepairPro.closeHubModal) SL.V18Phase47SchoolRepairPro.closeHubModal(); } catch (_) {}
-try { if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.closeAllPhase46Modals) SL.V18Phase46RpgUxPro.closeAllPhase46Modals(); } catch (_) {}
+try { if (SL.V18Phase48ClassOpsPro && SL.V18Phase48ClassOpsPro.closeClassOpsModal) SL.V18Phase48ClassOpsPro.closeClassOpsModal(); } catch (_) { void _; }
+try { if (SL.V18Phase47SrsCertPro && SL.V18Phase47SrsCertPro.closeSrsCertModal) SL.V18Phase47SrsCertPro.closeSrsCertModal(); } catch (_) { void _; }
+try { if (SL.V18Phase47SchoolRepairPro && SL.V18Phase47SchoolRepairPro.closeHubModal) SL.V18Phase47SchoolRepairPro.closeHubModal(); } catch (_) { void _; }
+try { if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.closeAllPhase46Modals) SL.V18Phase46RpgUxPro.closeAllPhase46Modals(); } catch (_) { void _; }
 }
 function closeLessonReflectModal() {
 stopTtsSafely();
@@ -53910,14 +53910,39 @@ wrap.id = MODAL_ID;
 wrap.setAttribute("role", "dialog");
 wrap.setAttribute("aria-label", "授業振り返り・重点復習ハブ");
 wrap.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(15,23,42,.68);display:flex;align-items:center;justify-content:center;padding:12px;";
-wrap.innerHTML =
-'<div style="background:#fff;color:#0f172a;border-radius:14px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:16px;">' +
-'<div style="display:flex;justify-content:space-between;align-items:center;">' +
-'<b>🌟 重点復習ルート＆3分振り返り（' + esc(tab || "route") + '）</b>' +
-'<button type="button" id="v18-p48a-close">✕ 閉じる</button></div>' +
-'<p style="font-size:13px;margin:8px 0;">重点観点: <b>' + esc(route.weakAspectLabel) + '</b> ／ 共鳴: <b>' + esc(res.tier) + '</b>（+' + res.breakBoostPct + '%） ／ 知恵メモ: ' + memos.unlockedCount + '/' + WISDOM_MEMOS.length + '</p>' +
-'<div style="font-size:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;">' +
-'<b>ガイド：</b>' + esc(route.guidePrompt) + '（候補 ' + route.items.length + '件）</div></div>';
+var card = document.createElement("div");
+card.style.cssText = "background:#fff;color:#0f172a;border-radius:14px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:16px;";
+var hd = document.createElement("div");
+hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+var ttl = document.createElement("b");
+ttl.textContent = "🌟 重点復習ルート＆3分振り返り（" + String(tab || "route") + "）";
+var clBtn = document.createElement("button");
+clBtn.type = "button";
+clBtn.id = "v18-p48a-close";
+clBtn.textContent = "✕ 閉じる";
+hd.appendChild(ttl);
+hd.appendChild(clBtn);
+card.appendChild(hd);
+var meta = document.createElement("p");
+meta.style.cssText = "font-size:13px;margin:8px 0;";
+meta.appendChild(document.createTextNode("重点観点: "));
+var bAsp = document.createElement("b");
+bAsp.textContent = String(route.weakAspectLabel || "");
+meta.appendChild(bAsp);
+meta.appendChild(document.createTextNode(" ／ 共鳴: "));
+var bTier = document.createElement("b");
+bTier.textContent = String(res.tier || "");
+meta.appendChild(bTier);
+meta.appendChild(document.createTextNode("（+" + res.breakBoostPct + "%） ／ 知恵メモ: " + memos.unlockedCount + "/" + WISDOM_MEMOS.length));
+card.appendChild(meta);
+var gBox = document.createElement("div");
+gBox.style.cssText = "font-size:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;";
+var gLbl = document.createElement("b");
+gLbl.textContent = "ガイド：";
+gBox.appendChild(gLbl);
+gBox.appendChild(document.createTextNode(String(route.guidePrompt || "") + "（候補 " + route.items.length + "件）"));
+card.appendChild(gBox);
+wrap.appendChild(card);
 document.body.appendChild(wrap);
 var closeBtn = document.getElementById("v18-p48a-close");
 if (closeBtn && typeof closeBtn.addEventListener === "function") closeBtn.addEventListener("click", closeLessonReflectModal);
@@ -53932,10 +53957,10 @@ var prevRef = loadReflectState(), prevRes = loadResonanceState();
 var ret = orig.apply(this, arguments);
 if (!(opts && opts.overwrite) && payload && payload.localStorage) {
 if (typeof payload.localStorage[REFLECT_KEY] === "string") {
-try { saveReflectState(mergeReflectState(prevRef, JSON.parse(payload.localStorage[REFLECT_KEY]))); } catch (_) {}
+try { saveReflectState(mergeReflectState(prevRef, JSON.parse(payload.localStorage[REFLECT_KEY]))); } catch (_) { void _; }
 }
 if (typeof payload.localStorage[RESONANCE_KEY] === "string") {
-try { saveResonanceState(mergeResonanceState(prevRes, JSON.parse(payload.localStorage[RESONANCE_KEY]))); } catch (_) {}
+try { saveResonanceState(mergeResonanceState(prevRes, JSON.parse(payload.localStorage[RESONANCE_KEY]))); } catch (_) { void _; }
 }
 }
 return ret;
@@ -54605,7 +54630,7 @@ unitId: entry.unitId, unitName: entry.unitName, aspect: entry.aspects[0],
 goal: entry.question, reflection: entry.explanation, nextAction: entry.nextUnitMemo
 });
 }
-} catch (_) {}
+} catch (_) { void _; }
 evaluateWisdomStele();
 return { ok: true, entry: entry, totalCount: st.entries.length };
 }
@@ -54657,6 +54682,41 @@ rings + axes +
 "<polygon points='" + dataPts + "' fill='rgba(37,99,235,0.28)' stroke='#2563eb' stroke-width='2.5'/>" +
 "</svg>";
 }
+function buildRadarSvgEl(scoresMap) {
+var NS = "http://www.w3.org/2000/svg";
+var mkSvg = function (tag, attrs) {
+var el = (typeof document.createElementNS === "function") ? document.createElementNS(NS, tag) : document.createElement(tag);
+if (attrs) {
+var ks = Object.keys(attrs);
+for (var i = 0; i < ks.length; i++) el.setAttribute(ks[i], String(attrs[ks[i]]));
+}
+return el;
+};
+var cx = 140, cy = 130, maxR = 86;
+function pt(idx, ratio) {
+var ang = (-Math.PI / 2) + (idx * Math.PI * 2 / 6);
+return [Math.round((cx + Math.cos(ang) * maxR * ratio) * 10) / 10, Math.round((cy + Math.sin(ang) * maxR * ratio) * 10) / 10];
+}
+var svg = mkSvg("svg", { viewBox: "0 0 280 260", width: "280", height: "260", role: "img", "aria-label": "6観点ルーブリック達成レーダー" });
+[1 / 3, 2 / 3, 1].forEach(function (ratio) {
+var pts = ASPECT_IDS.map(function (_, idx) { return pt(idx, ratio).join(","); }).join(" ");
+svg.appendChild(mkSvg("polygon", { points: pts, fill: "none", stroke: "#cbd5e1", "stroke-width": "1" }));
+});
+ASPECT_IDS.forEach(function (id, idx) {
+var p = pt(idx, 1), lp = pt(idx, 1.24);
+svg.appendChild(mkSvg("line", { x1: cx, y1: cy, x2: p[0], y2: p[1], stroke: "#cbd5e1", "stroke-width": "1" }));
+var t = mkSvg("text", { x: lp[0], y: lp[1], "text-anchor": "middle", "dominant-baseline": "middle", "font-size": "11", fill: "#cbd5e1" });
+t.textContent = aspectLabel(id);
+svg.appendChild(t);
+});
+var dataPts = ASPECT_IDS.map(function (id, idx) {
+var sc = Number(scoresMap && scoresMap[id]) || 2;
+var ratio = Math.max(0.15, Math.min(1, sc / 3));
+return pt(idx, ratio).join(",");
+}).join(" ");
+svg.appendChild(mkSvg("polygon", { points: dataPts, fill: "rgba(37,99,235,0.28)", stroke: "#2563eb", "stroke-width": "2.5" }));
+return svg;
+}
 function buildMiniInquiryA4Html(opts) {
 var o = opts && typeof opts === "object" ? opts : {};
 var furigana = o.furigana !== false;
@@ -54699,7 +54759,7 @@ if (SL.V18Phase45Pro && typeof SL.V18Phase45Pro.loadUdPrefs === "function") {
 var r = Number(SL.V18Phase45Pro.loadUdPrefs().ttsRate);
 if (isFinite(r) && r >= 0.5 && r <= 2.0) rate = r;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return rate;
 }
 function stopTtsSafely() {
@@ -54722,7 +54782,7 @@ u.lang = "ja-JP";
 u.rate = rate;
 window.speechSynthesis.speak(u);
 }
-} catch (_) {}
+} catch (_) { void _; }
 return { ok: true, rate: rate, text: text };
 }
  function runRelayTrial(input) {
@@ -54737,7 +54797,7 @@ try {
 if (SL.V18Phase48LessonReflectPro && typeof SL.V18Phase48LessonReflectPro.loadResonanceState === "function") {
 memoCount = (SL.V18Phase48LessonReflectPro.loadResonanceState().unlockedMemos || []).length;
 }
-} catch (_) {}
+} catch (_) { void _; }
 var chain = 0, maxChain = 0, totalScore = 0, genMatchCount = 0, correctCount = 0;
 var stageLogs = [];
 for (var i = 0; i < stages.length; i++) {
@@ -54792,7 +54852,7 @@ try {
 if (SL.V18Phase48LessonReflectPro && typeof SL.V18Phase48LessonReflectPro.loadReflectState === "function") {
 refCount = (SL.V18Phase48LessonReflectPro.loadReflectState().entries || []).length;
 }
-} catch (_) {}
+} catch (_) { void _; }
 var byId = {};
 for (var i = 0; i < rel.steleInscriptions.length; i++) {
 var cur = rel.steleInscriptions[i];
@@ -54909,12 +54969,12 @@ uniqueAspects: uniqueAspects, invalidCount: invalidCount
 };
 }
  function closeOtherModals() {
-try { if (SL.V18Phase49LessonOpsLitePro && SL.V18Phase49LessonOpsLitePro.closeOpsLiteModal) SL.V18Phase49LessonOpsLitePro.closeOpsLiteModal(); } catch (_) {}
-try { if (SL.V18Phase48ClassOpsPro && SL.V18Phase48ClassOpsPro.closeClassOpsModal) SL.V18Phase48ClassOpsPro.closeClassOpsModal(); } catch (_) {}
-try { if (SL.V18Phase48LessonReflectPro && SL.V18Phase48LessonReflectPro.closeLessonReflectModal) SL.V18Phase48LessonReflectPro.closeLessonReflectModal(); } catch (_) {}
-try { if (SL.V18Phase47SrsCertPro && SL.V18Phase47SrsCertPro.closeSrsCertModal) SL.V18Phase47SrsCertPro.closeSrsCertModal(); } catch (_) {}
-try { if (SL.V18Phase47SchoolRepairPro && SL.V18Phase47SchoolRepairPro.closeHubModal) SL.V18Phase47SchoolRepairPro.closeHubModal(); } catch (_) {}
-try { if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.closeAllPhase46Modals) SL.V18Phase46RpgUxPro.closeAllPhase46Modals(); } catch (_) {}
+try { if (SL.V18Phase49LessonOpsLitePro && SL.V18Phase49LessonOpsLitePro.closeOpsLiteModal) SL.V18Phase49LessonOpsLitePro.closeOpsLiteModal(); } catch (_) { void _; }
+try { if (SL.V18Phase48ClassOpsPro && SL.V18Phase48ClassOpsPro.closeClassOpsModal) SL.V18Phase48ClassOpsPro.closeClassOpsModal(); } catch (_) { void _; }
+try { if (SL.V18Phase48LessonReflectPro && SL.V18Phase48LessonReflectPro.closeLessonReflectModal) SL.V18Phase48LessonReflectPro.closeLessonReflectModal(); } catch (_) { void _; }
+try { if (SL.V18Phase47SrsCertPro && SL.V18Phase47SrsCertPro.closeSrsCertModal) SL.V18Phase47SrsCertPro.closeSrsCertModal(); } catch (_) { void _; }
+try { if (SL.V18Phase47SchoolRepairPro && SL.V18Phase47SchoolRepairPro.closeHubModal) SL.V18Phase47SchoolRepairPro.closeHubModal(); } catch (_) { void _; }
+try { if (SL.V18Phase46RpgUxPro && SL.V18Phase46RpgUxPro.closeAllPhase46Modals) SL.V18Phase46RpgUxPro.closeAllPhase46Modals(); } catch (_) { void _; }
 }
 function closeInquiryRelayModal() {
 stopTtsSafely();
@@ -54935,24 +54995,53 @@ var box = document.createElement("div");
 box.style.cssText = "background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:12px;max-width:780px;width:100%;max-height:88vh;overflow:auto;padding:16px;";
 function render() {
 var inq = loadInquiryState(), rel = loadRelayState(), radar = computePortfolioRadarStats();
-var header = "<div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px;'>" +
-"<b>🌟 ミニ探究・三代リレー＆協力チャレンジ</b>" +
-"<button type='button' id='v18-p49a-close'>✕ 閉じる</button></div>" +
-"<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;'>" +
-"<button type='button' id='v18-p49a-tab-inq'>🔎 ミニ探究＆ルーブリック (" + inq.entries.length + ")</button>" +
-"<button type='button' id='v18-p49a-tab-rel'>⚔️ 三代リレー＆知恵の石碑 (" + rel.steleInscriptions.length + ")</button>" +
-"<button type='button' id='v18-p49a-tab-raid'>🤝 学級協力レイド (SLRD49)</button></div>";
-var body = "";
+while (box.firstChild) box.removeChild(box.firstChild);
+var hd = document.createElement("div");
+hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px;";
+var ttl = document.createElement("b");
+ttl.textContent = "🌟 ミニ探究・三代リレー＆協力チャレンジ";
+var closeBtn = document.createElement("button");
+closeBtn.type = "button";
+closeBtn.id = "v18-p49a-close";
+closeBtn.textContent = "✕ 閉じる";
+hd.appendChild(ttl);
+hd.appendChild(closeBtn);
+box.appendChild(hd);
+var tabBar = document.createElement("div");
+tabBar.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;";
+var mkTab = function (id, label) {
+var b = document.createElement("button");
+b.type = "button";
+b.id = id;
+b.textContent = label;
+return b;
+};
+tabBar.appendChild(mkTab("v18-p49a-tab-inq", "🔎 ミニ探究＆ルーブリック (" + inq.entries.length + ")"));
+tabBar.appendChild(mkTab("v18-p49a-tab-rel", "⚔️ 三代リレー＆知恵の石碑 (" + rel.steleInscriptions.length + ")"));
+tabBar.appendChild(mkTab("v18-p49a-tab-raid", "🤝 学級協力レイド (SLRD49)"));
+box.appendChild(tabBar);
+var bodyEl = document.createElement("div");
 if (tab === "inquiry") {
-body = "<div><div style='margin-bottom:8px;'>" + buildRadarSvg(radar.avgScores) + "</div>" +
-"<div>記録数: " + inq.entries.length + "件 ／ A4ポートフォリオ出力・UD連動TTS対応</div></div>";
+var svgWrap = document.createElement("div");
+svgWrap.style.marginBottom = "8px";
+svgWrap.appendChild(buildRadarSvgEl(radar.avgScores));
+var info = document.createElement("div");
+info.textContent = "記録数: " + inq.entries.length + "件 ／ A4ポートフォリオ出力・UD連動TTS対応";
+bodyEl.appendChild(svgWrap);
+bodyEl.appendChild(info);
 } else if (tab === "relay") {
-body = "<div><div>リレークリア数: " + rel.relayClears + " ／ 最高スコア: " + rel.bestChainScore + "</div>" +
-"<div>知恵の石碑: " + rel.steleInscriptions.map(function (s) { return esc(s.title); }).join(" / ") + "</div></div>";
+var r1 = document.createElement("div");
+r1.textContent = "リレークリア数: " + rel.relayClears + " ／ 最高スコア: " + rel.bestChainScore;
+var r2 = document.createElement("div");
+r2.textContent = "知恵の石碑: " + rel.steleInscriptions.map(function (s) { return String(s && s.title || ""); }).join(" / ");
+bodyEl.appendChild(r1);
+bodyEl.appendChild(r2);
 } else {
-body = "<div><div>レイド参加記録: " + rel.raidContributions.length + "件 ／ 称号: " + rel.unlockedTitles.map(esc).join(" / ") + "</div></div>";
+var rd = document.createElement("div");
+rd.textContent = "レイド参加記録: " + rel.raidContributions.length + "件 ／ 称号: " + rel.unlockedTitles.join(" / ");
+bodyEl.appendChild(rd);
 }
-box.innerHTML = header + body;
+box.appendChild(bodyEl);
 var cl = box.querySelector("#v18-p49a-close"); if (cl) cl.addEventListener("click", closeInquiryRelayModal);
 var t1 = box.querySelector("#v18-p49a-tab-inq"); if (t1) t1.addEventListener("click", function () { tab = "inquiry"; render(); });
 var t2 = box.querySelector("#v18-p49a-tab-rel"); if (t2) t2.addEventListener("click", function () { tab = "relay"; render(); });
@@ -61662,7 +61751,7 @@ try {
 if (typeof location !== "undefined" && location && String(location.pathname || "").indexOf("home_study") >= 0) {
 return true;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function escHtml(s) {
@@ -61754,7 +61843,7 @@ if (typeof localStorage !== "undefined") {
 localStorage.setItem(key, JSON.stringify(val));
 return true;
 }
-} catch (_) {}
+} catch (_) { void _; }
 return false;
 }
 function listSlStorageKeys() {
@@ -61774,7 +61863,7 @@ for (var j = 0; j < known.length; j++) {
 if (localStorage.getItem(known[j]) !== null) out.push(known[j]);
 }
 }
-} catch (_) {}
+} catch (_) { void _; }
 out.sort();
 return out;
 }
@@ -61942,7 +62031,7 @@ var snapshot = {};
 for (var i = 0; i < keys.length; i++) {
 try {
 snapshot[keys[i]] = localStorage.getItem(keys[i]);
-} catch (_) {}
+} catch (_) { void _; }
 }
 var body = {
 schema: DEMO_BACKUP_SCHEMA,
@@ -61994,7 +62083,7 @@ var restoredKeys = [];
 for (var i = 0; i < currentKeys.length; i++) {
 var ck = currentKeys[i];
 if (!Object.prototype.hasOwnProperty.call(savedKeys, ck)) {
-try { localStorage.removeItem(ck); } catch (_) {}
+try { localStorage.removeItem(ck); } catch (_) { void _; }
 removedKeys.push(ck);
 }
 }
@@ -62008,9 +62097,9 @@ localStorage.removeItem(rk);
 localStorage.setItem(rk, String(savedKeys[rk]));
 }
 restoredKeys.push(rk);
-} catch (_) {}
+} catch (_) { void _; }
 }
-try { localStorage.removeItem(P55_DEMO_BACKUP_KEY); } catch (_) {}
+try { localStorage.removeItem(P55_DEMO_BACKUP_KEY); } catch (_) { void _; }
 return {
 ok: true,
 restoredKeyCount: restoredKeys.length,
@@ -62649,7 +62738,7 @@ if (typeof document === "undefined") return;
 var el = document.getElementById(MODAL_ID);
 if (el && el.parentNode) el.parentNode.removeChild(el);
 if (_mem.escHandler) {
-try { document.removeEventListener("keydown", _mem.escHandler); } catch (_) {}
+try { document.removeEventListener("keydown", _mem.escHandler); } catch (_) { void _; }
 _mem.escHandler = null;
 }
 }
@@ -62663,54 +62752,151 @@ var status = getDemoStatus();
 var guide = getFiveMinuteIntroGuide();
 var rep = buildAnnualGrowthReport({});
 var share55 = encodeShareCode55({});
-var bodyHtml = "";
+var mkBtn = function (id, txt, cssText, extraAttr) {
+var b = document.createElement("button");
+b.type = "button";
+if (id) b.id = id;
+if (cssText) b.style.cssText = cssText;
+if (extraAttr) b.setAttribute(extraAttr[0], extraAttr[1]);
+b.textContent = txt;
+return b;
+};
+var mkB = function (txt) {
+var el = document.createElement("b");
+el.textContent = txt;
+return el;
+};
+var bodyEl = document.createElement("div");
+bodyEl.style.cssText = "font-size:13px;line-height:1.6;";
 if (activeTab === "demo") {
-bodyHtml =
-"<div style='font-size:13px;line-height:1.6;'>" +
-"<p><b>デモ状態:</b> " + (status.active ? ("<span style='color:#fde047;'>実行中</span>（" + escHtml(status.demoLabel) + " / 退避キー " + status.backedUpKeyCount + "件）") : "通常モード（本番データ）") + "</p>" +
-"<div style='display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;'>" +
-"<button type='button' id='p55-btn-demo-start' style='padding:7px 12px;border-radius:8px;border:none;background:#059669;color:#fff;cursor:pointer;'>🚀 安全デモ開始（本番退避）</button>" +
-"<button type='button' id='p55-btn-demo-end' style='padding:7px 12px;border-radius:8px;border:none;background:#dc2626;color:#fff;cursor:pointer;'>↩️ デモ終了＆本番100%復元</button>" +
-"</div>" +
-"<div style='background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px;margin-top:8px;'>" +
-"<b>" + escHtml(guide.title) + "</b><ol style='margin:6px 0 0 18px;padding:0;'>" +
-guide.steps.map(function (s) { return "<li><b>[" + escHtml(s.min) + "] " + escHtml(s.title) + ":</b> " + escHtml(s.note) + "</li>"; }).join("") +
-"</ol></div></div>";
+var pSt = document.createElement("p");
+pSt.appendChild(mkB("デモ状態:"));
+pSt.appendChild(document.createTextNode(" "));
+if (status.active) {
+var spAct = document.createElement("span");
+spAct.style.color = "#fde047";
+spAct.textContent = "実行中";
+pSt.appendChild(spAct);
+pSt.appendChild(document.createTextNode("（" + String(status.demoLabel || "") + " / 退避キー " + status.backedUpKeyCount + "件）"));
+} else {
+pSt.appendChild(document.createTextNode("通常モード（本番データ）"));
+}
+bodyEl.appendChild(pSt);
+var dActs = document.createElement("div");
+dActs.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;";
+dActs.appendChild(mkBtn("p55-btn-demo-start", "🚀 安全デモ開始（本番退避）", "padding:7px 12px;border-radius:8px;border:none;background:#059669;color:#fff;cursor:pointer;"));
+dActs.appendChild(mkBtn("p55-btn-demo-end", "↩️ デモ終了＆本番100%復元", "padding:7px 12px;border-radius:8px;border:none;background:#dc2626;color:#fff;cursor:pointer;"));
+bodyEl.appendChild(dActs);
+var gBox = document.createElement("div");
+gBox.style.cssText = "background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px;margin-top:8px;";
+gBox.appendChild(mkB(String(guide.title || "")));
+var ol = document.createElement("ol");
+ol.style.cssText = "margin:6px 0 0 18px;padding:0;";
+for (var gi = 0; gi < guide.steps.length; gi++) {
+var gs = guide.steps[gi];
+var li = document.createElement("li");
+li.appendChild(mkB("[" + String(gs.min || "") + "] " + String(gs.title || "") + ":"));
+li.appendChild(document.createTextNode(" " + String(gs.note || "")));
+ol.appendChild(li);
+}
+gBox.appendChild(ol);
+bodyEl.appendChild(gBox);
 } else if (activeTab === "annual") {
-bodyHtml =
-"<div style='font-size:13px;line-height:1.6;'>" +
-"<p><b>過年度アーカイブ:</b> " + rep.archiveCount + "件 ／ <b>集計期間:</b> " + rep.periodCount + "期 ／ <b>通算記録:</b> " + rep.totals.logCount + "回（" + rep.totals.totalMinutes + "分） ／ <b>実施教科:</b> " + rep.totals.coveredSubjects + "/10</p>" +
-"<p><b>光っている力:</b> " + escHtml(rep.topStrength.label) + " ／ <b>次の伸びしろ:</b> " + escHtml(rep.nextEdge.label) + "</p>" +
-"<div style='margin:8px 0;'><label style='font-size:12px;'>SLCFG55 年間成長共有コード（教員所見遮断済）:</label>" +
-"<textarea id='p55-share55-out' readonly style='width:100%;height:56px;background:#0f172a;color:#a7f3d0;border:1px solid #475569;border-radius:6px;padding:6px;'>" + escHtml(share55.code) + "</textarea></div>" +
-"<button type='button' id='p55-btn-annual-a4' style='padding:7px 12px;border-radius:8px;border:none;background:#0284c7;color:#fff;cursor:pointer;'>🖨️ 年間成長推移A4プレビュー</button>" +
-"</div>";
+var pRep1 = document.createElement("p");
+pRep1.appendChild(mkB("過年度アーカイブ:"));
+pRep1.appendChild(document.createTextNode(" " + rep.archiveCount + "件 ／ "));
+pRep1.appendChild(mkB("集計期間:"));
+pRep1.appendChild(document.createTextNode(" " + rep.periodCount + "期 ／ "));
+pRep1.appendChild(mkB("通算記録:"));
+pRep1.appendChild(document.createTextNode(" " + rep.totals.logCount + "回（" + rep.totals.totalMinutes + "分） ／ "));
+pRep1.appendChild(mkB("実施教科:"));
+pRep1.appendChild(document.createTextNode(" " + rep.totals.coveredSubjects + "/10"));
+bodyEl.appendChild(pRep1);
+var pRep2 = document.createElement("p");
+pRep2.appendChild(mkB("光っている力:"));
+pRep2.appendChild(document.createTextNode(" " + String(rep.topStrength.label || "") + " ／ "));
+pRep2.appendChild(mkB("次の伸びしろ:"));
+pRep2.appendChild(document.createTextNode(" " + String(rep.nextEdge.label || "")));
+bodyEl.appendChild(pRep2);
+var shWrap = document.createElement("div");
+shWrap.style.margin = "8px 0";
+var shLbl = document.createElement("label");
+shLbl.style.fontSize = "12px";
+shLbl.textContent = "SLCFG55 年間成長共有コード（教員所見遮断済）:";
+var shTa = document.createElement("textarea");
+shTa.id = "p55-share55-out";
+shTa.readOnly = true;
+shTa.style.cssText = "width:100%;height:56px;background:#0f172a;color:#a7f3d0;border:1px solid #475569;border-radius:6px;padding:6px;";
+shTa.value = String(share55.code || "");
+shTa.textContent = String(share55.code || "");
+shWrap.appendChild(shLbl);
+shWrap.appendChild(shTa);
+bodyEl.appendChild(shWrap);
+bodyEl.appendChild(mkBtn("p55-btn-annual-a4", "🖨️ 年間成長推移A4プレビュー", "padding:7px 12px;border-radius:8px;border:none;background:#0284c7;color:#fff;cursor:pointer;"));
 } else if (activeTab === "classhub" && !homeOnly) {
 var unlocked = isTeacherUnlocked();
-bodyHtml =
-"<div style='font-size:13px;line-height:1.6;'>" +
-"<p>教員専用：複数端末の <code>SLCFG51〜55</code> コードを完全ローカルで一括集約し、授業導入3分のモヤモヤ板書案・発問ヒントを生成します（家庭学習版では完全遮断）。</p>" +
-(!unlocked
-? "<div style='display:flex;gap:8px;margin-bottom:8px;'><input id='p55-teacher-pin' type='password' placeholder='教員PIN（4文字以上）' style='padding:6px 8px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid #475569;'/><button type='button' id='p55-btn-unlock' style='padding:6px 12px;border-radius:8px;border:none;background:#be123c;color:#fff;cursor:pointer;'>🔓 ロック解除</button></div>"
-: "<div style='margin-bottom:8px;'><textarea id='p55-batch-in' rows='4' placeholder='1行1コードで SLCFG51-/53:/54:/55: を貼り付け' style='width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:6px;'></textarea>" +
-"<div style='display:flex;gap:8px;margin-top:6px;'><button type='button' id='p55-btn-ingest' style='padding:6px 12px;border-radius:8px;border:none;background:#4f46e5;color:#fff;cursor:pointer;'>📥 一括検証＆モヤモヤ分析</button>" +
-"<button type='button' id='p55-btn-relock' style='padding:6px 12px;border-radius:8px;border:none;background:#475569;color:#fff;cursor:pointer;'>🔒 再ロック＆メモリ消去</button></div>" +
-"<pre id='p55-class-out' style='margin-top:8px;max-height:150px;overflow:auto;background:#0f172a;padding:8px;border-radius:6px;font-size:11px;'></pre></div>") +
-"</div>";
+var pCh = document.createElement("p");
+pCh.appendChild(document.createTextNode("教員専用：複数端末の "));
+var codeEl = document.createElement("code");
+codeEl.textContent = "SLCFG51〜55";
+pCh.appendChild(codeEl);
+pCh.appendChild(document.createTextNode(" コードを完全ローカルで一括集約し、授業導入3分のモヤモヤ板書案・発問ヒントを生成します（家庭学習版では完全遮断）。"));
+bodyEl.appendChild(pCh);
+if (!unlocked) {
+var pinRow = document.createElement("div");
+pinRow.style.cssText = "display:flex;gap:8px;margin-bottom:8px;";
+var pinInp = document.createElement("input");
+pinInp.id = "p55-teacher-pin";
+pinInp.type = "password";
+pinInp.placeholder = "教員PIN（4文字以上）";
+pinInp.style.cssText = "padding:6px 8px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid #475569;";
+pinRow.appendChild(pinInp);
+pinRow.appendChild(mkBtn("p55-btn-unlock", "🔓 ロック解除", "padding:6px 12px;border-radius:8px;border:none;background:#be123c;color:#fff;cursor:pointer;"));
+bodyEl.appendChild(pinRow);
+} else {
+var inWrap = document.createElement("div");
+inWrap.style.marginBottom = "8px";
+var taIn = document.createElement("textarea");
+taIn.id = "p55-batch-in";
+taIn.rows = 4;
+taIn.placeholder = "1行1コードで SLCFG51-/53:/54:/55: を貼り付け";
+taIn.style.cssText = "width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:6px;";
+var actRow = document.createElement("div");
+actRow.style.cssText = "display:flex;gap:8px;margin-top:6px;";
+actRow.appendChild(mkBtn("p55-btn-ingest", "📥 一括検証＆モヤモヤ分析", "padding:6px 12px;border-radius:8px;border:none;background:#4f46e5;color:#fff;cursor:pointer;"));
+actRow.appendChild(mkBtn("p55-btn-relock", "🔒 再ロック＆メモリ消去", "padding:6px 12px;border-radius:8px;border:none;background:#475569;color:#fff;cursor:pointer;"));
+var preOut = document.createElement("pre");
+preOut.id = "p55-class-out";
+preOut.style.cssText = "margin-top:8px;max-height:150px;overflow:auto;background:#0f172a;padding:8px;border-radius:6px;font-size:11px;";
+inWrap.appendChild(taIn);
+inWrap.appendChild(actRow);
+inWrap.appendChild(preOut);
+bodyEl.appendChild(inWrap);
+}
 }
 var wrap = document.createElement("div");
 wrap.id = MODAL_ID;
 wrap.style.cssText = "position:fixed;inset:0;z-index:2147482600;background:rgba(2,6,23,.82);display:flex;align-items:center;justify-content:center;padding:14px;";
-wrap.innerHTML =
-"<div style='width:min(780px,100%);max-height:90vh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:16px;font-family:sans-serif;'>" +
-"<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" +
-"<h2 style='margin:0;font-size:17px;'>🧭 1年の成長まとめ＆体験モード</h2>" +
-"<button type='button' id='p55-close-btn' style='padding:5px 10px;border-radius:8px;border:1px solid #64748b;background:#1e293b;color:#f8fafc;cursor:pointer;'>閉じる</button></div>" +
-"<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;'>" +
-"<button type='button' id='p55-tab-annual' style='padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (activeTab === "annual" ? "#0284c7" : "#1e293b") + ";color:#fff;cursor:pointer;'>📊 年間成長・過年度アーカイブ</button>" +
-"<button type='button' id='p55-tab-demo' style='padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (activeTab === "demo" ? "#059669" : "#1e293b") + ";color:#fff;cursor:pointer;'>🚀 安全デモ体験＆ガイド</button>" +
-(homeOnly ? "" : "<button type='button' id='p55-tab-classhub' data-v18-teacher-only='1' style='padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (activeTab === "classhub" ? "#be123c" : "#1e293b") + ";color:#fff;cursor:pointer;'>👩‍🏫 学級コード集約・導入3分分析</button>") +
-"</div>" + bodyHtml + "</div>";
+var panel = document.createElement("div");
+panel.style.cssText = "width:min(780px,100%);max-height:90vh;overflow:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:16px;font-family:sans-serif;";
+var topRow = document.createElement("div");
+topRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;";
+var h2 = document.createElement("h2");
+h2.style.cssText = "margin:0;font-size:17px;";
+h2.textContent = "🧭 1年の成長まとめ＆体験モード";
+topRow.appendChild(h2);
+topRow.appendChild(mkBtn("p55-close-btn", "閉じる", "padding:5px 10px;border-radius:8px;border:1px solid #64748b;background:#1e293b;color:#f8fafc;cursor:pointer;"));
+panel.appendChild(topRow);
+var tabsRow = document.createElement("div");
+tabsRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;";
+tabsRow.appendChild(mkBtn("p55-tab-annual", "📊 年間成長・過年度アーカイブ", "padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (activeTab === "annual" ? "#0284c7" : "#1e293b") + ";color:#fff;cursor:pointer;"));
+tabsRow.appendChild(mkBtn("p55-tab-demo", "🚀 安全デモ体験＆ガイド", "padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (activeTab === "demo" ? "#059669" : "#1e293b") + ";color:#fff;cursor:pointer;"));
+if (!homeOnly) {
+tabsRow.appendChild(mkBtn("p55-tab-classhub", "👩‍🏫 学級コード集約・導入3分分析", "padding:6px 10px;border-radius:8px;border:1px solid #475569;background:" + (activeTab === "classhub" ? "#be123c" : "#1e293b") + ";color:#fff;cursor:pointer;", ["data-v18-teacher-only", "1"]));
+}
+panel.appendChild(tabsRow);
+panel.appendChild(bodyEl);
+wrap.appendChild(panel);
 document.body.appendChild(wrap);
 var bind = function (sel, fn) {
 var b = wrap.querySelector(sel);
@@ -62747,7 +62933,7 @@ if (typeof ev.stopPropagation === "function") ev.stopPropagation();
 closeModal();
 }
 };
-try { document.addEventListener("keydown", _mem.escHandler); } catch (_) {}
+try { document.addEventListener("keydown", _mem.escHandler); } catch (_) { void _; }
 return wrap;
 }
 function openModal(initialTab) {
@@ -62760,7 +62946,7 @@ if (typeof localStorage !== "undefined") {
 localStorage.removeItem(P55_STORAGE_KEY);
 localStorage.removeItem(P55_DEMO_BACKUP_KEY);
 }
-} catch (_) {}
+} catch (_) { void _; }
 }
 SL.V18Phase55DemoArchiveClassHub = {
 _ver: 1,
