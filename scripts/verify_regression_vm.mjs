@@ -146,7 +146,7 @@ function createMockEnv() {
   }
 
   function matchesSimple(el, part) {
-    if (!el || !part) return false;
+    if (!el || el.nodeType === 3 || !el.classList || !part) return false;
     let rest = part.trim();
     const attrM = rest.match(/\[([^\]=]+)(?:="([^"]*)")?\]/);
     if (attrM) {
@@ -273,7 +273,7 @@ function createMockEnv() {
       querySelectorAll(sel) {
         const out = [];
         const walk = (node) => {
-          for (const ch of node.children) {
+          for (const ch of (node.children || [])) {
             if (matchesSelector(ch, sel)) out.push(ch);
             walk(ch);
           }
@@ -870,7 +870,8 @@ try {
 
   assert(e.p44.renderStudentJourneyPanel() === true, "Student panel mount failed");
   const panelEl = e.document.getElementById("v18-p44-student-journey-panel");
-  assert(panelEl && panelEl.innerHTML.includes("わたしの探究の歩み"), "Student panel content missing");
+  const collectText44 = (n) => !n ? "" : String(n.textContent || n.nodeValue || "") + (n.children || []).map(collectText44).join("");
+  assert(panelEl && (panelEl.innerHTML.includes("わたしの探究の歩み") || collectText44(panelEl).includes("わたしの探究の歩み")), "Student panel content missing");
 
   recordResult("8. Suite F: Phase 44 児童生徒探究ポートフォリオ＆A4可視化", true, "L1->L4 growth + SVG/ruby A4 + XSS escape + DOM mount OK");
 } catch (err) {

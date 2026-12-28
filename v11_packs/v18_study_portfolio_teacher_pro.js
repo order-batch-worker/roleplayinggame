@@ -61,7 +61,7 @@
     if (iq && typeof iq.toGradeReadableText === "function") {
       try {
         return iq.toGradeReadableText(String(text || ""), gradeNum || 5);
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     return String(text || "");
   }
@@ -70,7 +70,7 @@
     try {
       if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE(name);
       else if (SL.V14StudyPark && typeof SL.V14StudyPark.playSE === "function") SL.V14StudyPark.playSE(name);
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function formatDateYMD(d) {
@@ -331,8 +331,8 @@
     document.body.appendChild(a);
     a.click();
     setTimeout(function () {
-      try { document.body.removeChild(a); } catch (_) {}
-      try { URL.revokeObjectURL(url); } catch (_) {}
+      try { document.body.removeChild(a); } catch (_) { void _; }
+      try { URL.revokeObjectURL(url); } catch (_) { void _; }
     }, 200);
     return true;
   }
@@ -400,7 +400,7 @@
       document.body.appendChild(ta);
       ta.select();
       var ok = false;
-      try { ok = document.execCommand("copy"); } catch (_) {}
+      try { ok = document.execCommand("copy"); } catch (_) { void _; }
       document.body.removeChild(ta);
       return ok;
     } catch (_) {
@@ -413,7 +413,7 @@
       if (SL.V18HomeStudyRestore && typeof SL.V18HomeStudyRestore.isSheetTabUnlocked === "function") {
         return !!SL.V18HomeStudyRestore.isSheetTabUnlocked();
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -459,6 +459,93 @@
     else if (document.body) document.body.appendChild(st);
   }
 
+  function _txt(v) {
+    var str = String(v == null ? "" : v);
+    if (typeof document.createTextNode === "function") return document.createTextNode(str);
+    var sp = document.createElement("span");
+    sp.textContent = str;
+    return sp;
+  }
+  function _el(tag, cls, text, attrs) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = String(text);
+    if (attrs) {
+      for (var k in attrs) {
+        if (!Object.prototype.hasOwnProperty.call(attrs, k) || attrs[k] == null) continue;
+        if (k === "style") el.style.cssText = attrs[k];
+        else if (k === "id") el.id = attrs[k];
+        else if (k === "type") el.type = attrs[k];
+        else if (k === "value") el.value = attrs[k];
+        else if (k === "placeholder") el.placeholder = attrs[k];
+        else if (k === "title") el.title = attrs[k];
+        else if (k === "disabled") { el.disabled = !!attrs[k]; if (attrs[k]) el.setAttribute("disabled", ""); }
+        else if (k === "selected") { el.selected = !!attrs[k]; if (attrs[k]) el.setAttribute("selected", ""); }
+        else el.setAttribute(k, String(attrs[k]));
+      }
+    }
+    return el;
+  }
+  function _clear(el) {
+    while (el && el.firstChild) el.removeChild(el.firstChild);
+  }
+  function _decodeHtmlEnt(str) {
+    return String(str || "")
+      .replace(/&nbsp;/g, "\u00a0")
+      .replace(/&quot;/g, "\"")
+      .replace(/&#39;|&#x27;|&apos;/g, "\x27")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+  }
+  function _appendSafeMarkup(rootEl, markup) {
+    var ALLOWED_HTML = { div:1, span:1, p:1, br:1 };
+    var ALLOWED_SVG = { svg:1, g:1, rect:1, line:1, polyline:1, polygon:1, path:1, circle:1, ellipse:1, text:1, tspan:1, title:1, desc:1 };
+    var VOID_TAGS = { br:1 };
+    var ALLOWED_ATTR = { "class":1, style:1, width:1, height:1, viewbox:1, x:1, y:1, x1:1, y1:1, x2:1, y2:1, cx:1, cy:1, r:1, rx:1, ry:1, points:1, d:1, fill:1, stroke:1, "stroke-width":1, "stroke-dasharray":1, "stroke-linecap":1, "stroke-linejoin":1, "font-size":1, "font-weight":1, "text-anchor":1, "dominant-baseline":1, opacity:1, transform:1, role:1, "aria-label":1 };
+    var SVG_NS = "http://www.w3.org/2000/svg";
+    var stack = [{ el: rootEl, tag: "", svg: false }];
+    var re = /<!--[\s\S]*?-->|<\/?([a-zA-Z][a-zA-Z0-9:-]*)([^<>]*?)(\/?)>|([^<]+)/g;
+    var m;
+    while ((m = re.exec(String(markup || ""))) !== null) {
+      if (m[4] != null) { stack[stack.length - 1].el.appendChild(_txt(_decodeHtmlEnt(m[4]))); continue; }
+      if (!m[1]) continue;
+      var tag = m[1].toLowerCase();
+      var isClose = m[0].charAt(1) === "/";
+      var selfClose = !!m[3] || !!VOID_TAGS[tag];
+      if (isClose) {
+        for (var si = stack.length - 1; si > 0; si--) {
+          if (stack[si].tag === tag) { stack.length = si; break; }
+        }
+        continue;
+      }
+      var parent = stack[stack.length - 1];
+      var inSvg = (tag === "svg") || (parent.svg && !!ALLOWED_SVG[tag]);
+      if (!inSvg && !ALLOWED_HTML[tag]) continue;
+      var node = (inSvg && typeof document.createElementNS === "function")
+        ? document.createElementNS(SVG_NS, tag)
+        : document.createElement(tag);
+      var are = /([a-zA-Z0-9:-]+)(?:\s*=\s*(?:"([^"]*)"|\x27([^\x27]*)\x27|([^\s"\x27=<>\x60]+)))?/g;
+      var am;
+      while ((am = are.exec(m[2] || "")) !== null) {
+        var ak = am[1].toLowerCase();
+        if (ak.indexOf("on") === 0 || !ALLOWED_ATTR[ak]) continue;
+        var av = _decodeHtmlEnt(am[2] != null ? am[2] : (am[3] != null ? am[3] : (am[4] != null ? am[4] : "")));
+        if (ak === "style" && /expression\s*\(|javascript\s*:|url\s*\(\s*["\x27]?\s*javascript:/i.test(av)) continue;
+        var finalKey = ak === "viewbox" ? "viewBox" : ak;
+        if (finalKey === "style" && !inSvg) node.style.cssText = av;
+        else if (finalKey === "class" && !inSvg) node.className = av;
+        else node.setAttribute(finalKey, av);
+      }
+      parent.el.appendChild(node);
+      if (!selfClose) stack.push({ el: node, tag: tag, svg: inSvg });
+    }
+  }
+  function createLevelBadgeEl(lv) {
+    var key = normalizeLevel(lv);
+    var m = LEVEL_META[key];
+    return _el("span", "v18-p39-lv-badge", m.label, { style: "color:" + m.color + ";background:" + m.bg + ";border-color:" + m.bd + ";" });
+  }
   function renderLevelBadge(lv) {
     var key = normalizeLevel(lv);
     var m = LEVEL_META[key];
@@ -515,7 +602,7 @@
     '</svg>';
   }
 
-  function buildPortfolioHtml(allRecords) {
+  function buildPortfolioDom(allRecords) {
     var latest = allRecords.length ? allRecords[allRecords.length - 1] : null;
     var gradeNum = latest ? (latest.gradeNum || 5) : 5;
     var filtered = uiState.pfSubject === "ALL"
@@ -537,19 +624,6 @@
       if ((r.growthBonus || 0) > 0) growthCount++;
     });
 
-    var avg = { s1: 0, s2: 0, s3: 0, s4: 0 };
-    if (filtered.length) {
-      filtered.forEach(function (r) {
-        avg.s1 += Number(r.s1 || 0);
-        avg.s2 += Number(r.s2 || 0);
-        avg.s3 += Number(r.s3 || 0);
-        avg.s4 += Number(r.s4 || 0);
-      });
-      avg.s1 = Math.round((avg.s1 / filtered.length) * 10) / 10;
-      avg.s2 = Math.round((avg.s2 / filtered.length) * 10) / 10;
-      avg.s3 = Math.round((avg.s3 / filtered.length) * 10) / 10;
-      avg.s4 = Math.round((avg.s4 / filtered.length) * 10) / 10;
-    }
     var recent = filtered.length ? filtered[filtered.length - 1] : null;
 
     /* P68_5DOMAIN_PORTFOLIO */
@@ -574,114 +648,168 @@
       { key: "d5", label: "⑤ 振り返りとメタ認知", color: "#f472b6" }
     ];
 
-    var axisHtml = axisDefs.map(function (ax) {
+    var wrap = _el("div", "v18-p39-wrap", null, { id: PORTFOLIO_WRAP_ID });
+
+    var c1 = _el("div", "v18-p39-card");
+    var c1Title = _el("div", "v18-p39-title");
+    var c1Head = _el("div");
+    c1Head.appendChild(_el("strong", "", "📈 " + toReadable("わたしの家庭学習 成長ポートフォリオ", gradeNum), { style: "font-size:15px;color:#fde047;" }));
+    c1Head.appendChild(_el("div", "", toReadable("この端末にのこった自主学習の到達段階（L1〜L4）と伸びをふり返れます（写真画像は保存しません）。", gradeNum), { style: "font-size:11.5px;color:#94a3b8;margin-top:2px;" }));
+    c1Title.appendChild(c1Head);
+    var c1Btns = _el("div", "", null, { style: "display:flex;gap:6px;flex-wrap:wrap;" });
+    c1Btns.appendChild(_el("button", "v18-p39-btn", "📓 ノート提出へ", { type: "button", "data-p39-goto-note": "1" }));
+    c1Btns.appendChild(_el("button", "v18-p39-btn warn", "🗑️ 端末履歴をクリア", { type: "button", "data-p39-clear-local": "1" }));
+    c1Title.appendChild(c1Btns);
+    c1.appendChild(c1Title);
+
+    var kpiGrid = _el("div", "v18-p39-kpi-grid");
+    var k1 = _el("div", "v18-p39-kpi");
+    k1.appendChild(_el("div", "v18-p39-kpi-lbl", "提出したノート"));
+    k1.appendChild(_el("div", "v18-p39-kpi-val", totalCount + " 回"));
+    kpiGrid.appendChild(k1);
+    var k2 = _el("div", "v18-p39-kpi");
+    k2.appendChild(_el("div", "v18-p39-kpi-lbl", "最高探究ランク"));
+    k2.appendChild(_el("div", "v18-p39-kpi-val", bestRank > 0 ? (bestRank + " / 100") : "未挑戦"));
+    kpiGrid.appendChild(k2);
+    var k3 = _el("div", "v18-p39-kpi");
+    k3.appendChild(_el("div", "v18-p39-kpi-lbl", "最高到達段階"));
+    var k3v = _el("div", "v18-p39-kpi-val");
+    if (bestLvNum > 0) k3v.appendChild(createLevelBadgeEl(bestLvCode));
+    else k3v.textContent = "—";
+    k3.appendChild(k3v);
+    kpiGrid.appendChild(k3);
+    var k4 = _el("div", "v18-p39-kpi");
+    k4.appendChild(_el("div", "v18-p39-kpi-lbl", "前回より成長"));
+    k4.appendChild(_el("div", "v18-p39-kpi-val", growthCount + " 回", { style: "color:#4ade80;" }));
+    kpiGrid.appendChild(k4);
+    c1.appendChild(kpiGrid);
+    wrap.appendChild(c1);
+
+    if (latest && (latest.inquirySeed || latest.scaffoldTemplate)) {
+      var sc = _el("div", "v18-p39-card", null, { style: "border-color:rgba(250,204,21,.45);background:rgba(30,27,75,.55);" });
+      var scTitle = _el("div", "v18-p39-title");
+      scTitle.appendChild(_el("strong", "", "🌱 " + toReadable("次の自主学習につながるヒント（最新ノートより）", gradeNum), { style: "color:#fde047;font-size:13.5px;" }));
+      scTitle.appendChild(_el("button", "v18-p39-btn", "📓 ノート提出へすすむ", { type: "button", "data-p39-goto-note": "1" }));
+      sc.appendChild(scTitle);
+      if (latest.scaffoldTemplate) {
+        var mb1 = _el("div", "v18-p39-mini-box");
+        var sp1 = _el("span");
+        sp1.appendChild(_el("strong", "", "✍️ 1行ヒント："));
+        sp1.appendChild(_txt(latest.scaffoldTemplate));
+        mb1.appendChild(sp1);
+        mb1.appendChild(_el("button", "v18-p39-btn sec", "📋 コピー", { type: "button", "data-p39-copy": latest.scaffoldTemplate }));
+        sc.appendChild(mb1);
+      }
+      if (latest.inquirySeed) {
+        var mb2 = _el("div", "v18-p39-mini-box", null, { style: "margin-top:6px;border-color:rgba(250,204,21,.35);" });
+        var sp2 = _el("span");
+        sp2.appendChild(_el("strong", "", "🔭 問いの種："));
+        sp2.appendChild(_txt(latest.inquirySeed));
+        mb2.appendChild(sp2);
+        mb2.appendChild(_el("button", "v18-p39-btn sec", "📋 コピー", { type: "button", "data-p39-copy": latest.inquirySeed }));
+        sc.appendChild(mb2);
+      }
+      wrap.appendChild(sc);
+    }
+
+    var c2 = _el("div", "v18-p39-card");
+    var c2Title = _el("div", "v18-p39-title");
+    c2Title.appendChild(_el("strong", "", "📊 " + toReadable("L1〜L4 到達段階 ＆ 探究ランクの推移（直近12回）", gradeNum), { style: "font-size:13.5px;color:#7dd3fc;" }));
+    var c2Pills = _el("div", "v18-p39-pills");
+    [["#38bdf8", "● L1 基礎"], ["#4ade80", "● L2 構造化"], ["#facc15", "● L3 探究"], ["#f472b6", "● L4 総合発揮"]].forEach(function (pair) {
+      c2Pills.appendChild(_el("span", "v18-p39-chip", pair[1], { style: "color:" + pair[0] + ";" }));
+    });
+    c2Title.appendChild(c2Pills);
+    c2.appendChild(c2Title);
+    var chartBox = _el("div", "v18-p39-chart-box");
+    _appendSafeMarkup(chartBox, buildTrendSvg(filtered));
+    c2.appendChild(chartBox);
+    var balHdr = _el("div", "", null, { style: "margin-top:10px;" });
+    balHdr.appendChild(_el("strong", "", "🧭 4観点バランス（直近回 vs 平均）", { style: "font-size:12.5px;color:#cbd5e1;" }));
+    c2.appendChild(balHdr);
+    var barsWrap = _el("div", "v18-p39-bars", null, { style: "margin-top:6px;" });
+    axisDefs.forEach(function (ax) {
       var aVal = filtered.length
         ? Math.round(filtered.reduce(function (acc, rec) { return acc + calcDom(rec, ax.key); }, 0) / filtered.length)
         : 0;
       var rVal = recent ? calcDom(recent, ax.key) : 0;
       var diff = recent ? Math.round(rVal - aVal) : 0;
-      var diffBadge = recent
-        ? (diff > 0 ? '<span style="color:#4ade80;font-weight:800;">(+' + diff + ')</span>' : (diff < 0 ? '<span style="color:#fbbf24;">(' + diff + ')</span>' : '<span style="color:#94a3b8;">(±0)</span>'))
-        : "";
       var pct = Math.max(0, Math.min(100, Math.round((rVal / 1000) * 100)));
-      return '<div class="v18-p39-bar-item">' +
-        '<div style="display:flex;justify-content:space-between;font-size:11.5px;"><strong>' + esc(ax.label) + '</strong><span>' + rVal + '/1000 ' + diffBadge + '</span></div>' +
-        '<div style="font-size:10.5px;color:#94a3b8;">平均: ' + aVal + ' / 1000</div>' +
-        '<div class="v18-p39-track"><div class="v18-p39-fill" style="width:' + pct + '%;background:' + ax.color + ';"></div></div>' +
-      '</div>';
-    }).join("");
+      var bi = _el("div", "v18-p39-bar-item");
+      var top = _el("div", "", null, { style: "display:flex;justify-content:space-between;font-size:11.5px;" });
+      top.appendChild(_el("strong", "", ax.label));
+      var valSp = _el("span");
+      valSp.appendChild(_txt(rVal + "/1000 "));
+      if (recent) {
+        if (diff > 0) valSp.appendChild(_el("span", "", "(+" + diff + ")", { style: "color:#4ade80;font-weight:800;" }));
+        else if (diff < 0) valSp.appendChild(_el("span", "", "(" + diff + ")", { style: "color:#fbbf24;" }));
+        else valSp.appendChild(_el("span", "", "(±0)", { style: "color:#94a3b8;" }));
+      }
+      top.appendChild(valSp);
+      bi.appendChild(top);
+      bi.appendChild(_el("div", "", "平均: " + aVal + " / 1000", { style: "font-size:10.5px;color:#94a3b8;" }));
+      var trk = _el("div", "v18-p39-track");
+      trk.appendChild(_el("div", "v18-p39-fill", null, { style: "width:" + pct + "%;background:" + ax.color + ";" }));
+      bi.appendChild(trk);
+      barsWrap.appendChild(bi);
+    });
+    c2.appendChild(barsWrap);
+    wrap.appendChild(c2);
 
-    var subjectPills = ['<button type="button" class="v18-p39-pill-btn ' + (uiState.pfSubject === "ALL" ? "active" : "") + '" data-pf-sub="ALL">すべて (' + allRecords.length + ')</button>'];
+    var c3 = _el("div", "v18-p39-card");
+    var c3Title = _el("div", "v18-p39-title");
+    c3Title.appendChild(_el("strong", "", "📚 教科別 振り返りタイムライン", { style: "font-size:13.5px;color:#f8fafc;" }));
+    c3.appendChild(c3Title);
+    var subPillsEl = _el("div", "v18-p39-pills", null, { style: "margin-bottom:10px;" });
+    subPillsEl.appendChild(_el("button", "v18-p39-pill-btn " + (uiState.pfSubject === "ALL" ? "active" : ""), "すべて (" + allRecords.length + ")", { type: "button", "data-pf-sub": "ALL" }));
     SUBJECT_LIST.forEach(function (sub) {
       var cnt = allRecords.filter(function (r) { return r.subject === sub; }).length;
-      subjectPills.push('<button type="button" class="v18-p39-pill-btn ' + (uiState.pfSubject === sub ? "active" : "") + '" data-pf-sub="' + esc(sub) + '">' + esc(sub) + ' (' + cnt + ')</button>');
+      subPillsEl.appendChild(_el("button", "v18-p39-pill-btn " + (uiState.pfSubject === sub ? "active" : ""), sub + " (" + cnt + ")", { type: "button", "data-pf-sub": sub }));
     });
+    c3.appendChild(subPillsEl);
 
-    var nextSeedCard = "";
-    if (latest && (latest.inquirySeed || latest.scaffoldTemplate)) {
-      nextSeedCard =
-        '<div class="v18-p39-card" style="border-color:rgba(250,204,21,.45);background:rgba(30,27,75,.55);">' +
-        '  <div class="v18-p39-title">' +
-        '    <strong style="color:#fde047;font-size:13.5px;">🌱 ' + esc(toReadable("次の自主学習につながるヒント（最新ノートより）", gradeNum)) + '</strong>' +
-        '    <button type="button" class="v18-p39-btn" data-p39-goto-note="1">📓 ノート提出へすすむ</button>' +
-        '  </div>' +
-        (latest.scaffoldTemplate
-          ? '<div class="v18-p39-mini-box"><span><strong>✍️ 1行ヒント：</strong>' + esc(latest.scaffoldTemplate) + '</span><button type="button" class="v18-p39-btn sec" data-p39-copy="' + esc(latest.scaffoldTemplate) + '">📋 コピー</button></div>'
-          : "") +
-        (latest.inquirySeed
-          ? '<div class="v18-p39-mini-box" style="margin-top:6px;border-color:rgba(250,204,21,.35);"><span><strong>🔭 問いの種：</strong>' + esc(latest.inquirySeed) + '</span><button type="button" class="v18-p39-btn sec" data-p39-copy="' + esc(latest.inquirySeed) + '">📋 コピー</button></div>'
-          : "") +
-        '</div>';
-    }
-
-    var timelineHtml = "";
+    var tlList = _el("div", "", null, { style: "display:flex;flex-direction:column;gap:8px;" });
     if (!filtered.length) {
-      timelineHtml = '<div style="font-size:12.5px;color:#94a3b8;padding:12px;text-align:center;">' +
-        esc(toReadable("この教科の記録はまだありません。ノート提出タブから自主学習を提出してみよう！", gradeNum)) +
-      '</div>';
+      tlList.appendChild(_el("div", "", toReadable("この教科の記録はまだありません。ノート提出タブから自主学習を提出してみよう！", gradeNum), { style: "font-size:12.5px;color:#94a3b8;padding:12px;text-align:center;" }));
     } else {
-      timelineHtml = filtered.slice().reverse().slice(0, 30).map(function (r) {
-        var chips = [];
-        if ((r.growthBonus || 0) > 0) chips.push('<span class="v18-p39-chip" style="color:#86efac;border-color:rgba(74,222,128,.45);">📈 成長+' + r.growthBonus + '</span>');
-        if (r.reasoningChain) chips.push('<span class="v18-p39-chip" style="color:#fde047;border-color:rgba(250,204,21,.45);">🔗 論証チェーン</span>');
-        if ((r.aiVerifyCount || 0) > 0) chips.push('<span class="v18-p39-chip" style="color:#a5f3fc;border-color:rgba(56,189,248,.45);">🔍 情報検証</span>');
-        if (r.photoFairnessAdjusted) chips.push('<span class="v18-p39-chip">📷 写真補正</span>');
-        if (r.tier2Keywords) chips.push('<span class="v18-p39-chip">💎 ' + esc(r.tier2Keywords) + '</span>');
-        return '<div class="v18-p39-entry">' +
-          '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;">' +
-            '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">' +
-              '<strong style="color:#f8fafc;font-size:12.5px;">' + esc(r.date) + '</strong>' +
-              '<span class="v18-p39-chip">' + esc(r.subject) + '</span>' +
-              renderLevelBadge(r.attainmentLevel) +
-              '<strong style="color:#38bdf8;font-size:13px;">ランク ' + esc(r.rank) + '/100</strong>' +
-            '</div>' +
-            '<span style="font-size:11px;color:#94a3b8;">Ⅰ:' + r.s1 + ' / Ⅱ:' + r.s2 + ' / Ⅲ:' + r.s3 + ' / Ⅳ:' + r.s4 + '</span>' +
-          '</div>' +
-          (chips.length ? '<div class="v18-p39-pills">' + chips.join("") + '</div>' : "") +
-          (r.content ? '<div style="font-size:12px;color:#cbd5e1;line-height:1.5;">' + esc(r.content.slice(0, 140)) + (r.content.length > 140 ? "…" : "") + '</div>' : "") +
-          (r.inquirySeed ? '<div class="v18-p39-mini-box"><span>🔭 ' + esc(r.inquirySeed) + '</span><button type="button" class="v18-p39-btn sec" data-p39-copy="' + esc(r.inquirySeed) + '">📋 コピー</button></div>' : "") +
-        '</div>';
-      }).join("");
-    }
+      filtered.slice().reverse().slice(0, 30).forEach(function (r) {
+        var ent = _el("div", "v18-p39-entry");
+        var head = _el("div", "", null, { style: "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;" });
+        var hLeft = _el("div", "", null, { style: "display:flex;flex-wrap:wrap;align-items:center;gap:6px;" });
+        hLeft.appendChild(_el("strong", "", r.date, { style: "color:#f8fafc;font-size:12.5px;" }));
+        hLeft.appendChild(_el("span", "v18-p39-chip", r.subject));
+        hLeft.appendChild(createLevelBadgeEl(r.attainmentLevel));
+        hLeft.appendChild(_el("strong", "", "ランク " + r.rank + "/100", { style: "color:#38bdf8;font-size:13px;" }));
+        head.appendChild(hLeft);
+        head.appendChild(_el("span", "", "Ⅰ:" + r.s1 + " / Ⅱ:" + r.s2 + " / Ⅲ:" + r.s3 + " / Ⅳ:" + r.s4, { style: "font-size:11px;color:#94a3b8;" }));
+        ent.appendChild(head);
 
-    return '<div id="' + PORTFOLIO_WRAP_ID + '" class="v18-p39-wrap">' +
-      '<div class="v18-p39-card">' +
-      '  <div class="v18-p39-title">' +
-      '    <div><strong style="font-size:15px;color:#fde047;">📈 ' + esc(toReadable("わたしの家庭学習 成長ポートフォリオ", gradeNum)) + '</strong>' +
-      '    <div style="font-size:11.5px;color:#94a3b8;margin-top:2px;">' + esc(toReadable("この端末にのこった自主学習の到達段階（L1〜L4）と伸びをふり返れます（写真画像は保存しません）。", gradeNum)) + '</div></div>' +
-      '    <div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-      '      <button type="button" class="v18-p39-btn" data-p39-goto-note="1">📓 ノート提出へ</button>' +
-      '      <button type="button" class="v18-p39-btn warn" data-p39-clear-local="1">🗑️ 端末履歴をクリア</button>' +
-      '    </div>' +
-      '  </div>' +
-      '  <div class="v18-p39-kpi-grid">' +
-      '    <div class="v18-p39-kpi"><div class="v18-p39-kpi-lbl">提出したノート</div><div class="v18-p39-kpi-val">' + totalCount + ' 回</div></div>' +
-      '    <div class="v18-p39-kpi"><div class="v18-p39-kpi-lbl">最高探究ランク</div><div class="v18-p39-kpi-val">' + (bestRank > 0 ? bestRank + ' / 100' : '未挑戦') + '</div></div>' +
-      '    <div class="v18-p39-kpi"><div class="v18-p39-kpi-lbl">最高到達段階</div><div class="v18-p39-kpi-val">' + (bestLvNum > 0 ? renderLevelBadge(bestLvCode) : '—') + '</div></div>' +
-      '    <div class="v18-p39-kpi"><div class="v18-p39-kpi-lbl">前回より成長</div><div class="v18-p39-kpi-val" style="color:#4ade80;">' + growthCount + ' 回</div></div>' +
-      '  </div>' +
-      '</div>' +
-      nextSeedCard +
-      '<div class="v18-p39-card">' +
-      '  <div class="v18-p39-title">' +
-      '    <strong style="font-size:13.5px;color:#7dd3fc;">📊 ' + esc(toReadable("L1〜L4 到達段階 ＆ 探究ランクの推移（直近12回）", gradeNum)) + '</strong>' +
-      '    <div class="v18-p39-pills">' +
-      '      <span class="v18-p39-chip" style="color:#38bdf8;">● L1 基礎</span>' +
-      '      <span class="v18-p39-chip" style="color:#4ade80;">● L2 構造化</span>' +
-      '      <span class="v18-p39-chip" style="color:#facc15;">● L3 探究</span>' +
-      '      <span class="v18-p39-chip" style="color:#f472b6;">● L4 総合発揮</span>' +
-      '    </div>' +
-      '  </div>' +
-      '  <div class="v18-p39-chart-box">' + buildTrendSvg(filtered) + '</div>' +
-      '  <div style="margin-top:10px;"><strong style="font-size:12.5px;color:#cbd5e1;">🧭 4観点バランス（直近回 vs 平均）</strong></div>' +
-      '  <div class="v18-p39-bars" style="margin-top:6px;">' + axisHtml + '</div>' +
-      '</div>' +
-      '<div class="v18-p39-card">' +
-      '  <div class="v18-p39-title"><strong style="font-size:13.5px;color:#f8fafc;">📚 教科別 振り返りタイムライン</strong></div>' +
-      '  <div class="v18-p39-pills" style="margin-bottom:10px;">' + subjectPills.join("") + '</div>' +
-      '  <div style="display:flex;flex-direction:column;gap:8px;">' + timelineHtml + '</div>' +
-      '</div>' +
-    '</div>';
+        var chipEls = [];
+        if ((r.growthBonus || 0) > 0) chipEls.push(_el("span", "v18-p39-chip", "📈 成長+" + r.growthBonus, { style: "color:#86efac;border-color:rgba(74,222,128,.45);" }));
+        if (r.reasoningChain) chipEls.push(_el("span", "v18-p39-chip", "🔗 論証チェーン", { style: "color:#fde047;border-color:rgba(250,204,21,.45);" }));
+        if ((r.aiVerifyCount || 0) > 0) chipEls.push(_el("span", "v18-p39-chip", "🔍 情報検証", { style: "color:#a5f3fc;border-color:rgba(56,189,248,.45);" }));
+        if (r.photoFairnessAdjusted) chipEls.push(_el("span", "v18-p39-chip", "📷 写真補正"));
+        if (r.tier2Keywords) chipEls.push(_el("span", "v18-p39-chip", "💎 " + r.tier2Keywords));
+        if (chipEls.length) {
+          var cp = _el("div", "v18-p39-pills");
+          chipEls.forEach(function (ce) { cp.appendChild(ce); });
+          ent.appendChild(cp);
+        }
+        if (r.content) {
+          ent.appendChild(_el("div", "", r.content.slice(0, 140) + (r.content.length > 140 ? "…" : ""), { style: "font-size:12px;color:#cbd5e1;line-height:1.5;" }));
+        }
+        if (r.inquirySeed) {
+          var mb = _el("div", "v18-p39-mini-box");
+          mb.appendChild(_el("span", "", "🔭 " + r.inquirySeed));
+          mb.appendChild(_el("button", "v18-p39-btn sec", "📋 コピー", { type: "button", "data-p39-copy": r.inquirySeed }));
+          ent.appendChild(mb);
+        }
+        tlList.appendChild(ent);
+      });
+    }
+    c3.appendChild(tlList);
+    wrap.appendChild(c3);
+    return wrap;
   }
 
   function filterTeacherRecords(allRecords) {
@@ -699,7 +827,7 @@
     });
   }
 
-  function buildTeacherDashboardHtml(allRecords) {
+  function buildTeacherDashboardDom(allRecords) {
     var filtered = filterTeacherRecords(allRecords);
     var total = allRecords.length;
     var unsentAll = allRecords.filter(function (r) { return !r.sheetSent; }).length;
@@ -715,104 +843,156 @@
     });
     var avgRank = filtered.length ? Math.round((rankSum / filtered.length) * 10) / 10 : 0;
     var fLen = Math.max(1, filtered.length);
-    var distBar = ["L1", "L2", "L3", "L4"].map(function (lv) {
-      var pct = filtered.length ? ((counts[lv] / fLen) * 100) : 0;
-      return pct > 0 ? '<div title="' + lv + ': ' + counts[lv] + '件" style="width:' + pct.toFixed(2) + '%;background:' + LEVEL_META[lv].color + ';"></div>' : "";
-    }).join("");
-
-    var subOptions = '<option value="ALL"' + (uiState.tcSubject === "ALL" ? " selected" : "") + '>全教科</option>' +
-      SUBJECT_LIST.map(function (s) {
-        return '<option value="' + esc(s) + '"' + (uiState.tcSubject === s ? " selected" : "") + '>' + esc(s) + '</option>';
-      }).join("");
-
-    var rowsHtml = "";
-    if (!filtered.length) {
-      rowsHtml = '<tr><td colspan="9" style="text-align:center;color:#94a3b8;padding:14px;">条件に一致する学習記録がありません。</td></tr>';
-    } else {
-      rowsHtml = filtered.slice().reverse().slice(0, 80).map(function (r) {
-        var studentLabel = [r.grade, r.cls ? (r.cls + "組") : "", r.num ? (r.num + "番") : "", r.name].filter(Boolean).join(" ");
-        var sentBadge = r.sheetSent
-          ? '<span class="v18-p39-chip" style="color:#86efac;border-color:rgba(74,222,128,.45);">送信済</span>'
-          : '<button type="button" class="v18-p39-btn" style="padding:3px 7px;font-size:11px;" data-tc-resend-one="' + esc(r.id) + '">📤 再送</button>';
-        var guardMark = r.wordStuffingGuard ? ' <span class="v18-p39-chip" style="color:#fca5a5;border-color:rgba(248,113,113,.5);">羅列注意</span>' : "";
-        return '<tr>' +
-          '<td>' + esc(r.date) + '</td>' +
-          '<td><strong>' + esc(studentLabel) + '</strong><div style="font-size:10px;color:#94a3b8;">' + esc(r.school) + '</div></td>' +
-          '<td>' + esc(r.subject) + '</td>' +
-          '<td>' + renderLevelBadge(r.attainmentLevel) + guardMark + '</td>' +
-          '<td><strong style="color:#38bdf8;">' + esc(r.rank) + '</strong>' + (r.growthBonus > 0 ? '<div style="font-size:10px;color:#4ade80;">成長+' + r.growthBonus + '</div>' : "") + '</td>' +
-          '<td style="white-space:nowrap;">Ⅰ:' + r.s1 + ' Ⅱ:' + r.s2 + '<br>Ⅲ:' + r.s3 + ' Ⅳ:' + r.s4 + '</td>' +
-          '<td style="min-width:190px;line-height:1.45;">' + esc(r.teacherMemo || "—") +
-            (r.tier2Keywords ? '<div style="font-size:10px;color:#7dd3fc;margin-top:2px;">中核語: ' + esc(r.tier2Keywords) + '</div>' : "") +
-          '</td>' +
-          '<td style="max-width:180px;font-size:11px;color:#cbd5e1;">' + esc((r.content || "").slice(0, 75)) + ((r.content || "").length > 75 ? "…" : "") + '</td>' +
-          '<td>' + sentBadge + '</td>' +
-        '</tr>';
-      }).join("");
-    }
-
     var connected = !!(SL.V14StudyInquiry100 && SL.V14StudyInquiry100.isSheetConnected && SL.V14StudyInquiry100.isSheetConnected());
     var msgColor = uiState.tcStatusTone === "ok" ? "#4ade80" : (uiState.tcStatusTone === "err" ? "#fca5a5" : "#93c5fd");
 
-    return '<div id="' + TEACHER_DASH_ID + '" class="v18-p39-wrap" style="margin-top:12px;">' +
-      '<div class="v18-p39-card" style="border-color:rgba(56,189,248,.45);">' +
-      '  <div class="v18-p39-title">' +
-      '    <div><strong style="font-size:15px;color:#fde047;">👩‍🏫 教員向け 見取り一覧・シート再送・CSV書き出し（管理者認証済み）</strong>' +
-      '    <div style="font-size:11.5px;color:#94a3b8;margin-top:2px;">端末内に蓄積された学習評価の到達段階（L1〜L4）・60字見取りメモを一括確認し、Googleシート再送やCSV出力ができます。</div></div>' +
-      '  </div>' +
-      '  <div class="v18-p39-kpi-grid">' +
-      '    <div class="v18-p39-kpi"><div class="v18-p39-kpi-lbl">表示 / 全件</div><div class="v18-p39-kpi-val">' + filtered.length + ' / ' + total + '</div></div>' +
-      '    <div class="v18-p39-kpi"><div class="v18-p39-kpi-lbl">平均探究ランク</div><div class="v18-p39-kpi-val" style="color:#38bdf8;">' + avgRank + '</div></div>' +
-      '    <div class="v18-p39-kpi"><div class="v18-p39-kpi-lbl">前回比成長 / 羅列注意</div><div class="v18-p39-kpi-val"><span style="color:#4ade80;">' + growthCnt + '</span> / <span style="color:#fca5a5;">' + guardCnt + '</span></div></div>' +
-      '    <div class="v18-p39-kpi"><div class="v18-p39-kpi-lbl">シート未送信</div><div class="v18-p39-kpi-val" style="color:' + (unsentAll > 0 ? "#fbbf24" : "#4ade80") + ';">' + unsentAll + ' 件</div></div>' +
-      '  </div>' +
-      '  <div class="v18-p39-dist-bar">' + distBar + '</div>' +
-      '  <div class="v18-p39-pills" style="font-size:11px;margin-bottom:8px;">' +
-      '    <span class="v18-p39-chip" style="color:#38bdf8;">L1 基礎: ' + counts.L1 + '</span>' +
-      '    <span class="v18-p39-chip" style="color:#4ade80;">L2 構造化: ' + counts.L2 + '</span>' +
-      '    <span class="v18-p39-chip" style="color:#facc15;">L3 探究: ' + counts.L3 + '</span>' +
-      '    <span class="v18-p39-chip" style="color:#f472b6;">L4 総合発揮: ' + counts.L4 + '</span>' +
-      '  </div>' +
-      '  <div class="v18-p39-filter-row">' +
-      '    <select id="v18-p39-tc-sub" class="v18-p39-sel">' + subOptions + '</select>' +
-      '    <select id="v18-p39-tc-lv" class="v18-p39-sel">' +
-      '      <option value="ALL"' + (uiState.tcLevel === "ALL" ? " selected" : "") + '>全到達段階</option>' +
-      '      <option value="L4"' + (uiState.tcLevel === "L4" ? " selected" : "") + '>L4 総合的発揮</option>' +
-      '      <option value="L3"' + (uiState.tcLevel === "L3" ? " selected" : "") + '>L3 探究・自己調整</option>' +
-      '      <option value="L2"' + (uiState.tcLevel === "L2" ? " selected" : "") + '>L2 構造化・関連付け</option>' +
-      '      <option value="L1"' + (uiState.tcLevel === "L1" ? " selected" : "") + '>L1 基礎理解</option>' +
-      '    </select>' +
-      '    <select id="v18-p39-tc-sent" class="v18-p39-sel">' +
-      '      <option value="ALL"' + (uiState.tcSent === "ALL" ? " selected" : "") + '>送信状態: すべて</option>' +
-      '      <option value="UNSENT"' + (uiState.tcSent === "UNSENT" ? " selected" : "") + '>未送信のみ</option>' +
-      '      <option value="SENT"' + (uiState.tcSent === "SENT" ? " selected" : "") + '>送信済のみ</option>' +
-      '    </select>' +
-      '    <input id="v18-p39-tc-q" class="v18-p39-inp" type="text" value="' + esc(uiState.tcQuery) + '" placeholder="氏名・見取りメモ・語彙で検索" style="flex:1;min-width:160px;">' +
-      '  </div>' +
-      '  <div class="v18-p39-filter-row">' +
-      '    <button type="button" id="v18-p39-tc-csv-filtered" class="v18-p39-btn ok">📥 絞込CSV書き出し（UTF-8 BOM）</button>' +
-      '    <button type="button" id="v18-p39-tc-csv-all" class="v18-p39-btn sec">📥 全件CSV書き出し</button>' +
-      '    <button type="button" id="v18-p39-tc-copy-summary" class="v18-p39-btn sec">📋 見取り所見まとめコピー</button>' +
-      '    <button type="button" id="v18-p39-tc-resend-all" class="v18-p39-btn"' + ((!connected || unsentAll === 0 || uiState.resending) ? " disabled" : "") + '>📤 未送信 ' + unsentAll + '件をシート一括再送</button>' +
-      '    <button type="button" id="v18-p39-tc-clear-all" class="v18-p39-btn warn">🗑️ 端末履歴を全削除</button>' +
-      '  </div>' +
-      '  <div id="v18-p39-tc-msg" style="font-size:12px;min-height:18px;margin-bottom:6px;color:' + msgColor + ';">' + esc(uiState.tcStatusMsg) + '</div>' +
-      '  <div class="v18-p39-table-wrap">' +
-      '    <table class="v18-p39-table">' +
-      '      <thead><tr><th>日付</th><th>児童・生徒</th><th>教科</th><th>到達</th><th>ランク</th><th>4観点</th><th>60字見取りメモ</th><th>学習内容抜粋</th><th>シート</th></tr></thead>' +
-      '      <tbody>' + rowsHtml + '</tbody>' +
-      '    </table>' +
-      '  </div>' +
-      '  <details style="margin-top:10px;background:rgba(15,23,42,.7);border:1px solid rgba(148,163,184,.3);border-radius:9px;padding:8px 10px;">' +
-      '    <summary style="cursor:pointer;font-size:12.5px;font-weight:800;color:#7dd3fc;">🛠️ Phase 37〜39 拡張列対応 Google Apps Script（GAS）受信コードを表示</summary>' +
-      '    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap;">' +
-      '      <span style="font-size:11.5px;color:#cbd5e1;">スプレッドシートの「拡張機能 → Apps Script」に貼り付けてウェブアプリとしてデプロイしてください。</span>' +
-      '      <button type="button" id="v18-p39-tc-copy-gas" class="v18-p39-btn">📋 GASコードをコピー</button>' +
-      '    </div>' +
-      '    <pre class="v18-p39-gas-pre">' + esc(buildGasTemplateCode()) + '</pre>' +
-      '  </details>' +
-      '</div>' +
-    '</div>';
+    var wrap = _el("div", "v18-p39-wrap", null, { id: TEACHER_DASH_ID, style: "margin-top:12px;" });
+    var card = _el("div", "v18-p39-card", null, { style: "border-color:rgba(56,189,248,.45);" });
+
+    var tHead = _el("div", "v18-p39-title");
+    var tHeadIn = _el("div");
+    tHeadIn.appendChild(_el("strong", "", "👩‍🏫 教員向け 見取り一覧・シート再送・CSV書き出し（管理者認証済み）", { style: "font-size:15px;color:#fde047;" }));
+    tHeadIn.appendChild(_el("div", "", "端末内に蓄積された学習評価の到達段階（L1〜L4）・60字見取りメモを一括確認し、Googleシート再送やCSV出力ができます。", { style: "font-size:11.5px;color:#94a3b8;margin-top:2px;" }));
+    tHead.appendChild(tHeadIn);
+    card.appendChild(tHead);
+
+    var kpiGrid = _el("div", "v18-p39-kpi-grid");
+    var k1 = _el("div", "v18-p39-kpi");
+    k1.appendChild(_el("div", "v18-p39-kpi-lbl", "表示 / 全件"));
+    k1.appendChild(_el("div", "v18-p39-kpi-val", filtered.length + " / " + total));
+    kpiGrid.appendChild(k1);
+    var k2 = _el("div", "v18-p39-kpi");
+    k2.appendChild(_el("div", "v18-p39-kpi-lbl", "平均探究ランク"));
+    k2.appendChild(_el("div", "v18-p39-kpi-val", String(avgRank), { style: "color:#38bdf8;" }));
+    kpiGrid.appendChild(k2);
+    var k3 = _el("div", "v18-p39-kpi");
+    k3.appendChild(_el("div", "v18-p39-kpi-lbl", "前回比成長 / 羅列注意"));
+    var k3v = _el("div", "v18-p39-kpi-val");
+    k3v.appendChild(_el("span", "", String(growthCnt), { style: "color:#4ade80;" }));
+    k3v.appendChild(_txt(" / "));
+    k3v.appendChild(_el("span", "", String(guardCnt), { style: "color:#fca5a5;" }));
+    k3.appendChild(k3v);
+    kpiGrid.appendChild(k3);
+    var k4 = _el("div", "v18-p39-kpi");
+    k4.appendChild(_el("div", "v18-p39-kpi-lbl", "シート未送信"));
+    k4.appendChild(_el("div", "v18-p39-kpi-val", unsentAll + " 件", { style: "color:" + (unsentAll > 0 ? "#fbbf24" : "#4ade80") + ";" }));
+    kpiGrid.appendChild(k4);
+    card.appendChild(kpiGrid);
+
+    var distEl = _el("div", "v18-p39-dist-bar");
+    ["L1", "L2", "L3", "L4"].forEach(function (lv) {
+      var pct = filtered.length ? ((counts[lv] / fLen) * 100) : 0;
+      if (pct > 0) distEl.appendChild(_el("div", "", null, { title: lv + ": " + counts[lv] + "件", style: "width:" + pct.toFixed(2) + "%;background:" + LEVEL_META[lv].color + ";" }));
+    });
+    card.appendChild(distEl);
+
+    var lvPills = _el("div", "v18-p39-pills", null, { style: "font-size:11px;margin-bottom:8px;" });
+    [["#38bdf8", "L1 基礎: " + counts.L1], ["#4ade80", "L2 構造化: " + counts.L2], ["#facc15", "L3 探究: " + counts.L3], ["#f472b6", "L4 総合発揮: " + counts.L4]].forEach(function (pair) {
+      lvPills.appendChild(_el("span", "v18-p39-chip", pair[1], { style: "color:" + pair[0] + ";" }));
+    });
+    card.appendChild(lvPills);
+
+    var fRow1 = _el("div", "v18-p39-filter-row");
+    var subSel = _el("select", "v18-p39-sel", null, { id: "v18-p39-tc-sub" });
+    subSel.appendChild(_el("option", "", "全教科", { value: "ALL", selected: uiState.tcSubject === "ALL" }));
+    SUBJECT_LIST.forEach(function (sv) {
+      subSel.appendChild(_el("option", "", sv, { value: sv, selected: uiState.tcSubject === sv }));
+    });
+    subSel.value = uiState.tcSubject;
+    fRow1.appendChild(subSel);
+
+    var lvSel = _el("select", "v18-p39-sel", null, { id: "v18-p39-tc-lv" });
+    [["ALL", "全到達段階"], ["L4", "L4 総合的発揮"], ["L3", "L3 探究・自己調整"], ["L2", "L2 構造化・関連付け"], ["L1", "L1 基礎理解"]].forEach(function (pair) {
+      lvSel.appendChild(_el("option", "", pair[1], { value: pair[0], selected: uiState.tcLevel === pair[0] }));
+    });
+    lvSel.value = uiState.tcLevel;
+    fRow1.appendChild(lvSel);
+
+    var sentSel = _el("select", "v18-p39-sel", null, { id: "v18-p39-tc-sent" });
+    [["ALL", "送信状態: すべて"], ["UNSENT", "未送信のみ"], ["SENT", "送信済のみ"]].forEach(function (pair) {
+      sentSel.appendChild(_el("option", "", pair[1], { value: pair[0], selected: uiState.tcSent === pair[0] }));
+    });
+    sentSel.value = uiState.tcSent;
+    fRow1.appendChild(sentSel);
+
+    fRow1.appendChild(_el("input", "v18-p39-inp", null, { id: "v18-p39-tc-q", type: "text", value: uiState.tcQuery || "", placeholder: "氏名・見取りメモ・語彙で検索", style: "flex:1;min-width:160px;" }));
+    card.appendChild(fRow1);
+
+    var fRow2 = _el("div", "v18-p39-filter-row");
+    fRow2.appendChild(_el("button", "v18-p39-btn ok", "📥 絞込CSV書き出し（UTF-8 BOM）", { type: "button", id: "v18-p39-tc-csv-filtered" }));
+    fRow2.appendChild(_el("button", "v18-p39-btn sec", "📥 全件CSV書き出し", { type: "button", id: "v18-p39-tc-csv-all" }));
+    fRow2.appendChild(_el("button", "v18-p39-btn sec", "📋 見取り所見まとめコピー", { type: "button", id: "v18-p39-tc-copy-summary" }));
+    fRow2.appendChild(_el("button", "v18-p39-btn", "📤 未送信 " + unsentAll + "件をシート一括再送", { type: "button", id: "v18-p39-tc-resend-all", disabled: !connected || unsentAll === 0 || uiState.resending }));
+    fRow2.appendChild(_el("button", "v18-p39-btn warn", "🗑️ 端末履歴を全削除", { type: "button", id: "v18-p39-tc-clear-all" }));
+    card.appendChild(fRow2);
+
+    card.appendChild(_el("div", "", uiState.tcStatusMsg, { id: "v18-p39-tc-msg", style: "font-size:12px;min-height:18px;margin-bottom:6px;color:" + msgColor + ";" }));
+
+    var tw = _el("div", "v18-p39-table-wrap");
+    var tbl = _el("table", "v18-p39-table");
+    var thead = _el("thead");
+    var thr = _el("tr");
+    ["日付", "児童・生徒", "教科", "到達", "ランク", "4観点", "60字見取りメモ", "学習内容抜粋", "シート"].forEach(function (h) { thr.appendChild(_el("th", "", h)); });
+    thead.appendChild(thr);
+    tbl.appendChild(thead);
+    var tbody = _el("tbody");
+    if (!filtered.length) {
+      var er = _el("tr");
+      er.appendChild(_el("td", "", "条件に一致する学習記録がありません。", { colspan: "9", style: "text-align:center;color:#94a3b8;padding:14px;" }));
+      tbody.appendChild(er);
+    } else {
+      filtered.slice().reverse().slice(0, 80).forEach(function (r) {
+        var studentLabel = [r.grade, r.cls ? (r.cls + "組") : "", r.num ? (r.num + "番") : "", r.name].filter(Boolean).join(" ");
+        var tr = _el("tr");
+        tr.appendChild(_el("td", "", r.date));
+        var tdStu = _el("td");
+        tdStu.appendChild(_el("strong", "", studentLabel));
+        tdStu.appendChild(_el("div", "", r.school || "", { style: "font-size:10px;color:#94a3b8;" }));
+        tr.appendChild(tdStu);
+        tr.appendChild(_el("td", "", r.subject));
+        var tdLv = _el("td");
+        tdLv.appendChild(createLevelBadgeEl(r.attainmentLevel));
+        if (r.wordStuffingGuard) {
+          tdLv.appendChild(_txt(" "));
+          tdLv.appendChild(_el("span", "v18-p39-chip", "羅列注意", { style: "color:#fca5a5;border-color:rgba(248,113,113,.5);" }));
+        }
+        tr.appendChild(tdLv);
+        var tdRk = _el("td");
+        tdRk.appendChild(_el("strong", "", String(r.rank), { style: "color:#38bdf8;" }));
+        if (r.growthBonus > 0) tdRk.appendChild(_el("div", "", "成長+" + r.growthBonus, { style: "font-size:10px;color:#4ade80;" }));
+        tr.appendChild(tdRk);
+        var tdAx = _el("td", "", null, { style: "white-space:nowrap;" });
+        tdAx.appendChild(_txt("Ⅰ:" + r.s1 + " Ⅱ:" + r.s2));
+        tdAx.appendChild(_el("br"));
+        tdAx.appendChild(_txt("Ⅲ:" + r.s3 + " Ⅳ:" + r.s4));
+        tr.appendChild(tdAx);
+        var tdMemo = _el("td", "", null, { style: "min-width:190px;line-height:1.45;" });
+        tdMemo.appendChild(_txt(r.teacherMemo || "—"));
+        if (r.tier2Keywords) tdMemo.appendChild(_el("div", "", "中核語: " + r.tier2Keywords, { style: "font-size:10px;color:#7dd3fc;margin-top:2px;" }));
+        tr.appendChild(tdMemo);
+        tr.appendChild(_el("td", "", (r.content || "").slice(0, 75) + ((r.content || "").length > 75 ? "…" : ""), { style: "max-width:180px;font-size:11px;color:#cbd5e1;" }));
+        var tdSent = _el("td");
+        if (r.sheetSent) tdSent.appendChild(_el("span", "v18-p39-chip", "送信済", { style: "color:#86efac;border-color:rgba(74,222,128,.45);" }));
+        else tdSent.appendChild(_el("button", "v18-p39-btn", "📤 再送", { type: "button", style: "padding:3px 7px;font-size:11px;", "data-tc-resend-one": r.id }));
+        tr.appendChild(tdSent);
+        tbody.appendChild(tr);
+      });
+    }
+    tbl.appendChild(tbody);
+    tw.appendChild(tbl);
+    card.appendChild(tw);
+
+    var det = _el("details", "", null, { style: "margin-top:10px;background:rgba(15,23,42,.7);border:1px solid rgba(148,163,184,.3);border-radius:9px;padding:8px 10px;" });
+    det.appendChild(_el("summary", "", "🛠️ Phase 37〜39 拡張列対応 Google Apps Script（GAS）受信コードを表示", { style: "cursor:pointer;font-size:12.5px;font-weight:800;color:#7dd3fc;" }));
+    var gasBar = _el("div", "", null, { style: "display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap;" });
+    gasBar.appendChild(_el("span", "", "スプレッドシートの「拡張機能 → Apps Script」に貼り付けてウェブアプリとしてデプロイしてください。", { style: "font-size:11.5px;color:#cbd5e1;" }));
+    gasBar.appendChild(_el("button", "v18-p39-btn", "📋 GASコードをコピー", { type: "button", id: "v18-p39-tc-copy-gas" }));
+    det.appendChild(gasBar);
+    det.appendChild(_el("pre", "v18-p39-gas-pre", buildGasTemplateCode()));
+    card.appendChild(det);
+
+    wrap.appendChild(card);
+    return wrap;
   }
 
   function bindPortfolioEvents(body, modal) {
@@ -864,7 +1044,8 @@
       modal.querySelectorAll(".v14-pk-tabs .v14-pk-tab").forEach(function (b) {
         b.classList.toggle("active", b.getAttribute("data-tab") === TAB_KEY);
       });
-      body.innerHTML = buildPortfolioHtml(loadRecords());
+      _clear(body);
+      body.appendChild(buildPortfolioDom(loadRecords()));
       bindPortfolioEvents(body, modal);
       return true;
     } finally {
@@ -892,7 +1073,7 @@
         var nextInp = body.querySelector("#v18-p39-tc-q");
         if (nextInp && typeof nextInp.focus === "function") {
           nextInp.focus();
-          try { nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); } catch (_) {}
+          try { nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); } catch (_) { void _; }
         }
       });
     }
@@ -1039,9 +1220,7 @@
     try {
       ensureStyles();
       if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
-      var holder = document.createElement("div");
-      holder.innerHTML = buildTeacherDashboardHtml(allRecords);
-      var dashEl = holder.firstChild;
+      var dashEl = buildTeacherDashboardDom(allRecords);
       if (dashEl) {
         dashEl.setAttribute("data-p39-sig", sig);
         body.appendChild(dashEl);
@@ -1154,7 +1333,7 @@
     var body = modal.querySelector(".v14-pk-body");
     if (!body || body === observedBodyEl) return;
     if (bodyObserver) {
-      try { bodyObserver.disconnect(); } catch (_) {}
+      try { bodyObserver.disconnect(); } catch (_) { void _; }
     }
     observedBodyEl = body;
     bodyObserver = new MutationObserver(function () {

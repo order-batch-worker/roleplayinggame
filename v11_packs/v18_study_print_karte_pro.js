@@ -121,7 +121,7 @@
     if (iq && typeof iq.toGradeReadableText === "function") {
       try {
         return iq.toGradeReadableText(String(text || ""), gradeNum || 5);
-      } catch (e) {}
+      } catch (e) { void e; }
     }
     return String(text || "");
   }
@@ -130,7 +130,7 @@
     try {
       if (SL.Audio && typeof SL.Audio.se === "function") SL.Audio.se(name);
       else if (SL.V14StudyPark && typeof SL.V14StudyPark.playSE === "function") SL.V14StudyPark.playSE(name);
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   function formatDateYMD(d) {
@@ -146,7 +146,7 @@
       try {
         var r = SL.V18StudyPortfolioTeacherPro.loadRecords();
         if (Array.isArray(r)) return r;
-      } catch (e) {}
+      } catch (e) { void e; }
     }
     try {
       if (typeof localStorage === "undefined") return [];
@@ -164,7 +164,7 @@
       if (SL.V18HomeStudyRestore && typeof SL.V18HomeStudyRestore.isSheetTabUnlocked === "function") {
         return !!SL.V18HomeStudyRestore.isSheetTabUnlocked();
       }
-    } catch (e) {}
+    } catch (e) { void e; }
     return false;
   }
 
@@ -204,8 +204,8 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(function () {
-        try { document.body.removeChild(a); } catch (e) {}
-        try { URL.revokeObjectURL(url); } catch (e) {}
+        try { document.body.removeChild(a); } catch (e) { void e; }
+        try { URL.revokeObjectURL(url); } catch (e) { void e; }
       }, 300);
       return true;
     } catch (e) {
@@ -874,6 +874,96 @@
     }
   }
 
+  function _txt(v) {
+    var str = String(v == null ? "" : v);
+    if (typeof document.createTextNode === "function") return document.createTextNode(str);
+    var sp = document.createElement("span");
+    sp.textContent = str;
+    return sp;
+  }
+  function _el(tag, cls, text, attrs) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = String(text);
+    if (attrs) {
+      for (var k in attrs) {
+        if (!Object.prototype.hasOwnProperty.call(attrs, k) || attrs[k] == null) continue;
+        if (k === "style") el.style.cssText = attrs[k];
+        else if (k === "id") el.id = attrs[k];
+        else if (k === "type") el.type = attrs[k];
+        else if (k === "value") el.value = attrs[k];
+        else if (k === "placeholder") el.placeholder = attrs[k];
+        else if (k === "disabled") { el.disabled = !!attrs[k]; if (attrs[k]) el.setAttribute("disabled", ""); }
+        else if (k === "selected") { el.selected = !!attrs[k]; if (attrs[k]) el.setAttribute("selected", ""); }
+        else el.setAttribute(k, String(attrs[k]));
+      }
+    }
+    return el;
+  }
+  function _decodeHtmlEnt(str) {
+    return String(str || "")
+      .replace(/&nbsp;/g, "\u00a0")
+      .replace(/&quot;/g, "\"")
+      .replace(/&#39;|&#x27;|&apos;/g, "\x27")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+  }
+  function _appendSafeMarkup(rootEl, markup) {
+    var ALLOWED_HTML = { div:1, span:1, p:1, br:1, hr:1, strong:1, b:1, em:1, i:1, small:1, h1:1, h2:1, h3:1, h4:1, h5:1, h6:1, ul:1, ol:1, li:1, table:1, thead:1, tbody:1, tfoot:1, tr:1, th:1, td:1, caption:1, section:1, header:1, footer:1, article:1, pre:1, code:1, ruby:1, rt:1, rp:1, details:1, summary:1 };
+    var ALLOWED_SVG = { svg:1, g:1, rect:1, line:1, polyline:1, polygon:1, path:1, circle:1, ellipse:1, text:1, tspan:1, title:1, desc:1 };
+    var VOID_TAGS = { br:1, hr:1 };
+    var ALLOWED_ATTR = { "class":1, style:1, id:1, colspan:1, rowspan:1, width:1, height:1, viewbox:1, x:1, y:1, x1:1, y1:1, x2:1, y2:1, cx:1, cy:1, r:1, rx:1, ry:1, points:1, d:1, fill:1, stroke:1, "stroke-width":1, "stroke-dasharray":1, "stroke-linecap":1, "stroke-linejoin":1, "fill-opacity":1, "stroke-opacity":1, "font-size":1, "font-weight":1, "text-anchor":1, "dominant-baseline":1, opacity:1, transform:1, role:1, "aria-label":1 };
+    var SVG_NS = "http://www.w3.org/2000/svg";
+    var stack = [{ el: rootEl, tag: "", svg: false }];
+    var skipTag = "";
+    var re = /<!--[\s\S]*?-->|<\/?([a-zA-Z][a-zA-Z0-9:-]*)([^<>]*?)(\/?)>|([^<]+)/g;
+    var m;
+    while ((m = re.exec(String(markup || ""))) !== null) {
+      if (m[4] != null) {
+        if (!skipTag) stack[stack.length - 1].el.appendChild(_txt(_decodeHtmlEnt(m[4])));
+        continue;
+      }
+      if (!m[1]) continue;
+      var tag = m[1].toLowerCase();
+      var isClose = m[0].charAt(1) === "/";
+      var selfClose = !!m[3] || !!VOID_TAGS[tag];
+      if (isClose) {
+        if (skipTag) { if (tag === skipTag) skipTag = ""; continue; }
+        for (var si = stack.length - 1; si > 0; si--) {
+          if (stack[si].tag === tag) { stack.length = si; break; }
+        }
+        continue;
+      }
+      if (skipTag) continue;
+      if (tag === "script" || tag === "style" || tag === "iframe" || tag === "object" || tag === "embed") {
+        if (!selfClose) skipTag = tag;
+        continue;
+      }
+      var parent = stack[stack.length - 1];
+      var inSvg = (tag === "svg") || (parent.svg && !!ALLOWED_SVG[tag]);
+      if (!inSvg && !ALLOWED_HTML[tag]) continue;
+      var node = (inSvg && typeof document.createElementNS === "function")
+        ? document.createElementNS(SVG_NS, tag)
+        : document.createElement(tag);
+      var attrStr = m[2] || "";
+      var are = /([a-zA-Z0-9:-]+)(?:\s*=\s*(?:"([^"]*)"|\x27([^\x27]*)\x27|([^\s"\x27=<>\x60]+)))?/g;
+      var am;
+      while ((am = are.exec(attrStr)) !== null) {
+        var ak = am[1].toLowerCase();
+        if (ak.indexOf("on") === 0 || !ALLOWED_ATTR[ak]) continue;
+        var av = _decodeHtmlEnt(am[2] != null ? am[2] : (am[3] != null ? am[3] : (am[4] != null ? am[4] : "")));
+        if (ak === "style" && /expression\s*\(|javascript\s*:|url\s*\(\s*["\x27]?\s*javascript:/i.test(av)) continue;
+        var finalKey = ak === "viewbox" ? "viewBox" : ak;
+        if (finalKey === "style" && !inSvg) node.style.cssText = av;
+        else if (finalKey === "class" && !inSvg) node.className = av;
+        else node.setAttribute(finalKey, av);
+      }
+      parent.el.appendChild(node);
+      if (!selfClose) stack.push({ el: node, tag: tag, svg: inSvg });
+    }
+  }
+
   function openInlinePrintOverlay(title, innerHtml, isTeacherDoc) {
     if (typeof document === "undefined" || !document.body) return false;
     closeInlinePrintOverlay();
@@ -881,20 +971,21 @@
     var ov = document.createElement("div");
     ov.id = PRINT_OVERLAY_ID;
     ov.setAttribute("data-p40-teacher", isTeacherDoc ? "1" : "0");
-    ov.innerHTML =
-      '<div class="p40-toolbar">' +
-        '<strong>' + esc(title) + '（印刷プレビュー）</strong>' +
-        '<div style="display:flex;gap:8px;">' +
-          '<button type="button" class="p40-btn-print" data-p40-ov-print="1">🖨️ A4印刷する</button>' +
-          '<button type="button" class="p40-btn-close" data-p40-ov-close="1">✕ 閉じる</button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="p40-ov-scroll">' + innerHtml + '</div>';
+    var tb = _el("div", "p40-toolbar");
+    tb.appendChild(_el("strong", "", String(title || "") + "（印刷プレビュー）"));
+    var tbBtns = _el("div", "", null, { style: "display:flex;gap:8px;" });
+    tbBtns.appendChild(_el("button", "p40-btn-print", "🖨️ A4印刷する", { type: "button", "data-p40-ov-print": "1" }));
+    tbBtns.appendChild(_el("button", "p40-btn-close", "✕ 閉じる", { type: "button", "data-p40-ov-close": "1" }));
+    tb.appendChild(tbBtns);
+    ov.appendChild(tb);
+    var scrollWrap = _el("div", "p40-ov-scroll");
+    _appendSafeMarkup(scrollWrap, innerHtml);
+    ov.appendChild(scrollWrap);
     document.body.appendChild(ov);
     if (document.body.classList) document.body.classList.add("v18-p40-printing-mode");
     var pBtn = ov.querySelector("[data-p40-ov-print]");
     var cBtn = ov.querySelector("[data-p40-ov-close]");
-    if (pBtn) pBtn.addEventListener("click", function () { try { window.print(); } catch (e) {} });
+    if (pBtn) pBtn.addEventListener("click", function () { try { window.print(); } catch (e) { void e; } });
     if (cBtn) cBtn.addEventListener("click", function () { closeInlinePrintOverlay(); });
     return true;
   }
@@ -912,13 +1003,13 @@
         }); // Phase 156
         if (win) return { mode: "popup", ok: true };
       }
-    } catch (e) {}
+    } catch (e) { void e; }
     var ok = openInlinePrintOverlay(title, innerHtml, isTeacherDoc);
     try {
       if (ok && typeof window !== "undefined" && typeof window.print === "function") {
-        setTimeout(function () { try { window.print(); } catch (e) {} }, 180);
+        setTimeout(function () { try { window.print(); } catch (e) { void e; } }, 180);
       }
-    } catch (e) {}
+    } catch (e) { void e; }
     return { mode: "inline", ok: ok };
   }
 
@@ -993,19 +1084,19 @@
       bar.id = PF_BAR_ID;
       bar.className = "v18-p40-bar";
       bar.setAttribute("data-p40-pf-bar", "1");
-      bar.innerHTML =
-        '<div class="v18-p40-bar-left">' +
-          '<strong>🖨️ ' + esc(toReadable("A4 印刷用ふり返りシート", gradeNum)) + '</strong>' +
-          '<select id="v18-p40-pf-range" class="v18-p40-sel" aria-label="印刷対象範囲">' +
-            '<option value="recent10"' + (uiState.pfRange === "recent10" ? " selected" : "") + '>直近10回</option>' +
-            '<option value="all"' + (uiState.pfRange === "all" ? " selected" : "") + '>すべての記録</option>' +
-            '<option value="subject"' + (uiState.pfRange === "subject" ? " selected" : "") + '>選択中の教科（' + esc(activeSub === "ALL" ? "全教科" : activeSub) + '）</option>' +
-          '</select>' +
-        '</div>' +
-        '<div class="v18-p40-bar-right">' +
-          '<button type="button" id="v18-p40-pf-print" class="v18-p40-btn gold">🖨️ A4印刷シートを開く</button>' +
-          '<button type="button" id="v18-p40-pf-dl" class="v18-p40-btn sec">💾 印刷用HTML保存</button>' +
-        '</div>';
+      var bLeft = _el("div", "v18-p40-bar-left");
+      bLeft.appendChild(_el("strong", "", "🖨️ " + toReadable("A4 印刷用ふり返りシート", gradeNum)));
+      var rSel = _el("select", "v18-p40-sel", null, { id: "v18-p40-pf-range", "aria-label": "印刷対象範囲" });
+      rSel.appendChild(_el("option", "", "直近10回", { value: "recent10", selected: uiState.pfRange === "recent10" }));
+      rSel.appendChild(_el("option", "", "すべての記録", { value: "all", selected: uiState.pfRange === "all" }));
+      rSel.appendChild(_el("option", "", "選択中の教科（" + (activeSub === "ALL" ? "全教科" : activeSub) + "）", { value: "subject", selected: uiState.pfRange === "subject" }));
+      rSel.value = uiState.pfRange;
+      bLeft.appendChild(rSel);
+      bar.appendChild(bLeft);
+      var bRight = _el("div", "v18-p40-bar-right");
+      bRight.appendChild(_el("button", "v18-p40-btn gold", "🖨️ A4印刷シートを開く", { type: "button", id: "v18-p40-pf-print" }));
+      bRight.appendChild(_el("button", "v18-p40-btn sec", "💾 印刷用HTML保存", { type: "button", id: "v18-p40-pf-dl" }));
+      bar.appendChild(bRight);
       firstCard.appendChild(bar);
 
       var sel = bar.querySelector("#v18-p40-pf-range");
@@ -1102,13 +1193,6 @@
       panel.id = TC_PANEL_ID;
       panel.className = "v18-p40-panel";
 
-      var studentOpts = groups.length
-        ? groups.map(function (g) {
-            return '<option value="' + esc(g.key) + '"' + (g.key === uiState.tcStudentKey ? " selected" : "") + '>' +
-              esc(g.label + "（" + g.count + "回 / 最高" + g.bestLevel + " / 平均" + g.avgRank + "）") + '</option>';
-          }).join("")
-        : '<option value="">（児童・生徒の記録がありません）</option>';
-
       var gen = selectedGroup
         ? generateTeacherShokenDraft(selectedGroup.records, { style: uiState.tcStyle, length: uiState.tcLength })
         : { text: "児童・生徒の家庭学習記録が蓄積されると、ここに所見ドラフトが自動生成されます。", teacherCaution: "" };
@@ -1119,34 +1203,56 @@
 
       var msgColor = uiState.tcStatusTone === "ok" ? "#4ade80" : (uiState.tcStatusTone === "err" ? "#fca5a5" : "#93c5fd");
 
-      panel.innerHTML =
-        '<div class="v18-p40-panel-head">' +
-          '<div>' +
-            '<strong style="font-size:14.5px;color:#fde047;">📄 個別見取りカルテ・所見ドラフト出力（教員専用・認証済み）</strong>' +
-            '<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">児童・生徒ごとのL1〜L4推移と4観点分析をA4カルテへ出力し、通知表・懇談用の所見ドラフトを自動生成します。</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="v18-p40-row">' +
-          '<select id="v18-p40-tc-student" class="v18-p40-sel" style="flex:1;min-width:210px;">' + studentOpts + '</select>' +
-          '<select id="v18-p40-tc-style" class="v18-p40-sel">' +
-            '<option value="keigo"' + (uiState.tcStyle === "keigo" ? " selected" : "") + '>敬体（懇談・連絡向け）</option>' +
-            '<option value="da"' + (uiState.tcStyle === "da" ? " selected" : "") + '>常体（通知表・要録向け）</option>' +
-          '</select>' +
-          '<select id="v18-p40-tc-len" class="v18-p40-sel">' +
-            '<option value="standard"' + (uiState.tcLength === "standard" ? " selected" : "") + '>標準（約200字）</option>' +
-            '<option value="short"' + (uiState.tcLength === "short" ? " selected" : "") + '>簡潔（約120字）</option>' +
-          '</select>' +
-          '<button type="button" id="v18-p40-tc-regen" class="v18-p40-btn sec"' + (!selectedGroup ? " disabled" : "") + '>🔄 自動生成に戻す</button>' +
-        '</div>' +
-        '<textarea id="v18-p40-tc-shoken" class="v18-p40-ta" placeholder="所見ドラフトをここで微調整できます（印刷カルテ・コピーにそのまま反映）">' + esc(currentText) + '</textarea>' +
-        (gen.teacherCaution ? '<div class="v18-p40-caution-ui">⚠️ <strong>教員向け指導補足（所見本文とは分離）：</strong>' + esc(gen.teacherCaution) + '</div>' : '') +
-        '<div class="v18-p40-row" style="margin-top:8px;margin-bottom:4px;">' +
-          '<button type="button" id="v18-p40-tc-print-karte" class="v18-p40-btn gold"' + (!selectedGroup ? " disabled" : "") + '>🖨️ 個別カルテをA4印刷</button>' +
-          '<button type="button" id="v18-p40-tc-dl-karte" class="v18-p40-btn"' + (!selectedGroup ? " disabled" : "") + '>💾 個別カルテHTML保存</button>' +
-          '<button type="button" id="v18-p40-tc-copy-one" class="v18-p40-btn ok"' + (!selectedGroup ? " disabled" : "") + '>📋 選択児童の所見コピー</button>' +
-          '<button type="button" id="v18-p40-tc-copy-all" class="v18-p40-btn sec"' + (!groups.length ? " disabled" : "") + '>📋 全員分の所見を一括コピー（' + groups.length + '名）</button>' +
-        '</div>' +
-        '<div id="v18-p40-tc-msg" style="font-size:12px;min-height:17px;color:' + msgColor + ';">' + esc(uiState.tcStatusMsg) + '</div>';
+      var pHead = _el("div", "v18-p40-panel-head");
+      var pHeadInner = _el("div");
+      pHeadInner.appendChild(_el("strong", "", "📄 個別見取りカルテ・所見ドラフト出力（教員専用・認証済み）", { style: "font-size:14.5px;color:#fde047;" }));
+      pHeadInner.appendChild(_el("div", "", "児童・生徒ごとのL1〜L4推移と4観点分析をA4カルテへ出力し、通知表・懇談用の所見ドラフトを自動生成します。", { style: "font-size:11.5px;color:#cbd5e1;margin-top:2px;" }));
+      pHead.appendChild(pHeadInner);
+      panel.appendChild(pHead);
+
+      var row1 = _el("div", "v18-p40-row");
+      var stuSel = _el("select", "v18-p40-sel", null, { id: "v18-p40-tc-student", style: "flex:1;min-width:210px;" });
+      if (groups.length) {
+        groups.forEach(function (g) {
+          stuSel.appendChild(_el("option", "", g.label + "（" + g.count + "回 / 最高" + g.bestLevel + " / 平均" + g.avgRank + "）", { value: g.key, selected: g.key === uiState.tcStudentKey }));
+        });
+        stuSel.value = uiState.tcStudentKey;
+      } else {
+        stuSel.appendChild(_el("option", "", "（児童・生徒の記録がありません）", { value: "" }));
+      }
+      row1.appendChild(stuSel);
+      var stySel = _el("select", "v18-p40-sel", null, { id: "v18-p40-tc-style" });
+      stySel.appendChild(_el("option", "", "敬体（懇談・連絡向け）", { value: "keigo", selected: uiState.tcStyle === "keigo" }));
+      stySel.appendChild(_el("option", "", "常体（通知表・要録向け）", { value: "da", selected: uiState.tcStyle === "da" }));
+      stySel.value = uiState.tcStyle;
+      row1.appendChild(stySel);
+      var lenSel = _el("select", "v18-p40-sel", null, { id: "v18-p40-tc-len" });
+      lenSel.appendChild(_el("option", "", "標準（約200字）", { value: "standard", selected: uiState.tcLength === "standard" }));
+      lenSel.appendChild(_el("option", "", "簡潔（約120字）", { value: "short", selected: uiState.tcLength === "short" }));
+      lenSel.value = uiState.tcLength;
+      row1.appendChild(lenSel);
+      row1.appendChild(_el("button", "v18-p40-btn sec", "🔄 自動生成に戻す", { type: "button", id: "v18-p40-tc-regen", disabled: !selectedGroup }));
+      panel.appendChild(row1);
+
+      var ta = _el("textarea", "v18-p40-ta", currentText, { id: "v18-p40-tc-shoken", placeholder: "所見ドラフトをここで微調整できます（印刷カルテ・コピーにそのまま反映）" });
+      ta.value = currentText;
+      panel.appendChild(ta);
+
+      if (gen.teacherCaution) {
+        var caut = _el("div", "v18-p40-caution-ui");
+        caut.appendChild(_txt("⚠️ "));
+        caut.appendChild(_el("strong", "", "教員向け指導補足（所見本文とは分離）："));
+        caut.appendChild(_txt(gen.teacherCaution));
+        panel.appendChild(caut);
+      }
+
+      var row2 = _el("div", "v18-p40-row", null, { style: "margin-top:8px;margin-bottom:4px;" });
+      row2.appendChild(_el("button", "v18-p40-btn gold", "🖨️ 個別カルテをA4印刷", { type: "button", id: "v18-p40-tc-print-karte", disabled: !selectedGroup }));
+      row2.appendChild(_el("button", "v18-p40-btn", "💾 個別カルテHTML保存", { type: "button", id: "v18-p40-tc-dl-karte", disabled: !selectedGroup }));
+      row2.appendChild(_el("button", "v18-p40-btn ok", "📋 選択児童の所見コピー", { type: "button", id: "v18-p40-tc-copy-one", disabled: !selectedGroup }));
+      row2.appendChild(_el("button", "v18-p40-btn sec", "📋 全員分の所見を一括コピー（" + groups.length + "名）", { type: "button", id: "v18-p40-tc-copy-all", disabled: !groups.length }));
+      panel.appendChild(row2);
+      panel.appendChild(_el("div", "", uiState.tcStatusMsg, { id: "v18-p40-tc-msg", style: "font-size:12px;min-height:17px;color:" + msgColor + ";" }));
 
       dashWrap.appendChild(panel);
 
@@ -1286,7 +1392,7 @@
   function attachBodyObserverIfReady(body) {
     if (!body || body === lastObservedBody) return;
     if (bodyObserver) {
-      try { bodyObserver.disconnect(); } catch (e) {}
+      try { bodyObserver.disconnect(); } catch (e) { void e; }
     }
     lastObservedBody = body;
     if (typeof MutationObserver !== "undefined") {

@@ -629,13 +629,13 @@
     try {
       var stN = (typeof loadIsland === "function") ? loadIsland() : isl;
       if (stN && stN.heroName && String(stN.heroName).trim()) return String(stN.heroName).trim().slice(0, 8);
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       if (SL && SL.State && typeof SL.State.getHeroName === "function") {
         var rn = SL.State.getHeroName();
         if (rn && String(rn).trim()) return String(rn).trim().slice(0, 8);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     if (window.SL && window.SL.heroName && String(window.SL.heroName).trim()) return String(window.SL.heroName).trim().slice(0, 8);
     return "アルト";
   }
@@ -645,11 +645,11 @@
     try {
       var stN = (typeof loadIsland === "function") ? loadIsland() : isl;
       if (stN) { stN.heroName = clean; if (typeof saveIsland === "function") saveIsland(stN); }
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       if (SL && SL.State && typeof SL.State.setHeroName === "function") SL.State.setHeroName(clean);
       if (window.SL) window.SL.heroName = clean;
-    } catch (_) {}
+    } catch (_) { void _; }
     return clean;
   }
   function promptIslandHeroName() {
@@ -670,12 +670,12 @@
     try {
       if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE(name);
       else if (SL.V14StudyPark && typeof SL.V14StudyPark.playSE === "function") SL.V14StudyPark.playSE(name);
-    } catch (_) {}
+    } catch (_) { void _; }
   }
   function addPts(n) {
     var v = Math.round(Number(n) || 0);
     if (v <= 0) return;
-    try { if (SL.V14StudyPark && SL.V14StudyPark.addPoints) SL.V14StudyPark.addPoints(v, { fromGame: false, exp: 6 }); } catch (_) {}
+    try { if (SL.V14StudyPark && SL.V14StudyPark.addPoints) SL.V14StudyPark.addPoints(v, { fromGame: false, exp: 6 }); } catch (_) { void _; }
   }
   function addGems(n) {
     var v = Math.round(Number(n) || 0);
@@ -760,14 +760,14 @@
     try {
       var st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null;
       if (st && st.v16Island && typeof st.v16Island === "object") loaded = st.v16Island;
-    } catch (_) {}
+    } catch (_) { void _; }
     if (!loaded) {
       try {
         if (typeof localStorage !== "undefined") {
           var s = localStorage.getItem(STORE_KEY);
           if (s) loaded = JSON.parse(s);
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     isl = migrateSave(loaded);
     var tk = todayKey();
@@ -789,10 +789,10 @@
       var st = SL.State && typeof SL.State.get === "function" ? SL.State.get() : null;
       if (st) st.v16Island = isl;
       if (SL.State && typeof SL.State.markDirty === "function") SL.State.markDirty();
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       if (typeof localStorage !== "undefined") localStorage.setItem(STORE_KEY, JSON.stringify(isl));
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function getIslandReachedStage() {
@@ -801,7 +801,7 @@
       if (SL.DQCatalog && typeof SL.DQCatalog.getReachedStage === "function") {
         return Math.max(1, Math.min(20, Number(SL.DQCatalog.getReachedStage(st)) || 1));
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return 1;
   }
   function isStageReqMet(reqStage) {
@@ -817,7 +817,7 @@
         rareBonus = Number(snap.islandRareBonus || 0);
         studyLv = Math.min(5, 1 + Math.floor((snap.metrics.noteCount || 0) / 2) + Math.floor((snap.metrics.uniqueGames || 0) / 8));
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     if (Date.now() < (isl.studyBoostUntil || 0)) rareBonus += 0.12;
     return { rareBonus: Number(rareBonus.toFixed(3)), studyLv: studyLv, reachedStage: getIslandReachedStage() };
   }
@@ -1537,7 +1537,7 @@
           };
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return FALLBACK_QUIZZES[Math.floor(Math.random() * FALLBACK_QUIZZES.length)];
   }
 
@@ -2067,6 +2067,50 @@
 
   function renderTurnipSvg() { return ""; }
 
+  function _txt(v) {
+    var str = String(v == null ? "" : v);
+    if (typeof document.createTextNode === "function") return document.createTextNode(str);
+    var sp = document.createElement("span");
+    sp.textContent = str;
+    return sp;
+  }
+  function _el(tag, cls, text, attrs) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = String(text);
+    if (attrs) {
+      for (var k in attrs) {
+        if (!Object.prototype.hasOwnProperty.call(attrs, k) || attrs[k] == null) continue;
+        if (k === "style") el.style.cssText = attrs[k];
+        else if (k === "id") el.id = attrs[k];
+        else if (k === "type") el.type = attrs[k];
+        else if (k === "value") el.value = attrs[k];
+        else if (k === "title") el.title = attrs[k];
+        else if (k === "width") el.width = attrs[k];
+        else if (k === "height") el.height = attrs[k];
+        else if (k === "disabled") { el.disabled = !!attrs[k]; if (attrs[k]) el.setAttribute("disabled", ""); }
+        else if (k === "selected") { el.selected = !!attrs[k]; if (attrs[k]) el.setAttribute("selected", ""); }
+        else el.setAttribute(k, String(attrs[k]));
+      }
+    }
+    return el;
+  }
+  function _svgEl(tag, attrs, text) {
+    var SVG_NS = "http://www.w3.org/2000/svg";
+    var el = typeof document.createElementNS === "function" ? document.createElementNS(SVG_NS, tag) : document.createElement(tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (!Object.prototype.hasOwnProperty.call(attrs, k) || attrs[k] == null) continue;
+        el.setAttribute(k, String(attrs[k]));
+      }
+    }
+    if (text != null) el.textContent = String(text);
+    return el;
+  }
+  function _clear(el) {
+    while (el && el.firstChild) el.removeChild(el.firstChild);
+  }
+
   function renderInto(container, isStandalone) {
     if (!container) return;
     loadIsland();
@@ -2089,7 +2133,7 @@
       { id: "life",   label: "🏅 島評価・マイル・着替" }
     ];
 
-    var bodyHtml = "";
+    var bodyWrap = _el("div", "v16-isl-body");
 
     // --- TAB 1: 島を歩く・島クリエイト ---
     if (ui.tab === "out") {
@@ -2102,7 +2146,54 @@
         { id: "dive",   lbl: "🤿 素潜り" },
         { id: "terra",  lbl: "👷 島クリエイト" }
       ];
-      var terraHtml = "";
+      if (ui.studyQuiz) {
+        var qCard = _el("div", "v16-isl-card", null, { style: "border-color:#facc15;background:rgba(30,58,138,0.5);" });
+        qCard.appendChild(_el("div", "", "🗿 学びのクイズ石碑（正解で奨励金+600ほしベル＆レア率UP＆流星チャンス！）", { style: "font-weight:900;color:#fef08a;margin-bottom:6px;" }));
+        qCard.appendChild(_el("div", "", ui.studyQuiz.q, { style: "font-size:13.5px;margin-bottom:8px;" }));
+        var qGrid = _el("div", "v16-isl-grid2");
+        ui.studyQuiz.opts.forEach(function (op, i) {
+          qGrid.appendChild(_el("button", "v16-isl-btn sec", op, { type: "button", "data-sqa": i }));
+        });
+        qCard.appendChild(qGrid);
+        bodyWrap.appendChild(qCard);
+      }
+
+      var oCard = _el("div", "v16-isl-card");
+      var topBar = _el("div", "", null, { style: "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;" });
+      var tbLeft = _el("div", "", null, { style: "display:flex;flex-wrap:wrap;gap:5px;align-items:center;" });
+      tbLeft.appendChild(_el("span", "v16-isl-pill", env.label));
+      var tSel = _el("select", "", null, { id: "v16-ex-time", style: "background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:2px 6px;font-size:11px;" });
+      [["auto","時刻:実時間"],["morning","朝"],["day","昼"],["evening","夕方"],["night","夜"]].forEach(function (p) {
+        tSel.appendChild(_el("option", "", p[1], { value: p[0], selected: isl.envOverride.time === p[0] }));
+      });
+      tSel.value = isl.envOverride.time;
+      tbLeft.appendChild(tSel);
+      var sSel = _el("select", "", null, { id: "v16-ex-season", style: "background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:2px 6px;font-size:11px;" });
+      [["auto","季節:実季節"],["spring","🌸春"],["summer","🌻夏"],["autumn","🍁秋"],["winter","❄️冬"]].forEach(function (p) {
+        sSel.appendChild(_el("option", "", p[1], { value: p[0], selected: isl.envOverride.season === p[0] }));
+      });
+      sSel.value = isl.envOverride.season;
+      tbLeft.appendChild(sSel);
+      topBar.appendChild(tbLeft);
+
+      var tbRight = _el("div", "", null, { style: "display:flex;flex-wrap:wrap;gap:5px;align-items:center;" });
+      tbRight.appendChild(_el("button", "v16-isl-btn sec", "✏️ " + getIslandHeroName() + "（名前変更）", { type: "button", id: "v16-ex-rename", title: "主人公の名前を変更します" }));
+      tbRight.appendChild(_el("button", "v16-isl-btn sec", ui.viewMode === "3d" ? "🌐 3D視点中（2Dへ切替）" : "🗺️ 2D視点中（3Dへ切替）", { type: "button", id: "v16-ex-view3d" }));
+      if (ui.viewMode === "3d") {
+        tbRight.appendChild(_el("button", "v16-isl-btn sec", "⟲ 左回転(Q)", { type: "button", id: "v16-ex-rotl" }));
+        tbRight.appendChild(_el("button", "v16-isl-btn sec", "⟳ 右回転(E)", { type: "button", id: "v16-ex-rotr" }));
+      }
+      tbRight.appendChild(_el("button", "v16-isl-btn sec", ui.dash ? "🏃 ダッシュON" : "🚶 通常歩行", { type: "button", id: "v16-ex-dash" }));
+      tbRight.appendChild(_el("button", "v16-isl-btn gold", "🌅 次の日へ進める（交配・農園・収穫）", { type: "button", id: "v16-ex-nextday" }));
+      topBar.appendChild(tbRight);
+      oCard.appendChild(topBar);
+
+      var toolRow = _el("div", "", null, { style: "display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;" });
+      tools.forEach(function (t) {
+        toolRow.appendChild(_el("button", "v16-isl-tab " + (ui.tool === t.id ? "active" : ""), t.lbl, { type: "button", style: "font-size:11.5px;padding:4px 8px;", "data-tool": t.id }));
+      });
+      oCard.appendChild(toolRow);
+
       if (ui.tool === "terra") {
         var tModes = [
           { id: "P", l: "石畳" }, { id: "D", l: "土道" }, { id: "K", l: "ウッド" },
@@ -2110,71 +2201,47 @@
           { id: "B", l: "橋(800)" }, { id: "R", l: "坂(800)" }, { id: "F", l: "家具設置/回収" }
         ];
         var ownedOut = CATALOG.filter(function (c) { return (c.area === "out" || c.area === "both") && (isl.owned[c.id] || 0) > 0; });
-        terraHtml =
-          '<div style="margin-top:6px;padding:7px;border-radius:9px;background:rgba(250,204,21,0.12);border:1px solid rgba(250,204,21,0.45);display:flex;flex-wrap:wrap;gap:5px;align-items:center;">' +
-          '<strong style="font-size:11.5px;color:#fde047;">工事モード：</strong>' +
-          tModes.map(function (m) {
-            return '<button type="button" class="v16-isl-tab ' + (ui.terraMode === m.id ? "active" : "") + '" style="font-size:11px;padding:3px 7px;" data-tm="' + m.id + '">' + m.l + '</button>';
-          }).join("") +
-          (ui.terraMode === "F"
-            ? ('<select id="v16-ex-furn-sel" style="background:#0f172a;color:#f8fafc;border:1px solid #64748b;border-radius:6px;padding:3px 6px;font-size:11.5px;">' +
-              (ownedOut.length ? ownedOut.map(function (c) { return '<option value="' + c.id + '"' + (ui.selFurn === c.id ? " selected" : "") + '>' + c.icon + " " + esc(c.name) + ' (在庫' + isl.owned[c.id] + ')</option>'; }).join("") : '<option value="">屋外家具なし（商店/DIYで入手）</option>') +
-              '</select>')
-            : "") +
-          '</div>';
+        var terraBar = _el("div", "", null, { style: "margin-top:6px;padding:7px;border-radius:9px;background:rgba(250,204,21,0.12);border:1px solid rgba(250,204,21,0.45);display:flex;flex-wrap:wrap;gap:5px;align-items:center;" });
+        terraBar.appendChild(_el("strong", "", "工事モード：", { style: "font-size:11.5px;color:#fde047;" }));
+        tModes.forEach(function (m) {
+          terraBar.appendChild(_el("button", "v16-isl-tab " + (ui.terraMode === m.id ? "active" : ""), m.l, { type: "button", style: "font-size:11px;padding:3px 7px;", "data-tm": m.id }));
+        });
+        if (ui.terraMode === "F") {
+          var fSel = _el("select", "", null, { id: "v16-ex-furn-sel", style: "background:#0f172a;color:#f8fafc;border:1px solid #64748b;border-radius:6px;padding:3px 6px;font-size:11.5px;" });
+          if (ownedOut.length) {
+            ownedOut.forEach(function (c) {
+              fSel.appendChild(_el("option", "", c.icon + " " + c.name + " (在庫" + isl.owned[c.id] + ")", { value: c.id, selected: ui.selFurn === c.id }));
+            });
+            if (ui.selFurn) fSel.value = ui.selFurn;
+          } else {
+            fSel.appendChild(_el("option", "", "屋外家具なし（商店/DIYで入手）", { value: "" }));
+          }
+          terraBar.appendChild(fSel);
+        }
+        oCard.appendChild(terraBar);
       }
 
-      var quizBox = "";
-      if (ui.studyQuiz) {
-        quizBox =
-          '<div class="v16-isl-card" style="border-color:#facc15;background:rgba(30,58,138,0.5);">' +
-          '  <div style="font-weight:900;color:#fef08a;margin-bottom:6px;">🗿 学びのクイズ石碑（正解で奨励金+600ほしベル＆レア率UP＆流星チャンス！）</div>' +
-          '  <div style="font-size:13.5px;margin-bottom:8px;">' + esc(ui.studyQuiz.q) + '</div>' +
-          '  <div class="v16-isl-grid2">' +
-          ui.studyQuiz.opts.map(function (op, i) { return '<button type="button" class="v16-isl-btn sec" data-sqa="' + i + '">' + esc(op) + '</button>'; }).join("") +
-          '  </div></div>';
-      }
-
-      bodyHtml =
-        quizBox +
-        '<div class="v16-isl-card">' +
-        '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">' +
-        '    <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">' +
-        '      <span class="v16-isl-pill">' + esc(env.label) + '</span>' +
-        '      <select id="v16-ex-time" style="background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:2px 6px;font-size:11px;">' +
-        '        <option value="auto"' + (isl.envOverride.time === "auto" ? " selected" : "") + '>時刻:実時間</option><option value="morning"' + (isl.envOverride.time === "morning" ? " selected" : "") + '>朝</option><option value="day"' + (isl.envOverride.time === "day" ? " selected" : "") + '>昼</option><option value="evening"' + (isl.envOverride.time === "evening" ? " selected" : "") + '>夕方</option><option value="night"' + (isl.envOverride.time === "night" ? " selected" : "") + '>夜</option>' +
-        '      </select>' +
-        '      <select id="v16-ex-season" style="background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:2px 6px;font-size:11px;">' +
-        '        <option value="auto"' + (isl.envOverride.season === "auto" ? " selected" : "") + '>季節:実季節</option><option value="spring"' + (isl.envOverride.season === "spring" ? " selected" : "") + '>🌸春</option><option value="summer"' + (isl.envOverride.season === "summer" ? " selected" : "") + '>🌻夏</option><option value="autumn"' + (isl.envOverride.season === "autumn" ? " selected" : "") + '>🍁秋</option><option value="winter"' + (isl.envOverride.season === "winter" ? " selected" : "") + '>❄️冬</option>' +
-        '      </select>' +
-        '    </div>' +
-        '    <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">' +
-        '      <button type="button" class="v16-isl-btn sec" id="v16-ex-rename" title="主人公の名前を変更します">✏️ " + esc(getIslandHeroName()) + "（名前変更）</button>' +
-      '      <button type="button" class="v16-isl-btn sec" id="v16-ex-view3d">' + (ui.viewMode === "3d" ? "🌐 3D視点中（2Dへ切替）" : "🗺️ 2D視点中（3Dへ切替）") + '</button>' +
-        (ui.viewMode === "3d" ? '<button type="button" class="v16-isl-btn sec" id="v16-ex-rotl">⟲ 左回転(Q)</button><button type="button" class="v16-isl-btn sec" id="v16-ex-rotr">⟳ 右回転(E)</button>' : '') +
-        '      <button type="button" class="v16-isl-btn sec" id="v16-ex-dash">' + (ui.dash ? "🏃 ダッシュON" : "🚶 通常歩行") + '</button>' +
-        '      <button type="button" class="v16-isl-btn gold" id="v16-ex-nextday">🌅 次の日へ進める（交配・農園・収穫）</button>' +
-        '    </div>' +
-        '  </div>' +
-        '  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;">' +
-        tools.map(function (t) { return '<button type="button" class="v16-isl-tab ' + (ui.tool === t.id ? "active" : "") + '" style="font-size:11.5px;padding:4px 8px;" data-tool="' + t.id + '">' + t.lbl + '</button>'; }).join("") +
-        '  </div>' +
-        terraHtml +
-        '  <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;">' +
-        '    <canvas id="v16-ex-canvas" width="660" height="330" style="flex:1 1 520px;width:100%;max-width:660px;min-width:260px;height:auto;border-radius:10px;border:2px solid #38bdf8;background:#0284c7;cursor:pointer;touch-action:none;box-sizing:border-box;"></canvas>' +
-        '    <div style="flex:1 1 240px;min-width:0;max-width:100%;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;">' +
-        '      <button type="button" class="v16-isl-btn" id="v16-ex-act" style="font-size:13.5px;padding:9px;">✨ 目の前にアクション（Space / タップ）</button>' +
-        '      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:150px;margin:0 auto;">' +
-        '        <div></div><button type="button" class="v16-isl-btn sec" data-mv="up">▲</button><div></div>' +
-        '        <button type="button" class="v16-isl-btn sec" data-mv="left">◀</button><button type="button" class="v16-isl-btn sec" data-mv="down">▼</button><button type="button" class="v16-isl-btn sec" data-mv="right">▶</button>' +
-        '      </div>' +
-        '      <div style="font-size:11px;color:#93c5fd;font-weight:700;">🧭 エリアへクイック移動：</div>' +
-        '      <div style="display:flex;flex-wrap:wrap;gap:4px;">' +
-        ISLAND_ZONES.map(function (z) { return '<button type="button" class="v16-isl-btn sec" style="font-size:11px;padding:3px 7px;" data-wz="' + z.id + '">' + z.icon + ' ' + esc(z.name) + '</button>'; }).join("") +
-        '      </div>' +
-        '    </div>' +
-        '  </div>' +
-        '</div>';
+      var mainFlex = _el("div", "", null, { style: "margin-top:8px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;" });
+      mainFlex.appendChild(_el("canvas", "", null, { id: "v16-ex-canvas", width: 660, height: 330, style: "flex:1 1 520px;width:100%;max-width:660px;min-width:260px;height:auto;border-radius:10px;border:2px solid #38bdf8;background:#0284c7;cursor:pointer;touch-action:none;box-sizing:border-box;" }));
+      var ctrlCol = _el("div", "", null, { style: "flex:1 1 240px;min-width:0;max-width:100%;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;" });
+      ctrlCol.appendChild(_el("button", "v16-isl-btn", "✨ 目の前にアクション（Space / タップ）", { type: "button", id: "v16-ex-act", style: "font-size:13.5px;padding:9px;" }));
+      var padGrid = _el("div", "", null, { style: "display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:150px;margin:0 auto;" });
+      padGrid.appendChild(_el("div"));
+      padGrid.appendChild(_el("button", "v16-isl-btn sec", "▲", { type: "button", "data-mv": "up" }));
+      padGrid.appendChild(_el("div"));
+      padGrid.appendChild(_el("button", "v16-isl-btn sec", "◀", { type: "button", "data-mv": "left" }));
+      padGrid.appendChild(_el("button", "v16-isl-btn sec", "▼", { type: "button", "data-mv": "down" }));
+      padGrid.appendChild(_el("button", "v16-isl-btn sec", "▶", { type: "button", "data-mv": "right" }));
+      ctrlCol.appendChild(padGrid);
+      ctrlCol.appendChild(_el("div", "", "🧭 エリアへクイック移動：", { style: "font-size:11px;color:#93c5fd;font-weight:700;" }));
+      var zRow = _el("div", "", null, { style: "display:flex;flex-wrap:wrap;gap:4px;" });
+      ISLAND_ZONES.forEach(function (z) {
+        zRow.appendChild(_el("button", "v16-isl-btn sec", z.icon + " " + z.name, { type: "button", style: "font-size:11px;padding:3px 7px;", "data-wz": z.id }));
+      });
+      ctrlCol.appendChild(zRow);
+      mainFlex.appendChild(ctrlCol);
+      oCard.appendChild(mainFlex);
+      bodyWrap.appendChild(oCard);
     }
 
     // --- TAB 2: マイホーム増築・ローン・部屋評価 ---
@@ -2184,60 +2251,84 @@
       var roomCatalog = CATALOG.filter(function (c) { return c.area === "room" || c.area === "both"; });
       var ownedRoom = roomCatalog.filter(function (c) { return (isl.owned[c.id] || 0) > 0; });
 
-      var slotsHtml = '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:8px;">';
+      var g2 = _el("div", "v16-isl-grid2");
+      var hCard = _el("div", "v16-isl-card");
+      hCard.appendChild(_el("strong", "", "🏠 マイホーム段階：Lv." + isl.homeLv + "『" + homeSt.name + "』", { style: "color:#fde047;" }));
+      hCard.appendChild(_el("div", "", homeSt.desc + "（家具枠 " + homeSt.slots + "／部屋数 " + homeSt.rooms + "）", { style: "font-size:12px;color:#cbd5e1;margin:4px 0;" }));
+      if (homeSt.loan > 0) {
+        var loanDiv = _el("div", "", null, { style: "font-size:12.5px;margin:6px 0;" });
+        loanDiv.appendChild(_txt("増築ローン残高："));
+        loanDiv.appendChild(_el("strong", "", remainLoan.toLocaleString() + " ほしベル", { style: "color:#fca5a5;" }));
+        loanDiv.appendChild(_txt("（" + pctLoan + "%完済）"));
+        hCard.appendChild(loanDiv);
+        var lBar = _el("div", "", null, { style: "height:8px;background:#334155;border-radius:999px;overflow:hidden;margin-bottom:8px;" });
+        lBar.appendChild(_el("div", "", null, { style: "height:100%;width:" + pctLoan + "%;background:linear-gradient(90deg,#38bdf8,#4ade80);" }));
+        hCard.appendChild(lBar);
+        var payRow = _el("div", "", null, { style: "display:flex;gap:6px;flex-wrap:wrap;" });
+        payRow.appendChild(_el("button", "v16-isl-btn", "💰 1,000返済", { type: "button", "data-pay": "1000" }));
+        payRow.appendChild(_el("button", "v16-isl-btn", "💰 5,000返済", { type: "button", "data-pay": "5000" }));
+        payRow.appendChild(_el("button", "v16-isl-btn gold", "✨ まとめて返済", { type: "button", "data-pay": "all" }));
+        hCard.appendChild(payRow);
+      } else {
+        hCard.appendChild(_el("div", "", "👑 全ローン完済！最高ランクのマイホームです！", { style: "color:#4ade80;font-weight:900;margin-top:6px;" }));
+      }
+      g2.appendChild(hCard);
+
+      var rCard = _el("div", "v16-isl-card");
+      rCard.appendChild(_el("strong", "", "🏅 ルームコーデ評価：ランク " + rm.grade + "（" + rm.score.toLocaleString() + "点）", { style: "color:#7dd3fc;" }));
+      rCard.appendChild(_el("div", "", "配置数 " + rm.placedCount + " ／ テーマ一致ボーナス +" + rm.themeBonus + " ／ 学習家具ボーナス +" + rm.studyBonusScore, { style: "font-size:12px;color:#cbd5e1;margin-top:4px;" }));
+      rCard.appendChild(_el("div", "", "🎨 壁紙＆床テーマ：", { style: "font-size:11.5px;color:#93c5fd;margin-top:6px;" }));
+      var thRow = _el("div", "", null, { style: "display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;" });
+      ROOM_THEMES.forEach(function (th) {
+        var own = !!isl.ownedRoomThemes[th.id];
+        thRow.appendChild(_el("button", "v16-isl-tab " + (isl.roomTheme === th.id ? "active" : ""), th.name + (own ? "" : " (" + th.cost + ")"), { type: "button", style: "font-size:11px;padding:3px 8px;", "data-rth": th.id }));
+      });
+      rCard.appendChild(thRow);
+      g2.appendChild(rCard);
+      bodyWrap.appendChild(g2);
+
+      var layCard = _el("div", "v16-isl-card");
+      var layHead = _el("div", "", null, { style: "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;" });
+      layHead.appendChild(_el("strong", "", "🛋️ お部屋レイアウト（マスをタップで設置／回収）"));
+      var rfSel = _el("select", "", null, { id: "v16-ex-rfurn", style: "background:#0f172a;color:#f8fafc;border:1px solid #64748b;border-radius:6px;padding:4px 8px;font-size:12px;" });
+      if (ownedRoom.length) {
+        ownedRoom.forEach(function (c) {
+          rfSel.appendChild(_el("option", "", c.icon + " " + c.name + " [" + c.theme + "] (在庫" + isl.owned[c.id] + ")", { value: c.id, selected: ui.selRoomFurn === c.id }));
+        });
+        if (ui.selRoomFurn) rfSel.value = ui.selRoomFurn;
+      } else {
+        rfSel.appendChild(_el("option", "", "室内家具在庫なし（下の商店で購入）", { value: "" }));
+      }
+      layHead.appendChild(rfSel);
+      layCard.appendChild(layHead);
+      var slotsGrid = _el("div", "", null, { style: "display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:8px;" });
       for (var sl = 0; sl < homeSt.slots; sl++) {
         var pl = (isl.roomPlaced || []).find(function (p) { return p.slot === sl; });
         var fu = pl ? findFurn(pl.id) : null;
-        slotsHtml += '<button type="button" data-rslot="' + sl + '" style="min-height:48px;border-radius:8px;border:1.5px solid ' + (fu ? "#34d399" : "#475569") + ';background:' + (fu ? "rgba(16,185,129,0.22)" : "rgba(15,23,42,0.7)") + ';color:#fff;font-size:18px;cursor:pointer;" title="' + (fu ? esc(fu.name) : "空きスロット") + '">' + (fu ? fu.icon : "＋") + '</button>';
+        slotsGrid.appendChild(_el("button", "", fu ? fu.icon : "＋", {
+          type: "button",
+          "data-rslot": sl,
+          title: fu ? fu.name : "空きスロット",
+          style: "min-height:48px;border-radius:8px;border:1.5px solid " + (fu ? "#34d399" : "#475569") + ";background:" + (fu ? "rgba(16,185,129,0.22)" : "rgba(15,23,42,0.7)") + ";color:#fff;font-size:18px;cursor:pointer;"
+        }));
       }
-      slotsHtml += '</div>';
+      layCard.appendChild(slotsGrid);
+      bodyWrap.appendChild(layCard);
 
-      bodyHtml =
-        '<div class="v16-isl-grid2">' +
-        '  <div class="v16-isl-card">' +
-        '    <strong style="color:#fde047;">🏠 マイホーム段階：Lv.' + isl.homeLv + '『' + esc(homeSt.name) + '』</strong>' +
-        '    <div style="font-size:12px;color:#cbd5e1;margin:4px 0;">' + esc(homeSt.desc) + '（家具枠 ' + homeSt.slots + '／部屋数 ' + homeSt.rooms + '）</div>' +
-        (homeSt.loan > 0
-          ? ('<div style="font-size:12.5px;margin:6px 0;">増築ローン残高：<strong style="color:#fca5a5;">' + remainLoan.toLocaleString() + ' ほしベル</strong>（' + pctLoan + '%完済）</div>' +
-             '<div style="height:8px;background:#334155;border-radius:999px;overflow:hidden;margin-bottom:8px;"><div style="height:100%;width:' + pctLoan + '%;background:linear-gradient(90deg,#38bdf8,#4ade80);"></div></div>' +
-             '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-             '  <button type="button" class="v16-isl-btn" data-pay="1000">💰 1,000返済</button>' +
-             '  <button type="button" class="v16-isl-btn" data-pay="5000">💰 5,000返済</button>' +
-             '  <button type="button" class="v16-isl-btn gold" data-pay="all">✨ まとめて返済</button>' +
-             '</div>')
-          : '<div style="color:#4ade80;font-weight:900;margin-top:6px;">👑 全ローン完済！最高ランクのマイホームです！</div>') +
-        '  </div>' +
-        '  <div class="v16-isl-card">' +
-        '    <strong style="color:#7dd3fc;">🏅 ルームコーデ評価：ランク ' + rm.grade + '（' + rm.score.toLocaleString() + '点）</strong>' +
-        '    <div style="font-size:12px;color:#cbd5e1;margin-top:4px;">配置数 ' + rm.placedCount + ' ／ テーマ一致ボーナス +' + rm.themeBonus + ' ／ 学習家具ボーナス +' + rm.studyBonusScore + '</div>' +
-        '    <div style="font-size:11.5px;color:#93c5fd;margin-top:6px;">🎨 壁紙＆床テーマ：</div>' +
-        '    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;">' +
-        ROOM_THEMES.map(function (th) {
-          var own = !!isl.ownedRoomThemes[th.id];
-          return '<button type="button" class="v16-isl-tab ' + (isl.roomTheme === th.id ? "active" : "") + '" style="font-size:11px;padding:3px 8px;" data-rth="' + th.id + '">' + esc(th.name) + (own ? "" : " (" + th.cost + ")") + '</button>';
-        }).join("") +
-        '    </div>' +
-        '  </div>' +
-        '</div>' +
-        '<div class="v16-isl-card">' +
-        '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;">' +
-        '    <strong>🛋️ お部屋レイアウト（マスをタップで設置／回収）</strong>' +
-        '    <select id="v16-ex-rfurn" style="background:#0f172a;color:#f8fafc;border:1px solid #64748b;border-radius:6px;padding:4px 8px;font-size:12px;">' +
-        (ownedRoom.length ? ownedRoom.map(function (c) { return '<option value="' + c.id + '"' + (ui.selRoomFurn === c.id ? " selected" : "") + '>' + c.icon + ' ' + esc(c.name) + ' [' + c.theme + '] (在庫' + isl.owned[c.id] + ')</option>'; }).join("") : '<option value="">室内家具在庫なし（下の商店で購入）</option>') +
-        '    </select>' +
-        '  </div>' +
-        slotsHtml +
-        '</div>' +
-        '<div class="v16-isl-card">' +
-        '  <strong style="color:#fde047;">🏪 家具カタログショップ（ほしベルで購入）</strong>' +
-        '  <div class="v16-isl-grid3" style="margin-top:7px;">' +
-        CATALOG.filter(function (c) { return !c.diyOnly && c.cost > 0; }).map(function (c) {
-          return '<div style="padding:7px;border-radius:9px;background:rgba(30,41,59,0.85);border:1px solid #475569;display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
-            '<div style="font-size:12px;"><strong>' + c.icon + ' ' + esc(c.name) + '</strong><div style="font-size:10.5px;color:#93c5fd;">テーマ:' + c.theme + (c.studyBonus ? ' 学習+' + c.studyBonus + '%' : '') + '</div></div>' +
-            '<button type="button" class="v16-isl-btn" style="font-size:11px;padding:4px 7px;" data-buyf="' + c.id + '">' + c.cost + '</button></div>';
-        }).join("") +
-        '  </div>' +
-        '</div>';
+      var shopCard = _el("div", "v16-isl-card");
+      shopCard.appendChild(_el("strong", "", "🏪 家具カタログショップ（ほしベルで購入）", { style: "color:#fde047;" }));
+      var shopGrid = _el("div", "v16-isl-grid3", null, { style: "margin-top:7px;" });
+      CATALOG.filter(function (c) { return !c.diyOnly && c.cost > 0; }).forEach(function (c) {
+        var box = _el("div", "", null, { style: "padding:7px;border-radius:9px;background:rgba(30,41,59,0.85);border:1px solid #475569;display:flex;justify-content:space-between;align-items:center;gap:6px;" });
+        var info = _el("div", "", null, { style: "font-size:12px;" });
+        info.appendChild(_el("strong", "", c.icon + " " + c.name));
+        info.appendChild(_el("div", "", "テーマ:" + c.theme + (c.studyBonus ? " 学習+" + c.studyBonus + "%" : ""), { style: "font-size:10.5px;color:#93c5fd;" }));
+        box.appendChild(info);
+        box.appendChild(_el("button", "v16-isl-btn", String(c.cost), { type: "button", style: "font-size:11px;padding:4px 7px;", "data-buyf": c.id }));
+        shopGrid.appendChild(box);
+      });
+      shopCard.appendChild(shopGrid);
+      bodyWrap.appendChild(shopCard);
     }
 
     // --- TAB 3: ほしぞら旬のマルシェ＆SDGs循環農園 ---
@@ -2251,60 +2342,68 @@
         return { x: x, y: Math.max(24, Math.min(112, y)), f: f, i: i };
       });
       var poly = svgPts.map(function (p) { return p.x + "," + p.y; }).join(" ");
-      var marcheSvg =
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 138" style="width:100%;max-width:460px;height:auto;background:#0b1325;border-radius:10px;border:1px solid #334155;">' +
-        '<text x="215" y="17" fill="#fde047" font-size="11.5" font-weight="800" text-anchor="middle">📊 7日間の需要予測グラフ（季節×天候で旬の人気が変動）</text>' +
-        '<line x1="34" y1="112" x2="404" y2="112" stroke="#475569" stroke-width="1.2"/>' +
-        '<polyline points="' + poly + '" fill="none" stroke="#34d399" stroke-width="2.6"/>' +
-        svgPts.map(function (p) {
-          var isCur = p.i === (mc.dayIdx || 0);
-          var wIcon = p.f.weather === "sunny" ? "☀️" : (p.f.weather === "rain" ? "☔" : (p.f.weather === "meteor" ? "🌠" : "☁️"));
-          return '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + (isCur ? 5.5 : 3.8) + '" fill="' + (isCur ? "#facc15" : "#38bdf8") + '"/>' +
-            '<text x="' + p.x + '" y="' + (p.y - 8) + '" fill="' + (isCur ? "#fde047" : "#cbd5e1") + '" font-size="9.5" font-weight="700" text-anchor="middle">' + p.f.demandIndex + '%</text>' +
-            '<text x="' + p.x + '" y="128" fill="' + (isCur ? "#fde047" : "#94a3b8") + '" font-size="10" font-weight="700" text-anchor="middle">' + p.f.day + wIcon + '</text>';
-        }).join("") +
-        '</svg>';
+      var mSvg = _svgEl("svg", { xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 430 138", style: "width:100%;max-width:460px;height:auto;background:#0b1325;border-radius:10px;border:1px solid #334155;" });
+      mSvg.appendChild(_svgEl("text", { x: 215, y: 17, fill: "#fde047", "font-size": "11.5", "font-weight": "800", "text-anchor": "middle" }, "📊 7日間の需要予測グラフ（季節×天候で旬の人気が変動）"));
+      mSvg.appendChild(_svgEl("line", { x1: 34, y1: 112, x2: 404, y2: 112, stroke: "#475569", "stroke-width": "1.2" }));
+      mSvg.appendChild(_svgEl("polyline", { points: poly, fill: "none", stroke: "#34d399", "stroke-width": "2.6" }));
+      svgPts.forEach(function (p) {
+        var isCur = p.i === (mc.dayIdx || 0);
+        var wIcon = p.f.weather === "sunny" ? "☀️" : (p.f.weather === "rain" ? "☔" : (p.f.weather === "meteor" ? "🌠" : "☁️"));
+        mSvg.appendChild(_svgEl("circle", { cx: p.x, cy: p.y, r: isCur ? 5.5 : 3.8, fill: isCur ? "#facc15" : "#38bdf8" }));
+        mSvg.appendChild(_svgEl("text", { x: p.x, y: p.y - 8, fill: isCur ? "#fde047" : "#cbd5e1", "font-size": "9.5", "font-weight": "700", "text-anchor": "middle" }, p.f.demandIndex + "%"));
+        mSvg.appendChild(_svgEl("text", { x: p.x, y: 128, fill: isCur ? "#fde047" : "#94a3b8", "font-size": "10", "font-weight": "700", "text-anchor": "middle" }, p.f.day + wIcon));
+      });
 
-      bodyHtml =
-        '<div class="v16-isl-card">' +
-        '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
-        '    <div><strong style="font-size:15px;color:#fde047;">🌾 ほしぞら旬のマルシェ＆SDGs循環農園（' + curSlot.day + '曜・需要指数 ' + curSlot.demandIndex + '%）</strong>' +
-        '      <div style="font-size:12px;color:#86efac;">♻️ SDGs循環度：<strong>' + (mc.sdgsScore || 0) + '/100</strong>（出荷ボーナス+' + Math.min(30, Math.round((mc.sdgsScore || 0) * 0.3)) + '%） ／ 有機堆肥：<strong>' + (mc.compost || 0) + '</strong> ／ 累計出荷：' + (mc.shippedTotal || 0) + '個</div></div>' +
-        '    <button type="button" class="v16-isl-btn sec" id="v16-ex-mc-compost">♻️ 落ち葉・木材から有機堆肥を作る</button>' +
-        '  </div>' +
-        '  <div style="text-align:center;margin:6px 0;">' + marcheSvg + '</div>' +
-        '  <div style="margin-top:8px;font-size:12px;color:#bae6fd;font-weight:800;">🌱 SDGs循環農園（4区画：植える→堆肥で育てる→収穫＆葉っぱを堆肥化）</div>' +
-        '  <div style="display:flex;flex-wrap:wrap;gap:5px;margin:5px 0 8px;">' +
-        MARCHE_CROPS.map(function (c) {
-          return '<button type="button" class="v16-isl-tab ' + (ui.selCropId === c.id ? "active" : "") + '" style="font-size:11px;padding:3px 7px;" data-mcsel="' + c.id + '">' + c.icon + ' ' + esc(c.name) + '(種' + c.seedCost + ')</button>';
-        }).join("") +
-        '  </div>' +
-        '  <div class="v16-isl-grid2">' +
-        mc.plots.map(function (pl, idx) {
-          var def = pl.cropId ? (MARCHE_CROPS.find(function (c) { return c.id === pl.cropId; }) || MARCHE_CROPS[0]) : null;
-          var stTxt = !def ? "空き区画" : (pl.stage >= 2 ? "✨ 収穫OK！" : (pl.stage === 1 ? "🌿 成長中(あと1日)" : "🌱 芽が出た(あと2日)"));
-          return '<div style="padding:8px;border-radius:8px;background:rgba(15,23,42,0.75);border:1px solid #334155;">' +
-            '<div style="font-weight:800;font-size:12.5px;">区画' + (idx + 1) + '：' + (def ? (def.icon + ' ' + esc(def.name)) : '空き') + (pl.composted ? ' ♻️有機' : '') + '</div>' +
-            '<div style="font-size:11.5px;color:#93c5fd;margin:3px 0 6px;">' + stTxt + '</div>' +
-            (!def
-              ? '<button type="button" class="v16-isl-btn" style="font-size:11px;padding:4px 8px;" data-mcplant="' + idx + '">🌱 選択中の種をまく</button>'
-              : (pl.stage >= 2
-                ? '<button type="button" class="v16-isl-btn gold" style="font-size:11px;padding:4px 8px;" data-mcharv="' + idx + '">🧺 収穫＆堆肥化</button>'
-                : '<button type="button" class="v16-isl-btn sec" style="font-size:11px;padding:4px 8px;" data-mccomp="' + idx + '">♻️ 堆肥で促進</button>')) +
-            '</div>';
-        }).join("") +
-        '  </div>' +
-        '  <div style="margin-top:10px;font-size:12px;color:#fde047;font-weight:800;">🧺 旬のマルシェ出荷カウンター（本日の買取り価格）</div>' +
-        '  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;">' +
-        MARCHE_CROPS.map(function (c) {
-          var inv = (mc.harvest && mc.harvest[c.id]) || 0;
-          var pr = getMarcheCropPrice(c.id, mc);
-          var isSeason = c.bestSeason === env.season;
-          return '<button type="button" class="v16-isl-btn ' + (inv > 0 ? "gold" : "sec") + '" style="font-size:11.5px;padding:5px 9px;" data-mcship="' + c.id + '"' + (inv <= 0 ? " disabled" : "") + '>' +
-            c.icon + ' ' + esc(c.name) + (isSeason ? '【旬】' : '') + ' ×' + inv + ' → @' + pr + '出荷</button>';
-        }).join("") +
-        '  </div>' +
-        '</div>';
+      var mCard = _el("div", "v16-isl-card");
+      var mHead = _el("div", "", null, { style: "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;" });
+      var mTitleDiv = _el("div");
+      mTitleDiv.appendChild(_el("strong", "", "🌾 ほしぞら旬のマルシェ＆SDGs循環農園（" + curSlot.day + "曜・需要指数 " + curSlot.demandIndex + "%）", { style: "font-size:15px;color:#fde047;" }));
+      var sdgsLine = _el("div", "", null, { style: "font-size:12px;color:#86efac;" });
+      sdgsLine.appendChild(_txt("♻️ SDGs循環度："));
+      sdgsLine.appendChild(_el("strong", "", (mc.sdgsScore || 0) + "/100"));
+      sdgsLine.appendChild(_txt("（出荷ボーナス+" + Math.min(30, Math.round((mc.sdgsScore || 0) * 0.3)) + "%） ／ 有機堆肥："));
+      sdgsLine.appendChild(_el("strong", "", String(mc.compost || 0)));
+      sdgsLine.appendChild(_txt(" ／ 累計出荷：" + (mc.shippedTotal || 0) + "個"));
+      mTitleDiv.appendChild(sdgsLine);
+      mHead.appendChild(mTitleDiv);
+      mHead.appendChild(_el("button", "v16-isl-btn sec", "♻️ 落ち葉・木材から有機堆肥を作る", { type: "button", id: "v16-ex-mc-compost" }));
+      mCard.appendChild(mHead);
+
+      var svgBox = _el("div", "", null, { style: "text-align:center;margin:6px 0;" });
+      svgBox.appendChild(mSvg);
+      mCard.appendChild(svgBox);
+
+      mCard.appendChild(_el("div", "", "🌱 SDGs循環農園（4区画：植える→堆肥で育てる→収穫＆葉っぱを堆肥化）", { style: "margin-top:8px;font-size:12px;color:#bae6fd;font-weight:800;" }));
+      var cropBtns = _el("div", "", null, { style: "display:flex;flex-wrap:wrap;gap:5px;margin:5px 0 8px;" });
+      MARCHE_CROPS.forEach(function (c) {
+        cropBtns.appendChild(_el("button", "v16-isl-tab " + (ui.selCropId === c.id ? "active" : ""), c.icon + " " + c.name + "(種" + c.seedCost + ")", { type: "button", style: "font-size:11px;padding:3px 7px;", "data-mcsel": c.id }));
+      });
+      mCard.appendChild(cropBtns);
+
+      var plotGrid = _el("div", "v16-isl-grid2");
+      mc.plots.forEach(function (pl, idx) {
+        var def = pl.cropId ? (MARCHE_CROPS.find(function (c) { return c.id === pl.cropId; }) || MARCHE_CROPS[0]) : null;
+        var stTxt = !def ? "空き区画" : (pl.stage >= 2 ? "✨ 収穫OK！" : (pl.stage === 1 ? "🌿 成長中(あと1日)" : "🌱 芽が出た(あと2日)"));
+        var pBox = _el("div", "", null, { style: "padding:8px;border-radius:8px;background:rgba(15,23,42,0.75);border:1px solid #334155;" });
+        pBox.appendChild(_el("div", "", "区画" + (idx + 1) + "：" + (def ? (def.icon + " " + def.name) : "空き") + (pl.composted ? " ♻️有機" : ""), { style: "font-weight:800;font-size:12.5px;" }));
+        pBox.appendChild(_el("div", "", stTxt, { style: "font-size:11.5px;color:#93c5fd;margin:3px 0 6px;" }));
+        if (!def) pBox.appendChild(_el("button", "v16-isl-btn", "🌱 選択中の種をまく", { type: "button", style: "font-size:11px;padding:4px 8px;", "data-mcplant": idx }));
+        else if (pl.stage >= 2) pBox.appendChild(_el("button", "v16-isl-btn gold", "🧺 収穫＆堆肥化", { type: "button", style: "font-size:11px;padding:4px 8px;", "data-mcharv": idx }));
+        else pBox.appendChild(_el("button", "v16-isl-btn sec", "♻️ 堆肥で促進", { type: "button", style: "font-size:11px;padding:4px 8px;", "data-mccomp": idx }));
+        plotGrid.appendChild(pBox);
+      });
+      mCard.appendChild(plotGrid);
+
+      mCard.appendChild(_el("div", "", "🧺 旬のマルシェ出荷カウンター（本日の買取り価格）", { style: "margin-top:10px;font-size:12px;color:#fde047;font-weight:800;" }));
+      var shipRow = _el("div", "", null, { style: "display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;" });
+      MARCHE_CROPS.forEach(function (c) {
+        var inv = (mc.harvest && mc.harvest[c.id]) || 0;
+        var pr = getMarcheCropPrice(c.id, mc);
+        var isSeason = c.bestSeason === env.season;
+        shipRow.appendChild(_el("button", "v16-isl-btn " + (inv > 0 ? "gold" : "sec"), c.icon + " " + c.name + (isSeason ? "【旬】" : "") + " ×" + inv + " → @" + pr + "出荷", { type: "button", style: "font-size:11.5px;padding:5px 9px;", "data-mcship": c.id, disabled: inv <= 0 }));
+      });
+      mCard.appendChild(shipRow);
+      bodyWrap.appendChild(mCard);
     }
 
     // --- TAB 4: 大型ミュージアム＆美術品真贋クイズ ---
@@ -2315,194 +2414,251 @@
         ? [{ t: art.real, real: true }, { t: art.fake, real: false }]
         : [{ t: art.fake, real: false }, { t: art.real, real: true }];
 
-      var deptRow = function (title, list, doneMap) {
-        return '<div class="v16-isl-card"><strong style="color:#93c5fd;">' + title + '（' + Object.keys(doneMap).length + '/' + list.length + '）</strong>' +
-          '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;">' +
-          list.map(function (it) {
-            var ok = !!doneMap[it.id];
-            return '<span class="v16-isl-pill" style="' + (ok ? "" : "opacity:0.42;background:rgba(30,41,59,0.7);border-color:#475569;color:#94a3b8;") + '">' + it.icon + ' ' + esc(ok ? it.name : "？？？") + '</span>';
-          }).join("") + '</div></div>';
-      };
+      var artCard = _el("div", "v16-isl-card", null, { style: "border-color:#f59e0b;background:rgba(120,53,15,0.28);" });
+      var artHead = _el("div", "", null, { style: "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;" });
+      artHead.appendChild(_el("strong", "", "🦊 美術商ゴロウの真贋ギャラリー（鑑定購入 1,200ほしベル）", { style: "color:#fde047;" }));
+      artHead.appendChild(_el("button", "v16-isl-btn", "🏛️ 発見済みを博物館へ一括寄贈", { type: "button", id: "v16-ex-donate" }));
+      artCard.appendChild(artHead);
+      if (isl.artOffer.bought) {
+        artCard.appendChild(_el("div", "", "✅ 今日の美術品『" + art.name + "』は鑑定済みです！『次の日へ』で新たな名画が入荷します。", { style: "font-size:12.5px;color:#86efac;" }));
+      } else {
+        artCard.appendChild(_el("div", "", "本日の出品：" + art.icon + "『" + art.name + "』（作者：" + art.author + "）", { style: "font-size:13px;font-weight:800;margin-bottom:4px;" }));
+        artCard.appendChild(_el("div", "", "🔎 " + art.q, { style: "font-size:12.5px;color:#fef9c3;margin-bottom:8px;" }));
+        var artGrid = _el("div", "v16-isl-grid2");
+        artChoices.forEach(function (ch, idx) {
+          artGrid.appendChild(_el("button", "v16-isl-btn sec", "作品" + (idx === 0 ? "A" : "B") + "：" + ch.t, { type: "button", style: "text-align:left;line-height:1.45;", "data-artj": ch.real ? "1" : "0" }));
+        });
+        artCard.appendChild(artGrid);
+      }
+      bodyWrap.appendChild(artCard);
 
-      bodyHtml =
-        '<div class="v16-isl-card" style="border-color:#f59e0b;background:rgba(120,53,15,0.28);">' +
-        '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' +
-        '    <strong style="color:#fde047;">🦊 美術商ゴロウの真贋ギャラリー（鑑定購入 1,200ほしベル）</strong>' +
-        '    <button type="button" class="v16-isl-btn" id="v16-ex-donate">🏛️ 発見済みを博物館へ一括寄贈</button>' +
-        '  </div>' +
-        (isl.artOffer.bought
-          ? '<div style="font-size:12.5px;color:#86efac;">✅ 今日の美術品『' + esc(art.name) + '』は鑑定済みです！『次の日へ』で新たな名画が入荷します。</div>'
-          : ('<div style="font-size:13px;font-weight:800;margin-bottom:4px;">本日の出品：' + art.icon + '『' + esc(art.name) + '』（作者：' + esc(art.author) + '）</div>' +
-             '<div style="font-size:12.5px;color:#fef9c3;margin-bottom:8px;">🔎 ' + esc(art.q) + '</div>' +
-             '<div class="v16-isl-grid2">' +
-             artChoices.map(function (ch, idx) {
-               return '<button type="button" class="v16-isl-btn sec" style="text-align:left;line-height:1.45;" data-artj="' + (ch.real ? "1" : "0") + '">作品' + (idx === 0 ? "A" : "B") + '：' + esc(ch.t) + '</button>';
-             }).join("") +
-             '</div>')) +
-        '</div>' +
-        '<div class="v16-isl-card">' +
-        '  <strong style="color:#fde047;">🎁 図鑑達成マイルストーン（総合 ' + dex.totalDone + '/' + dex.totalAll + '種・' + dex.totalPct + '%）</strong>' +
-        '  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">' +
-        DEX_MILESTONES.map(function (ms) {
-          var got = !!isl.dexMilestones[ms.id];
-          var ready = dex.totalPct >= ms.pct && !got;
-          return '<button type="button" class="v16-isl-btn ' + (ready ? "gold" : "sec") + '" data-dexms="' + ms.id + '"' + (!ready ? " disabled" : "") + '>' + ms.icon + ' ' + ms.pct + '% ' + (got ? "✅済" : (ready ? "🎁受取" : "🔒")) + '</button>';
-        }).join("") +
-        '  </div>' +
-        '</div>' +
-        deptRow("🐟 魚図鑑", FISH_DEX, isl.dex.fish) +
-        deptRow("🦋 虫図鑑", BUG_DEX, isl.dex.bug) +
-        deptRow("🤿 海の幸図鑑", SEA_DEX, isl.dex.sea) +
-        deptRow("🦴 化石ギャラリー", FOSSILS, isl.dex.fossil) +
-        deptRow("🖼️ 名画・彫刻ギャラリー", ART_DEX, isl.dex.art);
+      var msCard = _el("div", "v16-isl-card");
+      msCard.appendChild(_el("strong", "", "🎁 図鑑達成マイルストーン（総合 " + dex.totalDone + "/" + dex.totalAll + "種・" + dex.totalPct + "%）", { style: "color:#fde047;" }));
+      var msRow = _el("div", "", null, { style: "display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;" });
+      DEX_MILESTONES.forEach(function (ms) {
+        var got = !!isl.dexMilestones[ms.id];
+        var ready = dex.totalPct >= ms.pct && !got;
+        msRow.appendChild(_el("button", "v16-isl-btn " + (ready ? "gold" : "sec"), ms.icon + " " + ms.pct + "% " + (got ? "✅済" : (ready ? "🎁受取" : "🔒")), { type: "button", "data-dexms": ms.id, disabled: !ready }));
+      });
+      msCard.appendChild(msRow);
+      bodyWrap.appendChild(msCard);
+
+      var appendDeptRow = function (title, list, doneMap) {
+        var dc = _el("div", "v16-isl-card");
+        dc.appendChild(_el("strong", "", title + "（" + Object.keys(doneMap).length + "/" + list.length + "）", { style: "color:#93c5fd;" }));
+        var dRow = _el("div", "", null, { style: "display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;" });
+        list.forEach(function (it) {
+          var ok = !!doneMap[it.id];
+          dRow.appendChild(_el("span", "v16-isl-pill", it.icon + " " + (ok ? it.name : "？？？"), ok ? null : { style: "opacity:0.42;background:rgba(30,41,59,0.7);border-color:#475569;color:#94a3b8;" }));
+        });
+        dc.appendChild(dRow);
+        bodyWrap.appendChild(dc);
+      };
+      appendDeptRow("🐟 魚図鑑", FISH_DEX, isl.dex.fish);
+      appendDeptRow("🦋 虫図鑑", BUG_DEX, isl.dex.bug);
+      appendDeptRow("🤿 海の幸図鑑", SEA_DEX, isl.dex.sea);
+      appendDeptRow("🦴 化石ギャラリー", FOSSILS, isl.dex.fossil);
+      appendDeptRow("🖼️ 名画・彫刻ギャラリー", ART_DEX, isl.dex.art);
     }
 
     // --- TAB 5: 花交配・料理・DIY ---
     else if (ui.tab === "craft") {
       var m = isl.mats;
-      bodyHtml =
-        '<div class="v16-isl-card">' +
-        '  <strong style="color:#f9a8d4;">🌷 園芸＆花の交配ラボ（遺伝法則を活かしてレア色を咲かせよう！）</strong>' +
-        '  <div style="font-size:11.5px;color:#cbd5e1;margin:4px 0 8px;">' +
-        HYBRID_RULES.map(function (r) { return '<span class="v16-isl-pill" style="margin:2px;">' + esc(r.note) + '</span>'; }).join("") +
-        '  </div>' +
-        '  <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">' +
-        '    <select id="v16-ex-fsp" style="background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:4px 7px;font-size:12px;">' +
-        FLOWER_SPECIES.map(function (s) { return '<option value="' + s.id + '"' + (ui.selFlowerSp === s.id ? " selected" : "") + '>' + s.icon + ' ' + s.name + '</option>'; }).join("") +
-        '    </select>' +
-        '    <select id="v16-ex-fcol" style="background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:4px 7px;font-size:12px;">' +
-        ["red","white","yellow"].map(function (c) { return '<option value="' + c + '"' + (ui.selFlowerCol === c ? " selected" : "") + '>' + FLOWER_COLORS[c].label + 'のタネ(120)</option>'; }).join("") +
-        '    </select>' +
-        '    <button type="button" class="v16-isl-btn" id="v16-ex-plant">🌱 農園へ植える</button>' +
-        '    <button type="button" class="v16-isl-btn sec" id="v16-ex-waterall">🚿 すべての花に水やり</button>' +
-        '    <span class="v16-isl-pill">現在の花数：' + isl.flowerPlots.length + '株</span>' +
-        '  </div>' +
-        '</div>' +
-        '<div class="v16-isl-card">' +
-        '  <strong style="color:#fde047;">🍳 料理クラフト（素材：🍎' + (m.apple||0) + ' 🍑' + (m.peach||0) + ' 🌾' + (m.wheat||0) + ' 🍅' + (m.tomato||0) + ' 🐟' + (m.fishMat||0) + '）</strong>' +
-        '  <div class="v16-isl-grid2" style="margin-top:7px;">' +
-        COOK_RECIPES.map(function (rec) {
-          var own = isl.dishes[rec.id] || 0;
-          return '<div style="padding:8px;border-radius:9px;background:rgba(30,41,59,0.85);border:1px solid #475569;display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
-            '<div style="font-size:12px;"><strong>' + rec.icon + ' ' + esc(rec.name) + '</strong> (所持' + own + ')<div style="font-size:10.5px;color:#93c5fd;">' + esc(rec.desc) + '</div></div>' +
-            '<div style="display:flex;gap:4px;"><button type="button" class="v16-isl-btn" style="font-size:11px;" data-cook="' + rec.id + '">作る</button>' +
-            (own > 0 ? '<button type="button" class="v16-isl-btn gold" style="font-size:11px;" data-scook="' + rec.id + '">売る(' + rec.sell + ')</button>' : '') + '</div></div>';
-        }).join("") +
-        '  </div>' +
-        '</div>' +
-        '<div class="v16-isl-card">' +
-        '  <strong style="color:#7dd3fc;">🔨 DIY作業台（素材：🪵木' + (m.wood||0) + ' ⛓️鉄' + (m.iron||0) + ' 🧱粘土' + (m.clay||0) + ' ✨星片' + (m.starFrag||0) + '）</strong>' +
-        '  <div class="v16-isl-grid2" style="margin-top:7px;">' +
-        DIY_RECIPES.map(function (rec) {
-          var okStage = isStageReqMet(rec.reqStage);
-          var matTxt = Object.keys(rec.mat).map(function (k) { return k + "×" + rec.mat[k]; }).join(" ");
-          return '<div style="padding:8px;border-radius:9px;background:rgba(30,41,59,0.85);border:1px solid ' + (okStage ? "#38bdf8" : "#475569") + ';display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
-            '<div style="font-size:12px;"><strong>' + rec.icon + ' ' + esc(rec.name) + '</strong><div style="font-size:10.5px;color:#cbd5e1;">必要:' + esc(matTxt) + (rec.reqStage ? ' / 本編S' + rec.reqStage : '') + '</div></div>' +
-            '<button type="button" class="v16-isl-btn" style="font-size:11px;" data-diy="' + rec.id + '"' + (!okStage ? " disabled" : "") + '>' + (okStage ? "DIY作成" : "🔒S" + rec.reqStage) + '</button></div>';
-        }).join("") +
-        '  </div>' +
-        '</div>';
+      var flCard = _el("div", "v16-isl-card");
+      flCard.appendChild(_el("strong", "", "🌷 園芸＆花の交配ラボ（遺伝法則を活かしてレア色を咲かせよう！）", { style: "color:#f9a8d4;" }));
+      var hyRow = _el("div", "", null, { style: "font-size:11.5px;color:#cbd5e1;margin:4px 0 8px;" });
+      HYBRID_RULES.forEach(function (r) {
+        hyRow.appendChild(_el("span", "v16-isl-pill", r.note, { style: "margin:2px;" }));
+      });
+      flCard.appendChild(hyRow);
+      var flCtrl = _el("div", "", null, { style: "display:flex;flex-wrap:wrap;gap:6px;align-items:center;" });
+      var fspSel = _el("select", "", null, { id: "v16-ex-fsp", style: "background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:4px 7px;font-size:12px;" });
+      FLOWER_SPECIES.forEach(function (sp) {
+        fspSel.appendChild(_el("option", "", sp.icon + " " + sp.name, { value: sp.id, selected: ui.selFlowerSp === sp.id }));
+      });
+      fspSel.value = ui.selFlowerSp;
+      flCtrl.appendChild(fspSel);
+      var fcolSel = _el("select", "", null, { id: "v16-ex-fcol", style: "background:#0f172a;color:#fff;border:1px solid #475569;border-radius:6px;padding:4px 7px;font-size:12px;" });
+      ["red", "white", "yellow"].forEach(function (c) {
+        fcolSel.appendChild(_el("option", "", FLOWER_COLORS[c].label + "のタネ(120)", { value: c, selected: ui.selFlowerCol === c }));
+      });
+      fcolSel.value = ui.selFlowerCol;
+      flCtrl.appendChild(fcolSel);
+      flCtrl.appendChild(_el("button", "v16-isl-btn", "🌱 農園へ植える", { type: "button", id: "v16-ex-plant" }));
+      flCtrl.appendChild(_el("button", "v16-isl-btn sec", "🚿 すべての花に水やり", { type: "button", id: "v16-ex-waterall" }));
+      flCtrl.appendChild(_el("span", "v16-isl-pill", "現在の花数：" + isl.flowerPlots.length + "株"));
+      flCard.appendChild(flCtrl);
+      bodyWrap.appendChild(flCard);
+
+      var cookCard = _el("div", "v16-isl-card");
+      cookCard.appendChild(_el("strong", "", "🍳 料理クラフト（素材：🍎" + (m.apple || 0) + " 🍑" + (m.peach || 0) + " 🌾" + (m.wheat || 0) + " 🍅" + (m.tomato || 0) + " 🐟" + (m.fishMat || 0) + "）", { style: "color:#fde047;" }));
+      var cookGrid = _el("div", "v16-isl-grid2", null, { style: "margin-top:7px;" });
+      COOK_RECIPES.forEach(function (rec) {
+        var own = isl.dishes[rec.id] || 0;
+        var row = _el("div", "", null, { style: "padding:8px;border-radius:9px;background:rgba(30,41,59,0.85);border:1px solid #475569;display:flex;justify-content:space-between;align-items:center;gap:6px;" });
+        var info = _el("div", "", null, { style: "font-size:12px;" });
+        info.appendChild(_el("strong", "", rec.icon + " " + rec.name));
+        info.appendChild(_txt(" (所持" + own + ")"));
+        info.appendChild(_el("div", "", rec.desc, { style: "font-size:10.5px;color:#93c5fd;" }));
+        row.appendChild(info);
+        var bWrap = _el("div", "", null, { style: "display:flex;gap:4px;" });
+        bWrap.appendChild(_el("button", "v16-isl-btn", "作る", { type: "button", style: "font-size:11px;", "data-cook": rec.id }));
+        if (own > 0) bWrap.appendChild(_el("button", "v16-isl-btn gold", "売る(" + rec.sell + ")", { type: "button", style: "font-size:11px;", "data-scook": rec.id }));
+        row.appendChild(bWrap);
+        cookGrid.appendChild(row);
+      });
+      cookCard.appendChild(cookGrid);
+      bodyWrap.appendChild(cookCard);
+
+      var diyCard = _el("div", "v16-isl-card");
+      diyCard.appendChild(_el("strong", "", "🔨 DIY作業台（素材：🪵木" + (m.wood || 0) + " ⛓️鉄" + (m.iron || 0) + " 🧱粘土" + (m.clay || 0) + " ✨星片" + (m.starFrag || 0) + "）", { style: "color:#7dd3fc;" }));
+      var diyGrid = _el("div", "v16-isl-grid2", null, { style: "margin-top:7px;" });
+      DIY_RECIPES.forEach(function (rec) {
+        var okStage = isStageReqMet(rec.reqStage);
+        var matTxt = Object.keys(rec.mat).map(function (k) { return k + "×" + rec.mat[k]; }).join(" ");
+        var row = _el("div", "", null, { style: "padding:8px;border-radius:9px;background:rgba(30,41,59,0.85);border:1px solid " + (okStage ? "#38bdf8" : "#475569") + ";display:flex;justify-content:space-between;align-items:center;gap:6px;" });
+        var info = _el("div", "", null, { style: "font-size:12px;" });
+        info.appendChild(_el("strong", "", rec.icon + " " + rec.name));
+        info.appendChild(_el("div", "", "必要:" + matTxt + (rec.reqStage ? " / 本編S" + rec.reqStage : ""), { style: "font-size:10.5px;color:#cbd5e1;" }));
+        row.appendChild(info);
+        row.appendChild(_el("button", "v16-isl-btn", okStage ? "DIY作成" : ("🔒S" + rec.reqStage), { type: "button", style: "font-size:11px;", "data-diy": rec.id, disabled: !okStage }));
+        diyGrid.appendChild(row);
+      });
+      diyCard.appendChild(diyGrid);
+      bodyWrap.appendChild(diyCard);
     }
 
     // --- TAB 6: 住民＆キャンプ場 ---
     else if (ui.tab === "res") {
       var campR = isl.campVisitor ? RESIDENTS.find(function (x) { return x.id === isl.campVisitor; }) : null;
-      var campHtml = '<div class="v16-isl-card" style="border-color:#34d399;background:rgba(6,78,59,0.4);">' +
-        '<strong style="color:#a7f3d0;">⛺ 本日のキャンプサイト来訪者</strong>';
+      var campCard = _el("div", "v16-isl-card", null, { style: "border-color:#34d399;background:rgba(6,78,59,0.4);" });
+      campCard.appendChild(_el("strong", "", "⛺ 本日のキャンプサイト来訪者", { style: "color:#a7f3d0;" }));
       if (campR) {
         if (ui.campQuiz) {
-          campHtml += '<div style="margin-top:6px;font-size:13px;">' + campR.icon + ' ' + esc(campR.name) + 'との移住クイズ勝負！：<strong>' + esc(ui.campQuiz.q) + '</strong></div>' +
-            '<div class="v16-isl-grid2" style="margin-top:6px;">' +
-            ui.campQuiz.opts.map(function (op, i) { return '<button type="button" class="v16-isl-btn sec" data-cqa="' + i + '">' + esc(op) + '</button>'; }).join("") +
-            '</div>';
+          var cqDiv = _el("div", "", null, { style: "margin-top:6px;font-size:13px;" });
+          cqDiv.appendChild(_txt(campR.icon + " " + campR.name + "との移住クイズ勝負！："));
+          cqDiv.appendChild(_el("strong", "", ui.campQuiz.q));
+          campCard.appendChild(cqDiv);
+          var cqGrid = _el("div", "v16-isl-grid2", null, { style: "margin-top:6px;" });
+          ui.campQuiz.opts.forEach(function (op, i) {
+            cqGrid.appendChild(_el("button", "v16-isl-btn sec", op, { type: "button", "data-cqa": i }));
+          });
+          campCard.appendChild(cqGrid);
         } else {
-          campHtml += '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:6px;">' +
-            '<div><strong>' + campR.icon + ' ' + esc(campR.name) + '</strong>（' + esc(campR.type) + '・' + esc(campR.pers) + '／好き：' + esc(campR.fav) + '）が遊びに来ています！</div>' +
-            '<button type="button" class="v16-isl-btn gold" id="v16-ex-camp-start">🏕️ クイズ勝負で移住スカウト！</button></div>';
+          var cRow = _el("div", "", null, { style: "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:6px;" });
+          var cInfo = _el("div");
+          cInfo.appendChild(_el("strong", "", campR.icon + " " + campR.name));
+          cInfo.appendChild(_txt("（" + campR.type + "・" + campR.pers + "／好き：" + campR.fav + "）が遊びに来ています！"));
+          cRow.appendChild(cInfo);
+          cRow.appendChild(_el("button", "v16-isl-btn gold", "🏕️ クイズ勝負で移住スカウト！", { type: "button", id: "v16-ex-camp-start" }));
+          campCard.appendChild(cRow);
         }
       } else {
-        campHtml += '<div style="font-size:12px;color:#cbd5e1;margin-top:4px;">本日の来訪者は移住済み、または全住民が島に暮らしています！（『次の日へ』で新しい来訪者が到着）</div>';
+        campCard.appendChild(_el("div", "", "本日の来訪者は移住済み、または全住民が島に暮らしています！（『次の日へ』で新しい来訪者が到着）", { style: "font-size:12px;color:#cbd5e1;margin-top:4px;" }));
       }
-      campHtml += '</div>';
+      bodyWrap.appendChild(campCard);
 
-      bodyHtml = campHtml +
-        '<div class="v16-isl-grid2">' +
-        RESIDENTS.map(function (r) {
-          var joined = isl.residents.indexOf(r.id) >= 0;
-          var lv = isl.hearts[r.id] || 0;
-          var hasBadge = !!isl.resBadges[r.id];
-          var line = (r.lines && (r.lines[env.weather === "rain" ? "rain" : env.time] || r.lines.day)) || "";
-          return '<div class="v16-isl-card" style="border-color:' + (joined ? "#34d399" : "#475569") + ';">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-            '  <strong>' + r.icon + ' ' + esc(r.name) + ' <small style="color:#93c5fd;">(' + esc(r.pers) + ')</small></strong>' +
-            '  <span class="v16-isl-pill">' + (joined ? ("❤️Lv." + lv + (hasBadge ? " 🏅絆" : "")) : (r.reqStage ? "🔒本編S" + r.reqStage : "未移住")) + '</span>' +
-            '</div>' +
-            '<div style="font-size:11.5px;color:#e2e8f0;margin:6px 0;line-height:1.5;">「' + esc(line) + '」</div>' +
-            (joined
-              ? ('<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
-                 '  <button type="button" class="v16-isl-btn" style="font-size:11px;" data-rtalk="' + r.id + '">💬 お話し</button>' +
-                 '  <button type="button" class="v16-isl-btn gold" style="font-size:11px;" data-rgift="' + r.id + '">🎁 フルーツ/料理を贈る</button>' +
-                 '</div>')
-              : ('<button type="button" class="v16-isl-btn sec" style="font-size:11px;" data-rinv="' + r.id + '"' + (!isStageReqMet(r.reqStage) ? " disabled" : "") + '>' + (isStageReqMet(r.reqStage) ? "✉️ 島へ招待する(1,500ほしベル)" : "🔒 本編S" + r.reqStage + "到達で解放") + '</button>')) +
-            '</div>';
-        }).join("") +
-        '</div>';
+      var resGrid = _el("div", "v16-isl-grid2");
+      RESIDENTS.forEach(function (r) {
+        var joined = isl.residents.indexOf(r.id) >= 0;
+        var lv = isl.hearts[r.id] || 0;
+        var hasBadge = !!isl.resBadges[r.id];
+        var line = (r.lines && (r.lines[env.weather === "rain" ? "rain" : env.time] || r.lines.day)) || "";
+        var rc = _el("div", "v16-isl-card", null, { style: "border-color:" + (joined ? "#34d399" : "#475569") + ";" });
+        var rTop = _el("div", "", null, { style: "display:flex;justify-content:space-between;align-items:center;" });
+        var rName = _el("strong");
+        rName.appendChild(_txt(r.icon + " " + r.name + " "));
+        rName.appendChild(_el("small", "", "(" + r.pers + ")", { style: "color:#93c5fd;" }));
+        rTop.appendChild(rName);
+        rTop.appendChild(_el("span", "v16-isl-pill", joined ? ("❤️Lv." + lv + (hasBadge ? " 🏅絆" : "")) : (r.reqStage ? "🔒本編S" + r.reqStage : "未移住")));
+        rc.appendChild(rTop);
+        rc.appendChild(_el("div", "", "「" + line + "」", { style: "font-size:11.5px;color:#e2e8f0;margin:6px 0;line-height:1.5;" }));
+        if (joined) {
+          var rAct = _el("div", "", null, { style: "display:flex;gap:5px;flex-wrap:wrap;" });
+          rAct.appendChild(_el("button", "v16-isl-btn", "💬 お話し", { type: "button", style: "font-size:11px;", "data-rtalk": r.id }));
+          rAct.appendChild(_el("button", "v16-isl-btn gold", "🎁 フルーツ/料理を贈る", { type: "button", style: "font-size:11px;", "data-rgift": r.id }));
+          rc.appendChild(rAct);
+        } else {
+          var okSt = isStageReqMet(r.reqStage);
+          rc.appendChild(_el("button", "v16-isl-btn sec", okSt ? "✉️ 島へ招待する(1,500ほしベル)" : ("🔒 本編S" + r.reqStage + "到達で解放"), { type: "button", style: "font-size:11px;", "data-rinv": r.id, disabled: !okSt }));
+        }
+        resGrid.appendChild(rc);
+      });
+      bodyWrap.appendChild(resGrid);
     }
 
     // --- TAB 7: 島評価・マイレージ・着せ替え ---
     else {
-      bodyHtml =
-        '<div class="v16-isl-card" style="border-color:#fde047;">' +
-        '  <strong style="font-size:15px;color:#fde047;">🏝️ 島の総合評価：' + rank.stars + '（★' + rank.rank + ' / スコア ' + rank.score + '点）</strong>' +
-        '  <div class="v16-isl-grid3" style="margin-top:8px;">' +
-        '    <div style="padding:7px;border-radius:8px;background:rgba(15,23,42,0.8);">🌿 自然（花・交配）：<strong>' + rank.breakdown.nature + '/100</strong></div>' +
-        '    <div style="padding:7px;border-radius:8px;background:rgba(15,23,42,0.8);">🏗️ 景観（家具・道・橋）：<strong>' + rank.breakdown.scenery + '/100</strong></div>' +
-        '    <div style="padding:7px;border-radius:8px;background:rgba(15,23,42,0.8);">🏛️ 文化（図鑑・家・住民）：<strong>' + rank.breakdown.culture + '/100</strong></div>' +
-        '  </div>' +
-        '  <div style="font-size:11.5px;color:#86efac;margin-top:6px;">★5到達で伝説の『すずらん』を自動獲得！ RPG本編の仲間加入・レア出現率にも連動します。</div>' +
-        '</div>' +
-        '<div class="v16-isl-card">' +
-        '  <strong style="color:#7dd3fc;">🎫 ほしぞらマイレージ（所持：' + (isl.miles || 0).toLocaleString() + ' マイル）</strong>' +
-        '  <div style="display:flex;flex-direction:column;gap:6px;margin-top:7px;">' +
-        DAILY_MILES.map(function (dm) {
-          var key = dm.id.replace("m_", "");
-          var cur = isl.dailyProg[key] || 0;
-          var done = cur >= dm.goal;
-          var claimed = !!isl.dailyClaimed[dm.id];
-          return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 9px;border-radius:8px;background:rgba(30,41,59,0.85);font-size:12px;">' +
-            '<span>' + dm.icon + ' ' + esc(dm.text) + '（' + Math.min(dm.goal, cur) + '/' + dm.goal + '）</span>' +
-            '<button type="button" class="v16-isl-btn ' + (done && !claimed ? "gold" : "sec") + '" style="font-size:11px;" data-dm="' + dm.id + '"' + (!done || claimed ? " disabled" : "") + '>' + (claimed ? "✅受取済" : (done ? "🎁受取(+" + dm.rewardMiles + "M)" : "進行中")) + '</button></div>';
-        }).join("") +
-        '  </div>' +
-        '</div>' +
-        '<div class="v16-isl-card">' +
-        '  <strong style="color:#f9a8d4;">👗 きせかえクローゼット</strong>' +
-        '  <div class="v16-isl-grid3" style="margin-top:7px;">' +
-        OUTFITS.map(function (o) {
-          var own = !!isl.ownedOutfits[o.id];
-          var eq = isl.outfit === o.id;
-          return '<button type="button" class="v16-isl-btn ' + (eq ? "" : "sec") + '" data-outf="' + o.id + '">' + o.icon + ' ' + esc(o.name) + ' ' + (eq ? "【着用中】" : (own ? "着る" : "(" + o.cost + ")")) + '</button>';
-        }).join("") +
-        '  </div>' +
-        '</div>';
+      var evCard = _el("div", "v16-isl-card", null, { style: "border-color:#fde047;" });
+      evCard.appendChild(_el("strong", "", "🏝️ 島の総合評価：" + rank.stars + "（★" + rank.rank + " / スコア " + rank.score + "点）", { style: "font-size:15px;color:#fde047;" }));
+      var bGrid = _el("div", "v16-isl-grid3", null, { style: "margin-top:8px;" });
+      [
+        ["🌿 自然（花・交配）：", rank.breakdown.nature + "/100"],
+        ["🏗️ 景観（家具・道・橋）：", rank.breakdown.scenery + "/100"],
+        ["🏛️ 文化（図鑑・家・住民）：", rank.breakdown.culture + "/100"]
+      ].forEach(function (pair) {
+        var b = _el("div", "", null, { style: "padding:7px;border-radius:8px;background:rgba(15,23,42,0.8);" });
+        b.appendChild(_txt(pair[0]));
+        b.appendChild(_el("strong", "", pair[1]));
+        bGrid.appendChild(b);
+      });
+      evCard.appendChild(bGrid);
+      evCard.appendChild(_el("div", "", "★5到達で伝説の『すずらん』を自動獲得！ RPG本編の仲間加入・レア出現率にも連動します。", { style: "font-size:11.5px;color:#86efac;margin-top:6px;" }));
+      bodyWrap.appendChild(evCard);
+
+      var mCard2 = _el("div", "v16-isl-card");
+      mCard2.appendChild(_el("strong", "", "🎫 ほしぞらマイレージ（所持：" + (isl.miles || 0).toLocaleString() + " マイル）", { style: "color:#7dd3fc;" }));
+      var mList = _el("div", "", null, { style: "display:flex;flex-direction:column;gap:6px;margin-top:7px;" });
+      DAILY_MILES.forEach(function (dm) {
+        var key = dm.id.replace("m_", "");
+        var cur = isl.dailyProg[key] || 0;
+        var done = cur >= dm.goal;
+        var claimed = !!isl.dailyClaimed[dm.id];
+        var row = _el("div", "", null, { style: "display:flex;justify-content:space-between;align-items:center;padding:6px 9px;border-radius:8px;background:rgba(30,41,59,0.85);font-size:12px;" });
+        row.appendChild(_el("span", "", dm.icon + " " + dm.text + "（" + Math.min(dm.goal, cur) + "/" + dm.goal + "）"));
+        row.appendChild(_el("button", "v16-isl-btn " + (done && !claimed ? "gold" : "sec"), claimed ? "✅受取済" : (done ? "🎁受取(+" + dm.rewardMiles + "M)" : "進行中"), { type: "button", style: "font-size:11px;", "data-dm": dm.id, disabled: !done || claimed }));
+        mList.appendChild(row);
+      });
+      mCard2.appendChild(mList);
+      bodyWrap.appendChild(mCard2);
+
+      var oCard2 = _el("div", "v16-isl-card");
+      oCard2.appendChild(_el("strong", "", "👗 きせかえクローゼット", { style: "color:#f9a8d4;" }));
+      var oGrid = _el("div", "v16-isl-grid3", null, { style: "margin-top:7px;" });
+      OUTFITS.forEach(function (o) {
+        var own = !!isl.ownedOutfits[o.id];
+        var eq = isl.outfit === o.id;
+        oGrid.appendChild(_el("button", "v16-isl-btn " + (eq ? "" : "sec"), o.icon + " " + o.name + " " + (eq ? "【着用中】" : (own ? "着る" : "(" + o.cost + ")")), { type: "button", "data-outf": o.id }));
+      });
+      oCard2.appendChild(oGrid);
+      bodyWrap.appendChild(oCard2);
     }
 
-    container.innerHTML =
-      '<div class="v16-isl-shell">' +
-      '  <div class="v16-isl-hd">' +
-      '    <div><strong style="font-size:15.5px;color:#fef08a;">🏝️ ほしぞらアイランド</strong> ' +
-      '      <span class="v16-isl-pill">' + isl.dayCount + '日目</span> ' +
-      '      <span class="v16-isl-pill">' + rank.stars + '</span> ' +
-      '      <span class="v16-isl-pill">💰 ' + (isl.bells || 0).toLocaleString() + ' ほしベル</span> ' +
-      '      <span class="v16-isl-pill">💎 ' + (isl.gems || 0) + '</span></div>' +
-      (isStandalone ? '    <button type="button" id="v16-ex-close" class="v16-isl-btn sec">✕ とじる</button>' : '') +
-      '  </div>' +
-      '  <div class="v16-isl-tabs">' +
-      tabs.map(function (t) { return '<button type="button" class="v16-isl-tab ' + (ui.tab === t.id ? "active" : "") + '" data-itab="' + t.id + '">' + esc(t.label) + '</button>'; }).join("") +
-      '  </div>' +
-      '  <div style="padding:6px 12px;background:rgba(2,6,23,0.65);border-bottom:1px solid rgba(56,189,248,0.28);font-size:12px;color:#fef08a;">' + esc(ui.msg) + '</div>' +
-      '  <div class="v16-isl-body">' + bodyHtml + '</div>' +
-      '</div>';
+    _clear(container);
+    var shell = _el("div", "v16-isl-shell");
+    var hd = _el("div", "v16-isl-hd");
+    var hdLeft = _el("div");
+    hdLeft.appendChild(_el("strong", "", "🏝️ ほしぞらアイランド", { style: "font-size:15.5px;color:#fef08a;" }));
+    hdLeft.appendChild(_txt(" "));
+    hdLeft.appendChild(_el("span", "v16-isl-pill", isl.dayCount + "日目"));
+    hdLeft.appendChild(_txt(" "));
+    hdLeft.appendChild(_el("span", "v16-isl-pill", rank.stars));
+    hdLeft.appendChild(_txt(" "));
+    hdLeft.appendChild(_el("span", "v16-isl-pill", "💰 " + (isl.bells || 0).toLocaleString() + " ほしベル"));
+    hdLeft.appendChild(_txt(" "));
+    hdLeft.appendChild(_el("span", "v16-isl-pill", "💎 " + (isl.gems || 0)));
+    hd.appendChild(hdLeft);
+    if (isStandalone) hd.appendChild(_el("button", "v16-isl-btn sec", "✕ とじる", { type: "button", id: "v16-ex-close" }));
+    shell.appendChild(hd);
+
+    var tabsBar = _el("div", "v16-isl-tabs");
+    tabs.forEach(function (t) {
+      tabsBar.appendChild(_el("button", "v16-isl-tab " + (ui.tab === t.id ? "active" : ""), t.label, { type: "button", "data-itab": t.id }));
+    });
+    shell.appendChild(tabsBar);
+    shell.appendChild(_el("div", "", ui.msg, { style: "padding:6px 12px;background:rgba(2,6,23,0.65);border-bottom:1px solid rgba(56,189,248,0.28);font-size:12px;color:#fef08a;" }));
+    shell.appendChild(bodyWrap);
+    container.appendChild(shell);
 
     // イベント結線
     var cl = container.querySelector("#v16-ex-close");
@@ -2836,7 +2992,7 @@
 
   function open(initialTab) {
     if (typeof document === "undefined" || !document.body) return false;
-    try { if (SL.Engine && SL.Engine.clearAllInputs) SL.Engine.clearAllInputs(); } catch (_) {}
+    try { if (SL.Engine && SL.Engine.clearAllInputs) SL.Engine.clearAllInputs(); } catch (_) { void _; }
     close();
     loadIsland();
     if (initialTab) ui.tab = initialTab;
@@ -2856,7 +3012,7 @@
     if (typeof document === "undefined") return;
     var ov = document.getElementById(MODAL_ID);
     if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
-    try { if (SL.Engine && SL.Engine.clearAllInputs) SL.Engine.clearAllInputs(); } catch (_) {}
+    try { if (SL.Engine && SL.Engine.clearAllInputs) SL.Engine.clearAllInputs(); } catch (_) { void _; }
   }
 
   function mountDirectButtons() {

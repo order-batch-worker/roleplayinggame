@@ -509,13 +509,13 @@
         }
       });
       localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function clearState() {
     try {
       if (typeof localStorage !== "undefined") localStorage.removeItem(STORAGE_KEY);
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   /* --- 9. Layer 1: Multi-Layer Text & Log Analysis + Historical Copy-Paste Guard --- */
@@ -1259,29 +1259,67 @@
     (document.head || document.documentElement).appendChild(st);
   }
 
-  function buildResultCardHtml(p52) {
-    var badges = p52.domains.map(function (d) {
-      return "<span class='v18-p52-badge'>" + escHtml(d.no + d.shortName + " " + d.visibleLabel) + "</span>";
-    }).join("");
+  function _txt(v) {
+    var str = String(v == null ? "" : v);
+    if (typeof document.createTextNode === "function") return document.createTextNode(str);
+    var sp = document.createElement("span");
+    sp.textContent = str;
+    return sp;
+  }
+  function _el(tag, cls, text, attrs) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = String(text);
+    if (attrs) {
+      for (var k in attrs) {
+        if (!Object.prototype.hasOwnProperty.call(attrs, k) || attrs[k] == null) continue;
+        if (k === "style") el.style.cssText = attrs[k];
+        else if (k === "id") el.id = attrs[k];
+        else if (k === "type") el.type = attrs[k];
+        else if (k === "value") el.value = attrs[k];
+        else if (k === "placeholder") el.placeholder = attrs[k];
+        else if (k === "checked") { el.checked = !!attrs[k]; if (attrs[k]) el.setAttribute("checked", ""); }
+        else if (k === "selected") { el.selected = !!attrs[k]; if (attrs[k]) el.setAttribute("selected", ""); }
+        else el.setAttribute(k, String(attrs[k]));
+      }
+    }
+    return el;
+  }
+  function _clear(el) {
+    while (el && el.firstChild) el.removeChild(el.firstChild);
+  }
+
+  function appendResultCardDom(card, p52) {
+    card.appendChild(_el("h4", "", "🌱 家庭学習5領域ローカル伴走フィードバック（オフライン完結）"));
+    var bWrap = _el("div", "v18-p52-badges");
+    p52.domains.forEach(function (d) {
+      bWrap.appendChild(_el("span", "v18-p52-badge", d.no + d.shortName + " " + d.visibleLabel));
+    });
+    card.appendChild(bWrap);
     var s = p52.narrative.slots;
-    var yutoriHtml = p52.yutoriOffer && p52.yutoriOffer.triggered
-      ? "<div class='v18-p52-yutori'><b>🌟 ゆとりがあれば挑戦してみよう</b><br>" + escHtml(s.s7_yutoriOffer) + "</div>"
-      : "";
-    var teacherDetails = SL._HOME_STUDY_ONLY ? "" : (
-      "<details style='margin-top:8px;font-size:11.5px;color:#cbd5e1;'><summary style='cursor:pointer;color:#93c5fd;'>👩‍🏫 教員向け専門見取り（5領域15段階・8軸非認知・育成資質）</summary>" +
-      "<div style='margin-top:6px;'>" + escHtml(p52.teacherSummary) + "</div></details>"
-    );
-    return "<h4>🌱 家庭学習5領域ローカル伴走フィードバック（オフライン完結）</h4>" +
-      "<div class='v18-p52-badges'>" + badges + "</div>" +
-      "<div>" + escHtml(s.s1_approval) + "</div>" +
-      "<div style='margin-top:4px;'>" + escHtml(s.s2_insight) + "</div>" +
-      "<div style='margin-top:4px;color:#a7f3d0;'><b>✨ いま身につく力（" + escHtml(p52.narrative.whyFutureName) + "）</b>：" + escHtml(s.s3_whyNow) + "</div>" +
-      "<div style='margin-top:6px;color:#fde68a;'>" + escHtml(s.s4_zpdNext) + "</div>" +
-      "<div style='margin-top:4px;color:#bae6fd;'>" + escHtml(s.s5_subjectLens) + "</div>" +
-      "<div style='margin-top:4px;'>" + escHtml(s.s6_cheer) + "</div>" +
-      yutoriHtml +
-      "<div class='v18-p52-rule'>📌 " + escHtml(p52.aiRuleReminder) + "</div>" +
-      teacherDetails;
+    card.appendChild(_el("div", "", s.s1_approval));
+    card.appendChild(_el("div", "", s.s2_insight, { style: "margin-top:4px;" }));
+    var whyDiv = _el("div", "", null, { style: "margin-top:4px;color:#a7f3d0;" });
+    whyDiv.appendChild(_el("b", "", "✨ いま身につく力（" + p52.narrative.whyFutureName + "）"));
+    whyDiv.appendChild(_txt("：" + s.s3_whyNow));
+    card.appendChild(whyDiv);
+    card.appendChild(_el("div", "", s.s4_zpdNext, { style: "margin-top:6px;color:#fde68a;" }));
+    card.appendChild(_el("div", "", s.s5_subjectLens, { style: "margin-top:4px;color:#bae6fd;" }));
+    card.appendChild(_el("div", "", s.s6_cheer, { style: "margin-top:4px;" }));
+    if (p52.yutoriOffer && p52.yutoriOffer.triggered) {
+      var yDiv = _el("div", "v18-p52-yutori");
+      yDiv.appendChild(_el("b", "", "🌟 ゆとりがあれば挑戦してみよう"));
+      yDiv.appendChild(_el("br"));
+      yDiv.appendChild(_txt(s.s7_yutoriOffer));
+      card.appendChild(yDiv);
+    }
+    card.appendChild(_el("div", "v18-p52-rule", "📌 " + p52.aiRuleReminder));
+    if (!SL._HOME_STUDY_ONLY) {
+      var det = _el("details", "", null, { style: "margin-top:8px;font-size:11.5px;color:#cbd5e1;" });
+      det.appendChild(_el("summary", "", "👩‍🏫 教員向け専門見取り（5領域15段階・8軸非認知・育成資質）", { style: "cursor:pointer;color:#93c5fd;" }));
+      det.appendChild(_el("div", "", p52.teacherSummary, { style: "margin-top:6px;" }));
+      card.appendChild(det);
+    }
   }
 
   function injectResultCard(evBox, res) {
@@ -1295,7 +1333,7 @@
     }
     var card = document.createElement("div");
     card.className = CARD_CLASS;
-    card.innerHTML = buildResultCardHtml(res.phase52);
+    appendResultCardDom(card, res.phase52);
     evBox.appendChild(card);
     if (evBox.setAttribute) evBox.setAttribute("data-p52-rendered", key);
     return true;
@@ -1324,7 +1362,7 @@
               date: inp.date
             }, res);
           }
-        } catch (_) {}
+        } catch (_) { void _; }
         return res;
       };
       iq._p52Hooked = true;
@@ -1338,7 +1376,7 @@
         var out = prevEnhance(evBox, res);
         try {
           if (evBox && res && res.phase52) injectResultCard(evBox, res);
-        } catch (_) {}
+        } catch (_) { void _; }
         return out;
       };
       uiPro._p52Hooked = true;
@@ -1368,74 +1406,121 @@
       var st = loadState();
       var wb = st.weeklyBoard;
       var last = st.lastReport;
-      var tabsHtml =
-        "<button type='button' class='v18-p52-tab" + (activeTab === "strategy" ? " active" : "") + "' data-p52-tab='strategy'>📋 週間作戦＆1分ログ</button>" +
-        "<button type='button' class='v18-p52-tab" + (activeTab === "feedback" ? " active" : "") + "' data-p52-tab='feedback'>🌱 最新ローカル伴走診断</button>" +
-        "<button type='button' class='v18-p52-tab" + (activeTab === "rubric" ? " active" : "") + "' data-p52-tab='rubric'>📚 全10教科ルーブリック</button>" +
-        (SL._HOME_STUDY_ONLY ? "" : "<button type='button' class='v18-p52-tab" + (activeTab === "teacher" ? " active" : "") + "' data-p52-tab='teacher'>👩‍🏫 教員所見・授業導入3分</button>");
+      _clear(overlay);
+      var panel = _el("div", "v18-p52-panel");
+      var topRow = _el("div", "", null, { style: "display:flex;justify-content:space-between;align-items:center;" });
+      topRow.appendChild(_el("h3", "", "🌱 今週の学びの作戦＆アドバイス", { style: "margin:0;color:#6ee7b7;" }));
+      topRow.appendChild(_el("button", "v18-p52-tab", "✕ 閉じる", { type: "button", id: "v18-p52-close" }));
+      panel.appendChild(topRow);
 
-      var bodyHtml = "";
+      var tabsBar = _el("div", "v18-p52-tabs");
+      var tabDefs = [
+        ["strategy", "📋 週間作戦＆1分ログ"],
+        ["feedback", "🌱 最新ローカル伴走診断"],
+        ["rubric", "📚 全10教科ルーブリック"]
+      ];
+      if (!SL._HOME_STUDY_ONLY) tabDefs.push(["teacher", "👩‍🏫 教員所見・授業導入3分"]);
+      tabDefs.forEach(function (td) {
+        tabsBar.appendChild(_el("button", "v18-p52-tab" + (activeTab === td[0] ? " active" : ""), td[1], { type: "button", "data-p52-tab": td[0] }));
+      });
+      panel.appendChild(tabsBar);
+
+      var bodyDiv = _el("div");
       if (activeTab === "strategy") {
-        var stratChecks = STRATEGY_OPTIONS.map(function (o) {
-          var checked = (wb.strategies || []).indexOf(o.id) >= 0 ? " checked" : "";
-          return "<label style='display:inline-block;margin:2px 10px 4px 0;'><input type='checkbox' data-p52-strat='" + o.id + "'" + checked + "> " + escHtml(o.short) + "</label>";
-        }).join("");
-        var subjOpts = Object.keys(SUBJECT_RUBRICS_10).map(function (k) {
-          return "<option value='" + escHtml(k) + "'" + (k === selectedSubj ? " selected" : "") + ">" + escHtml(k) + "</option>";
-        }).join("");
-
-        bodyHtml =
-          "<h4 style='color:#6ee7b7;margin:4px 0;'>【Step 1】今週の作戦ボード</h4>" +
-          "<input id='v18-p52-target' class='v18-p52-field' placeholder='今週のターゲット（例：数学小テストの符号ミスをなくす）' value='" + escHtml(wb.target || "") + "'/>" +
-          "<div style='margin-bottom:8px;'>試すワザ：" + stratChecks + "</div>" +
-          "<h4 style='color:#6ee7b7;margin:8px 0 4px;'>【Step 2】今日の1分学習ログ（紙ノート添付後の振り返りにも使えます）</h4>" +
-          "<div style='display:flex;gap:8px;flex-wrap:wrap;'>" +
-          "<select id='v18-p52-subj' class='v18-p52-field' style='width:140px;'>" + subjOpts + "</select>" +
-          "<input id='v18-p52-mins' type='number' class='v18-p52-field' style='width:100px;' value='20' min='1' max='180'/>" +
-          "<select id='v18-p52-selflv' class='v18-p52-field' style='width:170px;'><option value='1'>自己評価 Lv.1 スタート</option><option value='2' selected>自己評価 Lv.2 スタンダード</option><option value='3'>自己評価 Lv.3 チャレンジ</option></select>" +
-          "</div>" +
-          "<input id='v18-p52-reason' class='v18-p52-field' placeholder='選んだ課題と理由（例：小テストで間違えた方程式を解き直すため）'/>" +
-          "<textarea id='v18-p52-memo' class='v18-p52-field' rows='2' placeholder='書き出したポイント・気づき（例：カッコの前のマイナスで符号ミスしやすいから赤枠で整理した）'></textarea>" +
-          "<input id='v18-p52-question' class='v18-p52-field' placeholder='まだモヤモヤしていること・次の授業で聞きたいこと（任意）'/>" +
-          "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;'>" +
-          "<button type='button' class='v18-p52-btn' id='v18-p52-run-eval'>✨ ローカル分析＆フィードバックを見る</button>" +
-          "<button type='button' class='v18-p52-tab' id='v18-p52-open-a4'>🖨️ A4週間シートを開く</button>" +
-          "</div>";
+        bodyDiv.appendChild(_el("h4", "", "【Step 1】今週の作戦ボード", { style: "color:#6ee7b7;margin:4px 0;" }));
+        bodyDiv.appendChild(_el("input", "v18-p52-field", null, { id: "v18-p52-target", placeholder: "今週のターゲット（例：数学小テストの符号ミスをなくす）", value: wb.target || "" }));
+        var stratRow = _el("div", "", null, { style: "margin-bottom:8px;" });
+        stratRow.appendChild(_txt("試すワザ："));
+        STRATEGY_OPTIONS.forEach(function (o) {
+          var lb = _el("label", "", null, { style: "display:inline-block;margin:2px 10px 4px 0;" });
+          lb.appendChild(_el("input", "", null, { type: "checkbox", "data-p52-strat": o.id, checked: (wb.strategies || []).indexOf(o.id) >= 0 }));
+          lb.appendChild(_txt(" " + o.short));
+          stratRow.appendChild(lb);
+        });
+        bodyDiv.appendChild(stratRow);
+        bodyDiv.appendChild(_el("h4", "", "【Step 2】今日の1分学習ログ（紙ノート添付後の振り返りにも使えます）", { style: "color:#6ee7b7;margin:8px 0 4px;" }));
+        var flexRow = _el("div", "", null, { style: "display:flex;gap:8px;flex-wrap:wrap;" });
+        var subjSel = _el("select", "v18-p52-field", null, { id: "v18-p52-subj", style: "width:140px;" });
+        Object.keys(SUBJECT_RUBRICS_10).forEach(function (k) {
+          subjSel.appendChild(_el("option", "", k, { value: k, selected: k === selectedSubj }));
+        });
+        subjSel.value = selectedSubj;
+        flexRow.appendChild(subjSel);
+        flexRow.appendChild(_el("input", "v18-p52-field", null, { id: "v18-p52-mins", type: "number", style: "width:100px;", value: "20", min: "1", max: "180" }));
+        var lvSel = _el("select", "v18-p52-field", null, { id: "v18-p52-selflv", style: "width:170px;" });
+        lvSel.appendChild(_el("option", "", "自己評価 Lv.1 スタート", { value: "1" }));
+        lvSel.appendChild(_el("option", "", "自己評価 Lv.2 スタンダード", { value: "2", selected: true }));
+        lvSel.appendChild(_el("option", "", "自己評価 Lv.3 チャレンジ", { value: "3" }));
+        lvSel.value = "2";
+        flexRow.appendChild(lvSel);
+        bodyDiv.appendChild(flexRow);
+        bodyDiv.appendChild(_el("input", "v18-p52-field", null, { id: "v18-p52-reason", placeholder: "選んだ課題と理由（例：小テストで間違えた方程式を解き直すため）" }));
+        bodyDiv.appendChild(_el("textarea", "v18-p52-field", null, { id: "v18-p52-memo", rows: "2", placeholder: "書き出したポイント・気づき（例：カッコの前のマイナスで符号ミスしやすいから赤枠で整理した）" }));
+        bodyDiv.appendChild(_el("input", "v18-p52-field", null, { id: "v18-p52-question", placeholder: "まだモヤモヤしていること・次の授業で聞きたいこと（任意）" }));
+        var btnRow = _el("div", "", null, { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;" });
+        btnRow.appendChild(_el("button", "v18-p52-btn", "✨ ローカル分析＆フィードバックを見る", { type: "button", id: "v18-p52-run-eval" }));
+        btnRow.appendChild(_el("button", "v18-p52-tab", "🖨️ A4週間シートを開く", { type: "button", id: "v18-p52-open-a4" }));
+        bodyDiv.appendChild(btnRow);
       } else if (activeTab === "feedback") {
-        bodyHtml = last
-          ? "<div class='" + CARD_CLASS + "'>" + buildResultCardHtml(last) + "</div>"
-          : "<p>まだ記録がありません。「週間作戦＆1分ログ」または「紙ノート提出」から記録すると、ここにローカル伴走フィードバックが表示されます。</p>";
+        if (last) {
+          var fbCard = _el("div", CARD_CLASS);
+          appendResultCardDom(fbCard, last);
+          bodyDiv.appendChild(fbCard);
+        } else {
+          bodyDiv.appendChild(_el("p", "", "まだ記録がありません。「週間作戦＆1分ログ」または「紙ノート提出」から記録すると、ここにローカル伴走フィードバックが表示されます。"));
+        }
       } else if (activeTab === "rubric") {
-        var subBtns = Object.keys(SUBJECT_RUBRICS_10).map(function (k) {
-          return "<button type='button' class='v18-p52-tab" + (k === selectedSubj ? " active" : "") + "' data-p52-rsubj='" + escHtml(k) + "'>" + escHtml(k) + "</button>";
-        }).join("");
+        var rTabs = _el("div", "v18-p52-tabs");
+        Object.keys(SUBJECT_RUBRICS_10).forEach(function (k) {
+          rTabs.appendChild(_el("button", "v18-p52-tab" + (k === selectedSubj ? " active" : ""), k, { type: "button", "data-p52-rsubj": k }));
+        });
+        bodyDiv.appendChild(rTabs);
         var spec = SUBJECT_RUBRICS_10[selectedSubj] || SUBJECT_RUBRICS_10["数学"];
-        bodyHtml = "<div class='v18-p52-tabs'>" + subBtns + "</div>" +
-          "<div style='padding:8px;background:#1e293b;border-radius:8px;margin-bottom:8px;'><b>【" + escHtml(selectedSubj) + "の見方・考え方】</b> " + escHtml(spec.viewpoint) + "</div>" +
-          "<table class='v18-p52-tbl'><tr><th>段階</th><th>" + escHtml(selectedSubj) + " 家庭学習のめやす</th></tr>" +
-          "<tr><td>Lv.1 スタート</td><td>" + escHtml(spec.lv1) + "</td></tr>" +
-          "<tr><td>Lv.2 スタンダード</td><td>" + escHtml(spec.lv2) + "</td></tr>" +
-          "<tr><td>Lv.3 チャレンジ</td><td>" + escHtml(spec.lv3) + "</td></tr></table>";
+        var vpBox = _el("div", "", null, { style: "padding:8px;background:#1e293b;border-radius:8px;margin-bottom:8px;" });
+        vpBox.appendChild(_el("b", "", "【" + selectedSubj + "の見方・考え方】"));
+        vpBox.appendChild(_txt(" " + spec.viewpoint));
+        bodyDiv.appendChild(vpBox);
+        var tbl = _el("table", "v18-p52-tbl");
+        var hr = _el("tr");
+        hr.appendChild(_el("th", "", "段階"));
+        hr.appendChild(_el("th", "", selectedSubj + " 家庭学習のめやす"));
+        tbl.appendChild(hr);
+        [["Lv.1 スタート", spec.lv1], ["Lv.2 スタンダード", spec.lv2], ["Lv.3 チャレンジ", spec.lv3]].forEach(function (pair) {
+          var tr = _el("tr");
+          tr.appendChild(_el("td", "", pair[0]));
+          tr.appendChild(_el("td", "", pair[1]));
+          tbl.appendChild(tr);
+        });
+        bodyDiv.appendChild(tbl);
       } else if (activeTab === "teacher") {
         var rep = getTeacherProfessionalReport();
-        var pickups = (rep.classIntroPickups || []).map(function (p) {
-          return "<li><b>[" + escHtml(p.date) + " " + escHtml(p.subject) + "]</b> " + escHtml(p.question) + "</li>";
-        }).join("") || "<li>まだモヤモヤ・疑問の記録はありません</li>";
-        var refs = THEORY_REFERENCES.map(function (r) {
-          return "<li><b>" + escHtml(r.org) + "</b>『" + escHtml(r.title) + "』：" + escHtml(r.focus) + "</li>";
-        }).join("");
-        bodyHtml = "<p>記録累計：" + rep.logCount + "件 ／ 紙ノート公平補正：" + rep.photoCount + "件 ／ ゆとりオファー発動：" + rep.yutoriCount + "件</p>" +
-          "<h4 style='color:#6ee7b7;'>💡 翌日の授業導入3分で拾える「モヤモヤ・聞きたいこと」</h4><ul>" + pickups + "</ul>" +
-          "<h4 style='color:#6ee7b7;'>📖 理論的・政策的根拠（主要公的資料）</h4><ul style='font-size:11.5px;'>" + refs + "</ul>";
+        bodyDiv.appendChild(_el("p", "", "記録累計：" + rep.logCount + "件 ／ 紙ノート公平補正：" + rep.photoCount + "件 ／ ゆとりオファー発動：" + rep.yutoriCount + "件"));
+        bodyDiv.appendChild(_el("h4", "", "💡 翌日の授業導入3分で拾える「モヤモヤ・聞きたいこと」", { style: "color:#6ee7b7;" }));
+        var pUl = _el("ul");
+        var pList = rep.classIntroPickups || [];
+        if (pList.length) {
+          pList.forEach(function (p) {
+            var li = _el("li");
+            li.appendChild(_el("b", "", "[" + p.date + " " + p.subject + "]"));
+            li.appendChild(_txt(" " + p.question));
+            pUl.appendChild(li);
+          });
+        } else {
+          pUl.appendChild(_el("li", "", "まだモヤモヤ・疑問の記録はありません"));
+        }
+        bodyDiv.appendChild(pUl);
+        bodyDiv.appendChild(_el("h4", "", "📖 理論的・政策的根拠（主要公的資料）", { style: "color:#6ee7b7;" }));
+        var rUl = _el("ul", "", null, { style: "font-size:11.5px;" });
+        THEORY_REFERENCES.forEach(function (r) {
+          var li = _el("li");
+          li.appendChild(_el("b", "", r.org));
+          li.appendChild(_txt("『" + r.title + "』：" + r.focus));
+          rUl.appendChild(li);
+        });
+        bodyDiv.appendChild(rUl);
       }
-
-      overlay.innerHTML =
-        "<div class='v18-p52-panel'>" +
-        "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
-        "<h3 style='margin:0;color:#6ee7b7;'>🌱 今週の学びの作戦＆アドバイス</h3>" +
-        "<button type='button' class='v18-p52-tab' id='v18-p52-close'>✕ 閉じる</button></div>" +
-        "<div class='v18-p52-tabs'>" + tabsHtml + "</div>" +
-        "<div>" + bodyHtml + "</div></div>";
+      panel.appendChild(bodyDiv);
+      overlay.appendChild(panel);
 
       var closeBtn = overlay.querySelector("#v18-p52-close");
       if (closeBtn) closeBtn.addEventListener("click", closeModal);

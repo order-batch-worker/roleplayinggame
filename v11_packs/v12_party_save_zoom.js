@@ -12,6 +12,34 @@
       .replace(/"/g, "&quot;");
   }
 
+  function _txt(v) {
+    var str = String(v == null ? "" : v);
+    if (typeof document.createTextNode === "function") return document.createTextNode(str);
+    var sp = document.createElement("span");
+    sp.textContent = str;
+    return sp;
+  }
+  function _el(tag, cls, text, attrs) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = String(text);
+    if (attrs) {
+      for (var k in attrs) {
+        if (!Object.prototype.hasOwnProperty.call(attrs, k) || attrs[k] == null) continue;
+        if (k === "style") el.style.cssText = attrs[k];
+        else if (k === "id") el.id = attrs[k];
+        else if (k === "type") el.type = attrs[k];
+        else if (k === "width") el.width = attrs[k];
+        else if (k === "height") el.height = attrs[k];
+        else el.setAttribute(k, String(attrs[k]));
+      }
+    }
+    return el;
+  }
+  function _clear(el) {
+    while (el && el.firstChild) el.removeChild(el.firstChild);
+  }
+
   function makeOffscreen(w, h) {
     var c = document.createElement("canvas");
     c.width = w;
@@ -491,7 +519,7 @@
           });
         }
       }
-    } catch (_mpDrawErr) {}
+    } catch (_mpDrawErr) { void _mpDrawErr; }
 }
 
   window.SL.PartyTrail = {
@@ -611,28 +639,35 @@
     var ov = document.createElement("div");
     ov.id = "sl-quicksave-modal";
     ov.className = "sl-psz-overlay";
-    ov.innerHTML =
-      '<div class="sl-psz-card sl-psz-save">' +
-        '<div class="sl-psz-head">' +
-          '<span>💾 冒険のきろく</span>' +
-          '<button type="button" class="sl-psz-x" id="sl-qs-x">✕</button>' +
-        '</div>' +
-        '<div class="sl-psz-question">保存しますか？</div>' +
-        '<div class="sl-psz-info">' +
-          '<div>・主人公：<strong>' + esc(heroName) + '</strong>（Lv.' + (st.party[0] ? st.party[0].lv : 1) + '）</div>' +
-          '<div>・現在地：' + esc(m ? m.name : st.mapId) + '</div>' +
-          '<div>・なかま：パーティ ' + st.party.length + '人 ／ 馬車 ' + wagonLen + '人</div>' +
-          '<div>・保存先：<strong>スロット ' + curSlot + '</strong>（' +
-            (dirty ? '<span style="color:#fbbf24;font-weight:700;">未保存の変更あり</span>' : '<span style="color:#6ee7b7;font-weight:700;">保存済み</span>') +
-          '）</div>' +
-          '<div class="sl-psz-note">※上書き前のデータも自動で2つ前まで履歴保存されます。</div>' +
-        '</div>' +
-        '<div class="sl-psz-actions">' +
-          '<button type="button" class="sl-psz-btn primary" id="sl-qs-yes">💾 はい、スロット ' + curSlot + ' に保存する</button>' +
-          '<button type="button" class="sl-psz-btn secondary" id="sl-qs-pick">📂 別のスロット（1〜1500）を選んで保存</button>' +
-          '<button type="button" class="sl-psz-btn cancel" id="sl-qs-no">いいえ（キャンセル）</button>' +
-        '</div>' +
-      '</div>';
+    var qsCard = _el("div", "sl-psz-card sl-psz-save");
+    var qsHead = _el("div", "sl-psz-head");
+    qsHead.appendChild(_el("span", "", "💾 冒険のきろく"));
+    qsHead.appendChild(_el("button", "sl-psz-x", "✕", { type: "button", id: "sl-qs-x" }));
+    qsCard.appendChild(qsHead);
+    qsCard.appendChild(_el("div", "sl-psz-question", "保存しますか？"));
+    var qsInfo = _el("div", "sl-psz-info");
+    var rHero = _el("div");
+    rHero.appendChild(_txt("・主人公："));
+    rHero.appendChild(_el("strong", "", heroName));
+    rHero.appendChild(_txt("（Lv." + (st.party[0] ? st.party[0].lv : 1) + "）"));
+    qsInfo.appendChild(rHero);
+    qsInfo.appendChild(_el("div", "", "・現在地：" + (m ? m.name : st.mapId)));
+    qsInfo.appendChild(_el("div", "", "・なかま：パーティ " + st.party.length + "人 ／ 馬車 " + wagonLen + "人"));
+    var rSlot = _el("div");
+    rSlot.appendChild(_txt("・保存先："));
+    rSlot.appendChild(_el("strong", "", "スロット " + curSlot));
+    rSlot.appendChild(_txt("（"));
+    rSlot.appendChild(_el("span", "", dirty ? "未保存の変更あり" : "保存済み", { style: dirty ? "color:#fbbf24;font-weight:700;" : "color:#6ee7b7;font-weight:700;" }));
+    rSlot.appendChild(_txt("）"));
+    qsInfo.appendChild(rSlot);
+    qsInfo.appendChild(_el("div", "sl-psz-note", "※上書き前のデータも自動で2つ前まで履歴保存されます。"));
+    qsCard.appendChild(qsInfo);
+    var qsAct = _el("div", "sl-psz-actions");
+    qsAct.appendChild(_el("button", "sl-psz-btn primary", "💾 はい、スロット " + curSlot + " に保存する", { type: "button", id: "sl-qs-yes" }));
+    qsAct.appendChild(_el("button", "sl-psz-btn secondary", "📂 別のスロット（1〜1500）を選んで保存", { type: "button", id: "sl-qs-pick" }));
+    qsAct.appendChild(_el("button", "sl-psz-btn cancel", "いいえ（キャンセル）", { type: "button", id: "sl-qs-no" }));
+    qsCard.appendChild(qsAct);
+    ov.appendChild(qsCard);
 
     document.body.appendChild(ov);
     ov.addEventListener("click", function(e) {
@@ -729,67 +764,95 @@
       var party = st.party || [];
       var wagon = st.wagon || [];
 
-      var wagonRows = "";
+      _clear(ov);
+      var wgCard = _el("div", "sl-psz-card sl-psz-wagon");
+      var wgHead = _el("div", "sl-psz-head");
+      wgHead.appendChild(_el("span", "", "🐴 馬車・隊列メンバー（合計 " + (party.length + wagon.length) + " / 12人）"));
+      wgHead.appendChild(_el("button", "sl-psz-x", "✕", { type: "button", id: "sl-wg-x" }));
+      wgCard.appendChild(wgHead);
+
+      var wSecTitle = _el("div", "sl-w-sec-title");
+      wSecTitle.appendChild(_txt("🐴 馬車に乗っている仲間（"));
+      wSecTitle.appendChild(_el("strong", "", wagon.length + " / 8人"));
+      wSecTitle.appendChild(_txt("）※経験値も獲得"));
+      wgCard.appendChild(wSecTitle);
+
+      var wList = _el("div", "sl-w-list");
       if (wagon.length === 0) {
-        wagonRows = '<div class="sl-w-empty">現在、馬車に乗っているメンバーはいません（0 / 8人）。<br>仲間が5人以上になるか、「馬車へ」で控えにすると馬車がついてきます！</div>';
+        var wEmp = _el("div", "sl-w-empty");
+        wEmp.appendChild(_txt("現在、馬車に乗っているメンバーはいません（0 / 8人）。"));
+        wEmp.appendChild(_el("br"));
+        wEmp.appendChild(_txt("仲間が5人以上になるか、「馬車へ」で控えにすると馬車がついてきます！"));
+        wList.appendChild(wEmp);
       } else {
         for (var i = 0; i < wagon.length; i++) {
           var wu = wagon[i];
-          var ko = wu.hp <= 0 ? ' <span class="sl-w-ko">戦闘不能</span>' : '';
           /*V14_WSWAP_BTN*/ var _sw = (swapWagonUnit && swapWagonUnit === wu && party.length >= 2);
-          var actionBtn = party.length < 4
-            ? '<button type="button" class="top-btn active" data-win="' + i + '">パーティへ</button>'
-            : '<button type="button" class="top-btn v14-wswap-btn' + (_sw ? ' is-sel' : '') + '" data-wswap="' + i + '">' +
-              (_sw ? '選択中（やめる）' : '後ろを歩いているパーティーメンバーと入替') + '</button>';
-          wagonRows +=
-            '<div class="sl-w-row in-wagon' + (_sw ? ' v14-swap-sel' : '') + '">' +
-              '<canvas class="sl-w-icon" width="32" height="32" data-icon-w="' + i + '"></canvas>' +
-              '<div class="sl-w-meta">' +
-                '<div class="sl-w-name">' + esc(wu.name) + ' <small>Lv.' + wu.lv + '｜' + esc(wu.subject || "総合") + '</small>' + ko + '</div>' +
-                '<div class="sl-w-stat">HP ' + wu.hp + '/' + wu.maxHp + ' MP ' + wu.mp + '/' + wu.maxMp + ' ' + esc(wu.title || "") + '</div>' +
-              '</div>' +
-              actionBtn +
-            '</div>';
+          var wRow = _el("div", "sl-w-row in-wagon" + (_sw ? " v14-swap-sel" : ""));
+          wRow.appendChild(_el("canvas", "sl-w-icon", null, { width: 32, height: 32, "data-icon-w": i }));
+          var wMeta = _el("div", "sl-w-meta");
+          var wName = _el("div", "sl-w-name");
+          wName.appendChild(_txt(String(wu.name || "") + " "));
+          wName.appendChild(_el("small", "", "Lv." + wu.lv + "｜" + (wu.subject || "総合")));
+          if (wu.hp <= 0) { wName.appendChild(_txt(" ")); wName.appendChild(_el("span", "sl-w-ko", "戦闘不能")); }
+          wMeta.appendChild(wName);
+          wMeta.appendChild(_el("div", "sl-w-stat", "HP " + wu.hp + "/" + wu.maxHp + " MP " + wu.mp + "/" + wu.maxMp + " " + (wu.title || "")));
+          wRow.appendChild(wMeta);
+          if (party.length < 4) {
+            wRow.appendChild(_el("button", "top-btn active", "パーティへ", { type: "button", "data-win": i }));
+          } else {
+            wRow.appendChild(_el("button", "top-btn v14-wswap-btn" + (_sw ? " is-sel" : ""), _sw ? "選択中（やめる）" : "後ろを歩いているパーティーメンバーと入替", { type: "button", "data-wswap": i }));
+          }
+          wList.appendChild(wRow);
         }
       }
+      wgCard.appendChild(wList);
 
       /*V14_WSWAP_PBTN*/ var _si = swapWagonUnit ? wagon.indexOf(swapWagonUnit) : -1;
       if (_si < 0 || party.length < 2) { swapWagonUnit = null; _si = -1; }
-      var _sg = (_si >= 0) ? '<div class="v14-swap-guide" id="v14-wg-swap-guide"><span>⇄ <strong>' + esc(wagon[_si].name) +
-        '</strong> と入替えるメンバーを選択</span><button type="button" class="top-btn" id="v14-wg-swap-cancel">やめる</button></div>' : '';
-      var partyRows = "";
-      for (var p = 0; p < party.length; p++) {
-        var pu = party[p];
-        var pKo = pu.hp <= 0 ? ' <span class="sl-w-ko">戦闘不能</span>' : '';
-        var _pk = (_si >= 0 && p > 0);
-        var pBtn = (p === 0) ? '<span class="sl-w-lead">先頭</span>'
-          : (_pk ? '<button type="button" class="top-btn active v14-pswap-pick" data-pswap-pick="' + p + '">この仲間と入替</button>'
-          : (wagon.length < 8 ? '<button type="button" class="top-btn" data-pout="' + p + '">馬車へ</button>' : '<span class="sl-w-lead">満員</span>'));
-        partyRows += '<div class="sl-w-row' + (_pk ? ' v14-swap-tgt' : '') + '"' + (_pk ? ' data-pswap-row="' + p + '"' : '') + '>' +
-            '<canvas class="sl-w-icon" width="32" height="32" data-icon-p="' + p + '"></canvas>' +
-            '<div class="sl-w-meta">' +
-              '<div class="sl-w-name">' + (p + 1) + '. ' + esc(pu.name) + ' <small>Lv.' + pu.lv + '｜' + esc(pu.subject || "総合") + '</small>' + pKo + '</div>' +
-              '<div class="sl-w-stat">HP ' + pu.hp + '/' + pu.maxHp + ' MP ' + pu.mp + '/' + pu.maxMp + '</div>' +
-            '</div>' +
-            pBtn +
-          '</div>';
+      /*V14_WSWAP_GUIDE*/ var pSecTitle = _el("div", "sl-w-sec-title", null, { style: "margin-top:10px;" });
+      pSecTitle.appendChild(_txt("🚶 後ろを歩いているパーティ（"));
+      pSecTitle.appendChild(_el("strong", "", party.length + " / 4人"));
+      pSecTitle.appendChild(_txt("）"));
+      wgCard.appendChild(pSecTitle);
+      if (_si >= 0) {
+        var sgEl = _el("div", "v14-swap-guide", null, { id: "v14-wg-swap-guide" });
+        var sgSp = _el("span");
+        sgSp.appendChild(_txt("⇄ "));
+        sgSp.appendChild(_el("strong", "", wagon[_si].name));
+        sgSp.appendChild(_txt(" と入替えるメンバーを選択"));
+        sgEl.appendChild(sgSp);
+        sgEl.appendChild(_el("button", "top-btn", "やめる", { type: "button", id: "v14-wg-swap-cancel" }));
+        wgCard.appendChild(sgEl);
       }
 
-      ov.innerHTML =
-        '<div class="sl-psz-card sl-psz-wagon">' +
-          '<div class="sl-psz-head">' +
-            '<span>🐴 馬車・隊列メンバー（合計 ' + (party.length + wagon.length) + ' / 12人）</span>' +
-            '<button type="button" class="sl-psz-x" id="sl-wg-x">✕</button>' +
-          '</div>' +
-          '<div class="sl-w-sec-title">🐴 馬車に乗っている仲間（<strong>' + wagon.length + ' / 8人</strong>）※経験値も獲得</div>' +
-          '<div class="sl-w-list">' + wagonRows + '</div>' +
-          /*V14_WSWAP_GUIDE*/ '<div class="sl-w-sec-title" style="margin-top:10px;">🚶 後ろを歩いているパーティ（<strong>' + party.length + ' / 4人</strong>）</div>' +
-          _sg + '<div class="sl-w-list">' + partyRows + '</div>' +
-          '<div class="sl-psz-actions" style="margin-top:10px;display:flex;flex-direction:row;gap:8px;">' +
-            '<button type="button" class="sl-psz-btn secondary" id="sl-wg-menu" style="flex:1;">📋 なかま編成へ</button>' +
-            '<button type="button" class="sl-psz-btn cancel" id="sl-wg-close" style="flex:1;">とじる</button>' +
-          '</div>' +
-        '</div>';
+      var pList = _el("div", "sl-w-list");
+      for (var p = 0; p < party.length; p++) {
+        var pu = party[p];
+        var _pk = (_si >= 0 && p > 0);
+        var pRow = _el("div", "sl-w-row" + (_pk ? " v14-swap-tgt" : ""), null, _pk ? { "data-pswap-row": p } : null);
+        pRow.appendChild(_el("canvas", "sl-w-icon", null, { width: 32, height: 32, "data-icon-p": p }));
+        var pMeta = _el("div", "sl-w-meta");
+        var pName = _el("div", "sl-w-name");
+        pName.appendChild(_txt((p + 1) + ". " + String(pu.name || "") + " "));
+        pName.appendChild(_el("small", "", "Lv." + pu.lv + "｜" + (pu.subject || "総合")));
+        if (pu.hp <= 0) { pName.appendChild(_txt(" ")); pName.appendChild(_el("span", "sl-w-ko", "戦闘不能")); }
+        pMeta.appendChild(pName);
+        pMeta.appendChild(_el("div", "sl-w-stat", "HP " + pu.hp + "/" + pu.maxHp + " MP " + pu.mp + "/" + pu.maxMp));
+        pRow.appendChild(pMeta);
+        if (p === 0) pRow.appendChild(_el("span", "sl-w-lead", "先頭"));
+        else if (_pk) pRow.appendChild(_el("button", "top-btn active v14-pswap-pick", "この仲間と入替", { type: "button", "data-pswap-pick": p }));
+        else if (wagon.length < 8) pRow.appendChild(_el("button", "top-btn", "馬車へ", { type: "button", "data-pout": p }));
+        else pRow.appendChild(_el("span", "sl-w-lead", "満員"));
+        pList.appendChild(pRow);
+      }
+      wgCard.appendChild(pList);
+
+      var wgAct = _el("div", "sl-psz-actions", null, { style: "margin-top:10px;display:flex;flex-direction:row;gap:8px;" });
+      wgAct.appendChild(_el("button", "sl-psz-btn secondary", "📋 なかま編成へ", { type: "button", id: "sl-wg-menu", style: "flex:1;" }));
+      wgAct.appendChild(_el("button", "sl-psz-btn cancel", "とじる", { type: "button", id: "sl-wg-close", style: "flex:1;" }));
+      wgCard.appendChild(wgAct);
+      ov.appendChild(wgCard);
 
       var wCvs = ov.querySelectorAll("[data-icon-w]");
       for (var a = 0; a < wCvs.length; a++) {
@@ -924,33 +987,30 @@
     });
 
     var totalPts = Object.keys(zPts).length;
-    var btnsHtml = "";
+    var ov = document.createElement("div");
+    ov.id = "sl-zoom-modal";
+    ov.className = "sl-psz-overlay";
+    var zmCard = _el("div", "sl-psz-card sl-psz-zoom");
+    var zmHead = _el("div", "sl-psz-head");
+    zmHead.appendChild(_el("span", "", "🕊 じゅもん「ほしとび」（" + ordered.length + " / " + totalPts + " か所）"));
+    zmHead.appendChild(_el("button", "sl-psz-x", "✕", { type: "button", id: "sl-zm-x" }));
+    zmCard.appendChild(zmHead);
+    zmCard.appendChild(_el("div", "sl-psz-note", "一度訪れた場所へ、MP消費なしで一瞬で移動できます。", { style: "margin:0 0 8px;font-size:12px;" }));
+    var zmList = _el("div", "sl-w-list", null, { style: "max-height:56vh;" });
     for (var j = 0; j < ordered.length; j++) {
       var zid = ordered[j];
       var pt = zPts[zid];
       var isHere = (st.mapId === pt.mapId);
-      btnsHtml +=
-        '<button type="button" class="choice-btn sl-z-btn" data-hz="' + esc(zid) + '">' +
-          '<span>🕊 ' + esc(pt.name) + '</span>' +
-          (isHere ? '<span class="sl-z-here">現在地</span>' : '<span class="sl-z-go">飛ぶ ▶</span>') +
-        '</button>';
+      var zBtn = _el("button", "choice-btn sl-z-btn", null, { type: "button", "data-hz": zid });
+      zBtn.appendChild(_el("span", "", "🕊 " + pt.name));
+      zBtn.appendChild(_el("span", isHere ? "sl-z-here" : "sl-z-go", isHere ? "現在地" : "飛ぶ ▶"));
+      zmList.appendChild(zBtn);
     }
-
-    var ov = document.createElement("div");
-    ov.id = "sl-zoom-modal";
-    ov.className = "sl-psz-overlay";
-    ov.innerHTML =
-      '<div class="sl-psz-card sl-psz-zoom">' +
-        '<div class="sl-psz-head">' +
-          '<span>🕊 じゅもん「ほしとび」（' + ordered.length + ' / ' + totalPts + ' か所）</span>' +
-          '<button type="button" class="sl-psz-x" id="sl-zm-x">✕</button>' +
-        '</div>' +
-        '<div class="sl-psz-note" style="margin:0 0 8px;font-size:12px;">一度訪れた場所へ、MP消費なしで一瞬で移動できます。</div>' +
-        '<div class="sl-w-list" style="max-height:56vh;">' + btnsHtml + '</div>' +
-        '<div class="sl-psz-actions" style="margin-top:8px;">' +
-          '<button type="button" class="sl-psz-btn cancel" id="sl-zm-cancel">やめる</button>' +
-        '</div>' +
-      '</div>';
+    zmCard.appendChild(zmList);
+    var zmAct = _el("div", "sl-psz-actions", null, { style: "margin-top:8px;" });
+    zmAct.appendChild(_el("button", "sl-psz-btn cancel", "やめる", { type: "button", id: "sl-zm-cancel" }));
+    zmCard.appendChild(zmAct);
+    ov.appendChild(zmCard);
 
     document.body.appendChild(ov);
     ov.addEventListener("click", function(e) {
@@ -1038,19 +1098,18 @@
     }
 
     chip.classList.remove("hidden");
+    _clear(chip);
     if (wagon.length > 0) {
       var names = wagon.map(function(u) { return u.name + (u.hp <= 0 ? "(休)" : ""); });
       var preview = names.slice(0, 4).join("・") + (names.length > 4 ? " 他" + (names.length - 4) + "人" : "");
       chip.classList.add("has-members");
-      chip.innerHTML =
-        '<span class="sl-wh-badge">🐴 馬車 ' + wagon.length + '/8人</span>' +
-        '<span class="sl-wh-names">' + esc(preview) + '</span>' +
-        '<span class="sl-wh-hint">詳細▼</span>';
+      chip.appendChild(_el("span", "sl-wh-badge", "🐴 馬車 " + wagon.length + "/8人"));
+      chip.appendChild(_el("span", "sl-wh-names", preview));
+      chip.appendChild(_el("span", "sl-wh-hint", "詳細▼"));
     } else {
       chip.classList.remove("has-members");
-      chip.innerHTML =
-        '<span class="sl-wh-badge">🐴 馬車 0/8人</span>' +
-        '<span class="sl-wh-names">控えなし（隊列 ' + party.length + '人）</span>';
+      chip.appendChild(_el("span", "sl-wh-badge", "🐴 馬車 0/8人"));
+      chip.appendChild(_el("span", "sl-wh-names", "控えなし（隊列 " + party.length + "人）"));
     }
   }
 
@@ -1092,7 +1151,7 @@
           drawLeft = rect.left + (rect.width - drawW) / 2;
           drawTop = rect.top + (rect.height - drawH) / 2;
         }
-      } catch (e) {}
+      } catch (e) { void e; }
 
       var cx = (ev.clientX - drawLeft) * (cv.width / drawW);
       var cy = (ev.clientY - drawTop) * (cv.height / drawH);

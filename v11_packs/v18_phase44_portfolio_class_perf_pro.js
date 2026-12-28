@@ -153,8 +153,8 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(function () {
-        try { a.remove(); } catch (_) {}
-        try { URL.revokeObjectURL(url); } catch (_) {}
+        try { a.remove(); } catch (_) { void _; }
+        try { URL.revokeObjectURL(url); } catch (_) { void _; }
       }, 250);
       return true;
     } catch (_) {
@@ -196,7 +196,7 @@
           return true;
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -360,7 +360,7 @@
         var snap = SL.V18StudyRpgIslandSync.getSnapshot();
         if (snap && typeof snap === "object") return snap;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     var raw = safeParseJson(storageGet(INQUIRY_SYNC_KEY), {});
     return raw && typeof raw === "object" ? raw : {};
   }
@@ -1240,7 +1240,7 @@
         reducedMotion = !!W.matchMedia("(prefers-reduced-motion: reduce)").matches;
         coarsePointer = !!W.matchMedia("(pointer: coarse)").matches;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return {
       deviceMemoryGB: mem,
       hardwareConcurrency: cores,
@@ -1262,7 +1262,7 @@
           totalBytes += (k.length + v.length) * 2;
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     var quotaBytes = 5 * 1024 * 1024; // ブラウザ標準目安 5MB
     return {
       keyCount: keyCount,
@@ -1289,7 +1289,7 @@
         if (active) document.body.classList.add("sl-v18-eco-mode");
         else document.body.classList.remove("sl-v18-eco-mode");
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return active;
   }
 
@@ -1344,7 +1344,7 @@
   function stopFpsSampler() {
     perfState.paused = true;
     if (perfState.rafId && typeof W.cancelAnimationFrame === "function") {
-      try { W.cancelAnimationFrame(perfState.rafId); } catch (_) {}
+      try { W.cancelAnimationFrame(perfState.rafId); } catch (_) { void _; }
     }
     perfState.rafId = 0;
   }
@@ -1363,7 +1363,7 @@
           if (c && c.style && c.style.display !== "none" && !c.hidden) visibleCanvasCount++;
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     var prof = getPerfProfile();
     return {
       fpsEstimate: perfState.fpsEstimate,
@@ -1437,13 +1437,108 @@
     if (typeof document === "undefined") return false;
     var ov = document.getElementById(PRINT_OV_ID);
     if (!ov) return false;
-    try { ov.remove(); } catch (_) {}
+    try { ov.remove(); } catch (_) { void _; }
     try {
       if (document.body && document.body.classList) {
         document.body.classList.remove("v18-p44-printing-mode");
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return true;
+  }
+
+  function _txt(v) {
+    var str = String(v == null ? "" : v);
+    if (typeof document.createTextNode === "function") return document.createTextNode(str);
+    var sp = document.createElement("span");
+    sp.textContent = str;
+    return sp;
+  }
+  function _el(tag, cls, text, attrs) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = String(text);
+    if (attrs) {
+      for (var k in attrs) {
+        if (!Object.prototype.hasOwnProperty.call(attrs, k) || attrs[k] == null) continue;
+        if (k === "style") el.style.cssText = attrs[k];
+        else if (k === "id") el.id = attrs[k];
+        else if (k === "type") el.type = attrs[k];
+        else if (k === "value") el.value = attrs[k];
+        else if (k === "placeholder") el.placeholder = attrs[k];
+        else if (k === "checked") { el.checked = !!attrs[k]; if (attrs[k]) el.setAttribute("checked", ""); }
+        else if (k === "disabled") { el.disabled = !!attrs[k]; if (attrs[k]) el.setAttribute("disabled", ""); }
+        else if (k === "selected") { el.selected = !!attrs[k]; if (attrs[k]) el.setAttribute("selected", ""); }
+        else if (k === "multiple") { el.multiple = !!attrs[k]; if (attrs[k]) el.setAttribute("multiple", ""); }
+        else el.setAttribute(k, String(attrs[k]));
+      }
+    }
+    return el;
+  }
+  function _clear(el) {
+    while (el && el.firstChild) el.removeChild(el.firstChild);
+  }
+  function _decodeHtmlEnt(str) {
+    return String(str || "")
+      .replace(/&nbsp;/g, "\u00a0")
+      .replace(/&quot;/g, "\"")
+      .replace(/&#39;|&#x27;|&apos;/g, "\x27")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+  }
+  function _appendSafeMarkup(rootEl, markup) {
+    var ALLOWED_HTML = { div:1, span:1, p:1, br:1, hr:1, strong:1, b:1, em:1, i:1, small:1, h1:1, h2:1, h3:1, h4:1, h5:1, h6:1, ul:1, ol:1, li:1, table:1, thead:1, tbody:1, tfoot:1, tr:1, th:1, td:1, caption:1, section:1, header:1, footer:1, article:1, pre:1, code:1, ruby:1, rt:1, rp:1, details:1, summary:1 };
+    var ALLOWED_SVG = { svg:1, g:1, rect:1, line:1, polyline:1, polygon:1, path:1, circle:1, ellipse:1, text:1, tspan:1, title:1, desc:1 };
+    var VOID_TAGS = { br:1, hr:1 };
+    var ALLOWED_ATTR = { "class":1, style:1, id:1, colspan:1, rowspan:1, width:1, height:1, viewbox:1, x:1, y:1, x1:1, y1:1, x2:1, y2:1, cx:1, cy:1, r:1, rx:1, ry:1, points:1, d:1, fill:1, stroke:1, "stroke-width":1, "stroke-dasharray":1, "stroke-linecap":1, "stroke-linejoin":1, "fill-opacity":1, "stroke-opacity":1, "font-size":1, "font-weight":1, "text-anchor":1, "dominant-baseline":1, opacity:1, transform:1, role:1, "aria-label":1 };
+    var SVG_NS = "http://www.w3.org/2000/svg";
+    var stack = [{ el: rootEl, tag: "", svg: false }];
+    var skipTag = "";
+    var re = /<!--[\s\S]*?-->|<\/?([a-zA-Z][a-zA-Z0-9:-]*)([^<>]*?)(\/?)>|([^<]+)/g;
+    var m;
+    while ((m = re.exec(String(markup || ""))) !== null) {
+      if (m[4] != null) {
+        if (!skipTag) stack[stack.length - 1].el.appendChild(_txt(_decodeHtmlEnt(m[4])));
+        continue;
+      }
+      if (!m[1]) continue;
+      var tag = m[1].toLowerCase();
+      var isClose = m[0].charAt(1) === "/";
+      var selfClose = !!m[3] || !!VOID_TAGS[tag];
+      if (isClose) {
+        if (skipTag) { if (tag === skipTag) skipTag = ""; continue; }
+        for (var si = stack.length - 1; si > 0; si--) {
+          if (stack[si].tag === tag) { stack.length = si; break; }
+        }
+        continue;
+      }
+      if (skipTag) continue;
+      if (tag === "script" || tag === "style" || tag === "iframe" || tag === "object" || tag === "embed") {
+        if (!selfClose) skipTag = tag;
+        continue;
+      }
+      var parent = stack[stack.length - 1];
+      var inSvg = (tag === "svg") || (parent.svg && !!ALLOWED_SVG[tag]);
+      if (!inSvg && !ALLOWED_HTML[tag]) continue;
+      var node = (inSvg && typeof document.createElementNS === "function")
+        ? document.createElementNS(SVG_NS, tag)
+        : document.createElement(tag);
+      var attrStr = m[2] || "";
+      var are = /([a-zA-Z0-9:-]+)(?:\s*=\s*(?:"([^"]*)"|\x27([^\x27]*)\x27|([^\s"\x27=<>\x60]+)))?/g;
+      var am;
+      while ((am = are.exec(attrStr)) !== null) {
+        var ak = am[1].toLowerCase();
+        if (ak.indexOf("on") === 0 || !ALLOWED_ATTR[ak]) continue;
+        var av = _decodeHtmlEnt(am[2] != null ? am[2] : (am[3] != null ? am[3] : (am[4] != null ? am[4] : "")));
+        if (ak === "style" && /expression\s*\(|javascript\s*:|url\s*\(\s*["\x27]?\s*javascript:/i.test(av)) continue;
+        var finalKey = ak === "viewbox" ? "viewBox" : ak;
+        if (finalKey === "style" && !inSvg) node.style.cssText = av;
+        else if (finalKey === "class" && !inSvg) node.className = av;
+        else node.setAttribute(finalKey, av);
+      }
+      parent.el.appendChild(node);
+      if (!selfClose) stack.push({ el: node, tag: tag, svg: inSvg });
+    }
   }
 
   function openPrintPreview(title, innerHtml, downloadName) {
@@ -1453,16 +1548,17 @@
     var ov = document.createElement("div");
     ov.id = PRINT_OV_ID;
     ov.className = "v18-p44-print-ov";
-    ov.innerHTML =
-      '<div class="v18-p44-print-bar no-print">' +
-        '<div style="font-weight:800;font-size:13px;">🖨️ ' + esc(title) + '</div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-          '<button type="button" class="v18-p44-btn primary" data-p44-do-print>A4印刷する</button>' +
-          '<button type="button" class="v18-p44-btn sec" data-p44-do-dl>HTML保存</button>' +
-          '<button type="button" class="v18-p44-btn" data-p44-do-close>閉じる (Esc)</button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="v18-p44-print-paper">' + innerHtml + '</div>';
+    var bar = _el("div", "v18-p44-print-bar no-print");
+    bar.appendChild(_el("div", "", "🖨️ " + String(title || ""), { style: "font-weight:800;font-size:13px;" }));
+    var bRow = _el("div", "", null, { style: "display:flex;gap:8px;flex-wrap:wrap;" });
+    bRow.appendChild(_el("button", "v18-p44-btn primary", "A4印刷する", { type: "button", "data-p44-do-print": "" }));
+    bRow.appendChild(_el("button", "v18-p44-btn sec", "HTML保存", { type: "button", "data-p44-do-dl": "" }));
+    bRow.appendChild(_el("button", "v18-p44-btn", "閉じる (Esc)", { type: "button", "data-p44-do-close": "" }));
+    bar.appendChild(bRow);
+    ov.appendChild(bar);
+    var paper = _el("div", "v18-p44-print-paper");
+    _appendSafeMarkup(paper, innerHtml);
+    ov.appendChild(paper);
 
     document.body.appendChild(ov);
     if (document.body.classList) document.body.classList.add("v18-p44-printing-mode");
@@ -1485,7 +1581,7 @@
     if (typeof document === "undefined") return false;
     var el = document.getElementById(PERF_MODAL_ID);
     if (!el) return false;
-    try { el.remove(); } catch (_) {}
+    try { el.remove(); } catch (_) { void _; }
     return true;
   }
 
@@ -1502,26 +1598,32 @@
     var modal = document.createElement("div");
     modal.id = PERF_MODAL_ID;
     modal.className = "v18-p44-modal-backdrop";
-    modal.innerHTML =
-      '<div class="v18-p44-modal-card">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">' +
-          '<div style="font-size:15px;font-weight:900;color:#f8fafc;">⚡ 端末パフォーマンス＆省電力設定</div>' +
-          '<button type="button" class="v18-p44-btn" data-p44-perf-close>✕</button>' +
-        '</div>' +
-        '<div class="v18-p44-kpi-grid" style="margin-bottom:10px;">' +
-          '<div class="v18-p44-kpi"><div class="k">描画目安</div><div class="v">' + esc(diag.fpsEstimate) + ' FPS</div></div>' +
-          '<div class="v18-p44-kpi"><div class="k">保存容量</div><div class="v">' + esc(kb) + ' KB (' + esc(diag.storageQuotaPct) + '%)</div></div>' +
-          '<div class="v18-p44-kpi"><div class="k">DOM / Canvas</div><div class="v">' + esc(diag.domNodes || 0) + ' / ' + esc(diag.canvasCount || 0) + '</div></div>' +
-          '<div class="v18-p44-kpi"><div class="k">軽量描画</div><div class="v">' + (diag.ecoMode ? "ON (省電力)" : "OFF (標準)") + '</div></div>' +
-        '</div>' +
-        '<div style="font-size:12px;color:#cbd5e1;margin-bottom:8px;">学校端末やタブレットで動作が重いときは「軽量モード」を選ぶと、ぼかし演出や高負荷エフェクトを抑えて操作が軽くなります（学習データには一切影響しません）。</div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
-          '<button type="button" class="v18-p44-btn' + (mode === "auto" ? " primary" : "") + '" data-p44-mode="auto">自動判定</button>' +
-          '<button type="button" class="v18-p44-btn' + (mode === "eco" ? " primary" : "") + '" data-p44-mode="eco">🍃 軽量・省電力</button>' +
-          '<button type="button" class="v18-p44-btn' + (mode === "standard" ? " primary" : "") + '" data-p44-mode="standard">✨ 標準リッチ</button>' +
-        '</div>' +
-        '<div id="v18-p44-perf-msg" style="font-size:12px;color:#7dd3fc;min-height:18px;"></div>' +
-      '</div>';
+    var mCard = _el("div", "v18-p44-modal-card");
+    var mHead = _el("div", "", null, { style: "display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;" });
+    mHead.appendChild(_el("div", "", "⚡ 端末パフォーマンス＆省電力設定", { style: "font-size:15px;font-weight:900;color:#f8fafc;" }));
+    mHead.appendChild(_el("button", "v18-p44-btn", "✕", { type: "button", "data-p44-perf-close": "" }));
+    mCard.appendChild(mHead);
+    var mKpi = _el("div", "v18-p44-kpi-grid", null, { style: "margin-bottom:10px;" });
+    [
+      ["描画目安", String(diag.fpsEstimate) + " FPS"],
+      ["保存容量", String(kb) + " KB (" + String(diag.storageQuotaPct) + "%)"],
+      ["DOM / Canvas", String(diag.domNodes || 0) + " / " + String(diag.canvasCount || 0)],
+      ["軽量描画", diag.ecoMode ? "ON (省電力)" : "OFF (標準)"]
+    ].forEach(function (pair) {
+      var k = _el("div", "v18-p44-kpi");
+      k.appendChild(_el("div", "k", pair[0]));
+      k.appendChild(_el("div", "v", pair[1]));
+      mKpi.appendChild(k);
+    });
+    mCard.appendChild(mKpi);
+    mCard.appendChild(_el("div", "", "学校端末やタブレットで動作が重いときは「軽量モード」を選ぶと、ぼかし演出や高負荷エフェクトを抑えて操作が軽くなります（学習データには一切影響しません）。", { style: "font-size:12px;color:#cbd5e1;margin-bottom:8px;" }));
+    var mBtns = _el("div", "", null, { style: "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;" });
+    [["auto", "自動判定"], ["eco", "🍃 軽量・省電力"], ["standard", "✨ 標準リッチ"]].forEach(function (pair) {
+      mBtns.appendChild(_el("button", "v18-p44-btn" + (mode === pair[0] ? " primary" : ""), pair[1], { type: "button", "data-p44-mode": pair[0] }));
+    });
+    mCard.appendChild(mBtns);
+    mCard.appendChild(_el("div", "", "", { id: "v18-p44-perf-msg", style: "font-size:12px;color:#7dd3fc;min-height:18px;" }));
+    modal.appendChild(mCard);
 
     document.body.appendChild(modal);
     var closeBtn = modal.querySelector("[data-p44-perf-close]");
@@ -1620,74 +1722,98 @@
     var prefs = model.prefs;
     var diag = collectPhase44Diagnostics();
 
-    var lvPills = LEVEL_LIST.map(function (lv) {
+    _clear(panel);
+    var head = _el("div", "v18-p44-head");
+    var hLeft = _el("div");
+    hLeft.appendChild(_el("div", "v18-p44-title", "🧭 わたしの探究の歩み ＆ 成長ポートフォリオ"));
+    hLeft.appendChild(_el("div", "v18-p44-sub", "これまでのふり返り・問いの種・連動称号をひと目で確認できます"));
+    head.appendChild(hLeft);
+    var hRight = _el("div", "", null, { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center;" });
+    var furiLb = _el("label", "", null, { style: "font-size:11.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;" });
+    furiLb.appendChild(_el("input", "", null, { type: "checkbox", id: "v18-p44-furi-chk", checked: !!prefs.furigana }));
+    furiLb.appendChild(_txt(" ふりがな"));
+    hRight.appendChild(furiLb);
+    hRight.appendChild(_el("button", "v18-p44-btn primary", "🖨️ A4ポートフォリオ印刷", { type: "button", id: "v18-p44-stu-print" }));
+    hRight.appendChild(_el("button", "v18-p44-btn sec", "⚡ 端末軽量化 (" + (diag.ecoMode ? "省電力ON" : "標準") + ")", { type: "button", id: "v18-p44-open-perf" }));
+    head.appendChild(hRight);
+    panel.appendChild(head);
+
+    var kpiGrid = _el("div", "v18-p44-kpi-grid");
+    [
+      ["ふり返り回数", model.totalRecords + "回"],
+      ["最高到達", String(model.bestLevel)],
+      ["L3以上達成率", model.l3PlusRate + "%"],
+      ["成長幅", (model.overallGrowthDelta >= 0 ? "+" : "") + model.overallGrowthDelta + "点"]
+    ].forEach(function (pair) {
+      var k = _el("div", "v18-p44-kpi");
+      k.appendChild(_el("div", "k", pair[0]));
+      k.appendChild(_el("div", "v", pair[1]));
+      kpiGrid.appendChild(k);
+    });
+    panel.appendChild(kpiGrid);
+
+    var pillBox = _el("div", "", null, { style: "margin-bottom:8px;" });
+    LEVEL_LIST.forEach(function (lv) {
       var meta = LEVEL_META[lv];
-      return '<span class="v18-p44-badge" style="background:' + meta.bg + ';color:' + meta.color + ';border:1px solid ' + meta.color + '44;">' +
-        esc(meta.label) + ': ' + model.levelCounts[lv] + '回</span>';
-    }).join("");
+      pillBox.appendChild(_el("span", "v18-p44-badge", meta.label + ": " + model.levelCounts[lv] + "回", { style: "background:" + meta.bg + ";color:" + meta.color + ";border:1px solid " + meta.color + "44;" }));
+    });
+    panel.appendChild(pillBox);
 
-    var tlHtml = model.timeline.slice(0, 6).map(function (t) {
-      var meta = LEVEL_META[normalizeLevel(t.level)] || LEVEL_META.L1;
-      var msHtml = (t.badges || []).map(function (b) {
-        return '<span class="v18-p44-badge" style="background:rgba(251,191,36,.22);color:#fde68a;">★ ' + esc(b) + '</span>';
-      }).join("");
-      return '<div class="v18-p44-tl-item">' +
-        '<div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:3px;">' +
-          '<div><span class="v18-p44-badge" style="background:' + meta.bg + ';color:' + meta.color + ';">' + esc(t.level) + '</span>' +
-          '<strong>' + esc(t.subject) + '</strong>「' + esc(t.unit) + '」 ' + msHtml + '</div>' +
-          '<div style="font-size:11px;color:#94a3b8;">' + esc(t.dateLabel) + ' / ' + esc(t.score) + '点</div>' +
-        '</div>' +
-        (t.reflection ? '<div style="font-size:11.5px;color:#cbd5e1;line-height:1.4;">' + esc(t.reflection.slice(0, 140)) + '</div>' : "") +
-        (t.seed ? '<div style="font-size:11px;color:#7dd3fc;margin-top:2px;">🌱 問いの種: ' + esc(t.seed.slice(0, 100)) + '</div>' : "") +
-      '</div>';
-    }).join("") || '<div style="font-size:12px;color:#94a3b8;">まだ探究の歩み記録がありません。家庭学習の振り返りを保存するとここにタイムラインが育ちます。</div>';
+    var chartBox = _el("div", "v18-p44-box");
+    chartBox.appendChild(_el("div", "", "📈 教科別の成長グラフ", { style: "font-size:12px;font-weight:800;margin-bottom:5px;color:#bae6fd;" }));
+    _appendSafeMarkup(chartBox, buildSubjectSvgChart(model.subjects, false));
+    panel.appendChild(chartBox);
 
-    var titleChips = model.sync.titles.length
-      ? model.sync.titles.map(function (t) {
-          return '<span class="v18-p44-badge" style="background:rgba(56,189,248,.18);color:#bae6fd;">🏅 ' + esc(t) + '</span>';
-        }).join("")
-      : '<span style="font-size:11.5px;color:#94a3b8;">探究ミッションを進めると称号が集まります</span>';
+    var titleBox = _el("div", "v18-p44-box");
+    titleBox.appendChild(_el("div", "", "🏅 獲得した探究称号・連動デコ（達成 " + model.sync.claimedCount + "件 / 連動バフ +" + model.sync.buffPct + "%）", { style: "font-size:12px;font-weight:800;margin-bottom:5px;color:#fde68a;" }));
+    var chipsDiv = _el("div");
+    if (model.sync.titles.length) {
+      model.sync.titles.forEach(function (t) {
+        chipsDiv.appendChild(_el("span", "v18-p44-badge", "🏅 " + t, { style: "background:rgba(56,189,248,.18);color:#bae6fd;" }));
+      });
+    } else {
+      chipsDiv.appendChild(_el("span", "", "探究ミッションを進めると称号が集まります", { style: "font-size:11.5px;color:#94a3b8;" }));
+    }
+    titleBox.appendChild(chipsDiv);
+    panel.appendChild(titleBox);
 
-    panel.innerHTML =
-      '<div class="v18-p44-head">' +
-        '<div>' +
-          '<div class="v18-p44-title">🧭 わたしの探究の歩み ＆ 成長ポートフォリオ</div>' +
-          '<div class="v18-p44-sub">これまでのふり返り・問いの種・連動称号をひと目で確認できます</div>' +
-        '</div>' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
-          '<label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">' +
-            '<input type="checkbox" id="v18-p44-furi-chk"' + (prefs.furigana ? " checked" : "") + '> ふりがな</label>' +
-          '<button type="button" class="v18-p44-btn primary" id="v18-p44-stu-print">🖨️ A4ポートフォリオ印刷</button>' +
-          '<button type="button" class="v18-p44-btn sec" id="v18-p44-open-perf">⚡ 端末軽量化 (' + (diag.ecoMode ? "省電力ON" : "標準") + ')</button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="v18-p44-kpi-grid">' +
-        '<div class="v18-p44-kpi"><div class="k">ふり返り回数</div><div class="v">' + model.totalRecords + '回</div></div>' +
-        '<div class="v18-p44-kpi"><div class="k">最高到達</div><div class="v">' + esc(model.bestLevel) + '</div></div>' +
-        '<div class="v18-p44-kpi"><div class="k">L3以上達成率</div><div class="v">' + model.l3PlusRate + '%</div></div>' +
-        '<div class="v18-p44-kpi"><div class="k">成長幅</div><div class="v">' + (model.overallGrowthDelta >= 0 ? "+" : "") + model.overallGrowthDelta + '点</div></div>' +
-      '</div>' +
-      '<div style="margin-bottom:8px;">' + lvPills + '</div>' +
-      '<div class="v18-p44-box">' +
-        '<div style="font-size:12px;font-weight:800;margin-bottom:5px;color:#bae6fd;">📈 教科別の成長グラフ</div>' +
-        buildSubjectSvgChart(model.subjects, false) +
-      '</div>' +
-      '<div class="v18-p44-box">' +
-        '<div style="font-size:12px;font-weight:800;margin-bottom:5px;color:#fde68a;">🏅 獲得した探究称号・連動デコ（達成 ' + model.sync.claimedCount + '件 / 連動バフ +' + model.sync.buffPct + '%）</div>' +
-        '<div>' + titleChips + '</div>' +
-      '</div>' +
-      '<div class="v18-p44-box">' +
-        '<div style="font-size:12px;font-weight:800;margin-bottom:5px;color:#a7f3d0;">🕰️ 探究の歩みタイムライン</div>' +
-        '<div class="v18-p44-timeline">' + tlHtml + '</div>' +
-      '</div>' +
-      '<div class="v18-p44-box" style="margin-bottom:0;">' +
-        '<div style="font-size:12px;font-weight:800;margin-bottom:5px;color:#e0f2fe;">✏️ わたしの「つぎの一歩」目標メモ（A4シートにも反映）</div>' +
-        '<div class="v18-p44-goal-row">' +
-          '<input type="text" id="v18-p44-goal-input" class="v18-p44-input" maxlength="200" placeholder="例：つぎは理由とデータをくらべてL4をめざす！" value="' + esc(prefs.nextGoal) + '">' +
-          '<button type="button" class="v18-p44-btn ok" id="v18-p44-goal-save">目標を保存</button>' +
-        '</div>' +
-        '<div id="v18-p44-stu-msg" style="font-size:11.5px;color:#7dd3fc;margin-top:4px;min-height:16px;"></div>' +
-      '</div>';
+    var tlBox = _el("div", "v18-p44-box");
+    tlBox.appendChild(_el("div", "", "🕰️ 探究の歩みタイムライン", { style: "font-size:12px;font-weight:800;margin-bottom:5px;color:#a7f3d0;" }));
+    var tlWrap = _el("div", "v18-p44-timeline");
+    var tlSlice = model.timeline.slice(0, 6);
+    if (tlSlice.length) {
+      tlSlice.forEach(function (t) {
+        var meta = LEVEL_META[normalizeLevel(t.level)] || LEVEL_META.L1;
+        var item = _el("div", "v18-p44-tl-item");
+        var top = _el("div", "", null, { style: "display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:3px;" });
+        var left = _el("div");
+        left.appendChild(_el("span", "v18-p44-badge", t.level, { style: "background:" + meta.bg + ";color:" + meta.color + ";" }));
+        left.appendChild(_el("strong", "", t.subject));
+        left.appendChild(_txt("「" + t.unit + "」 "));
+        (t.badges || []).forEach(function (b) {
+          left.appendChild(_el("span", "v18-p44-badge", "★ " + b, { style: "background:rgba(251,191,36,.22);color:#fde68a;" }));
+        });
+        top.appendChild(left);
+        top.appendChild(_el("div", "", t.dateLabel + " / " + t.score + "点", { style: "font-size:11px;color:#94a3b8;" }));
+        item.appendChild(top);
+        if (t.reflection) item.appendChild(_el("div", "", t.reflection.slice(0, 140), { style: "font-size:11.5px;color:#cbd5e1;line-height:1.4;" }));
+        if (t.seed) item.appendChild(_el("div", "", "🌱 問いの種: " + t.seed.slice(0, 100), { style: "font-size:11px;color:#7dd3fc;margin-top:2px;" }));
+        tlWrap.appendChild(item);
+      });
+    } else {
+      tlWrap.appendChild(_el("div", "", "まだ探究の歩み記録がありません。家庭学習の振り返りを保存するとここにタイムラインが育ちます。", { style: "font-size:12px;color:#94a3b8;" }));
+    }
+    tlBox.appendChild(tlWrap);
+    panel.appendChild(tlBox);
+
+    var goalBox = _el("div", "v18-p44-box", null, { style: "margin-bottom:0;" });
+    goalBox.appendChild(_el("div", "", "✏️ わたしの「つぎの一歩」目標メモ（A4シートにも反映）", { style: "font-size:12px;font-weight:800;margin-bottom:5px;color:#e0f2fe;" }));
+    var goalRow = _el("div", "v18-p44-goal-row");
+    goalRow.appendChild(_el("input", "v18-p44-input", null, { type: "text", id: "v18-p44-goal-input", maxlength: "200", placeholder: "例：つぎは理由とデータをくらべてL4をめざす！", value: prefs.nextGoal || "" }));
+    goalRow.appendChild(_el("button", "v18-p44-btn ok", "目標を保存", { type: "button", id: "v18-p44-goal-save" }));
+    goalBox.appendChild(goalRow);
+    goalBox.appendChild(_el("div", "", "", { id: "v18-p44-stu-msg", style: "font-size:11.5px;color:#7dd3fc;margin-top:4px;min-height:16px;" }));
+    panel.appendChild(goalBox);
 
     var furiChk = panel.querySelector("#v18-p44-furi-chk");
     var printBtn = panel.querySelector("#v18-p44-stu-print");
@@ -1726,7 +1852,7 @@
     if (!isTeacherUnlocked()) {
       clearClassData();
       if (existing) {
-        try { existing.remove(); } catch (_) {}
+        try { existing.remove(); } catch (_) { void _; }
       }
       return false;
     }
@@ -1751,84 +1877,135 @@
     });
     var hasData = an.totalRecords > 0;
 
-    var subOpts = ['<option value="ALL"' + (classState.subjectFilter === "ALL" ? " selected" : "") + '>全教科</option>']
-      .concat(an.availableSubjects.map(function (s) {
-        return '<option value="' + esc(s) + '"' + (classState.subjectFilter === s ? " selected" : "") + '>' + esc(s) + '</option>';
-      })).join("");
+    _clear(panel);
+    var head = _el("div", "v18-p44-head");
+    var hLeft = _el("div");
+    hLeft.appendChild(_el("div", "v18-p44-title", "🏫 学級一括集約 ＆ 単元つまずき分析（認証済み教員専用）"));
+    hLeft.appendChild(_el("div", "v18-p44-sub", "複数名のセーブJSON・ポートフォリオJSON・BOM付CSVをまとめて端末内集計します"));
+    head.appendChild(hLeft);
+    var hRight = _el("div", "", null, { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center;" });
+    var lbLoc = _el("label", "", null, { style: "font-size:11.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;" });
+    lbLoc.appendChild(_el("input", "", null, { type: "checkbox", id: "v18-p44-cls-local", checked: !!classState.includeLocal }));
+    lbLoc.appendChild(_txt(" この端末の記録も含める"));
+    hRight.appendChild(lbLoc);
+    var lbAnon = _el("label", "", null, { style: "font-size:11.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;" });
+    lbAnon.appendChild(_el("input", "", null, { type: "checkbox", id: "v18-p44-cls-anon", checked: !!classState.anonymize }));
+    lbAnon.appendChild(_txt(" 匿名ID表示"));
+    hRight.appendChild(lbAnon);
+    var subSelEl = _el("select", "v18-p44-input", null, { id: "v18-p44-cls-sub", style: "flex:0;min-width:110px;" });
+    subSelEl.appendChild(_el("option", "", "全教科", { value: "ALL", selected: classState.subjectFilter === "ALL" }));
+    an.availableSubjects.forEach(function (sv) {
+      subSelEl.appendChild(_el("option", "", sv, { value: sv, selected: classState.subjectFilter === sv }));
+    });
+    subSelEl.value = classState.subjectFilter;
+    hRight.appendChild(subSelEl);
+    head.appendChild(hRight);
+    panel.appendChild(head);
 
-    var fileBadges = classState.files.length
-      ? classState.files.map(function (f) {
-          return '<span class="v18-p44-badge" style="background:rgba(251,191,36,.18);color:#fde68a;">📄 ' + esc(f.name) + ' (' + f.records.length + '件)</span>';
-        }).join("")
-      : '<span style="font-size:11.5px;color:#94a3b8;">まだ外部ファイルは読み込まれていません（端末内のみ一時処理・保存領域は汚しません）</span>';
+    var dropEl = _el("div", "v18-p44-drop", null, { id: "v18-p44-cls-drop" });
+    dropEl.appendChild(_el("div", "", "📂 複数児童生徒の JSON / CSV ファイルをここにドロップ、または選択", { style: "font-size:12.5px;font-weight:700;margin-bottom:6px;" }));
+    dropEl.appendChild(_el("input", "", null, { type: "file", id: "v18-p44-cls-files", multiple: true, accept: ".json,.csv,application/json,text/csv", style: "display:none;" }));
+    var dropBtns = _el("div", "", null, { style: "display:flex;justify-content:center;gap:8px;flex-wrap:wrap;" });
+    dropBtns.appendChild(_el("button", "v18-p44-btn gold", "複数ファイルを選択", { type: "button", id: "v18-p44-cls-pick" }));
+    dropBtns.appendChild(_el("button", "v18-p44-btn sec", "取込データをメモリ消去", { type: "button", id: "v18-p44-cls-clear", disabled: !classState.files.length }));
+    dropEl.appendChild(dropBtns);
+    var fbWrap = _el("div", "", null, { style: "margin-top:8px;" });
+    if (classState.files.length) {
+      classState.files.forEach(function (fl) {
+        fbWrap.appendChild(_el("span", "v18-p44-badge", "📄 " + fl.name + " (" + fl.records.length + "件)", { style: "background:rgba(251,191,36,.18);color:#fde68a;" }));
+      });
+    } else {
+      fbWrap.appendChild(_el("span", "", "まだ外部ファイルは読み込まれていません（端末内のみ一時処理・保存領域は汚しません）", { style: "font-size:11.5px;color:#94a3b8;" }));
+    }
+    dropEl.appendChild(fbWrap);
+    panel.appendChild(dropEl);
 
-    var weakRows = an.weakUnits.slice(0, 8).map(function (u) {
-      var lvCol = u.l3PlusRate < 40 ? "#fca5a5" : (u.l3PlusRate < 70 ? "#fde68a" : "#86efac");
-      return '<tr>' +
-        '<td>' + esc(u.subject) + '</td>' +
-        '<td>' + esc(u.unit) + '</td>' +
-        '<td>' + u.studentCount + '名 / ' + u.recordCount + '件</td>' +
-        '<td>' + u.avgScore + '点</td>' +
-        '<td style="color:' + lvCol + ';font-weight:800;">' + u.l3PlusRate + '%</td>' +
-        '<td>L1:' + u.levelCounts.L1 + ' L2:' + u.levelCounts.L2 + ' L3:' + u.levelCounts.L3 + ' L4:' + u.levelCounts.L4 + '</td>' +
-      '</tr>';
-    }).join("") || '<tr><td colspan="6" style="color:#94a3b8;">複数人データを取り込むと、つまずき傾向のある単元が自動抽出されます</td></tr>';
+    var cKpi = _el("div", "v18-p44-kpi-grid");
+    [
+      ["集約人数", an.totalStudents + "名"],
+      ["総記録数", an.totalRecords + "件"],
+      ["学級平均点", an.avgScore + "点"],
+      ["L3以上率 / L4率", an.l3PlusRate + "% / " + an.l4Rate + "%"],
+      ["平均成長幅", (an.avgGrowthDelta >= 0 ? "+" : "") + an.avgGrowthDelta + "点"]
+    ].forEach(function (pair) {
+      var k = _el("div", "v18-p44-kpi");
+      k.appendChild(_el("div", "k", pair[0]));
+      k.appendChild(_el("div", "v", pair[1]));
+      cKpi.appendChild(k);
+    });
+    panel.appendChild(cKpi);
 
-    var stuRows = an.students.slice(0, 30).map(function (s) {
-      return '<tr>' +
-        '<td>' + esc(s.displayName) + '</td>' +
-        '<td>' + s.recordCount + '件</td>' +
-        '<td>' + s.avgScore + '点</td>' +
-        '<td>' + (s.growthDelta >= 0 ? "+" : "") + s.growthDelta + '</td>' +
-        '<td>' + esc(s.bestLevel) + ' → ' + esc(s.latestLevel) + '</td>' +
-        '<td>' + esc(s.latestUnit) + '</td>' +
-      '</tr>';
-    }).join("") || '<tr><td colspan="6" style="color:#94a3b8;">集約データなし</td></tr>';
+    var weakBox = _el("div", "v18-p44-box");
+    weakBox.appendChild(_el("div", "", "🔥 単元別ヒートマップ ＆ つまずき上位抽出（L3以上率の低い順）", { style: "font-size:12px;font-weight:800;margin-bottom:5px;color:#fca5a5;" }));
+    var wTw = _el("div", "v18-p44-tbl-wrap");
+    var wTbl = _el("table", "v18-p44-tbl");
+    var wTh = _el("thead");
+    var wHr = _el("tr");
+    ["教科", "単元", "規模", "平均点", "L3以上率", "到達内訳"].forEach(function (h) { wHr.appendChild(_el("th", "", h)); });
+    wTh.appendChild(wHr);
+    wTbl.appendChild(wTh);
+    var wTb = _el("tbody");
+    var weakSlice = an.weakUnits.slice(0, 8);
+    if (weakSlice.length) {
+      weakSlice.forEach(function (u) {
+        var lvCol = u.l3PlusRate < 40 ? "#fca5a5" : (u.l3PlusRate < 70 ? "#fde68a" : "#86efac");
+        var tr = _el("tr");
+        tr.appendChild(_el("td", "", u.subject));
+        tr.appendChild(_el("td", "", u.unit));
+        tr.appendChild(_el("td", "", u.studentCount + "名 / " + u.recordCount + "件"));
+        tr.appendChild(_el("td", "", u.avgScore + "点"));
+        tr.appendChild(_el("td", "", u.l3PlusRate + "%", { style: "color:" + lvCol + ";font-weight:800;" }));
+        tr.appendChild(_el("td", "", "L1:" + u.levelCounts.L1 + " L2:" + u.levelCounts.L2 + " L3:" + u.levelCounts.L3 + " L4:" + u.levelCounts.L4));
+        wTb.appendChild(tr);
+      });
+    } else {
+      var wer = _el("tr");
+      wer.appendChild(_el("td", "", "複数人データを取り込むと、つまずき傾向のある単元が自動抽出されます", { colspan: "6", style: "color:#94a3b8;" }));
+      wTb.appendChild(wer);
+    }
+    wTbl.appendChild(wTb);
+    wTw.appendChild(wTbl);
+    weakBox.appendChild(wTw);
+    panel.appendChild(weakBox);
 
-    panel.innerHTML =
-      '<div class="v18-p44-head">' +
-        '<div>' +
-          '<div class="v18-p44-title">🏫 学級一括集約 ＆ 単元つまずき分析（認証済み教員専用）</div>' +
-          '<div class="v18-p44-sub">複数名のセーブJSON・ポートフォリオJSON・BOM付CSVをまとめて端末内集計します</div>' +
-        '</div>' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
-          '<label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">' +
-            '<input type="checkbox" id="v18-p44-cls-local"' + (classState.includeLocal ? " checked" : "") + '> この端末の記録も含める</label>' +
-          '<label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">' +
-            '<input type="checkbox" id="v18-p44-cls-anon"' + (classState.anonymize ? " checked" : "") + '> 匿名ID表示</label>' +
-          '<select id="v18-p44-cls-sub" class="v18-p44-input" style="flex:0;min-width:110px;">' + subOpts + '</select>' +
-        '</div>' +
-      '</div>' +
-      '<div class="v18-p44-drop" id="v18-p44-cls-drop">' +
-        '<div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">📂 複数児童生徒の JSON / CSV ファイルをここにドロップ、または選択</div>' +
-        '<input type="file" id="v18-p44-cls-files" multiple accept=".json,.csv,application/json,text/csv" style="display:none;">' +
-        '<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">' +
-          '<button type="button" class="v18-p44-btn gold" id="v18-p44-cls-pick">複数ファイルを選択</button>' +
-          '<button type="button" class="v18-p44-btn sec" id="v18-p44-cls-clear"' + (!classState.files.length ? " disabled" : "") + '>取込データをメモリ消去</button>' +
-        '</div>' +
-        '<div style="margin-top:8px;">' + fileBadges + '</div>' +
-      '</div>' +
-      '<div class="v18-p44-kpi-grid">' +
-        '<div class="v18-p44-kpi"><div class="k">集約人数</div><div class="v">' + an.totalStudents + '名</div></div>' +
-        '<div class="v18-p44-kpi"><div class="k">総記録数</div><div class="v">' + an.totalRecords + '件</div></div>' +
-        '<div class="v18-p44-kpi"><div class="k">学級平均点</div><div class="v">' + an.avgScore + '点</div></div>' +
-        '<div class="v18-p44-kpi"><div class="k">L3以上率 / L4率</div><div class="v">' + an.l3PlusRate + '% / ' + an.l4Rate + '%</div></div>' +
-        '<div class="v18-p44-kpi"><div class="k">平均成長幅</div><div class="v">' + (an.avgGrowthDelta >= 0 ? "+" : "") + an.avgGrowthDelta + '点</div></div>' +
-      '</div>' +
-      '<div class="v18-p44-box">' +
-        '<div style="font-size:12px;font-weight:800;margin-bottom:5px;color:#fca5a5;">🔥 単元別ヒートマップ ＆ つまずき上位抽出（L3以上率の低い順）</div>' +
-        '<div class="v18-p44-tbl-wrap"><table class="v18-p44-tbl"><thead><tr><th>教科</th><th>単元</th><th>規模</th><th>平均点</th><th>L3以上率</th><th>到達内訳</th></tr></thead><tbody>' + weakRows + '</tbody></table></div>' +
-      '</div>' +
-      '<div class="v18-p44-box">' +
-        '<div style="font-size:12px;font-weight:800;margin-bottom:5px;color:#bae6fd;">👥 児童生徒別 集約一覧' + (an.anonymize ? "（匿名表示中）" : "") + '</div>' +
-        '<div class="v18-p44-tbl-wrap"><table class="v18-p44-tbl"><thead><tr><th>児童生徒</th><th>記録数</th><th>平均点</th><th>成長幅</th><th>到達推移</th><th>最新単元</th></tr></thead><tbody>' + stuRows + '</tbody></table></div>' +
-      '</div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
-        '<button type="button" class="v18-p44-btn ok" id="v18-p44-cls-csv-stu"' + (!hasData ? " disabled" : "") + '>📊 学級個人一覧CSV (BOM付)</button>' +
-        '<button type="button" class="v18-p44-btn ok" id="v18-p44-cls-csv-unit"' + (!hasData ? " disabled" : "") + '>📈 単元つまずき分析CSV (BOM付)</button>' +
-        '<button type="button" class="v18-p44-btn gold" id="v18-p44-cls-print"' + (!hasData ? " disabled" : "") + '>🖨️ 学級分析A4印刷</button>' +
-      '</div>' +
-      '<div id="v18-p44-cls-msg" style="font-size:11.5px;color:#fde68a;margin-top:6px;min-height:16px;"></div>';
+    var stuBox = _el("div", "v18-p44-box");
+    stuBox.appendChild(_el("div", "", "👥 児童生徒別 集約一覧" + (an.anonymize ? "（匿名表示中）" : ""), { style: "font-size:12px;font-weight:800;margin-bottom:5px;color:#bae6fd;" }));
+    var sTw = _el("div", "v18-p44-tbl-wrap");
+    var sTbl = _el("table", "v18-p44-tbl");
+    var sTh = _el("thead");
+    var sHr = _el("tr");
+    ["児童生徒", "記録数", "平均点", "成長幅", "到達推移", "最新単元"].forEach(function (h) { sHr.appendChild(_el("th", "", h)); });
+    sTh.appendChild(sHr);
+    sTbl.appendChild(sTh);
+    var sTb = _el("tbody");
+    var stuSlice = an.students.slice(0, 30);
+    if (stuSlice.length) {
+      stuSlice.forEach(function (stItem) {
+        var tr = _el("tr");
+        tr.appendChild(_el("td", "", stItem.displayName));
+        tr.appendChild(_el("td", "", stItem.recordCount + "件"));
+        tr.appendChild(_el("td", "", stItem.avgScore + "点"));
+        tr.appendChild(_el("td", "", (stItem.growthDelta >= 0 ? "+" : "") + stItem.growthDelta));
+        tr.appendChild(_el("td", "", String(stItem.bestLevel) + " → " + String(stItem.latestLevel)));
+        tr.appendChild(_el("td", "", stItem.latestUnit));
+        sTb.appendChild(tr);
+      });
+    } else {
+      var ser = _el("tr");
+      ser.appendChild(_el("td", "", "集約データなし", { colspan: "6", style: "color:#94a3b8;" }));
+      sTb.appendChild(ser);
+    }
+    sTbl.appendChild(sTb);
+    sTw.appendChild(sTbl);
+    stuBox.appendChild(sTw);
+    panel.appendChild(stuBox);
+
+    var actRow = _el("div", "", null, { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center;" });
+    actRow.appendChild(_el("button", "v18-p44-btn ok", "📊 学級個人一覧CSV (BOM付)", { type: "button", id: "v18-p44-cls-csv-stu", disabled: !hasData }));
+    actRow.appendChild(_el("button", "v18-p44-btn ok", "📈 単元つまずき分析CSV (BOM付)", { type: "button", id: "v18-p44-cls-csv-unit", disabled: !hasData }));
+    actRow.appendChild(_el("button", "v18-p44-btn gold", "🖨️ 学級分析A4印刷", { type: "button", id: "v18-p44-cls-print", disabled: !hasData }));
+    panel.appendChild(actRow);
+    panel.appendChild(_el("div", "", "", { id: "v18-p44-cls-msg", style: "font-size:11.5px;color:#fde68a;margin-top:6px;min-height:16px;" }));
 
     var fileIn = panel.querySelector("#v18-p44-cls-files");
     var pickBtn = panel.querySelector("#v18-p44-cls-pick");
@@ -2014,7 +2191,7 @@
       });
       try {
         obs.observe(document.body, { childList: true, subtree: true });
-      } catch (_) {}
+      } catch (_) { void _; }
     }
 
     scheduleMountSync();

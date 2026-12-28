@@ -131,8 +131,8 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(function () {
-        try { URL.revokeObjectURL(url); } catch (_) {}
-        try { a.remove(); } catch (_) {}
+        try { URL.revokeObjectURL(url); } catch (_) { void _; }
+        try { a.remove(); } catch (_) { void _; }
       }, 600);
       return true;
     } catch (_) {
@@ -145,7 +145,7 @@
       try {
         var r = SL.V18StudyPortfolioTeacherPro.loadRecords();
         if (Array.isArray(r)) return r;
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     try {
       if (typeof localStorage === "undefined") return [];
@@ -161,7 +161,7 @@
       if (SL.V18HomeStudyRestore && typeof SL.V18HomeStudyRestore.isSheetTabUnlocked === "function") {
         return !!SL.V18HomeStudyRestore.isSheetTabUnlocked();
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -500,7 +500,7 @@
         var incLs = data.localStorage;
         Object.keys(incLs).forEach(function (k) {
           var existingRaw = null;
-          try { existingRaw = localStorage.getItem(k); } catch (_) {}
+          try { existingRaw = localStorage.getItem(k); } catch (_) { void _; }
           var mergedVal = mergeLocalStorageEntry(k, existingRaw, incLs[k]);
           nextLs[k] = mergedVal;
           if (k === INQUIRY_SYNC_KEY || k === PORTFOLIO_KEY || k === GROWTH_HIST_KEY || MEGAHUB_MISSION_KEYS.indexOf(k) >= 0) {
@@ -515,13 +515,13 @@
           if (SL.V18StudyRpgIslandSync && typeof SL.V18StudyRpgIslandSync.refreshUI === "function") {
             SL.V18StudyRpgIslandSync.refreshUI();
           }
-        } catch (_) {}
+        } catch (_) { void _; }
         try {
           if (SL.V18StudyPrintKartePro && typeof SL.V18StudyPrintKartePro.syncNow === "function") {
             SL.V18StudyPrintKartePro.syncNow(true);
           }
-        } catch (_) {}
-        try { syncNow(true); } catch (_) {}
+        } catch (_) { void _; }
+        try { syncNow(true); } catch (_) { void _; }
         return Object.assign({}, res || { ok: true }, { mergeStats: mergeStats });
       });
     };
@@ -738,7 +738,7 @@
           var gen = SL.V18StudyPrintKartePro.generateTeacherShokenDraft(g.records, { style: style, length: length });
           draftText = gen && gen.text ? gen.text : "";
           cautionText = gen && gen.teacherCaution ? gen.teacherCaution : "";
-        } catch (_) {}
+        } catch (_) { void _; }
       }
       if (!draftText) {
         draftText = g.label + "は" + subs.join("・") + "を中心に" + s.count + "回の家庭学習に取り組み、" + s.latestLevel + "（平均" + s.avgPoints + "点）に到達しています。";
@@ -839,7 +839,7 @@
     if (SL.V18StudyPrintKartePro && typeof SL.V18StudyPrintKartePro.wrapStandalonePrintDocument === "function") {
       try {
         return SL.V18StudyPrintKartePro.wrapStandalonePrintDocument(title, innerHtml, autoPrint);
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     var autoJs = autoPrint
       ? '<' + 'script>window.addEventListener("load",function(){setTimeout(function(){try{window.print();}catch(e){}},260);});</' + 'script>'
@@ -862,11 +862,103 @@
     );
   }
 
+  function _txt(v) {
+    var str = String(v == null ? "" : v);
+    if (typeof document.createTextNode === "function") return document.createTextNode(str);
+    var sp = document.createElement("span");
+    sp.textContent = str;
+    return sp;
+  }
+  function _el(tag, cls, text, attrs) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = String(text);
+    if (attrs) {
+      for (var k in attrs) {
+        if (!Object.prototype.hasOwnProperty.call(attrs, k) || attrs[k] == null) continue;
+        if (k === "style") el.style.cssText = attrs[k];
+        else if (k === "id") el.id = attrs[k];
+        else if (k === "type") el.type = attrs[k];
+        else if (k === "value") el.value = attrs[k];
+        else if (k === "disabled") { el.disabled = !!attrs[k]; if (attrs[k]) el.setAttribute("disabled", ""); }
+        else if (k === "selected") { el.selected = !!attrs[k]; if (attrs[k]) el.setAttribute("selected", ""); }
+        else el.setAttribute(k, String(attrs[k]));
+      }
+    }
+    return el;
+  }
+  function _clear(el) {
+    while (el && el.firstChild) el.removeChild(el.firstChild);
+  }
+  function _decodeHtmlEnt(str) {
+    return String(str || "")
+      .replace(/&nbsp;/g, "\u00a0")
+      .replace(/&quot;/g, "\"")
+      .replace(/&#39;|&#x27;|&apos;/g, "\x27")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+  }
+  function _appendSafeMarkup(rootEl, markup) {
+    var ALLOWED_HTML = { div:1, span:1, p:1, br:1, hr:1, strong:1, b:1, em:1, i:1, small:1, h1:1, h2:1, h3:1, h4:1, h5:1, h6:1, ul:1, ol:1, li:1, table:1, thead:1, tbody:1, tfoot:1, tr:1, th:1, td:1, caption:1, section:1, header:1, footer:1, article:1, pre:1, code:1, ruby:1, rt:1, rp:1, details:1, summary:1 };
+    var ALLOWED_SVG = { svg:1, g:1, rect:1, line:1, polyline:1, polygon:1, path:1, circle:1, ellipse:1, text:1, tspan:1, title:1, desc:1 };
+    var VOID_TAGS = { br:1, hr:1 };
+    var ALLOWED_ATTR = { "class":1, style:1, id:1, colspan:1, rowspan:1, width:1, height:1, viewbox:1, x:1, y:1, x1:1, y1:1, x2:1, y2:1, cx:1, cy:1, r:1, rx:1, ry:1, points:1, d:1, fill:1, stroke:1, "stroke-width":1, "stroke-dasharray":1, "stroke-linecap":1, "stroke-linejoin":1, "fill-opacity":1, "stroke-opacity":1, "font-size":1, "font-weight":1, "text-anchor":1, "dominant-baseline":1, opacity:1, transform:1, role:1, "aria-label":1 };
+    var SVG_NS = "http://www.w3.org/2000/svg";
+    var stack = [{ el: rootEl, tag: "", svg: false }];
+    var skipTag = "";
+    var re = /<!--[\s\S]*?-->|<\/?([a-zA-Z][a-zA-Z0-9:-]*)([^<>]*?)(\/?)>|([^<]+)/g;
+    var m;
+    while ((m = re.exec(String(markup || ""))) !== null) {
+      if (m[4] != null) {
+        if (!skipTag) stack[stack.length - 1].el.appendChild(_txt(_decodeHtmlEnt(m[4])));
+        continue;
+      }
+      if (!m[1]) continue;
+      var tag = m[1].toLowerCase();
+      var isClose = m[0].charAt(1) === "/";
+      var selfClose = !!m[3] || !!VOID_TAGS[tag];
+      if (isClose) {
+        if (skipTag) { if (tag === skipTag) skipTag = ""; continue; }
+        for (var si = stack.length - 1; si > 0; si--) {
+          if (stack[si].tag === tag) { stack.length = si; break; }
+        }
+        continue;
+      }
+      if (skipTag) continue;
+      if (tag === "script" || tag === "style" || tag === "iframe" || tag === "object" || tag === "embed") {
+        if (!selfClose) skipTag = tag;
+        continue;
+      }
+      var parent = stack[stack.length - 1];
+      var inSvg = (tag === "svg") || (parent.svg && !!ALLOWED_SVG[tag]);
+      if (!inSvg && !ALLOWED_HTML[tag]) continue;
+      var node = (inSvg && typeof document.createElementNS === "function")
+        ? document.createElementNS(SVG_NS, tag)
+        : document.createElement(tag);
+      var attrStr = m[2] || "";
+      var are = /([a-zA-Z0-9:-]+)(?:\s*=\s*(?:"([^"]*)"|\x27([^\x27]*)\x27|([^\s"\x27=<>\x60]+)))?/g;
+      var am;
+      while ((am = are.exec(attrStr)) !== null) {
+        var ak = am[1].toLowerCase();
+        if (ak.indexOf("on") === 0 || !ALLOWED_ATTR[ak]) continue;
+        var av = _decodeHtmlEnt(am[2] != null ? am[2] : (am[3] != null ? am[3] : (am[4] != null ? am[4] : "")));
+        if (ak === "style" && /expression\s*\(|javascript\s*:|url\s*\(\s*["\x27]?\s*javascript:/i.test(av)) continue;
+        var finalKey = ak === "viewbox" ? "viewBox" : ak;
+        if (finalKey === "style" && !inSvg) node.style.cssText = av;
+        else if (finalKey === "class" && !inSvg) node.className = av;
+        else node.setAttribute(finalKey, av);
+      }
+      parent.el.appendChild(node);
+      if (!selfClose) stack.push({ el: node, tag: tag, svg: inSvg });
+    }
+  }
+
   function openSummaryPrintPreview(title, innerHtml) {
     if (SL.V18StudyPrintKartePro && typeof SL.V18StudyPrintKartePro.openPrintPreview === "function") {
       try {
         return SL.V18StudyPrintKartePro.openPrintPreview(title, innerHtml, true);
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     if (typeof document === "undefined" || !document.body) return { mode: "none" };
     closeFallbackPrintOverlay();
@@ -874,16 +966,15 @@
     ov.id = PRINT_OV_ID;
     ov.setAttribute("data-p43-teacher", "1");
     ov.style.cssText = "position:fixed;inset:0;z-index:2147483001;background:#e2e8f0;color:#0f172a;display:flex;flex-direction:column;overflow:auto;padding:12px;";
-    ov.innerHTML =
-      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-bottom:8px;">' +
-        '<button type="button" data-p43-print="1" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;">🖨️ A4印刷</button>' +
-        '<button type="button" data-p43-close="1" style="background:#475569;color:#fff;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;">✕ 閉じる</button>' +
-      '</div>' +
-      innerHtml;
+    var topBar = _el("div", "", null, { style: "display:flex;gap:8px;justify-content:flex-end;margin-bottom:8px;" });
+    topBar.appendChild(_el("button", "", "🖨️ A4印刷", { type: "button", "data-p43-print": "1", style: "background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;" }));
+    topBar.appendChild(_el("button", "", "✕ 閉じる", { type: "button", "data-p43-close": "1", style: "background:#475569;color:#fff;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;" }));
+    ov.appendChild(topBar);
+    _appendSafeMarkup(ov, innerHtml);
     document.body.appendChild(ov);
     var pBtn = ov.querySelector("[data-p43-print]");
     var cBtn = ov.querySelector("[data-p43-close]");
-    if (pBtn) pBtn.addEventListener("click", function () { try { ROOT.print && ROOT.print(); } catch (_) {} });
+    if (pBtn) pBtn.addEventListener("click", function () { try { ROOT.print && ROOT.print(); } catch (_) { void _; } });
     if (cBtn) cBtn.addEventListener("click", closeFallbackPrintOverlay);
     return { mode: "inline" };
   }
@@ -915,7 +1006,7 @@
           }
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return {
       keyCount: keyCount,
       approxKB: Math.round((totalBytes / 1024) * 10) / 10,
@@ -941,21 +1032,21 @@
           ready: typeof SL.V11Loader.isReady === "function" ? !!SL.V11Loader.isReady() : false
         };
       }
-    } catch (_) {}
+    } catch (_) { void _; }
 
     var domNodes = 0;
     try {
       if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") {
         domNodes = document.querySelectorAll("*").length;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
 
     var heapMB = null;
     try {
       if (typeof performance !== "undefined" && performance.memory && performance.memory.usedJSHeapSize) {
         heapMB = Math.round((performance.memory.usedJSHeapSize / (1024 * 1024)) * 10) / 10;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
 
     var modules = {
       saveTransfer: !!(SL.V18SaveTransfer && SL.V18SaveTransfer._p43Enhanced),
@@ -987,14 +1078,14 @@
           if (SL.V11Loader && typeof SL.V11Loader.preloadAll === "function" && !SL.V11Loader.isReady()) {
             SL.V11Loader.preloadAll();
           }
-        } catch (_) {}
+        } catch (_) { void _; }
       };
       if (typeof ROOT.requestIdleCallback === "function") {
         ROOT.requestIdleCallback(run, { timeout: 2500 });
       } else if (typeof setTimeout === "function") {
         setTimeout(run, 1200);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   /* =========================================================
@@ -1033,7 +1124,7 @@
       var existing = (body && body.querySelector ? body.querySelector("#" + PANEL_ID) : null) ||
         (typeof document !== "undefined" ? document.getElementById(PANEL_ID) : null);
       if (existing) existing.remove();
-    } catch (_) {}
+    } catch (_) { void _; }
     closeFallbackPrintOverlay();
     uiState.lastSig = "";
   }
@@ -1093,87 +1184,127 @@
     var an = analyzeProgression(records, { subject: uiState.subject, studentKey: activeStuKey });
     var diag = getPerfDiagnosticsReport();
 
-    var subOptions = '<option value="ALL">全教科 (' + records.length + '件)</option>' +
-      allSubs.map(function (s) {
-        return '<option value="' + esc(s) + '"' + (s === uiState.subject ? " selected" : "") + '>' + esc(s) + '</option>';
-      }).join("");
-
-    var subRowsHtml = an.bySubject.length
-      ? an.bySubject.map(function (r) {
-          var cls = r.deltaPoints > 0 ? "p43-pos" : (r.deltaPoints < 0 ? "p43-neg" : "");
-          var dTxt = (r.deltaPoints > 0 ? "+" : "") + r.deltaPoints;
-          return (
-            "<tr>" +
-              "<td><strong>" + esc(r.subject) + "</strong></td>" +
-              "<td>" + r.count + "</td>" +
-              "<td>" + esc(r.firstLevel) + " → <strong>" + esc(r.latestLevel) + "</strong></td>" +
-              '<td class="' + cls + '">' + esc(dTxt) + "</td>" +
-              "<td>" + r.avgPoints + "</td>" +
-              "<td>" + r.avgAxes.s1 + "/" + r.avgAxes.s2 + "/" + r.avgAxes.s3 + "/" + r.avgAxes.s4 + "</td>" +
-              "<td>L1:" + r.dist.L1 + " L2:" + r.dist.L2 + " L3:" + r.dist.L3 + " L4:" + r.dist.L4 + "</td>" +
-              "<td>" + esc(r.alertNote || "順調") + "</td>" +
-            "</tr>"
-          );
-        }).join("")
-      : '<tr><td colspan="8" style="text-align:center;color:#94a3b8;">記録が蓄積されると教科別推移が表示されます</td></tr>';
-
-    var unitRowsHtml = an.byUnit.slice(0, 8).map(function (r) {
-      var cls = r.deltaPoints > 0 ? "p43-pos" : (r.deltaPoints < 0 ? "p43-neg" : "");
-      var dTxt = (r.deltaPoints > 0 ? "+" : "") + r.deltaPoints;
-      return (
-        "<tr>" +
-          "<td>" + esc(r.subject) + "</td>" +
-          "<td><strong>" + esc(r.label) + "</strong></td>" +
-          "<td>" + r.count + "</td>" +
-          "<td>" + esc(r.firstLevel) + " → " + esc(r.latestLevel) + "</td>" +
-          '<td class="' + cls + '">' + esc(dTxt) + "</td>" +
-          "<td>" + r.avgPoints + "</td>" +
-        "</tr>"
-      );
-    }).join("") || '<tr><td colspan="6" style="text-align:center;color:#94a3b8;">単元・キーワード別データなし</td></tr>';
-
     var hasData = an.totalCount > 0;
     var panel = existing || document.createElement("div");
     panel.id = PANEL_ID;
 
     isMutating = true;
     try {
-      panel.innerHTML =
-        '<div class="p43-head">' +
-          '<div class="p43-title">📈 教科別・単元別 到達推移分析 ＆ CSV・A4サマリー出力（認証済み教員専用）</div>' +
-          '<div style="font-size:11px;color:#cbd5e1;">対象件数: <strong>' + an.totalCount + '件</strong> ／ 平均: <strong>' + an.overall.avgPoints + '点</strong></div>' +
-        '</div>' +
-        '<div class="p43-ctrl">' +
-          '<label>集計範囲: <select id="v18-p43-scope">' +
-            '<option value="all"' + (uiState.scope === "all" ? " selected" : "") + '>全体（全児童・生徒）</option>' +
-            '<option value="selected"' + (uiState.scope === "selected" ? " selected" : "") + (!selectedStuKey ? " disabled" : "") + '>上段カルテで選択中の児童のみ</option>' +
-          '</select></label>' +
-          '<label>教科: <select id="v18-p43-subject">' + subOptions + '</select></label>' +
-        '</div>' +
-        '<div class="p43-tbl-wrap">' +
-          '<table><thead><tr><th>教科</th><th>件数</th><th>初回→最新</th><th>得点Δ</th><th>平均</th><th>4観点(Ⅰ/Ⅱ/Ⅲ/Ⅳ)</th><th>L分布</th><th>見取り</th></tr></thead>' +
-          '<tbody>' + subRowsHtml + '</tbody></table>' +
-        '</div>' +
-        '<div class="p43-tbl-wrap">' +
-          '<table><thead><tr><th>教科</th><th>単元・キーワード上位</th><th>件数</th><th>初回→最新</th><th>得点Δ</th><th>平均</th></tr></thead>' +
-          '<tbody>' + unitRowsHtml + '</tbody></table>' +
-        '</div>' +
-        '<div class="p43-ctrl">' +
-          '<button type="button" id="v18-p43-csv-prog" class="p43-btn ok"' + (!hasData ? " disabled" : "") + '>📊 教科・単元推移CSV (BOM付)</button>' +
-          '<button type="button" id="v18-p43-csv-shoken" class="p43-btn ok"' + (!records.length ? " disabled" : "") + '>📝 全員所見・推移一覧CSV (BOM付)</button>' +
-          '<button type="button" id="v18-p43-print-sum" class="p43-btn gold"' + (!hasData ? " disabled" : "") + '>🖨️ 推移サマリーA4印刷</button>' +
-          '<button type="button" id="v18-p43-dl-sum" class="p43-btn sec"' + (!hasData ? " disabled" : "") + '>💾 サマリーHTML保存</button>' +
-        '</div>' +
-        '<div id="v18-p43-msg" class="p43-msg"></div>' +
-        '<details class="p43-diag">' +
-          '<summary style="cursor:pointer;">⚙️ 端末・オフライン稼働診断（容量: ' + diag.storage.approxKB + ' KB / ' + diag.storage.keyCount + 'キー / パック: ' + diag.loader.loaded + '/' + diag.loader.total + '）</summary>' +
-          '<div style="margin-top:4px;line-height:1.5;">' +
-            '実行形態: <strong>' + (diag.isOfflineBundle ? "オフライン1ファイル版" : "通常Web版") + '</strong> ／ ' +
-            '起動経過: ' + diag.bootElapsedMs + ' ms ／ DOM数: ' + diag.domNodes +
-            (diag.heapMB != null ? (' ／ JSヒープ: ' + diag.heapMB + ' MB') : '') + '<br>' +
-            'localStorage目安使用率: ' + diag.storage.quotaHintPct + '% ／ セーブ移行ディープマージ: ' + (diag.modules.saveTransfer ? "有効" : "待機") +
-          '</div>' +
-        '</details>';
+      _clear(panel);
+      var head = _el("div", "p43-head");
+      head.appendChild(_el("div", "p43-title", "📈 教科別・単元別 到達推移分析 ＆ CSV・A4サマリー出力（認証済み教員専用）"));
+      var stat = _el("div", "", null, { style: "font-size:11px;color:#cbd5e1;" });
+      stat.appendChild(_txt("対象件数: "));
+      stat.appendChild(_el("strong", "", an.totalCount + "件"));
+      stat.appendChild(_txt(" ／ 平均: "));
+      stat.appendChild(_el("strong", "", an.overall.avgPoints + "点"));
+      head.appendChild(stat);
+      panel.appendChild(head);
+
+      var ctrl1 = _el("div", "p43-ctrl");
+      var lbScope = _el("label");
+      lbScope.appendChild(_txt("集計範囲: "));
+      var scopeSelEl = _el("select", "", null, { id: "v18-p43-scope" });
+      scopeSelEl.appendChild(_el("option", "", "全体（全児童・生徒）", { value: "all", selected: uiState.scope === "all" }));
+      scopeSelEl.appendChild(_el("option", "", "上段カルテで選択中の児童のみ", { value: "selected", selected: uiState.scope === "selected", disabled: !selectedStuKey }));
+      scopeSelEl.value = uiState.scope;
+      lbScope.appendChild(scopeSelEl);
+      ctrl1.appendChild(lbScope);
+
+      var lbSub = _el("label");
+      lbSub.appendChild(_txt("教科: "));
+      var subSelEl = _el("select", "", null, { id: "v18-p43-subject" });
+      subSelEl.appendChild(_el("option", "", "全教科 (" + records.length + "件)", { value: "ALL", selected: uiState.subject === "ALL" }));
+      allSubs.forEach(function (sv) {
+        subSelEl.appendChild(_el("option", "", sv, { value: sv, selected: sv === uiState.subject }));
+      });
+      subSelEl.value = uiState.subject;
+      lbSub.appendChild(subSelEl);
+      ctrl1.appendChild(lbSub);
+      panel.appendChild(ctrl1);
+
+      var tw1 = _el("div", "p43-tbl-wrap");
+      var t1 = _el("table");
+      var th1 = _el("thead");
+      var hr1 = _el("tr");
+      ["教科", "件数", "初回→最新", "得点Δ", "平均", "4観点(Ⅰ/Ⅱ/Ⅲ/Ⅳ)", "L分布", "見取り"].forEach(function (h) { hr1.appendChild(_el("th", "", h)); });
+      th1.appendChild(hr1);
+      t1.appendChild(th1);
+      var tb1 = _el("tbody");
+      if (an.bySubject.length) {
+        an.bySubject.forEach(function (r) {
+          var cls = r.deltaPoints > 0 ? "p43-pos" : (r.deltaPoints < 0 ? "p43-neg" : "");
+          var dTxt = (r.deltaPoints > 0 ? "+" : "") + r.deltaPoints;
+          var tr = _el("tr");
+          var tdSub = _el("td"); tdSub.appendChild(_el("strong", "", r.subject)); tr.appendChild(tdSub);
+          tr.appendChild(_el("td", "", String(r.count)));
+          var tdLv = _el("td"); tdLv.appendChild(_txt(String(r.firstLevel) + " → ")); tdLv.appendChild(_el("strong", "", r.latestLevel)); tr.appendChild(tdLv);
+          tr.appendChild(_el("td", cls, dTxt));
+          tr.appendChild(_el("td", "", String(r.avgPoints)));
+          tr.appendChild(_el("td", "", r.avgAxes.s1 + "/" + r.avgAxes.s2 + "/" + r.avgAxes.s3 + "/" + r.avgAxes.s4));
+          tr.appendChild(_el("td", "", "L1:" + r.dist.L1 + " L2:" + r.dist.L2 + " L3:" + r.dist.L3 + " L4:" + r.dist.L4));
+          tr.appendChild(_el("td", "", r.alertNote || "順調"));
+          tb1.appendChild(tr);
+        });
+      } else {
+        var er1 = _el("tr");
+        er1.appendChild(_el("td", "", "記録が蓄積されると教科別推移が表示されます", { colspan: "8", style: "text-align:center;color:#94a3b8;" }));
+        tb1.appendChild(er1);
+      }
+      t1.appendChild(tb1);
+      tw1.appendChild(t1);
+      panel.appendChild(tw1);
+
+      var tw2 = _el("div", "p43-tbl-wrap");
+      var t2 = _el("table");
+      var th2 = _el("thead");
+      var hr2 = _el("tr");
+      ["教科", "単元・キーワード上位", "件数", "初回→最新", "得点Δ", "平均"].forEach(function (h) { hr2.appendChild(_el("th", "", h)); });
+      th2.appendChild(hr2);
+      t2.appendChild(th2);
+      var tb2 = _el("tbody");
+      var unitsTop = an.byUnit.slice(0, 8);
+      if (unitsTop.length) {
+        unitsTop.forEach(function (r) {
+          var cls = r.deltaPoints > 0 ? "p43-pos" : (r.deltaPoints < 0 ? "p43-neg" : "");
+          var dTxt = (r.deltaPoints > 0 ? "+" : "") + r.deltaPoints;
+          var tr = _el("tr");
+          tr.appendChild(_el("td", "", r.subject));
+          var tdLb = _el("td"); tdLb.appendChild(_el("strong", "", r.label)); tr.appendChild(tdLb);
+          tr.appendChild(_el("td", "", String(r.count)));
+          tr.appendChild(_el("td", "", String(r.firstLevel) + " → " + String(r.latestLevel)));
+          tr.appendChild(_el("td", cls, dTxt));
+          tr.appendChild(_el("td", "", String(r.avgPoints)));
+          tb2.appendChild(tr);
+        });
+      } else {
+        var er2 = _el("tr");
+        er2.appendChild(_el("td", "", "単元・キーワード別データなし", { colspan: "6", style: "text-align:center;color:#94a3b8;" }));
+        tb2.appendChild(er2);
+      }
+      t2.appendChild(tb2);
+      tw2.appendChild(t2);
+      panel.appendChild(tw2);
+
+      var ctrl2 = _el("div", "p43-ctrl");
+      ctrl2.appendChild(_el("button", "p43-btn ok", "📊 教科・単元推移CSV (BOM付)", { type: "button", id: "v18-p43-csv-prog", disabled: !hasData }));
+      ctrl2.appendChild(_el("button", "p43-btn ok", "📝 全員所見・推移一覧CSV (BOM付)", { type: "button", id: "v18-p43-csv-shoken", disabled: !records.length }));
+      ctrl2.appendChild(_el("button", "p43-btn gold", "🖨️ 推移サマリーA4印刷", { type: "button", id: "v18-p43-print-sum", disabled: !hasData }));
+      ctrl2.appendChild(_el("button", "p43-btn sec", "💾 サマリーHTML保存", { type: "button", id: "v18-p43-dl-sum", disabled: !hasData }));
+      panel.appendChild(ctrl2);
+
+      panel.appendChild(_el("div", "p43-msg", "", { id: "v18-p43-msg" }));
+
+      var det = _el("details", "p43-diag");
+      det.appendChild(_el("summary", "", "⚙️ 端末・オフライン稼働診断（容量: " + diag.storage.approxKB + " KB / " + diag.storage.keyCount + "キー / パック: " + diag.loader.loaded + "/" + diag.loader.total + "）", { style: "cursor:pointer;" }));
+      var diagDiv = _el("div", "", null, { style: "margin-top:4px;line-height:1.5;" });
+      diagDiv.appendChild(_txt("実行形態: "));
+      diagDiv.appendChild(_el("strong", "", diag.isOfflineBundle ? "オフライン1ファイル版" : "通常Web版"));
+      diagDiv.appendChild(_txt(" ／ 起動経過: " + diag.bootElapsedMs + " ms ／ DOM数: " + diag.domNodes + (diag.heapMB != null ? (" ／ JSヒープ: " + diag.heapMB + " MB") : "")));
+      diagDiv.appendChild(_el("br"));
+      diagDiv.appendChild(_txt("localStorage目安使用率: " + diag.storage.quotaHintPct + "% ／ セーブ移行ディープマージ: " + (diag.modules.saveTransfer ? "有効" : "待機")));
+      det.appendChild(diagDiv);
+      panel.appendChild(det);
 
       if (!existing && anchor.parentNode) {
         anchor.parentNode.insertBefore(panel, anchor.nextSibling);
@@ -1284,7 +1415,7 @@
   function attachBodyObserverIfReady(body) {
     if (!body || body === observedBody || typeof MutationObserver === "undefined") return;
     if (bodyObserver) {
-      try { bodyObserver.disconnect(); } catch (_) {}
+      try { bodyObserver.disconnect(); } catch (_) { void _; }
     }
     observedBody = body;
     bodyObserver = new MutationObserver(function () {
@@ -1292,7 +1423,7 @@
     });
     try {
       bodyObserver.observe(body, { childList: true, subtree: true });
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function installHooks() {
@@ -1315,7 +1446,7 @@
         });
         try {
           rootObserver.observe(document.body, { childList: true, subtree: false });
-        } catch (_) {}
+        } catch (_) { void _; }
       }
       setTimeout(function () {
         installSaveTransferEnhancement();

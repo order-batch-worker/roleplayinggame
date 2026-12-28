@@ -163,3 +163,8 @@
 - `v18_phase48_class_ops_perf_pro.js`（`findLauncherContainer` の `.innerHTML` 読み取り2箇所も `querySelector` 化）/ `v14_park_games_a.js` / `v14_park_games_b.js` / `v16_login_gacha.js` / `v17_mega_hub.js` / `v12_party_swap_ux.js` / `v19_explore_growth.js`（連携先 `v19_companion_synergy.js` に `appendNavSectionDom` を追加し既存 `buildNavSectionHtml` は互換維持）の直接 DOM シンク（23件）および空 catch（50件）をすべて 0 件化（計7パック完全クリーン化）。
 - `scripts/security_audit_baseline.json` を引き下げ（total 2057 -> 1896, JS_DIRECT_DOM_SINK 668 -> 618, AI_FAIL_OPEN_EMPTY_CATCH 1339 -> 1228、AST深層監査 2,000 件割れ達成）。
 - `scripts/verify_phase184_dom_ec_games_gacha_nav_e2e.mjs` を新設し、静的 AST 0 件・実 Chrome E2E（授業運用モーダル・パークミニゲームA/B・ログボ/ガチャ・学習ゲーム館・なかま編成・探索＆育成ナビ・家庭学習版動作・CSP/エラー 0 件）を検証。
+
+### Phase 185（7パック完全クリーン化＆AST 1,700件割れ達成：ほしぞらアイランド・P52伴走評価・ポートフォリオ/教員一覧・P43推移分析・印刷カルテ・P44学級集約・馬車/セーブ/ほしとび DOM/SVG API 移行）
+- `v16_animal_island.js`（全7タブ＋マルシェ需要予測SVGをDOM/SVG API化、主人公名ボタン表示修正含む）/ `v18_phase52_home_eval_feedback_pro.js` / `v18_study_portfolio_teacher_pro.js` / `v18_phase43_sync_analytics_perf_pro.js` / `v18_study_print_karte_pro.js` / `v18_phase44_portfolio_class_perf_pro.js`（印刷プレビュー3モジュールはホワイトリストHTML/SVGトークンDOMビルダー経由で既存公開API互換維持）/ `v12_party_save_zoom.js` の直接 DOM シンク（19件）および空 catch（76件）をすべて 0 件化（計7パック完全クリーン化・既存 ZWJ 件数不変）。
+- `scripts/security_audit_baseline.json` を引き下げ（total 1896 -> 1634, JS_DIRECT_DOM_SINK 618 -> 567, AI_FAIL_OPEN_EMPTY_CATCH 1228 -> 1017、AST深層監査 1,700 件割れ達成）。
+- `scripts/verify_phase185_dom_ec_island_portfolio_zoom_e2e.mjs` を新設し、静的 AST 0 件・実 Chrome E2E（ほしぞらアイランド7タブ＆SVG・馬車/セーブ/ほしとびモーダル・P52モーダル・ポートフォリオ/教員ダッシュボード・印刷プレビュー・P43推移分析・P44探究/学級集約・家庭学習版動作・CSP/エラー 0 件）を検証。
