@@ -1,11 +1,11 @@
 /* Auto-generated Service Worker (Phase 194 / home-study-web) */
 const CACHE_PREFIX = "sl-home-v194-";
-const CACHE_NAME = "sl-home-v194-5838733c6e14";
+const CACHE_NAME = "sl-home-v194-8737c9acf514";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
   "../manifest.webmanifest",
-  "../web_bundles/home_core.bundle.js?v=b0466a82aa",
+  "../web_bundles/home_core.bundle.js?v=39c0222d15",
   "../web_bundles/home_lazy_quiz_audio.bundle.js?v=871100706e",
   "../v11_packs/v14_park_core.js?v=3b1125c297",
   "../web_bundles/home_lazy_study_pdf.bundle.js?v=ede3868a57",

@@ -2141,7 +2141,8 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         ? window.SL.DQCatalog.getUnitSpellEntries(u)
         : (u.skills || []).map(function (n) { return { name: n, def: window.SL.Monsters.SKILLS[n], unlocked: true, learnLv: 1 }; }).filter(function (x) { return !!x.def; });
       var unlCnt = entries.filter(function (x) { return x.unlocked; }).length;
-      var html = '<div style="font-size:11px;color:#93c5fd;margin-bottom:5px;">' + esc(u.name) + '（Lv.' + (u.lv || 1) + '）の じゅもん・とくぎ（解放 ' + unlCnt + '/' + entries.length + ' ｜ MP: ' + u.mp + '/' + u.maxMp + '）</div>';
+      var html = '<div style="font-size:13px;color:#93c5fd;font-weight:800;margin-bottom:4px;">' + esc(u.name) + '（Lv.' + (u.lv || 1) + '）の じゅもん・とくぎ（解放 ' + unlCnt + '/' + entries.length + ' ｜ MP: ' + u.mp + '/' + u.maxMp + '）</div>';
+      html += '<div class="v19-spell-grid">';
       for (var i = 0; i < entries.length; i++) {
         var ent = entries[i], sName = ent.name, sk = ent.def;
         if (!sk) continue;
@@ -2152,13 +2153,15 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
           : null;
         var _scTag = _scInfo ? ('【' + _scInfo.label + '】') : '';
         var tag = locked ? ('🔒 Lv.' + ent.learnLv + '解放 ') : (sk.cat ? ('[' + sk.cat + '] ') : '');
-        var costTxt = sk.fieldOnly ? '【移動専用】' : ('（MP ' + sk.mp + '）');
+        var costTxt = sk.fieldOnly ? '【移動専用】' : ('（MP' + sk.mp + '）');
+        var cleanDesc = String(sk.desc || "").replace(/[（(]\s*MP\s*\d+\s*[）)]\s*$/i, "");
         html += '<button type="button" class="choice-btn" data-sk="' + esc(sName) + '"' + (can ? '' : ' disabled style="opacity:' + (locked ? '0.38' : '0.52') + ';"') + '>' +
-          esc(tag + _scTag + sName) + costTxt + '— ' + esc(sk.desc) + '</button>';
+          esc(tag + _scTag + sName) + costTxt + ' — ' + esc(cleanDesc) + '</button>';
       }
+      html += '</div>';
       html += '<button type="button" class="bcmd-btn" id="sk-cancel" style="width:100%;margin-top:4px;">← もどる</button>';
       v11SetSafeHtml(subPanel, html);
-      subPanel.classList.add("open");
+      subPanel.classList.add("open", "v19-spell-popup");
       document.getElementById("sk-cancel").addEventListener("click", function() { window.SL.Audio.playSE("cancel"); showCommands(); });
       var sBtns = subPanel.querySelectorAll("[data-sk]");
       var skPicked = false;

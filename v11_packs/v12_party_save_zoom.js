@@ -369,7 +369,7 @@
 
     var _mrs = window.SL && window.SL._moveRenderState;
     var stepFrame = moving ? ((_mrs && typeof _mrs.walkCycle === "number") ? (Math.floor(_mrs.walkCycle) & 1) : (moveProgress > 0.5 ? 1 : 0)) : 0;
-    var _stepBob = moving ? Math.round(Math.sin(moveProgress * Math.PI) * 1.1) : 0;
+    var _stepBob = moving ? Math.round(Math.abs(Math.sin(moveProgress * Math.PI * 2)) * 1.4) : 0;
     var entities = [];
 
     var hx = moving ? (moveFromX + (moveToX - moveFromX) * moveProgress) * TILE : st.x * TILE;
@@ -386,8 +386,9 @@
       var fpy = moving ? (fromP.y + (toP.y - fromP.y) * moveProgress) * TILE : fromP.y * TILE;
       var movedThisStep = moving && (fromP.x !== toP.x || fromP.y !== toP.y);
       var fdir = movedThisStep ? dirBetween(fromP.x, fromP.y, toP.x, toP.y, fromP.dir) : (fromP.dir || st.dir || "down");
+      var allyBob = movedThisStep ? Math.round(Math.abs(Math.sin((moveProgress + (i * 0.25)) * Math.PI * 2)) * 1.2) : 0;
       entities.push({
-        kind: "ally", order: i, px: fpx, py: fpy,
+        kind: "ally", order: i, px: fpx, py: fpy - allyBob,
         dir: fdir, step: movedThisStep ? ((stepFrame + (i % 2)) % 2) : 0, unit: party[i]
       });
     }
@@ -1093,18 +1094,25 @@
     var wagon = st.wagon || [];
 
     if (lock || (wagon.length === 0 && party.length <= 1)) {
-      chip.classList.add("hidden");
+      if (chip._v12WagonSig !== "HIDDEN") {
+        chip.classList.add("hidden");
+        chip._v12WagonSig = "HIDDEN";
+      }
       return;
     }
+
+    var wNames = wagon.length > 0 ? wagon.map(function(u) { return u.name + (u.hp <= 0 ? "(休)" : ""); }) : [];
+    var wPreview = wNames.length > 0 ? (wNames.slice(0, 4).join("・") + (wNames.length > 4 ? " 他" + (wNames.length - 4) + "人" : "")) : "";
+    var wSig = wagon.length + "|" + party.length + "|" + wPreview;
+    if (chip._v12WagonSig === wSig) return;
+    chip._v12WagonSig = wSig;
 
     chip.classList.remove("hidden");
     _clear(chip);
     if (wagon.length > 0) {
-      var names = wagon.map(function(u) { return u.name + (u.hp <= 0 ? "(休)" : ""); });
-      var preview = names.slice(0, 4).join("・") + (names.length > 4 ? " 他" + (names.length - 4) + "人" : "");
       chip.classList.add("has-members");
       chip.appendChild(_el("span", "sl-wh-badge", "🐴 馬車 " + wagon.length + "/8人"));
-      chip.appendChild(_el("span", "sl-wh-names", preview));
+      chip.appendChild(_el("span", "sl-wh-names", wPreview));
       chip.appendChild(_el("span", "sl-wh-hint", "詳細▼"));
     } else {
       chip.classList.remove("has-members");

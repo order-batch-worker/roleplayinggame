@@ -21511,29 +21511,42 @@
     var rawY = (_mrs3d && typeof _mrs3d.worldY === "number") ? _mrs3d.worldY : Number(st.y);
     var gx = isFinite(rawX) ? rawX : 0;
     var gy = isFinite(rawY) ? rawY : 0;
-    if (lastMapId !== st.mapId || !isFinite(smoothX) || !isFinite(smoothY) || smoothX === null || Math.abs(gx - lastTileX) + Math.abs(gy - lastTileY) > 2) {
+    var curTileX = Math.round(Number(st.x) || 0);
+    var curTileY = Math.round(Number(st.y) || 0);
+    if (lastMapId !== st.mapId || !isFinite(smoothX) || !isFinite(smoothY) || smoothX === null || Math.abs(curTileX - lastTileX) + Math.abs(curTileY - lastTileY) > 2) {
       lastMapId = st.mapId;
       smoothX = gx; smoothY = gy;
-      lastTileX = gx; lastTileY = gy;
+      lastTileX = curTileX; lastTileY = curTileY;
       trail = [];
       allySmooth = [];
       for (var ti = 1; ti <= 6; ti++) {
-        trail.push({ x: gx, y: gy, dir: st.dir || "down" });
-        allySmooth.push({ x: gx, y: gy });
+        trail.push({ x: curTileX, y: curTileY, dir: st.dir || "down" });
+        allySmooth.push({ x: curTileX, y: curTileY });
       }
-    } else if (gx !== lastTileX || gy !== lastTileY) {
+    } else if (curTileX !== lastTileX || curTileY !== lastTileY) {
       trail.unshift({ x: lastTileX, y: lastTileY, dir: st.dir || "down" });
       if (trail.length > 6) trail.length = 6;
-      lastTileX = gx;
-      lastTileY = gy;
+      lastTileX = curTileX;
+      lastTileY = curTileY;
     }
 
-    var lerpK = Math.min(1, dt * 14);
     var distMove = Math.hypot(gx - smoothX, gy - smoothY);
-    isMovingAnim = distMove > 0.025;
-    smoothX += (gx - smoothX) * lerpK;
-    smoothY += (gy - smoothY) * lerpK;
-    if (isMovingAnim) walkCycle += dt * 9.5;
+    if (_mrs3d && typeof _mrs3d.worldX === "number" && distMove <= 1.5) {
+      smoothX = gx;
+      smoothY = gy;
+      isMovingAnim = !!_mrs3d.moving || distMove > 0.004;
+      if (isMovingAnim && typeof _mrs3d.walkCycle === "number") {
+        walkCycle = _mrs3d.walkCycle * Math.PI;
+      } else if (isMovingAnim) {
+        walkCycle += dt * 9.5;
+      }
+    } else {
+      var lerpK = Math.min(1, dt * 14);
+      isMovingAnim = distMove > 0.025;
+      smoothX += (gx - smoothX) * lerpK;
+      smoothY += (gy - smoothY) * lerpK;
+      if (isMovingAnim) walkCycle += dt * 9.5;
+    }
 
     yaw += shortestAngleDiff(yaw, targetYaw) * Math.min(1, dt * 10);
 

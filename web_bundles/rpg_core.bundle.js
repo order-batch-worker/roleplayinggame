@@ -2421,7 +2421,8 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         ? window.SL.DQCatalog.getUnitSpellEntries(u)
         : (u.skills || []).map(function (n) { return { name: n, def: window.SL.Monsters.SKILLS[n], unlocked: true, learnLv: 1 }; }).filter(function (x) { return !!x.def; });
       var unlCnt = entries.filter(function (x) { return x.unlocked; }).length;
-      var html = '<div style="font-size:11px;color:#93c5fd;margin-bottom:5px;">' + esc(u.name) + '（Lv.' + (u.lv || 1) + '）の じゅもん・とくぎ（解放 ' + unlCnt + '/' + entries.length + ' ｜ MP: ' + u.mp + '/' + u.maxMp + '）</div>';
+      var html = '<div style="font-size:13px;color:#93c5fd;font-weight:800;margin-bottom:4px;">' + esc(u.name) + '（Lv.' + (u.lv || 1) + '）の じゅもん・とくぎ（解放 ' + unlCnt + '/' + entries.length + ' ｜ MP: ' + u.mp + '/' + u.maxMp + '）</div>';
+      html += '<div class="v19-spell-grid">';
       for (var i = 0; i < entries.length; i++) {
         var ent = entries[i], sName = ent.name, sk = ent.def;
         if (!sk) continue;
@@ -2432,13 +2433,15 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
           : null;
         var _scTag = _scInfo ? ('【' + _scInfo.label + '】') : '';
         var tag = locked ? ('🔒 Lv.' + ent.learnLv + '解放 ') : (sk.cat ? ('[' + sk.cat + '] ') : '');
-        var costTxt = sk.fieldOnly ? '【移動専用】' : ('（MP ' + sk.mp + '）');
+        var costTxt = sk.fieldOnly ? '【移動専用】' : ('（MP' + sk.mp + '）');
+        var cleanDesc = String(sk.desc || "").replace(/[（(]\s*MP\s*\d+\s*[）)]\s*$/i, "");
         html += '<button type="button" class="choice-btn" data-sk="' + esc(sName) + '"' + (can ? '' : ' disabled style="opacity:' + (locked ? '0.38' : '0.52') + ';"') + '>' +
-          esc(tag + _scTag + sName) + costTxt + '— ' + esc(sk.desc) + '</button>';
+          esc(tag + _scTag + sName) + costTxt + ' — ' + esc(cleanDesc) + '</button>';
       }
+      html += '</div>';
       html += '<button type="button" class="bcmd-btn" id="sk-cancel" style="width:100%;margin-top:4px;">← もどる</button>';
       v11SetSafeHtml(subPanel, html);
-      subPanel.classList.add("open");
+      subPanel.classList.add("open", "v19-spell-popup");
       document.getElementById("sk-cancel").addEventListener("click", function() { window.SL.Audio.playSE("cancel"); showCommands(); });
       var sBtns = subPanel.querySelectorAll("[data-sk]");
       var skPicked = false;
@@ -7204,7 +7207,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
 
     var _mrs = window.SL && window.SL._moveRenderState;
     var stepFrame = moving ? ((_mrs && typeof _mrs.walkCycle === "number") ? (Math.floor(_mrs.walkCycle) & 1) : (moveProgress > 0.5 ? 1 : 0)) : 0;
-    var _stepBob = moving ? Math.round(Math.sin(moveProgress * Math.PI) * 1.1) : 0;
+    var _stepBob = moving ? Math.round(Math.abs(Math.sin(moveProgress * Math.PI * 2)) * 1.4) : 0;
     var entities = [];
 
     var hx = moving ? (moveFromX + (moveToX - moveFromX) * moveProgress) * TILE : st.x * TILE;
@@ -7221,8 +7224,9 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       var fpy = moving ? (fromP.y + (toP.y - fromP.y) * moveProgress) * TILE : fromP.y * TILE;
       var movedThisStep = moving && (fromP.x !== toP.x || fromP.y !== toP.y);
       var fdir = movedThisStep ? dirBetween(fromP.x, fromP.y, toP.x, toP.y, fromP.dir) : (fromP.dir || st.dir || "down");
+      var allyBob = movedThisStep ? Math.round(Math.abs(Math.sin((moveProgress + (i * 0.25)) * Math.PI * 2)) * 1.2) : 0;
       entities.push({
-        kind: "ally", order: i, px: fpx, py: fpy,
+        kind: "ally", order: i, px: fpx, py: fpy - allyBob,
         dir: fdir, step: movedThisStep ? ((stepFrame + (i % 2)) % 2) : 0, unit: party[i]
       });
     }
@@ -7928,18 +7932,25 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
     var wagon = st.wagon || [];
 
     if (lock || (wagon.length === 0 && party.length <= 1)) {
-      chip.classList.add("hidden");
+      if (chip._v12WagonSig !== "HIDDEN") {
+        chip.classList.add("hidden");
+        chip._v12WagonSig = "HIDDEN";
+      }
       return;
     }
+
+    var wNames = wagon.length > 0 ? wagon.map(function(u) { return u.name + (u.hp <= 0 ? "(休)" : ""); }) : [];
+    var wPreview = wNames.length > 0 ? (wNames.slice(0, 4).join("・") + (wNames.length > 4 ? " 他" + (wNames.length - 4) + "人" : "")) : "";
+    var wSig = wagon.length + "|" + party.length + "|" + wPreview;
+    if (chip._v12WagonSig === wSig) return;
+    chip._v12WagonSig = wSig;
 
     chip.classList.remove("hidden");
     _clear(chip);
     if (wagon.length > 0) {
-      var names = wagon.map(function(u) { return u.name + (u.hp <= 0 ? "(休)" : ""); });
-      var preview = names.slice(0, 4).join("・") + (names.length > 4 ? " 他" + (names.length - 4) + "人" : "");
       chip.classList.add("has-members");
       chip.appendChild(_el("span", "sl-wh-badge", "🐴 馬車 " + wagon.length + "/8人"));
-      chip.appendChild(_el("span", "sl-wh-names", preview));
+      chip.appendChild(_el("span", "sl-wh-names", wPreview));
       chip.appendChild(_el("span", "sl-wh-hint", "詳細▼"));
     } else {
       chip.classList.remove("has-members");
@@ -13191,7 +13202,11 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       "#v13-subpanel-backdrop{position:fixed!important;inset:0!important;z-index:9190!important;background:rgba(2,6,23,0.76)!important;backdrop-filter:blur(4px)!important;-webkit-backdrop-filter:blur(4px)!important;display:none!important;pointer-events:none!important;}",
       "#v13-subpanel-backdrop.open{display:block!important;pointer-events:auto!important;animation:v13SubBgIn 0.16s ease-out both!important;}",
 
-      "#battle-subpanel.v13-popup-open{position:fixed!important;top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;z-index:9200!important;width:min(92vw,680px)!important;max-width:680px!important;min-height:0!important;max-height:min(84vh,720px)!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important;margin:0!important;padding:22px 24px 20px!important;box-sizing:border-box!important;border-radius:18px!important;border:2.5px solid #38bdf8!important;background:linear-gradient(180deg,rgba(15,23,42,0.985),rgba(6,10,22,0.99))!important;box-shadow:0 0 28px rgba(56,189,248,0.28),0 22px 60px rgba(0,0,0,0.85)!important;display:flex!important;flex-direction:column!important;gap:10px!important;font-size:15px!important;line-height:1.45!important;}",
+      "html #battle-overlay #battle-subpanel.v13-popup-open,#battle-subpanel.v13-popup-open{position:fixed!important;top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;z-index:9200!important;width:min(95vw,980px)!important;max-width:980px!important;min-height:0!important;max-height:min(90dvh,90vh)!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important;margin:0!important;padding:18px 20px 16px!important;box-sizing:border-box!important;border-radius:18px!important;border:2.5px solid #38bdf8!important;background:linear-gradient(180deg,rgba(15,23,42,0.985),rgba(6,10,22,0.99))!important;box-shadow:0 0 28px rgba(56,189,248,0.28),0 22px 60px rgba(0,0,0,0.85)!important;display:flex!important;flex-direction:column!important;gap:8px!important;font-size:15px!important;line-height:1.4!important;}",
+      "html #battle-overlay #battle-subpanel.v13-popup-open.v19-spell-popup,#battle-subpanel.v13-popup-open.v19-spell-popup{width:min(96vw,1160px)!important;max-width:1160px!important;max-height:min(93dvh,93vh)!important;padding:14px 18px 14px!important;gap:8px!important;}",
+      "#battle-subpanel.v13-popup-open .v19-spell-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;width:100%!important;align-items:stretch!important;}",
+      "#battle-subpanel.v13-popup-open.v19-spell-popup .v19-spell-grid button{min-height:42px!important;padding:8px 12px!important;font-size:clamp(12.5px,1.35vw,14.5px)!important;line-height:1.34!important;border-radius:10px!important;}",
+      "@media (max-width:720px){#battle-subpanel.v13-popup-open .v19-spell-grid{grid-template-columns:1fr!important;gap:6px!important;}}",
       "#battle-subpanel.v13-popup-open.v13-pop-selfgrid{display:grid!important;gap:10px!important;}",
       "#battle-subpanel.v13-popup-open.is-hirameki{border:3px solid #facc15!important;box-shadow:0 0 34px rgba(250,204,21,0.34),0 0 0 1px rgba(254,240,138,0.26) inset,0 22px 60px rgba(0,0,0,0.88)!important;}",
       "#battle-subpanel.v13-popup-open.v13-popup-anim{animation:v13SubPopIn 0.18s cubic-bezier(0.2,0.85,0.3,1) both!important;}",
@@ -13226,7 +13241,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       "#battle-subpanel.v13-popup-open .v13-pop-note{font-size:clamp(12.5px,1.6vw,14px)!important;line-height:1.5!important;color:#cbd5e1!important;background:rgba(30,41,59,0.58)!important;border:1px solid rgba(148,163,184,0.3)!important;border-radius:10px!important;padding:9px 13px!important;margin:2px 0!important;}",
 
       "@media (max-width:600px),(max-height:580px){",
-      "  #battle-subpanel.v13-popup-open{width:94vw!important;max-height:88vh!important;padding:15px 14px 14px!important;border-radius:14px!important;gap:8px!important;}",
+      "  html #battle-overlay #battle-subpanel.v13-popup-open,#battle-subpanel.v13-popup-open{width:96vw!important;max-height:92dvh!important;padding:12px 12px 12px!important;border-radius:14px!important;gap:7px!important;}",
       "  #battle-subpanel.v13-popup-open .v13-pop-head{font-size:16px!important;}",
       "  #battle-subpanel.v13-popup-open .v13-pop-subhead{font-size:13.5px!important;}",
       "  #battle-subpanel.v13-popup-open button{flex:0 0 auto!important;height:auto!important;min-height:44px!important;padding:10px 12px!important;font-size:13.5px!important;line-height:1.42!important;}",
@@ -13651,7 +13666,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
 
   function closePopupVisuals(subPanel, bd, ov) {
     if (wasOpen || subPanel.classList.contains("v13-popup-open")) {
-      subPanel.classList.remove("v13-popup-open", "is-hirameki", "v13-pop-selfgrid", "v13-popup-anim");
+      subPanel.classList.remove("v13-popup-open", "is-hirameki", "v13-pop-selfgrid", "v13-popup-anim", "v19-spell-popup");
     }
     if (bd) bd.classList.remove("open");
     if (ov) ov.classList.remove("v13-has-subpopup");
@@ -13738,6 +13753,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
       if (shouldOpen) {
         decorateChildren(subPanel);
         subPanel.classList.add("v13-popup-open");
+        subPanel.classList.toggle("v19-spell-popup", !!subPanel.querySelector(".v19-spell-grid"));
         subPanel.classList.toggle("is-hirameki", isHirameki);
         subPanel.classList.toggle("v13-pop-selfgrid", selfGrid);
         if (!wasOpen) {
@@ -22441,7 +22457,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       "  #battle-party-row { gap:4px!important; flex:0 0 auto!important; }",
       "  .bp-card { padding:3px 6px!important; font-size:11px!important; }",
       "  #battle-log { min-height:42px!important; max-height:18dvh!important; font-size:11.5px!important; padding:4px 7px!important; }",
-      "  #battle-subpanel { max-height:34dvh!important; overflow-y:auto!important; }",
+      "  #battle-subpanel:not(.v13-popup-open) { max-height:34dvh!important; overflow-y:auto!important; }",
       "  #battle-cmd-grid { gap:4px!important; padding:4px!important; }",
       "  .bcmd-btn { padding:7px 4px!important; font-size:12px!important; }",
       "}",
@@ -23226,7 +23242,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       "html #battle-overlay .v13-ally-turn { height:14px!important; font-size:12px!important; }",
       "html #battle-overlay .battle-bottom { width:100%!important; max-width:min(860px,100%)!important; margin:0 auto!important; gap:4px!important; flex-shrink:0!important; z-index:6!important; }",
       "html #battle-overlay #battle-log { min-height:38px!important; max-height:clamp(52px,10.5dvh,78px)!important; padding:5px 10px!important; font-size:clamp(11.5px,1.35vw,13.5px)!important; line-height:1.35!important; overflow-y:auto!important; }",
-      "html #battle-overlay #battle-subpanel.open { max-height:clamp(140px,34dvh,280px)!important; overflow-y:auto!important; }",
+      "html #battle-overlay #battle-subpanel.open:not(.v13-popup-open) { max-height:clamp(140px,34dvh,280px)!important; overflow-y:auto!important; }",
       "html #battle-overlay #battle-cmd-grid { width:100%!important; max-width:min(740px,100%)!important; margin:0 auto!important; display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:4px 6px!important; padding:4px 6px!important; }",
       "html #battle-overlay .bcmd-btn { min-height:30px!important; height:auto!important; padding:5px 8px!important; font-size:clamp(11.5px,1.35vw,13.5px)!important; line-height:1.18!important; border-radius:7px!important; display:inline-flex!important; align-items:center!important; justify-content:center!important; flex-wrap:wrap!important; gap:3px!important; }",
       "html #battle-overlay .bcmd-btn small, html #battle-overlay .bcmd-btn .sub, html #battle-overlay .bcmd-btn div { font-size:9.5px!important; line-height:1!important; display:inline!important; margin:0!important; }",
@@ -24110,6 +24126,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
   var CUTIN_ID = "v19-p121-cutin";
   var FIELD_BAR_ID = "v19-p121-field-poison-bar";
   var FLASH_ID = "v19-p121-poison-flash";
+  var FLOAT_ID = "v19-p121-poison-float";
 
   function getState() {
     try { return SL.State && typeof SL.State.get === "function" ? SL.State.get() : null; } catch (_) { return null; }
@@ -24137,7 +24154,8 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
   function playSynthSE(kind) {
     try {
       var _seNow = Date.now();
-      if (_lastSeAt[kind] && (_seNow - _lastSeAt[kind]) < 110) return;
+      var _minGap = (kind === "swamp") ? 60 : 110;
+      if (_lastSeAt[kind] && (_seNow - _lastSeAt[kind]) < _minGap) return;
       _lastSeAt[kind] = _seNow;
       if (SL.Audio && typeof SL.Audio.isMuted === "function" && SL.Audio.isMuted()) return;
       var AC = window.AudioContext || window.webkitAudioContext;
@@ -24156,6 +24174,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
         g.gain.linearRampToValueAtTime(gainVal || 0.16, now + start + 0.015);
         g.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
         o.connect(g); g.connect(ctx.destination);
+        o.onended = function () { try { o.disconnect(); g.disconnect(); } catch (err) { void err; } };
         o.start(now + start); o.stop(now + start + dur + 0.03);
       }
       if (kind === "shiny") {
@@ -24221,9 +24240,10 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       ".v19-shiny-card{border-color:#fde047!important;background:linear-gradient(160deg,rgba(250,204,21,.22),rgba(168,85,247,.20),rgba(56,189,248,.18))!important;box-shadow:0 0 18px rgba(250,204,21,.65),inset 0 0 12px rgba(244,114,182,.25)!important;}",
       ".v19-poison-card{animation:v19PoisonPulse 1.4s ease-in-out infinite!important;background:linear-gradient(180deg,rgba(88,28,135,.48),rgba(30,27,75,.72))!important;}",
       ".v19-poison-tag{display:inline-flex;align-items:center;gap:2px;padding:1px 6px;border-radius:999px;background:linear-gradient(135deg,#9333ea,#6b21a8);border:1px solid #f0abfc;color:#fdf4ff;font-size:9.5px;font-weight:900;margin-left:4px;vertical-align:middle;}",
-      "#" + FLASH_ID + "{position:fixed;inset:0;z-index:9990;pointer-events:none;background:radial-gradient(circle,rgba(192,132,252,.35),rgba(88,28,135,.72));display:none;contain:strict;will-change:opacity;}",
-      "#" + FLASH_ID + ".flash{display:block;animation:v19PoisonFlashAnim .48s ease-out forwards;}",
-      "#" + FIELD_BAR_ID + "{position:fixed;left:50%;bottom:clamp(58px,9dvh,84px);transform:translateX(-50%);z-index:115;display:none;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;padding:5px 10px;border-radius:14px;background:rgba(24,10,46,.92);border:1.5px solid #c084fc;box-shadow:0 6px 22px rgba(88,28,135,.55);max-width:94vw;}",
+      "#" + FLASH_ID + "{position:fixed;inset:0;z-index:9990;pointer-events:none;background:radial-gradient(circle,rgba(192,132,252,.28),rgba(107,33,168,.66));opacity:0;contain:strict;will-change:opacity;}",
+      "#" + FLOAT_ID + "{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:9991;pointer-events:none;padding:4px 12px;border-radius:999px;background:rgba(46,16,101,.88);border:1.5px solid #e879f9;color:#fdf4ff;font-weight:900;font-size:clamp(13px,1.8vw,16px);text-shadow:0 1px 4px rgba(0,0,0,.85);box-shadow:0 4px 16px rgba(147,51,234,.55);opacity:0;white-space:nowrap;contain:layout style;will-change:transform,opacity;}",
+      "#" + FLASH_ID + ".flash{animation:v19PoisonFlashAnim .36s ease-out forwards;}",
+      "#" + FIELD_BAR_ID + "{position:fixed;left:50%;bottom:clamp(158px,24dvh,196px);transform:translateX(-50%);z-index:115;display:none;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;padding:4px 10px;border-radius:14px;background:rgba(24,10,46,.92);border:1.5px solid #c084fc;box-shadow:0 4px 16px rgba(88,28,135,.5);max-width:94vw;contain:layout style;}",
       "#" + FIELD_BAR_ID + ".show{display:flex;}",
       ".v19-fbtn{appearance:none;border:1.5px solid #e879f9;background:linear-gradient(180deg,#6b21a8,#3b0764);color:#fff;font-weight:800;font-size:11.5px;padding:4px 9px;border-radius:9px;cursor:pointer;white-space:nowrap;}",
       ".v19-fbtn.safe{border-color:#67e8f9;background:linear-gradient(180deg,#0e7490,#164e63);}"
@@ -24289,10 +24309,30 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
   }
 
   var _lastFlashAt = 0;
-  function flashPoisonScreen() {
+  var _flashAnim = null;
+  var _floatAnim = null;
+  var _hudRafPending = false;
+
+  function scheduleHudUpdate() {
+    if (!SL.UI || typeof SL.UI.updateHUD !== "function") return;
+    if (typeof requestAnimationFrame !== "function") {
+      try { SL.UI.updateHUD(); } catch (e) { void e; }
+      return;
+    }
+    if (_hudRafPending) return;
+    _hudRafPending = true;
+    requestAnimationFrame(function () {
+      _hudRafPending = false;
+      try { SL.UI.updateHUD(); } catch (e) { void e; }
+    });
+  }
+
+  function flashPoisonScreen(opts) {
     if (typeof document === "undefined" || !document.body) return;
+    var o = opts || {};
     var nowMs = Date.now();
-    if (nowMs - _lastFlashAt < 360) return;
+    var minGap = o.perStep ? 60 : 240;
+    if (nowMs - _lastFlashAt < minGap) return;
     _lastFlashAt = nowMs;
     ensureStyles();
     var fl = document.getElementById(FLASH_ID);
@@ -24301,10 +24341,22 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       fl.id = FLASH_ID;
       document.body.appendChild(fl);
     }
+    var peak = typeof o.opacity === "number" ? o.opacity : (o.perStep ? 0.56 : 0.66);
+    var dur = typeof o.duration === "number" ? o.duration : (o.perStep ? 240 : 420);
+    if (typeof fl.animate === "function") {
+      try {
+        if (_flashAnim) _flashAnim.cancel();
+        _flashAnim = fl.animate(
+          [{ opacity: peak }, { opacity: 0 }],
+          { duration: dur, easing: "ease-out", fill: "none" }
+        );
+        return;
+      } catch (e) { void e; }
+    }
     var trigger = function () {
       fl.className = "flash";
       clearTimeout(fl._tid);
-      fl._tid = setTimeout(function () { fl.className = ""; }, 520);
+      fl._tid = setTimeout(function () { fl.className = ""; }, dur + 40);
     };
     if (fl.className === "flash") {
       fl.className = "";
@@ -24313,6 +24365,35 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     } else {
       trigger();
     }
+  }
+
+  function showPoisonStepFloat(dmgText) {
+    if (typeof document === "undefined" || !document.body || !dmgText) return;
+    ensureStyles();
+    var el = document.getElementById(FLOAT_ID);
+    if (!el) {
+      el = document.createElement("div");
+      el.id = FLOAT_ID;
+      document.body.appendChild(el);
+    }
+    el.textContent = String(dmgText);
+    if (typeof el.animate === "function") {
+      try {
+        if (_floatAnim) _floatAnim.cancel();
+        _floatAnim = el.animate(
+          [
+            { opacity: 0.98, transform: "translate(-50%, -35%) scale(1.06)" },
+            { opacity: 0.95, transform: "translate(-50%, -70%) scale(1.0)", offset: 0.55 },
+            { opacity: 0, transform: "translate(-50%, -105%) scale(0.95)" }
+          ],
+          { duration: 540, easing: "ease-out", fill: "none" }
+        );
+        return;
+      } catch (e) { void e; }
+    }
+    el.style.opacity = "1";
+    clearTimeout(el._tid);
+    el._tid = setTimeout(function () { el.style.opacity = "0"; }, 420);
   }
 
   function updateChainHud(stArg) {
@@ -24611,19 +24692,29 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       } else {
         swampHit = true;
         playSynthSE("swamp");
-        flashPoisonScreen();
+        flashPoisonScreen({ perStep: true, opacity: 0.58, duration: 240 });
         var newly = [];
+        var maxSwampLoss = 0;
+        var totalSwampLoss = 0;
         for (var i = 0; i < st.party.length; i++) {
           var u = st.party[i];
           if (!u || u.hp <= 0) continue;
+          var prevHpS = u.hp;
           var sDmg = Math.max(1, Math.min(4, Math.round((u.maxHp || 30) * 0.06)));
           u.hp = Math.max(1, u.hp - sDmg); // フィールド移動死は防止（HP1止め）
+          var actualLoss = Math.max(0, prevHpS - u.hp);
+          if (actualLoss > maxSwampLoss) maxSwampLoss = actualLoss;
+          totalSwampLoss += actualLoss;
           if (!u._poisoned) {
             var pr = tryInflictPoison(u, { isEnemy: false, chance: 0.35, state: st, rng: rng, silentFx: true });
             if (pr.applied) newly.push(u.name);
           }
         }
-        msgList.push("🟣 毒の沼地をふんだ！" + (newly.length ? (" " + newly.join("・") + " が毒にかかった！") : "（HPに軽いダメージ）"));
+        var floatLbl = totalSwampLoss > 0
+          ? ("🟣 毒沼 HP -" + maxSwampLoss + (newly.length ? "（☠️毒！）" : ""))
+          : ("🟣 毒沼！（HP1 踏みとどまり）");
+        showPoisonStepFloat(floatLbl);
+        msgList.push("🟣 毒の沼地をふんだ！" + (newly.length ? (" " + newly.join("・") + " が毒にかかった！") : (totalSwampLoss > 0 ? ("（HP -" + maxSwampLoss + "）") : "（HPに軽いダメージ）")));
       }
     }
 
@@ -24635,15 +24726,20 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
         st._v121PoisonStepCnt = 0;
         poisonedWalkHit = true;
         playSynthSE("poison");
-        flashPoisonScreen();
+        flashPoisonScreen({ perStep: true, opacity: 0.52, duration: 260 });
         var names = [];
+        var maxPoisonLoss = 0;
         for (var j = 0; j < st.party.length; j++) {
           var pu = st.party[j];
           if (!pu || pu.hp <= 0 || !pu._poisoned) continue;
+          var prevHpP = pu.hp;
           var pDmg = Math.max(1, Math.min(3, Math.round((pu.maxHp || 30) * 0.05)));
           pu.hp = Math.max(1, pu.hp - pDmg);
+          var actP = Math.max(0, prevHpP - pu.hp);
+          if (actP > maxPoisonLoss) maxPoisonLoss = actP;
           names.push(pu.name);
         }
+        showPoisonStepFloat(maxPoisonLoss > 0 ? ("☠️ 毒 HP -" + maxPoisonLoss) : "☠️ 毒！（HP1）");
         msgList.push("☠️ " + names.join("・") + " は 毒で体力を奪われた！（どくけし草・きよめの光で治そう）");
       }
     } else if (!hasPoisoned) {
@@ -24654,8 +24750,8 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     if (finalMsg && SL.UI && typeof SL.UI.showToast === "function") {
       try { SL.UI.showToast(finalMsg); } catch (e) { void e; }
     }
-    if ((swampHit || poisonedWalkHit) && SL.UI && typeof SL.UI.updateHUD === "function") {
-      try { SL.UI.updateHUD(); } catch (e) { void e; }
+    if (swampHit || poisonedWalkHit) {
+      scheduleHudUpdate();
     }
     syncFieldPoisonBar(st, mapObj);
     return { swampHit: swampHit, avoidedSwamp: avoidedSwamp, poisonedWalkHit: poisonedWalkHit, msg: finalMsg };
@@ -24922,6 +25018,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     syncFieldPoisonBar: syncFieldPoisonBar,
     showCutin: showCutin,
     flashPoisonScreen: flashPoisonScreen,
+    showPoisonStepFloat: showPoisonStepFloat,
     playSynthSE: playSynthSE
   };
 })();

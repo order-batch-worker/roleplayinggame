@@ -159,7 +159,7 @@
       "html #battle-overlay .v13-ally-turn { height:14px!important; font-size:12px!important; }",
       "html #battle-overlay .battle-bottom { width:100%!important; max-width:min(860px,100%)!important; margin:0 auto!important; gap:4px!important; flex-shrink:0!important; z-index:6!important; }",
       "html #battle-overlay #battle-log { min-height:38px!important; max-height:clamp(52px,10.5dvh,78px)!important; padding:5px 10px!important; font-size:clamp(11.5px,1.35vw,13.5px)!important; line-height:1.35!important; overflow-y:auto!important; }",
-      "html #battle-overlay #battle-subpanel.open { max-height:clamp(140px,34dvh,280px)!important; overflow-y:auto!important; }",
+      "html #battle-overlay #battle-subpanel.open:not(.v13-popup-open) { max-height:clamp(140px,34dvh,280px)!important; overflow-y:auto!important; }",
       "html #battle-overlay #battle-cmd-grid { width:100%!important; max-width:min(740px,100%)!important; margin:0 auto!important; display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:4px 6px!important; padding:4px 6px!important; }",
       "html #battle-overlay .bcmd-btn { min-height:30px!important; height:auto!important; padding:5px 8px!important; font-size:clamp(11.5px,1.35vw,13.5px)!important; line-height:1.18!important; border-radius:7px!important; display:inline-flex!important; align-items:center!important; justify-content:center!important; flex-wrap:wrap!important; gap:3px!important; }",
       "html #battle-overlay .bcmd-btn small, html #battle-overlay .bcmd-btn .sub, html #battle-overlay .bcmd-btn div { font-size:9.5px!important; line-height:1!important; display:inline!important; margin:0!important; }",

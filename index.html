@@ -7732,6 +7732,8 @@ window.addEventListener("unhandledrejection", function(ev) {
   var moveToX = 0, moveToY = 0;
   var moveProgress = 0;
   var MOVE_SPEED = 0.09;
+  var STEP_DURATION_MS = 210;
+  var MAX_STEP_PROGRESS_PER_FRAME = 0.25;
   var walkFrame = 0;
   var animTick = 0;
   var fadeAlpha = 0;
@@ -8073,8 +8075,9 @@ window.addEventListener("unhandledrejection", function(ev) {
     return null;
   }
 
-  function update(dtScale) {
+  function update(dtScale, rawDtMs) {
     var ds = (typeof dtScale === "number" && isFinite(dtScale)) ? dtScale : 1;
+    var moveDtMs = (typeof rawDtMs === "number" && isFinite(rawDtMs) && rawDtMs > 0) ? Math.min(52, Math.max(4, rawDtMs)) : (ds * 16.667);
     animTick += ds;
     if (fadeAlpha > 0) fadeAlpha = Math.max(0, fadeAlpha - 0.08 * ds);
     if (inTitle || window.SL.UI.isBusy()) return;
@@ -8090,12 +8093,12 @@ window.addEventListener("unhandledrejection", function(ev) {
       }
     }
     var carryProgress = 0;
-    var stepDelta = Math.min(0.22, MOVE_SPEED * ds);
+    var stepDelta = Math.min(MAX_STEP_PROGRESS_PER_FRAME, moveDtMs / STEP_DURATION_MS);
     if (moving) {
       moveProgress += stepDelta;
-      walkFrame += stepDelta * 2.0;
+      walkFrame = ((st.steps || 0) * 2) + Math.min(1.999, moveProgress * 2.0);
       if (moveProgress >= 1) {
-        carryProgress = Math.min(0.45, moveProgress - 1);
+        carryProgress = Math.min(MAX_STEP_PROGRESS_PER_FRAME * 0.9, moveProgress - 1);
         moving = false;
         moveProgress = 0;
         if (window.SL.PartyTrail && window.SL.PartyTrail.recordStep) window.SL.PartyTrail.recordStep(moveFromX, moveFromY, st.dir, st.mapId);
@@ -8157,6 +8160,9 @@ window.addEventListener("unhandledrejection", function(ev) {
       _wx = st.x;
       _wy = st.y;
     }
+    if (moving) {
+      walkFrame = ((st.steps || 0) * 2) + Math.min(1.999, moveProgress * 2.0);
+    }
     window.SL._moveRenderState = {
       moving: moving, worldX: _wx, worldY: _wy,
       fromX: moveFromX, fromY: moveFromY, toX: moveToX, toY: moveToY,
@@ -8186,13 +8192,13 @@ window.addEventListener("unhandledrejection", function(ev) {
 
     var px = moving ? (moveFromX + (moveToX - moveFromX) * moveProgress) * TILE : st.x * TILE;
     var py = moving ? (moveFromY + (moveToY - moveFromY) * moveProgress) * TILE : st.y * TILE;
-    var _heroBob = moving ? Math.round(Math.sin(moveProgress * Math.PI) * 1.1) : 0;
+    var _heroBob = moving ? Math.round(Math.abs(Math.sin(moveProgress * Math.PI * 2)) * 1.4) : 0;
 
     var mapW = m.grid[0].length * TILE;
     var mapH = m.grid.length * TILE;
 
-    var camX = Math.floor(px + TILE / 2 - VIEW_W / 2);
-    var camY = Math.floor(py + TILE / 2 - VIEW_H / 2);
+    var camX = Math.round(px + TILE / 2 - VIEW_W / 2);
+    var camY = Math.round(py + TILE / 2 - VIEW_H / 2);
     if (mapW <= VIEW_W) camX = -Math.floor((VIEW_W - mapW) / 2);
     else camX = Math.max(0, Math.min(mapW - VIEW_W, camX));
     if (mapH <= VIEW_H) camY = -Math.floor((VIEW_H - mapH) / 2);
@@ -8320,10 +8326,10 @@ window.addEventListener("unhandledrejection", function(ev) {
   var _lastLoopTs = 0;
   function loop(ts) {
     var nowTs = (typeof ts === "number" && ts > 0) ? ts : (window.performance && performance.now ? performance.now() : Date.now());
-    var dtMs = _lastLoopTs ? (nowTs - _lastLoopTs) : 16.667;
+    var rawDtMs = _lastLoopTs ? (nowTs - _lastLoopTs) : 16.667;
     _lastLoopTs = nowTs;
-    if (dtMs < 4 || dtMs > 120) dtMs = 16.667;
-    var dtScale = Math.min(2.2, Math.max(0.25, dtMs / 16.667));
+    var dtMs = (rawDtMs < 4 || rawDtMs > 250) ? 16.667 : rawDtMs;
+    var dtScale = Math.min(3.0, Math.max(0.25, dtMs / 16.667));
     var _extOverlay = _isExtOverlayOpen();
     if (_extOverlay) {
       clearAllInputs();
@@ -8331,7 +8337,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       return;
     }
     try {
-      update(dtScale);
+      update(dtScale, dtMs);
       draw();
       _loopErrCount = 0;
     } catch (e) {
@@ -12839,14 +12845,14 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v19_quiz_srs_loop_pro.js?v=169"></script>
 </template>
 <!-- SL_WEB_BUNDLE_START -->
-<script src="web_bundles/rpg_core.bundle.js?v=354c7aae82"></script>
+<script src="web_bundles/rpg_core.bundle.js?v=68a6971dd4"></script>
 <script>
 (function () {
   window.SL = window.SL || {};
   if (window.SL._OFFLINE_SINGLE_FILE || window.SL._isHomeStudyOfflineBundle) return;
-  var STEPS = [{"id":"quiz_mp","url":"web_bundles/rpg_lazy_quiz_mp.bundle.js?v=283626acf4"},{"id":"park_core","url":"v11_packs/v14_park_core.js?v=3b1125c297"},{"id":"park_island_3d","url":"web_bundles/rpg_lazy_park_island_3d.bundle.js?v=e80c174918"},{"id":"study_pdf","url":"web_bundles/rpg_lazy_study_pdf.bundle.js?v=667d037b37"},{"id":"v24_sec","url":"v11_packs/v24_security_defense_in_depth.js?v=221ceedf78"},{"id":"retro_srs","url":"web_bundles/rpg_lazy_retro_srs.bundle.js?v=e6023237c2"}];
-  var SW_URL = "./sw.js?v=246bc385de5e";
-  var BUILD_HASH = "246bc385de5e";
+  var STEPS = [{"id":"quiz_mp","url":"web_bundles/rpg_lazy_quiz_mp.bundle.js?v=283626acf4"},{"id":"park_core","url":"v11_packs/v14_park_core.js?v=3b1125c297"},{"id":"park_island_3d","url":"web_bundles/rpg_lazy_park_island_3d.bundle.js?v=f4771988f0"},{"id":"study_pdf","url":"web_bundles/rpg_lazy_study_pdf.bundle.js?v=667d037b37"},{"id":"v24_sec","url":"v11_packs/v24_security_defense_in_depth.js?v=221ceedf78"},{"id":"retro_srs","url":"web_bundles/rpg_lazy_retro_srs.bundle.js?v=e6023237c2"}];
+  var SW_URL = "./sw.js?v=7214f20861ac";
+  var BUILD_HASH = "7214f20861ac";
   var loadedCount = 0;
   var started = false;
   var ready = false;

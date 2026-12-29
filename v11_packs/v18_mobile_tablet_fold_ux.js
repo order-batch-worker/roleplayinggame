@@ -58,7 +58,7 @@
       "  #battle-party-row { gap:4px!important; flex:0 0 auto!important; }",
       "  .bp-card { padding:3px 6px!important; font-size:11px!important; }",
       "  #battle-log { min-height:42px!important; max-height:18dvh!important; font-size:11.5px!important; padding:4px 7px!important; }",
-      "  #battle-subpanel { max-height:34dvh!important; overflow-y:auto!important; }",
+      "  #battle-subpanel:not(.v13-popup-open) { max-height:34dvh!important; overflow-y:auto!important; }",
       "  #battle-cmd-grid { gap:4px!important; padding:4px!important; }",
       "  .bcmd-btn { padding:7px 4px!important; font-size:12px!important; }",
       "}",

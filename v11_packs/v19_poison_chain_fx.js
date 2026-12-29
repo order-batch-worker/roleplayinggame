@@ -10,6 +10,7 @@
   var CUTIN_ID = "v19-p121-cutin";
   var FIELD_BAR_ID = "v19-p121-field-poison-bar";
   var FLASH_ID = "v19-p121-poison-flash";
+  var FLOAT_ID = "v19-p121-poison-float";
 
   function getState() {
     try { return SL.State && typeof SL.State.get === "function" ? SL.State.get() : null; } catch (_) { return null; }
@@ -37,7 +38,8 @@
   function playSynthSE(kind) {
     try {
       var _seNow = Date.now();
-      if (_lastSeAt[kind] && (_seNow - _lastSeAt[kind]) < 110) return;
+      var _minGap = (kind === "swamp") ? 60 : 110;
+      if (_lastSeAt[kind] && (_seNow - _lastSeAt[kind]) < _minGap) return;
       _lastSeAt[kind] = _seNow;
       if (SL.Audio && typeof SL.Audio.isMuted === "function" && SL.Audio.isMuted()) return;
       var AC = window.AudioContext || window.webkitAudioContext;
@@ -56,6 +58,7 @@
         g.gain.linearRampToValueAtTime(gainVal || 0.16, now + start + 0.015);
         g.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
         o.connect(g); g.connect(ctx.destination);
+        o.onended = function () { try { o.disconnect(); g.disconnect(); } catch (err) { void err; } };
         o.start(now + start); o.stop(now + start + dur + 0.03);
       }
       if (kind === "shiny") {
@@ -121,9 +124,10 @@
       ".v19-shiny-card{border-color:#fde047!important;background:linear-gradient(160deg,rgba(250,204,21,.22),rgba(168,85,247,.20),rgba(56,189,248,.18))!important;box-shadow:0 0 18px rgba(250,204,21,.65),inset 0 0 12px rgba(244,114,182,.25)!important;}",
       ".v19-poison-card{animation:v19PoisonPulse 1.4s ease-in-out infinite!important;background:linear-gradient(180deg,rgba(88,28,135,.48),rgba(30,27,75,.72))!important;}",
       ".v19-poison-tag{display:inline-flex;align-items:center;gap:2px;padding:1px 6px;border-radius:999px;background:linear-gradient(135deg,#9333ea,#6b21a8);border:1px solid #f0abfc;color:#fdf4ff;font-size:9.5px;font-weight:900;margin-left:4px;vertical-align:middle;}",
-      "#" + FLASH_ID + "{position:fixed;inset:0;z-index:9990;pointer-events:none;background:radial-gradient(circle,rgba(192,132,252,.35),rgba(88,28,135,.72));display:none;contain:strict;will-change:opacity;}",
-      "#" + FLASH_ID + ".flash{display:block;animation:v19PoisonFlashAnim .48s ease-out forwards;}",
-      "#" + FIELD_BAR_ID + "{position:fixed;left:50%;bottom:clamp(58px,9dvh,84px);transform:translateX(-50%);z-index:115;display:none;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;padding:5px 10px;border-radius:14px;background:rgba(24,10,46,.92);border:1.5px solid #c084fc;box-shadow:0 6px 22px rgba(88,28,135,.55);max-width:94vw;}",
+      "#" + FLASH_ID + "{position:fixed;inset:0;z-index:9990;pointer-events:none;background:radial-gradient(circle,rgba(192,132,252,.28),rgba(107,33,168,.66));opacity:0;contain:strict;will-change:opacity;}",
+      "#" + FLOAT_ID + "{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:9991;pointer-events:none;padding:4px 12px;border-radius:999px;background:rgba(46,16,101,.88);border:1.5px solid #e879f9;color:#fdf4ff;font-weight:900;font-size:clamp(13px,1.8vw,16px);text-shadow:0 1px 4px rgba(0,0,0,.85);box-shadow:0 4px 16px rgba(147,51,234,.55);opacity:0;white-space:nowrap;contain:layout style;will-change:transform,opacity;}",
+      "#" + FLASH_ID + ".flash{animation:v19PoisonFlashAnim .36s ease-out forwards;}",
+      "#" + FIELD_BAR_ID + "{position:fixed;left:50%;bottom:clamp(158px,24dvh,196px);transform:translateX(-50%);z-index:115;display:none;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;padding:4px 10px;border-radius:14px;background:rgba(24,10,46,.92);border:1.5px solid #c084fc;box-shadow:0 4px 16px rgba(88,28,135,.5);max-width:94vw;contain:layout style;}",
       "#" + FIELD_BAR_ID + ".show{display:flex;}",
       ".v19-fbtn{appearance:none;border:1.5px solid #e879f9;background:linear-gradient(180deg,#6b21a8,#3b0764);color:#fff;font-weight:800;font-size:11.5px;padding:4px 9px;border-radius:9px;cursor:pointer;white-space:nowrap;}",
       ".v19-fbtn.safe{border-color:#67e8f9;background:linear-gradient(180deg,#0e7490,#164e63);}"
@@ -189,10 +193,30 @@
   }
 
   var _lastFlashAt = 0;
-  function flashPoisonScreen() {
+  var _flashAnim = null;
+  var _floatAnim = null;
+  var _hudRafPending = false;
+
+  function scheduleHudUpdate() {
+    if (!SL.UI || typeof SL.UI.updateHUD !== "function") return;
+    if (typeof requestAnimationFrame !== "function") {
+      try { SL.UI.updateHUD(); } catch (e) { void e; }
+      return;
+    }
+    if (_hudRafPending) return;
+    _hudRafPending = true;
+    requestAnimationFrame(function () {
+      _hudRafPending = false;
+      try { SL.UI.updateHUD(); } catch (e) { void e; }
+    });
+  }
+
+  function flashPoisonScreen(opts) {
     if (typeof document === "undefined" || !document.body) return;
+    var o = opts || {};
     var nowMs = Date.now();
-    if (nowMs - _lastFlashAt < 360) return;
+    var minGap = o.perStep ? 60 : 240;
+    if (nowMs - _lastFlashAt < minGap) return;
     _lastFlashAt = nowMs;
     ensureStyles();
     var fl = document.getElementById(FLASH_ID);
@@ -201,10 +225,22 @@
       fl.id = FLASH_ID;
       document.body.appendChild(fl);
     }
+    var peak = typeof o.opacity === "number" ? o.opacity : (o.perStep ? 0.56 : 0.66);
+    var dur = typeof o.duration === "number" ? o.duration : (o.perStep ? 240 : 420);
+    if (typeof fl.animate === "function") {
+      try {
+        if (_flashAnim) _flashAnim.cancel();
+        _flashAnim = fl.animate(
+          [{ opacity: peak }, { opacity: 0 }],
+          { duration: dur, easing: "ease-out", fill: "none" }
+        );
+        return;
+      } catch (e) { void e; }
+    }
     var trigger = function () {
       fl.className = "flash";
       clearTimeout(fl._tid);
-      fl._tid = setTimeout(function () { fl.className = ""; }, 520);
+      fl._tid = setTimeout(function () { fl.className = ""; }, dur + 40);
     };
     if (fl.className === "flash") {
       fl.className = "";
@@ -213,6 +249,35 @@
     } else {
       trigger();
     }
+  }
+
+  function showPoisonStepFloat(dmgText) {
+    if (typeof document === "undefined" || !document.body || !dmgText) return;
+    ensureStyles();
+    var el = document.getElementById(FLOAT_ID);
+    if (!el) {
+      el = document.createElement("div");
+      el.id = FLOAT_ID;
+      document.body.appendChild(el);
+    }
+    el.textContent = String(dmgText);
+    if (typeof el.animate === "function") {
+      try {
+        if (_floatAnim) _floatAnim.cancel();
+        _floatAnim = el.animate(
+          [
+            { opacity: 0.98, transform: "translate(-50%, -35%) scale(1.06)" },
+            { opacity: 0.95, transform: "translate(-50%, -70%) scale(1.0)", offset: 0.55 },
+            { opacity: 0, transform: "translate(-50%, -105%) scale(0.95)" }
+          ],
+          { duration: 540, easing: "ease-out", fill: "none" }
+        );
+        return;
+      } catch (e) { void e; }
+    }
+    el.style.opacity = "1";
+    clearTimeout(el._tid);
+    el._tid = setTimeout(function () { el.style.opacity = "0"; }, 420);
   }
 
   function updateChainHud(stArg) {
@@ -511,19 +576,29 @@
       } else {
         swampHit = true;
         playSynthSE("swamp");
-        flashPoisonScreen();
+        flashPoisonScreen({ perStep: true, opacity: 0.58, duration: 240 });
         var newly = [];
+        var maxSwampLoss = 0;
+        var totalSwampLoss = 0;
         for (var i = 0; i < st.party.length; i++) {
           var u = st.party[i];
           if (!u || u.hp <= 0) continue;
+          var prevHpS = u.hp;
           var sDmg = Math.max(1, Math.min(4, Math.round((u.maxHp || 30) * 0.06)));
           u.hp = Math.max(1, u.hp - sDmg); // フィールド移動死は防止（HP1止め）
+          var actualLoss = Math.max(0, prevHpS - u.hp);
+          if (actualLoss > maxSwampLoss) maxSwampLoss = actualLoss;
+          totalSwampLoss += actualLoss;
           if (!u._poisoned) {
             var pr = tryInflictPoison(u, { isEnemy: false, chance: 0.35, state: st, rng: rng, silentFx: true });
             if (pr.applied) newly.push(u.name);
           }
         }
-        msgList.push("🟣 毒の沼地をふんだ！" + (newly.length ? (" " + newly.join("・") + " が毒にかかった！") : "（HPに軽いダメージ）"));
+        var floatLbl = totalSwampLoss > 0
+          ? ("🟣 毒沼 HP -" + maxSwampLoss + (newly.length ? "（☠️毒！）" : ""))
+          : ("🟣 毒沼！（HP1 踏みとどまり）");
+        showPoisonStepFloat(floatLbl);
+        msgList.push("🟣 毒の沼地をふんだ！" + (newly.length ? (" " + newly.join("・") + " が毒にかかった！") : (totalSwampLoss > 0 ? ("（HP -" + maxSwampLoss + "）") : "（HPに軽いダメージ）")));
       }
     }
 
@@ -535,15 +610,20 @@
         st._v121PoisonStepCnt = 0;
         poisonedWalkHit = true;
         playSynthSE("poison");
-        flashPoisonScreen();
+        flashPoisonScreen({ perStep: true, opacity: 0.52, duration: 260 });
         var names = [];
+        var maxPoisonLoss = 0;
         for (var j = 0; j < st.party.length; j++) {
           var pu = st.party[j];
           if (!pu || pu.hp <= 0 || !pu._poisoned) continue;
+          var prevHpP = pu.hp;
           var pDmg = Math.max(1, Math.min(3, Math.round((pu.maxHp || 30) * 0.05)));
           pu.hp = Math.max(1, pu.hp - pDmg);
+          var actP = Math.max(0, prevHpP - pu.hp);
+          if (actP > maxPoisonLoss) maxPoisonLoss = actP;
           names.push(pu.name);
         }
+        showPoisonStepFloat(maxPoisonLoss > 0 ? ("☠️ 毒 HP -" + maxPoisonLoss) : "☠️ 毒！（HP1）");
         msgList.push("☠️ " + names.join("・") + " は 毒で体力を奪われた！（どくけし草・きよめの光で治そう）");
       }
     } else if (!hasPoisoned) {
@@ -554,8 +634,8 @@
     if (finalMsg && SL.UI && typeof SL.UI.showToast === "function") {
       try { SL.UI.showToast(finalMsg); } catch (e) { void e; }
     }
-    if ((swampHit || poisonedWalkHit) && SL.UI && typeof SL.UI.updateHUD === "function") {
-      try { SL.UI.updateHUD(); } catch (e) { void e; }
+    if (swampHit || poisonedWalkHit) {
+      scheduleHudUpdate();
     }
     syncFieldPoisonBar(st, mapObj);
     return { swampHit: swampHit, avoidedSwamp: avoidedSwamp, poisonedWalkHit: poisonedWalkHit, msg: finalMsg };
@@ -822,6 +902,7 @@
     syncFieldPoisonBar: syncFieldPoisonBar,
     showCutin: showCutin,
     flashPoisonScreen: flashPoisonScreen,
+    showPoisonStepFloat: showPoisonStepFloat,
     playSynthSE: playSynthSE
   };
 })();
