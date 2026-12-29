@@ -169,15 +169,17 @@
       var tid = setTimeout(function () { finish(null); }, tMs);
       try {
         var ds = new DecompressionStream(fmt);
-        var w = ds.writable.getWriter();
-        w.write(bytes).catch(function () {});
-        w.close().catch(function () {});
-        var reader = ds.readable.getReader();
+        var reader = (typeof Blob === "function" && Blob.prototype && typeof Blob.prototype.stream === "function")
+          ? new Blob([bytes]).stream().pipeThrough(ds).getReader()
+          : (typeof ReadableStream === "function"
+            ? new ReadableStream({ start: function (ctrl) { ctrl.enqueue(bytes); ctrl.close(); } }).pipeThrough(ds).getReader()
+            : null);
+        if (!reader) { finish(null); return; }
         var chunks = [];
         var total = 0;
         function pump() {
           reader.read().then(function (step) {
-            if (settled) { try { reader.cancel(); } catch (_) {} return; }
+            if (settled) { try { reader.cancel(); } catch (_) { void _; } return; }
             if (step.done) {
               var out = new Uint8Array(total);
               var off = 0;
@@ -192,7 +194,7 @@
             if (val && val.byteLength) {
               total += val.byteLength;
               if (total > limit) {
-                try { reader.cancel(); } catch (_) {}
+                try { reader.cancel(); } catch (_) { void _; }
                 finish(null);
                 return;
               }
@@ -400,20 +402,20 @@
         for (var i = 0; i < ls.length; i++) keys.push(ls.key(i));
         keys.forEach(function (k) {
           if (k != null) {
-            try { ls.removeItem(k); removedKeys++; } catch (_) {}
+            try { ls.removeItem(k); removedKeys++; } catch (_) { void _; }
           }
         });
       } else if (ls && typeof ls.clear === "function") {
         ls.clear();
       }
-    } catch (_) {}
-    try { if (ss && typeof ss.clear === "function") ss.clear(); } catch (_) {}
+    } catch (_) { void _; }
+    try { if (ss && typeof ss.clear === "function") ss.clear(); } catch (_) { void _; }
     try {
       if (typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
-        trackedBlobUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (_) {} });
+        trackedBlobUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (_) { void _; } });
         trackedBlobUrls = [];
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     var idb = o.indexedDB || (typeof indexedDB !== "undefined" ? indexedDB : null);
     var baseDbNames = ["StarLineageSaveDB_v4", "SLHomeStudyArchiveDB_v1", "SLHomeStudyPdfArchive_v1"];
     var collectDbs = (idb && typeof idb.databases === "function")
@@ -486,7 +488,7 @@
     btnExec.onclick = function () {
       secureWipeAllLocalData().then(function () {
         ov.remove();
-        try { if (typeof location !== "undefined" && typeof location.reload === "function") location.reload(); } catch (_) {}
+        try { if (typeof location !== "undefined" && typeof location.reload === "function") location.reload(); } catch (_) { void _; }
       });
     };
     row.appendChild(btnCancel);
@@ -547,7 +549,7 @@
       return null;
     }
     if (!w) return null;
-    try { w.opener = null; } catch (_) {}
+    try { w.opener = null; } catch (_) { void _; }
     if (w.document) {
       var safeDoc = String(html == null ? "" : html);
       if (o.allowScript !== true) {
@@ -559,15 +561,15 @@
         if (typeof w.document.open === "function") w.document.open();
         w.document.write(safeDoc);
         if (typeof w.document.close === "function") w.document.close();
-      } catch (_) {}
-      try { w.opener = null; } catch (_) {}
-      if (o.focus !== false) { try { if (typeof w.focus === "function") w.focus(); } catch (_) {} }
+      } catch (_) { void _; }
+      try { w.opener = null; } catch (_) { void _; }
+      if (o.focus !== false) { try { if (typeof w.focus === "function") w.focus(); } catch (_) { void _; } }
       if (o.autoPrint === true) {
         var _pDelay = typeof o.autoPrintDelayMs === "number" && o.autoPrintDelayMs > 0 ? o.autoPrintDelayMs : 0;
         if (_pDelay > 0 && typeof setTimeout === "function") {
-          setTimeout(function () { try { if (typeof w.print === "function") w.print(); } catch (_) {} }, _pDelay);
+          setTimeout(function () { try { if (typeof w.print === "function") w.print(); } catch (_) { void _; } }, _pDelay);
         } else {
-          try { if (typeof w.print === "function") w.print(); } catch (_) {}
+          try { if (typeof w.print === "function") w.print(); } catch (_) { void _; }
         }
       }
     }

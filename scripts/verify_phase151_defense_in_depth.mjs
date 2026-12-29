@@ -34,7 +34,7 @@ const sb = {
   Uint8Array, ArrayBuffer, DataView, Number, String, Array, Object, RegExp, JSON, Promise, Math, Date, Error,
   TextEncoder, TextDecoder, Buffer,
   crypto: webcrypto,
-  DecompressionStream: globalThis.DecompressionStream
+  DecompressionStream, Blob, ReadableStream: globalThis.DecompressionStream
 };
 sb.window = sb;
 sb.globalThis = sb;

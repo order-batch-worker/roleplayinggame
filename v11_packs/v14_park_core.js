@@ -1,6 +1,179 @@
 /* V14_PARK_CORE_START */
 (function () {
   "use strict";
+  function v14Clear(el) {
+    if (!el) return;
+    if (typeof el.removeChild === "function") {
+      while (el.firstChild) el.removeChild(el.firstChild);
+    }
+    if (Array.isArray(el.children) && el.children.length) el.children.length = 0;
+    el.textContent = "";
+  }
+  function v14DecodeEntities(s) {
+    return String(s == null ? "" : s)
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&#x27;/gi, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+  }
+  function v14AppendText(parent, txt, docRef) {
+    if (!parent || !txt) return;
+    var d = docRef || (parent && parent.ownerDocument) || document;
+    if (d && typeof d.createTextNode === "function") {
+      parent.appendChild(d.createTextNode(txt));
+    } else {
+      var sp = d.createElement("span");
+      sp.textContent = txt;
+      parent.appendChild(sp);
+    }
+  }
+  function v14AppendSafeHtml(root, htmlStr) {
+    if (!root) return;
+    var d = (root && root.ownerDocument) ? root.ownerDocument : document;
+    var ALLOWED_TAGS = {
+      div: 1, span: 1, small: 1, strong: 1, b: 1, i: 1, em: 1, br: 1, hr: 1, p: 1,
+      button: 1, canvas: 1, input: 1, label: 1, select: 1, option: 1, optgroup: 1, textarea: 1,
+      ul: 1, ol: 1, li: 1, h1: 1, h2: 1, h3: 1, h4: 1, section: 1, header: 1,
+      details: 1, summary: 1, table: 1, thead: 1, tbody: 1, tr: 1, th: 1, td: 1,
+      img: 1, code: 1, pre: 1
+    };
+    var VOID_TAGS = { br: 1, hr: 1, img: 1, input: 1 };
+    var ALLOWED_ATTRS = {
+      id: 1, "class": 1, style: 1, type: 1, name: 1, value: 1, placeholder: 1, title: 1,
+      "for": 1, accept: 1, rows: 1, cols: 1, maxlength: 1, min: 1, max: 1, step: 1,
+      colspan: 1, rowspan: 1, autocomplete: 1,
+      disabled: 1, checked: 1, readonly: 1, selected: 1, multiple: 1, required: 1, open: 1,
+      width: 1, height: 1, src: 1, alt: 1, role: 1, tabindex: 1
+    };
+    var BOOL_ATTRS = { disabled: 1, checked: 1, readonly: 1, selected: 1, multiple: 1, required: 1, open: 1 };
+    var s = String(htmlStr == null ? "" : htmlStr);
+    var stack = [root];
+    var tagRe = /<\/?([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>/g;
+    var attrRe = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+    var lastIdx = 0;
+    var m;
+    while ((m = tagRe.exec(s)) !== null) {
+      if (m.index > lastIdx) {
+        v14AppendText(stack[stack.length - 1], v14DecodeEntities(s.slice(lastIdx, m.index)), d);
+      }
+      lastIdx = tagRe.lastIndex;
+      var full = m[0];
+      var tag = m[1].toLowerCase();
+      var rawAttrs = m[2] || "";
+      if (full.charAt(1) === "/") {
+        if (ALLOWED_TAGS[tag] && !VOID_TAGS[tag] && stack.length > 1) {
+          for (var si = stack.length - 1; si >= 1; si--) {
+            if (stack[si].tagName && stack[si].tagName.toLowerCase() === tag) {
+              stack.length = si;
+              break;
+            }
+          }
+        }
+        continue;
+      }
+      if (!ALLOWED_TAGS[tag]) continue;
+      var el = d.createElement(tag);
+      attrRe.lastIndex = 0;
+      var am;
+      while ((am = attrRe.exec(rawAttrs)) !== null) {
+        var an = am[1].toLowerCase();
+        var avRaw = am[2] !== undefined ? am[2] : (am[3] !== undefined ? am[3] : (am[4] !== undefined ? am[4] : ""));
+        var av = v14DecodeEntities(avRaw);
+        if (an.indexOf("on") === 0) continue;
+        var okAttr = !!ALLOWED_ATTRS[an] || an.indexOf("data-") === 0 || an.indexOf("aria-") === 0;
+        if (!okAttr) continue;
+        if (an === "style") {
+          var lowSt = av.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          if (lowSt.indexOf("expression(") !== -1 || lowSt.indexOf("url(") !== -1) continue;
+          if (el.style) el.style.cssText = av;
+          if (typeof el.setAttribute === "function") el.setAttribute("style", av);
+        } else if (an === "class") {
+          el.className = av;
+          if (typeof el.setAttribute === "function") el.setAttribute("class", av);
+        } else if (an === "src") {
+          var lowSrc = av.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          var cPos = lowSrc.indexOf(":");
+          if (cPos !== -1 && lowSrc.indexOf("data:image/") !== 0 && lowSrc.indexOf("blob:") !== 0 && lowSrc.indexOf("http://") !== 0 && lowSrc.indexOf("https://") !== 0) continue;
+          if (typeof el.setAttribute === "function") el.setAttribute("src", av);
+          el.src = av;
+        } else if (BOOL_ATTRS[an]) {
+          if (an === "readonly") el.readOnly = true;
+          else if (an === "selected") { el.selected = true; el.defaultSelected = true; }
+          else el[an] = true;
+          if (typeof el.setAttribute === "function") el.setAttribute(an, "");
+        } else {
+          if (typeof el.setAttribute === "function") el.setAttribute(an, av);
+          if (an === "id") el.id = av;
+          else if (an === "type") el.type = av;
+          else if (an === "name") el.name = av;
+          else if (an === "value") el.value = av;
+          else if (an === "placeholder") el.placeholder = av;
+          else if (an === "title") el.title = av;
+          else if (an === "for") el.htmlFor = av;
+          else if (an === "alt") el.alt = av;
+          else if (tag === "canvas" && (an === "width" || an === "height")) {
+            var numVal = Number(av);
+            if (!isNaN(numVal)) el[an] = numVal;
+          }
+        }
+      }
+      stack[stack.length - 1].appendChild(el);
+      if (!VOID_TAGS[tag] && !/\/\s*>$/.test(full)) {
+        stack.push(el);
+      }
+    }
+    if (lastIdx < s.length) {
+      v14AppendText(stack[stack.length - 1], v14DecodeEntities(s.slice(lastIdx)), d);
+    }
+  }
+  function v14SetSafeHtml(el, htmlStr) {
+    v14Clear(el);
+    v14AppendSafeHtml(el, htmlStr);
+  }
+
+  function v14PopulateDocument(targetDoc, fullHtml) {
+    if (!targetDoc) return;
+    var clean = String(fullHtml == null ? "" : fullHtml)
+      .replace(new RegExp("<script\\b[\\s\\S]*?<" + "/script>", "gi"), "");
+    var docEl = targetDoc.documentElement;
+    if (docEl && typeof docEl.setAttribute === "function") docEl.setAttribute("lang", "ja");
+    var head = targetDoc.head;
+    if (!head && docEl && typeof targetDoc.createElement === "function") {
+      head = targetDoc.createElement("head");
+      docEl.appendChild(head);
+    }
+    var body = targetDoc.body;
+    if (!body && docEl && typeof targetDoc.createElement === "function") {
+      body = targetDoc.createElement("body");
+      docEl.appendChild(body);
+    }
+    if (head) {
+      v14Clear(head);
+      var mCharset = targetDoc.createElement("meta");
+      mCharset.setAttribute("charset", "utf-8");
+      head.appendChild(mCharset);
+      var mVp = targetDoc.createElement("meta");
+      mVp.setAttribute("name", "viewport");
+      mVp.setAttribute("content", "width=device-width,initial-scale=1");
+      head.appendChild(mVp);
+      var tMatch = clean.match(new RegExp("<title\\b[^>]*>([\\s\\S]*?)<" + "/title>", "i"));
+      if (tMatch) targetDoc.title = v14DecodeEntities(tMatch[1]);
+      var stRe = new RegExp("<style\\b[^>]*>([\\s\\S]*?)<" + "/style>", "gi");
+      var sm;
+      while ((sm = stRe.exec(clean)) !== null) {
+        var stEl = targetDoc.createElement("style");
+        stEl.textContent = sm[1] || "";
+        head.appendChild(stEl);
+      }
+    }
+    if (body) {
+      var bMatch = clean.match(new RegExp("<body\\b[^>]*>([\\s\\S]*?)<" + "/body>", "i"));
+      var bodyInner = bMatch ? bMatch[1] : clean;
+      v14SetSafeHtml(body, bodyInner);
+    }
+  }
+
   if (typeof window === "undefined") return;
   var SL = (window.SL = window.SL || {});
   if (SL.V14StudyPark && SL.V14StudyPark._ver === 1) return;
@@ -127,7 +300,7 @@
         if (!Array.isArray(parkData.garden) || parkData.garden.length !== 24) parkData.garden = new Array(24).fill("");
         return parkData;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     try {
       if (typeof localStorage !== "undefined") {
         var raw = localStorage.getItem(STORE_KEY);
@@ -140,7 +313,7 @@
           if (!Array.isArray(parkData.garden) || parkData.garden.length !== 24) parkData.garden = new Array(24).fill("");
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return parkData;
   }
 
@@ -152,8 +325,8 @@
         st.v14StudyPark = JSON.parse(JSON.stringify(parkData));
         if (SL.State.markDirty) SL.State.markDirty();
       }
-    } catch (_) {}
-    try { if (typeof localStorage !== "undefined") localStorage.setItem(STORE_KEY, JSON.stringify(parkData)); } catch (_) {}
+    } catch (_) { void _; }
+    try { if (typeof localStorage !== "undefined") localStorage.setItem(STORE_KEY, JSON.stringify(parkData)); } catch (_) { void _; }
   }
 
   function getParkLevel() {
@@ -174,7 +347,7 @@
 
   function getTodayBonus() { return DAY_BONUSES[new Date().getDay()] || DAY_BONUSES[0]; }
   function getSeasonEvent() { return SEASON_EVENTS[new Date().getMonth()] || SEASON_EVENTS[0]; }
-  function playSE(name) { try { if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE(name); } catch (_) {} }
+  function playSE(name) { try { if (SL.Audio && typeof SL.Audio.playSE === "function") SL.Audio.playSE(name); } catch (_) { void _; } }
 
   function checkAchievements() {
     var newly = [];
@@ -282,7 +455,7 @@
           added++;
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     if (prizes.length <= 2) {
       prizes.push(
         { id: "item_herb", kind: "item", itemName: "特上かいふく草", desc: "HPを大きく回復する", cost: 140 },
@@ -318,7 +491,7 @@
       }
       if (SL.State && SL.State.markDirty) SL.State.markDirty();
       if (SL.UI && SL.UI.updateHUD) SL.UI.updateHUD();
-    } catch (_) {}
+    } catch (_) { void _; }
     playSE("fanfare");
     return { ok: true, msg: "『" + prize.name + "』と交換しました！" };
   }
@@ -348,7 +521,7 @@
       if (Object.prototype.hasOwnProperty.call(obj, "school")) profileCache.school = String(obj.school || "");
       if (Object.prototype.hasOwnProperty.call(obj, "mins")) { noteDraft.mins = String(obj.mins == null ? "" : obj.mins); profileCache._hasSavedMins = true; }
       if (obj.submitMode === "attach" || obj.submitMode === "text" || obj.submitMode === "both") noteSubmitMode = obj.submitMode;
-    } catch (_) {}
+    } catch (_) { void _; }
     // 「教科」は毎回空欄にしてユーザーに選択してもらう
     noteDraft.subject = "";
     profileCache._manualSubject = false;
@@ -366,7 +539,7 @@
         mins: noteDraft.mins,
         submitMode: noteSubmitMode
       }));
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function esc(s) {
@@ -706,7 +879,7 @@
       if (arr.length > 500) arr = arr.slice(arr.length - 500);
       try {
         if (typeof localStorage !== "undefined") localStorage.setItem(PRINT_HISTORY_KEY, JSON.stringify(arr));
-      } catch (_) {}
+      } catch (_) { void _; }
       refreshPrintHistoryDom(printedAt, arr.length);
       return { entry: entry, totalCount: arr.length, latestPrintedAt: printedAt };
     }
@@ -1119,7 +1292,7 @@
       try {
         var _rtw = window.__SL_REPORT_TAB_WIN;
         if (_rtw && !_rtw.closed && _rtw.document && _rtw.document.body) _metaDocs.push(_rtw.document);
-      } catch (_) {}
+      } catch (_) { void _; }
       for (var _di = 0; _di < _metaDocs.length; _di++) {
         var _md = _metaDocs[_di];
         var oNodes = _md.querySelectorAll(".v14-p132n-overview-text");
@@ -1183,7 +1356,7 @@
       try {
         var _rtw2 = window.__SL_REPORT_TAB_WIN;
         if (_rtw2 && !_rtw2.closed && _rtw2.document && _rtw2.document.body) _rtDoc = _rtw2.document;
-      } catch (_) {}
+      } catch (_) { void _; }
       var popDoc = (_rtDoc && _rtDoc.getElementById("v14-p74-popup-body")) ? _rtDoc : document;
       var popBody = popDoc.getElementById("v14-p74-popup-body");
       if (popBody) {
@@ -1193,7 +1366,7 @@
           if (!allEv[ei].closest(".v23-p131-multipage-report")) { oldMainEv = allEv[ei]; break; }
         }
         var tmpPop = popDoc.createElement("div");
-        tmpPop.innerHTML = buildEvalResultBoxHtml(r, { inline: false });
+        v14SetSafeHtml(tmpPop, buildEvalResultBoxHtml(r, { inline: false }));
         var newMainEv = tmpPop.querySelector(".v14-pk-ev-box");
         if (newMainEv) {
           if (oldMainEv && oldMainEv.parentNode) oldMainEv.parentNode.replaceChild(newMainEv, oldMainEv);
@@ -1218,7 +1391,7 @@
         var oldEv = inlWrap.querySelector(".v14-pk-ev-box");
         if (oldEv) {
           var tmp = document.createElement("div");
-          tmp.innerHTML = buildEvalResultBoxHtml(r, { inline: true });
+          v14SetSafeHtml(tmp, buildEvalResultBoxHtml(r, { inline: true }));
           var newEv = tmp.querySelector(".v14-pk-ev-box");
           if (newEv && oldEv.parentNode) {
             oldEv.parentNode.replaceChild(newEv, oldEv);
@@ -1230,7 +1403,7 @@
         if (SL.V23HomeStudyMultiPageReportPdf && typeof SL.V23HomeStudyMultiPageReportPdf.refreshInjectedReports === "function") {
           SL.V23HomeStudyMultiPageReportPdf.refreshInjectedReports();
         }
-      } catch (_) {}
+      } catch (_) { void _; }
       return r;
     }
 
@@ -1333,7 +1506,7 @@
         }
       }
       if (proUi) {
-        try { proUi.enhanceResultBox(evBox, r); } catch (_) {}
+        try { proUi.enhanceResultBox(evBox, r); } catch (_) { void _; }
       }
     }
 
@@ -1541,9 +1714,7 @@
         document.body.appendChild(iframe);
         var idoc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
         if (idoc && iframe.contentWindow && typeof iframe.contentWindow.print === "function") {
-          idoc.open();
-          idoc.write(String(printHtml || "").replace(new RegExp("<script\\b[\\s\\S]*?<" + "/script>", "gi"), "")); // Phase 154
-          idoc.close();
+          v14PopulateDocument(idoc, printHtml); // Phase 154 / Phase 189 DOM builder
           var purgedAfterPrint = false;
           function triggerPurgeAfterPrint() {
             if (purgedAfterPrint) return;
@@ -1556,8 +1727,8 @@
               SL.V19HomeStudyPdfMultiGrowth.purgeScreenshots("印刷完了", { includeStaged: true });
             }
           }
-          try { iframe.contentWindow.onafterprint = triggerPurgeAfterPrint; } catch (_) {}
-          try { iframe.contentWindow.focus(); } catch (_) {}
+          try { iframe.contentWindow.onafterprint = triggerPurgeAfterPrint; } catch (_) { void _; }
+          try { iframe.contentWindow.focus(); } catch (_) { void _; }
           iframe.contentWindow.print();
           setTimeout(triggerPurgeAfterPrint, 1200);
           setTimeout(function () {
@@ -1566,7 +1737,7 @@
           return;
         }
         if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-      } catch (_) {}
+      } catch (_) { void _; }
 
       // 2) 別窓印刷フォールバック
       var _v24P156 = typeof window !== "undefined" && window.SL && window.SL.V24SecurityDefense;
@@ -1593,10 +1764,10 @@
       dv.id = "v14-p74-print-fb-area";
       var bodyStart = printHtml.indexOf("<body>");
       var bodyEnd = printHtml.indexOf("<" + "/body>");
-      var _p153Fb = (bodyStart >= 0 && bodyEnd > bodyStart) ? printHtml.slice(bodyStart + 6, bodyEnd) : printHtml; dv.innerHTML = String(_p153Fb || "").replace(new RegExp("<script\\b[\\s\\S]*?<" + "/script>", "gi"), ""); // Phase 153
+      var _p153Fb = (bodyStart >= 0 && bodyEnd > bodyStart) ? printHtml.slice(bodyStart + 6, bodyEnd) : printHtml; v14SetSafeHtml(dv, String(_p153Fb || "").replace(new RegExp("<script\\b[\\s\\S]*?<" + "/script>", "gi"), "")); // Phase 153
       document.head.appendChild(st);
       document.body.appendChild(dv);
-      try { window.print(); } catch (_) {}
+      try { window.print(); } catch (_) { void _; }
       setTimeout(function () {
         if (st.parentNode) st.parentNode.removeChild(st);
         if (dv.parentNode) dv.parentNode.removeChild(dv);
@@ -1616,17 +1787,17 @@
         if (!tabWin || tabWin.closed || !tabWin.document) return;
         var d = tabWin.document;
         if (typeof d._slP135Cleanup === "function") {
-          try { d._slP135Cleanup(); } catch (_) {}
+          try { d._slP135Cleanup(); } catch (_) { void _; }
           d._slP135Cleanup = null;
         }
         if (d.body) {
           var imgs = d.body.querySelectorAll("img");
           for (var i = 0; i < imgs.length; i++) {
-            try { imgs[i].removeAttribute("src"); } catch (_) {}
+            try { imgs[i].removeAttribute("src"); } catch (_) { void _; }
           }
-          d.body.innerHTML = "";
+          v14Clear(d.body);
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     }
 
     function preOpenEvalReportTab() {
@@ -1634,16 +1805,15 @@
         if (typeof window === "undefined" || typeof window.open !== "function") return null;
         var existing = window.__SL_REPORT_TAB_WIN;
         if (canUseSeparateReportTab(existing)) {
-          try { existing.focus(); } catch (_) {}
+          try { existing.focus(); } catch (_) { void _; }
           return existing;
         }
         var w = window.open("", "sl_home_study_report_tab");
         if (!canUseSeparateReportTab(w)) return null;
-        try { w.opener = null; } catch (_) {} // Phase 152
+        try { w.opener = null; } catch (_) { void _; } // Phase 152
         window.__SL_REPORT_TAB_WIN = w;
         var d = w.document;
-        d.open();
-        d.write(
+        v14PopulateDocument(d,
           '<!doctype html><html lang="ja"><head><meta charset="utf-8">' +
           '<meta name="viewport" content="width=device-width,initial-scale=1">' +
           '<title>📋 家庭学習 評価結果レポート</title>' +
@@ -1654,7 +1824,6 @@
           '<div style="font-size:14px;color:#cbd5e1;">まもなく表示されます。このタブを閉じると元の画面に戻ります。</div></div>' +
           '<' + '/body><' + '/html>'
         );
-        d.close();
         return w;
       } catch (_) {
         return null;
@@ -1667,7 +1836,7 @@
         if (SL.V23HomeStudyMultiPageReportPdf && typeof SL.V23HomeStudyMultiPageReportPdf.ensureP132Styles === "function") {
           SL.V23HomeStudyMultiPageReportPdf.ensureP132Styles();
         }
-      } catch (_) {}
+      } catch (_) { void _; }
       var srcStyles = document.querySelectorAll("style");
       for (var i = 0; i < srcStyles.length; i++) {
         var st = srcStyles[i];
@@ -1751,14 +1920,12 @@
         try {
           releaseReportTabMemory(tabWin);
           var d = tabWin.document;
-          d.open();
-          d.write(
+          v14PopulateDocument(d,
             '<!doctype html><html lang="ja"><head><meta charset="utf-8">' +
             '<meta name="viewport" content="width=device-width,initial-scale=1">' +
             '<title>📋 家庭学習 評価結果レポート</title>' +
             '<' + '/head><body><' + '/body><' + '/html>'
           );
-          d.close();
           syncStylesToReportTab(d);
           targetDoc = d;
           window.__SL_REPORT_TAB_WIN = tabWin;
@@ -1779,8 +1946,7 @@
       var panel = targetDoc.createElement("div");
       panel.className = "v14-p75-panel";
 
-      panel.innerHTML =
-        '<div class="v14-p139-top-sticky v14-p74-hdr-keep" style="position:sticky;top:0;z-index:90;background:rgba(2,6,23,.97);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px 10px;border-bottom:1.5px solid rgba(56,189,248,.48);margin-bottom:10px;">' +
+      v14SetSafeHtml(panel, '<div class="v14-p139-top-sticky v14-p74-hdr-keep" style="position:sticky;top:0;z-index:90;background:rgba(2,6,23,.97);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px 10px;border-bottom:1.5px solid rgba(56,189,248,.48);margin-bottom:10px;">' +
           '<div style="font-size:20px;font-weight:900;color:#fef08a;">📋 家庭学習 評価結果レポート' + (useTab ? '<span style="margin-left:8px;font-size:12.5px;font-weight:700;color:#7dd3fc;">（別タブ・省メモリ表示）</span>' : '') + '</div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
             '<button type="button" id="v14-p74-print-btn" class="v14-pk-btn" data-action-kind="print" style="padding:8px 18px;font-size:15px;font-weight:900;background:#1d4ed8;border:2px solid #93c5fd;color:#fff;">🖨️ 印刷（A4横・ブラウザ）<' + '/button>' +
@@ -1791,7 +1957,7 @@
         (r._p132ShotDataUrl && !(r._v23MultiPage && r._v23MultiPage.pages && r._v23MultiPage.pages.length >= 2)
           ? '<div class="v23-p132-thumb" data-p132-shot-wrap="1" style="margin:0 0 12px;padding:10px;border-radius:10px;background:rgba(2,6,23,.55);border:1px solid rgba(148,163,184,.4);text-align:center;"><div style="font-size:13.5px;font-weight:800;color:#bae6fd;margin-bottom:6px;">📎 添付資料（' + ((SL.V23HomeStudyMultiPageReportPdf && typeof SL.V23HomeStudyMultiPageReportPdf.isArchiveEnabled === "function" && SL.V23HomeStudyMultiPageReportPdf.isArchiveEnabled()) ? '端末アルバムに自動保存・画面を閉じても残ります' : '印刷・PDF保存・画面を閉じると自動削除されます') + '）<' + '/div><img data-p132-shot-img="1" src="' + esc(r._p132ShotDataUrl) + '" alt="添付資料" style="max-width:100%;max-height:320px;border-radius:6px;object-fit:contain;"><' + '/div>'
           : '') +
-        '<div id="v14-p74-popup-body">' + buildEvalResultBoxHtml(r, { inline: false }) + '<' + '/div>';
+        '<div id="v14-p74-popup-body">' + buildEvalResultBoxHtml(r, { inline: false }) + '<' + '/div>');
 
       ov.appendChild(panel);
       targetDoc.body.appendChild(ov);
@@ -1813,7 +1979,7 @@
           if (typeof window !== "undefined" && window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") {
             window.speechSynthesis.cancel();
           }
-        } catch (_) {}
+        } catch (_) { void _; }
       }
 
       var closedOnce = false;
@@ -1821,13 +1987,13 @@
         if (closedOnce) return;
         closedOnce = true;
         stopTtsSafe();
-        try { targetDoc.removeEventListener("keydown", onKeyDown, true); } catch (_) {}
+        try { targetDoc.removeEventListener("keydown", onKeyDown, true); } catch (_) { void _; }
         if (useTab && tabWin) {
           releaseReportTabMemory(tabWin);
           if (window.__SL_REPORT_TAB_WIN === tabWin) window.__SL_REPORT_TAB_WIN = null;
           syncHomeStudyBgmMute();
-          try { if (window && typeof window.focus === "function") window.focus(); } catch (_) {}
-          try { if (!tabWin.closed) tabWin.close(); } catch (_) {}
+          try { if (window && typeof window.focus === "function") window.focus(); } catch (_) { void _; }
+          try { if (!tabWin.closed) tabWin.close(); } catch (_) { void _; }
         } else {
           if (ov.parentNode) ov.parentNode.removeChild(ov);
           syncHomeStudyBgmMute();
@@ -1851,12 +2017,12 @@
           releaseReportTabMemory(tabWin);
           if (window.__SL_REPORT_TAB_WIN === tabWin) window.__SL_REPORT_TAB_WIN = null;
           syncHomeStudyBgmMute();
-          try { if (window && typeof window.focus === "function") window.focus(); } catch (_) {}
+          try { if (window && typeof window.focus === "function") window.focus(); } catch (_) { void _; }
         };
         try {
           tabWin.addEventListener("pagehide", onTabUnload);
           tabWin.addEventListener("beforeunload", onTabUnload);
-        } catch (_) {}
+        } catch (_) { void _; }
       } else {
         ov.addEventListener("click", function (e) {
           if (e.target === ov) closePopup();
@@ -1898,14 +2064,14 @@
       if (useTab && tabWin) {
         try {
           if (typeof window.__slPhase135BindDoc === "function") window.__slPhase135BindDoc(targetDoc);
-        } catch (_) {}
+        } catch (_) { void _; }
         try {
           if (typeof window.__slV23TickInject === "function") window.__slV23TickInject();
-        } catch (_) {}
+        } catch (_) { void _; }
         try {
           if (typeof window.__slPhase135RunAll === "function") setTimeout(window.__slPhase135RunAll, 20);
-        } catch (_) {}
-        try { tabWin.scrollTo(0, 0); tabWin.focus(); } catch (_) {}
+        } catch (_) { void _; }
+        try { tabWin.scrollTo(0, 0); tabWin.focus(); } catch (_) { void _; }
       }
     }
 
@@ -1941,7 +2107,7 @@
         '<' + '/div>';
     }
 
-    container.innerHTML = html;
+    v14SetSafeHtml(container, html);
 
     if (lastNoticeResult) {
       var inlineWrap = container.querySelector("#v14-p75-inline-result-wrap");
@@ -2095,7 +2261,7 @@
     if (fileInp) {
       fileInp.addEventListener("change", function () {
         var f = fileInp.files && fileInp.files[0];
-        if (!f) { lastMetrics = null; lastAttachment = null; if (autoProfEl) autoProfEl.innerHTML = ""; return; }
+        if (!f) { lastMetrics = null; lastAttachment = null; if (autoProfEl) v14Clear(autoProfEl); return; }
         if (statEl) statEl.textContent = "添付資料を解析中…（個人情報の自動読み込み・内容確認を行っています）";
         var analyzer = (iq && typeof iq.analyzeAttachedFile === "function") ? iq.analyzeAttachedFile : iq.analyzeImageFile;
         analyzer(f).then(function (att) {
@@ -2108,14 +2274,14 @@
           }
           applyExtractedProfile(lastAttachment.profile);
           if (statEl) statEl.textContent = "✅ 解析完了：" + lastAttachment.metaText + (lastMetrics && lastMetrics.isBlank ? " ⚠内容が少なめです" : "");
-          if (autoProfEl) autoProfEl.innerHTML = buildLoadedProfileSummary(lastAttachment);
+          if (autoProfEl) v14SetSafeHtml(autoProfEl, buildLoadedProfileSummary(lastAttachment));
           if (msgEl) msgEl.textContent = "";
           // 添付ファイル画面ではデフォルト自動音声読み上げを行わない
         }).catch(function (err) {
           lastMetrics = null;
           lastAttachment = null;
           if (statEl) statEl.textContent = "⚠ " + (err && err.message ? err.message : "添付資料の解析に失敗しました");
-          if (autoProfEl) autoProfEl.innerHTML = "";
+          if (autoProfEl) v14Clear(autoProfEl);
         });
       });
     }
@@ -2294,7 +2460,7 @@
   }
 
   function renderParkTab(container) {
-    try { if (SL.V17Park100 && SL.V17Park100.clearActiveTimers) SL.V17Park100.clearActiveTimers(); } catch (_) {}
+    try { if (SL.V17Park100 && SL.V17Park100.clearActiveTimers) SL.V17Park100.clearActiveTimers(); } catch (_) { void _; }
     var bonus = getTodayBonus(), season = getSeasonEvent();
     var baseOrder = ["slide", "memory", "lights", "code", "simon", "math", "garden", "daily"];
     var allKeys = baseOrder.filter(function (id) { return !!registeredGames[id]; });
@@ -2374,7 +2540,7 @@
       bar + catHtml + toolRow +
       '<div class="v14-pk-game-nav" style="max-height:160px;overflow-y:auto;padding:6px;border-radius:10px;background:rgba(2,6,23,0.45);border:1px solid rgba(148,163,184,0.22);">' + navHtml + '</div>' +
       '</div>';
-    container.innerHTML = _pkTopBar + _pkPickerHtml + '<div id="v14-pk-game-stage"></div>';
+    v14SetSafeHtml(container, _pkTopBar + _pkPickerHtml + '<div id="v14-pk-game-stage"></div>');
 
     container.querySelectorAll("[data-pcat]").forEach(function (b) {
       b.addEventListener("click", function () { parkCatFilter = b.getAttribute("data-pcat"); playSE("cursor"); renderParkTab(container); });
@@ -2396,7 +2562,7 @@
     var stage = container.querySelector("#v14-pk-game-stage");
     var game = registeredGames[currentGameId];
     if (game && typeof game.render === "function") game.render(stage, SL.V14StudyPark);
-    else stage.innerHTML = '<div class="v14-pk-card">ゲームを読み込み中です…</div>';
+    else v14SetSafeHtml(stage, '<div class="v14-pk-card">ゲームを読み込み中です…</div>');
   }
 
   function renderPrizesTab(container) {
@@ -2419,7 +2585,7 @@
         (active ? "使用中" : (owned ? "着せ替える" : (th.cost + " pt"))) + '</button></div>';
     });
     html += '</div></div>';
-    container.innerHTML = html;
+    v14SetSafeHtml(container, html);
     var msgEl = container.querySelector("#v14-pz-msg");
     container.querySelectorAll("[data-pidx]").forEach(function (b) {
       b.addEventListener("click", function () { var r = exchangePrize(prizes[Number(b.getAttribute("data-pidx"))]); msgEl.style.color = r.ok ? "#4ade80" : "#fca5a5"; msgEl.textContent = r.msg; });
@@ -2451,19 +2617,18 @@
         '<div style="color:#cbd5e1;">進捗: ' + Math.min(cur, a.target) + '/' + a.target + '（+' + a.reward + 'pt）</div></div>';
     });
     html += '</div></div>';
-    container.innerHTML = html;
+    v14SetSafeHtml(container, html);
   }
 
   function renderSheetTab(container) {
     var iq = SL.V14StudyInquiry100;
     var curUrl = iq ? iq.getSheetEndpoint() : "", connected = iq && iq.isSheetConnected();
-    container.innerHTML =
-      '<div class="v14-pk-card"><strong style="color:#fde047;">📊 Googleスプレッドシート連携設定（任意）</strong>' +
+    v14SetSafeHtml(container, '<div class="v14-pk-card"><strong style="color:#fde047;">📊 Googleスプレッドシート連携設定（任意）</strong>' +
       '<p style="font-size:12.5px;color:#cbd5e1;line-height:1.6;">スプレッドシートを作成して GAS ウェブアプリURLを登録するまでは、家庭学習の記録（年月日・学校名・氏名・内容・根拠など）は<strong>一切保存されません</strong>。<br>準備ができたら URL を貼り付けて保存してください。</p>' +
       '<div style="margin:8px 0;">現在状態：<strong style="color:' + (connected ? "#4ade80" : "#fbbf24") + ';">' + (connected ? "接続済み（提出時に自動送信・保存）" : "未接続（学習記録の保存停止中）") + '</strong></div>' +
       '<input id="v14-sh-url" class="v14-pk-input" value="' + esc(curUrl) + '" placeholder="https://script.google.com/macros/s/....../exec">' +
       '<div style="display:flex;gap:8px;margin-top:8px;"><button type="button" id="v14-sh-save" class="v14-pk-btn">URLを保存して連携ON</button><button type="button" id="v14-sh-clear" class="v14-pk-btn sec">連携を解除（保存しない）</button></div>' +
-      '<div id="v14-sh-msg" style="font-size:12px;margin-top:8px;color:#93c5fd;"></div></div>';
+      '<div id="v14-sh-msg" style="font-size:12px;margin-top:8px;color:#93c5fd;"></div></div>');
     var msg = container.querySelector("#v14-sh-msg");
     container.querySelector("#v14-sh-save").addEventListener("click", function () {
       var r = iq.setSheetEndpoint((container.querySelector("#v14-sh-url") ? container.querySelector("#v14-sh-url").value : ""));
@@ -2487,7 +2652,7 @@
       if (shouldMute && SL.V14QuizBGM && typeof SL.V14QuizBGM.stopAllForField === "function") {
         SL.V14QuizBGM.stopAllForField();
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
 
   function renderCurrentTab() {
@@ -2503,11 +2668,11 @@
     else if (currentTab === "ach") renderAchTab(body);
     else if (currentTab === "megahub") {
       if (SL.V17MegaHub && SL.V17MegaHub.renderInto) SL.V17MegaHub.renderInto(body, false);
-      else body.innerHTML = '<div class="v14-pk-card">大型学習ゲーム館を読み込み中です…</div>';
+      else v14SetSafeHtml(body, '<div class="v14-pk-card">大型学習ゲーム館を読み込み中です…</div>');
     }
     else if (currentTab === "synergy") {
       if (SL.StudySynergy && SL.StudySynergy.renderInto) SL.StudySynergy.renderInto(body);
-      else body.innerHTML = '<div class="v14-pk-card">学び連動モジュールを読み込み中です…</div>';
+      else v14SetSafeHtml(body, '<div class="v14-pk-card">学び連動モジュールを読み込み中です…</div>');
     }
     else if (currentTab === "sheet") renderSheetTab(body);
   }
@@ -2518,8 +2683,7 @@
     if (!modalEl) {
       modalEl = document.createElement("div");
       modalEl.id = MODAL_ID;
-      modalEl.innerHTML =
-        '<div class="v14-pk-box">' +
+      v14SetSafeHtml(modalEl, '<div class="v14-pk-box">' +
         '  <div class="v14-pk-head">' +
         '    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><button type="button" id="v14-pk-back" class="v14-pk-btn sec" style="padding:5px 12px;font-weight:900;border:1.5px solid #93c5fd;background:#1e3a8a;color:#fff;">← 戻る</button><strong style="font-size:16px;color:#fef08a;">✨ ミニゲーム広場 ＆ 家庭学習ノート評価</strong> <span id="v14-pk-hdr-lv" class="v14-pk-pill"></span></div>' +
         '    <div style="display:flex;align-items:center;gap:8px;"><span id="v14-pk-hdr-pt" style="font-size:15px;font-weight:800;color:#4ade80;"></span><button type="button" id="v14-pk-close" class="v14-pk-btn sec">✕ とじる</button></div>' +
@@ -2534,7 +2698,7 @@
         '    <button type="button" class="v14-pk-tab" data-tab="sheet">📊 シート連携設定</button>' +
         '  </div>' +
         '  <div class="v14-pk-body"></div>' +
-        '</div>';
+        '</div>');
       document.body.appendChild(modalEl);
       modalEl.addEventListener("click", function (ev) {
         var tabEl = ev && ev.target && ev.target.closest ? ev.target.closest(".v14-pk-tab[data-tab]") : null;
@@ -2574,7 +2738,7 @@
         try {
           var _bgmMo = new MutationObserver(function () { syncHomeStudyBgmMute(); });
           _bgmMo.observe(modalEl, { attributes: true, attributeFilter: ["class"] });
-        } catch (_) {}
+        } catch (_) { void _; }
       }
     }
     return modalEl;
@@ -2585,7 +2749,7 @@
       if (SL.V18FullscreenPro || SL.V18HomeStudyRestore) return false;
       var bo = document.getElementById("battle-overlay");
       if (bo && bo.classList && bo.classList.contains("open")) return true;
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   }
 
@@ -2611,14 +2775,14 @@
   function close() {
     if (modalEl) modalEl.classList.remove("open");
     syncHomeStudyBgmMute();
-    try { if (SL.Engine && SL.Engine.clearAllInputs) SL.Engine.clearAllInputs(); } catch (_) {}
+    try { if (SL.Engine && SL.Engine.clearAllInputs) SL.Engine.clearAllInputs(); } catch (_) { void _; }
   }
 
   function mountLauncherButton() {
     if (typeof document === "undefined" || !document.body || document.getElementById(BTN_ID)) return;
     ensureStyles();
     var btn = document.createElement("button");
-    btn.type = "button"; btn.id = BTN_ID; btn.innerHTML = "🎡 ミニゲーム広場";
+    btn.type = "button"; btn.id = BTN_ID; btn.textContent = "🎡 ミニゲーム広場";
     btn.title = "ミニゲーム広場と家庭学習ノートを開きます";
     btn.addEventListener("click", function () { open("park"); });
     document.body.appendChild(btn);
@@ -2671,6 +2835,137 @@
 
 /* === PHASE135D_FONT105PT_LAYOUT === */
 (function phase135BrowserMain() {
+  function v14p2Clear(el) {
+    if (!el) return;
+    if (typeof el.removeChild === "function") {
+      while (el.firstChild) el.removeChild(el.firstChild);
+    }
+    if (Array.isArray(el.children) && el.children.length) el.children.length = 0;
+    el.textContent = "";
+  }
+  function v14p2DecodeEntities(s) {
+    return String(s == null ? "" : s)
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&#x27;/gi, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+  }
+  function v14p2AppendText(parent, txt, docRef) {
+    if (!parent || !txt) return;
+    var d = docRef || (parent && parent.ownerDocument) || document;
+    if (d && typeof d.createTextNode === "function") {
+      parent.appendChild(d.createTextNode(txt));
+    } else {
+      var sp = d.createElement("span");
+      sp.textContent = txt;
+      parent.appendChild(sp);
+    }
+  }
+  function v14p2AppendSafeHtml(root, htmlStr) {
+    if (!root) return;
+    var d = (root && root.ownerDocument) ? root.ownerDocument : document;
+    var ALLOWED_TAGS = {
+      div: 1, span: 1, small: 1, strong: 1, b: 1, i: 1, em: 1, br: 1, hr: 1, p: 1,
+      button: 1, canvas: 1, input: 1, label: 1, select: 1, option: 1, optgroup: 1, textarea: 1,
+      ul: 1, ol: 1, li: 1, h1: 1, h2: 1, h3: 1, h4: 1, section: 1, header: 1,
+      details: 1, summary: 1, table: 1, thead: 1, tbody: 1, tr: 1, th: 1, td: 1,
+      img: 1, code: 1, pre: 1
+    };
+    var VOID_TAGS = { br: 1, hr: 1, img: 1, input: 1 };
+    var ALLOWED_ATTRS = {
+      id: 1, "class": 1, style: 1, type: 1, name: 1, value: 1, placeholder: 1, title: 1,
+      "for": 1, accept: 1, rows: 1, cols: 1, maxlength: 1, min: 1, max: 1, step: 1,
+      colspan: 1, rowspan: 1, autocomplete: 1,
+      disabled: 1, checked: 1, readonly: 1, selected: 1, multiple: 1, required: 1, open: 1,
+      width: 1, height: 1, src: 1, alt: 1, role: 1, tabindex: 1
+    };
+    var BOOL_ATTRS = { disabled: 1, checked: 1, readonly: 1, selected: 1, multiple: 1, required: 1, open: 1 };
+    var s = String(htmlStr == null ? "" : htmlStr);
+    var stack = [root];
+    var tagRe = /<\/?([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>/g;
+    var attrRe = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+    var lastIdx = 0;
+    var m;
+    while ((m = tagRe.exec(s)) !== null) {
+      if (m.index > lastIdx) {
+        v14p2AppendText(stack[stack.length - 1], v14p2DecodeEntities(s.slice(lastIdx, m.index)), d);
+      }
+      lastIdx = tagRe.lastIndex;
+      var full = m[0];
+      var tag = m[1].toLowerCase();
+      var rawAttrs = m[2] || "";
+      if (full.charAt(1) === "/") {
+        if (ALLOWED_TAGS[tag] && !VOID_TAGS[tag] && stack.length > 1) {
+          for (var si = stack.length - 1; si >= 1; si--) {
+            if (stack[si].tagName && stack[si].tagName.toLowerCase() === tag) {
+              stack.length = si;
+              break;
+            }
+          }
+        }
+        continue;
+      }
+      if (!ALLOWED_TAGS[tag]) continue;
+      var el = d.createElement(tag);
+      attrRe.lastIndex = 0;
+      var am;
+      while ((am = attrRe.exec(rawAttrs)) !== null) {
+        var an = am[1].toLowerCase();
+        var avRaw = am[2] !== undefined ? am[2] : (am[3] !== undefined ? am[3] : (am[4] !== undefined ? am[4] : ""));
+        var av = v14p2DecodeEntities(avRaw);
+        if (an.indexOf("on") === 0) continue;
+        var okAttr = !!ALLOWED_ATTRS[an] || an.indexOf("data-") === 0 || an.indexOf("aria-") === 0;
+        if (!okAttr) continue;
+        if (an === "style") {
+          var lowSt = av.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          if (lowSt.indexOf("expression(") !== -1 || lowSt.indexOf("url(") !== -1) continue;
+          if (el.style) el.style.cssText = av;
+          if (typeof el.setAttribute === "function") el.setAttribute("style", av);
+        } else if (an === "class") {
+          el.className = av;
+          if (typeof el.setAttribute === "function") el.setAttribute("class", av);
+        } else if (an === "src") {
+          var lowSrc = av.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          var cPos = lowSrc.indexOf(":");
+          if (cPos !== -1 && lowSrc.indexOf("data:image/") !== 0 && lowSrc.indexOf("blob:") !== 0 && lowSrc.indexOf("http://") !== 0 && lowSrc.indexOf("https://") !== 0) continue;
+          if (typeof el.setAttribute === "function") el.setAttribute("src", av);
+          el.src = av;
+        } else if (BOOL_ATTRS[an]) {
+          if (an === "readonly") el.readOnly = true;
+          else if (an === "selected") { el.selected = true; el.defaultSelected = true; }
+          else el[an] = true;
+          if (typeof el.setAttribute === "function") el.setAttribute(an, "");
+        } else {
+          if (typeof el.setAttribute === "function") el.setAttribute(an, av);
+          if (an === "id") el.id = av;
+          else if (an === "type") el.type = av;
+          else if (an === "name") el.name = av;
+          else if (an === "value") el.value = av;
+          else if (an === "placeholder") el.placeholder = av;
+          else if (an === "title") el.title = av;
+          else if (an === "for") el.htmlFor = av;
+          else if (an === "alt") el.alt = av;
+          else if (tag === "canvas" && (an === "width" || an === "height")) {
+            var numVal = Number(av);
+            if (!isNaN(numVal)) el[an] = numVal;
+          }
+        }
+      }
+      stack[stack.length - 1].appendChild(el);
+      if (!VOID_TAGS[tag] && !/\/\s*>$/.test(full)) {
+        stack.push(el);
+      }
+    }
+    if (lastIdx < s.length) {
+      v14p2AppendText(stack[stack.length - 1], v14p2DecodeEntities(s.slice(lastIdx)), d);
+    }
+  }
+  function v14p2SetSafeHtml(el, htmlStr) {
+    v14p2Clear(el);
+    v14p2AppendSafeHtml(el, htmlStr);
+  }
+
   if (typeof document === "undefined" || window.__slPhase135Srl) return;
   window.__slPhase135Srl = true;
 
@@ -2774,12 +3069,12 @@
         var obj = JSON.parse(raw);
         if (obj && typeof obj === "object") return obj;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return { records: [], maruCount: 0, foundationChecks: { time: false, place: false, amount: false, prep: false } };
   }
 
   function saveHistory(h) {
-    try { localStorage.setItem(HIST_KEY, JSON.stringify(h)); } catch (_) {}
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(h)); } catch (_) { void _; }
   }
 
   function detectGradeTier(root) {
@@ -3039,7 +3334,7 @@
     if (/手書きノート画像から評価/.test(full)) s.facts.push("手書きノート画像から読み取り");
 
     if (cards.length >= 2) {
-      try { root.setAttribute("data-sl-p135-sig", JSON.stringify(s)); } catch (_) {}
+      try { root.setAttribute("data-sl-p135-sig", JSON.stringify(s)); } catch (_) { void _; }
       return { signals: s, legacyCards: cards, fromCache: false };
     }
 
@@ -3050,7 +3345,7 @@
         if (parsed && typeof parsed === "object") {
           return { signals: parsed, legacyCards: [], fromCache: true };
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     return { signals: s, legacyCards: [], fromCache: false };
   }
@@ -3149,7 +3444,7 @@
           if (hit) return hit;
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return null;
   }
 
@@ -3490,7 +3785,7 @@
           if (cand) return cand;
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     var imgs = document.querySelectorAll("img");
     for (var i = 0; i < imgs.length; i++) {
       var src = imgs[i].getAttribute("src") || "";
@@ -3501,7 +3796,7 @@
       var f = inputs[j].files && inputs[j].files[0];
       if (f && /^image\//.test(f.type || "")) {
         if (window.__slP135FileKey !== (f.name + ":" + f.size)) {
-          if (window.__slP135ObjUrl) { try { URL.revokeObjectURL(window.__slP135ObjUrl); } catch (_) {} }
+          if (window.__slP135ObjUrl) { try { URL.revokeObjectURL(window.__slP135ObjUrl); } catch (_) { void _; } }
           window.__slP135FileKey = f.name + ":" + f.size;
           window.__slP135ObjUrl = URL.createObjectURL(f);
         }
@@ -3954,7 +4249,7 @@
         '(function(){' +
           'var txt=' + speechPayload + ';' +
           'var sb=document.getElementById("p147-btn-speak");' +
-          'if(sb){sb.onclick=function(){try{if(!window.speechSynthesis)return;if(window.speechSynthesis.speaking){window.speechSynthesis.cancel();sb.textContent="🔊 声でよみあげる";return;}var u=new SpeechSynthesisUtterance(txt);u.lang="ja-JP";u.rate=0.95;u.onend=function(){sb.textContent="🔊 声でよみあげる";};sb.textContent="⏹️ よみあげをとめる";window.speechSynthesis.speak(u);}catch(e){}};}' +
+          'if(sb){sb.onclick=function(){try{if(!window.speechSynthesis)return;if(window.speechSynthesis.speaking){window.speechSynthesis.cancel();sb.textContent="🔊 声でよみあげる";return;}var u=new SpeechSynthesisUtterance(txt);u.lang="ja-JP";u.rate=0.95;u.onend=function(){sb.textContent="🔊 声でよみあげる";};sb.textContent="⏹️ よみあげをとめる";window.speechSynthesis.speak(u);}catch (e) { void e; }};}' +
           'var pb=document.getElementById("p147-btn-print");if(pb){pb.onclick=function(){window.print();};}' +
           'var cb=document.getElementById("p147-btn-close");if(cb){cb.onclick=function(){window.close();};}' +
         '})();' +
@@ -3976,7 +4271,7 @@
       ov.style.cssText = "position:fixed;inset:0;z-index:2147483645;background:rgba(15,23,42,0.82);display:flex;flex-direction:column;padding:12px;";
       var bar = doc.createElement("div");
       bar.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:#1e293b;border:2px solid #f59e0b;border-radius:12px 12px 0 0;color:#fef3c7;font-weight:900;font-size:15px;";
-      bar.innerHTML = '<span>✨ かんたんまとめ（ポップアップ制限のためこの画面に表示しています）</span><div style="display:flex;gap:8px;"><button type="button" data-p148-ov-tab="1" style="padding:6px 12px;border-radius:8px;border:1.5px solid #fde047;background:#d97706;color:#0f172a;font-weight:900;cursor:pointer;">↗ 別タブで開く</button><button type="button" data-p148-ov-close="1" style="padding:6px 14px;border-radius:8px;border:1.5px solid #cbd5e1;background:#334155;color:#fff;font-weight:900;cursor:pointer;">✕ とじる</button></div>';
+      v14p2SetSafeHtml(bar, '<span>✨ かんたんまとめ（ポップアップ制限のためこの画面に表示しています）</span><div style="display:flex;gap:8px;"><button type="button" data-p148-ov-tab="1" style="padding:6px 12px;border-radius:8px;border:1.5px solid #fde047;background:#d97706;color:#0f172a;font-weight:900;cursor:pointer;">↗ 別タブで開く</button><button type="button" data-p148-ov-close="1" style="padding:6px 14px;border-radius:8px;border:1.5px solid #cbd5e1;background:#334155;color:#fff;font-weight:900;cursor:pointer;">✕ とじる</button></div>');
       var ifr = doc.createElement("iframe");
       ifr.style.cssText = "flex:1;width:100%;border:2px solid #f59e0b;border-top:none;border-radius:0 0 12px 12px;background:#fffbeb;";
       ifr.setAttribute("sandbox", "allow-scripts allow-modals");
@@ -3993,9 +4288,9 @@
             var b = new Blob([html], { type: "text/html;charset=utf-8" });
             var u = URL.createObjectURL(b);
             var w2 = w.open(u, "_blank", "noopener,noreferrer");
-            if (w2) { try { w2.opener = null; w2.focus(); } catch (_) {} ov.remove(); }
-            setTimeout(function () { try { URL.revokeObjectURL(u); } catch (_) {} }, 60000);
-          } catch (_) {}
+            if (w2) { try { w2.opener = null; w2.focus(); } catch (_) { void _; } ov.remove(); }
+            setTimeout(function () { try { URL.revokeObjectURL(u); } catch (_) { void _; } }, 60000);
+          } catch (_) { void _; }
         };
       }
       return true;
@@ -4016,15 +4311,15 @@
       if (win) return { ok: true, mode: "tab", data: data };
     } else if (hostWin && typeof hostWin.open === "function") {
       try { win = hostWin.open("", "_blank"); } catch (_) { win = null; }
-      try { if (win) win.opener = null; } catch (_) {} // Phase 153
+      try { if (win) win.opener = null; } catch (_) { void _; } // Phase 153
       if (win && win.document) {
         try {
           win.document.open();
           win.document.write(html);
           win.document.close();
-          try { win.opener = null; win.focus(); } catch (_) {}
+          try { win.opener = null; win.focus(); } catch (_) { void _; }
           return { ok: true, mode: "tab", data: data };
-        } catch (_) {}
+        } catch (_) { void _; }
       }
     }
     // 2) Blob URL で別タブを試行（クリック元ウィンドウ優先）
@@ -4033,16 +4328,16 @@
         var blob = new Blob([html], { type: "text/html;charset=utf-8" });
         var url = URL.createObjectURL(blob);
         var wBlob = null;
-        try { if (hostWin && typeof hostWin.open === "function") wBlob = hostWin.open(url, "_blank"); } catch (_) {}
+        try { if (hostWin && typeof hostWin.open === "function") wBlob = hostWin.open(url, "_blank"); } catch (_) { void _; }
         if (wBlob) {
-          try { wBlob.opener = null; } catch (_) {} // Phase 153
-          try { wBlob.focus(); } catch (_) {}
-          setTimeout(function () { try { URL.revokeObjectURL(url); } catch (_) {} }, 60000);
+          try { wBlob.opener = null; } catch (_) { void _; } // Phase 153
+          try { wBlob.focus(); } catch (_) { void _; }
+          setTimeout(function () { try { URL.revokeObjectURL(url); } catch (_) { void _; } }, 60000);
           return { ok: true, mode: "blob_tab", data: data };
         }
-        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (_) {} }, 10000);
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (_) { void _; } }, 10000);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     // 3) 端末ポリシー等でポップアップ完全禁止の場合でも確実に表示するオーバーレイフォールバック
     if (showSimpleSummaryOverlayFallback(data, html, hostWin)) {
       return { ok: true, mode: "overlay", data: data };
@@ -4092,7 +4387,7 @@
         var rawSer = localStorage.getItem("sl_v23_home_study_serial_counter_v1");
         var parsedSer = parseInt(rawSer, 10);
         if (isFinite(parsedSer) && parsedSer > 0) curSerialNo = parsedSer;
-      } catch (_) {}
+      } catch (_) { void _; }
       if (!curSerialNo) curSerialNo = (hist.records ? hist.records.length : 0) + 1;
     }
 
@@ -4227,11 +4522,10 @@
       var ov = zDoc.createElement("div");
       ov.id = "sl-p135-img-zoom-ov";
       ov.setAttribute("data-sl-p135-own", "1");
-      ov.innerHTML =
-        '<div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;color:#e0f2fe;font-size:11.5pt;font-weight:800;">' +
+      v14p2SetSafeHtml(ov, '<div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;color:#e0f2fe;font-size:11.5pt;font-weight:800;">' +
           '<span>🔍 添付資料 拡大表示（画面クリックで閉じる）</span>' +
           '<button type="button" data-sl-zoom-close="1" style="padding:5px 14px;border-radius:8px;border:1.5px solid #93c5fd;background:#1e3a8a;color:#fff;font-size:10.5pt;font-weight:900;cursor:pointer;">← 戻る（閉じる）</button>' +
-        '<' + '/div><img alt="拡大画像" style="max-width:95vw;max-height:86vh;object-fit:contain;border-radius:8px;background:#fff;border:2px solid #38bdf8;">';
+        '<' + '/div><img alt="拡大画像" style="max-width:95vw;max-height:86vh;object-fit:contain;border-radius:8px;background:#fff;border:2px solid #38bdf8;">');
       var im = ov.querySelector("img");
       im.alt = altTxt || "添付資料";
       im.onerror = function () {
@@ -4309,7 +4603,7 @@
           customThumb = document.createElement("div");
           customThumb.className = "sl-p135-top-thumb";
           customThumb.setAttribute("data-sl-p135-own", "1");
-          customThumb.innerHTML = '<div class="sl-p135-top-thumb-title">📎 添付資料 P1（クリックで拡大）</div><img alt="P1">';
+          v14p2SetSafeHtml(customThumb, '<div class="sl-p135-top-thumb-title">📎 添付資料 P1（クリックで拡大）</div><img alt="P1">');
         }
         if (customThumb.parentElement !== photoSlot) photoSlot.appendChild(customThumb);
         var cImg = customThumb.querySelector("img");
@@ -4398,7 +4692,7 @@
           }
         }
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     if (prevRec && !prevNo) {
       prevNo = curSerialNo > 1 ? (curSerialNo - 1) : Math.max(1, hist.records.length - 1);
     }
@@ -4459,11 +4753,10 @@
       '</div>';
 
     if (heroTypeEl) {
-      heroTypeEl.innerHTML = typeHtml;
+      v14p2SetSafeHtml(heroTypeEl, typeHtml);
     }
 
-    existingWrap.innerHTML =
-      (!heroTypeEl ? ('<div class="sl-p135-hero-type">' + typeHtml + '</div>') : "") +
+    v14p2SetSafeHtml(existingWrap, (!heroTypeEl ? ('<div class="sl-p135-hero-type">' + typeHtml + '</div>') : "") +
       '<div class="sl-p135-phase-hdr">' + _fStu("【学ぶまえ】めあてと計画を立てる（①）") + '<span class="sl-p139-phase-ref">〔国：指導と評価の一体化「自らの学習を調整（見通し）」・中教審「自己調整学習：予見」／県：家庭学習のスタンダード〕</span></div>' +
       (item1 ? renderSingleCard(item1, true) : "") +
       '<div class="sl-p135-phase-hdr">' + _fStu("【学ぶとき】基礎をかためて、工夫して考える（②〜⑤）") + '<span class="sl-p139-phase-ref">〔国：学習指導要領「知識・技能」「思考・判断・表現」「教科の見方・考え方」／県：岡山型学習指導のスタンダード〕</span></div>' +
@@ -4482,7 +4775,7 @@
           '<strong>📝 所見・声かけたたき台：</strong><span data-p135-shoken="1">' + baton.shokenDraft + '</span>' +
         '</div>' +
         '<button type="button" class="sl-p135-copy-btn" data-p135-copy-shoken="1">📋 所見たたき台をコピー</button>' +
-      '</details>';
+      '</details>');
 
     var typeHost = heroTypeEl || existingWrap;
     typeHost.querySelectorAll("[data-p135-set-type]").forEach(function(btn) {
@@ -4533,7 +4826,7 @@
         var sp = existingWrap.querySelector("[data-p135-shoken='1']");
         var txt = sp ? sp.textContent : "";
         if (navigator.clipboard && txt) {
-          navigator.clipboard.writeText(txt).then(function(){ cp.textContent = "✅ コピーしました"; }).catch(function(){});
+          navigator.clipboard.writeText(txt).then(function(){ cp.textContent = "✅ コピーしました"; }).catch(function (e) { void e; });
         }
       });
     }
@@ -4662,7 +4955,7 @@
             if (k !== HIST_KEY && /v19|v21|staged|nextstep|eval_cache|last_eval/i.test(k)) store.removeItem(k);
           });
         });
-      } catch (_) {}
+      } catch (_) { void _; }
 
       document.querySelectorAll(".v21-next-step-strip,[data-v21-next-step],[data-v19-next-step]").forEach(function(el) {
         if (el.closest("[data-sl-p135-overlay='1']")) return;
@@ -4713,7 +5006,7 @@
     try {
       var w = window.__SL_REPORT_TAB_WIN;
       if (w && !w.closed && w.document && w.document.body) return w.document;
-    } catch (_) {}
+    } catch (_) { void _; }
     return null;
   }
 
@@ -4858,10 +5151,10 @@
   window.__slPhase135RunAll = function() {
     if (applying) { scheduleRun(); return; }
     var prevAct = document.activeElement;
-    if (prevAct && prevAct.tagName === "SELECT") { try { prevAct.blur(); } catch (_) {} }
+    if (prevAct && prevAct.tagName === "SELECT") { try { prevAct.blur(); } catch (_) { void _; } }
     var rTabDoc = getPhase135ReportTabDoc();
     if (rTabDoc && rTabDoc.activeElement && rTabDoc.activeElement.tagName === "SELECT") {
-      try { rTabDoc.activeElement.blur(); } catch (_) {}
+      try { rTabDoc.activeElement.blur(); } catch (_) { void _; }
     }
     runAll();
   };
@@ -4883,7 +5176,7 @@
           });
         }
         setTimeout(function() {
-          if (doc.activeElement === t) { try { t.blur(); } catch (_) {} }
+          if (doc.activeElement === t) { try { t.blur(); } catch (_) { void _; } }
           runAll();
         }, 80);
       }
@@ -4909,9 +5202,9 @@
       tabMo.observe(doc.body, { childList: true, subtree: true });
     }
     doc._slP135Cleanup = function() {
-      try { doc.removeEventListener("change", onChange, true); } catch (_) {}
-      try { doc.removeEventListener("click", onClick, true); } catch (_) {}
-      if (tabMo) { try { tabMo.disconnect(); } catch (_) {} tabMo = null; }
+      try { doc.removeEventListener("change", onChange, true); } catch (_) { void _; }
+      try { doc.removeEventListener("click", onClick, true); } catch (_) { void _; }
+      if (tabMo) { try { tabMo.disconnect(); } catch (_) { void _; } tabMo = null; }
       doc._slP135Bound = false;
     };
   };
@@ -4932,7 +5225,7 @@
           });
         }
         setTimeout(function() {
-          if (document.activeElement === t) { try { t.blur(); } catch (_) {} }
+          if (document.activeElement === t) { try { t.blur(); } catch (_) { void _; } }
           runAll();
         }, 80);
       }
