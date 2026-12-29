@@ -8161,6 +8161,11 @@ window.addEventListener("unhandledrejection", function(ev) {
     }
     var _wx = moving ? (moveFromX + (moveToX - moveFromX) * moveProgress) : st.x;
     var _wy = moving ? (moveFromY + (moveToY - moveFromY) * moveProgress) : st.y;
+    if (!moving && moveProgress !== 0) {
+      moveProgress = 0;
+      _wx = st.x;
+      _wy = st.y;
+    }
     window.SL._moveRenderState = {
       moving: moving, worldX: _wx, worldY: _wy,
       fromX: moveFromX, fromY: moveFromY, toX: moveToX, toY: moveToY,
@@ -12511,7 +12516,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       }
       if (idx < nodes.length) {
         if (loadedCount === 2 || loadedCount % 10 === 0) scheduleIndexRefresh(false);
-        var tid = setTimeout(step, 16);
+        var tid = setTimeout(step, 48);
         if (tid && tid.unref) tid.unref();
       } else {
         flushDoneIfComplete();
@@ -12525,7 +12530,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     if (typeof document === "undefined" || !document.head) return;
     var queue = PACK_LIST.slice();
     var active = 0;
-    var MAX_CONC = 4;
+    var MAX_CONC = 2;
     function pump() {
       while (active < MAX_CONC && queue.length) {
         var src = queue.shift();
@@ -12588,16 +12593,21 @@ window.addEventListener("unhandledrejection", function(ev) {
   };
 
   if (typeof document !== "undefined") {
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", function () {
-        hookCoreRebuild();
-        var t = setTimeout(startBackgroundLoad, 35);
-        if (t && t.unref) t.unref();
-      });
+    function scheduleLazyPackStart() {
+    hookCoreRebuild();
+    var run = function () { startBackgroundLoad(); };
+    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(function () { setTimeout(run, 250); }, { timeout: 2200 });
     } else {
-      var t2 = setTimeout(startBackgroundLoad, 35);
-      if (t2 && t2.unref) t2.unref();
+      var t = setTimeout(run, 1500);
+      if (t && t.unref) t.unref();
     }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", scheduleLazyPackStart, { once: true });
+  } else {
+    scheduleLazyPackStart();
+  }
   }
 })();
 </script>
