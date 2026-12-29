@@ -106,7 +106,7 @@ function buildRpgHarness(suite) {
   }
   try {
     for (var w = 0; w < 60; w++) {
-      if (window.SL && window.SL.V19ExploreGrowth && window.SL.V19CompanionSynergy && window.SL.V18BattlePro) break;
+      if ((window.SL && window.SL.V19ExploreGrowth && window.SL.V19CompanionSynergy && window.SL.V18BattlePro) && (!window.SL.WebLoader || window.SL.WebLoader.isReady())) break;
       await wait(250);
     }
     var SL = window.SL || {};
@@ -172,7 +172,7 @@ function buildHomeHarness(suite) {
   }
   try {
     for (var w = 0; w < 60; w++) {
-      if (window.SL && window.SL.V18HomeStudyStandaloneShell && window.SL.V19QuizSrsLoop && window.SL.V18Phase57SrlCycleLessonCoreV2) break;
+      if ((window.SL && window.SL.V18HomeStudyStandaloneShell && window.SL.V19QuizSrsLoop && window.SL.V18Phase57SrlCycleLessonCoreV2) && (!window.SL.WebLoader || window.SL.WebLoader.isReady())) break;
       await wait(250);
     }
     var SL = window.SL || {};

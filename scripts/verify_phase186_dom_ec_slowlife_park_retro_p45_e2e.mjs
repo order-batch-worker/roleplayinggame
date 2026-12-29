@@ -97,7 +97,7 @@ async function runChromeCase(label, baseDir, htmlFile, mode) {
   }
   function emit(obj){ console.log("__P186_RESULT__:" + JSON.stringify(obj)); }
   for (var w = 0; w < 80; w++) {
-    if (window.SL && window.SL.V18Phase45Pro && window.SL.V19HomeStudyPdfMultiGrowth) break;
+    if ((window.SL && window.SL.V18Phase45Pro && window.SL.V19HomeStudyPdfMultiGrowth) && (!window.SL.WebLoader || window.SL.WebLoader.isReady())) break;
     await wait(250);
   }
   var SL = window.SL || {};

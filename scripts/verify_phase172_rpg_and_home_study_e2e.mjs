@@ -117,7 +117,7 @@ function buildRpgHarness(suite) {
   }
   try {
     for (var w = 0; w < 60; w++) {
-      if (window.SL && window.SL.V19ExploreGrowth && window.SL.V19CompanionSynergy && window.SL.V18BattlePro) break;
+      if ((window.SL && window.SL.V19ExploreGrowth && window.SL.V19CompanionSynergy && window.SL.V18BattlePro) && (!window.SL.WebLoader || window.SL.WebLoader.isReady())) break;
       await wait(250);
     }
     var SL = window.SL || {};
@@ -199,7 +199,7 @@ function buildHomeHarness(suite) {
   }
   try {
     for (var w = 0; w < 60; w++) {
-      if (window.SL && window.SL.V18HomeStudyStandaloneShell && window.SL.V19QuizSrsLoop) break;
+      if ((window.SL && window.SL.V18HomeStudyStandaloneShell && window.SL.V19QuizSrsLoop) && (!window.SL.WebLoader || window.SL.WebLoader.isReady())) break;
       await wait(250);
     }
     var SL = window.SL || {};
@@ -243,7 +243,7 @@ function buildHomeHarness(suite) {
     var noteCard = document.getElementById("hs-go-note");
     if (noteCard) noteCard.click();
     for (var nw = 0; nw < 25; nw++) {
-      if (window.SL && window.SL.V14ParkEvalBridge && window.SL.V23HomeStudyMultiPageReportPdf) break;
+      if ((window.SL && window.SL.V14ParkEvalBridge && window.SL.V23HomeStudyMultiPageReportPdf) && (!window.SL.WebLoader || window.SL.WebLoader.isReady())) break;
       await wait(100);
     }
     var bridgeOk = !!(window.SL && window.SL.V14ParkEvalBridge && window.SL.V23HomeStudyMultiPageReportPdf);

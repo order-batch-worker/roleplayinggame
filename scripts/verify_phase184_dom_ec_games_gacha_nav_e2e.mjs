@@ -88,7 +88,7 @@ async function runChromeCase(label, baseDir, htmlFile, mode) {
   function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
   function emit(obj){ console.log("__P184_RESULT__:" + JSON.stringify(obj)); }
   for (var w = 0; w < 80; w++) {
-    if (window.SL && window.SL.V18Phase48ClassOpsPro) break;
+    if ((window.SL && window.SL.V18Phase48ClassOpsPro) && (!window.SL.WebLoader || window.SL.WebLoader.isReady())) break;
     await wait(250);
   }
   var SL = window.SL || {};

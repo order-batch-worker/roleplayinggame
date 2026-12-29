@@ -7,6 +7,7 @@ COMMIT_MSG="${1:-}"
 DO_PUSH="${2:-}"
 
 echo "=== [1/7] 2HTML同期 & 4エディション一括ビルド ==="
+node scripts/build_web_bundles.mjs --apply-html
 cp index.html star_lineage_edu_original-v12.html
 node build_school_offline.js
 node build_home_study_app.js
@@ -106,6 +107,8 @@ zip -rq "$ZIP_NAME" \
   star_lineage_home_study_offline.html \
   home_study \
   v11_packs \
+  web_bundles \
+  sw.js \
   reports/build_audit_latest.json \
   reports/build_audit_latest.md
 unzip -tq "$ZIP_NAME"
@@ -136,6 +139,8 @@ if [ -n "$COMMIT_MSG" ]; then
     star_lineage_home_study_offline.html \
     home_study \
     v11_packs \
+    web_bundles \
+    sw.js \
     scripts \
     reports/build_audit_latest.json \
     reports/build_audit_latest.md \

@@ -14,13 +14,13 @@ if (!fs.existsSync(HOME_HTML_SRC)) {
 }
 
 fs.mkdirSync(OUT_ROOT, { recursive: true });
-for (const dir of ["v10_packs", "v11_packs"]) {
+for (const dir of ["v10_packs", "v11_packs", "web_bundles"]) {
   fs.rmSync(path.join(OUT_ROOT, dir), { recursive: true, force: true });
 }
 
 // 1. ../v10_packs/・../v11_packs/・../manifest.webmanifest をルート直下パスへ変換
 let html = fs.readFileSync(HOME_HTML_SRC, "utf8");
-html = html.replace(/(["'])\.\.\/((?:v10_packs|v11_packs)\/)/g, "$1$2");
+html = html.replace(/(["'])\.\.\/((?:v10_packs|v11_packs|web_bundles)\/)/g, "$1$2");
 html = html.replace(/(["'])\.\.\/manifest\.webmanifest\1/g, "$1manifest.webmanifest$1");
 html = html.replace(
   'window.SL._APP_EDITION = "home-study-standalone";',
@@ -37,6 +37,9 @@ for (const m of html.matchAll(/<script\b[^>]*?\ssrc=["']([^"']+)["']/gi)) {
 const packM = html.match(/var PACK_LIST\s*=\s*(\[[^\]]+\]);/);
 if (!packM) throw new Error("PACK_LIST が見つかりません");
 for (const p of JSON.parse(packM[1])) neededRelPaths.add(p);
+for (const m of html.matchAll(/["']((?:web_bundles|v11_packs)\/[^"'?]+\.js)(?:\?[^"']*)?["']/gi)) {
+  neededRelPaths.add(m[1]);
+}
 
 let copied = 0;
 const missing = [];
@@ -63,6 +66,18 @@ if (remainParentRefs.length > 0) {
 }
 
 fs.writeFileSync(path.join(OUT_ROOT, "index.html"), html, "utf8");
+const HOME_SW_SRC = path.join(SRC_ROOT, "home_study", "sw.js");
+if (fs.existsSync(HOME_SW_SRC)) {
+  let sw = fs.readFileSync(HOME_SW_SRC, "utf8");
+  sw = sw.replace(/(["'])\.\.\/((?:web_bundles|v11_packs|v10_packs)\/)/g, "$1./$2");
+  sw = sw.replace(/(["'])\.\.\/manifest\.webmanifest\1/g, "$1./manifest.webmanifest$1");
+  const swParent = [...sw.matchAll(/["']\.\.\/[^"']+["']/g)].map(m => m[0]);
+  if (swParent.length > 0) {
+    console.error("[ERROR] sw.js に未解決の ../ 参照が残っています:", swParent);
+    process.exit(1);
+  }
+  fs.writeFileSync(path.join(OUT_ROOT, "sw.js"), sw, "utf8");
+}
 if (fs.existsSync(HOME_OFF_SRC)) {
   fs.copyFileSync(HOME_OFF_SRC, path.join(OUT_ROOT, "kateigakusyu_offline.html"));
 }

@@ -145,8 +145,14 @@ const missingFiles = [];
 let shellInjectedWeb = false;
 let shellInjectedOff = false;
 
+/* Phase 194: Webバンドルマニフェスト読込 */
+const WEB_BUNDLE_MANIFEST_PATH = path.resolve("web_bundles/web_bundle_manifest.json");
+const webBundleManifest = fs.existsSync(WEB_BUNDLE_MANIFEST_PATH) ? JSON.parse(fs.readFileSync(WEB_BUNDLE_MANIFEST_PATH, "utf8")) : null;
+const SL_HOME_WEB_BUNDLE_TOKEN = "<!-- __SL_HOME_WEB_BUNDLE_TOKEN__ -->";
+
 /* 1) Web版 home_study/index.html */
 let webHtml = baseHtml.replace(/<title>[\s\S]*?<\/title>/i, "<title>星渡りの系譜 家庭学習エディション（探究・復習・ポートフォリオ専用）</title>");
+webHtml = webHtml.replace(/<!-- SL_WEB_BUNDLE_START -->[\s\S]*?<!-- SL_WEB_BUNDLE_END -->/, () => SL_HOME_WEB_BUNDLE_TOKEN);
 webHtml = webHtml.replace(/manifest\.webmanifest/g, "../manifest.webmanifest");
 if (webHtml.includes("</head>")) webHtml = webHtml.replace("</head>", () => headFlag + "</head>");
 
@@ -180,10 +186,16 @@ webHtml = webHtml.replace(/var PACK_LIST\s*=\s*(\[[^\]]+\]);/, (m, jsonStr) => {
 });
 /* Phase 151 Home Study CSP */
 webHtml = webHtml.replace(/<meta\s+http-equiv="Content-Security-Policy"[^>]*>/i, () => "<meta http-equiv=\"Content-Security-Policy\" data-sl-csp=\"home-study-web\" content=\"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'; form-action 'none';\">");
+if (webHtml.includes(SL_HOME_WEB_BUNDLE_TOKEN)) {
+  const hsLoader = webBundleManifest && webBundleManifest.homeStudy ? webBundleManifest.homeStudy.loaderHtml : "";
+  webHtml = webHtml.replace(SL_HOME_WEB_BUNDLE_TOKEN, () => hsLoader);
+}
 fs.writeFileSync(OUT_WEB_HTML, webHtml, "utf8");
 
 /* 2) 完全オフライン1ファイル版 star_lineage_home_study_offline.html */
 let offHtml = baseHtml.replace(/<title>[\s\S]*?<\/title>/i, "<title>星渡りの系譜 家庭学習エディション（完全オフライン版）</title>");
+offHtml = offHtml.replace(/<!-- SL_WEB_BUNDLE_START -->[\s\S]*?<!-- SL_WEB_BUNDLE_END -->\s*/g, "");
+offHtml = offHtml.replace(/<template\s+id="sl-source-pack-manifest">\s*/gi, "").replace(/\s*<\/template>/gi, "");
 if (offHtml.includes("</head>")) offHtml = offHtml.replace("</head>", () => offlineFlag + "</head>");
 
 let inlinedCount = 0;

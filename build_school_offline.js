@@ -132,6 +132,9 @@ if (!fs.existsSync(SRC_HTML)) {
 }
 
 let html = fs.readFileSync(SRC_HTML, "utf8");
+/* Phase 194: Web専用バンドル・SWブロックを除き、ソース<template>ラッパーを解除 */
+html = html.replace(/<!-- SL_WEB_BUNDLE_START -->[\s\S]*?<!-- SL_WEB_BUNDLE_END -->\s*/g, "");
+html = html.replace(/<template\s+id="sl-source-pack-manifest">\s*/gi, "").replace(/\s*<\/template>/gi, "");
 const STATS_TOKEN = "/*__SL_BUNDLE_BUILD_STATS__*/";
 
 const offlineHeadPatch = `<script>

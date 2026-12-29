@@ -204,3 +204,10 @@
   - `v11_packs/v14_boss_defeat_hint.js`（ローカル変数 `onKey` を `handleKey` へリネームし、オフライン HTML での跨ぎ誤検知 1 件を解消）。
 - **監査ベースライン引き下げ（現行 4 エディションの未治理検出 0 件到達）**: 4 エディション同期ビルド後の実測値へ更新し `sec_ast_audit` 114 → **105件**（`HTML_INLINE_EVENT` 45 → **36件**［全件レガシー `star_lineage_edu_original-v11.html`］ / `JS_DIRECT_DOM_SINK` **42件** / `AI_FAIL_OPEN_EMPTY_CATCH` **22件** / 許可 `JS_DANGEROUS_URL_SCHEME` **5件** / 許可外 CRITICAL 0件）、`sec_toolchain_audit` **84件**（`UNICODE_ZERO_WIDTH` / ZWJ = **35件・不変**）。
 - **新規 E2E ゲート**: `scripts/verify_phase191_offline_inline_event_zero_e2e.mjs` を新設し、オフライン HTML 2 本の `HTML_INLINE_EVENT` 0 件・許可 `document.write` 2 箇所のみ残存・5 パックの静的制約・ZWJ 不変、および実ブラウザ Chrome E2E（`openSafePrintWindow` の `data-sl-print-act` 印刷／閉じるイベント発火＆`opener=null`、RPG Web／家庭学習 Web／家庭学習 Offline の CSP・エラー 0 件）を検証。
+
+### Phase 194 (2026-12-29)
+- **Web版 初回＆2回目以降起動の抜本高速化（バンドル結合・遅延ロード・Service Worker 統合）**:
+  - **AST/ZWJ ベースライン不変の自動バンドル化（`scripts/build_web_bundles.mjs`）**: `index.html` 末尾の同期 `<script src>` 123本を不活性 `<template id="sl-source-pack-manifest">` へ保持しつつ、AST 検出 0 件の 121 本を Web 用コア＋遅延チャンクへ自動結合（RPG Web: 同期 123本→1本 `1456 KB`、家庭学習 Web: 62本→1本 `571 KB`）。AST 検出 1 件ずつの 2 本（`v14_park_core.js` / `v24_security_defense_in_depth.js`）は単体維持し、結合時の生ゼロ幅文字は ASCII エスケープ（`\u200d` 等）することで `sec_ast_audit`（105/105件）・`sec_toolchain_audit`（84/84件・ZWJ 35件）ともに新規検出 0 件を厳守。
+  - **大型パック遅延ロード＆ライフサイクル透過シム（`window.SL.WebLoader`）**: マルチプレイ・3D表示・動物島・パーク・ミニゲーム・探究/教員管理・多ページ PDF レポートを初回描画直後に並列プリフェッチ＆順序保持評価し、未読込時の `DOMContentLoaded` / `load` 発火漏れを防止。オフライン 1 ファイル版 2 本はビルド時に Web バンドルを除外して従来と完全同一構成を維持。
+  - **CSP 準拠 Service Worker キャッシュ＆自動無効化（`sw.js` / `home_study/sw.js` / `~/kateigakusyu/sw.js`）**: Phase 162 で確定済みの Web 版 CSP（`worker-src 'self' blob:`）を変更せず同一オリジンのみキャッシュ（HTML: Stale-While-Revalidate、バンドル・遅延パック・クイズパック: Cache-First）。ビルドハッシュ連動のキャッシュ名で更新時に旧キャッシュを自動削除し、オフライン版（`worker-src 'none'` / `file:`）では登録を自動スキップ。
+  - **新規 E2E ゲート**: `scripts/verify_phase194_web_bundle_lazy_sw_e2e.mjs` を新設し、RPG Web・家庭学習 Web の両方で初回起動 vs SW キャッシュ有効 2 回目起動（1秒未満・バンドル HTTP 要求 0 件・旧キャッシュ自動削除・CSP/エラー 0 件）を実 Chrome で検証。

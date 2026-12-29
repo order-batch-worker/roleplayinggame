@@ -1,0 +1,339 @@
+{
+  "phase": 194,
+  "generatedAt": "2026-12-29T07:54:40.427Z",
+  "quizPackCount": 35,
+  "rpg": {
+    "buildHash": "193711e9f11c",
+    "coreUrl": "web_bundles/rpg_core.bundle.js?v=45bf0249a5",
+    "lazySteps": [
+      {
+        "id": "quiz_mp",
+        "url": "web_bundles/rpg_lazy_quiz_mp.bundle.js?v=283626acf4"
+      },
+      {
+        "id": "park_core",
+        "url": "v11_packs/v14_park_core.js?v=3b1125c297"
+      },
+      {
+        "id": "park_island_3d",
+        "url": "web_bundles/rpg_lazy_park_island_3d.bundle.js?v=e80c174918"
+      },
+      {
+        "id": "study_pdf",
+        "url": "web_bundles/rpg_lazy_study_pdf.bundle.js?v=667d037b37"
+      },
+      {
+        "id": "v24_sec",
+        "url": "v11_packs/v24_security_defense_in_depth.js?v=221ceedf78"
+      },
+      {
+        "id": "retro_srs",
+        "url": "web_bundles/rpg_lazy_retro_srs.bundle.js?v=e6023237c2"
+      }
+    ],
+    "swUrl": "./sw.js?v=193711e9f11c",
+    "bundles": {
+      "core": {
+        "file": "web_bundles/rpg_core.bundle.js",
+        "count": 42,
+        "files": [
+          "v11_packs/v14_student_quiz.js",
+          "v11_packs/v14_exp_ui.js",
+          "v11_packs/v11_core_engine.js",
+          "v11_packs/v12_adaptive_director.js",
+          "v11_packs/v12_battle_se_ux.js",
+          "v11_packs/v12_party_save_zoom.js",
+          "v11_packs/v12_bgm_tracks.js",
+          "v11_packs/v12_bgm_engine.js",
+          "v11_packs/v12_spell_crit_fx.js",
+          "v11_packs/v12_party_ui.js",
+          "v11_packs/v12_virtual_joystick.js",
+          "v11_packs/v12_epic_field_bgm.js",
+          "v11_packs/v12_enemy_hp_ui.js",
+          "v11_packs/v12_curriculum_schedule.js",
+          "v11_packs/v12_learned_quiz_swap.js",
+          "v11_packs/v12_subpanel_popup.js",
+          "v11_packs/v12_dialog_expand.js",
+          "v11_packs/v14_stages20_data.js",
+          "v11_packs/v14_stages20_builder.js",
+          "v11_packs/v14_balance_equip.js",
+          "v11_packs/v16_event_fx.js",
+          "v11_packs/v16_dq_catalog.js",
+          "v11_packs/v14_inventory.js",
+          "v11_packs/v14_party_release.js",
+          "v11_packs/v12_stage_hint.js",
+          "v11_packs/v14_hint_warp_fix.js",
+          "v11_packs/v12_party_swap_ux.js",
+          "v11_packs/v12_battle_avatars_fx.js",
+          "v11_packs/v14_monster_avatars.js",
+          "v11_packs/v14_choice_pos_fix.js",
+          "v11_packs/v14_boss_defeat_hint.js",
+          "v11_packs/v16_mobile_zoom.js",
+          "v11_packs/v18_party_coffin_ux.js",
+          "v11_packs/v18_story_living_world.js",
+          "v11_packs/v18_story_battle_town_pro.js",
+          "v11_packs/v18_mobile_tablet_fold_ux.js",
+          "v11_packs/v18_multi_enemy_battle.js",
+          "v11_packs/v18_battle_cinematic_pro.js",
+          "v11_packs/v19_poison_chain_fx.js",
+          "v11_packs/v19_status_tactics.js",
+          "v11_packs/v19_explore_growth.js",
+          "v11_packs/v19_companion_synergy.js"
+        ],
+        "rawBytes": 1485908,
+        "outBytes": 1491390,
+        "sha256": "45bf0249a5aab8d40d263e4a6442368e412cfd5c588aa35dd8e3572697f2f572",
+        "shortHash": "45bf0249a5"
+      },
+      "quizMp": {
+        "file": "web_bundles/rpg_lazy_quiz_mp.bundle.js",
+        "count": 12,
+        "files": [
+          "v11_packs/v12_mp_transport.js",
+          "v11_packs/v12_mp_party.js",
+          "v11_packs/v12_mp_exp.js",
+          "v11_packs/v12_mp_battle.js",
+          "v11_packs/v12_mp_field.js",
+          "v11_packs/v12_mp_ui.js",
+          "v11_packs/v12_mp_bridge.js",
+          "v11_packs/v14_quiz_tts.js",
+          "v11_packs/v14_quiz_bgm.js",
+          "v11_packs/v14_tabdori_quiz.js",
+          "v11_packs/v14_victory_fit.js",
+          "v11_packs/v14_study_inquiry100.js"
+        ],
+        "rawBytes": 919528,
+        "outBytes": 920990,
+        "sha256": "283626acf43bad1302e0647a2ffb786046940f8e318f4b5251076c18bb09e10a",
+        "shortHash": "283626acf4"
+      },
+      "parkIsland3d": {
+        "file": "web_bundles/rpg_lazy_park_island_3d.bundle.js",
+        "count": 26,
+        "files": [
+          "v11_packs/v14_park_games_a.js",
+          "v11_packs/v14_park_games_b.js",
+          "v11_packs/v16_park_games_c.js",
+          "v11_packs/v17_park_100_engine.js",
+          "v11_packs/v17_mega_hub.js",
+          "v11_packs/v17_jump_action_suite.js",
+          "v11_packs/v17_puzzle_drop_rpg.js",
+          "v11_packs/v17_puzzle_jelly_vs.js",
+          "v11_packs/v17_hoshimon_league.js",
+          "v11_packs/v17_craft_verse.js",
+          "v11_packs/v18_megahub_rich_ext.js",
+          "v11_packs/v16_login_gacha.js",
+          "v11_packs/v16_animal_island.js",
+          "v11_packs/v18_island_rich_ext.js",
+          "v11_packs/v16_study_synergy.js",
+          "v11_packs/v16_epilogue.js",
+          "v11_packs/v16_group_gather_chat.js",
+          "v11_packs/v18_quiz_diagrams.js",
+          "v11_packs/v18_onboarding_ux.js",
+          "v11_packs/v18_megahub_retro_fx.js",
+          "v11_packs/v18_island_3d_pro.js",
+          "v11_packs/v18_full_save_transfer.js",
+          "v11_packs/v18_island_cozy_ux.js",
+          "v11_packs/v18_fullscreen_battle_megahub_pro.js",
+          "v11_packs/v18_island_slowlife_pro.js",
+          "v11_packs/v15_3d_view.js"
+        ],
+        "rawBytes": 1299312,
+        "outBytes": 1302799,
+        "sha256": "e80c17491891c56a1052a5b4699b102236ee31f1d53b780b0e44ed904c28a983",
+        "shortHash": "e80c174918"
+      },
+      "studyPdf": {
+        "file": "web_bundles/rpg_lazy_study_pdf.bundle.js",
+        "count": 37,
+        "files": [
+          "v11_packs/v15_study_quick.js",
+          "v11_packs/v18_home_study_restore.js",
+          "v11_packs/v18_universal_tts_guide.js",
+          "v11_packs/v18_study_inquiry_next_curriculum.js",
+          "v11_packs/v18_study_result_ui_pro.js",
+          "v11_packs/v18_study_portfolio_teacher_pro.js",
+          "v11_packs/v18_study_print_karte_pro.js",
+          "v11_packs/v18_study_rpg_island_sync.js",
+          "v11_packs/v18_quality_polish_pro.js",
+          "v11_packs/v18_phase43_sync_analytics_perf_pro.js",
+          "v11_packs/v18_phase44_portfolio_class_perf_pro.js",
+          "v11_packs/v18_phase45_mission_srl_ud_pro.js",
+          "v11_packs/v18_phase46_school_collab_family_pro.js",
+          "v11_packs/v18_phase46_rpg_ux_polish_pro.js",
+          "v11_packs/v18_phase47_srs_cert_pro.js",
+          "v11_packs/v18_phase47_school_cfg_repair_pro.js",
+          "v11_packs/v18_phase48_lesson_reflection_pro.js",
+          "v11_packs/v18_phase48_class_ops_perf_pro.js",
+          "v11_packs/v18_phase49_inquiry_relay_pro.js",
+          "v11_packs/v18_phase49_lesson_ops_lite_pro.js",
+          "v11_packs/v18_phase50_portfolio_remedial_pro.js",
+          "v11_packs/v18_phase50_raid_perf_ops_pro.js",
+          "v11_packs/v18_phase51_home_ux_portfolio_pro.js",
+          "v11_packs/v18_phase51_perf_audit_ops_pro.js",
+          "v11_packs/v18_phase52_home_eval_feedback_pro.js",
+          "v11_packs/v18_phase53_parent_summary_note_tags.js",
+          "v11_packs/v18_phase54_growth_gallery_rollover.js",
+          "v11_packs/v18_phase55_demo_archive_classhub.js",
+          "v11_packs/v18_phase56_lesson_srl_shared_core.js",
+          "v11_packs/v18_phase57_srl_cycle_lesson_core_v2.js",
+          "v11_packs/v18_phase58_srl_zukan_unit_synthesis.js",
+          "v11_packs/v18_phase59_home_review_guardian_a4.js",
+          "v11_packs/v19_home_study_pdf_multipage_growth.js",
+          "v11_packs/v20_home_study_growth_loop_dedup.js",
+          "v11_packs/v21_home_study_portfolio_nextstep_audit.js",
+          "v11_packs/v22_home_study_review_loop_backup_guard.js",
+          "v11_packs/v23_home_study_multipage_report_pdf.js"
+        ],
+        "rawBytes": 1922246,
+        "outBytes": 1928571,
+        "sha256": "667d037b3763c8381b68d0cf64bbce59c7819cfe3f4887fd0494ae7df787e883",
+        "shortHash": "667d037b37"
+      },
+      "retroSrs": {
+        "file": "web_bundles/rpg_lazy_retro_srs.bundle.js",
+        "count": 4,
+        "files": [
+          "v11_packs/v18_hero_skins_bonuses.js",
+          "v11_packs/v19_retro_minigames100.js",
+          "v11_packs/v19_retro100_ext_bgm_trophy.js",
+          "v11_packs/v19_quiz_srs_loop_pro.js"
+        ],
+        "rawBytes": 262256,
+        "outBytes": 262913,
+        "sha256": "e6023237c29145d13035f06b3795e6e91eca5f7fbf0d4e92c322b96f8d49a68b",
+        "shortHash": "e6023237c2"
+      }
+    }
+  },
+  "homeStudy": {
+    "buildHash": "5838733c6e14",
+    "coreRelUrl": "../web_bundles/home_core.bundle.js?v=b0466a82aa",
+    "lazyStepsRel": [
+      {
+        "id": "quiz_audio",
+        "url": "../web_bundles/home_lazy_quiz_audio.bundle.js?v=871100706e"
+      },
+      {
+        "id": "park_core",
+        "url": "../v11_packs/v14_park_core.js?v=3b1125c297"
+      },
+      {
+        "id": "study_pdf",
+        "url": "../web_bundles/home_lazy_study_pdf.bundle.js?v=ede3868a57"
+      },
+      {
+        "id": "v24_sec",
+        "url": "../v11_packs/v24_security_defense_in_depth.js?v=221ceedf78"
+      },
+      {
+        "id": "srs",
+        "url": "../web_bundles/home_lazy_srs.bundle.js?v=2685d32674"
+      }
+    ],
+    "swUrl": "./sw.js?v=5838733c6e14",
+    "loaderHtml": "<!-- SL_WEB_BUNDLE_START -->\n<script src=\"../web_bundles/home_core.bundle.js?v=b0466a82aa\"></script>\n<script>\n(function () {\n  window.SL = window.SL || {};\n  if (window.SL._OFFLINE_SINGLE_FILE || window.SL._isHomeStudyOfflineBundle) return;\n  var STEPS = [{\"id\":\"quiz_audio\",\"url\":\"../web_bundles/home_lazy_quiz_audio.bundle.js?v=871100706e\"},{\"id\":\"park_core\",\"url\":\"../v11_packs/v14_park_core.js?v=3b1125c297\"},{\"id\":\"study_pdf\",\"url\":\"../web_bundles/home_lazy_study_pdf.bundle.js?v=ede3868a57\"},{\"id\":\"v24_sec\",\"url\":\"../v11_packs/v24_security_defense_in_depth.js?v=221ceedf78\"},{\"id\":\"srs\",\"url\":\"../web_bundles/home_lazy_srs.bundle.js?v=2685d32674\"}];\n  var SW_URL = \"./sw.js?v=5838733c6e14\";\n  var BUILD_HASH = \"5838733c6e14\";\n  var loadedCount = 0;\n  var started = false;\n  var ready = false;\n  var readyPromise = null;\n  var resolveReady = null;\n  var readyCallbacks = [];\n  var origDocAdd = document.addEventListener.bind(document);\n  var origWinAdd = window.addEventListener.bind(window);\n  var shimInstalled = false;\n\n  function installLifecycleShim() {\n    if (shimInstalled) return;\n    shimInstalled = true;\n    document.addEventListener = function (type, listener, options) {\n      if (type === \"DOMContentLoaded\" && document.readyState !== \"loading\" && typeof listener === \"function\") {\n        setTimeout(function () {\n          try { listener.call(document, { type: \"DOMContentLoaded\" }); } catch (err) { console.error(err); }\n        }, 0);\n        return;\n      }\n      return origDocAdd(type, listener, options);\n    };\n    window.addEventListener = function (type, listener, options) {\n      if (type === \"load\" && document.readyState === \"complete\" && typeof listener === \"function\") {\n        setTimeout(function () {\n          try { listener.call(window, { type: \"load\" }); } catch (err) { console.error(err); }\n        }, 0);\n        return;\n      }\n      return origWinAdd(type, listener, options);\n    };\n  }\n\n  function prefetchAll() {\n    var head = document.head || document.documentElement;\n    if (!head || typeof document.createElement !== \"function\") return;\n    for (var i = 0; i < STEPS.length; i++) {\n      try {\n        var link = document.createElement(\"link\");\n        link.rel = \"preload\";\n        link.as = \"script\";\n        link.href = STEPS[i].url;\n        head.appendChild(link);\n      } catch (err) { void err; }\n    }\n  }\n\n  function loadScriptSequential(step) {\n    return new Promise(function (resolve) {\n      var s = document.createElement(\"script\");\n      s.src = step.url;\n      s.async = false;\n      s.setAttribute(\"data-sl-lazy-chunk\", step.id);\n      s.onload = function () { loadedCount++; resolve(true); };\n      s.onerror = function () { loadedCount++; resolve(false); };\n      (document.body || document.head || document.documentElement).appendChild(s);\n    });\n  }\n\n  function registerSwSafe() {\n    try {\n      if (!SW_URL) return;\n      if (location.protocol === \"file:\") return;\n      if (!window.isSecureContext) return;\n      if (!(\"serviceWorker\" in navigator)) return;\n      navigator.serviceWorker.register(SW_URL, { updateViaCache: \"none\" }).catch(function (err) { void err; });\n    } catch (err) { void err; }\n  }\n\n  function finishAll() {\n    ready = true;\n    if (resolveReady) resolveReady(true);\n    var cbs = readyCallbacks.slice();\n    readyCallbacks.length = 0;\n    for (var i = 0; i < cbs.length; i++) {\n      try { cbs[i](); } catch (err) { console.error(err); }\n    }\n    setTimeout(registerSwSafe, 150);\n  }\n\n  function startLazyPipeline() {\n    if (started) return readyPromise;\n    started = true;\n    installLifecycleShim();\n    prefetchAll();\n    readyPromise = new Promise(function (resolve) {\n      resolveReady = resolve;\n      var idx = 0;\n      function next() {\n        if (idx >= STEPS.length) {\n          finishAll();\n          return;\n        }\n        var step = STEPS[idx++];\n        loadScriptSequential(step).then(function () {\n          setTimeout(next, 0);\n        });\n      }\n      next();\n    });\n    return readyPromise;\n  }\n\n  window.SL.WebLoader = {\n    edition: \"home-study-web\",\n    buildHash: BUILD_HASH,\n    totalSteps: STEPS.length,\n    isReady: function () { return ready; },\n    getProgress: function () { return { loaded: loadedCount, total: STEPS.length, ready: ready }; },\n    ensureAll: function () {\n      if (ready) return Promise.resolve(true);\n      return startLazyPipeline();\n    },\n    onReady: function (cb) {\n      if (typeof cb !== \"function\") return;\n      if (ready) {\n        try { cb(); } catch (err) { console.error(err); }\n      } else {\n        readyCallbacks.push(cb);\n      }\n    }\n  };\n\n  function scheduleStart() {\n    if (typeof requestAnimationFrame === \"function\") {\n      requestAnimationFrame(function () {\n        setTimeout(startLazyPipeline, 0);\n      });\n    } else {\n      setTimeout(startLazyPipeline, 0);\n    }\n  }\n  if (document.readyState === \"loading\") {\n    origDocAdd(\"DOMContentLoaded\", scheduleStart, { once: true });\n  } else {\n    scheduleStart();\n  }\n})();\n</script>\n<!-- SL_WEB_BUNDLE_END -->",
+    "bundles": {
+      "core": {
+        "file": "web_bundles/home_core.bundle.js",
+        "count": 14,
+        "files": [
+          "v11_packs/v14_student_quiz.js",
+          "v11_packs/v14_exp_ui.js",
+          "v11_packs/v11_core_engine.js",
+          "v11_packs/v12_adaptive_director.js",
+          "v11_packs/v12_bgm_tracks.js",
+          "v11_packs/v12_bgm_engine.js",
+          "v11_packs/v12_curriculum_schedule.js",
+          "v11_packs/v12_learned_quiz_swap.js",
+          "v11_packs/v12_subpanel_popup.js",
+          "v11_packs/v12_dialog_expand.js",
+          "v11_packs/v16_mobile_zoom.js",
+          "v11_packs/v18_mobile_tablet_fold_ux.js",
+          "v11_packs/v15_study_quick.js",
+          "v11_packs/v18_home_study_restore.js"
+        ],
+        "rawBytes": 583277,
+        "outBytes": 585147,
+        "sha256": "b0466a82aa864fabf2297c05ab5b4c9fca13894c2fa917c31b2fbfb65969c034",
+        "shortHash": "b0466a82aa"
+      },
+      "quizAudio": {
+        "file": "web_bundles/home_lazy_quiz_audio.bundle.js",
+        "count": 5,
+        "files": [
+          "v11_packs/v14_quiz_tts.js",
+          "v11_packs/v14_quiz_bgm.js",
+          "v11_packs/v14_tabdori_quiz.js",
+          "v11_packs/v14_victory_fit.js",
+          "v11_packs/v14_study_inquiry100.js"
+        ],
+        "rawBytes": 567586,
+        "outBytes": 568267,
+        "sha256": "871100706ea0805eced6800d6cf1f9fdbc28967ccddfca9dc2237d169c5dce95",
+        "shortHash": "871100706e"
+      },
+      "studyPdf": {
+        "file": "web_bundles/home_lazy_study_pdf.bundle.js",
+        "count": 40,
+        "files": [
+          "v11_packs/v16_study_synergy.js",
+          "v11_packs/v18_quiz_diagrams.js",
+          "v11_packs/v18_onboarding_ux.js",
+          "v11_packs/v18_full_save_transfer.js",
+          "v11_packs/v18_universal_tts_guide.js",
+          "v11_packs/v18_study_inquiry_next_curriculum.js",
+          "v11_packs/v18_study_result_ui_pro.js",
+          "v11_packs/v18_study_portfolio_teacher_pro.js",
+          "v11_packs/v18_study_print_karte_pro.js",
+          "v11_packs/v18_study_rpg_island_sync.js",
+          "v11_packs/v18_quality_polish_pro.js",
+          "v11_packs/v18_phase43_sync_analytics_perf_pro.js",
+          "v11_packs/v18_phase44_portfolio_class_perf_pro.js",
+          "v11_packs/v18_phase45_mission_srl_ud_pro.js",
+          "v11_packs/v18_phase46_school_collab_family_pro.js",
+          "v11_packs/v18_phase46_rpg_ux_polish_pro.js",
+          "v11_packs/v18_phase47_srs_cert_pro.js",
+          "v11_packs/v18_phase47_school_cfg_repair_pro.js",
+          "v11_packs/v18_phase48_lesson_reflection_pro.js",
+          "v11_packs/v18_phase48_class_ops_perf_pro.js",
+          "v11_packs/v18_phase49_inquiry_relay_pro.js",
+          "v11_packs/v18_phase49_lesson_ops_lite_pro.js",
+          "v11_packs/v18_phase50_portfolio_remedial_pro.js",
+          "v11_packs/v18_phase50_raid_perf_ops_pro.js",
+          "v11_packs/v18_phase51_home_ux_portfolio_pro.js",
+          "v11_packs/v18_phase51_perf_audit_ops_pro.js",
+          "v11_packs/v18_phase52_home_eval_feedback_pro.js",
+          "v11_packs/v18_phase53_parent_summary_note_tags.js",
+          "v11_packs/v18_phase54_growth_gallery_rollover.js",
+          "v11_packs/v18_phase55_demo_archive_classhub.js",
+          "v11_packs/v18_phase56_lesson_srl_shared_core.js",
+          "v11_packs/v18_phase57_srl_cycle_lesson_core_v2.js",
+          "v11_packs/v18_phase58_srl_zukan_unit_synthesis.js",
+          "v11_packs/v18_phase59_home_review_guardian_a4.js",
+          "v11_packs/v18_home_study_standalone_shell.js",
+          "v11_packs/v19_home_study_pdf_multipage_growth.js",
+          "v11_packs/v20_home_study_growth_loop_dedup.js",
+          "v11_packs/v21_home_study_portfolio_nextstep_audit.js",
+          "v11_packs/v22_home_study_review_loop_backup_guard.js",
+          "v11_packs/v23_home_study_multipage_report_pdf.js"
+        ],
+        "rawBytes": 2015278,
+        "outBytes": 2022029,
+        "sha256": "ede3868a576818e7ba30085656f84ffd6f376d59ee0754bf9b57ec5df8b42d02",
+        "shortHash": "ede3868a57"
+      },
+      "srs": {
+        "file": "web_bundles/home_lazy_srs.bundle.js",
+        "count": 1,
+        "files": [
+          "v11_packs/v19_quiz_srs_loop_pro.js"
+        ],
+        "rawBytes": 66469,
+        "outBytes": 66688,
+        "sha256": "2685d32674588d01ca5cf9671abb6458fdb4b73bc1b4a9c3ba56b24f099e4c36",
+        "shortHash": "2685d32674"
+      }
+    }
+  }
+}

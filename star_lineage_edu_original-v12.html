@@ -12602,7 +12602,8 @@ window.addEventListener("unhandledrejection", function(ev) {
   }
 })();
 </script>
-  <script src="v11_packs/v14_student_quiz.js?v=45"></script>
+  <template id="sl-source-pack-manifest">
+<script src="v11_packs/v14_student_quiz.js?v=45"></script>
   <script src="v11_packs/v14_exp_ui.js?v=110"></script>
   <script src="v11_packs/v11_core_engine.js?v=146"></script>
 
@@ -12836,6 +12837,156 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="v11_packs/v19_retro_minigames100.js?v=117"></script>
 <script src="v11_packs/v19_retro100_ext_bgm_trophy.js?v=113"></script>
 <script src="v11_packs/v19_quiz_srs_loop_pro.js?v=169"></script>
+</template>
+<!-- SL_WEB_BUNDLE_START -->
+<script src="web_bundles/rpg_core.bundle.js?v=45bf0249a5"></script>
+<script>
+(function () {
+  window.SL = window.SL || {};
+  if (window.SL._OFFLINE_SINGLE_FILE || window.SL._isHomeStudyOfflineBundle) return;
+  var STEPS = [{"id":"quiz_mp","url":"web_bundles/rpg_lazy_quiz_mp.bundle.js?v=283626acf4"},{"id":"park_core","url":"v11_packs/v14_park_core.js?v=3b1125c297"},{"id":"park_island_3d","url":"web_bundles/rpg_lazy_park_island_3d.bundle.js?v=e80c174918"},{"id":"study_pdf","url":"web_bundles/rpg_lazy_study_pdf.bundle.js?v=667d037b37"},{"id":"v24_sec","url":"v11_packs/v24_security_defense_in_depth.js?v=221ceedf78"},{"id":"retro_srs","url":"web_bundles/rpg_lazy_retro_srs.bundle.js?v=e6023237c2"}];
+  var SW_URL = "./sw.js?v=193711e9f11c";
+  var BUILD_HASH = "193711e9f11c";
+  var loadedCount = 0;
+  var started = false;
+  var ready = false;
+  var readyPromise = null;
+  var resolveReady = null;
+  var readyCallbacks = [];
+  var origDocAdd = document.addEventListener.bind(document);
+  var origWinAdd = window.addEventListener.bind(window);
+  var shimInstalled = false;
+
+  function installLifecycleShim() {
+    if (shimInstalled) return;
+    shimInstalled = true;
+    document.addEventListener = function (type, listener, options) {
+      if (type === "DOMContentLoaded" && document.readyState !== "loading" && typeof listener === "function") {
+        setTimeout(function () {
+          try { listener.call(document, { type: "DOMContentLoaded" }); } catch (err) { console.error(err); }
+        }, 0);
+        return;
+      }
+      return origDocAdd(type, listener, options);
+    };
+    window.addEventListener = function (type, listener, options) {
+      if (type === "load" && document.readyState === "complete" && typeof listener === "function") {
+        setTimeout(function () {
+          try { listener.call(window, { type: "load" }); } catch (err) { console.error(err); }
+        }, 0);
+        return;
+      }
+      return origWinAdd(type, listener, options);
+    };
+  }
+
+  function prefetchAll() {
+    var head = document.head || document.documentElement;
+    if (!head || typeof document.createElement !== "function") return;
+    for (var i = 0; i < STEPS.length; i++) {
+      try {
+        var link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "script";
+        link.href = STEPS[i].url;
+        head.appendChild(link);
+      } catch (err) { void err; }
+    }
+  }
+
+  function loadScriptSequential(step) {
+    return new Promise(function (resolve) {
+      var s = document.createElement("script");
+      s.src = step.url;
+      s.async = false;
+      s.setAttribute("data-sl-lazy-chunk", step.id);
+      s.onload = function () { loadedCount++; resolve(true); };
+      s.onerror = function () { loadedCount++; resolve(false); };
+      (document.body || document.head || document.documentElement).appendChild(s);
+    });
+  }
+
+  function registerSwSafe() {
+    try {
+      if (!SW_URL) return;
+      if (location.protocol === "file:") return;
+      if (!window.isSecureContext) return;
+      if (!("serviceWorker" in navigator)) return;
+      navigator.serviceWorker.register(SW_URL, { updateViaCache: "none" }).catch(function (err) { void err; });
+    } catch (err) { void err; }
+  }
+
+  function finishAll() {
+    ready = true;
+    if (resolveReady) resolveReady(true);
+    var cbs = readyCallbacks.slice();
+    readyCallbacks.length = 0;
+    for (var i = 0; i < cbs.length; i++) {
+      try { cbs[i](); } catch (err) { console.error(err); }
+    }
+    setTimeout(registerSwSafe, 150);
+  }
+
+  function startLazyPipeline() {
+    if (started) return readyPromise;
+    started = true;
+    installLifecycleShim();
+    prefetchAll();
+    readyPromise = new Promise(function (resolve) {
+      resolveReady = resolve;
+      var idx = 0;
+      function next() {
+        if (idx >= STEPS.length) {
+          finishAll();
+          return;
+        }
+        var step = STEPS[idx++];
+        loadScriptSequential(step).then(function () {
+          setTimeout(next, 0);
+        });
+      }
+      next();
+    });
+    return readyPromise;
+  }
+
+  window.SL.WebLoader = {
+    edition: "rpg-web",
+    buildHash: BUILD_HASH,
+    totalSteps: STEPS.length,
+    isReady: function () { return ready; },
+    getProgress: function () { return { loaded: loadedCount, total: STEPS.length, ready: ready }; },
+    ensureAll: function () {
+      if (ready) return Promise.resolve(true);
+      return startLazyPipeline();
+    },
+    onReady: function (cb) {
+      if (typeof cb !== "function") return;
+      if (ready) {
+        try { cb(); } catch (err) { console.error(err); }
+      } else {
+        readyCallbacks.push(cb);
+      }
+    }
+  };
+
+  function scheduleStart() {
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(function () {
+        setTimeout(startLazyPipeline, 0);
+      });
+    } else {
+      setTimeout(startLazyPipeline, 0);
+    }
+  }
+  if (document.readyState === "loading") {
+    origDocAdd("DOMContentLoaded", scheduleStart, { once: true });
+  } else {
+    scheduleStart();
+  }
+})();
+</script>
+<!-- SL_WEB_BUNDLE_END -->
 <!-- V15_3D_VIEW_END -->
 <script>
 /* === V15_BOSS_PRE_AND_MONUMENT_HELPERS === */
