@@ -2362,7 +2362,7 @@
     }
 
     // 強敵シンボル（Phase 143: 動的移動補間＋キャラ別造形＆カラー＋追跡『！』／かわし／見失い『💦』表示）
-    var rts = ensureEliteRuntime(mapObj);
+    var rts = ensureEliteRuntime(m);
     for (var ei = 0; ei < rts.length; ei++) {
       var rt = rts[ei];
       var el = rt.el;

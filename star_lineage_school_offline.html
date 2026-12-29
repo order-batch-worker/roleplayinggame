@@ -2425,7 +2425,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20551024,"compactedBytes":19758851,"savedBytes":792173,"savedPct":3.9,"inlinedCount":123,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20551019,"compactedBytes":19758846,"savedBytes":792173,"savedPct":3.9,"inlinedCount":123,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -85243,7 +85243,7 @@ ctx.fillStyle = "rgba(255,255,255," + gl.toFixed(2) + ")";
 ctx.fillRect(hx - 1, hy - 1, 2, 2);
 ctx.restore();
 }
-var rts = ensureEliteRuntime(mapObj);
+var rts = ensureEliteRuntime(m);
 for (var ei = 0; ei < rts.length; ei++) {
 var rt = rts[ei];
 var el = rt.el;

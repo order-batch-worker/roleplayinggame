@@ -6,7 +6,7 @@
   "phase56PackKb": 56.2,
   "phase57PackKb": 42.2,
   "phase58PackKb": 48.5,
-  "generatedAt": "2026-12-29T02:45:24.010Z",
+  "generatedAt": "2026-12-29T06:26:08.912Z",
   "all5HtmlExist": true,
   "main2HtmlSynced": true,
   "homeManifestSynced": true,
@@ -49,9 +49,9 @@
       "bytes": 1465843,
       "kb": 1431.5,
       "mb": 1.4,
-      "sha256": "3df328ac4d2ac42dc78a5163a1c303eeca1f7327d55148e3c2418c1d1f6d3367",
-      "deltaBytes": 333,
-      "deltaKb": 0.33,
+      "sha256": "2294ff4f8a6a30d546e9c2e2b452ff153668164b731cd92429a6400380a56276",
+      "deltaBytes": 0,
+      "deltaKb": 0,
       "hashChanged": true
     },
     "star_lineage_edu_original-v12.html": {
@@ -59,20 +59,20 @@
       "bytes": 1465843,
       "kb": 1431.5,
       "mb": 1.4,
-      "sha256": "3df328ac4d2ac42dc78a5163a1c303eeca1f7327d55148e3c2418c1d1f6d3367",
-      "deltaBytes": 333,
-      "deltaKb": 0.33,
+      "sha256": "2294ff4f8a6a30d546e9c2e2b452ff153668164b731cd92429a6400380a56276",
+      "deltaBytes": 0,
+      "deltaKb": 0,
       "hashChanged": true
     },
     "star_lineage_school_offline.html": {
       "exists": true,
-      "bytes": 21229467,
+      "bytes": 21229462,
       "kb": 20731.9,
       "mb": 20.25,
-      "sha256": "47fb5cd70422f167a3b973a220a55e9eba6d9f436e4cb67af63192b805b9491b",
-      "deltaBytes": 333,
-      "deltaKb": 0.33,
-      "hashChanged": true
+      "sha256": "827c236df6ff52f11ca57875d61922fa8a72ed6c26cd0c97ae6d5629d354e875",
+      "deltaBytes": 0,
+      "deltaKb": 0,
+      "hashChanged": false
     },
     "home_study/index.html": {
       "exists": true,
@@ -80,9 +80,9 @@
       "kb": 1428.3,
       "mb": 1.39,
       "sha256": "7991348173e4c9305ea3a6bd1a7c296625492de98b0bcaafe99a7e40f26fb244",
-      "deltaBytes": 333,
-      "deltaKb": 0.33,
-      "hashChanged": true
+      "deltaBytes": 0,
+      "deltaKb": 0,
+      "hashChanged": false
     },
     "star_lineage_home_study_offline.html": {
       "exists": true,
@@ -90,9 +90,9 @@
       "kb": 18469.9,
       "mb": 18.04,
       "sha256": "5e367761757c219376c83c73fdd1f9b61f72d171ccadc5176ccd827def530d88",
-      "deltaBytes": 333,
-      "deltaKb": 0.33,
-      "hashChanged": true
+      "deltaBytes": 0,
+      "deltaKb": 0,
+      "hashChanged": false
     }
   }
 }
