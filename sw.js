@@ -1,11 +1,11 @@
 /* Auto-generated Service Worker (Phase 194 / rpg-web) */
 const CACHE_PREFIX = "sl-rpg-v194-";
-const CACHE_NAME = "sl-rpg-v194-193711e9f11c";
+const CACHE_NAME = "sl-rpg-v194-fe58be7256d1";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./web_bundles/rpg_core.bundle.js?v=45bf0249a5",
+  "./web_bundles/rpg_core.bundle.js?v=378962515d",
   "./web_bundles/rpg_lazy_quiz_mp.bundle.js?v=283626acf4",
   "./v11_packs/v14_park_core.js?v=3b1125c297",
   "./web_bundles/rpg_lazy_park_island_3d.bundle.js?v=e80c174918",

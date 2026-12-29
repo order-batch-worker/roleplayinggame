@@ -1,10 +1,10 @@
 {
   "phase": 194,
-  "generatedAt": "2026-12-29T07:54:40.427Z",
+  "generatedAt": "2026-12-29T08:24:29.449Z",
   "quizPackCount": 35,
   "rpg": {
-    "buildHash": "193711e9f11c",
-    "coreUrl": "web_bundles/rpg_core.bundle.js?v=45bf0249a5",
+    "buildHash": "fe58be7256d1",
+    "coreUrl": "web_bundles/rpg_core.bundle.js?v=378962515d",
     "lazySteps": [
       {
         "id": "quiz_mp",
@@ -31,7 +31,7 @@
         "url": "web_bundles/rpg_lazy_retro_srs.bundle.js?v=e6023237c2"
       }
     ],
-    "swUrl": "./sw.js?v=193711e9f11c",
+    "swUrl": "./sw.js?v=fe58be7256d1",
     "bundles": {
       "core": {
         "file": "web_bundles/rpg_core.bundle.js",
@@ -80,10 +80,10 @@
           "v11_packs/v19_explore_growth.js",
           "v11_packs/v19_companion_synergy.js"
         ],
-        "rawBytes": 1485908,
-        "outBytes": 1491390,
-        "sha256": "45bf0249a5aab8d40d263e4a6442368e412cfd5c588aa35dd8e3572697f2f572",
-        "shortHash": "45bf0249a5"
+        "rawBytes": 1487416,
+        "outBytes": 1492898,
+        "sha256": "378962515dbd9e67814399d33297cea5af915f84f36abf0ce6a69b72e9c5946e",
+        "shortHash": "378962515d"
       },
       "quizMp": {
         "file": "web_bundles/rpg_lazy_quiz_mp.bundle.js",

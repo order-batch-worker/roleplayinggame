@@ -33,8 +33,12 @@
   }
 
   // --- WebAudio 専用SE（チェイン・きらめき・毒・毒回避・解毒） ---
+  var _lastSeAt = {};
   function playSynthSE(kind) {
     try {
+      var _seNow = Date.now();
+      if (_lastSeAt[kind] && (_seNow - _lastSeAt[kind]) < 110) return;
+      _lastSeAt[kind] = _seNow;
       if (SL.Audio && typeof SL.Audio.isMuted === "function" && SL.Audio.isMuted()) return;
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -117,7 +121,7 @@
       ".v19-shiny-card{border-color:#fde047!important;background:linear-gradient(160deg,rgba(250,204,21,.22),rgba(168,85,247,.20),rgba(56,189,248,.18))!important;box-shadow:0 0 18px rgba(250,204,21,.65),inset 0 0 12px rgba(244,114,182,.25)!important;}",
       ".v19-poison-card{animation:v19PoisonPulse 1.4s ease-in-out infinite!important;background:linear-gradient(180deg,rgba(88,28,135,.48),rgba(30,27,75,.72))!important;}",
       ".v19-poison-tag{display:inline-flex;align-items:center;gap:2px;padding:1px 6px;border-radius:999px;background:linear-gradient(135deg,#9333ea,#6b21a8);border:1px solid #f0abfc;color:#fdf4ff;font-size:9.5px;font-weight:900;margin-left:4px;vertical-align:middle;}",
-      "#" + FLASH_ID + "{position:fixed;inset:0;z-index:9990;pointer-events:none;background:radial-gradient(circle,rgba(192,132,252,.35),rgba(88,28,135,.72));display:none;}",
+      "#" + FLASH_ID + "{position:fixed;inset:0;z-index:9990;pointer-events:none;background:radial-gradient(circle,rgba(192,132,252,.35),rgba(88,28,135,.72));display:none;contain:strict;will-change:opacity;}",
       "#" + FLASH_ID + ".flash{display:block;animation:v19PoisonFlashAnim .48s ease-out forwards;}",
       "#" + FIELD_BAR_ID + "{position:fixed;left:50%;bottom:clamp(58px,9dvh,84px);transform:translateX(-50%);z-index:115;display:none;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;padding:5px 10px;border-radius:14px;background:rgba(24,10,46,.92);border:1.5px solid #c084fc;box-shadow:0 6px 22px rgba(88,28,135,.55);max-width:94vw;}",
       "#" + FIELD_BAR_ID + ".show{display:flex;}",
@@ -184,8 +188,12 @@
     return el;
   }
 
+  var _lastFlashAt = 0;
   function flashPoisonScreen() {
     if (typeof document === "undefined" || !document.body) return;
+    var nowMs = Date.now();
+    if (nowMs - _lastFlashAt < 360) return;
+    _lastFlashAt = nowMs;
     ensureStyles();
     var fl = document.getElementById(FLASH_ID);
     if (!fl) {
@@ -193,11 +201,18 @@
       fl.id = FLASH_ID;
       document.body.appendChild(fl);
     }
-    fl.className = "";
-    void fl.offsetWidth;
-    fl.className = "flash";
-    clearTimeout(fl._tid);
-    fl._tid = setTimeout(function () { fl.className = ""; }, 520);
+    var trigger = function () {
+      fl.className = "flash";
+      clearTimeout(fl._tid);
+      fl._tid = setTimeout(function () { fl.className = ""; }, 520);
+    };
+    if (fl.className === "flash") {
+      fl.className = "";
+      if (typeof requestAnimationFrame === "function") requestAnimationFrame(trigger);
+      else setTimeout(trigger, 16);
+    } else {
+      trigger();
+    }
   }
 
   function updateChainHud(stArg) {
@@ -326,7 +341,7 @@
     var resist = getUnitPoisonResist(target, st);
     var wardActive = !!(st && Number(st._v121BattlePoisonWard || 0) > 0);
     if (resist >= 1.0) {
-      playSynthSE("poison_evade");
+      if (!o.silentFx) playSynthSE("poison_evade");
       return {
         applied: false,
         evaded: true,
@@ -335,13 +350,15 @@
     }
     var finalChance = Math.max(0.05, baseChance * (1 - resist));
     if (rng() >= finalChance) {
-      playSynthSE("poison_evade");
+      if (!o.silentFx) playSynthSE("poison_evade");
       return { applied: false, evaded: true, msg: "💨 " + target.name + " は 毒を ひらりとかわした！（毒回避！）" };
     }
     target._poisoned = true;
     target._poisonHeavy = !!(target._poisonHeavy || heavy);
-    playSynthSE("poison");
-    flashPoisonScreen();
+    if (!o.silentFx) {
+      playSynthSE("poison");
+      flashPoisonScreen();
+    }
     return {
       applied: true,
       evaded: false,
@@ -502,7 +519,7 @@
           var sDmg = Math.max(1, Math.min(4, Math.round((u.maxHp || 30) * 0.06)));
           u.hp = Math.max(1, u.hp - sDmg); // フィールド移動死は防止（HP1止め）
           if (!u._poisoned) {
-            var pr = tryInflictPoison(u, { isEnemy: false, chance: 0.35, state: st, rng: rng });
+            var pr = tryInflictPoison(u, { isEnemy: false, chance: 0.35, state: st, rng: rng, silentFx: true });
             if (pr.applied) newly.push(u.name);
           }
         }
@@ -545,6 +562,17 @@
   }
 
   // --- フィールド用クイック解毒＆浄化バー ---
+  var _swampMapCache = {};
+  function getMapHasSwamp(mapObj, mapId) {
+    var key = String(mapId || (mapObj && mapObj.id) || "");
+    if (key && Object.prototype.hasOwnProperty.call(_swampMapCache, key)) {
+      return _swampMapCache[key];
+    }
+    var has = !!(mapObj && Array.isArray(mapObj.grid) && mapObj.grid.some(function (row) { return String(row).indexOf("p") !== -1; }));
+    if (key && mapObj && Array.isArray(mapObj.grid)) _swampMapCache[key] = has;
+    return has;
+  }
+
   function syncFieldPoisonBar(stArg, mapObjArg) {
     if (typeof document === "undefined" || !document.body) return;
     ensureStyles();
@@ -556,27 +584,39 @@
     }
     var st = stArg || getState();
     if (!st || isInBattle() || isInTitle()) {
-      bar.classList.remove("show");
+      if (bar._p121Sig !== "HIDDEN") {
+        bar.classList.remove("show");
+        bar._p121Sig = "HIDDEN";
+      }
       return;
     }
     var m = mapObjArg || (SL.Maps && SL.Maps.get ? SL.Maps.get(st.mapId) : null);
-    var mapHasSwamp = !!(m && Array.isArray(m.grid) && m.grid.some(function (row) { return String(row).indexOf("p") !== -1; }));
+    var mapHasSwamp = getMapHasSwamp(m, st.mapId);
     var poisoned = (st.party || []).filter(function (u) { return u && u.hp > 0 && u._poisoned; });
     var wardSteps = Math.max(0, Math.floor(Number(st.v121PoisonWardSteps || 0)));
 
     if (!poisoned.length && !mapHasSwamp && wardSteps <= 0) {
-      bar.classList.remove("show");
+      if (bar._p121Sig !== "HIDDEN") {
+        bar.classList.remove("show");
+        bar._p121Sig = "HIDDEN";
+      }
       return;
     }
+    var pNames = poisoned.length ? poisoned.map(function (u) { return u.name; }).join("・") : "";
+    var hasHerb = poisoned.length > 0 && (st.items || []).some(function (it) { return it && it.name === "どくけし草" && it.qty > 0; });
+    var hasElix = poisoned.length > 0 && (st.items || []).some(function (it) { return it && it.name === "星露の解毒薬" && it.qty > 0; });
+    var hero = st.party && st.party[0];
+    var hasCureSpell = poisoned.length > 0 && !!(hero && Array.isArray(hero.skills) && (hero.skills.indexOf("きよめの光") !== -1 || hero.skills.indexOf("聖域の浄化") !== -1));
+    var hasWardSpell = wardSteps <= 0 && mapHasSwamp && !!(hero && Array.isArray(hero.skills) && hero.skills.indexOf("浄化の歩み") !== -1);
+    var sig = [pNames, hasHerb ? 1 : 0, hasElix ? 1 : 0, hasCureSpell ? 1 : 0, wardSteps, hasWardSpell ? 1 : 0].join("|");
+    if (bar._p121Sig === sig) return;
+    bar._p121Sig = sig;
+
     p19Clr(bar);
     var cnt = 0;
     if (poisoned.length) {
-      bar.appendChild(p19Mk("span", { style: "color:#f5d0fe;font-size:11px;font-weight:900;" }, "☠️毒:" + poisoned.map(function (u) { return u.name; }).join("・")));
+      bar.appendChild(p19Mk("span", { style: "color:#f5d0fe;font-size:11px;font-weight:900;" }, "☠️毒:" + pNames));
       cnt++;
-      var hasHerb = (st.items || []).some(function (it) { return it && it.name === "どくけし草" && it.qty > 0; });
-      var hasElix = (st.items || []).some(function (it) { return it && it.name === "星露の解毒薬" && it.qty > 0; });
-      var hero = st.party[0];
-      var hasCureSpell = hero && Array.isArray(hero.skills) && (hero.skills.indexOf("きよめの光") !== -1 || hero.skills.indexOf("聖域の浄化") !== -1);
       if (hasHerb) { bar.appendChild(p19Mk("button", { type: "button", className: "v19-fbtn", act: "herb" }, "🌿どくけし草")); cnt++; }
       if (hasElix) { bar.appendChild(p19Mk("button", { type: "button", className: "v19-fbtn", act: "elix" }, "💧星露の解毒薬")); cnt++; }
       if (hasCureSpell) { bar.appendChild(p19Mk("button", { type: "button", className: "v19-fbtn", act: "cure_spell" }, "✨きよめの光")); cnt++; }
@@ -584,12 +624,9 @@
     if (wardSteps > 0) {
       bar.appendChild(p19Mk("span", { style: "color:#67e8f9;font-size:11px;font-weight:800;" }, "🛡️毒沼無効 残" + wardSteps + "歩"));
       cnt++;
-    } else if (mapHasSwamp) {
-      var h0 = st.party[0];
-      if (h0 && Array.isArray(h0.skills) && h0.skills.indexOf("浄化の歩み") !== -1) {
-        bar.appendChild(p19Mk("button", { type: "button", className: "v19-fbtn safe", act: "ward_spell" }, "🛡️浄化の歩み(MP3)"));
-        cnt++;
-      }
+    } else if (hasWardSpell) {
+      bar.appendChild(p19Mk("button", { type: "button", className: "v19-fbtn safe", act: "ward_spell" }, "🛡️浄化の歩み(MP3)"));
+      cnt++;
     }
     bar.classList.toggle("show", cnt > 0);
     bar.querySelectorAll("[data-p121-act]").forEach(function (btn) {
