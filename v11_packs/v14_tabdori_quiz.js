@@ -1961,7 +1961,7 @@
   var TD = SL.V14Tabdori;
   if (!TD || (SL.V14TabdoriBridge && SL.V14TabdoriBridge._ver === 1)) return;
 
-  var EXCL_SEL = "#menu-overlay,#sl-wagon-modal,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#v14-tts-pill,#v14-tts-hud,[id^='sl-mp-'],.v14-bfx-banner,.v12-qswap-bar,.v14-td-wrap,.v14-td-host";
+  var EXCL_SEL = "#v19-p121-field-poison-bar,#v19-p121-poison-flash,#v19-p121-poison-float,#toast,#menu-overlay,#sl-wagon-modal,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#v14-tts-pill,#v14-tts-hud,[id^='sl-mp-'],.v14-bfx-banner,.v12-qswap-bar,.v14-td-wrap,.v14-td-host";
   var SKIP_BTN_RE = /^(?:はい|いいえ|やめる|とじる|閉じる|もどる|戻る|キャンセル|OK|次へ|つぎへ|つぎへすすむ|つづきをよむ|つづける|たたかう|こうげき|攻撃|じゅもん|呪文|とくぎ|特技|まほう|魔法|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|ひらめき|★ひらめき|挑戦|ちょうせん|ヒント|2択にしぼる|みんなの予想|観客|仲間に相談|電話|ドロップアウト|最終決定|×|x|X|✕|✖|もう一度|もういちど|リトライ|やりなおす|そうび|装備|セーブ|きろく|編成|ほしとび)$/;
   var LABEL_RE = /^\s*(?:[▶▸►・●○◎◆◇★☆]\s*)?(?:[①②③④⑤⑥]|[1-6０-６]\s*[.．)）:：、]|[\[［【][1-6０-６A-Da-dア-エ][\]］】]|[A-Da-dＡ-Ｄ]\s*[.．)）:：]|[ア-エ]\s*[.．)）:：、])\s*/;
   var ANS_CLS_RE = /(?:^|\s)(?:is-correct|is-wrong|correct|wrong|answered|selected-ans|quiz-done)(?:\s|$)/i;
@@ -2644,7 +2644,7 @@
         if (scanning) return;
         for (var i = 0; i < muts.length; i++) {
           var t = muts[i].target;
-          if (t && t.closest && t.closest(".v14-td-host,.v14-td-wrap,#v14-tts-pill,#v14-tts-hud,.v14-bfx-banner,#v12-enemy-hp-wrap,.battle-party-row,#v13-ally-stage,#gamepad")) continue;
+          if (t && t.closest && t.closest("#v19-p121-field-poison-bar,#v19-p121-poison-flash,#v19-p121-poison-float,#toast,.v14-td-host,.v14-td-wrap,#v14-tts-pill,#v14-tts-hud,.v14-bfx-banner,#v12-enemy-hp-wrap,.battle-party-row,#v13-ally-stage,#gamepad")) continue;
           schedScan(150);
           break;
         }

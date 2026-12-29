@@ -1222,7 +1222,7 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
 
   var isPlayingEvQuiz = false;
   var scanTimer = 0;
-  var EXCL_SEL = "#battle-overlay,#menu-overlay,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#sl-wagon-modal,[id^='sl-mp-'],.v14-bfx-banner";
+  var EXCL_SEL = "#v19-p121-field-poison-bar,#v19-p121-poison-flash,#v19-p121-poison-float,#toast,#battle-overlay,#menu-overlay,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#sl-wagon-modal,[id^='sl-mp-'],.v14-bfx-banner";
   var QUIZ_SIG_RE = /正解報酬|まだ習ってない|【単元】|【節】|最終確認|最終決定|おたすけ|早押し|格付け|連勝サバイバル|スターチェイス|パネル|ハンター|採掘ポイント|腕試し|弱点リベンジ|今日のミッション|クイック閃き|解説しっかり/;
   var ANSWERED_RE = /(?:⭕\s*せいかい|❌\s*おしい|❌\s*ざんねん|正解！|大正解|不正解|【かいせつ】|【解説】|報酬を獲得|を手に入れた|手に入れた！|を獲得！|G入手|ボーナス獲得|ボーッと冒険してんじゃねーよ|弱点リベンジリストに登録)/;
   var NON_CHOICE_RE = /^(?:とじる|閉じる|OK|次へ|つぎへ|つぎへすすむ|つづきをよむ|やめる|もどる|戻る|キャンセル|×|x|X|✕|✖|ヒント|2択にしぼる|みんなの予想|観客|仲間に相談|電話|ドロップアウト|これで決定|最終決定|🎙️\s*声|✏️\s*メモ|🔊|🐢|👀|🙈)/;

@@ -641,7 +641,7 @@
     return true;
   }
 
-  var EXCL="#menu-overlay,#sl-wagon-modal,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#v14-tts-pill,#v14-tts-hud,#v14-tts-spd-hud,#v14-tts-rep-hud,#v14-tts-spd-pop,#v15-first-speed-modal,#v16-party-quick-pop,#v16-giveup-confirm-overlay,#v16-island-overlay,#v14-park-overlay,#v16-synergy-overlay,#v16-gacha-overlay,.topbar,.hud-bar,#gamepad";
+  var EXCL="#v19-p121-field-poison-bar,#v19-p121-poison-flash,#v19-p121-poison-float,#toast,#menu-overlay,#sl-wagon-modal,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#v14-tts-pill,#v14-tts-hud,#v14-tts-spd-hud,#v14-tts-rep-hud,#v14-tts-spd-pop,#v15-first-speed-modal,#v16-party-quick-pop,#v16-giveup-confirm-overlay,#v16-island-overlay,#v14-park-overlay,#v16-synergy-overlay,#v16-gacha-overlay,.topbar,.hud-bar,#gamepad";
   var SKIP_B=/^(?:はい|いいえ|やめる|とじる|閉じる|もどる|戻る|キャンセル|OK|次へ|つぎへ|つぎへすすむ|つづきをよむ|たたかう|こうげき|攻撃|じゅもん|呪文|とくぎ|特技|まほう|魔法|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|さくせん|作戦|いれかえ|入れ替え|編成|既習|切替|問題切替|ヒント|最強そうび|セーブ|ほしとび|メニュー|MENU|A|B|装備|ステータス|図鑑|なかま|スキル|アイテム|回復|やすむ|買う|売る|かう|うる|はなす|しらべる)$/i;
   var UTIL_B=/既習|問題をかえる|問題を切替|もんだいをかえる|つづきをよむ|つぎへすすむ|読上|ヒントを見|外す\(逃がす\)|くわしく入替|直接入替|馬車へ|先発へ|パーティへ|最後尾|もういちど/;
   var BAD_IC=/swap|hint|tts|skip|close|back|cancel|menu|save|zoom|learned|vol|mute|audio|bgm|ren/i;
@@ -1623,7 +1623,7 @@
   var FALLBACK_TTL_MS = 15000;
   var DIRECT_QUIZ_SEL = "#sl-battle-quiz-modal,[id*='todome'],[id*='hirameki'],[id*='finish-quiz'],[id*='finish_quiz'],[class*='todome'],[data-hq]";
   var TD_SEL = ".v14-td-host,.v14-td-wrap";
-  var EXCL_ANC = "#topbar,header,nav,#hud,.top-bar,#gamepad,#v14-tts-pill,#v14-tts-hud,#v14-tts-spd-pop,#v15-first-speed-modal,#v14-tts-voice-ov,#v14-human-tts-ov,#menu-overlay,.v12-qswap-bar";
+  var EXCL_ANC = "#v19-p121-field-poison-bar,#v19-p121-poison-flash,#v19-p121-poison-float,#toast,#topbar,header,nav,#hud,.top-bar,#gamepad,#v14-tts-pill,#v14-tts-hud,#v14-tts-spd-pop,#v15-first-speed-modal,#v14-tts-voice-ov,#v14-human-tts-ov,#menu-overlay,.v12-qswap-bar";
   var QUIZ_TXT_RE = /(?:とどめの一撃|フィニッシュ|一撃チャンス|追い打ち|防御クイズ|ぼうぎょクイズ|採掘ポイント発見|街の噴水ご利益クイズ|焚き火・スタミナ回復チャンス|隠し通路＆秘宝スポット発見|テンポ最適化|今回は見送る|正解報酬|【単元】|【節】|まだ習ってない|目安\s*[:：]|どれですか|どれ？|正しいもの|まちがい)/;
   var FALLBACK_QUIZ_RE = /(?:ひらめき.*クイズ|ひらめき問題|とどめの一撃|とどめ.*クイズ|フィニッシュ|一撃チャンス|追い打ち|防御クイズ|ぼうぎょクイズ|採掘ポイント発見|街の噴水ご利益クイズ|焚き火・スタミナ回復チャンス|隠し通路＆秘宝スポット発見|テンポ最適化|今回は見送る|正解報酬|【単元】|【節】)/;
   var TIMER_IDCLS_RE = /(?:^|[\s_-])(?:timer|countdown|clock|gauge|progress|meter|timeleft|time[-_]left|v12-tm)(?:$|[\s_-])|v14-tts|v12-qswap/i;
@@ -2985,7 +2985,7 @@
     }
   }
 
-  var IGNORE_ANC = "#v14-tts-pill,#v14-tts-hud,#v14-tts-spd-pop,#v15-first-speed-modal,#v14-tts-voice-ov,#v14-human-tts-ov,#menu-overlay,#v13-pswap-modal,#sl-wagon-modal,#v14-rel-ov,#v14-bh-ov,#gamepad,.v14-bfx-banner";
+  var IGNORE_ANC = "#v19-p121-field-poison-bar,#v19-p121-poison-flash,#v19-p121-poison-float,#toast,#v14-tts-pill,#v14-tts-hud,#v14-tts-spd-pop,#v15-first-speed-modal,#v14-tts-voice-ov,#v14-human-tts-ov,#menu-overlay,#v13-pswap-modal,#sl-wagon-modal,#v14-rel-ov,#v14-bh-ov,#gamepad,.v14-bfx-banner";
   var IGNORE_CLS = /\b(?:v14-td-elim|v14-td-tbtn|v14-ht-btn|v14-td-lisbtn|v14-td-tile|v14-td-card|v14-td-scard|v14-td-mnode|v14-td-nkey|v14-td-mbtn|v14-td-colbtn|v14-td-sub)\b/;
 
   function stopEventBgm(ms) {

@@ -344,7 +344,7 @@
   var SKIP_B=/^(?:はい|いいえ|やめる|とじる|閉じる|もどる|戻る|キャンセル|OK|次へ|つぎへ|つぎへすすむ|つづきをよむ|たたかう|こうげき|攻撃|じゅもん|呪文|とくぎ|特技|まほう|魔法|どうぐ|道具|ぼうぎょ|防御|にげる|逃げる|さくせん|作戦|いれかえ|入れ替え|編成|装備|ステータス|図鑑|なかま|買う|売る|かう|うる|やすむ|泊まる|セーブ|ほしとび|はなす|しらべる|仲間にする|なかまにする|見送る|みおくる)$/i;
   var UTIL_B=/既習|問題をかえる|問題を切替|もんだいをかえる|つづきをよむ|つぎへすすむ|読上|ヒントを見|外す\(逃がす\)|くわしく入替|直接入替|馬車へ|先発へ|パーティへ|もういちど/;
   var BAD_IC=/swap|hint|tts|qbgm|skip|close|back|cancel|menu|save|zoom|learned|vol|mute|audio|bgm/i;
-  var EXCL="#menu-overlay,#sl-wagon-modal,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#v14-tts-pill,#v14-tts-hud,#v14-qbgm-btn";
+  var EXCL="#v19-p121-field-poison-bar,#v19-p121-poison-flash,#v19-p121-poison-float,#toast,#menu-overlay,#sl-wagon-modal,#v13-pswap-modal,#v14-rel-ov,#v14-bh-ov,#v14-tts-pill,#v14-tts-hud,#v14-qbgm-btn";
 
   function notifyQuizStart(mode){
     if(_v15ShouldBlockQuizBgm()){stop(true);return false;}
