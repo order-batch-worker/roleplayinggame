@@ -17,6 +17,15 @@ function makeClassList(el) {
   };
 }
 
+function serializeMockTree(n) {
+  if (!n) return "";
+  const t = String(n.tagName || "div").toLowerCase();
+  const id = n.id ? ` id="${n.id}"` : "";
+  const cls = n.className ? ` class="${n.className}"` : "";
+  const body = n.children && n.children.length ? n.children.map(serializeMockTree).join("") : (n._html || n._text || "");
+  return `<${t}${id}${cls}>${body}</${t}>`;
+}
+
 function makeDoc() {
   const byId = new Map();
   function serializeNode(n) {
@@ -220,8 +229,8 @@ check("2. organizeTitleMenu() を連続呼び出ししても再帰せず1回ず�
 check("3. btn-title-study が3x3タイルとして正しく生成・整形される", () => {
   const btn = doc.getElementById("btn-title-study");
   assert.ok(btn, "#btn-title-study exists");
-  assert.ok(btn.innerHTML.includes("v18-tp-lbl"), "styled as 3x3 tile");
-  assert.ok(btn.innerHTML.includes("家庭学習ノート"), "contains label");
+  assert.ok(serializeMockTree(btn).includes("v18-tp-lbl"), "styled as 3x3 tile");
+  assert.ok(serializeMockTree(btn).includes("家庭学習ノート"), "contains label");
   const menu = doc.querySelector(".title-menu");
   assert.strictEqual(menu.children.length, 9, "all 9 tiles arranged in 3x3 grid");
   assert.strictEqual(menu.children[2].id, "btn-title-study", "3rd tile is btn-title-study");
@@ -240,7 +249,7 @@ check("5. btn-title-study 削除後に ensureTitleStudyButton() を呼ぶと自�
   const before = origCalls;
   sandbox.SL.V18HomeStudyRestore.ensureTitleStudyButton();
   assert.strictEqual(origCalls - before, 1, "re-organized exactly once");
-  assert.ok(doc.getElementById("btn-title-study").innerHTML.includes("v18-tp-lbl"));
+  assert.ok(serializeMockTree(doc.getElementById("btn-title-study")).includes("v18-tp-lbl"));
 });
 
 check("6. 管理ボタン (#v18-title-sheet-admin-btn) もタイトル画面に配置される", () => {

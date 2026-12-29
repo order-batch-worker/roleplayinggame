@@ -15,6 +15,130 @@ function slEnsureChoicesShuffled(arr) {
 
 // v11.0 Core Engine (全単元×4要素①②③④各5問・20,540問対応＆無停止分割ロード版)
 (function() {
+  function v11Clear(el) {
+    if (!el) return;
+    if (typeof el.removeChild === "function") {
+      while (el.firstChild) el.removeChild(el.firstChild);
+    }
+    el.textContent = "";
+  }
+  function v11HasContent(el) {
+    if (!el) return false;
+    if (el.childNodes && el.childNodes.length > 0) return true;
+    if (el.children && el.children.length > 0) return true;
+    return String(el.textContent || "").trim() !== "";
+  }
+  function v11DecodeEntities(s) {
+    return String(s == null ? "" : s)
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&#x27;/gi, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+  }
+  function v11AppendText(parent, txt) {
+    if (!parent || !txt) return;
+    if (typeof document.createTextNode === "function") {
+      parent.appendChild(document.createTextNode(txt));
+    } else {
+      var sp = document.createElement("span");
+      sp.textContent = txt;
+      parent.appendChild(sp);
+    }
+  }
+  function v11AppendSafeHtml(root, htmlStr) {
+    if (!root) return;
+    var ALLOWED_TAGS = {
+      div: 1, span: 1, small: 1, strong: 1, b: 1, i: 1, em: 1, br: 1, hr: 1, p: 1,
+      button: 1, canvas: 1, input: 1, label: 1, ul: 1, ol: 1, li: 1, h1: 1, h2: 1, h3: 1, h4: 1,
+      table: 1, thead: 1, tbody: 1, tr: 1, th: 1, td: 1, img: 1, code: 1, pre: 1
+    };
+    var VOID_TAGS = { br: 1, hr: 1, img: 1, input: 1 };
+    var ALLOWED_ATTRS = {
+      id: 1, "class": 1, style: 1, type: 1, name: 1, value: 1, placeholder: 1, title: 1,
+      disabled: 1, checked: 1, readonly: 1, width: 1, height: 1, src: 1, alt: 1, role: 1, tabindex: 1
+    };
+    var BOOL_ATTRS = { disabled: 1, checked: 1, readonly: 1 };
+    var s = String(htmlStr == null ? "" : htmlStr);
+    var stack = [root];
+    var tagRe = /<\/?([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>/g;
+    var attrRe = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+    var lastIdx = 0;
+    var m;
+    while ((m = tagRe.exec(s)) !== null) {
+      if (m.index > lastIdx) {
+        v11AppendText(stack[stack.length - 1], v11DecodeEntities(s.slice(lastIdx, m.index)));
+      }
+      lastIdx = tagRe.lastIndex;
+      var full = m[0];
+      var tag = m[1].toLowerCase();
+      var rawAttrs = m[2] || "";
+      if (full.charAt(1) === "/") {
+        if (ALLOWED_TAGS[tag] && !VOID_TAGS[tag] && stack.length > 1) {
+          for (var si = stack.length - 1; si >= 1; si--) {
+            if (stack[si].tagName && stack[si].tagName.toLowerCase() === tag) {
+              stack.length = si;
+              break;
+            }
+          }
+        }
+        continue;
+      }
+      if (!ALLOWED_TAGS[tag]) continue;
+      var el = document.createElement(tag);
+      attrRe.lastIndex = 0;
+      var am;
+      while ((am = attrRe.exec(rawAttrs)) !== null) {
+        var an = am[1].toLowerCase();
+        var avRaw = am[2] !== undefined ? am[2] : (am[3] !== undefined ? am[3] : (am[4] !== undefined ? am[4] : ""));
+        var av = v11DecodeEntities(avRaw);
+        if (an.indexOf("on") === 0) continue;
+        var okAttr = !!ALLOWED_ATTRS[an] || an.indexOf("data-") === 0 || an.indexOf("aria-") === 0;
+        if (!okAttr) continue;
+        if (an === "style") {
+          var lowSt = av.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          if (lowSt.indexOf("expression(") !== -1 || lowSt.indexOf("url(") !== -1) continue;
+          if (el.style) el.style.cssText = av;
+          if (typeof el.setAttribute === "function") el.setAttribute("style", av);
+        } else if (an === "class") {
+          el.className = av;
+          if (typeof el.setAttribute === "function") el.setAttribute("class", av);
+        } else if (an === "src") {
+          var lowSrc = av.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          var cPos = lowSrc.indexOf(":");
+          if (cPos !== -1 && lowSrc.indexOf("data:image/") !== 0 && lowSrc.indexOf("blob:") !== 0 && lowSrc.indexOf("http://") !== 0 && lowSrc.indexOf("https://") !== 0) continue;
+          if (typeof el.setAttribute === "function") el.setAttribute("src", av);
+          el.src = av;
+        } else if (BOOL_ATTRS[an]) {
+          el[an === "readonly" ? "readOnly" : an] = true;
+          if (typeof el.setAttribute === "function") el.setAttribute(an, "");
+        } else {
+          if (typeof el.setAttribute === "function") el.setAttribute(an, av);
+          if (an === "id") el.id = av;
+          else if (an === "type") el.type = av;
+          else if (an === "value") el.value = av;
+          else if (an === "placeholder") el.placeholder = av;
+          else if (an === "title") el.title = av;
+          else if (tag === "canvas" && (an === "width" || an === "height")) {
+            var numVal = Number(av);
+            if (!isNaN(numVal)) el[an] = numVal;
+          }
+        }
+      }
+      stack[stack.length - 1].appendChild(el);
+      if (!VOID_TAGS[tag] && !/\/\s*>$/.test(full)) {
+        stack.push(el);
+      }
+    }
+    if (lastIdx < s.length) {
+      v11AppendText(stack[stack.length - 1], v11DecodeEntities(s.slice(lastIdx)));
+    }
+  }
+  function v11SetSafeHtml(el, htmlStr) {
+    v11Clear(el);
+    v11AppendSafeHtml(el, htmlStr);
+  }
+
   window.SL = window.SL || {};
 
   var ALL_GRADES = ["小1","小2","小3","小4","小5","小6","中1","中2","中3"];
@@ -561,8 +685,7 @@ function rebuildQuizIndex(force) {
       }
 
       var heroBadge = (isNew && opts.heroName) ? ("（" + esc(opts.heroName) + "）") : "";
-      modalOverlay.innerHTML =
-        '<div class="menu-head">' +
+      v11SetSafeHtml(modalOverlay, '<div class="menu-head">' +
           '<h2>' + (isNew ? ('学年を選ぼう' + heroBadge) : '🎓 学年の設定') + '</h2>' +
           '<button type="button" class="menu-close" id="grade-modal-close">' + (isNew ? '← 名前へもどる' : '✕ とじる') + '</button>' +
         '</div>' +
@@ -589,11 +712,11 @@ function rebuildQuizIndex(force) {
           '<button type="button" class="action-btn gold" id="grade-modal-ok" style="width:100%;padding:9px;font-size:13px;">' +
             (isNew ? '▶ つぎへ（むずかしさを選ぶ）' : '✔ この設定で保存する') +
           '</button>' +
-        '</div>';
+        '</div>');
 
       document.getElementById("grade-modal-close").addEventListener("click", function() {
         modalOverlay.classList.remove("open");
-        modalOverlay.innerHTML = "";
+        v11Clear(modalOverlay);
         window.SL.Audio.playSE("cancel");
         if (opts.onBack) opts.onBack();
       });
@@ -671,7 +794,7 @@ function rebuildQuizIndex(force) {
         }
         tempQuizGrades = sanitizeQuizGrades(tempQuizGrades, tempPlayerGrade);
         modalOverlay.classList.remove("open");
-        modalOverlay.innerHTML = "";
+        v11Clear(modalOverlay);
         window.SL.Audio.playSE("confirm");
 
         if (isNew) {
@@ -871,13 +994,13 @@ function rebuildQuizIndex(force) {
         if (enemy && enemy.species && enemyCanvas && window.SL.Monsters && window.SL.Monsters.drawMonster) {
           window.SL.Monsters.drawMonster(enemyCanvas, enemy.species);
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     }
     function selectEnemyTarget(idx) {
       if (!active || !enemies[idx] || enemies[idx].hp <= 0) return;
       targetIdx = idx;
       syncTargetEnemy();
-      try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("cursor"); } catch (_) {}
+      try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("cursor"); } catch (_) { void _; }
       renderEnemy();
     }
     var actingIdx = 0;
@@ -1000,7 +1123,7 @@ function rebuildQuizIndex(force) {
           '' +
         '</div>';
       }
-      partyRow.innerHTML = html;
+      v11SetSafeHtml(partyRow, html);
     }
 
     function renderEnemy() {
@@ -1015,13 +1138,12 @@ function rebuildQuizIndex(force) {
       var groupTag = enemies.length > 1
         ? '<span class="badge" style="background:#7c3aed;font-size:9.5px;">残' + aliveCnt + '/' + enemies.length + '体</span>'
         : '';
-      enemyPill.innerHTML =
-        '<span class="badge" style="background:' + col + '">属性:' + esc(attrSubj) + '</span>' +
+      v11SetSafeHtml(enemyPill, '<span class="badge" style="background:' + col + '">属性:' + esc(attrSubj) + '</span>' +
         '<span>' + (enemies.length > 1 ? '🎯 ' : '') + esc(enemy.name) + '</span>' +
         groupTag +
         '<span style="color:#fde047;font-size:9.5px;">⚡2倍</span>' +
         diffBadge +
-        (sparkBonus > 0 ? '<span style="color:#4ade80;font-size:9.5px;">★勧誘UP</span>' : '');
+        (sparkBonus > 0 ? '<span style="color:#4ade80;font-size:9.5px;">★勧誘UP</span>' : ''));
       var pct = Math.max(0, Math.min(100, Math.round((enemy.hp / Math.max(1, enemy.maxHp)) * 100)));
       enemyHpFill.style.width = pct + "%";
       if (window.SL.EnemyUI && window.SL.EnemyUI.update) window.SL.EnemyUI.update(enemy, enemyHpFill);
@@ -1075,8 +1197,7 @@ function rebuildQuizIndex(force) {
         ? ("所持ゴールドの1割（<strong style=\"color:#fca5a5;\">" + p.loss + "G</strong>）が減ります。<br><span style=\"color:#fde68a;\">現在 " + p.before + "G → 撤退後 " + p.after + "G</span>")
         : "現在の所持ゴールドは 0G のため、ゴールドの減少はありません。";
 
-      ov.innerHTML =
-        '<div role="dialog" aria-modal="true" style="width:min(420px,94vw);background:linear-gradient(180deg,#1e293b,#0f172a);border:2px solid #f87171;border-radius:14px;padding:16px 18px;color:#f8fafc;box-shadow:0 18px 42px rgba(0,0,0,0.72);font-family:system-ui,sans-serif;">' +
+      v11SetSafeHtml(ov, '<div role="dialog" aria-modal="true" style="width:min(420px,94vw);background:linear-gradient(180deg,#1e293b,#0f172a);border:2px solid #f87171;border-radius:14px;padding:16px 18px;color:#f8fafc;box-shadow:0 18px 42px rgba(0,0,0,0.72);font-family:system-ui,sans-serif;">' +
           '<div style="font-size:16px;font-weight:900;color:#fecaca;margin-bottom:8px;">🏳 ボス戦をあきらめますか？</div>' +
           '<div style="font-size:13.5px;line-height:1.65;color:#e2e8f0;margin-bottom:14px;">' +
             '『' + bossName.replace(/[<>&"]/g, "") + '』との戦いから撤退すると、<br>' + goldNote + '<br>本当によろしいですか？' +
@@ -1085,7 +1206,7 @@ function rebuildQuizIndex(force) {
             '<button type="button" id="v16-giveup-cancel-btn" style="flex:1 1 130px;min-height:42px;padding:8px 12px;border-radius:9px;border:1.5px solid #38bdf8;background:#1d4ed8;color:#fff;font-size:13px;font-weight:800;cursor:pointer;">⚔ 戦いつづける</button>' +
             '<button type="button" id="v16-giveup-ok-btn" style="flex:1 1 150px;min-height:42px;padding:8px 12px;border-radius:9px;border:1.5px solid #f87171;background:#991b1b;color:#fef2f2;font-size:13px;font-weight:800;cursor:pointer;">🏳 あきらめる' + (p.loss > 0 ? '（-' + p.loss + 'G）' : '') + '</button>' +
           '</div>' +
-        '</div>';
+        '</div>');
 
       var closed = false;
       function cleanup() {
@@ -1096,12 +1217,12 @@ function rebuildQuizIndex(force) {
       }
       function doCancel() {
         cleanup();
-        try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("cancel"); } catch (_) {}
+        try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("cancel"); } catch (_) { void _; }
         if (typeof onCancel === "function") onCancel();
       }
       function doConfirm() {
         cleanup();
-        try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("confirm"); } catch (_) {}
+        try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("confirm"); } catch (_) { void _; }
         if (typeof onConfirm === "function") onConfirm();
       }
       function onKey(ev) {
@@ -1119,7 +1240,7 @@ function rebuildQuizIndex(force) {
       var btnOk = ov.querySelector("#v16-giveup-ok-btn");
       if (btnCancel) {
         btnCancel.addEventListener("click", doCancel);
-        try { btnCancel.focus({ preventScroll: true }); } catch (_) { try { btnCancel.focus(); } catch (__) {} }
+        try { btnCancel.focus({ preventScroll: true }); } catch (_) { try { btnCancel.focus(); } catch (__) { void __; } }
       }
       if (btnOk) btnOk.addEventListener("click", doConfirm);
       return ov;
@@ -1130,7 +1251,7 @@ function rebuildQuizIndex(force) {
       openConfirm: openBossGiveUpConfirm
     };
 
-    function showCommands() { try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
+    function showCommands() { try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch (_) { void _; }
       if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       ensureStateV9();
       var st = window.SL.State.get();
@@ -1151,26 +1272,25 @@ function rebuildQuizIndex(force) {
       lastBattleActionAt = Date.now();
       if (overlay && overlay.classList) overlay.classList.remove("v14-btl-ended", "v14-btl-victory");
       if (window.SL && window.SL.V14BattleEndLock && typeof window.SL.V14BattleEndLock.unlockAll === "function") {
-        try { window.SL.V14BattleEndLock.unlockAll(); } catch (_) {}
+        try { window.SL.V14BattleEndLock.unlockAll(); } catch (_) { void _; }
       }
       subPanel.classList.remove("open", "hirameki-mode");
-      subPanel.innerHTML = "";
+      v11Clear(subPanel);
       cmdBox.style.display = "grid";
       cmdBox.style.pointerEvents = "auto";
       if (window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.onTurnShowCommands) {
         window.SL.MP.Bridge.onTurnShowCommands(actingIdx, st, enemy);
       }
       renderParty();
-      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, true); } catch (_) {}
+      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, true); } catch (_) { void _; }
       setLog((u._v122PreMsg ? (u._v122PreMsg + "\n") : "") + "▶ " + u.name + " は どうする？"); u._v122PreMsg = "";
 
-      cmdBox.innerHTML =
-        '<button type="button" class="bcmd-btn" data-act="attack">⚔ たたかう</button>' +
+      v11SetSafeHtml(cmdBox, '<button type="button" class="bcmd-btn" data-act="attack">⚔ たたかう</button>' +
         '<button type="button" class="bcmd-btn spark" data-act="spark">★ ひらめき<br><small style="font-size:9.5px;color:#fde68a;">何回でもOK</small></button>' +
         '<button type="button" class="bcmd-btn" data-act="magic">✨ じゅもん</button>' +
         '<button type="button" class="bcmd-btn" data-act="item">🎒 どうぐ</button>' +
         '<button type="button" class="bcmd-btn" data-act="defend">🛡 ぼうぎょ</button>' +
-        ((enemy && (enemy.isBoss || enemy.isSuperBoss || enemy.isLastBoss)) ? '<button type="button" class="bcmd-btn" data-act="giveup" style="border-color:#f87171;color:#fecaca;">🏳 あきらめる</button>' : '<button type="button" class="bcmd-btn" data-act="run">💨 にげる</button>');
+        ((enemy && (enemy.isBoss || enemy.isSuperBoss || enemy.isLastBoss)) ? '<button type="button" class="bcmd-btn" data-act="giveup" style="border-color:#f87171;color:#fecaca;">🏳 あきらめる</button>' : '<button type="button" class="bcmd-btn" data-act="run">💨 にげる</button>'));
 
       var btns = cmdBox.querySelectorAll(".bcmd-btn");
       window.SL._mpCoreRunCmd = function(cmd) {
@@ -1219,20 +1339,20 @@ function rebuildQuizIndex(force) {
       }
       if (atkBtn) {
         atkBtn.classList.add("v14-knav-active");
-        try { atkBtn.focus({ preventScroll: true }); } catch (_) { try { atkBtn.focus(); } catch (__) {} }
+        try { atkBtn.focus({ preventScroll: true }); } catch (_) { try { atkBtn.focus(); } catch (__) { void __; } }
       }
       if (window.SL && window.SL.V14BattleCmdKeyNav && typeof window.SL.V14BattleCmdKeyNav.resetToPrimary === "function") {
-        try { window.SL.V14BattleCmdKeyNav.resetToPrimary(true); } catch (_) {}
+        try { window.SL.V14BattleCmdKeyNav.resetToPrimary(true); } catch (_) { void _; }
       }
     }
 
     function hideCommands() {
       turnLocked = true;
-      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}
+      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) { void _; }
       if (cmdBox) {
         cmdBox.style.display = "none";
-        try { cmdBox.querySelectorAll("button").forEach(function (b) { b.disabled = true; }); } catch (_) {}
-        if (!active || !enemy || enemy.hp <= 0) cmdBox.innerHTML = "";
+        try { cmdBox.querySelectorAll("button").forEach(function (b) { b.disabled = true; }); } catch (_) { void _; }
+        if (!active || !enemy || enemy.hp <= 0) v11Clear(cmdBox);
       }
       if (subPanel) subPanel.classList.remove("open", "hirameki-mode");
       if (active) renderParty();
@@ -1358,7 +1478,7 @@ function rebuildQuizIndex(force) {
           if (!active || turnLocked) return;
           turnLocked = true;
           hideCommands();
-          try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("escape"); } catch (_) {}
+          try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("escape"); } catch (_) { void _; }
           var _guEnemy = enemy;
           var _guMapId = (window.SL.State && window.SL.State.get && window.SL.State.get().mapId) || "";
           var _stGu = window.SL.State && window.SL.State.get ? window.SL.State.get() : null;
@@ -1368,10 +1488,10 @@ function rebuildQuizIndex(force) {
             _appliedLoss = _pNow.loss;
             _stGu.gold = _pNow.after;
             if (window.SL.State && typeof window.SL.State.markDirty === "function") {
-              try { window.SL.State.markDirty(); } catch (_) {}
+              try { window.SL.State.markDirty(); } catch (_) { void _; }
             }
             if (window.SL.UI && typeof window.SL.UI.updateHUD === "function") {
-              try { window.SL.UI.updateHUD(); } catch (_) {}
+              try { window.SL.UI.updateHUD(); } catch (_) { void _; }
             }
             if (Array.isArray(_stGu.party)) {
               var _anyAlive = _stGu.party.some(function(_m){ return _m && (_m.hp || 0) > 0; });
@@ -1381,7 +1501,7 @@ function rebuildQuizIndex(force) {
           setLog("パーティは 戦いを あきらめた…" + (_appliedLoss > 0 ? "（所持Gを " + _appliedLoss + "G 失った）" : "") + "\n無理せず態勢を立て直して、戦う直前の場所へ もどった！");
           setTimeout(function () {
             try { endBattle("giveup"); } catch (_) {
-              try { var _bo = document.getElementById("battle-overlay"); if (_bo) _bo.classList.add("hidden"); } catch (__) {}
+              try { var _bo = document.getElementById("battle-overlay"); if (_bo) _bo.classList.add("hidden"); } catch (__) { void __; }
               active = false;
               turnLocked = false;
             }
@@ -1390,7 +1510,7 @@ function rebuildQuizIndex(force) {
                 if (window.SL && window.SL.V14BossHint && typeof window.SL.V14BossHint.showGiveUpHint === "function") {
                   window.SL.V14BossHint.showGiveUpHint(_guEnemy, _guMapId);
                 }
-              } catch (_) {}
+              } catch (_) { void _; }
             }, 120);
           }, 750);
         };
@@ -1422,7 +1542,7 @@ function rebuildQuizIndex(force) {
     }
 
     // Step 1: 教科選択（選択学年の全単元数＆済カウンターを表示）
-    function openHiramekiSubjectSelect(u) { try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {} /*V14_QBGM_SUBJ*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
+    function openHiramekiSubjectSelect(u) { try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) { void _; } /*V14_QBGM_SUBJ*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch (_) { void _; }
       if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       cmdBox.style.display = "none";
       var st = window.SL.State.get();
@@ -1450,7 +1570,7 @@ function rebuildQuizIndex(force) {
           '</span></button>';
       }
       html += '</div><button type="button" class="bcmd-btn" id="hsubj-cancel" style="width:100%;">← もどる</button>';
-      subPanel.innerHTML = html;
+      v11SetSafeHtml(subPanel, html);
       subPanel.classList.add("open", "hirameki-mode");
 
       document.getElementById("hsubj-cancel").addEventListener("click", function() {
@@ -1471,7 +1591,7 @@ function rebuildQuizIndex(force) {
     }
 
     // Step 2: レベル解放済みの ひらめき段階（①〜④）選択
-    function openHiramekiTierSelect(u, chosenSubject) { try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {} /*V14_QBGM_TIER*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch(_){}
+    function openHiramekiTierSelect(u, chosenSubject) { try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) { void _; } /*V14_QBGM_TIER*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizEnd(false);}catch (_) { void _; }
       if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       var lv = u.lv || 1;
       var enemyAttr = enemy.attrSubject || enemy.subject;
@@ -1499,7 +1619,7 @@ function rebuildQuizIndex(force) {
         html += '<div style="font-size:10px;color:#94a3b8;margin:3px 0 6px;">※ 経験値を貯めて Lv.' + nextLockedLv + ' に上がると、さらに強力な「ひらめき」が解放されます。</div>';
       }
       html += '<button type="button" class="bcmd-btn" id="htier-back" style="width:100%;">← 教科を選び直す</button>';
-      subPanel.innerHTML = html;
+      v11SetSafeHtml(subPanel, html);
       subPanel.classList.add("open", "hirameki-mode");
 
       document.getElementById("htier-back").addEventListener("click", function() {
@@ -1527,7 +1647,7 @@ function rebuildQuizIndex(force) {
     }
 
     // Step 3: 学年・教科・単元・節を明示した4択クイズ出題
-    function openHiramekiQuiz(u, chosenSubject, tierObj, _swapPreset) { try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {} /*V14_QBGM_HIRA*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizStart('hirameki');}catch(_){}
+    function openHiramekiQuiz(u, chosenSubject, tierObj, _swapPreset) { try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) { void _; } /*V14_QBGM_HIRA*/ try{window.SL&&window.SL.V14QuizBGM&&window.SL.V14QuizBGM.notifyQuizStart('hirameki');}catch (_) { void _; }
       if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       var _mpQuizRecorded = false;
       var _p169StartAt = Date.now();
@@ -1575,8 +1695,7 @@ var choicesHtml = "";
           '">' + (i + 1) + '. ' + esc(quiz.choices[i].text) + '</button>';
       }
 
-      modal.innerHTML =
-        '<div style="' +
+      v11SetSafeHtml(modal, '<div style="' +
           'width:min(860px,97vw);margin:auto;max-height:none;' +
           'background:#0f172a;color:#f8fafc;border:2.5px solid #60a5fa;' +
           'border-radius:16px;padding:22px 24px;box-shadow:0 24px 60px rgba(0,0,0,0.75);' +
@@ -1598,7 +1717,7 @@ var choicesHtml = "";
           '<div id="sl-bq-swap-host" style="display:none;"></div>' +
           '<div id="sl-bq-choices">' + choicesHtml + '</div>' +
           '<div id="sl-bq-feedback" style="display:none;margin-top:16px;padding:16px 18px;background:#172554;border:2px solid #38bdf8;border-radius:12px;"></div>' +
-        '</div>';
+        '</div>');
 
       document.body.appendChild(modal);
       if (_swapSession && window.SL.QuizSwap && window.SL.QuizSwap.mountBar) {
@@ -1611,7 +1730,7 @@ var choicesHtml = "";
       try {
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
         for (var _bi = 0; _bi < qBtns.length; _bi++) { qBtns[_bi].classList.remove("selected", "sl-hover", "v14-knav-active"); }
-      } catch (_) {}
+      } catch (_) { void _; }
       var quizAnswered = false;
       for (var j = 0; j < qBtns.length; j++) {
         (function(idx) {
@@ -1650,8 +1769,7 @@ var choicesHtml = "";
 
             var fb = document.getElementById("sl-bq-feedback");
             fb.style.display = "block";
-            fb.innerHTML =
-              '<div style="font-size:clamp(20px,2.5vw,25px);font-weight:800;margin-bottom:8px;color:' + (picked.correct ? '#86efac' : '#fca5a5') + ';">' +
+            v11SetSafeHtml(fb, '<div style="font-size:clamp(20px,2.5vw,25px);font-weight:800;margin-bottom:8px;color:' + (picked.correct ? '#86efac' : '#fca5a5') + ';">' +
                 (picked.correct ? '⭕ 大正解！！' : '❌ 不正解… 正解は「' + esc(rightChoice.text) + '」') +
               '</div>' +
               '<div style="font-size:clamp(16px,2vw,19px);line-height:1.7;color:#e0f2fe;margin-bottom:10px;">' +
@@ -1667,7 +1785,7 @@ var choicesHtml = "";
                 'display:block;width:100%;min-height:54px;padding:12px 18px;' +
                 'font-size:clamp(18px,2.1vw,21px);font-weight:800;' +
                 'background:#2563eb;color:#ffffff;border:2px solid #93c5fd;border-radius:12px;cursor:pointer;' +
-              '">つぎへ ▶（戦闘に戻る）</button>';
+              '">つぎへ ▶（戦闘に戻る）</button>');
 
             document.getElementById("sl-bq-next").addEventListener("click", function() {
               modal.remove();
@@ -1747,7 +1865,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         var _mpBrQ = _mpSlQ && _mpSlQ.MP && _mpSlQ.MP.Bridge;
         var _mpBatQ = _mpSlQ && _mpSlQ.MP && _mpSlQ.MP.Battle;
         if (_mpSlQ && typeof _mpSlQ._mpCleanupQuizModal === "function") {
-          try { _mpSlQ._mpCleanupQuizModal(); } catch (_eC) {}
+          try { _mpSlQ._mpCleanupQuizModal(); } catch (_eC) { void _eC; }
         }
         if (_mpBrQ && _mpBrQ.isHost && _mpBrQ.isHost() && _mpBrQ.isBattleOnline && _mpBrQ.isBattleOnline()) {
           var _mpSel = "[data-hq]";
@@ -1842,7 +1960,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
 
             var _mpSyncBanner = function (doneMsg) {
               if (!_mpBanner || !_mpBanner.parentNode) return;
-              _mpActWrap.innerHTML = "";
+              v11Clear(_mpActWrap);
               if (doneMsg) {
                 _mpBanner.style.borderColor = "#4ade80";
                 _mpMsgEl.textContent = doneMsg;
@@ -1874,7 +1992,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
             var _mpCleanup = function () {
               if (_mpAutoNextTimer) { clearTimeout(_mpAutoNextTimer); _mpAutoNextTimer = null; }
               for (var ui = 0; ui < _mpUnsubs.length; ui++) {
-                try { _mpUnsubs[ui](); } catch (_eU) {}
+                try { _mpUnsubs[ui](); } catch (_eU) { void _eU; }
               }
               _mpUnsubs = [];
               if (_mpSlQ && _mpSlQ._mpCleanupQuizModal === _mpCleanup) {
@@ -2015,7 +2133,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
 }
 
     function openSkillMenu(u) {
-      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, true); } catch (_) {}
+      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, true); } catch (_) { void _; }
       if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       cmdBox.style.display = "none";
       if (window.SL && window.SL.DQCatalog && window.SL.DQCatalog.syncHeroSpells) window.SL.DQCatalog.syncHeroSpells(u);
@@ -2039,7 +2157,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
           esc(tag + _scTag + sName) + costTxt + '— ' + esc(sk.desc) + '</button>';
       }
       html += '<button type="button" class="bcmd-btn" id="sk-cancel" style="width:100%;margin-top:4px;">← もどる</button>';
-      subPanel.innerHTML = html;
+      v11SetSafeHtml(subPanel, html);
       subPanel.classList.add("open");
       document.getElementById("sk-cancel").addEventListener("click", function() { window.SL.Audio.playSE("cancel"); showCommands(); });
       var sBtns = subPanel.querySelectorAll("[data-sk]");
@@ -2357,7 +2475,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
     }
 
     function openItemMenu(u) {
-      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, true); } catch (_) {}
+      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, true); } catch (_) { void _; }
       if (!active || !enemy || enemy.hp <= 0) { hideCommands(); return; }
       cmdBox.style.display = "none";
       var st = window.SL.State.get();
@@ -2377,7 +2495,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         }
       }
       html += '<button type="button" class="bcmd-btn" id="bi-cancel" style="width:100%;margin-top:4px;">← もどる</button>';
-      subPanel.innerHTML = html;
+      v11SetSafeHtml(subPanel, html);
       subPanel.classList.add("open");
       document.getElementById("bi-cancel").addEventListener("click", function() { window.SL.Audio.playSE("cancel"); showCommands(); });
       var bBtns = subPanel.querySelectorAll("[data-bi]");
@@ -2593,7 +2711,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         el.classList.remove("screen-shake");
         el.classList.remove("shake-hit");
       });
-      try { void (shell ? shell.offsetWidth : 0); } catch (_) {}
+      try { void (shell ? shell.offsetWidth : 0); } catch (_) { void _; }
       if (shell) {
         shell.classList.add("screen-shake");
         setTimeout(function() { if (shell) shell.classList.remove("screen-shake"); }, 400);
@@ -2652,7 +2770,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         if (curE.species && curE.species.isMetal && !curE._metalSealed) {
           var _fleeRate = curE.species.fleeRate || 0.50;
           if (Math.random() < _fleeRate) {
-            try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("escape"); } catch (_) {}
+            try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("escape"); } catch (_) { void _; }
             curE.hp = 0; curE._countedDead = true; curE._fled = true;
             renderEnemy();
             setLog(curE.name + " は 素早く身をひるがえして 逃げ出してしまった！\n（ヒント：『メタル封じのすず』を使うと逃走を止められるぞ！）");
@@ -2942,9 +3060,8 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         setLog(pages[curPage]);
         if (curPage < pages.length - 1) {
           var nextClicked = false;
-          subPanel.innerHTML =
-            '<button type="button" class="bcmd-btn spark" id="btl-log-next-btn" style="width:100%;">' +
-            '▼ つづきをよむ（' + (curPage + 1) + '/' + pages.length + '）</button>';
+          v11SetSafeHtml(subPanel, '<button type="button" class="bcmd-btn spark" id="btl-log-next-btn" style="width:100%;">' +
+            '▼ つづきをよむ（' + (curPage + 1) + '/' + pages.length + '）</button>');
           subPanel.classList.add("open");
           document.getElementById("btl-log-next-btn").addEventListener("click", function() {
             if (nextClicked) return;
@@ -2955,7 +3072,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
           });
         } else {
           subPanel.classList.remove("open");
-          subPanel.innerHTML = "";
+          v11Clear(subPanel);
           wait(900, finishVictoryFlow);
         }
       }
@@ -2966,10 +3083,9 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
       window.SL.Audio.playSE("recruit");
       enemyCanvas.classList.remove("defeated");
       setLog("なんと！ " + sp.name + "（属性:" + sp.subject + "）が 目をかがやかせて\nいっしょに旅をしたそうに こちらをみている！");
-      subPanel.innerHTML =
-        '<div style="font-size:12px;color:#fde68a;font-weight:700;margin-bottom:6px;">' + esc(sp.name) + '（愛称：' + esc(sp.nick) + '）を なかまにしますか？</div>' +
+      v11SetSafeHtml(subPanel, '<div style="font-size:12px;color:#fde68a;font-weight:700;margin-bottom:6px;">' + esc(sp.name) + '（愛称：' + esc(sp.nick) + '）を なかまにしますか？</div>' +
         '<button type="button" class="choice-btn selected" id="rec-yes">▶ はい、なかまにする！</button>' +
-        '<button type="button" class="choice-btn" id="rec-no">　 いいえ、みおくる</button>';
+        '<button type="button" class="choice-btn" id="rec-no">　 いいえ、みおくる</button>');
       subPanel.classList.add("open");
       var recDone = false;
       document.getElementById("rec-yes").addEventListener("click", function() {
@@ -2991,7 +3107,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
 
     function showContinueBtn(result) {
       var contClicked = false;
-      subPanel.innerHTML = '<button type="button" class="bcmd-btn spark" id="btl-done-btn" style="width:100%;">▼ つぎへすすむ（A / Enter）</button>';
+      v11SetSafeHtml(subPanel, '<button type="button" class="bcmd-btn spark" id="btl-done-btn" style="width:100%;">▼ つぎへすすむ（A / Enter）</button>');
       subPanel.classList.add("open");
       document.getElementById("btl-done-btn").addEventListener("click", function() {
         if (contClicked) return;
@@ -3001,7 +3117,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
       });
     }
 
-    function handleDefeat() { /*V14_BHINT*/ try{window.SL&&window.SL.V14BossHint&&window.SL.V14BossHint.markDefeat();}catch(_){}
+    function handleDefeat() { /*V14_BHINT*/ try{window.SL&&window.SL.V14BossHint&&window.SL.V14BossHint.markDefeat();}catch (_) { void _; }
       if (!active) return;
       hideCommands();
       if (window.SL.EventFX && window.SL.EventFX.playDefeatFade) window.SL.EventFX.playDefeatFade({ label: "パーティは ぜんめつしてしまった……" }); else window.SL.Audio.playSE("defeat");
@@ -3027,30 +3143,30 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
       clearBattleTimer();
       active = false;
       turnLocked = true;
-      if (cmdBox) { cmdBox.style.display = "none"; cmdBox.innerHTML = ""; }
+      if (cmdBox) { cmdBox.style.display = "none"; v11Clear(cmdBox); }
       overlay.classList.remove("open", "v14-btl-ended", "v14-btl-victory");
       if (window.SL.V18MultiBattle && window.SL.V18MultiBattle.clearArena) window.SL.V18MultiBattle.clearArena(overlay);
-      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}
+      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) { void _; }
       enemies = []; targetIdx = 0;
       subPanel.classList.remove("open", "hirameki-mode");
-      subPanel.innerHTML = "";
+      v11Clear(subPanel);
       try {
         if (window.SL.Audio) {
           if (typeof window.SL.Audio.stopBattleAudio === "function") window.SL.Audio.stopBattleAudio();
           else if (typeof window.SL.Audio.stopBGM === "function") window.SL.Audio.stopBGM();
         }
-      } catch (_) {}
-      try { if (window.SL.V14QuizBGM && window.SL.V14QuizBGM.stopAllForField) window.SL.V14QuizBGM.stopAllForField(); } catch (_) {}
-      try { if (window.SL.V14QuizTTS && window.SL.V14QuizTTS.stop) window.SL.V14QuizTTS.stop(); } catch (_) {}
-      try { if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.onBattleEnd) window.SL.V19PoisonChain.onBattleEnd(window.SL.State.get()); } catch (_) {}
-      try { if (window.SL.V19StatusTactics && window.SL.V19StatusTactics.onBattleEnd) window.SL.V19StatusTactics.onBattleEnd(window.SL.State.get()); } catch (_) {}
-      try { if (window.SL.V14BattleEndLock && window.SL.V14BattleEndLock.unlockAll) window.SL.V14BattleEndLock.unlockAll(); } catch (_) {}
+      } catch (_) { void _; }
+      try { if (window.SL.V14QuizBGM && window.SL.V14QuizBGM.stopAllForField) window.SL.V14QuizBGM.stopAllForField(); } catch (_) { void _; }
+      try { if (window.SL.V14QuizTTS && window.SL.V14QuizTTS.stop) window.SL.V14QuizTTS.stop(); } catch (_) { void _; }
+      try { if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.onBattleEnd) window.SL.V19PoisonChain.onBattleEnd(window.SL.State.get()); } catch (_) { void _; }
+      try { if (window.SL.V19StatusTactics && window.SL.V19StatusTactics.onBattleEnd) window.SL.V19StatusTactics.onBattleEnd(window.SL.State.get()); } catch (_) { void _; }
+      try { if (window.SL.V14BattleEndLock && window.SL.V14BattleEndLock.unlockAll) window.SL.V14BattleEndLock.unlockAll(); } catch (_) { void _; }
       var st = window.SL.State.get();
       var m = window.SL.Maps.get(st.mapId);
       if (m && (m.id || m.bgm)) window.SL.Audio.playBGM(m.id || m.bgm);
-      try { if (window.SL.V16LoginGacha && window.SL.V16LoginGacha.syncBattleGuard) window.SL.V16LoginGacha.syncBattleGuard(); } catch (_) {}
-      if (window.SL.Ach) try { window.SL.Ach.checkAll(); } catch (e) {}
-      try { window.SL.UI.updateHUD(); } catch (e) {}
+      try { if (window.SL.V16LoginGacha && window.SL.V16LoginGacha.syncBattleGuard) window.SL.V16LoginGacha.syncBattleGuard(); } catch (_) { void _; }
+      if (window.SL.Ach) try { window.SL.Ach.checkAll(); } catch (e) { void e; }
+      try { window.SL.UI.updateHUD(); } catch (e) { void e; }
       if (window.SL.Engine && window.SL.Engine.clearAllInputs) window.SL.Engine.clearAllInputs();
       var cb = onBattleEnd; onBattleEnd = null;
       if (cb) {
@@ -3064,9 +3180,9 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
       clearBattleTimer();
       lastBattleActionAt = Date.now();
       active = true;
-      if (subPanel) { subPanel.classList.remove("open", "hirameki-mode"); subPanel.innerHTML = ""; }
-      try { if (window.SL.V16LoginGacha) { window.SL.V16LoginGacha.closeAll(); if (window.SL.V16LoginGacha.syncBattleGuard) window.SL.V16LoginGacha.syncBattleGuard(); } } catch (_) {}
-      try { if (window.SL.V14BattleEndLock && window.SL.V14BattleEndLock.unlockAll) window.SL.V14BattleEndLock.unlockAll(); } catch (_) {}
+      if (subPanel) { subPanel.classList.remove("open", "hirameki-mode"); v11Clear(subPanel); }
+      try { if (window.SL.V16LoginGacha) { window.SL.V16LoginGacha.closeAll(); if (window.SL.V16LoginGacha.syncBattleGuard) window.SL.V16LoginGacha.syncBattleGuard(); } } catch (_) { void _; }
+      try { if (window.SL.V14BattleEndLock && window.SL.V14BattleEndLock.unlockAll) window.SL.V14BattleEndLock.unlockAll(); } catch (_) { void _; }
       zoneType = (typeof bgType === "string" && bgType) ? bgType : "field";
       if (window.SL.V18MultiBattle && typeof window.SL.V18MultiBattle.buildGroup === "function") {
         enemies = window.SL.V18MultiBattle.buildGroup(species, zoneType, pickValidEnemyAttr);
@@ -3075,7 +3191,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         single.attrSubject = pickValidEnemyAttr(single.subject);
         single._baseName = single.name;
         if (window.SL.V14Balance && typeof window.SL.V14Balance.applyShinyVariant === "function") {
-          try { window.SL.V14Balance.applyShinyVariant(single); } catch (_) {}
+          try { window.SL.V14Balance.applyShinyVariant(single); } catch (_) { void _; }
         }
         enemies = [single];
       }
@@ -3106,7 +3222,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
       if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.onBattleStart) window.SL.V19PoisonChain.onBattleStart(enemies, window.SL.State.get());
       if (window.SL.V19StatusTactics && window.SL.V19StatusTactics.onBattleStart) window.SL.V19StatusTactics.onBattleStart(enemies, window.SL.State.get());
       setLog((window.SL.V18MultiBattle && window.SL.V18MultiBattle.formatAppearanceLog) ? window.SL.V18MultiBattle.formatAppearanceLog(enemies, _v14bn) : ((enemy.isBoss ? "【ボス出現！】" : "") + enemy.name + "（属性：" + enemy.attrSubject + "）が あらわれた！" + (_v14bn ? "\n" + _v14bn : "")));
-      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) {}
+      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) { void _; }
       wait(850, showCommands);
     }
 
@@ -3114,8 +3230,8 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
     setInterval(function() {
       if (!active || !cmdBox || !subPanel) return;
       if (window.SL.V12 && window.SL.V12.isOpen && window.SL.V12.isOpen()) { lastBattleActionAt = Date.now(); return; }
-      var cmdVisible = cmdBox.style.display !== "none" && cmdBox.innerHTML.trim() !== "";
-      var subVisible = subPanel.classList.contains("open") && subPanel.innerHTML.trim() !== "";
+      var cmdVisible = cmdBox.style.display !== "none" && v11HasContent(cmdBox);
+      var subVisible = subPanel.classList.contains("open") && v11HasContent(subPanel);
       var qModal = document.getElementById("sl-battle-quiz-modal");
       var qOpen = !!(qModal && qModal.classList && qModal.classList.contains("open"));
       if (qOpen) { lastBattleActionAt = Date.now(); return; }
@@ -3229,7 +3345,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
           '</div>';
         }
       }
-      card.innerHTML = html;
+      v11SetSafeHtml(card, html);
       body.appendChild(card);
       document.getElementById("btn-status-grade").addEventListener("click", function() {
         openGradeSetupModal("change", function() {
@@ -3292,7 +3408,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         var mo = document.getElementById("modal-overlay");
         if (mo && mo.classList.contains("open")) {
           mo.classList.remove("open");
-          mo.innerHTML = "";
+          v11Clear(mo);
         }
       };
     }

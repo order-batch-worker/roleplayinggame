@@ -140,7 +140,16 @@ vm.runInNewContext(iqCode, uiSb, { filename: "v14_study_inquiry100.js" });
 vm.runInNewContext(v14Code, uiSb, { filename: "v14_park_core.js" });
 uiSb.SL.V14StudyPark.open("note");
 const modalMock = uiSb.document.body.children.find(c => c.id === "v14-study-park-modal") || uiSb.document.body.children[0];
-const renderedHtml = modalMock && modalMock._body ? modalMock._body.innerHTML : "";
+function collectMockMarkup(el) {
+  if (!el) return "";
+  if (el._html) return String(el._html);
+  const tag = String(el.tagName || "div").toLowerCase();
+  const idAttr = el.id ? ` id="${el.id}"` : "";
+  const clsAttr = el.className ? ` class="${el.className}"` : "";
+  const inner = (el.children || []).map(collectMockMarkup).join("");
+  return `<${tag}${idAttr}${clsAttr}>${inner}${el.textContent || ""}</${tag}>`;
+}
+const renderedHtml = modalMock && modalMock._body ? collectMockMarkup(modalMock._body) : "";
 assert(renderedHtml.length > 1000 && renderedHtml.includes('id="v14-n-subj"') && renderedHtml.includes('id="v14-n-submit"'), "V14StudyPark.open(\"note\") が例外ゼロでフォーム本体を描画できる (len=" + renderedHtml.length + ")");
 
 console.log("PHASE132N_RESULT: ALL PASSED");

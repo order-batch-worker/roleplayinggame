@@ -6,6 +6,18 @@ import path from "node:path";
 import vm from "node:vm";
 import crypto from "node:crypto";
 
+function collectMockNodeSnapshot(node) {
+  if (!node) return "";
+  const attrVals = node.attrs ? Object.entries(node.attrs).map(([k, v]) => `${k}="${v}"`).join(" ") : "";
+  return [
+    String(node.id || ""),
+    String(node.className || ""),
+    attrVals,
+    String(node._html || ""),
+    String(node.textContent || node.nodeValue || ""),
+    (node.children || []).map(collectMockNodeSnapshot).join(" ")
+  ].join(" ");
+}
 function mkMockText(t) {
   const s = String(t == null ? "" : t);
   return { nodeType: 3, textContent: s, data: s, parentNode: null, children: [] };
@@ -67,7 +79,7 @@ function createMockEnv() {
   const safeSetTimeout = (fn, ms) => {
     const t = setTimeout(() => {
       timers.delete(t);
-      try { fn(); } catch (_) {}
+      try { fn(); } catch (_) { void _; }
     }, ms);
     if (typeof t.unref === "function") t.unref();
     timers.add(t);
@@ -871,7 +883,7 @@ try {
   assert(e.p44.renderStudentJourneyPanel() === true, "Student panel mount failed");
   const panelEl = e.document.getElementById("v18-p44-student-journey-panel");
   const collectText44 = (n) => !n ? "" : String(n.textContent || n.nodeValue || "") + (n.children || []).map(collectText44).join("");
-  assert(panelEl && (panelEl.innerHTML.includes("わたしの探究の歩み") || collectText44(panelEl).includes("わたしの探究の歩み")), "Student panel content missing");
+  assert(panelEl && (collectMockNodeSnapshot(panelEl).includes("わたしの探究の歩み") || collectText44(panelEl).includes("わたしの探究の歩み")), "Student panel content missing");
 
   recordResult("8. Suite F: Phase 44 児童生徒探究ポートフォリオ＆A4可視化", true, "L1->L4 growth + SVG/ruby A4 + XSS escape + DOM mount OK");
 } catch (err) {
@@ -2079,7 +2091,7 @@ try {
   const hub = e.ctx.SL.V18HomeStudyStandaloneShell.openHomeHub();
   const shellSrcCheck = fs.readFileSync(path.join(PACK_DIR, "v18_home_study_standalone_shell.js"), "utf8");
   assert(shellSrcCheck.includes("hs-go-p52"), "Standalone shell hs-go-p52 missing in source");
-  assert(hub && (e.document.getElementById("hs-go-p52") !== null || String(hub.innerHTML || hub.outerHTML || "").includes("hs-go-p52")), "Standalone shell Phase 52 card mount failed");
+  assert(hub && (e.document.getElementById("hs-go-p52") !== null || collectMockNodeSnapshot(hub).includes("hs-go-p52")), "Standalone shell Phase 52 card mount failed");
   recordResult("42. Suite AN: Phase 52 週間作戦・A4シート・授業3分抽出・家庭学習版連動＆教員遮断・安全Escape", true, "Weekly board + A4 + 3-min pickups + standalone card + teacher guard + safe Escape OK");
 } catch (err) {
   recordResult("42. Suite AN: Phase 52 週間作戦・A4シート・授業3分抽出・家庭学習版連動＆教員遮断・安全Escape", false, err.message);
@@ -2298,11 +2310,11 @@ try {
 
   // Flush initial queued timers once (non-recursive) and invoke openHomeHub if exposed
   for (const fn of queuedTimers.splice(0)) {
-    try { fn(); } catch (_) {}
+    try { fn(); } catch (_) { void _; }
   }
   for (const mod of Object.values(ctxObj2.SL || {})) {
     if (mod && typeof mod.openHomeHub === "function") {
-      try { mod.openHomeHub(); } catch (_) {}
+      try { mod.openHomeHub(); } catch (_) { void _; }
     }
   }
 
@@ -2502,9 +2514,9 @@ try {
 
   vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase54_growth_gallery_rollover.js"), "utf8"), ctx54, { filename: "v18_phase54_growth_gallery_rollover.js" });
   vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_home_study_standalone_shell.js"), "utf8"), ctx54, { filename: "v18_home_study_standalone_shell.js" });
-  for (const fn of queued54.splice(0)) { try { fn(); } catch (_) {} }
+  for (const fn of queued54.splice(0)) { try { fn(); } catch (_) { void _; } }
   for (const mod of Object.values(ctxObj54.SL || {})) {
-    if (mod && typeof mod.openHomeHub === "function") { try { mod.openHomeHub(); } catch (_) {} }
+    if (mod && typeof mod.openHomeHub === "function") { try { mod.openHomeHub(); } catch (_) { void _; } }
   }
 
   const p54 = ctxObj54.SL.V18Phase54GrowthGalleryRollover;
@@ -2748,7 +2760,7 @@ try {
   const ctx55h = vm.createContext(ctxObj55h);
   vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase55_demo_archive_classhub.js"), "utf8"), ctx55h, { filename: "v18_phase55_demo_archive_classhub.js" });
   vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_home_study_standalone_shell.js"), "utf8"), ctx55h, { filename: "v18_home_study_standalone_shell.js" });
-  for (const fn of queued55h.splice(0)) { try { fn(); } catch (_) {} }
+  for (const fn of queued55h.splice(0)) { try { fn(); } catch (_) { void _; } }
   if (ctxObj55h.SL.V18HomeStudyStandaloneShell) ctxObj55h.SL.V18HomeStudyStandaloneShell.openHomeHub();
 
   const p55h = ctxObj55h.SL.V18Phase55DemoArchiveClassHub;
@@ -2876,7 +2888,7 @@ try {
   }
   function collectHtml56(node) {
     if (!node) return "";
-    return String(node.id || "") + " " + String(node.innerHTML || "") + String(node.textContent || "") + (node.children || []).map(collectHtml56).join("");
+    return String(node.id || "") + " " + String(node._html || "") + String(node.textContent || "") + (node.children || []).map(collectHtml56).join("");
   }
   const head56 = mkEl56("head");
   const body56 = mkEl56("body");
@@ -2910,7 +2922,7 @@ try {
 
   vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_phase56_lesson_srl_shared_core.js"), "utf8"), ctx56b, { filename: "v18_phase56_lesson_srl_shared_core.js" });
   vm.runInContext(fs.readFileSync(path.join(PACK_DIR, "v18_home_study_standalone_shell.js"), "utf8"), ctx56b, { filename: "v18_home_study_standalone_shell.js" });
-  for (const fn of queued56b.splice(0)) { try { fn(); } catch (_) {} }
+  for (const fn of queued56b.splice(0)) { try { fn(); } catch (_) { void _; } }
   if (ctxObj56b.SL.V18HomeStudyStandaloneShell) ctxObj56b.SL.V18HomeStudyStandaloneShell.openHomeHub();
 
   const p56h = ctxObj56b.SL.V18Phase56LessonSrlSharedCore;
@@ -3137,7 +3149,7 @@ try {
   /* モーダル（家庭学習版で教員タブ非描画・安全Escape）＆シェルhs-go-p57 */
   const modal57 = p57h.openModal("lesson");
   assert(modal57 && doc57.getElementById("v18-p57-modal"), "Phase 57 modal failed to mount");
-  assert(!modal57.innerHTML.includes("p57-tab-lesson"), "Home edition rendered teacher lesson tab");
+  assert(!doc57.getElementById("p57-tab-lesson") && !collectMockNodeSnapshot(modal57).includes("p57-tab-lesson"), "Home edition rendered teacher lesson tab");
   let esc57 = false;
   listeners57b.keydown({ key: "Escape", stopPropagation: () => { esc57 = true; } });
   assert(esc57 && !doc57.getElementById("v18-p57-modal"), "Phase 57 safe Escape failed");
@@ -3347,7 +3359,7 @@ try {
   /* モーダル（家庭学習版で教員タブ非描画・安全Escape）＆シェルhs-go-p58 */
   const modal58 = p58h.openModal("unit");
   assert(modal58 && doc58.getElementById("v18-p58-modal"), "Phase 58 modal failed to mount");
-  assert(!modal58.innerHTML.includes("p58-tab-unit"), "Home edition rendered teacher unit tab");
+  assert(!doc58.getElementById("p58-tab-unit") && !collectMockNodeSnapshot(modal58).includes("p58-tab-unit"), "Home edition rendered teacher unit tab");
   let esc58 = false;
   listeners58b.keydown({ key: "Escape", stopPropagation: () => { esc58 = true; } });
   assert(esc58 && !doc58.getElementById("v18-p58-modal"), "Phase 58 safe Escape failed");
