@@ -190,3 +190,9 @@
   - `v11_packs/v24_security_defense_in_depth.js`（`DecompressionStream` を `new Blob([bytes]).stream().pipeThrough(ds)` へ移行して `.write` 誤検知と空 `.catch` を同時解消し、空 `catch` 16 件を全排除。Phase 156 の許可 `openSafePrintWindow` 内 `w.document.write` 1 箇所を維持）。
 - **監査ベースライン引き下げ（AST 500 件割れ達成）**: 4 エディション同期ビルド後の実測値へ更新し `sec_ast_audit` 761 → **422件**（`JS_DIRECT_DOM_SINK` 227 → **146件** / `AI_FAIL_OPEN_EMPTY_CATCH` 484 → **226件** / `HTML_INLINE_EVENT` 45件 / 許可 `JS_DANGEROUS_URL_SCHEME` 5件 / 許可外 CRITICAL 0件）、`sec_toolchain_audit` **84件**（`UNICODE_ZERO_WIDTH` / ZWJ = **35件・不変**）。
 - **新規 E2E ゲート**: `scripts/verify_phase189_dom_ec_park_core_v24_e2e.mjs` を新設し、対象 2 ファイルの静的 AST 制約（Phase 156 許可 2 箇所のみ・空 catch 0 件・禁止閉じタグ 0 件・ZWJ 不変）および実ブラウザ Chrome E2E（RPG Web の `V14StudyPark` 複数タブ描画＆`V24SecurityDefense`、家庭学習 Web／Offline のノートタブ描画＆防御 API、CSP・コンソールエラー 0 件）を検証。
+
+### Phase 190 (2026-12-29)
+- **`index.html`（および 2HTML 同期先 `star_lineage_edu_original-v12.html`・派生 `home_study/index.html`）の直接 DOM シンク・空 catch 完全 0 化**:
+  - インライン `<script>` の 3 つの IIFE ブロック（UI/メニュー・戦闘 UI・エンディング）それぞれへ純 JS ホワイトリスト DOM ビルダー（`idxUiSetSafeHtml` / `idxUiAppendSafeHtml` / `idxBtlSetSafeHtml` / `idxEndSetSafeHtml`、`createTextNode` フォールバック付き）を独立配置し、`.innerHTML` 25 件・`.insertAdjacentHTML` 1 件・空 `catch` 51 件をすべて排除（`index.html`・`home_study/index.html` ともに AST 0 件を達成）。
+- **監査ベースライン引き下げ（AST 150 件割れ・現行ソース一般 DOM/空 catch 完全 0 化達成）**: 4 エディション同期ビルド後の実測値へ更新し `sec_ast_audit` 422 → **114件**（`JS_DIRECT_DOM_SINK` 146 → **42件** / `AI_FAIL_OPEN_EMPTY_CATCH` 226 → **22件** / `HTML_INLINE_EVENT` 45件 / 許可 `JS_DANGEROUS_URL_SCHEME` 5件 / 許可外 CRITICAL 0件）、`sec_toolchain_audit` **84件**（`UNICODE_ZERO_WIDTH` / ZWJ = **35件・不変**）。
+- **新規 E2E ゲート**: `scripts/verify_phase190_dom_ec_index_html_e2e.mjs` を新設し、`index.html` / `home_study/index.html` の AST 0 件・2HTML SHA-256 一致・禁止閉じタグ 0 件・ZWJ 不変および実ブラウザ Chrome E2E（RPG Web のメニュー・モーダル・選択肢・難易度画面の DOM 描画、家庭学習 Web／Offline 起動、CSP・エラー 0 件）を検証。

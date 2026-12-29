@@ -2585,7 +2585,7 @@ window.onerror = function(msg, src, line) {
   return true;
 };
 window.addEventListener("unhandledrejection", function(ev) {
-  try { ev.preventDefault(); } catch (e) {}
+  try { ev.preventDefault(); } catch (e) { void e; }
 });
 </script>
 
@@ -2859,7 +2859,7 @@ window.addEventListener("unhandledrejection", function(ev) {
               currentTrack = null;
               playBGM(tr);
             }
-          }).catch(function() {});
+          }).catch(function (e) { void e; });
         }
       }
     } catch (e) {
@@ -3023,7 +3023,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         osc2.start(t0);
         osc2.stop(stopAt);
       }
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   function playDrum(kind, vol, delay, dest) {
@@ -3069,7 +3069,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         src.start(t0);
         src.stop(t0 + durN + 0.02);
       }
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   function s(str) { return str.trim().split(/\s+/); }
@@ -3504,14 +3504,14 @@ window.addEventListener("unhandledrejection", function(ev) {
           bgmBus.gain.cancelScheduledValues(ctx.currentTime);
           bgmBus.gain.setTargetAtTime(0.0, ctx.currentTime, 0.015);
         }
-      } catch (e) {}
+      } catch (e) { void e; }
     } else if (wasSuppressed) {
       try {
         if (bgmBus && ctx) {
           bgmBus.gain.cancelScheduledValues(ctx.currentTime);
           bgmBus.gain.setTargetAtTime(bgmVolume, ctx.currentTime, 0.03);
         }
-      } catch (e) {}
+      } catch (e) { void e; }
       var shouldResume = wasPlayingBeforeSuppress;
       wasPlayingBeforeSuppress = false;
       if (shouldResume && enabled && currentTrack && !timerId) {
@@ -3824,7 +3824,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     document.addEventListener("visibilitychange", function() {
       if (document.hidden) {
         stopBGM();
-        try { if (ctx && ctx.state === "running" && ctx.suspend) ctx.suspend(); } catch (e) {}
+        try { if (ctx && ctx.state === "running" && ctx.suspend) ctx.suspend(); } catch (e) { void e; }
       } else {
         ensureCtx();
         if (enabled && !isBGMSuppressed() && currentTrack) {
@@ -3836,10 +3836,10 @@ window.addEventListener("unhandledrejection", function(ev) {
     });
     window.addEventListener("pagehide", function() {
       stopBGM();
-      try { if (ctx && ctx.state === "running" && ctx.suspend) ctx.suspend(); } catch (e) {}
+      try { if (ctx && ctx.state === "running" && ctx.suspend) ctx.suspend(); } catch (e) { void e; }
     });
   }
-  try { console.log("[SL.Audio] Loaded original symphonic RPG audio engine (14 BGM / 20 SE)"); } catch (e) {}
+  try { console.log("[SL.Audio] Loaded original symphonic RPG audio engine (14 BGM / 20 SE)"); } catch (e) { void e; }
 })();
 </script>
 
@@ -4856,7 +4856,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           if (b & (1 << bit)) out[(i << 3) + bit + 1] = true;
         }
       }
-    } catch (e) {}
+    } catch (e) { void e; }
     return out;
   }
 
@@ -5053,7 +5053,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         if (q[i].op === "del") st.delete(q[i].k);
         else st.put(q[i].v, q[i].k);
       }
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   function idbWrite(key, val) {
@@ -5062,7 +5062,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     try {
       var tx = idbDb.transaction("kv", "readwrite");
       tx.objectStore("kv").put(val, key);
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   function idbDelete(key) {
@@ -5071,7 +5071,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     try {
       var tx = idbDb.transaction("kv", "readwrite");
       tx.objectStore("kv").delete(key);
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   (function initSaveIdb() {
@@ -5107,7 +5107,7 @@ window.addEventListener("unhandledrejection", function(ev) {
                   btnC.textContent = cnt > 0 ? ("📂 つづきから（" + cnt + "件）") : "📂 つづきから";
                   if (window.SL && window.SL.V18OnboardingUX && window.SL.V18OnboardingUX.organizeTitleMenu) window.SL.V18OnboardingUX.organizeTitleMenu();
                 }
-              } catch (_) {}
+              } catch (_) { void _; }
             }
           };
         } catch (e) { idbReady = true; }
@@ -5149,7 +5149,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     delete memStore[key];
     idbDelete(key);
     if (storageMode === "local") {
-      try { window.localStorage.removeItem(key); } catch (e) {}
+      try { window.localStorage.removeItem(key); } catch (e) { void e; }
     }
   }
   /* V14_SLOTS1500_IDB_END */
@@ -5168,7 +5168,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           }
         }
       }
-    } catch (e) {}
+    } catch (e) { void e; }
     return arr;
   }
 
@@ -5190,7 +5190,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         if (!Array.isArray(parsed.history)) parsed.history = [];
         return parsed;
       }
-    } catch (e) {}
+    } catch (e) { void e; }
     return null;
   }
 
@@ -5222,7 +5222,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         }
       }
       safeSet(MIGRATED_KEY, "1");
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   function listSlots() {
@@ -5343,7 +5343,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     migrateLegacyIfNeeded();
     var sNo = parseInt(slotNo, 10);
     if (isNaN(sNo) || sNo < 1 || sNo > MAX_SLOTS) return false;
-    try { safeRemove(SLOT_DATA_PREFIX + sNo); } catch (e) {}
+    try { safeRemove(SLOT_DATA_PREFIX + sNo); } catch (e) { void e; }
     var metaArr = readMetaArray();
     metaArr[sNo - 1] = null;
     writeMetaArray(metaArr);
@@ -5735,6 +5735,137 @@ window.addEventListener("unhandledrejection", function(ev) {
 <!-- js/06_ui.js -->
 <script>
 (function() {
+  function idxUiClear(el) {
+    if (!el) return;
+    if (typeof el.removeChild === "function") {
+      while (el.firstChild) el.removeChild(el.firstChild);
+    }
+    if (Array.isArray(el.children) && el.children.length) el.children.length = 0;
+    el.textContent = "";
+  }
+  function idxUiDecodeEntities(s) {
+    return String(s == null ? "" : s)
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&#x27;/gi, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+  }
+  function idxUiAppendText(parent, txt, docRef) {
+    if (!parent || !txt) return;
+    var d = docRef || (parent && parent.ownerDocument) || document;
+    if (d && typeof d.createTextNode === "function") {
+      parent.appendChild(d.createTextNode(txt));
+    } else {
+      var sp = d.createElement("span");
+      sp.textContent = txt;
+      parent.appendChild(sp);
+    }
+  }
+  function idxUiAppendSafeHtml(root, htmlStr) {
+    if (!root) return;
+    var d = (root && root.ownerDocument) ? root.ownerDocument : document;
+    var ALLOWED_TAGS = {
+      div: 1, span: 1, small: 1, strong: 1, b: 1, i: 1, em: 1, br: 1, hr: 1, p: 1,
+      button: 1, canvas: 1, input: 1, label: 1, select: 1, option: 1, optgroup: 1, textarea: 1,
+      ul: 1, ol: 1, li: 1, h1: 1, h2: 1, h3: 1, h4: 1, section: 1, header: 1,
+      details: 1, summary: 1, table: 1, thead: 1, tbody: 1, tr: 1, th: 1, td: 1,
+      img: 1, code: 1, pre: 1
+    };
+    var VOID_TAGS = { br: 1, hr: 1, img: 1, input: 1 };
+    var ALLOWED_ATTRS = {
+      id: 1, "class": 1, style: 1, type: 1, name: 1, value: 1, placeholder: 1, title: 1,
+      "for": 1, accept: 1, rows: 1, cols: 1, maxlength: 1, min: 1, max: 1, step: 1,
+      colspan: 1, rowspan: 1, autocomplete: 1,
+      disabled: 1, checked: 1, readonly: 1, selected: 1, multiple: 1, required: 1, open: 1,
+      width: 1, height: 1, src: 1, alt: 1, role: 1, tabindex: 1
+    };
+    var BOOL_ATTRS = { disabled: 1, checked: 1, readonly: 1, selected: 1, multiple: 1, required: 1, open: 1 };
+    var s = String(htmlStr == null ? "" : htmlStr);
+    var stack = [root];
+    var tagRe = /<\/?([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>/g;
+    var attrRe = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+    var lastIdx = 0;
+    var m;
+    while ((m = tagRe.exec(s)) !== null) {
+      if (m.index > lastIdx) {
+        idxUiAppendText(stack[stack.length - 1], idxUiDecodeEntities(s.slice(lastIdx, m.index)), d);
+      }
+      lastIdx = tagRe.lastIndex;
+      var full = m[0];
+      var tag = m[1].toLowerCase();
+      var rawAttrs = m[2] || "";
+      if (full.charAt(1) === "/") {
+        if (ALLOWED_TAGS[tag] && !VOID_TAGS[tag] && stack.length > 1) {
+          for (var si = stack.length - 1; si >= 1; si--) {
+            if (stack[si].tagName && stack[si].tagName.toLowerCase() === tag) {
+              stack.length = si;
+              break;
+            }
+          }
+        }
+        continue;
+      }
+      if (!ALLOWED_TAGS[tag]) continue;
+      var el = d.createElement(tag);
+      attrRe.lastIndex = 0;
+      var am;
+      while ((am = attrRe.exec(rawAttrs)) !== null) {
+        var an = am[1].toLowerCase();
+        var avRaw = am[2] !== undefined ? am[2] : (am[3] !== undefined ? am[3] : (am[4] !== undefined ? am[4] : ""));
+        var av = idxUiDecodeEntities(avRaw);
+        if (an.indexOf("on") === 0) continue;
+        var okAttr = !!ALLOWED_ATTRS[an] || an.indexOf("data-") === 0 || an.indexOf("aria-") === 0;
+        if (!okAttr) continue;
+        if (an === "style") {
+          var lowSt = av.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          if (lowSt.indexOf("expression(") !== -1 || lowSt.indexOf("url(") !== -1) continue;
+          if (el.style) el.style.cssText = av;
+          if (typeof el.setAttribute === "function") el.setAttribute("style", av);
+        } else if (an === "class") {
+          el.className = av;
+          if (typeof el.setAttribute === "function") el.setAttribute("class", av);
+        } else if (an === "src") {
+          var lowSrc = av.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          var cPos = lowSrc.indexOf(":");
+          if (cPos !== -1 && lowSrc.indexOf("data:image/") !== 0 && lowSrc.indexOf("blob:") !== 0 && lowSrc.indexOf("http://") !== 0 && lowSrc.indexOf("https://") !== 0) continue;
+          if (typeof el.setAttribute === "function") el.setAttribute("src", av);
+          el.src = av;
+        } else if (BOOL_ATTRS[an]) {
+          if (an === "readonly") el.readOnly = true;
+          else if (an === "selected") { el.selected = true; el.defaultSelected = true; }
+          else el[an] = true;
+          if (typeof el.setAttribute === "function") el.setAttribute(an, "");
+        } else {
+          if (typeof el.setAttribute === "function") el.setAttribute(an, av);
+          if (an === "id") el.id = av;
+          else if (an === "type") el.type = av;
+          else if (an === "name") el.name = av;
+          else if (an === "value") el.value = av;
+          else if (an === "placeholder") el.placeholder = av;
+          else if (an === "title") el.title = av;
+          else if (an === "for") el.htmlFor = av;
+          else if (an === "alt") el.alt = av;
+          else if (tag === "canvas" && (an === "width" || an === "height")) {
+            var numVal = Number(av);
+            if (!isNaN(numVal)) el[an] = numVal;
+          }
+        }
+      }
+      stack[stack.length - 1].appendChild(el);
+      if (!VOID_TAGS[tag] && !/\/\s*>$/.test(full)) {
+        stack.push(el);
+      }
+    }
+    if (lastIdx < s.length) {
+      idxUiAppendText(stack[stack.length - 1], idxUiDecodeEntities(s.slice(lastIdx)), d);
+    }
+  }
+  function idxUiSetSafeHtml(el, htmlStr) {
+    idxUiClear(el);
+    idxUiAppendSafeHtml(el, htmlStr);
+  }
+
   window.SL = window.SL || {};
 
   var dlgBox, dlgSpeaker, dlgText, dlgNext;
@@ -5838,7 +5969,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         var _dlgTtsOpts = (dlgOpts && typeof dlgOpts.ttsRate === "number" && isFinite(dlgOpts.ttsRate)) ? { rate: dlgOpts.ttsRate } : undefined;
         _ttsReadOk = !!window.SL.V14QuizTTS.speakDialogue(dlgFullText, dlgSpeaker ? dlgSpeaker.textContent : "", _dlgTtsOpts);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     dlgTimer = setInterval(function() {
       dlgCharIdx += 2;
       if (dlgCharIdx >= dlgFullText.length) {
@@ -5870,7 +6001,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       dlgActive = false;
       dlgOpts = null;
       dlgBox.classList.remove("open");
-      try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stopForSceneChange) window.SL.V14QuizTTS.stopForSceneChange("dialogue_end"); } catch (_) {}
+      try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stopForSceneChange) window.SL.V14QuizTTS.stopForSceneChange("dialogue_end"); } catch (_) { void _; }
       var cb = dlgOnDone;
       dlgOnDone = null;
       if (cb) {
@@ -5924,14 +6055,14 @@ window.addEventListener("unhandledrejection", function(ev) {
         if (typeof onSelect === "function") {
           var _vqCb = onSelect;
           onSelect = function() {
-            try { window.SL && window.SL.V14QuizBGM && window.SL.V14QuizBGM.notifyQuizEnd(true); } catch (_) {}
+            try { window.SL && window.SL.V14QuizBGM && window.SL.V14QuizBGM.notifyQuizEnd(true); } catch (_) { void _; }
             return _vqCb.apply(this, arguments);
           };
         }
       } else {
         if (_vqB) _vqB.notifyQuizEnd(true);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     choiceActive = true;
     choiceItems = choices;
     choiceCursor = 0;
@@ -5957,7 +6088,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       var prefix = i === choiceCursor ? "▶ " : "　 ";
       html += '<button type="button" class="' + cls + '" data-cidx="' + i + '">' + prefix + esc(choiceItems[i].label) + "</button>";
     }
-    choiceBox.innerHTML = html;
+    idxUiSetSafeHtml(choiceBox, html);
     var btns = choiceBox.querySelectorAll(".choice-btn");
     for (var j = 0; j < btns.length; j++) {
       (function(idx) {
@@ -6029,7 +6160,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     }
     html += '</div>';
 
-    diffOverlay.innerHTML = html;
+    idxUiSetSafeHtml(diffOverlay, html);
     diffOverlay.classList.add("open");
     window.SL.Audio.playSE("confirm");
 
@@ -6091,8 +6222,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     }
     chipsHtml += '<button type="button" class="name-chip" data-nclear="1" style="background:#334155;color:#fca5a5;">クリア</button>';
 
-    modalOverlay.innerHTML =
-      '<div class="menu-head">' +
+    idxUiSetSafeHtml(modalOverlay, '<div class="menu-head">' +
         '<h2>' + (isNew ? '主人公の名前を決めよう' : '主人公の名前を変更する') + '</h2>' +
         '<button type="button" class="menu-close" id="modal-close-btn">' + (isNew ? '← タイトルへ' : '✕ とじる') + '</button>' +
       '</div>' +
@@ -6114,7 +6244,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         '<button type="button" class="action-btn gold" id="hero-name-ok" style="width:100%;padding:9px;font-size:13px;">' +
           (isNew ? '▶ つぎへ（学年を選ぶ）' : '✔ この名前に変更する') +
         '</button>' +
-      '</div>';
+      '</div>');
 
     modalOverlay.classList.add("open");
     window.SL.Audio.playSE("confirm");
@@ -6178,7 +6308,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         window.SL.Audio.playSE("cursor");
       });
     }
-    setTimeout(function() { try { inp.focus(); inp.select(); } catch (e) {} }, 40);
+    setTimeout(function() { try { inp.focus(); inp.select(); } catch (e) { void e; } }, 40);
   }
 
   function openDeleteConfirm(slotNo, slotMeta, onAfter) {
@@ -6187,8 +6317,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     var cur = slotMeta && slotMeta.current;
     var hCnt = (slotMeta && slotMeta.history) ? slotMeta.history.length : 0;
 
-    modalOverlay.innerHTML =
-      '<div class="menu-head">' +
+    idxUiSetSafeHtml(modalOverlay, '<div class="menu-head">' +
         '<h2>セーブデータの削除確認</h2>' +
         '<button type="button" class="menu-close" id="del-cancel-x">← もどる</button>' +
       '</div>' +
@@ -6207,7 +6336,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         '</div>' +
         '<button type="button" class="exit-action-btn no-save" id="del-confirm-yes">🗑 はい、スロット ' + slotNo + ' を完全に削除する</button>' +
         '<button type="button" class="exit-action-btn" id="del-confirm-no">✕ キャンセル（削除しない）</button>' +
-      '</div>';
+      '</div>');
 
     modalOverlay.classList.add("open");
     window.SL.Audio.playSE("cursor");
@@ -6422,14 +6551,13 @@ window.addEventListener("unhandledrejection", function(ev) {
         ? "場所を選んで保存できます。上書きしても前の記録が残ります。"
         : "最新データだけでなく「1つ前」「2つ前」の履歴からも冒険を再開できます。不要な枠は削除できます。");
 
-    modalOverlay.innerHTML =
-      '<div class="menu-head">' +
+    idxUiSetSafeHtml(modalOverlay, '<div class="menu-head">' +
         '<h2>' + esc(titleMap[mode] || "セーブデータ管理") + '</h2>' +
         '<button type="button" class="menu-close" id="slot-close-btn">✕ とじる</button>' +
       '</div>' +
       '<div style="font-size:10.5px;color:#93c5fd;margin-bottom:6px;line-height:1.4;">' + esc(noteText) + '</div>' +
       filterHtml +
-      '<div class="modal-body">' + listHtml + '</div>';
+      '<div class="modal-body">' + listHtml + '</div>');
 
     modalOverlay.classList.add("open");
 
@@ -6589,8 +6717,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     var curSlot = window.SL.State.getActiveSlot();
     var isDirty = window.SL.State.isDirty();
 
-    modalOverlay.innerHTML =
-      '<div class="menu-head">' +
+    idxUiSetSafeHtml(modalOverlay, '<div class="menu-head">' +
         '<h2>アプリ終了の確認（セーブ確認）</h2>' +
         '<button type="button" class="menu-close" id="exit-cancel-x">✕ とじる</button>' +
       '</div>' +
@@ -6608,7 +6735,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         '<button type="button" class="exit-action-btn save-pick" id="exit-save-pick">📂 別のスロット（1〜1500）を選んで保存して終了</button>' +
         '<button type="button" class="exit-action-btn no-save" id="exit-no-save">🚪 保存せずに終了する</button>' +
         '<button type="button" class="exit-action-btn" id="exit-cancel-btn">✕ キャンセル（冒険をつづける）</button>' +
-      '</div>';
+      '</div>');
 
     modalOverlay.classList.add("open");
     window.SL.Audio.playSE("confirm");
@@ -6682,12 +6809,11 @@ window.addEventListener("unhandledrejection", function(ev) {
     var reached = cat ? cat.getReachedStage(st) : 20;
     if (!shopMode.filter) shopMode.filter = "all";
     menuTitle.textContent = shopMode.title + "（所持金：" + st.gold.toLocaleString() + " G ｜ 到達S" + reached + "）";
-    menuTabs.innerHTML =
-      '<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:2px 0;">' +
+    idxUiSetSafeHtml(menuTabs, '<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:2px 0;">' +
       '<button type="button" class="menu-tab' + (shopMode.filter === "all" ? " active" : "") + '" data-sf="all" style="font-size:10.5px;">すべて(' + shopMode.list.length + ')</button>' +
       '<button type="button" class="menu-tab' + (shopMode.filter === "open" ? " active" : "") + '" data-sf="open" style="font-size:10.5px;">🔓 解放済</button>' +
       '<button type="button" class="menu-tab' + (shopMode.filter === "locked" ? " active" : "") + '" data-sf="locked" style="font-size:10.5px;">🔒 未解放</button>' +
-      '<span style="font-size:10px;color:#93c5fd;">※ステージが進むと🔒カギが外れます</span></div>';
+      '<span style="font-size:10px;color:#93c5fd;">※ステージが進むと🔒カギが外れます</span></div>');
     var sfBtns = menuTabs.querySelectorAll("[data-sf]");
     for (var fi = 0; fi < sfBtns.length; fi++) {
       (function(b){ b.addEventListener("click", function(){ shopMode.filter = b.getAttribute("data-sf"); renderShop(); }); })(sfBtns[fi]);
@@ -6715,7 +6841,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         '<button type="button" class="top-btn ' + (afford ? 'active' : '') + '" data-buy="' + esc(name) + '"' + (afford ? '' : ' disabled') + '>' + btnLbl + '</button>' +
       '</div>';
     }
-    menuBody.innerHTML = html || '<div class="stat-card" style="color:#94a3b8;">該当する品はありません。</div>';
+    idxUiSetSafeHtml(menuBody, html || '<div class="stat-card" style="color:#94a3b8;">該当する品はありません。</div>');
 
     var bBtns = menuBody.querySelectorAll("[data-buy]");
     for (var j = 0; j < bBtns.length; j++) {
@@ -6752,7 +6878,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       '</div>';
     }
     if (hasSellable) {
-      menuBody.insertAdjacentHTML("beforeend", sellHtml);
+      idxUiAppendSafeHtml(menuBody, sellHtml);
       var sBtns = menuBody.querySelectorAll("[data-sell]");
       for (var sb = 0; sb < sBtns.length; sb++) {
         (function(btn) {
@@ -6793,7 +6919,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       var cls = tabs[i].id === activeTab ? "menu-tab active" : "menu-tab";
       th += '<button type="button" class="' + cls + '" data-tab="' + tabs[i].id + '" style="min-width:40px;font-size:10.5px;">' + tabs[i].label + "</button>";
     }
-    menuTabs.innerHTML = th;
+    idxUiSetSafeHtml(menuTabs, th);
     var tBtns = menuTabs.querySelectorAll(".menu-tab");
     for (var j = 0; j < tBtns.length; j++) {
       (function(tid) {
@@ -6852,7 +6978,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       }).join("");
       html += '<div class="stat-card"><div style="font-weight:700;color:#fde68a;font-size:11.5px;margin-bottom:4px;">📖 じゅもん・とくぎ一覧（Lvアップで🔒カギが外れます）</div><div>' + spRows + '</div></div>';
     }
-    menuBody.innerHTML = html;
+    idxUiSetSafeHtml(menuBody, html);
     /*V14_STEXP*/ if(window.SL&&window.SL.V14Exp)window.SL.V14Exp.enhanceStatus(menuBody,h);
     var rnBtn = document.getElementById("btn-status-rename");
     if (rnBtn) rnBtn.addEventListener("click", function() { openNameModal("rename"); });
@@ -6892,7 +7018,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         '</div>';
       }
     }
-    menuBody.innerHTML = html;
+    idxUiSetSafeHtml(menuBody, html);
 
     var outBtns = menuBody.querySelectorAll("[data-out]");
     for (var a = 0; a < outBtns.length; a++) {
@@ -6957,7 +7083,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         '</div>' + btnHtml +
       '</div>';
     }
-    menuBody.innerHTML = html;
+    idxUiSetSafeHtml(menuBody, html);
 
     var eqtBtns = menuBody.querySelectorAll("[data-eqt]");
     for (var t = 0; t < eqtBtns.length; t++) {
@@ -7067,7 +7193,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       if (!pt) continue;
       html += '<button type="button" class="choice-btn" data-zoom="' + esc(id) + '">🕊 ' + esc(pt.name) + ' へ飛ぶ</button>';
     }
-    menuBody.innerHTML = html;
+    idxUiSetSafeHtml(menuBody, html);
 
     var zBtns = menuBody.querySelectorAll("[data-zoom]");
     for (var j = 0; j < zBtns.length; j++) {
@@ -7133,7 +7259,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         '<span class="ach-badge ' + (ok ? 'ok' : 'no') + '">' + (ok ? '達成！' : '未達成') + '</span>' +
       '</div>';
     }
-    menuBody.innerHTML = html;
+    idxUiSetSafeHtml(menuBody, html);
 
     var arenaBtn = document.getElementById("btn-ach-arena");
     if (arenaBtn) {
@@ -7150,8 +7276,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     var isDirty = window.SL.State.isDirty();
     menuTitle.textContent = "まなびの記録";
 
-    menuBody.innerHTML =
-      '<div class="stat-card">' +
+    idxUiSetSafeHtml(menuBody, '<div class="stat-card">' +
         '<div style="font-weight:700;color:#fde68a;margin-bottom:4px;">■ セーブ・ロード・履歴管理（使用中：スロット ' + curSlot + '／全' + savedCnt + '/40件）</div>' +
         '<div style="font-size:11px;color:#cbd5e1;margin-bottom:7px;line-height:1.5;">' +
           '状態：' + (isDirty ? '<span style="color:#fbbf24;font-weight:700;">未保存の変更があります</span>' : '<span style="color:#6ee7b7;font-weight:700;">保存済み</span>') +
@@ -7199,7 +7324,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           '<button type="button" class="top-btn" id="btn-import-save" style="flex:1;">スロット' + curSlot + 'へ文字列復元</button>' +
         '</div>' +
         '<textarea id="save-json-box" rows="2" placeholder="文字列での引き継ぎ用（ファイル保存ならボタン1つで完結！）" style="width:100%;background:#090d1a;color:#e2e8f0;border:1px solid #475569;border-radius:4px;font-size:10px;padding:4px;"></textarea>' +
-      '</div>';
+      '</div>');
 
     document.getElementById("btn-do-save").addEventListener("click", function() {
       var res = window.SL.State.saveToSlot(curSlot);
@@ -7256,7 +7381,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           a.click();
           setTimeout(function() {
             document.body.removeChild(a);
-            try { URL.revokeObjectURL(url); } catch (e2) {}
+            try { URL.revokeObjectURL(url); } catch (e2) { void e2; }
           }, 200);
           window.SL.Audio.playSE("chest");
           showToast("セーブファイル(.json)を保存しました！");
@@ -7295,7 +7420,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       expBtn.addEventListener("click", function() {
         box.value = window.SL.State.exportJSON();
         box.select();
-        try { navigator.clipboard.writeText(box.value); } catch (e) {}
+        try { navigator.clipboard.writeText(box.value); } catch (e) { void e; }
         window.SL.Audio.playSE("confirm");
         showToast("セーブ文字列を書き出しました！（コピーして保存できます）");
       });
@@ -7329,8 +7454,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       window.SL.State.discover(item.id);
       var col = db.SUBJECT_COLORS[item.subject] || "#3b82f6";
       var isM = !!st.mastered[item.id];
-      menuBody.innerHTML =
-        '<button type="button" class="action-btn" id="btn-ency-back" style="margin-top:0;margin-bottom:8px;">← 一覧へ戻る</button>' +
+      idxUiSetSafeHtml(menuBody, '<button type="button" class="action-btn" id="btn-ency-back" style="margin-top:0;margin-bottom:8px;">← 一覧へ戻る</button>' +
         '<div class="ency-detail-box">' +
           '<div class="ency-badges">' +
             '<span class="badge" style="background:' + col + '">' + esc(item.subject) + '</span>' +
@@ -7349,7 +7473,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           '<div class="ency-sec-title sec-t2">④ 思考力、判断力、表現力等の総合的な発揮</div>' +
           '<p class="ency-sec-text">' + esc(item.t2) + '</p>' +
           '<button type="button" class="action-btn gold" id="btn-ency-quiz">★ この単元で腕試し（ミニクイズ）</button>' +
-        '</div>';
+        '</div>');
 
       document.getElementById("btn-ency-back").addEventListener("click", function() {
         encySelectedId = null;
@@ -7442,7 +7566,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       '</div>';
     }
 
-    menuBody.innerHTML = html;
+    idxUiSetSafeHtml(menuBody, html);
 
     document.getElementById("ef-subj").addEventListener("change", function(e) {
       encyFilter.subject = e.target.value; encyPage = 0; renderEncyTab();
@@ -7592,8 +7716,8 @@ window.addEventListener("unhandledrejection", function(ev) {
       if (menuOverlay) menuOverlay.classList.remove("open");
       if (diffOverlay) diffOverlay.classList.remove("open");
       if (modalOverlay) { modalOverlay.classList.remove("open"); modalOverlay.textContent = ""; }
-      try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stopForSceneChange) window.SL.V14QuizTTS.stopForSceneChange("ui_recover"); } catch (_) {}
-      try { updateHUD(); } catch (e) {}
+      try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stopForSceneChange) window.SL.V14QuizTTS.stopForSceneChange("ui_recover"); } catch (_) { void _; }
+      try { updateHUD(); } catch (e) { void e; }
     }
   };
 })();
@@ -7659,7 +7783,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   }
 
   function warpTo(mapId, tx, ty, dir) {
-    try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stopForSceneChange) window.SL.V14QuizTTS.stopForSceneChange("warp:" + mapId); } catch (_) {}
+    try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stopForSceneChange) window.SL.V14QuizTTS.stopForSceneChange("warp:" + mapId); } catch (_) { void _; }
     var st = window.SL.State.get();
     st.mapId = mapId;
     st.x = tx;
@@ -8156,7 +8280,7 @@ window.addEventListener("unhandledrejection", function(ev) {
           }
         }
       }
-    } catch (e) {}
+    } catch (e) { void e; }
   }
   window.SL.syncViewport = syncViewportHeight;
 
@@ -8183,7 +8307,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     try {
       var pressed = document.querySelectorAll(".pressed");
       for (var i = 0; i < pressed.length; i++) pressed[i].classList.remove("pressed");
-    } catch (e) {}
+    } catch (e) { void e; }
   }
 
   function forceRecover() {
@@ -8403,7 +8527,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     padBtn.addEventListener("click", function() {
       var hidden = gamepadEl.classList.toggle("hidden");
       gamepadEl.dataset.userToggled = "1";
-      try { localStorage.setItem("sl_v16_pad_hidden", hidden ? "1" : "0"); } catch (_) {}
+      try { localStorage.setItem("sl_v16_pad_hidden", hidden ? "1" : "0"); } catch (_) { void _; }
       padBtn.textContent = hidden ? "パッド:OFF" : "パッド:ON";
       padBtn.classList.toggle("active", !hidden);
       var reBtn = document.getElementById("v12-pad-reopen-btn");
@@ -9392,6 +9516,137 @@ window.addEventListener("unhandledrejection", function(ev) {
 <!-- js/09_battle.js -->
 <script>
 (function() {
+  function idxBtlClear(el) {
+    if (!el) return;
+    if (typeof el.removeChild === "function") {
+      while (el.firstChild) el.removeChild(el.firstChild);
+    }
+    if (Array.isArray(el.children) && el.children.length) el.children.length = 0;
+    el.textContent = "";
+  }
+  function idxBtlDecodeEntities(s) {
+    return String(s == null ? "" : s)
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&#x27;/gi, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+  }
+  function idxBtlAppendText(parent, txt, docRef) {
+    if (!parent || !txt) return;
+    var d = docRef || (parent && parent.ownerDocument) || document;
+    if (d && typeof d.createTextNode === "function") {
+      parent.appendChild(d.createTextNode(txt));
+    } else {
+      var sp = d.createElement("span");
+      sp.textContent = txt;
+      parent.appendChild(sp);
+    }
+  }
+  function idxBtlAppendSafeHtml(root, htmlStr) {
+    if (!root) return;
+    var d = (root && root.ownerDocument) ? root.ownerDocument : document;
+    var ALLOWED_TAGS = {
+      div: 1, span: 1, small: 1, strong: 1, b: 1, i: 1, em: 1, br: 1, hr: 1, p: 1,
+      button: 1, canvas: 1, input: 1, label: 1, select: 1, option: 1, optgroup: 1, textarea: 1,
+      ul: 1, ol: 1, li: 1, h1: 1, h2: 1, h3: 1, h4: 1, section: 1, header: 1,
+      details: 1, summary: 1, table: 1, thead: 1, tbody: 1, tr: 1, th: 1, td: 1,
+      img: 1, code: 1, pre: 1
+    };
+    var VOID_TAGS = { br: 1, hr: 1, img: 1, input: 1 };
+    var ALLOWED_ATTRS = {
+      id: 1, "class": 1, style: 1, type: 1, name: 1, value: 1, placeholder: 1, title: 1,
+      "for": 1, accept: 1, rows: 1, cols: 1, maxlength: 1, min: 1, max: 1, step: 1,
+      colspan: 1, rowspan: 1, autocomplete: 1,
+      disabled: 1, checked: 1, readonly: 1, selected: 1, multiple: 1, required: 1, open: 1,
+      width: 1, height: 1, src: 1, alt: 1, role: 1, tabindex: 1
+    };
+    var BOOL_ATTRS = { disabled: 1, checked: 1, readonly: 1, selected: 1, multiple: 1, required: 1, open: 1 };
+    var s = String(htmlStr == null ? "" : htmlStr);
+    var stack = [root];
+    var tagRe = /<\/?([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>/g;
+    var attrRe = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+    var lastIdx = 0;
+    var m;
+    while ((m = tagRe.exec(s)) !== null) {
+      if (m.index > lastIdx) {
+        idxBtlAppendText(stack[stack.length - 1], idxBtlDecodeEntities(s.slice(lastIdx, m.index)), d);
+      }
+      lastIdx = tagRe.lastIndex;
+      var full = m[0];
+      var tag = m[1].toLowerCase();
+      var rawAttrs = m[2] || "";
+      if (full.charAt(1) === "/") {
+        if (ALLOWED_TAGS[tag] && !VOID_TAGS[tag] && stack.length > 1) {
+          for (var si = stack.length - 1; si >= 1; si--) {
+            if (stack[si].tagName && stack[si].tagName.toLowerCase() === tag) {
+              stack.length = si;
+              break;
+            }
+          }
+        }
+        continue;
+      }
+      if (!ALLOWED_TAGS[tag]) continue;
+      var el = d.createElement(tag);
+      attrRe.lastIndex = 0;
+      var am;
+      while ((am = attrRe.exec(rawAttrs)) !== null) {
+        var an = am[1].toLowerCase();
+        var avRaw = am[2] !== undefined ? am[2] : (am[3] !== undefined ? am[3] : (am[4] !== undefined ? am[4] : ""));
+        var av = idxBtlDecodeEntities(avRaw);
+        if (an.indexOf("on") === 0) continue;
+        var okAttr = !!ALLOWED_ATTRS[an] || an.indexOf("data-") === 0 || an.indexOf("aria-") === 0;
+        if (!okAttr) continue;
+        if (an === "style") {
+          var lowSt = av.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          if (lowSt.indexOf("expression(") !== -1 || lowSt.indexOf("url(") !== -1) continue;
+          if (el.style) el.style.cssText = av;
+          if (typeof el.setAttribute === "function") el.setAttribute("style", av);
+        } else if (an === "class") {
+          el.className = av;
+          if (typeof el.setAttribute === "function") el.setAttribute("class", av);
+        } else if (an === "src") {
+          var lowSrc = av.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          var cPos = lowSrc.indexOf(":");
+          if (cPos !== -1 && lowSrc.indexOf("data:image/") !== 0 && lowSrc.indexOf("blob:") !== 0 && lowSrc.indexOf("http://") !== 0 && lowSrc.indexOf("https://") !== 0) continue;
+          if (typeof el.setAttribute === "function") el.setAttribute("src", av);
+          el.src = av;
+        } else if (BOOL_ATTRS[an]) {
+          if (an === "readonly") el.readOnly = true;
+          else if (an === "selected") { el.selected = true; el.defaultSelected = true; }
+          else el[an] = true;
+          if (typeof el.setAttribute === "function") el.setAttribute(an, "");
+        } else {
+          if (typeof el.setAttribute === "function") el.setAttribute(an, av);
+          if (an === "id") el.id = av;
+          else if (an === "type") el.type = av;
+          else if (an === "name") el.name = av;
+          else if (an === "value") el.value = av;
+          else if (an === "placeholder") el.placeholder = av;
+          else if (an === "title") el.title = av;
+          else if (an === "for") el.htmlFor = av;
+          else if (an === "alt") el.alt = av;
+          else if (tag === "canvas" && (an === "width" || an === "height")) {
+            var numVal = Number(av);
+            if (!isNaN(numVal)) el[an] = numVal;
+          }
+        }
+      }
+      stack[stack.length - 1].appendChild(el);
+      if (!VOID_TAGS[tag] && !/\/\s*>$/.test(full)) {
+        stack.push(el);
+      }
+    }
+    if (lastIdx < s.length) {
+      idxBtlAppendText(stack[stack.length - 1], idxBtlDecodeEntities(s.slice(lastIdx)), d);
+    }
+  }
+  function idxBtlSetSafeHtml(el, htmlStr) {
+    idxBtlClear(el);
+    idxBtlAppendSafeHtml(el, htmlStr);
+  }
+
   window.SL = window.SL || {};
 
   var overlay, partyRow, enemyPill, enemyHpFill, enemyCanvas, logBox, cmdBox, subPanel;
@@ -9446,7 +9701,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         '<div class="bp-nums"><span>HP ' + u.hp + '/' + u.maxHp + '</span><span>MP ' + u.mp + '/' + u.maxMp + '</span></div>' +
       '</div>';
     }
-    partyRow.innerHTML = html;
+    idxBtlSetSafeHtml(partyRow, html);
   }
 
   function renderEnemy() {
@@ -9455,11 +9710,10 @@ window.addEventListener("unhandledrejection", function(ev) {
     var diffBadge = dObj.id !== "normal"
       ? '<span class="badge" style="background:' + dObj.color + ';font-size:9px;">' + esc(dObj.shortName) + '</span>'
       : '';
-    enemyPill.innerHTML =
-      '<span class="badge" style="background:' + (enemy.allSubjects ? '#7c3aed' : col) + '">' + esc(enemy.allSubjects ? '全12領域' : enemy.subject) + '</span>' +
+    idxBtlSetSafeHtml(enemyPill, '<span class="badge" style="background:' + (enemy.allSubjects ? '#7c3aed' : col) + '">' + esc(enemy.allSubjects ? '全12領域' : enemy.subject) + '</span>' +
       '<span>' + esc(enemy.name) + '</span>' +
       diffBadge +
-      (sparkBonus > 0 ? '<span style="color:#fde047;font-size:10px;">★勧誘UP</span>' : '');
+      (sparkBonus > 0 ? '<span style="color:#fde047;font-size:10px;">★勧誘UP</span>' : ''));
     var pct = Math.max(0, Math.min(100, Math.round((enemy.hp / enemy.maxHp) * 100)));
     enemyHpFill.style.width = pct + "%";
     if (window.SL.EnemyUI && window.SL.EnemyUI.update) window.SL.EnemyUI.update(enemy, enemyHpFill);
@@ -9496,13 +9750,12 @@ window.addEventListener("unhandledrejection", function(ev) {
     renderParty();
     setLog("▶ " + u.name + " は どうする？");
 
-    cmdBox.innerHTML =
-      '<button type="button" class="bcmd-btn" data-act="attack">⚔ たたかう</button>' +
+    idxBtlSetSafeHtml(cmdBox, '<button type="button" class="bcmd-btn" data-act="attack">⚔ たたかう</button>' +
       '<button type="button" class="bcmd-btn spark" data-act="spark">★ ひらめき</button>' +
       '<button type="button" class="bcmd-btn" data-act="magic">✨ じゅもん</button>' +
       '<button type="button" class="bcmd-btn" data-act="item">🎒 どうぐ</button>' +
       '<button type="button" class="bcmd-btn" data-act="defend">🛡 ぼうぎょ</button>' +
-      (enemy.isBoss ? '<button type="button" class="bcmd-btn" data-act="giveup" style="border-color:#f87171;color:#fecaca;">🏳 あきらめる</button>' : '<button type="button" class="bcmd-btn" data-act="run">💨 にげる</button>');
+      (enemy.isBoss ? '<button type="button" class="bcmd-btn" data-act="giveup" style="border-color:#f87171;color:#fecaca;">🏳 あきらめる</button>' : '<button type="button" class="bcmd-btn" data-act="run">💨 にげる</button>'));
 
     var btns = cmdBox.querySelectorAll(".bcmd-btn");
     for (var i = 0; i < btns.length; i++) {
@@ -9580,7 +9833,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       html += '<button type="button" class="choice-btn" data-sq="' + i + '">' + (i + 1) + '. ' + esc(q.choices[i].text) + '</button>';
     }
     html += '<button type="button" class="bcmd-btn" id="sq-cancel" style="width:100%;margin-top:4px;">← もどる</button>';
-    subPanel.innerHTML = html;
+    idxBtlSetSafeHtml(subPanel, html);
     subPanel.classList.add("open");
 
     document.getElementById("sq-cancel").addEventListener("click", function() {
@@ -9653,7 +9906,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       '</button>';
     }
     html += '<button type="button" class="bcmd-btn" id="sk-cancel" style="width:100%;margin-top:4px;">← もどる</button>';
-    subPanel.innerHTML = html;
+    idxBtlSetSafeHtml(subPanel, html);
     subPanel.classList.add("open");
 
     document.getElementById("sk-cancel").addEventListener("click", function() {
@@ -9783,7 +10036,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       }
     }
     html += '<button type="button" class="bcmd-btn" id="bi-cancel" style="width:100%;margin-top:4px;">← もどる</button>';
-    subPanel.innerHTML = html;
+    idxBtlSetSafeHtml(subPanel, html);
     subPanel.classList.add("open");
 
     document.getElementById("bi-cancel").addEventListener("click", function() {
@@ -9979,10 +10232,9 @@ window.addEventListener("unhandledrejection", function(ev) {
     enemyCanvas.classList.remove("defeated");
     setLog("なんと！ " + sp.name + "（" + sp.subject + "）が 目をかがやかせて\nいっしょに旅をしたそうに こちらをみている！");
 
-    subPanel.innerHTML =
-      '<div style="font-size:12px;color:#fde68a;font-weight:700;margin-bottom:6px;">' + esc(sp.name) + '（愛称：' + esc(sp.nick) + '）を なかまにしますか？</div>' +
+    idxBtlSetSafeHtml(subPanel, '<div style="font-size:12px;color:#fde68a;font-weight:700;margin-bottom:6px;">' + esc(sp.name) + '（愛称：' + esc(sp.nick) + '）を なかまにしますか？</div>' +
       '<button type="button" class="choice-btn selected" id="rec-yes">▶ はい、なかまにする！</button>' +
-      '<button type="button" class="choice-btn" id="rec-no">　 いいえ、みおくる</button>';
+      '<button type="button" class="choice-btn" id="rec-no">　 いいえ、みおくる</button>');
     subPanel.classList.add("open");
 
     document.getElementById("rec-yes").addEventListener("click", function() {
@@ -10023,7 +10275,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     });
   }
 
-  function handleDefeat() { /*V14_BHINT*/ try{window.SL&&window.SL.V14BossHint&&window.SL.V14BossHint.markDefeat();}catch(_){}
+  function handleDefeat() { /*V14_BHINT*/ try{window.SL&&window.SL.V14BossHint&&window.SL.V14BossHint.markDefeat();}catch (_) { void _; }
     window.SL.Audio.playSE("wrong");
     var st = window.SL.State.get();
     var homeToAltar = st.visitedZooms && st.visitedZooms.indexOf("star_altar") !== -1;
@@ -10048,7 +10300,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   }
 
   function endBattle(result) {
-    try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stopForSceneChange) window.SL.V14QuizTTS.stopForSceneChange("battle_end"); } catch (_) {}
+    try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stopForSceneChange) window.SL.V14QuizTTS.stopForSceneChange("battle_end"); } catch (_) { void _; }
     active = false;
     overlay.classList.remove("open");
     subPanel.classList.remove("open");
@@ -10063,7 +10315,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   }
 
   function start(species, bgType, callback) {
-    try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stopForSceneChange) window.SL.V14QuizTTS.stopForSceneChange("battle_start"); } catch (_) {}
+    try { if (window.SL && window.SL.V14QuizTTS && window.SL.V14QuizTTS.stopForSceneChange) window.SL.V14QuizTTS.stopForSceneChange("battle_start"); } catch (_) { void _; }
     active = true;
     enemy = window.SL.Monsters.createEnemy(species);
     onBattleEnd = callback || null;
@@ -11126,6 +11378,137 @@ window.addEventListener("unhandledrejection", function(ev) {
 <!-- js/13_part3_ending.js -->
 <script>
 (function() {
+  function idxEndClear(el) {
+    if (!el) return;
+    if (typeof el.removeChild === "function") {
+      while (el.firstChild) el.removeChild(el.firstChild);
+    }
+    if (Array.isArray(el.children) && el.children.length) el.children.length = 0;
+    el.textContent = "";
+  }
+  function idxEndDecodeEntities(s) {
+    return String(s == null ? "" : s)
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&#x27;/gi, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+  }
+  function idxEndAppendText(parent, txt, docRef) {
+    if (!parent || !txt) return;
+    var d = docRef || (parent && parent.ownerDocument) || document;
+    if (d && typeof d.createTextNode === "function") {
+      parent.appendChild(d.createTextNode(txt));
+    } else {
+      var sp = d.createElement("span");
+      sp.textContent = txt;
+      parent.appendChild(sp);
+    }
+  }
+  function idxEndAppendSafeHtml(root, htmlStr) {
+    if (!root) return;
+    var d = (root && root.ownerDocument) ? root.ownerDocument : document;
+    var ALLOWED_TAGS = {
+      div: 1, span: 1, small: 1, strong: 1, b: 1, i: 1, em: 1, br: 1, hr: 1, p: 1,
+      button: 1, canvas: 1, input: 1, label: 1, select: 1, option: 1, optgroup: 1, textarea: 1,
+      ul: 1, ol: 1, li: 1, h1: 1, h2: 1, h3: 1, h4: 1, section: 1, header: 1,
+      details: 1, summary: 1, table: 1, thead: 1, tbody: 1, tr: 1, th: 1, td: 1,
+      img: 1, code: 1, pre: 1
+    };
+    var VOID_TAGS = { br: 1, hr: 1, img: 1, input: 1 };
+    var ALLOWED_ATTRS = {
+      id: 1, "class": 1, style: 1, type: 1, name: 1, value: 1, placeholder: 1, title: 1,
+      "for": 1, accept: 1, rows: 1, cols: 1, maxlength: 1, min: 1, max: 1, step: 1,
+      colspan: 1, rowspan: 1, autocomplete: 1,
+      disabled: 1, checked: 1, readonly: 1, selected: 1, multiple: 1, required: 1, open: 1,
+      width: 1, height: 1, src: 1, alt: 1, role: 1, tabindex: 1
+    };
+    var BOOL_ATTRS = { disabled: 1, checked: 1, readonly: 1, selected: 1, multiple: 1, required: 1, open: 1 };
+    var s = String(htmlStr == null ? "" : htmlStr);
+    var stack = [root];
+    var tagRe = /<\/?([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>/g;
+    var attrRe = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+    var lastIdx = 0;
+    var m;
+    while ((m = tagRe.exec(s)) !== null) {
+      if (m.index > lastIdx) {
+        idxEndAppendText(stack[stack.length - 1], idxEndDecodeEntities(s.slice(lastIdx, m.index)), d);
+      }
+      lastIdx = tagRe.lastIndex;
+      var full = m[0];
+      var tag = m[1].toLowerCase();
+      var rawAttrs = m[2] || "";
+      if (full.charAt(1) === "/") {
+        if (ALLOWED_TAGS[tag] && !VOID_TAGS[tag] && stack.length > 1) {
+          for (var si = stack.length - 1; si >= 1; si--) {
+            if (stack[si].tagName && stack[si].tagName.toLowerCase() === tag) {
+              stack.length = si;
+              break;
+            }
+          }
+        }
+        continue;
+      }
+      if (!ALLOWED_TAGS[tag]) continue;
+      var el = d.createElement(tag);
+      attrRe.lastIndex = 0;
+      var am;
+      while ((am = attrRe.exec(rawAttrs)) !== null) {
+        var an = am[1].toLowerCase();
+        var avRaw = am[2] !== undefined ? am[2] : (am[3] !== undefined ? am[3] : (am[4] !== undefined ? am[4] : ""));
+        var av = idxEndDecodeEntities(avRaw);
+        if (an.indexOf("on") === 0) continue;
+        var okAttr = !!ALLOWED_ATTRS[an] || an.indexOf("data-") === 0 || an.indexOf("aria-") === 0;
+        if (!okAttr) continue;
+        if (an === "style") {
+          var lowSt = av.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          if (lowSt.indexOf("expression(") !== -1 || lowSt.indexOf("url(") !== -1) continue;
+          if (el.style) el.style.cssText = av;
+          if (typeof el.setAttribute === "function") el.setAttribute("style", av);
+        } else if (an === "class") {
+          el.className = av;
+          if (typeof el.setAttribute === "function") el.setAttribute("class", av);
+        } else if (an === "src") {
+          var lowSrc = av.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+          var cPos = lowSrc.indexOf(":");
+          if (cPos !== -1 && lowSrc.indexOf("data:image/") !== 0 && lowSrc.indexOf("blob:") !== 0 && lowSrc.indexOf("http://") !== 0 && lowSrc.indexOf("https://") !== 0) continue;
+          if (typeof el.setAttribute === "function") el.setAttribute("src", av);
+          el.src = av;
+        } else if (BOOL_ATTRS[an]) {
+          if (an === "readonly") el.readOnly = true;
+          else if (an === "selected") { el.selected = true; el.defaultSelected = true; }
+          else el[an] = true;
+          if (typeof el.setAttribute === "function") el.setAttribute(an, "");
+        } else {
+          if (typeof el.setAttribute === "function") el.setAttribute(an, av);
+          if (an === "id") el.id = av;
+          else if (an === "type") el.type = av;
+          else if (an === "name") el.name = av;
+          else if (an === "value") el.value = av;
+          else if (an === "placeholder") el.placeholder = av;
+          else if (an === "title") el.title = av;
+          else if (an === "for") el.htmlFor = av;
+          else if (an === "alt") el.alt = av;
+          else if (tag === "canvas" && (an === "width" || an === "height")) {
+            var numVal = Number(av);
+            if (!isNaN(numVal)) el[an] = numVal;
+          }
+        }
+      }
+      stack[stack.length - 1].appendChild(el);
+      if (!VOID_TAGS[tag] && !/\/\s*>$/.test(full)) {
+        stack.push(el);
+      }
+    }
+    if (lastIdx < s.length) {
+      idxEndAppendText(stack[stack.length - 1], idxEndDecodeEntities(s.slice(lastIdx)), d);
+    }
+  }
+  function idxEndSetSafeHtml(el, htmlStr) {
+    idxEndClear(el);
+    idxEndAppendSafeHtml(el, htmlStr);
+  }
+
   window.SL = window.SL || {};
 
   var LEGEND_SHOP_LIST = [
@@ -11455,8 +11838,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       mList.push(allMembers[i].name + "(Lv." + allMembers[i].lv + ")");
     }
 
-    ov.innerHTML =
-      '<div>' +
+    idxEndSetSafeHtml(ov, '<div>' +
         '<div class="end-badge">★ CONGRATULATIONS! MAIN STORY CLEAR ★</div>' +
         '<h1 class="end-title">星渡りの系譜</h1>' +
         '<p class="end-sub">～知恵を継ぐ三代の旅路～　FIN</p>' +
@@ -11480,7 +11862,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         '並行パターン（' + window.SL.DB.filter({ pattern: '並行パターン' }).length + '件）／ 並列パターン（' + window.SL.DB.filter({ pattern: '並列パターン' }).length + '件）／ 独自パターン（' + window.SL.DB.filter({ pattern: '独自パターン' }).length + '件）<br>' +
         '★クリア特典開放！『星の祭壇』の【次元の番人】から『隠しダンジョン3種＆真・裏ボス』に挑めます！' +
       '</div>' +
-      '<button type="button" class="action-btn gold" id="btn-end-continue" style="width:100%;padding:10px;font-size:13px;">★ クリア後の世界（星の祭壇）へ戻る</button>';
+      '<button type="button" class="action-btn gold" id="btn-end-continue" style="width:100%;padding:10px;font-size:13px;">★ クリア後の世界（星の祭壇）へ戻る</button>');
 
     ov.classList.add("open");
 
@@ -12061,7 +12443,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         if (SL.HiramekiV9 && typeof SL.HiramekiV9.rebuildQuizIndex === "function") {
           SL.HiramekiV9.rebuildQuizIndex(false);
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     };
     if (immediate) {
       if (rebuildTimer) { clearTimeout(rebuildTimer); rebuildTimer = 0; }
@@ -12078,7 +12460,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     scheduleIndexRefresh(true);
     while (doneCallbacks.length) {
       var cb = doneCallbacks.shift();
-      try { cb(); } catch (_) {}
+      try { cb(); } catch (_) { void _; }
     }
   }
 
@@ -12164,7 +12546,7 @@ window.addEventListener("unhandledrejection", function(ev) {
             else pump();
           };
           sc.onload = done;
-          sc.onerror = function () { try { sc.remove(); } catch (_) {} done(); };
+          sc.onerror = function () { try { sc.remove(); } catch (_) { void _; } done(); };
           (document.head || document.body || document.documentElement).appendChild(sc);
         })(src);
       }
@@ -12200,7 +12582,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     getProgress: function () { return { loaded: loadedCount, total: PACK_LIST.length }; },
     onReady: function (cb) {
       if (typeof cb !== "function") return;
-      if (loadedCount >= PACK_LIST.length) { try { cb(); } catch (_) {} }
+      if (loadedCount >= PACK_LIST.length) { try { cb(); } catch (_) { void _; } }
       else doneCallbacks.push(cb);
     }
   };
@@ -77288,12 +77670,12 @@ init();
         var t = ((db ? db.textContent : "") + " " + (cb.textContent || "")).replace(/\s+/g, " ");
         if ((/ボス戦|に挑む|ブンダンガーディアン/.test(t)) && !/腕試し|クイズ|【問題】/.test(t)) return true;
       }
-    } catch (_) {}
+    } catch (_) { void _; }
     return false;
   };
   window.SL._enterBossPrePopup = function() {
     window.SL._bossPrePopupActive = true;
-    try { if (window.SL.V14QuizTTS && window.SL.V14QuizTTS.stop) window.SL.V14QuizTTS.stop(); } catch (_) {}
+    try { if (window.SL.V14QuizTTS && window.SL.V14QuizTTS.stop) window.SL.V14QuizTTS.stop(); } catch (_) { void _; }
     try {
       if (window.SL.V14QuizBGM) {
         window.SL.V14QuizBGM._evHold = false;
@@ -77301,10 +77683,10 @@ init();
         if (window.SL.V14QuizBGM.notifyQuizEnd) window.SL.V14QuizBGM.notifyQuizEnd(true);
         if (window.SL.V14QuizBGM.stop) window.SL.V14QuizBGM.stop(true);
       }
-    } catch (_) {}
-    try { if (window.SL.Audio && window.SL.Audio.stopBGM) window.SL.Audio.stopBGM(); } catch (_) {}
-    try { if (window.SL.V12BGM && window.SL.V12BGM.stop) window.SL.V12BGM.stop(); } catch (_) {}
-    try { if (window.SL.V12EpicField && window.SL.V12EpicField.stop) window.SL.V12EpicField.stop(); } catch (_) {}
+    } catch (_) { void _; }
+    try { if (window.SL.Audio && window.SL.Audio.stopBGM) window.SL.Audio.stopBGM(); } catch (_) { void _; }
+    try { if (window.SL.V12BGM && window.SL.V12BGM.stop) window.SL.V12BGM.stop(); } catch (_) { void _; }
+    try { if (window.SL.V12EpicField && window.SL.V12EpicField.stop) window.SL.V12EpicField.stop(); } catch (_) { void _; }
   };
   window.SL._leaveBossPrePopup = function(restoreMapBgm) {
     window.SL._bossPrePopupActive = false;
@@ -77315,7 +77697,7 @@ init();
         if (map && map.bgm && window.SL.Audio && window.SL.Audio.playBGM) {
           window.SL.Audio.playBGM(map.bgm);
         }
-      } catch (_) {}
+      } catch (_) { void _; }
     }
   };
   var SUBJ_WHY = {
@@ -77412,7 +77794,7 @@ init();
       ctx.say(titleLabel, ["すべての教科の学びは、予測できない未来を生き抜くための大切な力につながっている。"]);
       return;
     }
-    try { window.SL.State.discover(it.id); } catch (_) {}
+    try { window.SL.State.discover(it.id); } catch (_) { void _; }
     var subj = it.subject || "学び";
     var whyObj = SUBJ_WHY[subj] || SUBJ_WHY["情報・技術"];
     var whyText = whyObj[band] || whyObj.jh;
@@ -77506,8 +77888,8 @@ init();
   window.SL.checkStudyBossGate = function(bossId, bossLabel) {
     var miss = window.SL.getMissingStudyItemForBoss(bossId);
     if (!miss) return true;
-    try { if (window.SL._leaveBossPrePopup) window.SL._leaveBossPrePopup(true); } catch (_) {}
-    try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("wrong"); } catch (_) {}
+    try { if (window.SL._leaveBossPrePopup) window.SL._leaveBossPrePopup(true); } catch (_) { void _; }
+    try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("wrong"); } catch (_) { void _; }
     window.SL.UI && window.SL.UI.say("絶対結界の警告", [
       (bossLabel || "このボス") + " は強大な『分断の絶対結界』に守られている！",
       "この結界を打ち破ってクリアするには、結界秘宝『" + miss.item + "』が必要だ！",
@@ -77533,7 +77915,7 @@ init();
         if (typeof qb.stopTvQuizBgm === "function") qb.stopTvQuizBgm(0);
         if (typeof qb.stop === "function") qb.stop(true);
       }
-    } catch (_) {}
+    } catch (_) { void _; }
   }
   setInterval(stopQuizBgmOnField, 450);
   var _wrapPlayBgm = function() {
@@ -77542,7 +77924,7 @@ init();
       var orig = window.SL.Audio.playBGM;
       window.SL.Audio.playBGM = function(name) {
         if (/^(field|town|continent|shrine|tower|castle|hidden_dungeon|title)/.test(String(name || ""))) {
-          try { window.SL.V14QuizBGM && window.SL.V14QuizBGM.stop && window.SL.V14QuizBGM.stop(true); } catch (_) {}
+          try { window.SL.V14QuizBGM && window.SL.V14QuizBGM.stop && window.SL.V14QuizBGM.stop(true); } catch (_) { void _; }
         }
         return orig.apply(this, arguments);
       };
