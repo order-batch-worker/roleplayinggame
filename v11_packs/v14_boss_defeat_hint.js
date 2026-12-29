@@ -242,10 +242,10 @@
     addAct("v14-bh-ok","v14-bh-btn pri","わかった！（とじる）");
     box.appendChild(acts);ov.appendChild(box);
     var done=function(){
-      if(window.removeEventListener)window.removeEventListener("keydown",onKey,true);
+      if(window.removeEventListener)window.removeEventListener("keydown",handleKey,true);
       se("confirm");closeModal();
     };
-    var onKey=function(ev){
+    var handleKey=function(ev){
       if(!ev)return;
       if(ev.key==="Escape"||ev.key==="Enter"||ev.key===" "){
         var ae=document.activeElement;
@@ -264,7 +264,7 @@
       if (_sub) _sub.textContent = "無理せずあきらめて態勢を整えるのも立派な作戦！ 次のポイントを準備すれば勝てるようになるよ。";
     } catch (_) { void _; }
   }
-    if(window.addEventListener)window.addEventListener("keydown",onKey,true);
+    if(window.addEventListener)window.addEventListener("keydown",handleKey,true);
     var ok=document.getElementById("v14-bh-ok");if(ok){ok.onclick=done;try{ok.focus();}catch (_) { void _; }}
     var bg=document.getElementById("v14-bh-bag");if(bg)bg.onclick=function(){done();try{SL.UI.openMenu("bag");}catch (_) { void _; }};
     var pt=document.getElementById("v14-bh-pty");if(pt)pt.onclick=function(){done();try{SL.UI.openMenu("party");}catch (_) { void _; }};

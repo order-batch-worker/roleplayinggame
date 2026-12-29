@@ -527,7 +527,7 @@
       ".foot{margin-top:10px;font-size:10px;color:#64748b;text-align:right;}" +
       "@media print{.no-print{display:none!important;}}" +
       "<" + "/style><" + "/head><body>" +
-      "<div class='no-print' style='margin-bottom:10px;text-align:right;'><button onclick='window.print()' style='padding:6px 14px;background:#059669;color:#fff;border:0;border-radius:6px;cursor:pointer;'>🖨️ A4で印刷・PDF保存</button></div>" +
+      "<div class='no-print' style='margin-bottom:10px;text-align:right;'><button type='button' data-sl-print-act='print' style='padding:6px 14px;background:#059669;color:#fff;border:0;border-radius:6px;cursor:pointer;'>🖨️ A4で印刷・PDF保存</button></div>" +
       "<h1>🌱 家庭学習 保護者・三者面談 A4サマリー（" + escHtml(studentLabel) + "）</h1>" +
       "<div class='meta'>対象期間：" + escHtml(snap.periodLabel) + " ／ 作成日：" + escHtml(snap.generatedDate) + " ／ 完全ローカル生成（教員所見は非表示）</div>" +
       "<div class='kpis'>" +

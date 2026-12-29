@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "phase": 190,
-  "updatedAt": "2026-12-29T02:07:34.350Z",
+  "phase": 191,
+  "updatedAt": "2026-12-29T02:25:01.927Z",
   "policy": {
     "criticalMaxAllowedOutsideAllowlist": 0,
     "allowRuleCountIncrease": false,
@@ -20,10 +20,10 @@
   },
   "tools": {
     "sec_ast_audit": {
-      "total": 114,
+      "total": 105,
       "rules": {
         "AI_FAIL_OPEN_EMPTY_CATCH": 22,
-        "HTML_INLINE_EVENT": 45,
+        "HTML_INLINE_EVENT": 36,
         "JS_DANGEROUS_URL_SCHEME": 5,
         "JS_DIRECT_DOM_SINK": 42
       },
@@ -32,9 +32,7 @@
           "star_lineage_edu_original-v11.html": 22
         },
         "HTML_INLINE_EVENT": {
-          "star_lineage_edu_original-v11.html": 36,
-          "star_lineage_home_study_offline.html": 4,
-          "star_lineage_school_offline.html": 5
+          "star_lineage_edu_original-v11.html": 36
         },
         "JS_DANGEROUS_URL_SCHEME": {
           "scripts/verify_phase149_security_hardening.mjs": 5

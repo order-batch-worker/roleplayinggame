@@ -2425,7 +2425,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20550129,"compactedBytes":19758188,"savedBytes":791941,"savedPct":3.9,"inlinedCount":123,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20551024,"compactedBytes":19758851,"savedBytes":792173,"savedPct":3.9,"inlinedCount":123,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -40574,10 +40574,10 @@ if(canMenu){addAct("v14-bh-bag","v14-bh-btn sub","🎒 バッグ・そうび");a
 addAct("v14-bh-ok","v14-bh-btn pri","わかった！（とじる）");
 box.appendChild(acts);ov.appendChild(box);
 var done=function(){
-if(window.removeEventListener)window.removeEventListener("keydown",onKey,true);
+if(window.removeEventListener)window.removeEventListener("keydown",handleKey,true);
 se("confirm");closeModal();
 };
-var onKey=function(ev){
+var handleKey=function(ev){
 if(!ev)return;
 if(ev.key==="Escape"||ev.key==="Enter"||ev.key===" "){
 var ae=document.activeElement;
@@ -40596,7 +40596,7 @@ var _sub = ov.querySelector(".v14-bh-sub,.v14-bh-lead,p");
 if (_sub) _sub.textContent = "無理せずあきらめて態勢を整えるのも立派な作戦！ 次のポイントを準備すれば勝てるようになるよ。";
 } catch (_) { void _; }
 }
-if(window.addEventListener)window.addEventListener("keydown",onKey,true);
+if(window.addEventListener)window.addEventListener("keydown",handleKey,true);
 var ok=document.getElementById("v14-bh-ok");if(ok){ok.onclick=done;try{ok.focus();}catch (_) { void _; }}
 var bg=document.getElementById("v14-bh-bag");if(bg)bg.onclick=function(){done();try{SL.UI.openMenu("bag");}catch (_) { void _; }};
 var pt=document.getElementById("v14-bh-pty");if(pt)pt.onclick=function(){done();try{SL.UI.openMenu("party");}catch (_) { void _; }};
@@ -91303,8 +91303,8 @@ return '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">' +
 '<div class="p40-toolbar">' +
 '<strong>' + esc(title) + '</strong>' +
 '<div style="display:flex;gap:8px;">' +
-'<button type="button" class="p40-btn-print" onclick="window.print()">🖨️ A4印刷する</button>' +
-'<button type="button" class="p40-btn-close" onclick="window.close()">✕ 閉じる</button>' +
+'<button type="button" class="p40-btn-print" data-sl-print-act="print">🖨️ A4印刷する</button>' +
+'<button type="button" class="p40-btn-close" data-sl-print-act="close">✕ 閉じる</button>' +
 '</div>' +
 '</div>' +
 safeCloseScript(innerHtml) +
@@ -105597,7 +105597,7 @@ return "<!DOCTYPE html><html lang='ja'><head><meta charset='UTF-8'><title>家庭
 "<div class='box'><b>【Step 4】ローカル伴走評価＆先生コメント欄</b><br>" + escHtml(domSummary) +
 "<br><br>先生コメント：" + escHtml(wb.teacherComment || "＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿") + "</div>" +
 "<p style='font-size:10px;color:#64748b;'>※解答・生成AIは「答えを写す道具」ではなく「自分の考えを確かめる相棒」。最後は必ず自分の言葉・式で書き直そう。</p>" +
-"<button class='no-print' onclick='window.print()'>印刷する</button>" +
+"<button type='button' class='no-print' data-sl-print-act='print'>印刷する</button>" +
 "</bo" + "dy><" + "/html>";
 }
  function ensureStyles() {
@@ -106449,7 +106449,7 @@ return "<!DOCTYPE html><html lang='ja'><head><meta charset='utf-8'>" +
 ".foot{margin-top:10px;font-size:10px;color:#64748b;text-align:right;}" +
 "@media print{.no-print{display:none!important;}}" +
 "<" + "/style><" + "/head><body>" +
-"<div class='no-print' style='margin-bottom:10px;text-align:right;'><button onclick='window.print()' style='padding:6px 14px;background:#059669;color:#fff;border:0;border-radius:6px;cursor:pointer;'>🖨️ A4で印刷・PDF保存</button></div>" +
+"<div class='no-print' style='margin-bottom:10px;text-align:right;'><button type='button' data-sl-print-act='print' style='padding:6px 14px;background:#059669;color:#fff;border:0;border-radius:6px;cursor:pointer;'>🖨️ A4で印刷・PDF保存</button></div>" +
 "<h1>🌱 家庭学習 保護者・三者面談 A4サマリー（" + escHtml(studentLabel) + "）</h1>" +
 "<div class='meta'>対象期間：" + escHtml(snap.periodLabel) + " ／ 作成日：" + escHtml(snap.generatedDate) + " ／ 完全ローカル生成（教員所見は非表示）</div>" +
 "<div class='kpis'>" +
@@ -119808,6 +119808,24 @@ if (typeof w.document.open === "function") w.document.open();
 w.document.write(safeDoc);
 if (typeof w.document.close === "function") w.document.close();
 } catch (_) { void _; }
+try {
+if (typeof w.document.querySelectorAll === "function") {
+var _actBtns = w.document.querySelectorAll("[data-sl-print-act]");
+for (var _ai = 0; _ai < _actBtns.length; _ai++) {
+(function (btn) {
+var act = btn && typeof btn.getAttribute === "function" ? btn.getAttribute("data-sl-print-act") : "";
+if (btn && typeof btn.addEventListener === "function") {
+btn.addEventListener("click", function () {
+try {
+if (act === "print" && typeof w.print === "function") w.print();
+else if (act === "close" && typeof w.close === "function") w.close();
+} catch (e) { void e; }
+});
+}
+})(_actBtns[_ai]);
+}
+}
+} catch (e) { void e; }
 try { w.opener = null; } catch (_) { void _; }
 if (o.focus !== false) { try { if (typeof w.focus === "function") w.focus(); } catch (_) { void _; } }
 if (o.autoPrint === true) {

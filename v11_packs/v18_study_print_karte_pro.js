@@ -856,8 +856,8 @@
       '<div class="p40-toolbar">' +
         '<strong>' + esc(title) + '</strong>' +
         '<div style="display:flex;gap:8px;">' +
-          '<button type="button" class="p40-btn-print" onclick="window.print()">🖨️ A4印刷する</button>' +
-          '<button type="button" class="p40-btn-close" onclick="window.close()">✕ 閉じる</button>' +
+          '<button type="button" class="p40-btn-print" data-sl-print-act="print">🖨️ A4印刷する</button>' +
+          '<button type="button" class="p40-btn-close" data-sl-print-act="close">✕ 閉じる</button>' +
         '</div>' +
       '</div>' +
       safeCloseScript(innerHtml) +

@@ -196,3 +196,11 @@
   - インライン `<script>` の 3 つの IIFE ブロック（UI/メニュー・戦闘 UI・エンディング）それぞれへ純 JS ホワイトリスト DOM ビルダー（`idxUiSetSafeHtml` / `idxUiAppendSafeHtml` / `idxBtlSetSafeHtml` / `idxEndSetSafeHtml`、`createTextNode` フォールバック付き）を独立配置し、`.innerHTML` 25 件・`.insertAdjacentHTML` 1 件・空 `catch` 51 件をすべて排除（`index.html`・`home_study/index.html` ともに AST 0 件を達成）。
 - **監査ベースライン引き下げ（AST 150 件割れ・現行ソース一般 DOM/空 catch 完全 0 化達成）**: 4 エディション同期ビルド後の実測値へ更新し `sec_ast_audit` 422 → **114件**（`JS_DIRECT_DOM_SINK` 146 → **42件** / `AI_FAIL_OPEN_EMPTY_CATCH` 226 → **22件** / `HTML_INLINE_EVENT` 45件 / 許可 `JS_DANGEROUS_URL_SCHEME` 5件 / 許可外 CRITICAL 0件）、`sec_toolchain_audit` **84件**（`UNICODE_ZERO_WIDTH` / ZWJ = **35件・不変**）。
 - **新規 E2E ゲート**: `scripts/verify_phase190_dom_ec_index_html_e2e.mjs` を新設し、`index.html` / `home_study/index.html` の AST 0 件・2HTML SHA-256 一致・禁止閉じタグ 0 件・ZWJ 不変および実ブラウザ Chrome E2E（RPG Web のメニュー・モーダル・選択肢・難易度画面の DOM 描画、家庭学習 Web／Offline 起動、CSP・エラー 0 件）を検証。
+
+### Phase 191 (2026-12-29)
+- **オフライン HTML 2 本の `HTML_INLINE_EVENT` 9 件完全 0 化（現行 4 エディション非設計検出 0 件達成）**:
+  - `v11_packs/v24_security_defense_in_depth.js`（`openSafePrintWindow` 内で `[data-sl-print-act]` 要素へ `addEventListener("click", ...)` を共通バインドし、`print` / `close` を安全にディスパッチ）。
+  - `v11_packs/v18_study_print_karte_pro.js`・`v11_packs/v18_phase52_home_eval_feedback_pro.js`・`v11_packs/v18_phase53_parent_summary_note_tags.js`（印刷ウィンドウ HTML テンプレート内のインライン `onclick="window.print()"` / `onclick="window.close()"` を `data-sl-print-act="print"` / `"close"` へ移行し、オフライン展開時の実稼働インラインイベント 8 件を排除）。
+  - `v11_packs/v14_boss_defeat_hint.js`（ローカル変数 `onKey` を `handleKey` へリネームし、オフライン HTML での跨ぎ誤検知 1 件を解消）。
+- **監査ベースライン引き下げ（現行 4 エディションの未治理検出 0 件到達）**: 4 エディション同期ビルド後の実測値へ更新し `sec_ast_audit` 114 → **105件**（`HTML_INLINE_EVENT` 45 → **36件**［全件レガシー `star_lineage_edu_original-v11.html`］ / `JS_DIRECT_DOM_SINK` **42件** / `AI_FAIL_OPEN_EMPTY_CATCH` **22件** / 許可 `JS_DANGEROUS_URL_SCHEME` **5件** / 許可外 CRITICAL 0件）、`sec_toolchain_audit` **84件**（`UNICODE_ZERO_WIDTH` / ZWJ = **35件・不変**）。
+- **新規 E2E ゲート**: `scripts/verify_phase191_offline_inline_event_zero_e2e.mjs` を新設し、オフライン HTML 2 本の `HTML_INLINE_EVENT` 0 件・許可 `document.write` 2 箇所のみ残存・5 パックの静的制約・ZWJ 不変、および実ブラウザ Chrome E2E（`openSafePrintWindow` の `data-sl-print-act` 印刷／閉じるイベント発火＆`opener=null`、RPG Web／家庭学習 Web／家庭学習 Offline の CSP・エラー 0 件）を検証。

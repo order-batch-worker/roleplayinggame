@@ -562,6 +562,24 @@
         w.document.write(safeDoc);
         if (typeof w.document.close === "function") w.document.close();
       } catch (_) { void _; }
+      try {
+        if (typeof w.document.querySelectorAll === "function") {
+          var _actBtns = w.document.querySelectorAll("[data-sl-print-act]");
+          for (var _ai = 0; _ai < _actBtns.length; _ai++) {
+            (function (btn) {
+              var act = btn && typeof btn.getAttribute === "function" ? btn.getAttribute("data-sl-print-act") : "";
+              if (btn && typeof btn.addEventListener === "function") {
+                btn.addEventListener("click", function () {
+                  try {
+                    if (act === "print" && typeof w.print === "function") w.print();
+                    else if (act === "close" && typeof w.close === "function") w.close();
+                  } catch (e) { void e; }
+                });
+              }
+            })(_actBtns[_ai]);
+          }
+        }
+      } catch (e) { void e; }
       try { w.opener = null; } catch (_) { void _; }
       if (o.focus !== false) { try { if (typeof w.focus === "function") w.focus(); } catch (_) { void _; } }
       if (o.autoPrint === true) {
