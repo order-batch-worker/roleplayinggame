@@ -6,7 +6,7 @@
   "phase56PackKb": 56.2,
   "phase57PackKb": 42.2,
   "phase58PackKb": 48.5,
-  "generatedAt": "2026-12-29T08:24:31.755Z",
+  "generatedAt": "2026-12-29T15:42:57.865Z",
   "all5HtmlExist": true,
   "main2HtmlSynced": true,
   "homeManifestSynced": true,
@@ -49,30 +49,30 @@
       "bytes": 1471019,
       "kb": 1436.5,
       "mb": 1.4,
-      "sha256": "14546e2e2d0a44f4193cf584509075abda54cd43768beb1311f083e804003fa7",
+      "sha256": "715b93baa9b4f8bad874ec5ca055a4a3f84481276ed392ff34f3b7129ebc2ef5",
       "deltaBytes": 0,
       "deltaKb": 0,
-      "hashChanged": false
+      "hashChanged": true
     },
     "star_lineage_edu_original-v12.html": {
       "exists": true,
       "bytes": 1471019,
       "kb": 1436.5,
       "mb": 1.4,
-      "sha256": "14546e2e2d0a44f4193cf584509075abda54cd43768beb1311f083e804003fa7",
+      "sha256": "715b93baa9b4f8bad874ec5ca055a4a3f84481276ed392ff34f3b7129ebc2ef5",
       "deltaBytes": 0,
       "deltaKb": 0,
-      "hashChanged": false
+      "hashChanged": true
     },
     "star_lineage_school_offline.html": {
       "exists": true,
-      "bytes": 21230810,
+      "bytes": 21230828,
       "kb": 20733.2,
       "mb": 20.25,
-      "sha256": "ee78df14b3ea61699b30fecb2836a727f7a5ace5c2260adac8bc8663738c394e",
-      "deltaBytes": 0,
-      "deltaKb": 0,
-      "hashChanged": false
+      "sha256": "53be916c60fa6747e5bbde64c3478769fdd8aa7b3494e2bb66bc7b5e79a802a8",
+      "deltaBytes": 18,
+      "deltaKb": 0.02,
+      "hashChanged": true
     },
     "home_study/index.html": {
       "exists": true,

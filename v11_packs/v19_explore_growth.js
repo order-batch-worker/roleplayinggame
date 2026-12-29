@@ -1842,7 +1842,8 @@
           lastEvadeTick: -999,
           dodgeFeedbackTimer: 0,
           escapedTimer: 0,
-          stepTick: 0
+          stepTick: 0,
+          alertSoundPlayed: false
         };
       });
     }
@@ -1990,7 +1991,6 @@
         rt.evadeCount = (rt.evadeCount || 0) + 1;
         rt.lastEvadeTick = rt.stepTick;
         rt.dodgeFeedbackTimer = 55;
-        if (SL.Audio && SL.Audio.playSE) { try { SL.Audio.playSE("cursor"); } catch (_) { void _; } }
         if (rt.evadeCount >= needEvade || newDist >= (detectR + 5)) {
           rt.state = "retreat";
           rt.cooldown = 480;
@@ -2102,7 +2102,10 @@
           rt.waitTicks = 12;
           rt.evadeCount = 0;
           rt.lastEvadeTick = -999;
-          if (SL.Audio && SL.Audio.playSE) { try { SL.Audio.playSE("cursor"); } catch (_) { void _; } }
+          if (!rt.alertSoundPlayed) {
+            rt.alertSoundPlayed = true;
+            if (SL.Audio && SL.Audio.playSE) { try { SL.Audio.playSE("cursor"); } catch (_) { void _; } }
+          }
           continue;
         }
       } else if (rt.state === "chase") {
@@ -2116,6 +2119,7 @@
       } else if (rt.state === "retreat") {
         if (rt.cooldown <= 0 && Math.abs(rt.x - rt.homeX) + Math.abs(rt.y - rt.homeY) <= 1) {
           rt.state = "patrol";
+          rt.alertSoundPlayed = false;
         }
       }
 
