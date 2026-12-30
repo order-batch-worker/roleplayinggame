@@ -35348,13 +35348,14 @@
     return csv;
   }
 
-  function p208BuildPrintDocDom(doc, logs, filterSummary) {
+  function p208BuildPrintDocDom(doc, logs, filterSummary, orientation) {
+    var isLand = orientation === "landscape";
     var list = Array.isArray(logs) ? logs : [];
     var nowTxt = p207FormatJpDateTime(new Date()).jpFull;
 
     var st = doc.createElement("style");
     st.textContent =
-      "@page{size:A4 portrait;margin:12mm;}" +
+      "@page{size:A4 " + (isLand ? "landscape" : "portrait") + ";margin:12mm;}" +
       "body{font-family:'BIZ UDPGothic','Yu Gothic UI','Meiryo',sans-serif;color:#0f172a;margin:0;padding:0;font-size:11pt;line-height:1.45;}" +
       ".hd{border-bottom:2.5px solid #0369a1;padding-bottom:6px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;}" +
       ".hd h1{font-size:15pt;margin:0;color:#0c4a6e;}" +
@@ -35370,7 +35371,7 @@
     var hd = doc.createElement("div");
     hd.className = "hd";
     var h1 = doc.createElement("h1");
-    h1.textContent = "家庭学習 提出・重複・削除ログ一覧（A4）";
+    h1.textContent = "家庭学習 提出・重複・削除ログ一覧（A4" + (isLand ? "横" : "縦") + "）";
     var meta = doc.createElement("div");
     meta.className = "meta";
     meta.textContent = "出力日時：" + nowTxt + " ／ 件数：" + list.length + "件";
@@ -35432,7 +35433,7 @@
     doc.body.appendChild(tbl);
   }
 
-  function p208PrintLogsA4(logs, filterSummary) {
+  function p208PrintLogsA4(logs, filterSummary, orientation) {
     if (typeof document === "undefined" || !document.body) return false;
     var oldFr = document.getElementById("v23-p208-print-iframe");
     if (oldFr && oldFr.parentNode) oldFr.parentNode.removeChild(oldFr);
@@ -35447,7 +35448,7 @@
     try {
       var idoc = ifr.contentDocument || (ifr.contentWindow && ifr.contentWindow.document);
       if (!idoc || !idoc.head || !idoc.body) return false;
-      p208BuildPrintDocDom(idoc, logs, filterSummary);
+      p208BuildPrintDocDom(idoc, logs, filterSummary, orientation);
       setTimeout(function () {
         try {
           if (ifr.contentWindow && typeof ifr.contentWindow.print === "function") {
@@ -35525,6 +35526,15 @@
     btnCsvP208.textContent = "📥 CSV出力";
     btnCsvP208.style.cssText = "padding:7px 13px;border-radius:8px;border:2px solid #059669;background:#059669;color:#ffffff;font-size:14px;font-weight:900;cursor:pointer;";
     btnCsvP208.onclick = function () { p208DownloadLogsCsv(currentFilteredP208, "kateigakusyu_logs"); };
+    var orientSelP210 = document.createElement("select");
+    orientSelP210.setAttribute("data-v23-p210-log-orient", "1");
+    orientSelP210.style.cssText = "padding:7px 10px;border-radius:8px;border:2px solid #0284c7;background:#ffffff;color:#0f172a;font-size:14px;font-weight:800;";
+    [["portrait", "A4縦"], ["landscape", "A4横"]].forEach(function (pair) {
+      var oo = document.createElement("option");
+      oo.value = pair[0];
+      oo.textContent = pair[1];
+      orientSelP210.appendChild(oo);
+    });
     var btnPrtP208 = document.createElement("button");
     btnPrtP208.type = "button";
     btnPrtP208.setAttribute("data-v23-p208-log-print", "1");
@@ -35533,9 +35543,10 @@
     btnPrtP208.onclick = function () {
       var tpLbl = typeSel.options[typeSel.selectedIndex] ? typeSel.options[typeSel.selectedIndex].text : "すべてのログ";
       var qTxt = String(kwInp.value || "").trim();
-      p208PrintLogsA4(currentFilteredP208, tpLbl + (qTxt ? (" ／ 検索：「" + qTxt + "」") : ""));
+      p208PrintLogsA4(currentFilteredP208, tpLbl + (qTxt ? (" ／ 検索：「" + qTxt + "」") : ""), orientSelP210.value);
     };
     bar.appendChild(btnCsvP208);
+    bar.appendChild(orientSelP210);
     bar.appendChild(btnPrtP208);
 /* === PHASE208_MODAL_BTNS_END === */
 
