@@ -6,7 +6,7 @@
   "phase56PackKb": 56.2,
   "phase57PackKb": 42.2,
   "phase58PackKb": 48.5,
-  "generatedAt": "2026-12-30T13:12:50.776Z",
+  "generatedAt": "2026-12-30T19:03:16.282Z",
   "all5HtmlExist": true,
   "main2HtmlSynced": true,
   "homeManifestSynced": true,
@@ -49,30 +49,30 @@
       "bytes": 1471491,
       "kb": 1437,
       "mb": 1.4,
-      "sha256": "a88dbe11201a45e747675d6f86caa630011a940bc496d68568d4f38c94f75996",
+      "sha256": "676aec27df1f053de76640bb24f7c649f8a87e006e48b0b1463ed6e83db96fd5",
       "deltaBytes": 0,
       "deltaKb": 0,
-      "hashChanged": true
+      "hashChanged": false
     },
     "star_lineage_edu_original-v12.html": {
       "exists": true,
       "bytes": 1471491,
       "kb": 1437,
       "mb": 1.4,
-      "sha256": "a88dbe11201a45e747675d6f86caa630011a940bc496d68568d4f38c94f75996",
+      "sha256": "676aec27df1f053de76640bb24f7c649f8a87e006e48b0b1463ed6e83db96fd5",
       "deltaBytes": 0,
       "deltaKb": 0,
-      "hashChanged": true
+      "hashChanged": false
     },
     "star_lineage_school_offline.html": {
       "exists": true,
-      "bytes": 21499197,
-      "kb": 20995.3,
+      "bytes": 21500541,
+      "kb": 20996.6,
       "mb": 20.5,
-      "sha256": "51cf67f0c4486fcc2ad1dd6ba0d605323b196ef648715f65660efa36ce2d5e25",
-      "deltaBytes": 22236,
-      "deltaKb": 21.71,
-      "hashChanged": true
+      "sha256": "444752738aeaef24cee3844968603e4ab9978371ede889e129f46e8c3e9835c9",
+      "deltaBytes": 0,
+      "deltaKb": 0,
+      "hashChanged": false
     },
     "home_study/index.html": {
       "exists": true,
@@ -82,7 +82,7 @@
       "sha256": "b7346d2b2a2ff5781843e8d6e7ad9bf3d3f7e5d405bdfad0ea380f78933b27e6",
       "deltaBytes": 0,
       "deltaKb": 0,
-      "hashChanged": true
+      "hashChanged": false
     },
     "star_lineage_home_study_offline.html": {
       "exists": true,
@@ -90,9 +90,9 @@
       "kb": 18707.1,
       "mb": 18.27,
       "sha256": "f992105b9cea7a675146ff0dcc7994b07d4a7b0e8631649cd7e47b3ff259e5cd",
-      "deltaBytes": 21114,
-      "deltaKb": 20.62,
-      "hashChanged": true
+      "deltaBytes": 0,
+      "deltaKb": 0,
+      "hashChanged": false
     }
   }
 }

@@ -1783,8 +1783,10 @@
     return { first: false, item: null, gold: 0 };
   }
 
-  // ===== Phase 143: 強敵シンボル50体 徘徊・接近追跡・接触バトル・3回かわし逃げ切りAI =====
+  // ===== Phase 143/213: 強敵シンボル50体（1マップ同時最大2体・撃破消滅＆マップ往復復活・徘徊追跡・3回かわし逃げ切りAI） =====
+  var MAX_ACTIVE_ELITES_PER_MAP = 2;
   var _eliteRuntimeMap = {};
+  var _mapVisitSeq = {};
   var _activeRuntimeMapId = "";
   var _mapEntryGraceTicks = 0;
   var _lastEliteEngageAt = 0;
@@ -1809,16 +1811,44 @@
     return false;
   }
 
+  function pickActiveElitesForMapP213(mapId) {
+    var list = ELITE_SYMBOLS[mapId] || [];
+    if (list.length <= MAX_ACTIVE_ELITES_PER_MAP) return list.slice();
+    var visit = _mapVisitSeq[mapId] || 1;
+    if (visit <= 1) return list.slice(0, MAX_ACTIVE_ELITES_PER_MAP);
+    var st = getState();
+    var unCleared = [];
+    var cleared = [];
+    for (var i = 0; i < list.length; i++) {
+      if (st && hasFlag(list[i].flag, st)) cleared.push(list[i]);
+      else unCleared.push(list[i]);
+    }
+    var ordered = unCleared.concat(cleared);
+    var offset = ((visit - 1) * MAX_ACTIVE_ELITES_PER_MAP) % ordered.length;
+    var picked = [];
+    for (var k = 0; k < ordered.length && picked.length < MAX_ACTIVE_ELITES_PER_MAP; k++) {
+      picked.push(ordered[(offset + k) % ordered.length]);
+    }
+    return picked;
+  }
+
   function ensureEliteRuntime(mapObj) {
     var mapId = (mapObj && typeof mapObj === "object") ? mapObj.id : String(mapObj || "");
     if (!mapId) return [];
     if (_activeRuntimeMapId !== mapId) {
+      if (_activeRuntimeMapId && _eliteRuntimeMap[_activeRuntimeMapId]) {
+        delete _eliteRuntimeMap[_activeRuntimeMapId];
+      }
+      if (_eliteRuntimeMap[mapId]) {
+        delete _eliteRuntimeMap[mapId];
+      }
       _activeRuntimeMapId = mapId;
+      _mapVisitSeq[mapId] = (_mapVisitSeq[mapId] || 0) + 1;
       _mapEntryGraceTicks = 45;
       _lastPlayerMoveDir = "";
     }
     if (!_eliteRuntimeMap[mapId]) {
-      var list = ELITE_SYMBOLS[mapId] || [];
+      var list = pickActiveElitesForMapP213(mapId);
       _eliteRuntimeMap[mapId] = list.map(function (el, idx) {
         return {
           el: el,
@@ -1832,9 +1862,10 @@
           toY: el.y,
           moving: false,
           moveProg: 0,
-          moveSpeed: 0.08,
+          moveSpeed: 0.06,
           dir: "down",
-          state: "patrol", // patrol | chase | retreat
+          state: "patrol", // patrol | chase | retreat | defeated
+          defeated: false,
           waitTicks: 24 + (idx * 17) % 42,
           alertTimer: 0,
           cooldown: 0,
@@ -1854,6 +1885,7 @@
     var rts = ensureEliteRuntime(mapObj);
     for (var i = 0; i < rts.length; i++) {
       var rt = rts[i];
+      if (rt.defeated) continue;
       if ((rt.x === x && rt.y === y) || (rt.moving && rt.toX === x && rt.toY === y)) {
         return rt;
       }
@@ -1875,6 +1907,7 @@
     var cd = Number(cooldownTicks || 300);
     for (var i = 0; i < rts.length; i++) {
       var rt = rts[i];
+      if (rt.defeated) continue;
       if (rt.state === "chase") rt.state = "retreat";
       rt.evadeCount = 0;
       rt.alertTimer = 0;
@@ -1896,6 +1929,14 @@
         }
         resetAllElitesCalm(mapObj, 180);
         if (res === "victory") {
+          if (rt) {
+            rt.defeated = true;
+            rt.state = "defeated";
+            rt.moving = false;
+            rt.moveProg = 0;
+            rt.alertTimer = 0;
+            rt.evadeCount = 0;
+          }
           var rw = grantEliteVictoryReward(el, getState());
           var lines = [];
           if (el.winQuote) lines.push(el.winQuote);
@@ -1974,12 +2015,12 @@
     var escapedList = [];
     for (var i = 0; i < rts.length; i++) {
       var rt = rts[i];
-      if (rt.state !== "chase") continue;
+      if (rt.defeated || rt.state !== "chase") continue;
       var ex = rt.moving ? rt.toX : rt.x;
       var ey = rt.moving ? rt.toY : rt.y;
       var oldDist = Math.abs(ex - prevX) + Math.abs(ey - prevY);
       var newDist = Math.abs(ex - st.x) + Math.abs(ey - st.y);
-      var detectR = Number(rt.el.detectRange || 5);
+      var detectR = Math.max(5, Number(rt.el.detectRange || 5));
       var needEvade = Number(rt.el.evadeNeeded || 3);
 
       // 接触をかわす行動：切り返し（方向転換して距離を縮めさせない）／至近距離すれ違い／大きく引き離す
@@ -2012,7 +2053,7 @@
   function isOccupiedByOtherElite(rts, selfRt, x, y) {
     for (var i = 0; i < rts.length; i++) {
       var o = rts[i];
-      if (o === selfRt) continue;
+      if (o === selfRt || o.defeated) continue;
       if ((o.x === x && o.y === y) || (o.moving && o.toX === x && o.toY === y)) return true;
     }
     return false;
@@ -2064,6 +2105,7 @@
 
     for (var i = 0; i < rts.length; i++) {
       var rt = rts[i];
+      if (rt.defeated) continue;
       rt.stepTick += ds;
       if (rt.cooldown > 0) rt.cooldown = Math.max(0, rt.cooldown - ds);
       if (rt.alertTimer > 0) rt.alertTimer = Math.max(0, rt.alertTimer - ds);
@@ -2090,7 +2132,7 @@
       }
 
       var dist = Math.abs(rt.x - st.x) + Math.abs(rt.y - st.y);
-      var detectR = Number(rt.el.detectRange || 5);
+      var detectR = Math.max(5, Number(rt.el.detectRange || 5));
       var patrolR = Number(rt.el.patrolRadius || 3);
 
       // 既に同座標にいる場合（クールダウン明け）
@@ -2148,9 +2190,9 @@
           rt.toX = step.x; rt.toY = step.y;
           rt.dir = step.dir;
           rt.moveProg = 0;
-          // 距離が近いほど少し加速して「だんだん近づいてくる」演出（ただしプレイヤーより少し遅め）
-          rt.moveSpeed = dist <= 2 ? 0.095 : (dist === 3 ? 0.078 : 0.062);
-          rt.waitTicks = dist <= 2 ? 4 : (dist === 3 ? 7 : 10);
+          // プレイヤー移動速度(約0.079/frame)より常に少し遅い速度でじわじわ追跡
+          rt.moveSpeed = dist <= 2 ? 0.068 : (dist === 3 ? 0.060 : 0.054);
+          rt.waitTicks = dist <= 2 ? 3 : (dist === 3 ? 5 : 7);
         } else {
           rt.waitTicks = 12;
         }
@@ -2388,6 +2430,7 @@
     var rts = ensureEliteRuntime(m);
     for (var ei = 0; ei < rts.length; ei++) {
       var rt = rts[ei];
+      if (rt.defeated) continue;
       var el = rt.el;
       var wx = rt.moving ? (rt.fromX + (rt.toX - rt.fromX) * rt.moveProg) : rt.x;
       var wy = rt.moving ? (rt.fromY + (rt.toY - rt.fromY) * rt.moveProg) : rt.y;

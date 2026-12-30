@@ -2425,7 +2425,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL = window.SL || {};
   window.SL._isSchoolOfflineBundle = true;
   window.SL._bootPerfStart = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20850843,"compactedBytes":20028109,"savedBytes":822734,"savedPct":3.9,"inlinedCount":123,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"school-main-offline","rawBytes":20852472,"compactedBytes":20029453,"savedBytes":823019,"savedPct":3.9,"inlinedCount":123,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -86172,7 +86172,9 @@ return { first: true, item: el.rewardItem, gold: el.rewardGold };
 }
 return { first: false, item: null, gold: 0 };
 }
+var MAX_ACTIVE_ELITES_PER_MAP = 2;
 var _eliteRuntimeMap = {};
+var _mapVisitSeq = {};
 var _activeRuntimeMapId = "";
 var _mapEntryGraceTicks = 0;
 var _lastEliteEngageAt = 0;
@@ -86194,16 +86196,43 @@ if (typeof baseBlockedFn === "function") {
 }
 return false;
 }
+function pickActiveElitesForMapP213(mapId) {
+var list = ELITE_SYMBOLS[mapId] || [];
+if (list.length <= MAX_ACTIVE_ELITES_PER_MAP) return list.slice();
+var visit = _mapVisitSeq[mapId] || 1;
+if (visit <= 1) return list.slice(0, MAX_ACTIVE_ELITES_PER_MAP);
+var st = getState();
+var unCleared = [];
+var cleared = [];
+for (var i = 0; i < list.length; i++) {
+if (st && hasFlag(list[i].flag, st)) cleared.push(list[i]);
+else unCleared.push(list[i]);
+}
+var ordered = unCleared.concat(cleared);
+var offset = ((visit - 1) * MAX_ACTIVE_ELITES_PER_MAP) % ordered.length;
+var picked = [];
+for (var k = 0; k < ordered.length && picked.length < MAX_ACTIVE_ELITES_PER_MAP; k++) {
+picked.push(ordered[(offset + k) % ordered.length]);
+}
+return picked;
+}
 function ensureEliteRuntime(mapObj) {
 var mapId = (mapObj && typeof mapObj === "object") ? mapObj.id : String(mapObj || "");
 if (!mapId) return [];
 if (_activeRuntimeMapId !== mapId) {
+if (_activeRuntimeMapId && _eliteRuntimeMap[_activeRuntimeMapId]) {
+delete _eliteRuntimeMap[_activeRuntimeMapId];
+}
+if (_eliteRuntimeMap[mapId]) {
+delete _eliteRuntimeMap[mapId];
+}
 _activeRuntimeMapId = mapId;
+_mapVisitSeq[mapId] = (_mapVisitSeq[mapId] || 0) + 1;
 _mapEntryGraceTicks = 45;
 _lastPlayerMoveDir = "";
 }
 if (!_eliteRuntimeMap[mapId]) {
-var list = ELITE_SYMBOLS[mapId] || [];
+var list = pickActiveElitesForMapP213(mapId);
 _eliteRuntimeMap[mapId] = list.map(function (el, idx) {
 return {
 el: el,
@@ -86217,9 +86246,10 @@ toX: el.x,
 toY: el.y,
 moving: false,
 moveProg: 0,
-moveSpeed: 0.08,
+moveSpeed: 0.06,
 dir: "down",
 state: "patrol", 
+defeated: false,
 waitTicks: 24 + (idx * 17) % 42,
 alertTimer: 0,
 cooldown: 0,
@@ -86238,6 +86268,7 @@ function getEliteRuntimeAt(mapObj, x, y) {
 var rts = ensureEliteRuntime(mapObj);
 for (var i = 0; i < rts.length; i++) {
 var rt = rts[i];
+if (rt.defeated) continue;
 if ((rt.x === x && rt.y === y) || (rt.moving && rt.toX === x && rt.toY === y)) {
 return rt;
 }
@@ -86256,6 +86287,7 @@ var rts = ensureEliteRuntime(mapObj);
 var cd = Number(cooldownTicks || 300);
 for (var i = 0; i < rts.length; i++) {
 var rt = rts[i];
+if (rt.defeated) continue;
 if (rt.state === "chase") rt.state = "retreat";
 rt.evadeCount = 0;
 rt.alertTimer = 0;
@@ -86276,6 +86308,14 @@ rt.moveProg = 0;
 }
 resetAllElitesCalm(mapObj, 180);
 if (res === "victory") {
+if (rt) {
+rt.defeated = true;
+rt.state = "defeated";
+rt.moving = false;
+rt.moveProg = 0;
+rt.alertTimer = 0;
+rt.evadeCount = 0;
+}
 var rw = grantEliteVictoryReward(el, getState());
 var lines = [];
 if (el.winQuote) lines.push(el.winQuote);
@@ -86347,12 +86387,12 @@ _lastPlayerMoveDir = curDir;
 var escapedList = [];
 for (var i = 0; i < rts.length; i++) {
 var rt = rts[i];
-if (rt.state !== "chase") continue;
+if (rt.defeated || rt.state !== "chase") continue;
 var ex = rt.moving ? rt.toX : rt.x;
 var ey = rt.moving ? rt.toY : rt.y;
 var oldDist = Math.abs(ex - prevX) + Math.abs(ey - prevY);
 var newDist = Math.abs(ex - st.x) + Math.abs(ey - st.y);
-var detectR = Number(rt.el.detectRange || 5);
+var detectR = Math.max(5, Number(rt.el.detectRange || 5));
 var needEvade = Number(rt.el.evadeNeeded || 3);
 var isCutback = turned && newDist >= oldDist && oldDist <= (detectR + 1);
 var isCloseEvade = oldDist <= 2 && newDist >= oldDist && newDist > 0;
@@ -86381,7 +86421,7 @@ return { escaped: escapedList };
 function isOccupiedByOtherElite(rts, selfRt, x, y) {
 for (var i = 0; i < rts.length; i++) {
 var o = rts[i];
-if (o === selfRt) continue;
+if (o === selfRt || o.defeated) continue;
 if ((o.x === x && o.y === y) || (o.moving && o.toX === x && o.toY === y)) return true;
 }
 return false;
@@ -86428,6 +86468,7 @@ if (!rts.length) return false;
 if (_mapEntryGraceTicks > 0) _mapEntryGraceTicks = Math.max(0, _mapEntryGraceTicks - ds);
 for (var i = 0; i < rts.length; i++) {
 var rt = rts[i];
+if (rt.defeated) continue;
 rt.stepTick += ds;
 if (rt.cooldown > 0) rt.cooldown = Math.max(0, rt.cooldown - ds);
 if (rt.alertTimer > 0) rt.alertTimer = Math.max(0, rt.alertTimer - ds);
@@ -86450,7 +86491,7 @@ return true;
 continue;
 }
 var dist = Math.abs(rt.x - st.x) + Math.abs(rt.y - st.y);
-var detectR = Number(rt.el.detectRange || 5);
+var detectR = Math.max(5, Number(rt.el.detectRange || 5));
 var patrolR = Number(rt.el.patrolRadius || 3);
 if (dist === 0 && rt.cooldown <= 0 && _mapEntryGraceTicks <= 0 && Date.now() - _lastEliteEngageAt >= 750) {
 engageEliteSymbol(rt.el, mapObj, st, { rt: rt, trigger: "overlap" });
@@ -86501,8 +86542,8 @@ rt.fromX = rt.x; rt.fromY = rt.y;
 rt.toX = step.x; rt.toY = step.y;
 rt.dir = step.dir;
 rt.moveProg = 0;
-rt.moveSpeed = dist <= 2 ? 0.095 : (dist === 3 ? 0.078 : 0.062);
-rt.waitTicks = dist <= 2 ? 4 : (dist === 3 ? 7 : 10);
+rt.moveSpeed = dist <= 2 ? 0.068 : (dist === 3 ? 0.060 : 0.054);
+rt.waitTicks = dist <= 2 ? 3 : (dist === 3 ? 5 : 7);
 } else {
 rt.waitTicks = 12;
 }
@@ -86715,6 +86756,7 @@ ctx.restore();
 var rts = ensureEliteRuntime(m);
 for (var ei = 0; ei < rts.length; ei++) {
 var rt = rts[ei];
+if (rt.defeated) continue;
 var el = rt.el;
 var wx = rt.moving ? (rt.fromX + (rt.toX - rt.fromX) * rt.moveProg) : rt.x;
 var wy = rt.moving ? (rt.fromY + (rt.toY - rt.fromY) * rt.moveProg) : rt.y;
