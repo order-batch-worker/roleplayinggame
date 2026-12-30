@@ -11638,6 +11638,16 @@ function slV12NormalizeAndShuffleChoices(rawChoices, ansIdx) {
         closeSheetAdminModal();
         return;
       }
+      if (typeof document !== "undefined" && (
+        document.getElementById("v23-p204-single-popup") ||
+        document.getElementById("v23-p211-portfolio-modal") ||
+        document.getElementById("v23-p207-log-modal") ||
+        document.getElementById("v23-p207-delete-modal") ||
+        document.getElementById("v23-p207-dup-modal") ||
+        document.getElementById("v19-p211-linkage-modal")
+      )) {
+        return;
+      }
       var studyModal = typeof document !== "undefined" ? document.getElementById("v14-study-park-modal") : null;
       if (studyModal && studyModal.classList && studyModal.classList.contains("open")) {
         if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();

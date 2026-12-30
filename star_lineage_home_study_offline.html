@@ -2426,7 +2426,7 @@ body.in-title .title-sub { font-size: clamp(11px, 1.8vw, 15px) !important; margi
   window.SL._HOME_STUDY_ONLY = true;
   window.SL._isHomeStudyOfflineBundle = true;
   window.SL._APP_EDITION = "home-study-standalone";
-  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":18080188,"compactedBytes":17614854,"savedBytes":465334,"savedPct":2.6,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
+  window.SL._bundleBuildStats = {"edition":"home-study-standalone-offline","rawBytes":18140818,"compactedBytes":17668137,"savedBytes":472681,"savedPct":2.6,"inlinedCount":62,"lazyPackCount":35,"topPacks":[{"file":"v11_packs/v11_pack_12.js","bytes":619851},{"file":"v11_packs/v11_pack_13.js","bytes":563320},{"file":"v11_packs/v11_pack_02.js","bytes":538086},{"file":"v11_packs/v11_pack_01.js","bytes":529856},{"file":"v11_packs/v11_pack_24.js","bytes":529618}]};
 })();
 </script>
 </head>
@@ -38137,7 +38137,7 @@ for (var hi = 0; hi < hosts.length; hi++) {
 var host = hosts[hi];
 if (host.getAttribute("data-v14-p136-lite") === "1") continue;
 var mp = host.querySelector(".v23-p131-multipage-report");
-var hasPages = !!(mp && mp.querySelector(".v23-p132-page-sheet, [data-v23-page-card]"));
+var hasPages = !!(mp && mp.querySelector(".v23-p132-page-sheet, [data-v23-page-card], [data-v23-p204-placeholder]"));
 if (!hasPages) {
 host.classList.remove("sl-p135-has-multipage");
 host.querySelectorAll("[data-sl-p135-mp-hidden='1']").forEach(function(el) {
@@ -43017,6 +43017,16 @@ if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagati
 if (typeof ev.stopPropagation === "function") ev.stopPropagation();
 if (typeof ev.preventDefault === "function") ev.preventDefault();
 closeSheetAdminModal();
+return;
+}
+if (typeof document !== "undefined" && (
+document.getElementById("v23-p204-single-popup") ||
+document.getElementById("v23-p211-portfolio-modal") ||
+document.getElementById("v23-p207-log-modal") ||
+document.getElementById("v23-p207-delete-modal") ||
+document.getElementById("v23-p207-dup-modal") ||
+document.getElementById("v19-p211-linkage-modal")
+)) {
 return;
 }
 var studyModal = typeof document !== "undefined" ? document.getElementById("v14-study-park-modal") : null;
@@ -73170,6 +73180,16 @@ submittedAt: tInfo.iso,
 ymd: tInfo.ymd,
 jpShort: tInfo.jpShort,
 jpFull: tInfo.jpFull,
+authorName: (function () {
+var nm = String(e.authorName || (r._p74Meta && r._p74Meta.name) || "").trim();
+if (!nm && typeof document !== "undefined") {
+try {
+var inp = document.getElementById("v14-p74-name-input") || document.querySelector(".v14-p74-name-disp");
+if (inp) nm = String(inp.value != null ? inp.value : (inp.textContent || "")).trim();
+} catch (err) { void err; }
+}
+return (nm === "氏名未入力") ? "" : nm;
+})(),
 batchTag: String(batchTag || "")
 };
 ledger.push(rec);
@@ -73392,7 +73412,14 @@ tx.oncomplete = refreshArchiveButtonCount;
 });
 }
 } catch (err) { void err; }
- var serialResetToOne = false;
+ try {
+if (c.mode === "all") {
+p211ClearAnnotations();
+} else if (removedNoSet) {
+p211RemoveAnnotationsByNos(removedNoSet);
+}
+} catch (err) { void err; }
+var serialResetToOne = false;
 var logsCleared = false;
 if (c.mode === "all") {
 state._p137SerialCounter = 0;
@@ -73713,9 +73740,251 @@ body.appendChild(card);
 typeSel.onchange = renderLogs;
 kwInp.oninput = renderLogs;
 renderLogs();
-box.appendChild(hd);
+ var tabBar211 = document.createElement("div");
+tabBar211.style.cssText = "display:flex;gap:8px;padding:8px 16px;background:#e0f2fe;border-bottom:2px solid #7dd3fc;";
+var tabBtnLogs = document.createElement("button");
+tabBtnLogs.type = "button";
+tabBtnLogs.setAttribute("data-v23-p211-tab-logs", "1");
+tabBtnLogs.textContent = "📋 操作ログ一覧";
+var tabBtnCheck = document.createElement("button");
+tabBtnCheck.type = "button";
+tabBtnCheck.setAttribute("data-v23-p211-tab-check", "1");
+tabBtnCheck.textContent = "🏫 提出チェック＆再挑戦一覧（教員・保護者向け）";
+var checkWrap = document.createElement("div");
+checkWrap.setAttribute("data-v23-p211-check-pane", "1");
+checkWrap.style.cssText = "display:none;flex:1;flex-direction:column;overflow:hidden;";
+var chkFilterBar = document.createElement("div");
+chkFilterBar.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#f8fafc;border-bottom:2px solid #cbd5e1;";
+var perSel = document.createElement("select");
+perSel.setAttribute("data-v23-p211-chk-period", "1");
+perSel.style.cssText = "padding:6px 10px;border-radius:8px;border:2px solid #0284c7;background:#fff;color:#0f172a;font-size:13.5px;font-weight:800;";
+[
+["all", "全期間"],
+["this_month", "今月"],
+["last7", "直近7日"],
+["term1", "1学期（4〜7月）"],
+["term2", "2学期（8〜12月）"],
+["term3", "3学期（1〜3月）"],
+["custom", "日付範囲指定"]
+].forEach(function (p) {
+var o = document.createElement("option");
+o.value = p[0];
+o.textContent = p[1];
+perSel.appendChild(o);
+});
+var fromInp = document.createElement("input");
+fromInp.type = "date";
+fromInp.setAttribute("data-v23-p211-chk-from", "1");
+fromInp.style.cssText = "display:none;padding:5px 8px;border-radius:7px;border:1.5px solid #94a3b8;font-size:13px;";
+var toInp = document.createElement("input");
+toInp.type = "date";
+toInp.setAttribute("data-v23-p211-chk-to", "1");
+toInp.style.cssText = "display:none;padding:5px 8px;border-radius:7px;border:1.5px solid #94a3b8;font-size:13px;";
+var subjSel211 = document.createElement("select");
+subjSel211.setAttribute("data-v23-p211-chk-subj", "1");
+subjSel211.style.cssText = "padding:6px 10px;border-radius:8px;border:2px solid #0284c7;background:#fff;color:#0f172a;font-size:13.5px;font-weight:800;";
+var allSO = document.createElement("option");
+allSO.value = "all";
+allSO.textContent = "すべての教科";
+subjSel211.appendChild(allSO);
+p211StandardSubjects().forEach(function (sb) {
+var o = document.createElement("option");
+o.value = sb;
+o.textContent = sb;
+subjSel211.appendChild(o);
+});
+var nameInp211 = document.createElement("input");
+nameInp211.type = "text";
+nameInp211.setAttribute("data-v23-p211-chk-author", "1");
+nameInp211.placeholder = "氏名で絞り込み…";
+nameInp211.style.cssText = "width:140px;padding:6px 9px;border-radius:8px;border:2px solid #94a3b8;font-size:13.5px;font-weight:700;";
+var flagSel211 = document.createElement("select");
+flagSel211.setAttribute("data-v23-p211-chk-flag", "1");
+flagSel211.style.cssText = "padding:6px 10px;border-radius:8px;border:2px solid #f59e0b;background:#fff;color:#0f172a;font-size:13.5px;font-weight:800;";
+[
+["all", "すべて表示"],
+["retry", "🔁 再挑戦推奨のみ（R60未満/要確認）"],
+["review", "🔍 要確認マークのみ"],
+["favorite", "⭐ お気に入りのみ"]
+].forEach(function (p) {
+var o = document.createElement("option");
+o.value = p[0];
+o.textContent = p[1];
+flagSel211.appendChild(o);
+});
+var chkOrientSel = document.createElement("select");
+chkOrientSel.setAttribute("data-v23-p211-chk-orient", "1");
+chkOrientSel.style.cssText = "padding:6px 9px;border-radius:8px;border:2px solid #0284c7;background:#fff;color:#0f172a;font-size:13.5px;font-weight:800;";
+[["portrait", "A4縦"], ["landscape", "A4横"]].forEach(function (p) {
+var o = document.createElement("option");
+o.value = p[0];
+o.textContent = p[1];
+chkOrientSel.appendChild(o);
+});
+var btnChkCsv = document.createElement("button");
+btnChkCsv.type = "button";
+btnChkCsv.setAttribute("data-v23-p211-chk-csv", "1");
+btnChkCsv.textContent = "📥 チェック表CSV";
+btnChkCsv.style.cssText = "padding:6px 12px;border-radius:8px;border:2px solid #059669;background:#059669;color:#fff;font-size:13.5px;font-weight:900;cursor:pointer;";
+var btnChkPrt = document.createElement("button");
+btnChkPrt.type = "button";
+btnChkPrt.setAttribute("data-v23-p211-chk-print", "1");
+btnChkPrt.textContent = "🖨️ チェック表A4印刷";
+btnChkPrt.style.cssText = "padding:6px 12px;border-radius:8px;border:2px solid #0284c7;background:#0284c7;color:#fff;font-size:13.5px;font-weight:900;cursor:pointer;";
+chkFilterBar.appendChild(perSel);
+chkFilterBar.appendChild(fromInp);
+chkFilterBar.appendChild(toInp);
+chkFilterBar.appendChild(subjSel211);
+chkFilterBar.appendChild(nameInp211);
+chkFilterBar.appendChild(flagSel211);
+chkFilterBar.appendChild(btnChkCsv);
+chkFilterBar.appendChild(chkOrientSel);
+chkFilterBar.appendChild(btnChkPrt);
+var chkBody = document.createElement("div");
+chkBody.style.cssText = "flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px;";
+var latestCheckRes = null;
+function currentCheckLabel() {
+var pTxt = perSel.options[perSel.selectedIndex] ? perSel.options[perSel.selectedIndex].text : "全期間";
+if (perSel.value === "custom") pTxt = (fromInp.value || "開始なし") + "〜" + (toInp.value || "終了なし");
+var sTxt = subjSel211.value === "all" ? "全教科" : subjSel211.value;
+var aTxt = String(nameInp211.value || "").trim();
+var fTxt = flagSel211.options[flagSel211.selectedIndex] ? flagSel211.options[flagSel211.selectedIndex].text : "";
+return "期間：" + pTxt + " ／ 教科：" + sTxt + (aTxt ? (" ／ 氏名：「" + aTxt + "」") : "") + " ／ 条件：" + fTxt;
+}
+function renderCheckPane() {
+fromInp.style.display = perSel.value === "custom" ? "inline-block" : "none";
+toInp.style.display = perSel.value === "custom" ? "inline-block" : "none";
+v23Clear(chkBody);
+var res = p211FilterCheckRecords({
+period: perSel.value,
+fromYmd: fromInp.value,
+toYmd: toInp.value,
+subject: subjSel211.value,
+authorQuery: nameInp211.value,
+flag: flagSel211.value
+});
+latestCheckRes = res;
+var sumBox = document.createElement("div");
+sumBox.style.cssText = "display:flex;flex-wrap:wrap;gap:10px;padding:10px 14px;border-radius:12px;background:#ffffff;border:2px solid #0284c7;";
+[
+["該当提出数", res.summary.count + "件", "#0369a1"],
+["平均ランク", "R" + res.summary.avgRank, "#047857"],
+["要確認", res.summary.reviewCount + "件", "#b45309"],
+["再挑戦推奨", res.summary.retryCount + "件", "#b91c1c"],
+["お気に入り", res.summary.favCount + "件", "#7c3aed"]
+].forEach(function (k) {
+var pill = document.createElement("div");
+pill.style.cssText = "padding:6px 12px;border-radius:10px;background:#f8fafc;border:1.5px solid #cbd5e1;font-size:13.5px;font-weight:900;color:" + k[2] + ";";
+pill.textContent = k[0] + "：" + k[1];
+sumBox.appendChild(pill);
+});
+chkBody.appendChild(sumBox);
+var missBox = document.createElement("div");
+missBox.style.cssText = "padding:10px 14px;border-radius:12px;background:#fefce8;border:2px solid #eab308;";
+var missTitle = document.createElement("div");
+missTitle.style.cssText = "font-size:14px;font-weight:900;color:#854d0e;margin-bottom:4px;";
+missTitle.textContent = "📌 この期間の未提出（未取組）教科（" + res.missingSubjects.length + "教科）";
+var missTxt = document.createElement("div");
+missTxt.style.cssText = "font-size:13.5px;font-weight:800;color:#713f12;";
+missTxt.textContent = res.missingSubjects.length ? res.missingSubjects.join(" ／ ") : "🎉 全教科に取り組んでいます！";
+missBox.appendChild(missTitle);
+missBox.appendChild(missTxt);
+chkBody.appendChild(missBox);
+if (res.retryList.length) {
+var rtBox = document.createElement("div");
+rtBox.style.cssText = "padding:10px 14px;border-radius:12px;background:#fff1f2;border:2px solid #f43f5e;";
+var rtHd = document.createElement("div");
+rtHd.style.cssText = "font-size:14px;font-weight:900;color:#9f1239;margin-bottom:6px;";
+rtHd.textContent = "🔁 再挑戦・見直しおすすめリスト（" + res.retryList.length + "件）";
+rtBox.appendChild(rtHd);
+res.retryList.slice(0, 20).forEach(function (item) {
+var row = document.createElement("div");
+row.style.cssText = "font-size:13px;font-weight:800;color:#881337;padding:3px 0;border-bottom:1px dashed #fda4af;";
+row.textContent = "NO" + (item.serialNo || "-") + " [" + item.subject + "] R" + item.rank + "（" + item.ymd + "）" + (item.needsReview ? " 🔍要確認" : "") + (item.memo ? (" ／ メモ：" + item.memo) : "");
+rtBox.appendChild(row);
+});
+chkBody.appendChild(rtBox);
+}
+var tbl = document.createElement("table");
+tbl.style.cssText = "width:100%;border-collapse:collapse;background:#fff;font-size:13px;";
+var thead = document.createElement("thead");
+var htr = document.createElement("tr");
+["NO", "提出日時", "氏名", "教科", "ランク", "印", "振り返りメモ"].forEach(function (thLabel) {
+var th = document.createElement("th");
+th.style.cssText = "padding:7px 8px;border:1px solid #cbd5e1;background:#e0f2fe;color:#0f172a;font-weight:900;text-align:left;";
+th.textContent = thLabel;
+htr.appendChild(th);
+});
+thead.appendChild(htr);
+tbl.appendChild(thead);
+var tbody = document.createElement("tbody");
+if (!res.records.length) {
+var etr = document.createElement("tr");
+var etd = document.createElement("td");
+etd.colSpan = 7;
+etd.style.cssText = "padding:16px;text-align:center;color:#64748b;font-weight:800;border:1px solid #cbd5e1;";
+etd.textContent = "条件に一致する提出記録はありません。";
+etr.appendChild(etd);
+tbody.appendChild(etr);
+} else {
+res.records.slice(0, 200).forEach(function (rec) {
+var tr = document.createElement("tr");
+var markTxt = [rec.favorite ? "⭐" : "", rec.needsReview ? "🔍" : "", rec.isRetry ? "🔁" : ""].filter(Boolean).join(" ") || "─";
+[
+"NO" + (rec.serialNo || "-"),
+rec.jpShort || rec.ymd || "",
+rec.authorName || "未入力",
+rec.subject || "未選択",
+"R" + rec.rank + " (" + rec.level + ")",
+markTxt,
+rec.memo || ""
+].forEach(function (val) {
+var td = document.createElement("td");
+td.style.cssText = "padding:6px 8px;border:1px solid #cbd5e1;color:#0f172a;font-weight:700;word-break:break-word;";
+td.textContent = String(val);
+tr.appendChild(td);
+});
+tbody.appendChild(tr);
+});
+}
+tbl.appendChild(tbody);
+chkBody.appendChild(tbl);
+}
+perSel.onchange = renderCheckPane;
+fromInp.onchange = renderCheckPane;
+toInp.onchange = renderCheckPane;
+subjSel211.onchange = renderCheckPane;
+nameInp211.oninput = renderCheckPane;
+flagSel211.onchange = renderCheckPane;
+btnChkCsv.onclick = function () {
+if (!latestCheckRes) renderCheckPane();
+p211ExportCheckListCsv(latestCheckRes, currentCheckLabel());
+};
+btnChkPrt.onclick = function () {
+if (!latestCheckRes) renderCheckPane();
+p211PrintCheckListA4(latestCheckRes, currentCheckLabel(), chkOrientSel.value);
+};
+checkWrap.appendChild(chkFilterBar);
+checkWrap.appendChild(chkBody);
+function switchLogModalTab(mode) {
+var isChk = mode === "check";
+bar.style.display = isChk ? "none" : "flex";
+body.style.display = isChk ? "none" : "flex";
+checkWrap.style.display = isChk ? "flex" : "none";
+tabBtnLogs.style.cssText = "padding:7px 14px;border-radius:9px;border:2px solid #0284c7;font-size:14px;font-weight:900;cursor:pointer;" + (isChk ? "background:#ffffff;color:#0369a1;" : "background:#0369a1;color:#ffffff;");
+tabBtnCheck.style.cssText = "padding:7px 14px;border-radius:9px;border:2px solid #0f766e;font-size:14px;font-weight:900;cursor:pointer;" + (isChk ? "background:#0f766e;color:#ffffff;" : "background:#ffffff;color:#0f766e;");
+if (isChk) renderCheckPane();
+}
+tabBtnLogs.onclick = function () { switchLogModalTab("logs"); };
+tabBtnCheck.onclick = function () { switchLogModalTab("check"); };
+tabBar211.appendChild(tabBtnLogs);
+tabBar211.appendChild(tabBtnCheck);
+switchLogModalTab("logs");
+ box.appendChild(hd);
+box.appendChild(tabBar211);
 box.appendChild(bar);
 box.appendChild(body);
+box.appendChild(checkWrap);
 ov.appendChild(box);
 document.body.appendChild(ov);
 }
@@ -74057,7 +74326,737 @@ exportLogsCsv: p208DownloadLogsCsv,
 buildPrintDocDom: p208BuildPrintDocDom,
 printLogsA4: p208PrintLogsA4
 };
- function evaluateMultiPages(prevEval, params) {
+ var P211_ANNOT_KEY = "sl_p211_page_annotations_v1";
+var P211_STD_SUBJECTS = [
+"国語", "社会", "算数・数学", "理科", "英語・外国語",
+"音楽", "図画工作・美術", "保健体育", "技術・家庭", "情報・総合・その他"
+];
+function p211StandardSubjects() {
+return P211_STD_SUBJECTS.slice();
+}
+function p211NormalizeSubjectGroup(subj) {
+var s = String(subj || "").trim();
+if (!s || s === "未選択" || s === "複数教科") return "情報・総合・その他";
+if (/国語/.test(s)) return "国語";
+if (/社会/.test(s)) return "社会";
+if (/算数|数学/.test(s)) return "算数・数学";
+if (/理科/.test(s)) return "理科";
+if (/英語|外国語/.test(s)) return "英語・外国語";
+if (/音楽/.test(s)) return "音楽";
+if (/図画工作|美術|図工/.test(s)) return "図画工作・美術";
+if (/保健|体育/.test(s)) return "保健体育";
+if (/技術|家庭/.test(s)) return "技術・家庭";
+return "情報・総合・その他";
+}
+function p211ReadAnnotations() {
+try {
+if (typeof localStorage === "undefined") return {};
+var raw = localStorage.getItem(P211_ANNOT_KEY);
+if (!raw) return {};
+var obj = JSON.parse(raw);
+return (obj && typeof obj === "object" && !Array.isArray(obj)) ? obj : {};
+} catch (err) {
+void err;
+return {};
+}
+}
+function p211WriteAnnotations(mapObj) {
+try {
+if (typeof localStorage === "undefined") return;
+localStorage.setItem(P211_ANNOT_KEY, JSON.stringify(mapObj || {}));
+} catch (err) {
+void err;
+}
+}
+function p211GetAnnotation(serialNo) {
+var key = String(Number(serialNo) || 0);
+if (key === "0") return { favorite: false, needsReview: false, memo: "", updatedAt: "" };
+var all = p211ReadAnnotations();
+var item = all[key];
+if (!item || typeof item !== "object") return { favorite: false, needsReview: false, memo: "", updatedAt: "" };
+return {
+favorite: !!item.favorite,
+needsReview: !!item.needsReview,
+memo: String(item.memo || ""),
+updatedAt: String(item.updatedAt || "")
+};
+}
+function p211SetAnnotation(serialNo, patch) {
+var sn = Number(serialNo) || 0;
+if (!sn) return { favorite: false, needsReview: false, memo: "", updatedAt: "" };
+var all = p211ReadAnnotations();
+var cur = p211GetAnnotation(sn);
+var p = patch || {};
+var next = {
+favorite: (typeof p.favorite === "boolean") ? p.favorite : cur.favorite,
+needsReview: (typeof p.needsReview === "boolean") ? p.needsReview : cur.needsReview,
+memo: (typeof p.memo === "string") ? p.memo.slice(0, 300) : cur.memo,
+updatedAt: new Date().toISOString()
+};
+all[String(sn)] = next;
+p211WriteAnnotations(all);
+return next;
+}
+function p211ClearAnnotations() {
+p211WriteAnnotations({});
+}
+function p211RemoveAnnotationsByNos(noSet) {
+if (!noSet) return;
+var all = p211ReadAnnotations();
+var changed = false;
+Object.keys(noSet).forEach(function (k) {
+if (all[String(k)]) {
+delete all[String(k)];
+changed = true;
+}
+});
+if (changed) p211WriteAnnotations(all);
+}
+function p211ReadSrlHistory() {
+try {
+if (typeof localStorage === "undefined") return { records: [], maruCount: 0 };
+var raw = localStorage.getItem("sl_p135_srl_history_v1");
+if (!raw) return { records: [], maruCount: 0 };
+var obj = JSON.parse(raw);
+return (obj && typeof obj === "object") ? obj : { records: [], maruCount: 0 };
+} catch (err) {
+void err;
+return { records: [], maruCount: 0 };
+}
+}
+function p211ComputeStreaks(ymdList) {
+var uniqMap = {};
+for (var i = 0; i < ymdList.length; i++) {
+var y = String(ymdList[i] || "").slice(0, 10);
+if (/^\d{4}-\d{2}-\d{2}$/.test(y)) uniqMap[y] = true;
+}
+var days = Object.keys(uniqMap).sort();
+if (!days.length) return { uniqueDays: 0, currentStreak: 0, longestStreak: 0 };
+var toDayNum = function (ymd) {
+var ps = ymd.split("-");
+return Math.floor(Date.UTC(Number(ps[0]), Number(ps[1]) - 1, Number(ps[2])) / 86400000);
+};
+var longest = 1;
+var run = 1;
+for (var j = 1; j < days.length; j++) {
+if (toDayNum(days[j]) - toDayNum(days[j - 1]) === 1) {
+run += 1;
+if (run > longest) longest = run;
+} else {
+run = 1;
+}
+}
+var current = 1;
+for (var k = days.length - 1; k >= 1; k--) {
+if (toDayNum(days[k]) - toDayNum(days[k - 1]) === 1) current += 1;
+else break;
+}
+return { uniqueDays: days.length, currentStreak: current, longestStreak: longest };
+}
+function p211EnrichLedgerRecords() {
+var ledger = p207ReadJsonArr(P207_LEDGER_KEY);
+var annots = p211ReadAnnotations();
+var out = [];
+for (var i = 0; i < ledger.length; i++) {
+var r = ledger[i];
+if (!r) continue;
+var sn = Number(r.serialNo) || 0;
+var an = annots[String(sn)] || {};
+var rankNum = Number(r.rank) || 0;
+var subjGroup = p211NormalizeSubjectGroup(r.subject);
+var needsRev = !!an.needsReview;
+var isFav = !!an.favorite;
+var memoTxt = String(an.memo || "");
+out.push({
+id: String(r.id || ("rec_" + i)),
+serialNo: sn,
+pageNo: Number(r.pageNo) || 1,
+subject: String(r.subject || "未選択"),
+subjectGroup: subjGroup,
+authorName: String(r.authorName || ""),
+rank: rankNum,
+level: String(r.level || "L1"),
+ymd: String(r.ymd || "").slice(0, 10),
+jpShort: String(r.jpShort || r.ymd || ""),
+jpFull: String(r.jpFull || r.jpShort || ""),
+fileName: String(r.fileName || ""),
+favorite: isFav,
+needsReview: needsRev,
+memo: memoTxt,
+isRetry: needsRev || (rankNum > 0 && rankNum < 60)
+});
+}
+return out;
+}
+function p211ComputePortfolioSummary() {
+var recs = p211EnrichLedgerRecords();
+var srl = p211ReadSrlHistory();
+var srlRecs = Array.isArray(srl.records) ? srl.records : [];
+var rankSum = 0;
+var maxRank = 0;
+var levelDist = { L1: 0, L2: 0, L3: 0, L4: 0, L5: 0 };
+var bySubj = {};
+P211_STD_SUBJECTS.forEach(function (sb) {
+bySubj[sb] = { subject: sb, count: 0, rankSum: 0, avgRank: 0, maxRank: 0, reviewCount: 0, favCount: 0, lastYmd: "" };
+});
+var favCount = 0;
+var reviewCount = 0;
+var memoCount = 0;
+var ymds = [];
+for (var i = 0; i < recs.length; i++) {
+var r = recs[i];
+rankSum += r.rank;
+if (r.rank > maxRank) maxRank = r.rank;
+if (levelDist[r.level] != null) levelDist[r.level] += 1;
+if (r.favorite) favCount += 1;
+if (r.needsReview) reviewCount += 1;
+if (r.memo) memoCount += 1;
+if (r.ymd) ymds.push(r.ymd);
+var b = bySubj[r.subjectGroup];
+if (b) {
+b.count += 1;
+b.rankSum += r.rank;
+if (r.rank > b.maxRank) b.maxRank = r.rank;
+if (r.needsReview) b.reviewCount += 1;
+if (r.favorite) b.favCount += 1;
+if (r.ymd && (!b.lastYmd || r.ymd > b.lastYmd)) b.lastYmd = r.ymd;
+}
+}
+var subjectStats = [];
+var coveredSubjects = 0;
+var missingSubjects = [];
+P211_STD_SUBJECTS.forEach(function (sb) {
+var b = bySubj[sb];
+b.avgRank = b.count ? Math.round(b.rankSum / b.count) : 0;
+if (b.count > 0) coveredSubjects += 1;
+else missingSubjects.push(sb);
+subjectStats.push(b);
+});
+var avgRank = recs.length ? Math.round(rankSum / recs.length) : 0;
+var growthDelta = 0;
+if (recs.length >= 2) {
+var half = Math.floor(recs.length / 2);
+var firstHalf = recs.slice(0, half);
+var secondHalf = recs.slice(half);
+var fAvg = firstHalf.reduce(function (a, x) { return a + x.rank; }, 0) / firstHalf.length;
+var sAvg = secondHalf.reduce(function (a, x) { return a + x.rank; }, 0) / secondHalf.length;
+growthDelta = Math.round(sAvg - fAvg);
+}
+var srlTotalAvg = 0;
+var srlLatestTotal = 0;
+if (srlRecs.length) {
+var sSum = 0;
+for (var si = 0; si < srlRecs.length; si++) sSum += Number(srlRecs[si] && srlRecs[si].total) || 0;
+srlTotalAvg = Math.round(sSum / srlRecs.length);
+srlLatestTotal = Number(srlRecs[srlRecs.length - 1] && srlRecs[srlRecs.length - 1].total) || 0;
+}
+var streaks = p211ComputeStreaks(ymds);
+return {
+totalCount: recs.length,
+avgRank: avgRank,
+maxRank: maxRank,
+growthDelta: growthDelta,
+uniqueDays: streaks.uniqueDays,
+currentStreak: streaks.currentStreak,
+longestStreak: streaks.longestStreak,
+coveredSubjects: coveredSubjects,
+totalStandardSubjects: P211_STD_SUBJECTS.length,
+missingSubjects: missingSubjects,
+subjectStats: subjectStats,
+levelDist: levelDist,
+favCount: favCount,
+reviewCount: reviewCount,
+memoCount: memoCount,
+srlRecordCount: srlRecs.length,
+srlTotalAvg: srlTotalAvg,
+srlLatestTotal: srlLatestTotal,
+maruCount: Number(srl.maruCount) || 0
+};
+}
+function p211BuildPortfolioCsv(summaryArg) {
+var s = summaryArg || p211ComputePortfolioSummary();
+var lines = [];
+lines.push(["項目", "値"].map(p208CsvCell).join(","));
+[
+["累計提出件数", s.totalCount],
+["平均ランク", s.avgRank],
+["最高ランク", s.maxRank],
+["成長差（後半-前半）", (s.growthDelta >= 0 ? "+" : "") + s.growthDelta],
+["現在の連続学習日数", s.currentStreak],
+["最長連続学習日数", s.longestStreak],
+["取組教科数", s.coveredSubjects + "/" + s.totalStandardSubjects],
+["お気に入り件数", s.favCount],
+["要確認件数", s.reviewCount],
+["振り返りメモ記入数", s.memoCount],
+["自己調整SRL平均点", s.srlTotalAvg]
+].forEach(function (pair) {
+lines.push([pair[0], pair[1]].map(p208CsvCell).join(","));
+});
+lines.push("");
+lines.push(["教科", "提出回数", "平均ランク", "最高ランク", "要確認数", "お気に入り数", "最終提出日"].map(p208CsvCell).join(","));
+(s.subjectStats || []).forEach(function (st) {
+lines.push([st.subject, st.count, st.avgRank, st.maxRank, st.reviewCount, st.favCount, st.lastYmd || "未取組"].map(p208CsvCell).join(","));
+});
+return String.fromCharCode(0xFEFF) + lines.join("\r\n") + "\r\n";
+}
+function p211ExportPortfolioCsv(summaryArg) {
+var csv = p211BuildPortfolioCsv(summaryArg);
+if (typeof document === "undefined" || typeof Blob === "undefined" || typeof URL === "undefined") return csv;
+var stamp = p207FormatJpDateTime(new Date()).ymd.replace(/-/g, "");
+var fn = "kateigakusyu_portfolio_" + stamp + ".csv";
+try {
+var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+var url = URL.createObjectURL(blob);
+var a = document.createElement("a");
+a.href = url;
+a.download = fn;
+document.body.appendChild(a);
+a.click();
+setTimeout(function () {
+try { if (a.parentNode) a.parentNode.removeChild(a); } catch (err) { void err; }
+try { URL.revokeObjectURL(url); } catch (err) { void err; }
+}, 250);
+} catch (err) { void err; }
+return csv;
+}
+function p211BuildPortfolioPrintDom(doc, summaryArg, orientation) {
+var s = summaryArg || p211ComputePortfolioSummary();
+var isLand = orientation === "landscape";
+var pageRule = isLand ? "size:A4 landscape;margin:10mm;" : "size:A4 portrait;margin:12mm;";
+var nowTxt = p207FormatJpDateTime(new Date()).jpFull;
+while (doc.head.firstChild) doc.head.removeChild(doc.head.firstChild);
+while (doc.body.firstChild) doc.body.removeChild(doc.body.firstChild);
+var st = doc.createElement("style");
+st.textContent =
+"@page{" + pageRule + "}" +
+"body{font-family:'BIZ UDPGothic','Yu Gothic UI',sans-serif;color:#0f172a;margin:0;font-size:11px;line-height:1.45;}" +
+"h1{font-size:16px;margin:0 0 4px 0;color:#1e3a8a;border-bottom:2px solid #0284c7;padding-bottom:4px;}" +
+".meta{font-size:10.5px;color:#334155;margin-bottom:8px;}" +
+".kpi{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}" +
+".kcard{border:1px solid #94a3b8;border-radius:6px;padding:5px 8px;background:#f8fafc;font-weight:700;}" +
+"table{width:100%;border-collapse:collapse;margin-bottom:10px;}" +
+"th,td{border:1px solid #94a3b8;padding:4px 6px;text-align:left;}" +
+"th{background:#e0f2fe;font-weight:900;}";
+doc.head.appendChild(st);
+var h1 = doc.createElement("h1");
+h1.textContent = "家庭学習 教科別・観点別ポートフォリオ成長レポート" + (isLand ? "（A4横）" : "（A4縦）");
+doc.body.appendChild(h1);
+var meta = doc.createElement("div");
+meta.className = "meta";
+meta.textContent = "出力日時：" + nowTxt + " ／ 累計提出：" + s.totalCount + "件 ／ 平均ランク：R" + s.avgRank + " ／ 連続学習：" + s.currentStreak + "日（最長" + s.longestStreak + "日）";
+doc.body.appendChild(meta);
+var kpi = doc.createElement("div");
+kpi.className = "kpi";
+[
+"取組教科：" + s.coveredSubjects + "/" + s.totalStandardSubjects + "教科",
+"最高ランク：R" + s.maxRank,
+"伸び（後半-前半）：" + (s.growthDelta >= 0 ? "+" : "") + s.growthDelta,
+"SRL平均：" + s.srlTotalAvg,
+"⭐お気に入り：" + s.favCount + "件",
+"🔍要確認：" + s.reviewCount + "件",
+"📝メモ：" + s.memoCount + "件"
+].forEach(function (txt) {
+var kc = doc.createElement("div");
+kc.className = "kcard";
+kc.textContent = txt;
+kpi.appendChild(kc);
+});
+doc.body.appendChild(kpi);
+var tbl = doc.createElement("table");
+var thead = doc.createElement("thead");
+var htr = doc.createElement("tr");
+["教科", "提出回数", "平均ランク", "最高ランク", "要確認", "お気に入り", "最終提出日"].forEach(function (lb) {
+var th = doc.createElement("th");
+th.textContent = lb;
+htr.appendChild(th);
+});
+thead.appendChild(htr);
+tbl.appendChild(thead);
+var tbody = doc.createElement("tbody");
+(s.subjectStats || []).forEach(function (row) {
+var tr = doc.createElement("tr");
+[row.subject, row.count + "回", row.count ? ("R" + row.avgRank) : "─", row.count ? ("R" + row.maxRank) : "─", row.reviewCount + "件", row.favCount + "件", row.lastYmd || "未取組"].forEach(function (v) {
+var td = doc.createElement("td");
+td.textContent = String(v);
+tr.appendChild(td);
+});
+tbody.appendChild(tr);
+});
+tbl.appendChild(tbody);
+doc.body.appendChild(tbl);
+var lvNote = doc.createElement("div");
+lvNote.className = "meta";
+lvNote.textContent = "到達度分布：L1=" + s.levelDist.L1 + " ／ L2=" + s.levelDist.L2 + " ／ L3=" + s.levelDist.L3 + " ／ L4=" + s.levelDist.L4 + " ／ L5=" + s.levelDist.L5 + " ｜ 未取組教科：" + (s.missingSubjects.length ? s.missingSubjects.join("・") : "なし");
+doc.body.appendChild(lvNote);
+return doc;
+}
+function p211PrintPortfolioA4(summaryArg, orientation) {
+if (typeof document === "undefined" || !document.body) return false;
+var oldFr = document.getElementById("v23-p211-portfolio-print-iframe");
+if (oldFr && oldFr.parentNode) oldFr.parentNode.removeChild(oldFr);
+var ifr = document.createElement("iframe");
+ifr.id = "v23-p211-portfolio-print-iframe";
+ifr.setAttribute("sandbox", "allow-same-origin allow-modals");
+ifr.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0;border:0;pointer-events:none;";
+document.body.appendChild(ifr);
+try {
+var idoc = ifr.contentDocument || (ifr.contentWindow && ifr.contentWindow.document);
+if (!idoc) return false;
+p211BuildPortfolioPrintDom(idoc, summaryArg, orientation === "landscape" ? "landscape" : "portrait");
+setTimeout(function () {
+try {
+if (ifr.contentWindow && typeof ifr.contentWindow.focus === "function") ifr.contentWindow.focus();
+if (ifr.contentWindow && typeof ifr.contentWindow.print === "function") ifr.contentWindow.print();
+} catch (err) { void err; }
+setTimeout(function () {
+try { if (ifr.parentNode) ifr.parentNode.removeChild(ifr); } catch (err) { void err; }
+}, 1200);
+}, 60);
+return true;
+} catch (err) {
+void err;
+return false;
+}
+}
+function p211OpenPortfolioModal() {
+if (typeof document === "undefined" || !document.body) return;
+var old = document.getElementById("v23-p211-portfolio-modal");
+if (old && old.parentNode) old.parentNode.removeChild(old);
+var s = p211ComputePortfolioSummary();
+var ov = document.createElement("div");
+ov.id = "v23-p211-portfolio-modal";
+ov.setAttribute("data-v23-p211-portfolio-modal", "1");
+ov.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:rgba(15,23,42,.82);display:flex;align-items:center;justify-content:center;padding:14px;font-family:'BIZ UDPGothic','Yu Gothic UI',sans-serif;";
+var box = document.createElement("div");
+box.style.cssText = "width:min(980px,96vw);height:min(88vh,780px);display:flex;flex-direction:column;background:#fffbeb;border:3px solid #0f766e;border-radius:18px;overflow:hidden;color:#0f172a;box-shadow:0 20px 50px rgba(0,0,0,.45);";
+var hd = document.createElement("div");
+hd.style.cssText = "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;background:linear-gradient(90deg,#115e59,#0f766e);color:#fff;";
+var ttl = document.createElement("div");
+ttl.style.cssText = "font-size:19px;font-weight:900;color:#fef08a;";
+ttl.textContent = "📊 家庭学習 教科別・観点別ポートフォリオ＆成長レポート";
+var hdBtns = document.createElement("div");
+hdBtns.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;";
+var csvBtn = document.createElement("button");
+csvBtn.type = "button";
+csvBtn.setAttribute("data-v23-p211-port-csv", "1");
+csvBtn.textContent = "📥 ポートフォリオCSV";
+csvBtn.style.cssText = "padding:7px 12px;border-radius:8px;border:2px solid #a7f3d0;background:#059669;color:#fff;font-size:13.5px;font-weight:900;cursor:pointer;";
+csvBtn.onclick = function () { p211ExportPortfolioCsv(s); };
+var orientSel = document.createElement("select");
+orientSel.setAttribute("data-v23-p211-port-orient", "1");
+orientSel.style.cssText = "padding:7px 10px;border-radius:8px;border:2px solid #bae6fd;background:#fff;color:#0f172a;font-size:13.5px;font-weight:800;";
+[["portrait", "A4縦"], ["landscape", "A4横"]].forEach(function (p) {
+var o = document.createElement("option");
+o.value = p[0];
+o.textContent = p[1];
+orientSel.appendChild(o);
+});
+var prtBtn = document.createElement("button");
+prtBtn.type = "button";
+prtBtn.setAttribute("data-v23-p211-port-print", "1");
+prtBtn.textContent = "🖨️ A4印刷";
+prtBtn.style.cssText = "padding:7px 12px;border-radius:8px;border:2px solid #bae6fd;background:#0284c7;color:#fff;font-size:13.5px;font-weight:900;cursor:pointer;";
+prtBtn.onclick = function () { p211PrintPortfolioA4(s, orientSel.value); };
+var clsBtn = document.createElement("button");
+clsBtn.type = "button";
+clsBtn.textContent = "✕ とじる";
+clsBtn.style.cssText = "padding:7px 14px;border-radius:8px;border:2px solid #fecaca;background:#dc2626;color:#fff;font-size:14px;font-weight:900;cursor:pointer;";
+clsBtn.onclick = function () { if (ov.parentNode) ov.parentNode.removeChild(ov); };
+hdBtns.appendChild(csvBtn);
+hdBtns.appendChild(orientSel);
+hdBtns.appendChild(prtBtn);
+hdBtns.appendChild(clsBtn);
+hd.appendChild(ttl);
+hd.appendChild(hdBtns);
+var body = document.createElement("div");
+body.style.cssText = "flex:1;overflow-y:auto;padding:14px 18px;display:flex;flex-direction:column;gap:14px;";
+var kpiGrid = document.createElement("div");
+kpiGrid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;";
+[
+["累計提出", s.totalCount + "件", "#0369a1", "#e0f2fe"],
+["平均 / 最高ランク", "R" + s.avgRank + " / R" + s.maxRank, "#047857", "#dcfce7"],
+["連続学習日数", s.currentStreak + "日（最長" + s.longestStreak + "日）", "#b45309", "#fef3c7"],
+["取組教科バランス", s.coveredSubjects + " / " + s.totalStandardSubjects + "教科", "#6d28d9", "#ede9fe"],
+["成長の伸び", (s.growthDelta >= 0 ? "+" : "") + s.growthDelta + " ランク", s.growthDelta >= 0 ? "#047857" : "#b91c1c", "#f1f5f9"],
+["SRL自己調整平均", s.srlTotalAvg + "点（〇" + s.maruCount + "）", "#0f766e", "#ccfbf1"]
+].forEach(function (k) {
+var card = document.createElement("div");
+card.style.cssText = "padding:11px 13px;border-radius:12px;background:" + k[3] + ";border:2px solid " + k[2] + ";";
+var lb = document.createElement("div");
+lb.style.cssText = "font-size:12.5px;font-weight:800;color:#334155;";
+lb.textContent = k[0];
+var vl = document.createElement("div");
+vl.style.cssText = "font-size:18px;font-weight:900;color:" + k[2] + ";margin-top:3px;";
+vl.textContent = k[1];
+card.appendChild(lb);
+card.appendChild(vl);
+kpiGrid.appendChild(card);
+});
+body.appendChild(kpiGrid);
+var secTitle = document.createElement("div");
+secTitle.style.cssText = "font-size:16px;font-weight:900;color:#115e59;";
+secTitle.textContent = "📚 教科別の達成状況・バランス（全10教科）";
+body.appendChild(secTitle);
+var subjList = document.createElement("div");
+subjList.style.cssText = "display:flex;flex-direction:column;gap:8px;";
+s.subjectStats.forEach(function (st) {
+var row = document.createElement("div");
+row.style.cssText = "background:#fff;border:1.5px solid " + (st.count ? "#0ea5e9" : "#cbd5e1") + ";border-radius:10px;padding:9px 12px;";
+var top = document.createElement("div");
+top.style.cssText = "display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:14px;font-weight:900;";
+var left = document.createElement("span");
+left.textContent = st.subject + "（" + st.count + "回）";
+var right = document.createElement("span");
+right.style.cssText = "color:" + (st.count ? "#0369a1" : "#64748b") + ";";
+right.textContent = st.count
+? ("平均 R" + st.avgRank + " ／ 最高 R" + st.maxRank + " ／ ⭐" + st.favCount + " ／ 🔍" + st.reviewCount + " ／ 最終 " + (st.lastYmd || "-"))
+: "未取組（次のチャレンジ候補）";
+top.appendChild(left);
+top.appendChild(right);
+var barBg = document.createElement("div");
+barBg.style.cssText = "height:9px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin-top:6px;";
+var barFg = document.createElement("div");
+barFg.style.cssText = "height:100%;border-radius:999px;background:linear-gradient(90deg,#0ea5e9,#10b981);width:" + Math.max(0, Math.min(100, st.avgRank)) + "%;";
+barBg.appendChild(barFg);
+row.appendChild(top);
+row.appendChild(barBg);
+subjList.appendChild(row);
+});
+body.appendChild(subjList);
+var lvBox = document.createElement("div");
+lvBox.style.cssText = "padding:12px 14px;border-radius:12px;background:#ffffff;border:2px solid #cbd5e1;font-size:13.5px;font-weight:800;color:#1e293b;";
+lvBox.textContent =
+"🎯 到達度バランス：L1=" + s.levelDist.L1 + "件 ／ L2=" + s.levelDist.L2 + "件 ／ L3=" + s.levelDist.L3 + "件 ／ L4=" + s.levelDist.L4 + "件 ／ L5=" + s.levelDist.L5 + "件" +
+" ｜ ⭐お気に入り " + s.favCount + "件 ／ 🔍要確認 " + s.reviewCount + "件 ／ 📝メモ " + s.memoCount + "件";
+body.appendChild(lvBox);
+box.appendChild(hd);
+box.appendChild(body);
+ov.appendChild(box);
+document.body.appendChild(ov);
+}
+function p211FilterCheckRecords(crit) {
+var c = crit || {};
+var period = String(c.period || "all");
+var subj = String(c.subject || "all");
+var authorQ = String(c.authorQuery || "").trim().toLowerCase();
+var flag = String(c.flag || "all");
+var nowInfo = p207FormatJpDateTime(new Date());
+var todayYmd = nowInfo.ymd;
+var thisMonth = todayYmd.slice(0, 7);
+var d7 = new Date(Date.now() - 6 * 86400000);
+var last7Ymd = p207FormatJpDateTime(d7).ymd;
+var allRecs = p211EnrichLedgerRecords().slice().reverse();
+var inPeriod = function (ymd) {
+if (period === "all") return true;
+if (!ymd) return false;
+if (period === "this_month") return ymd.slice(0, 7) === thisMonth;
+if (period === "last7") return ymd >= last7Ymd && ymd <= todayYmd;
+var mm = parseInt(ymd.slice(5, 7), 10) || 0;
+if (period === "term1") return mm >= 4 && mm <= 7;
+if (period === "term2") return mm >= 8 && mm <= 12;
+if (period === "term3") return mm >= 1 && mm <= 3;
+if (period === "custom") {
+if (c.fromYmd && ymd < String(c.fromYmd)) return false;
+if (c.toYmd && ymd > String(c.toYmd)) return false;
+return true;
+}
+return true;
+};
+var periodAuthorRecs = allRecs.filter(function (r) {
+if (!inPeriod(r.ymd)) return false;
+if (authorQ && String(r.authorName || "").toLowerCase().indexOf(authorQ) < 0) return false;
+return true;
+});
+var coveredSet = {};
+periodAuthorRecs.forEach(function (r) { coveredSet[r.subjectGroup] = true; });
+var missingSubjects = P211_STD_SUBJECTS.filter(function (sb) { return !coveredSet[sb]; });
+var filtered = periodAuthorRecs.filter(function (r) {
+if (subj !== "all" && r.subjectGroup !== subj && r.subject !== subj) return false;
+if (flag === "review" && !r.needsReview) return false;
+if (flag === "retry" && !r.isRetry) return false;
+if (flag === "favorite" && !r.favorite) return false;
+return true;
+});
+var rankSum = 0;
+var reviewCount = 0;
+var retryCount = 0;
+var favCount = 0;
+var subjectCounts = {};
+filtered.forEach(function (r) {
+rankSum += r.rank;
+if (r.needsReview) reviewCount += 1;
+if (r.isRetry) retryCount += 1;
+if (r.favorite) favCount += 1;
+subjectCounts[r.subjectGroup] = (subjectCounts[r.subjectGroup] || 0) + 1;
+});
+var retryList = filtered.filter(function (r) { return r.isRetry; });
+return {
+records: filtered,
+summary: {
+count: filtered.length,
+avgRank: filtered.length ? Math.round(rankSum / filtered.length) : 0,
+reviewCount: reviewCount,
+retryCount: retryCount,
+favCount: favCount,
+subjectCounts: subjectCounts
+},
+missingSubjects: missingSubjects,
+retryList: retryList
+};
+}
+function p211BuildCheckListCsv(resArg, filterLabel) {
+var res = resArg || p211FilterCheckRecords({});
+var lines = [];
+lines.push(["条件", String(filterLabel || "全期間")].map(p208CsvCell).join(","));
+lines.push(["該当件数", res.summary.count, "平均ランク", res.summary.avgRank, "未提出教科", res.missingSubjects.join("・") || "なし"].map(p208CsvCell).join(","));
+lines.push("");
+lines.push(["NO", "提出日時", "氏名", "教科", "ランク", "到達度", "お気に入り", "要確認", "再挑戦推奨", "振り返りメモ"].map(p208CsvCell).join(","));
+(res.records || []).forEach(function (r) {
+lines.push([
+"NO" + (r.serialNo || ""),
+r.jpFull || r.jpShort || r.ymd,
+r.authorName || "未入力",
+r.subject,
+r.rank,
+r.level,
+r.favorite ? "○" : "",
+r.needsReview ? "○" : "",
+r.isRetry ? "○" : "",
+r.memo || ""
+].map(p208CsvCell).join(","));
+});
+return String.fromCharCode(0xFEFF) + lines.join("\r\n") + "\r\n";
+}
+function p211ExportCheckListCsv(resArg, filterLabel) {
+var csv = p211BuildCheckListCsv(resArg, filterLabel);
+if (typeof document === "undefined" || typeof Blob === "undefined" || typeof URL === "undefined") return csv;
+var stamp = p207FormatJpDateTime(new Date()).ymd.replace(/-/g, "");
+var fn = "kateigakusyu_check_list_" + stamp + ".csv";
+try {
+var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+var url = URL.createObjectURL(blob);
+var a = document.createElement("a");
+a.href = url;
+a.download = fn;
+document.body.appendChild(a);
+a.click();
+setTimeout(function () {
+try { if (a.parentNode) a.parentNode.removeChild(a); } catch (err) { void err; }
+try { URL.revokeObjectURL(url); } catch (err) { void err; }
+}, 250);
+} catch (err) { void err; }
+return csv;
+}
+function p211BuildCheckListPrintDom(doc, resArg, filterLabel, orientation) {
+var res = resArg || p211FilterCheckRecords({});
+var isLand = orientation === "landscape";
+var pageRule = isLand ? "size:A4 landscape;margin:10mm;" : "size:A4 portrait;margin:12mm;";
+var nowTxt = p207FormatJpDateTime(new Date()).jpFull;
+while (doc.head.firstChild) doc.head.removeChild(doc.head.firstChild);
+while (doc.body.firstChild) doc.body.removeChild(doc.body.firstChild);
+var st = doc.createElement("style");
+st.textContent =
+"@page{" + pageRule + "}" +
+"body{font-family:'BIZ UDPGothic','Yu Gothic UI',sans-serif;color:#0f172a;margin:0;font-size:10.5px;line-height:1.45;}" +
+"h1{font-size:15.5px;margin:0 0 4px 0;color:#0f766e;border-bottom:2px solid #0f766e;padding-bottom:4px;}" +
+".meta{font-size:10px;color:#334155;margin-bottom:6px;}" +
+".box{border:1px solid #94a3b8;border-radius:6px;padding:6px 8px;margin-bottom:8px;background:#f8fafc;}" +
+"table{width:100%;border-collapse:collapse;margin-bottom:8px;}" +
+"th,td{border:1px solid #94a3b8;padding:4px 6px;text-align:left;vertical-align:top;}" +
+"th{background:#ccfbf1;font-weight:900;}" +
+".sign{display:flex;gap:12px;justify-content:flex-end;margin-top:8px;}" +
+".sbox{border:1px solid #64748b;width:130px;height:42px;padding:3px 6px;font-size:9.5px;}";
+doc.head.appendChild(st);
+var h1 = doc.createElement("h1");
+h1.textContent = "家庭学習 提出チェック＆振り返り一覧" + (isLand ? "（A4横）" : "（A4縦）");
+doc.body.appendChild(h1);
+var meta = doc.createElement("div");
+meta.className = "meta";
+meta.textContent = "出力日時：" + nowTxt + " ／ " + String(filterLabel || "全期間") + " ／ 該当：" + res.summary.count + "件（平均 R" + res.summary.avgRank + "／要確認 " + res.summary.reviewCount + "件／再挑戦 " + res.summary.retryCount + "件）";
+doc.body.appendChild(meta);
+var missDiv = doc.createElement("div");
+missDiv.className = "box";
+missDiv.textContent = "未提出（未取組）教科：" + (res.missingSubjects.length ? res.missingSubjects.join("・") : "なし（全教科実施済み）");
+doc.body.appendChild(missDiv);
+var tbl = doc.createElement("table");
+var thead = doc.createElement("thead");
+var htr = doc.createElement("tr");
+["確認", "NO", "提出日時", "氏名", "教科", "ランク", "印", "振り返りメモ"].forEach(function (lb) {
+var th = doc.createElement("th");
+th.textContent = lb;
+htr.appendChild(th);
+});
+thead.appendChild(htr);
+tbl.appendChild(thead);
+var tbody = doc.createElement("tbody");
+(res.records || []).forEach(function (r) {
+var tr = doc.createElement("tr");
+var marks = [r.favorite ? "⭐" : "", r.needsReview ? "🔍" : "", r.isRetry ? "🔁" : ""].filter(Boolean).join(" ");
+["□", "NO" + (r.serialNo || ""), r.jpShort || r.ymd, r.authorName || "未入力", r.subject, "R" + r.rank + " (" + r.level + ")", marks || "─", r.memo || ""].forEach(function (v) {
+var td = doc.createElement("td");
+td.textContent = String(v);
+tr.appendChild(td);
+});
+tbody.appendChild(tr);
+});
+tbl.appendChild(tbody);
+doc.body.appendChild(tbl);
+var sign = doc.createElement("div");
+sign.className = "sign";
+["保護者確認欄", "先生確認欄"].forEach(function (lb) {
+var sb = doc.createElement("div");
+sb.className = "sbox";
+sb.textContent = lb;
+sign.appendChild(sb);
+});
+doc.body.appendChild(sign);
+return doc;
+}
+function p211PrintCheckListA4(resArg, filterLabel, orientation) {
+if (typeof document === "undefined" || !document.body) return false;
+var oldFr = document.getElementById("v23-p211-checklist-print-iframe");
+if (oldFr && oldFr.parentNode) oldFr.parentNode.removeChild(oldFr);
+var ifr = document.createElement("iframe");
+ifr.id = "v23-p211-checklist-print-iframe";
+ifr.setAttribute("sandbox", "allow-same-origin allow-modals");
+ifr.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0;border:0;pointer-events:none;";
+document.body.appendChild(ifr);
+try {
+var idoc = ifr.contentDocument || (ifr.contentWindow && ifr.contentWindow.document);
+if (!idoc) return false;
+p211BuildCheckListPrintDom(idoc, resArg, filterLabel, orientation === "landscape" ? "landscape" : "portrait");
+setTimeout(function () {
+try {
+if (ifr.contentWindow && typeof ifr.contentWindow.focus === "function") ifr.contentWindow.focus();
+if (ifr.contentWindow && typeof ifr.contentWindow.print === "function") ifr.contentWindow.print();
+} catch (err) { void err; }
+setTimeout(function () {
+try { if (ifr.parentNode) ifr.parentNode.removeChild(ifr); } catch (err) { void err; }
+}, 1200);
+}, 60);
+return true;
+} catch (err) {
+void err;
+return false;
+}
+}
+SL.V23P211PortfolioHub = {
+getAnnotation: p211GetAnnotation,
+setAnnotation: p211SetAnnotation,
+clearAnnotations: p211ClearAnnotations,
+computePortfolioSummary: p211ComputePortfolioSummary,
+buildPortfolioCsv: p211BuildPortfolioCsv,
+exportPortfolioCsv: p211ExportPortfolioCsv,
+buildPortfolioPrintDom: p211BuildPortfolioPrintDom,
+printPortfolioA4: p211PrintPortfolioA4,
+openPortfolioModal: p211OpenPortfolioModal,
+filterCheckRecords: p211FilterCheckRecords,
+buildCheckListCsv: p211BuildCheckListCsv,
+exportCheckListCsv: p211ExportCheckListCsv,
+buildCheckListPrintDom: p211BuildCheckListPrintDom,
+printCheckListA4: p211PrintCheckListA4
+};
+  function evaluateMultiPages(prevEval, params) {
 syncRangeFromInput();
 var v19 = getV19();
 var st = (v19 && v19.state) || {};
@@ -75305,7 +76304,9 @@ var authorParts = [m.school, [m.grade || r.gradeLabel || "", m.cls || "", m.num 
 ctx.fillStyle = "#0f172a"; ctx.font = "bold 15px sans-serif";
 ctx.fillText("作成日時：" + (m.createdAt || fmtDateTime(new Date())) + " ｜ 印刷日時：" + (m.printedAt || fmtDateTime(new Date())) + " ｜ 作成者：" + authorParts.join(" ／ "), 40, 122);
 ctx.font = "14.5px sans-serif"; ctx.fillStyle = "#1e293b";
-var ovTxt = "資料：" + String(entry.fileName || "") + (m.bodySummary ? (" ／ 内容：" + m.bodySummary) : "");
+var p211An = p211GetAnnotation(entry.serialNo || entry.pageNo);
+var p211Tag = [p211An.favorite ? "⭐お気に入り" : "", p211An.needsReview ? "🔍要確認" : "", p211An.memo ? ("📝メモ：" + p211An.memo) : ""].filter(Boolean).join(" ／ ");
+var ovTxt = "資料：" + String(entry.fileName || "") + (m.bodySummary ? (" ／ 内容：" + m.bodySummary) : "") + (p211Tag ? (" ｜ " + p211Tag) : "");
 ctx.fillText(ovTxt.slice(0, 92), 40, 152);
 var items = getDomainItems(r);
 var gap = 12, startX = 26, cardW = Math.floor((W - 52 - gap * 4) / 5), cardY = 190, cardH = 626;
@@ -75782,6 +76783,25 @@ rank: Number(ent.evalResult && ent.evalResult.rank) || prev.rank || 0
 changed = true;
 }
 if (changed) writeNoCatalogP148(cat);
+try {
+var led211 = p207ReadJsonArr(P207_LEDGER_KEY);
+var ledChanged = false;
+for (var ei = 0; ei < entries.length; ei++) {
+var ue = entries[ei];
+var usn = Number(ue && (ue.serialNo || ue.pageNo));
+if (!usn) continue;
+for (var li = led211.length - 1; li >= 0; li--) {
+if (led211[li] && Number(led211[li].serialNo) === usn) {
+led211[li].subject = String(ue.subject || led211[li].subject || "");
+if (ue.evalResult && ue.evalResult.rank != null) led211[li].rank = Number(ue.evalResult.rank) || 0;
+if (ue.evalResult && ue.evalResult.attainmentLevel) led211[li].level = String(ue.evalResult.attainmentLevel);
+ledChanged = true;
+break;
+}
+}
+}
+if (ledChanged) p207WriteJsonArr(P207_LEDGER_KEY, led211, P207_MAX_LEDGER);
+} catch (err2) { void err2; }
 } catch (err) {
 void err;
 }
@@ -75832,14 +76852,21 @@ for (var ui = 0; ui < updatedEntries.length; ui++) {
 var uEnt = updatedEntries[ui];
 var pno = Number(uEnt.pageNo);
 var card = secOpt.querySelector("[data-v23-page-card='" + pno + "']");
+if (!card && secOpt.ownerDocument) {
+card = secOpt.ownerDocument.querySelector("[data-v23-p204-stage='1'] [data-v23-page-card='" + pno + "']");
+}
 var nextCard = replacePageCardDomP167(card, uEnt, scopeId, b);
 if (nextCard) {
+nextCard.removeAttribute("data-sl-p135-sig");
 var badge = nextCard.querySelector(".v23-p132-subj-badge");
 if (badge) badge.textContent = "✅ " + newSubj + " で再評価済み";
 var noteEl = nextCard.querySelector(".v14-p132n-subj-note");
 if (noteEl) {
 noteEl.textContent = "✅ " + newSubj + " で一括再評価済み（変更すると自動で再評価します）";
 noteEl.style.color = "#86efac";
+}
+if (typeof secOpt._p204SyncMountedCard === "function") {
+secOpt._p204SyncMountedCard(uEnt, nextCard);
 }
 }
 var chip = secOpt.querySelector("[data-v23-jump-pno='" + pno + "']");
@@ -75854,6 +76881,7 @@ secOpt._p165RefreshSubjectUx();
 }
 }
 if (typeof window !== "undefined" && typeof window.__slPhase135RunAll === "function") {
+try { window.__slPhase135RunAll(); } catch (err) { void err; }
 setTimeout(window.__slPhase135RunAll, 40);
 }
 return {
@@ -75900,14 +76928,11 @@ syncNoCatalogEntriesP165([ent]);
 var card = sel.closest("[data-v23-page-card]");
 var sec = sel.closest(".v23-p131-multipage-report") || (sel.ownerDocument && sel.ownerDocument.querySelector(".v23-p131-multipage-report"));
 var scopeId = sec ? (sec.getAttribute("data-v23-scope") || "v23-pop") : "v23-pop";
-replacePageCardDomP167(card, ent, scopeId, bundle);
-if (sec) {
-var chip = sec.querySelector("[data-v23-jump-pno='" + pno + "']");
-var _serChip = Number(ent.serialNo) || Number(pno) || 1;
-if (chip) chip.textContent = "NO" + _serChip + "・P" + pno + "・" + newSubj.replace(/・.*/, "") + "（R" + (ent.evalResult.rank || 0) + "）";
-syncRankSummaryDomP165(sec, bundle);
-var newCard = sec.querySelector("[data-v23-page-card='" + pno + "']");
+try { if (typeof sel.blur === "function") sel.blur(); } catch (err) { void err; }
+var replacedCard = replacePageCardDomP167(card, ent, scopeId, bundle);
+var newCard = replacedCard || (sec ? sec.querySelector("[data-v23-page-card='" + pno + "']") : null);
 if (newCard) {
+newCard.removeAttribute("data-sl-p135-sig");
 var badge = newCard.querySelector(".v23-p132-subj-badge");
 if (badge) badge.textContent = "✅ " + newSubj + " で再評価済み";
 var noteEl = newCard.querySelector(".v14-p132n-subj-note");
@@ -75916,11 +76941,20 @@ noteEl.textContent = "✅ " + newSubj + " で再評価済み（変更すると�
 noteEl.style.color = "#86efac";
 }
 }
+if (sec) {
+var chip = sec.querySelector("[data-v23-jump-pno='" + pno + "']");
+var _serChip = Number(ent.serialNo) || Number(pno) || 1;
+if (chip) chip.textContent = "NO" + _serChip + "・P" + pno + "・" + newSubj.replace(/・.*/, "") + "（R" + (ent.evalResult.rank || 0) + "）";
+syncRankSummaryDomP165(sec, bundle);
+if (typeof sec._p204SyncMountedCard === "function") {
+sec._p204SyncMountedCard(ent, newCard);
+}
 if (typeof sec._p165RefreshSubjectUx === "function") {
 sec._p165RefreshSubjectUx();
 }
 }
 if (typeof window !== "undefined" && typeof window.__slPhase135RunAll === "function") {
+try { window.__slPhase135RunAll(); } catch (err) { void err; }
 setTimeout(window.__slPhase135RunAll, 40);
 }
 }
@@ -77690,6 +78724,10 @@ if (p204State.stage) v23Clear(p204State.stage);
 function closeSinglePopupP204() {
 restoreMountedCardP204();
 p204State.open = false;
+if (p204State.keyHandler && popWin && typeof popWin.removeEventListener === "function") {
+try { popWin.removeEventListener("keydown", p204State.keyHandler, true); } catch (err) { void err; }
+}
+p204State.keyHandler = null;
 if (p204State.overlay && p204State.overlay.parentNode) {
 p204State.overlay.parentNode.removeChild(p204State.overlay);
 }
@@ -77740,6 +78778,13 @@ p204State.btnNextFoot.textContent = atEnd ? "✅ 最後のページです" : "�
 }
 if (p204State.btnPrint) p204State.btnPrint.textContent = "🖨️ NO" + sno + "だけ印刷（1枚）";
 if (p204State.btnPdf) p204State.btnPdf.textContent = "📄 NO" + sno + "だけPDF保存（1枚）";
+if (p204State.subjSel) {
+var curSubjVal = ent.subject || (ent.evalResult && ent.evalResult.subject) || "";
+p204State.subjSel.value = (getAvailableSubjects().indexOf(curSubjVal) >= 0) ? curSubjVal : "";
+}
+if (typeof p204State.syncAnnotUi === "function") {
+p204State.syncAnnotUi(sno);
+}
 try { syncActivePageUi(pno); } catch (err) { void err; }
 }
 function openSinglePopupP204(startPageNo) {
@@ -77761,11 +78806,11 @@ var ov = popDoc.createElement("div");
 ov.id = "v23-p204-single-popup";
 ov.className = "v23-p204-overlay";
 ov.setAttribute("data-v23-p204-single-popup", "1");
-ov.setAttribute("data-sl-p135-own", "1");
 var shell = popDoc.createElement("div");
 shell.className = "v23-p204-shell";
 var topbar = popDoc.createElement("div");
 topbar.className = "v23-p204-topbar";
+topbar.setAttribute("data-sl-p135-own", "1");
 var titleWrap = popDoc.createElement("div");
 titleWrap.className = "v23-p204-title";
 var titleTxt = popDoc.createElement("span");
@@ -77775,9 +78820,35 @@ posPill.className = "v23-p204-pos-pill";
 posPill.setAttribute("data-v23-p204-pos", "1");
 var subInfo = popDoc.createElement("span");
 subInfo.style.cssText = "font-size:15px;font-weight:800;color:#e0f2fe;";
+var quickSubjSel = popDoc.createElement("select");
+quickSubjSel.setAttribute("data-v23-p211-pop-subj", "1");
+quickSubjSel.title = "ポップアップから直接教科を選んで再評価";
+quickSubjSel.style.cssText = "padding:5px 9px;border-radius:8px;border:2px solid #fef08a;background:#1e3a8a;color:#ffffff;font-size:13.5px;font-weight:900;cursor:pointer;";
+var qsOpt0 = popDoc.createElement("option");
+qsOpt0.value = "";
+qsOpt0.textContent = "📚 教科を選んで再評価";
+quickSubjSel.appendChild(qsOpt0);
+getAvailableSubjects().forEach(function (sb) {
+var o = popDoc.createElement("option");
+o.value = sb;
+o.textContent = sb;
+quickSubjSel.appendChild(o);
+});
+quickSubjSel.onchange = function () {
+var chosen = quickSubjSel.value;
+if (!chosen) return;
+var curCard = p204State.stage && p204State.stage.querySelector("[data-v23-page-card]");
+var cardSel = curCard && (curCard.querySelector("[data-v23-page-subj]") || curCard.querySelector(".v14-p132n-main-subj-select"));
+if (cardSel) {
+cardSel.value = chosen;
+if (typeof cardSel.onchange === "function") cardSel.onchange();
+else cardSel.dispatchEvent(new Event("change", { bubbles: true }));
+}
+};
 titleWrap.appendChild(titleTxt);
 titleWrap.appendChild(posPill);
 titleWrap.appendChild(subInfo);
+titleWrap.appendChild(quickSubjSel);
 var actions = popDoc.createElement("div");
 actions.className = "v23-p204-actions";
 function mkPopBtn(cls, label, attrName) {
@@ -77803,11 +78874,78 @@ topbar.appendChild(actions);
 var stage = popDoc.createElement("div");
 stage.className = "v23-p204-stage";
 stage.setAttribute("data-v23-p204-stage", "1");
+var annotBar = popDoc.createElement("div");
+annotBar.setAttribute("data-v23-p211-annot-bar", "1");
+annotBar.setAttribute("data-sl-p135-own", "1");
+annotBar.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;background:#fefce8;border-top:2px solid #fde047;";
+var btnFav = popDoc.createElement("button");
+btnFav.type = "button";
+btnFav.setAttribute("data-v23-p211-fav-btn", "1");
+var btnRev = popDoc.createElement("button");
+btnRev.type = "button";
+btnRev.setAttribute("data-v23-p211-rev-btn", "1");
+var memoInp = popDoc.createElement("input");
+memoInp.type = "text";
+memoInp.setAttribute("data-v23-p211-memo-inp", "1");
+memoInp.placeholder = "📝 ひとこと振り返りメモ（例：計算ミスに気づけた・次は図も書く）";
+memoInp.style.cssText = "flex:1;min-width:220px;padding:6px 10px;border-radius:8px;border:2px solid #cbd5e1;background:#fff;color:#0f172a;font-size:13.5px;font-weight:700;";
+var btnMemoSave = popDoc.createElement("button");
+btnMemoSave.type = "button";
+btnMemoSave.setAttribute("data-v23-p211-memo-save", "1");
+btnMemoSave.textContent = "💾 メモ保存";
+btnMemoSave.style.cssText = "padding:6px 12px;border-radius:8px;border:2px solid #0284c7;background:#0284c7;color:#fff;font-size:13px;font-weight:900;cursor:pointer;";
+var annotMsg = popDoc.createElement("span");
+annotMsg.style.cssText = "font-size:12.5px;font-weight:900;color:#047857;";
+annotBar.appendChild(btnFav);
+annotBar.appendChild(btnRev);
+annotBar.appendChild(memoInp);
+annotBar.appendChild(btnMemoSave);
+annotBar.appendChild(annotMsg);
+function currentPopupSerial() {
+var listNow = getOrderedEntriesP204();
+var eNow = listNow[p204State.index];
+return eNow ? (Number(eNow.serialNo) || Number(eNow.pageNo) || 1) : 0;
+}
+function syncAnnotUi(snoTarget) {
+var an = p211GetAnnotation(snoTarget);
+btnFav.textContent = an.favorite ? "⭐ お気に入り済み" : "☆ お気に入り";
+btnFav.style.cssText = "padding:6px 11px;border-radius:8px;font-size:13px;font-weight:900;cursor:pointer;border:2px solid #eab308;" + (an.favorite ? "background:#eab308;color:#fff;" : "background:#fff;color:#a16207;");
+btnRev.textContent = an.needsReview ? "🔍 要確認 ON" : "🔍 要確認";
+btnRev.style.cssText = "padding:6px 11px;border-radius:8px;font-size:13px;font-weight:900;cursor:pointer;border:2px solid #ef4444;" + (an.needsReview ? "background:#ef4444;color:#fff;" : "background:#fff;color:#b91c1c;");
+memoInp.value = an.memo || "";
+annotMsg.textContent = "";
+}
+btnFav.onclick = function () {
+var sn = currentPopupSerial();
+var cur = p211GetAnnotation(sn);
+p211SetAnnotation(sn, { favorite: !cur.favorite });
+syncAnnotUi(sn);
+};
+btnRev.onclick = function () {
+var sn = currentPopupSerial();
+var cur = p211GetAnnotation(sn);
+p211SetAnnotation(sn, { needsReview: !cur.needsReview });
+syncAnnotUi(sn);
+};
+function saveMemoNow() {
+var sn = currentPopupSerial();
+p211SetAnnotation(sn, { memo: memoInp.value });
+annotMsg.textContent = "✅ 保存しました";
+}
+btnMemoSave.onclick = saveMemoNow;
+memoInp.onblur = saveMemoNow;
+memoInp.onkeydown = function (ev) {
+if (ev && ev.key === "Enter") {
+ev.preventDefault();
+saveMemoNow();
+}
+};
 var footbar = popDoc.createElement("div");
 footbar.className = "v23-p204-footbar";
+footbar.setAttribute("data-sl-p135-own", "1");
 var footNote = popDoc.createElement("div");
-footNote.style.cssText = "font-size:14.5px;font-weight:800;color:#334155;";
-footNote.textContent = "💡 表示中の1ページだけを印刷・PDF保存できます。「次に進む」で次の1ページだけへ切り替わります。";
+footNote.style.cssText = "font-size:14px;font-weight:800;color:#334155;";
+footNote.textContent = "💡 ←/→キーでページ切替・Escでとじる。表示中の1ページだけを印刷・PDF保存できます。";
 var footBtns = popDoc.createElement("div");
 footBtns.className = "v23-p204-actions";
 var btnPrevFoot = mkPopBtn("v23-p204-btn-prev", "⬅ 前のページ", "data-v23-p204-prev-foot");
@@ -77818,6 +78956,7 @@ footbar.appendChild(footNote);
 footbar.appendChild(footBtns);
 shell.appendChild(topbar);
 shell.appendChild(stage);
+shell.appendChild(annotBar);
 shell.appendChild(footbar);
 ov.appendChild(shell);
 popDoc.body.appendChild(ov);
@@ -77832,8 +78971,40 @@ p204State.btnPrevFoot = btnPrevFoot;
 p204State.btnNextFoot = btnNextFoot;
 p204State.btnPrint = btnPrint;
 p204State.btnPdf = btnPdf;
+p204State.subjSel = quickSubjSel;
+p204State.syncAnnotUi = syncAnnotUi;
 function goPrev() { renderIndexInPopupP204(p204State.index - 1); }
 function goNext() { renderIndexInPopupP204(p204State.index + 1); }
+var p211KeyHandler = function (ev) {
+if (!p204State.open || !ev) return;
+var t = ev.target;
+var tag = t && t.tagName ? String(t.tagName).toUpperCase() : "";
+if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+if (ev.key === "Escape") {
+try { t.blur(); } catch (err) { void err; }
+}
+return;
+}
+if (ev.key === "ArrowLeft") {
+ev.preventDefault();
+goPrev();
+} else if (ev.key === "ArrowRight") {
+ev.preventDefault();
+goNext();
+} else if (ev.key === "Escape") {
+ev.preventDefault();
+if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
+if (typeof ev.stopPropagation === "function") ev.stopPropagation();
+closeSinglePopupP204();
+}
+};
+if (p204State.keyHandler && popWin && typeof popWin.removeEventListener === "function") {
+try { popWin.removeEventListener("keydown", p204State.keyHandler, true); } catch (err) { void err; }
+}
+p204State.keyHandler = p211KeyHandler;
+if (popWin && typeof popWin.addEventListener === "function") {
+popWin.addEventListener("keydown", p211KeyHandler, true);
+}
 btnPrev.onclick = goPrev;
 btnPrevFoot.onclick = goPrev;
 btnNext.onclick = goNext;
@@ -77867,6 +79038,22 @@ btnBarP204.parentNode.insertBefore(openPopBtn, btnBarP204);
 sec._p204OpenSinglePopup = openSinglePopupP204;
 sec._p204CloseSinglePopup = closeSinglePopupP204;
 sec._p204GetState = function () { return p204State; };
+sec._p204SyncMountedCard = function (entUpdated, newCardEl) {
+if (!p204State.open) return;
+var entriesNow = getOrderedEntriesP204();
+var curEnt = entriesNow[p204State.index];
+if (entUpdated && curEnt && Number(curEnt.pageNo) === Number(entUpdated.pageNo)) {
+if (newCardEl) p204State.mountedCard = newCardEl;
+if (p204State.subInfo) {
+var subjLabel = entUpdated.subject || (entUpdated.evalResult && entUpdated.evalResult.subject) || "教科：えらび待ち";
+p204State.subInfo.textContent = "教科：" + subjLabel;
+}
+if (p204State.subjSel) {
+var sv = entUpdated.subject || (entUpdated.evalResult && entUpdated.evalResult.subject) || "";
+p204State.subjSel.value = (getAvailableSubjects().indexOf(sv) >= 0) ? sv : "";
+}
+}
+};
 var disableAuto = false;
 try {
 disableAuto = !!(popWin && popWin.__SL_DISABLE_P204_AUTO_OPEN);
@@ -77981,6 +79168,15 @@ db207.style.cssText = "padding:12px 16px;border-radius:10px;background:#b91c1c;c
 db207.onclick = p207OpenDeleteModal;
 gBtn.parentNode.appendChild(db207);
 }
+if (gBtn && gBtn.parentNode && !document.getElementById("v23-p211-portfolio-btn")) {
+var pb211 = document.createElement("button");
+pb211.type = "button";
+pb211.id = "v23-p211-portfolio-btn";
+pb211.textContent = "📊 ポートフォリオ＆成長レポート";
+pb211.style.cssText = "padding:12px 16px;border-radius:10px;background:#0f766e;color:#fff;font-size:15.5px;font-weight:800;cursor:pointer;border:1.5px solid #99f6e4;";
+pb211.onclick = p211OpenPortfolioModal;
+gBtn.parentNode.appendChild(pb211);
+}
  } finally {
 state.tickBusy = false;
 }
@@ -78042,7 +79238,7 @@ purgeBundleAttachments("別画面へ移動", { includeStaged: true });
 }
 }, true);
 document.addEventListener("keydown", function (ev) {
-if (ev && ev.key === "Escape" && document.getElementById("v14-p74-eval-popup")) {
+if (ev && ev.key === "Escape" && document.getElementById("v14-p74-eval-popup") && !document.getElementById("v23-p204-single-popup")) {
 purgeBundleAttachments("評価画面を閉じた(Esc)", { includeStaged: true });
 }
 }, true);

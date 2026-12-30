@@ -28728,7 +28728,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     var boot = function () { ensureStyles(); syncNavButton(); };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
     else boot();
-    setInterval(syncNavButton, 1200);
+    setInterval(function () { syncNavButton(); p211SyncLinkButton(); }, 1200);
     if (window.addEventListener) {
       window.addEventListener("keydown", function (ev) {
         if (ev && ev.key === "Escape" && document.getElementById(MODAL_ID)) {
@@ -28737,6 +28737,411 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       }, true);
     }
   }
+
+/* === PHASE211_RPG_STUDY_LINKAGE_START === */
+  var P211_LINK_KEY = "sl_p211_rpg_study_linkage_v1";
+  var P211_LINK_BTN_ID = "v19-p211-study-link-btn";
+  var P211_LINK_MODAL_ID = "v19-p211-linkage-modal";
+
+  function p211IsStandaloneHomeStudy() {
+    try {
+      if (typeof window !== "undefined" && window.SL) {
+        if (window.SL.V18HomeStudyStandalone) return true;
+        if (window.SL.V18HomeStudyRestore && window.SL.V18HomeStudyRestore._hsGuarded) return true;
+      }
+      if (typeof document !== "undefined" && document.getElementById("v18-home-study-root")) return true;
+    } catch (err) { void err; }
+    return false;
+  }
+
+  function p211ReadLinkState() {
+    try {
+      if (typeof localStorage === "undefined") return { equippedTitleId: "", claimedTitles: {}, claimedQuests: {} };
+      var raw = localStorage.getItem(P211_LINK_KEY);
+      if (!raw) return { equippedTitleId: "", claimedTitles: {}, claimedQuests: {} };
+      var obj = JSON.parse(raw);
+      return {
+        equippedTitleId: String((obj && obj.equippedTitleId) || ""),
+        claimedTitles: (obj && obj.claimedTitles && typeof obj.claimedTitles === "object") ? obj.claimedTitles : {},
+        claimedQuests: (obj && obj.claimedQuests && typeof obj.claimedQuests === "object") ? obj.claimedQuests : {}
+      };
+    } catch (err) {
+      void err;
+      return { equippedTitleId: "", claimedTitles: {}, claimedQuests: {} };
+    }
+  }
+
+  function p211WriteLinkState(st) {
+    try {
+      if (typeof localStorage !== "undefined") localStorage.setItem(P211_LINK_KEY, JSON.stringify(st));
+    } catch (err) { void err; }
+  }
+
+  function p211ReadStudyStatsFallback() {
+    if (SL.V23P211PortfolioHub && typeof SL.V23P211PortfolioHub.computePortfolioSummary === "function") {
+      try { return SL.V23P211PortfolioHub.computePortfolioSummary(); } catch (err) { void err; }
+    }
+    var ledger = [];
+    var annots = {};
+    try {
+      if (typeof localStorage !== "undefined") {
+        var rL = localStorage.getItem("sl_p207_submit_ledger_v1");
+        if (rL) { var pL = JSON.parse(rL); if (Array.isArray(pL)) ledger = pL; }
+        var rA = localStorage.getItem("sl_p211_page_annotations_v1");
+        if (rA) { var pA = JSON.parse(rA); if (pA && typeof pA === "object") annots = pA; }
+      }
+    } catch (err) { void err; }
+    var rankSum = 0, maxRank = 0, favCount = 0, reviewCount = 0, memoCount = 0;
+    var subjSet = {}, daySet = {};
+    for (var i = 0; i < ledger.length; i++) {
+      var rec = ledger[i];
+      if (!rec) continue;
+      var rk = Number(rec.rank) || 0;
+      rankSum += rk;
+      if (rk > maxRank) maxRank = rk;
+      var sb = String(rec.subject || "");
+      if (sb && sb !== "未選択") subjSet[sb] = true;
+      var ymd = String(rec.ymd || "").slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(ymd)) daySet[ymd] = true;
+      var an = annots[String(Number(rec.serialNo) || 0)] || {};
+      if (an.favorite) favCount += 1;
+      if (an.needsReview) reviewCount += 1;
+      if (an.memo) memoCount += 1;
+    }
+    var days = Object.keys(daySet).sort();
+    var toNum = function (d) { var ps = d.split("-"); return Math.floor(Date.UTC(Number(ps[0]), Number(ps[1]) - 1, Number(ps[2])) / 86400000); };
+    var curStreak = days.length ? 1 : 0;
+    var maxStreak = days.length ? 1 : 0;
+    var run = 1;
+    for (var j = 1; j < days.length; j++) {
+      if (toNum(days[j]) - toNum(days[j - 1]) === 1) { run += 1; if (run > maxStreak) maxStreak = run; }
+      else run = 1;
+    }
+    for (var k = days.length - 1; k >= 1; k--) {
+      if (toNum(days[k]) - toNum(days[k - 1]) === 1) curStreak += 1;
+      else break;
+    }
+    return {
+      totalCount: ledger.length,
+      avgRank: ledger.length ? Math.round(rankSum / ledger.length) : 0,
+      maxRank: maxRank,
+      currentStreak: curStreak,
+      longestStreak: maxStreak,
+      coveredSubjects: Object.keys(subjSet).length,
+      favCount: favCount,
+      reviewCount: reviewCount,
+      memoCount: memoCount
+    };
+  }
+
+  var P211_TITLES = [
+    { id: "p211_t_first", name: "はじめの一歩の探究者", condText: "家庭学習を1件以上提出", rewardGold: 150, rewardExp: 60, check: function (s) { return s.totalCount >= 1; } },
+    { id: "p211_t_5", name: "ノート継続の旅人", condText: "家庭学習を5件以上提出", rewardGold: 400, rewardExp: 180, check: function (s) { return s.totalCount >= 5; } },
+    { id: "p211_t_15", name: "知恵を継ぐ学徒", condText: "家庭学習を15件以上提出", rewardGold: 900, rewardExp: 420, check: function (s) { return s.totalCount >= 15; } },
+    { id: "p211_t_30", name: "星渡りの大賢者", condText: "家庭学習を30件以上提出", rewardGold: 2000, rewardExp: 950, check: function (s) { return s.totalCount >= 30; } },
+    { id: "p211_t_streak3", name: "三日坊主を超えし者", condText: "連続学習3日以上を達成", rewardGold: 350, rewardExp: 150, check: function (s) { return s.longestStreak >= 3; } },
+    { id: "p211_t_streak7", name: "七つ星の継続王", condText: "連続学習7日以上を達成", rewardGold: 1200, rewardExp: 550, check: function (s) { return s.longestStreak >= 7; } },
+    { id: "p211_t_subj5", name: "五教科の開拓者", condText: "5教科以上の家庭学習に挑戦", rewardGold: 700, rewardExp: 320, check: function (s) { return s.coveredSubjects >= 5; } },
+    { id: "p211_t_rank75", name: "自己調整の極み", condText: "最高ランク75以上または平均R65以上", rewardGold: 1500, rewardExp: 700, check: function (s) { return s.maxRank >= 75 || (s.totalCount >= 3 && s.avgRank >= 65); } }
+  ];
+
+  var P211_QUESTS = [
+    { id: "p211_q_multi3", name: "特別クエスト：3教科チャレンジ", condText: "異なる3教科以上のノートを提出しよう", rewardGold: 300, rewardExp: 120, rewardItem: "やくそう", check: function (s) { return s.coveredSubjects >= 3; } },
+    { id: "p211_q_memo", name: "特別クエスト：ふりかえりの達人", condText: "1ページポップアップで振り返りメモを1件以上書こう", rewardGold: 250, rewardExp: 100, rewardItem: "まほうのせいすい", check: function (s) { return s.memoCount >= 1; } },
+    { id: "p211_q_review", name: "特別クエスト：見直しチェック隊", condText: "お気に入り・要確認マークを1件以上つけよう", rewardGold: 250, rewardExp: 100, rewardItem: "", check: function (s) { return (s.favCount + s.reviewCount) >= 1; } },
+    { id: "p211_q_streak2", name: "特別クエスト：2日連続ノート作戦", condText: "2日連続で家庭学習を提出しよう", rewardGold: 300, rewardExp: 140, rewardItem: "", check: function (s) { return s.longestStreak >= 2; } },
+    { id: "p211_q_highrank", name: "特別クエスト：高ランク突破！", condText: "評価ランク65以上を達成しよう", rewardGold: 500, rewardExp: 240, rewardItem: "上やくそう", check: function (s) { return s.maxRank >= 65; } },
+    { id: "p211_q_all8", name: "特別クエスト：全教科バランス制覇", condText: "8教科以上の家庭学習に挑戦しよう", rewardGold: 1800, rewardExp: 800, rewardItem: "せかいじゅのしずく", check: function (s) { return s.coveredSubjects >= 8; } }
+  ];
+
+  function p211GrantRpgReward(gold, exp, itemName) {
+    if (p211IsStandaloneHomeStudy() || !SL.State) {
+      return { ok: false, reason: "no_rpg_state", goldGranted: 0, expGranted: 0, itemGranted: "" };
+    }
+    var g = Number(gold) || 0;
+    var e = Number(exp) || 0;
+    var st = typeof SL.State.get === "function" ? SL.State.get() : null;
+    if (g > 0) {
+      if (typeof SL.State.addGold === "function") SL.State.addGold(g);
+      else if (st) st.gold = (Number(st.gold) || 0) + g;
+    }
+    if (e > 0) {
+      if (typeof SL.State.addExp === "function") {
+        SL.State.addExp(e);
+      } else if (st && Array.isArray(st.party)) {
+        for (var i = 0; i < st.party.length; i++) {
+          if (st.party[i]) st.party[i].exp = (Number(st.party[i].exp) || 0) + e;
+        }
+      }
+    }
+    var grantedItem = "";
+    if (itemName && typeof SL.State.addItem === "function") {
+      try {
+        SL.State.addItem(itemName, 1);
+        grantedItem = itemName;
+      } catch (err) { void err; }
+    }
+    if (typeof SL.State.markDirty === "function") {
+      try { SL.State.markDirty(); } catch (err) { void err; }
+    }
+    return { ok: true, goldGranted: g, expGranted: e, itemGranted: grantedItem };
+  }
+
+  function p211GetLinkProgress() {
+    var stats = p211ReadStudyStatsFallback();
+    var ls = p211ReadLinkState();
+    var titles = (Array.isArray(P211_TITLES) ? P211_TITLES : []).map(function (t) {
+      var unlocked = !!t.check(stats);
+      return {
+        id: t.id,
+        name: t.name,
+        condText: t.condText,
+        rewardGold: t.rewardGold,
+        rewardExp: t.rewardExp,
+        unlocked: unlocked,
+        claimed: !!ls.claimedTitles[t.id],
+        equipped: ls.equippedTitleId === t.id
+      };
+    });
+    var quests = (Array.isArray(P211_QUESTS) ? P211_QUESTS : []).map(function (q) {
+      var completed = !!q.check(stats);
+      return {
+        id: q.id,
+        name: q.name,
+        condText: q.condText,
+        rewardGold: q.rewardGold,
+        rewardExp: q.rewardExp,
+        rewardItem: q.rewardItem || "",
+        completed: completed,
+        claimed: !!ls.claimedQuests[q.id]
+      };
+    });
+    var claimableCount = titles.filter(function (t) { return t.unlocked && !t.claimed; }).length +
+                         quests.filter(function (q) { return q.completed && !q.claimed; }).length;
+    var equippedObj = titles.filter(function (t) { return t.equipped; })[0] || null;
+    return { stats: stats, titles: titles, quests: quests, claimableCount: claimableCount, equippedTitle: equippedObj };
+  }
+
+  function p211EquipTitle(titleId) {
+    var prog = p211GetLinkProgress();
+    var hit = prog.titles.filter(function (t) { return t.id === titleId && t.unlocked; })[0];
+    if (!hit) return { ok: false, reason: "locked" };
+    var ls = p211ReadLinkState();
+    ls.equippedTitleId = hit.id;
+    p211WriteLinkState(ls);
+    p211SyncLinkButton();
+    return { ok: true, equippedTitle: hit };
+  }
+
+  function p211ClaimTitleReward(titleId) {
+    var prog = p211GetLinkProgress();
+    var hit = prog.titles.filter(function (t) { return t.id === titleId; })[0];
+    if (!hit || !hit.unlocked) return { ok: false, reason: "locked" };
+    var ls = p211ReadLinkState();
+    if (ls.claimedTitles[hit.id]) return { ok: false, reason: "already_claimed" };
+    var gr = p211GrantRpgReward(hit.rewardGold, hit.rewardExp, "");
+    if (!gr.ok) return gr;
+    ls.claimedTitles[hit.id] = new Date().toISOString();
+    if (!ls.equippedTitleId) ls.equippedTitleId = hit.id;
+    p211WriteLinkState(ls);
+    p211SyncLinkButton();
+    return { ok: true, title: hit, reward: gr };
+  }
+
+  function p211ClaimQuestReward(questId) {
+    var prog = p211GetLinkProgress();
+    var hit = prog.quests.filter(function (q) { return q.id === questId; })[0];
+    if (!hit || !hit.completed) return { ok: false, reason: "incomplete" };
+    var ls = p211ReadLinkState();
+    if (ls.claimedQuests[hit.id]) return { ok: false, reason: "already_claimed" };
+    var gr = p211GrantRpgReward(hit.rewardGold, hit.rewardExp, hit.rewardItem);
+    if (!gr.ok) return gr;
+    ls.claimedQuests[hit.id] = new Date().toISOString();
+    p211WriteLinkState(ls);
+    p211SyncLinkButton();
+    return { ok: true, quest: hit, reward: gr };
+  }
+
+  function p211CloseLinkModal() {
+    if (typeof document === "undefined") return;
+    var old = document.getElementById(P211_LINK_MODAL_ID);
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+  }
+
+  function p211OpenLinkModal() {
+    if (typeof document === "undefined" || !document.body || p211IsStandaloneHomeStudy()) return;
+    p211CloseLinkModal();
+    var prog = p211GetLinkProgress();
+
+    var ov = document.createElement("div");
+    ov.id = P211_LINK_MODAL_ID;
+    ov.setAttribute("data-v19-p211-linkage-modal", "1");
+    ov.style.cssText = "position:fixed;inset:0;z-index:2147483645;background:rgba(15,23,42,.82);display:flex;align-items:center;justify-content:center;padding:14px;font-family:'BIZ UDPGothic','Yu Gothic UI',sans-serif;";
+
+    var box = document.createElement("div");
+    box.style.cssText = "width:min(900px,95vw);height:min(86vh,740px);display:flex;flex-direction:column;background:#fffbeb;border:3px solid #d97706;border-radius:18px;overflow:hidden;color:#0f172a;box-shadow:0 20px 50px rgba(0,0,0,.45);";
+
+    var hd = document.createElement("div");
+    hd.style.cssText = "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;background:linear-gradient(90deg,#92400e,#d97706);color:#fff;";
+    var ttl = document.createElement("div");
+    ttl.style.cssText = "font-size:18.5px;font-weight:900;color:#fef08a;";
+    ttl.textContent = "🏅 家庭学習連動：称号・ごほうび＆特別クエスト";
+    var cls = document.createElement("button");
+    cls.type = "button";
+    cls.textContent = "✕ とじる";
+    cls.style.cssText = "padding:7px 14px;border-radius:8px;border:2px solid #fecaca;background:#dc2626;color:#fff;font-size:14px;font-weight:900;cursor:pointer;";
+    cls.onclick = p211CloseLinkModal;
+    hd.appendChild(ttl);
+    hd.appendChild(cls);
+
+    var body = document.createElement("div");
+    body.style.cssText = "flex:1;overflow-y:auto;padding:14px 18px;display:flex;flex-direction:column;gap:14px;";
+
+    var statBar = document.createElement("div");
+    statBar.style.cssText = "padding:10px 14px;border-radius:12px;background:#fef3c7;border:2px solid #f59e0b;font-size:13.5px;font-weight:900;color:#78350f;";
+    statBar.textContent =
+      "現在の家庭学習実績：累計 " + prog.stats.totalCount + "件 ／ 最高 R" + prog.stats.maxRank +
+      " ／ 連続 " + prog.stats.longestStreak + "日 ／ " + prog.stats.coveredSubjects + "教科" +
+      " ｜ 装備中称号：" + (prog.equippedTitle ? ("『" + prog.equippedTitle.name + "』") : "なし");
+    body.appendChild(statBar);
+
+    var tHead = document.createElement("div");
+    tHead.style.cssText = "font-size:16px;font-weight:900;color:#92400e;";
+    tHead.textContent = "👑 家庭学習 連動称号（全" + prog.titles.length + "種）";
+    body.appendChild(tHead);
+
+    prog.titles.forEach(function (t) {
+      var row = document.createElement("div");
+      row.style.cssText = "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:#fff;border:2px solid " + (t.unlocked ? "#f59e0b" : "#cbd5e1") + ";";
+      var info = document.createElement("div");
+      var nm = document.createElement("div");
+      nm.style.cssText = "font-size:14.5px;font-weight:900;color:" + (t.unlocked ? "#0f172a" : "#64748b") + ";";
+      nm.textContent = (t.equipped ? "★装備中 " : "") + "『" + t.name + "』";
+      var cd = document.createElement("div");
+      cd.style.cssText = "font-size:12.5px;font-weight:700;color:#475569;";
+      cd.textContent = "条件：" + t.condText + " ／ 報酬：" + t.rewardGold + "G ＋ 経験値" + t.rewardExp;
+      info.appendChild(nm);
+      info.appendChild(cd);
+
+      var btns = document.createElement("div");
+      btns.style.cssText = "display:flex;gap:6px;";
+      if (t.unlocked && !t.claimed) {
+        var bClaim = document.createElement("button");
+        bClaim.type = "button";
+        bClaim.setAttribute("data-v19-p211-claim-title", t.id);
+        bClaim.textContent = "🎁 報酬を受け取る";
+        bClaim.style.cssText = "padding:6px 12px;border-radius:8px;border:2px solid #059669;background:#059669;color:#fff;font-size:13px;font-weight:900;cursor:pointer;";
+        bClaim.onclick = function () { p211ClaimTitleReward(t.id); p211OpenLinkModal(); };
+        btns.appendChild(bClaim);
+      }
+      if (t.unlocked && !t.equipped) {
+        var bEq = document.createElement("button");
+        bEq.type = "button";
+        bEq.setAttribute("data-v19-p211-equip-title", t.id);
+        bEq.textContent = "🏅 装備する";
+        bEq.style.cssText = "padding:6px 12px;border-radius:8px;border:2px solid #d97706;background:#f59e0b;color:#fff;font-size:13px;font-weight:900;cursor:pointer;";
+        bEq.onclick = function () { p211EquipTitle(t.id); p211OpenLinkModal(); };
+        btns.appendChild(bEq);
+      } else if (!t.unlocked) {
+        var lk = document.createElement("span");
+        lk.style.cssText = "font-size:12.5px;font-weight:800;color:#94a3b8;";
+        lk.textContent = "🔒 未解放";
+        btns.appendChild(lk);
+      }
+      row.appendChild(info);
+      row.appendChild(btns);
+      body.appendChild(row);
+    });
+
+    var qHead = document.createElement("div");
+    qHead.style.cssText = "font-size:16px;font-weight:900;color:#0f766e;margin-top:4px;";
+    qHead.textContent = "⚔️ 家庭学習連動 特別クエスト（全" + prog.quests.length + "種）";
+    body.appendChild(qHead);
+
+    prog.quests.forEach(function (q) {
+      var row = document.createElement("div");
+      row.style.cssText = "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:#fff;border:2px solid " + (q.completed ? "#10b981" : "#cbd5e1") + ";";
+      var info = document.createElement("div");
+      var nm = document.createElement("div");
+      nm.style.cssText = "font-size:14.5px;font-weight:900;color:#0f172a;";
+      nm.textContent = q.name;
+      var cd = document.createElement("div");
+      cd.style.cssText = "font-size:12.5px;font-weight:700;color:#475569;";
+      cd.textContent = "条件：" + q.condText + " ／ 報酬：" + q.rewardGold + "G ＋ 経験値" + q.rewardExp + (q.rewardItem ? (" ＋ " + q.rewardItem) : "");
+      info.appendChild(nm);
+      info.appendChild(cd);
+
+      var act = document.createElement("div");
+      if (q.completed && !q.claimed) {
+        var bQ = document.createElement("button");
+        bQ.type = "button";
+        bQ.setAttribute("data-v19-p211-claim-quest", q.id);
+        bQ.textContent = "✨ クリア報酬受取";
+        bQ.style.cssText = "padding:6px 12px;border-radius:8px;border:2px solid #0284c7;background:#0284c7;color:#fff;font-size:13px;font-weight:900;cursor:pointer;";
+        bQ.onclick = function () { p211ClaimQuestReward(q.id); p211OpenLinkModal(); };
+        act.appendChild(bQ);
+      } else {
+        var sp = document.createElement("span");
+        sp.style.cssText = "font-size:12.5px;font-weight:900;color:" + (q.claimed ? "#059669" : "#64748b") + ";";
+        sp.textContent = q.claimed ? "✅ 受取済み" : "挑戦中";
+        act.appendChild(sp);
+      }
+      row.appendChild(info);
+      row.appendChild(act);
+      body.appendChild(row);
+    });
+
+    box.appendChild(hd);
+    box.appendChild(body);
+    ov.appendChild(box);
+    document.body.appendChild(ov);
+  }
+
+  function p211SyncLinkButton() {
+    if (typeof document === "undefined" || !document.body || p211IsStandaloneHomeStudy()) return;
+    var show = !isInTitle();
+    var btn = document.getElementById(P211_LINK_BTN_ID);
+    if (!show) {
+      if (btn) btn.style.display = "none";
+      return;
+    }
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = P211_LINK_BTN_ID;
+      btn.setAttribute("data-v19-p211-study-link-btn", "1");
+      btn.style.cssText = "position:fixed;right:12px;z-index:1199;padding:6px 11px;border-radius:999px;border:2px solid #fde047;background:linear-gradient(135deg,#92400e,#d97706);color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.3);";
+      btn.onclick = p211OpenLinkModal;
+      document.body.appendChild(btn);
+    }
+    btn.style.display = "inline-flex";
+    var prog = p211GetLinkProgress();
+    btn.textContent = prog.claimableCount > 0
+      ? ("🏅 学習称号（受取" + prog.claimableCount + "）")
+      : (prog.equippedTitle ? ("🏅 " + prog.equippedTitle.name) : "🏅 学習称号");
+    var navBtn = document.getElementById(BTN_ID);
+    var topPx = 112;
+    if (navBtn && navBtn.getBoundingClientRect) {
+      var nr = navBtn.getBoundingClientRect();
+      if (nr.bottom > 0 && nr.bottom < 300) topPx = Math.ceil(nr.bottom + 6);
+    }
+    btn.style.top = topPx + "px";
+  }
+
+  SL.V19P211StudyLinkage = {
+    getProgress: p211GetLinkProgress,
+    equipTitle: p211EquipTitle,
+    claimTitleReward: p211ClaimTitleReward,
+    claimQuestReward: p211ClaimQuestReward,
+    openModal: p211OpenLinkModal,
+    closeModal: p211CloseLinkModal,
+    syncButton: p211SyncLinkButton
+  };
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", p211SyncLinkButton);
+    else p211SyncLinkButton();
+  }
+/* === PHASE211_RPG_STUDY_LINKAGE_END === */
 
   SL.V19ExploreGrowth = {
     _ver: 2,

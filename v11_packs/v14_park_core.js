@@ -6050,7 +6050,7 @@
             var host = hosts[hi];
             if (host.getAttribute("data-v14-p136-lite") === "1") continue;
             var mp = host.querySelector(".v23-p131-multipage-report");
-            var hasPages = !!(mp && mp.querySelector(".v23-p132-page-sheet, [data-v23-page-card]"));
+            var hasPages = !!(mp && mp.querySelector(".v23-p132-page-sheet, [data-v23-page-card], [data-v23-p204-placeholder]"));
             if (!hasPages) {
               host.classList.remove("sl-p135-has-multipage");
               host.querySelectorAll("[data-sl-p135-mp-hidden='1']").forEach(function(el) {
