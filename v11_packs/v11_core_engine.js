@@ -420,6 +420,131 @@ function rebuildQuizIndex(force) {
   // ---- 全単元・全節から漏れなく出題するクイズ選出エンジン ----
   // 正解数が増えるほど難しい単元・問題へステップアップしつつ、
   // 選択した学年の全教科・全単元・全節を漏れなく走破するデッキを構築
+/* === PHASE206_QUIZ_START === */
+  var P206_LEAD = [
+    "",
+    "【確認】",
+    "【思考チャレンジ】",
+    "【要点チェック】",
+    "【ひらめき問題】",
+    "【じっくり見極め】"
+  ];
+  var P206_ANGLE = [
+    "",
+    "（根拠を思い浮かべて選ぼう）",
+    "（条件の違いに注目しよう）",
+    "（授業の学びとつなげて考えよう）",
+    "（消去法も使いながら見極めよう）",
+    "（理由まで説明できる答えを選ぼう）"
+  ];
+  var P206_EXP_TAIL = [
+    "次の問題でも同じ見方を活かしてみよう。",
+    "なぜ他の選択肢が違うかも1つ確かめると定着が深まります。",
+    "授業のノートや教科書とも結びつけて覚えておこう。",
+    "自分の言葉で10秒説明できるか心の中で試してみよう。",
+    "似た問題に出会ったときの合言葉として頭に残しておこう。",
+    "条件が変わったときにどうなるかもイメージすると応用力が伸びます。"
+  ];
+  var P206_CUR_MAP = {};
+  var P206_COPRIME_STEP = 1301;
+
+  function p206Factorial(n) {
+    var r = 1;
+    for (var i = 2; i <= n; i++) r *= i;
+    return r;
+  }
+
+  function p206PermuteByIndex(arr, permIdx) {
+    var pool = arr.slice();
+    var out = [];
+    var k = Math.max(0, Math.floor(Number(permIdx) || 0));
+    for (var n = pool.length; n >= 1; n--) {
+      var f = p206Factorial(n - 1);
+      var pick = Math.floor(k / f) % pool.length;
+      k = k % f;
+      out.push(pool.splice(pick, 1)[0]);
+    }
+    return out;
+  }
+
+  function p206Hash(str) {
+    var h = 2166136261;
+    var s = String(str || "");
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function p206PerQuestionSpace(choiceCount) {
+    var c = Math.max(1, Math.min(6, Number(choiceCount) || 4));
+    return P206_LEAD.length * P206_ANGLE.length * p206Factorial(c) * P206_EXP_TAIL.length;
+  }
+
+  function p206RenderQuizByIndex(baseObj, index) {
+    if (!baseObj || !Array.isArray(baseObj.choices) || !baseObj.choices.length) return baseObj;
+    var cLen = Math.min(6, baseObj.choices.length);
+    var permCount = p206Factorial(cLen);
+    var total = P206_LEAD.length * P206_ANGLE.length * permCount * P206_EXP_TAIL.length;
+    var n = ((Number(index) || 0) % total + total) % total;
+    var tailIdx = n % P206_EXP_TAIL.length; n = Math.floor(n / P206_EXP_TAIL.length);
+    var permIdx = n % permCount; n = Math.floor(n / permCount);
+    var angleIdx = n % P206_ANGLE.length; n = Math.floor(n / P206_ANGLE.length);
+    var leadIdx = n % P206_LEAD.length;
+
+    var baseChoices = baseObj.choices.slice().sort(function (a, b) {
+      return String(a.text || "").localeCompare(String(b.text || ""), "ja");
+    });
+    var orderedChoices = cLen === baseChoices.length
+      ? p206PermuteByIndex(baseChoices, permIdx)
+      : p206PermuteByIndex(baseChoices.slice(0, cLen), permIdx).concat(baseChoices.slice(cLen));
+
+    var ld = P206_LEAD[leadIdx];
+    var ag = P206_ANGLE[angleIdx];
+    var qBase = String(baseObj.question || "");
+    var qText = (ld ? (ld + " ") : "") + qBase + (ag ? (" " + ag) : "");
+    var eBase = String(baseObj.explain || "");
+    var eText = (eBase ? (eBase + " ") : "") + P206_EXP_TAIL[tailIdx];
+
+    return Object.assign({}, baseObj, {
+      question: qText,
+      explain: eText,
+      choices: orderedChoices,
+      p206VariantIndex: ((Number(index) || 0) % total + total) % total,
+      p206VariantSpace: total
+    });
+  }
+
+  function p206ApplyBijectiveQuiz(res, qSeedKey) {
+    if (!res || !Array.isArray(res.choices) || res.choices.length < 2) return res;
+    var total = p206PerQuestionSpace(res.choices.length);
+    var key = String(qSeedKey || (res.unit && res.unit.id) || "q") + "|" + p206Hash(res.question);
+    var cur = P206_CUR_MAP[key];
+    if (typeof cur !== "number") {
+      cur = p206Hash(key) % total;
+    } else {
+      cur = (cur + P206_COPRIME_STEP) % total;
+    }
+    P206_CUR_MAP[key] = cur;
+    var keys = Object.keys(P206_CUR_MAP);
+    if (keys.length > 2000) {
+      for (var d = 0; d < 500; d++) delete P206_CUR_MAP[keys[d]];
+    }
+    return p206RenderQuizByIndex(res, cur);
+  }
+
+  try {
+    if (typeof window !== "undefined") {
+      window.SL = window.SL || {};
+      window.SL.V11P206QuizBijective = {
+        perQuestionSpace: p206PerQuestionSpace,
+        renderByIndex: p206RenderQuizByIndex,
+        apply: p206ApplyBijectiveQuiz
+      };
+    }
+  } catch (err) { void err; }
+/* === PHASE206_QUIZ_END === */
   function pickQuizByUnit(unitOrId, tierObj) {
     ensureStateV9();
     rebuildQuizIndex();
@@ -457,7 +582,7 @@ function rebuildQuizIndex(force) {
         var trr = Math.floor(Math.random() * (tm + 1));
         var ttt = tChoices[tm]; tChoices[tm] = tChoices[trr]; tChoices[trr] = ttt;
       }
-      return {
+      return p206ApplyBijectiveQuiz({
         unit: unit,
         meta: meta,
         isConcrete: true,
@@ -466,7 +591,7 @@ function rebuildQuizIndex(force) {
         question: pickedTQ.q,
         explain: pickedTQ.e,
         choices: tChoices
-      };
+      }, tierKey + "_" + tqIdx);
     }
 
     // 2) 未移行単元は既存クイズパック（v10 2,072問）から重複なく出題
@@ -492,7 +617,7 @@ function rebuildQuizIndex(force) {
         var rr = Math.floor(Math.random() * (m + 1));
         var tt = choices[m]; choices[m] = choices[rr]; choices[rr] = tt;
       }
-      return {
+      return p206ApplyBijectiveQuiz({
         unit: unit,
         meta: meta,
         isConcrete: true,
@@ -500,7 +625,7 @@ function rebuildQuizIndex(force) {
         question: pickedQ.q,
         explain: pickedQ.e,
         choices: choices
-      };
+      }, String(unit.id) + "_" + qIdx);
     }
 
     // 2) Part 2〜5 未反映の単元に対する安全フォールバック（絶対に止まらず全1,027単元が動作）

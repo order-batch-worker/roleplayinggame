@@ -698,6 +698,875 @@
     bundle.pages.forEach(function (e) { ensureEntryMeta(e, bundle, pr); });
   }
 
+/* === PHASE207_START === */
+  var P207_LEDGER_KEY = "sl_p207_submit_ledger_v1";
+  var P207_LOG_KEY = "sl_p207_audit_logs_v1";
+  var P207_PW_H1 = 147505460;
+  var P207_PW_H2 = 95217676;
+  var P207_MAX_LEDGER = 3000;
+  var P207_MAX_LOGS = 2000;
+
+  function p207Fnv1a(str, seed) {
+    var h = (seed >>> 0) || 2166136261;
+    var s = String(str || "");
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function p207VerifyPassword(input) {
+    var raw = String(input || "");
+    return p207Fnv1a("p207_salt_a|" + raw, 2166136261) === P207_PW_H1 &&
+           p207Fnv1a(raw + "|p207_salt_b|" + raw.length, 3735928559) === P207_PW_H2;
+  }
+
+  function p207StrictFingerprint(dataUrl, fallbackText) {
+    var d = String(dataUrl || "");
+    if (d.length > 0) {
+      var h1 = p207Fnv1a(d, 2166136261);
+      var h2 = p207Fnv1a(d, 3735928559);
+      var mid = d.slice(Math.floor(d.length / 2), Math.floor(d.length / 2) + 256);
+      var h3 = p207Fnv1a(d.slice(0, 256) + "|" + mid + "|" + d.slice(-256), 16777619);
+      return "img_" + d.length + "_" + h1.toString(36) + "_" + h2.toString(36) + "_" + h3.toString(36);
+    }
+    var tx = String(fallbackText || "");
+    if (tx.length > 0) {
+      var t1 = p207Fnv1a(tx, 2166136261);
+      var t2 = p207Fnv1a(tx, 3735928559);
+      return "txt_" + tx.length + "_" + t1.toString(36) + "_" + t2.toString(36);
+    }
+    return "";
+  }
+
+  function p207FormatJpDateTime(isoOrDate) {
+    var dt = (isoOrDate instanceof Date) ? isoOrDate : new Date(isoOrDate || Date.now());
+    if (isNaN(dt.getTime())) dt = new Date();
+    var y = dt.getFullYear();
+    var mo = dt.getMonth() + 1;
+    var da = dt.getDate();
+    var hh = ("0" + dt.getHours()).slice(-2);
+    var mm = ("0" + dt.getMinutes()).slice(-2);
+    return {
+      iso: dt.toISOString(),
+      ymd: y + "-" + ("0" + mo).slice(-2) + "-" + ("0" + da).slice(-2),
+      jpShort: mo + "月" + da + "日 " + hh + "時" + mm + "分",
+      jpFull: y + "年" + mo + "月" + da + "日 " + hh + "時" + mm + "分"
+    };
+  }
+
+  function p207ReadJsonArr(key) {
+    try {
+      if (typeof localStorage === "undefined") return [];
+      var raw = localStorage.getItem(key);
+      if (!raw) return [];
+      var arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    } catch (err) { void err; return []; }
+  }
+
+  function p207WriteJsonArr(key, arr, maxLen) {
+    try {
+      if (typeof localStorage === "undefined") return;
+      var list = Array.isArray(arr) ? arr : [];
+      if (maxLen && list.length > maxLen) list = list.slice(list.length - maxLen);
+      localStorage.setItem(key, JSON.stringify(list));
+    } catch (err) { void err; }
+  }
+
+  function p207AppendLog(type, title, detail, meta) {
+    var logs = p207ReadJsonArr(P207_LOG_KEY);
+    var tInfo = p207FormatJpDateTime(new Date());
+    logs.push({
+      id: "log_" + Date.now() + "_" + Math.floor(Math.random() * 100000),
+      type: String(type || "submit"),
+      at: tInfo.iso,
+      ymd: tInfo.ymd,
+      jpTime: tInfo.jpFull,
+      title: String(title || ""),
+      detail: String(detail || ""),
+      meta: meta || {}
+    });
+    p207WriteJsonArr(P207_LOG_KEY, logs, P207_MAX_LOGS);
+    return logs[logs.length - 1];
+  }
+
+  function p207CheckExactDuplicates(items) {
+    var ledger = p207ReadJsonArr(P207_LEDGER_KEY);
+    var byFp = {};
+    for (var i = 0; i < ledger.length; i++) {
+      var rec = ledger[i];
+      if (rec && rec.fp && !byFp[rec.fp]) byFp[rec.fp] = rec;
+    }
+    var hits = [];
+    var seenInBatch = {};
+    var arr = Array.isArray(items) ? items : [];
+    for (var j = 0; j < arr.length; j++) {
+      var it = arr[j] || {};
+      var fp = it.fp || p207StrictFingerprint(it.dataUrl || "", it.text || "");
+      if (!fp) continue;
+      if (byFp[fp]) {
+        hits.push({
+          pageNo: Number(it.pageNo) || (j + 1),
+          fileName: String(it.fileName || ""),
+          fp: fp,
+          matched: byFp[fp]
+        });
+      } else if (seenInBatch[fp]) {
+        hits.push({
+          pageNo: Number(it.pageNo) || (j + 1),
+          fileName: String(it.fileName || ""),
+          fp: fp,
+          matched: {
+            serialNo: 0,
+            jpShort: "今回の添付内（P" + seenInBatch[fp] + "と完全一致）",
+            jpFull: "今回の添付内（P" + seenInBatch[fp] + "と完全一致）",
+            subject: "",
+            fileName: String(it.fileName || "")
+          }
+        });
+      } else {
+        seenInBatch[fp] = Number(it.pageNo) || (j + 1);
+      }
+    }
+    return hits;
+  }
+
+  function p207RecordSubmissions(entries, batchTag) {
+    var ledger = p207ReadJsonArr(P207_LEDGER_KEY);
+    var tInfo = p207FormatJpDateTime(new Date());
+    var arr = Array.isArray(entries) ? entries : [];
+    var addedNos = [];
+    for (var i = 0; i < arr.length; i++) {
+      var e = arr[i] || {};
+      var fp = e.fp || p207StrictFingerprint(e.dataUrl || "", e.text || "");
+      if (!fp) continue;
+      var sn = Number(e.serialNo) || 0;
+      var r = e.evalResult || {};
+      var rec = {
+        id: "sub_" + Date.now() + "_" + i + "_" + Math.floor(Math.random() * 10000),
+        fp: fp,
+        serialNo: sn,
+        pageNo: Number(e.pageNo) || (i + 1),
+        subject: String(e.subject || r.subject || "未選択"),
+        fileName: String(e.fileName || ""),
+        level: String(e.attainmentLevel || r.attainmentLevel || "L1"),
+        rank: Number(e.rank != null ? e.rank : (r.rank || 0)),
+        printedCount: Number(e.printedCount || 0),
+        submittedAt: tInfo.iso,
+        ymd: tInfo.ymd,
+        jpShort: tInfo.jpShort,
+        jpFull: tInfo.jpFull,
+        batchTag: String(batchTag || "")
+      };
+      ledger.push(rec);
+      if (sn > 0) addedNos.push("NO" + sn);
+    }
+    p207WriteJsonArr(P207_LEDGER_KEY, ledger, P207_MAX_LEDGER);
+    if (arr.length > 0) {
+      p207AppendLog(
+        "submit",
+        "家庭学習を提出・評価（" + arr.length + "件）",
+        (addedNos.length ? (addedNos.slice(0, 6).join("・") + (addedNos.length > 6 ? " ほか" : "")) : "提出記録") + "／" + tInfo.jpShort,
+        { count: arr.length, nos: addedNos.slice(0, 20), ymd: tInfo.ymd }
+      );
+    }
+  }
+
+  function p207ShowDuplicateAlertModal(hits) {
+    var list = Array.isArray(hits) ? hits : [];
+    var mainMsg = "以前に提出したものと同じものが間違えて提出されています。正しいものを添付しなおしてください";
+    var detailLines = list.slice(0, 12).map(function (h) {
+      var m = h.matched || {};
+      var whenTxt = m.jpFull || m.jpShort || "日時不明";
+      var noTxt = m.serialNo ? ("NO" + m.serialNo) : "記録済";
+      var subTxt = m.subject ? ("／教科：" + m.subject) : "";
+      var fnTxt = m.fileName ? ("／" + m.fileName) : "";
+      return "・今回のP" + h.pageNo + " ＝ 【" + whenTxt + "】提出（" + noTxt + subTxt + fnTxt + "）と完全一致";
+    });
+    if (list.length > 12) detailLines.push("…ほか " + (list.length - 12) + " ページも完全一致しています。");
+
+    p207AppendLog(
+      "duplicate",
+      "重複提出を検知・評価中止（" + list.length + "件一致）",
+      detailLines.join(" ｜ "),
+      { count: list.length, firstMatchedAt: (list[0] && list[0].matched && list[0].matched.jpFull) || "" }
+    );
+
+    if (typeof document === "undefined" || !document.body) return;
+    var old = document.getElementById("v23-p207-dup-modal");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+
+    var ov = document.createElement("div");
+    ov.id = "v23-p207-dup-modal";
+    ov.setAttribute("data-v23-p207-dup-modal", "1");
+    ov.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:rgba(15,23,42,.82);display:flex;align-items:center;justify-content:center;padding:16px;font-family:'BIZ UDPGothic','Yu Gothic UI',sans-serif;";
+
+    var box = document.createElement("div");
+    box.style.cssText = "width:min(680px,96vw);max-height:86vh;overflow-y:auto;background:#fffbeb;border:4px solid #dc2626;border-radius:18px;padding:22px 24px;color:#0f172a;box-shadow:0 20px 50px rgba(0,0,0,.45);";
+
+    var hd = document.createElement("div");
+    hd.style.cssText = "font-size:21px;font-weight:900;color:#b91c1c;margin-bottom:10px;";
+    hd.textContent = "⚠️ 同じ家庭学習が重複して添付されています";
+
+    var msg = document.createElement("div");
+    msg.style.cssText = "font-size:17px;font-weight:900;color:#1e293b;background:#fee2e2;border:2px solid #f87171;border-radius:12px;padding:14px 16px;line-height:1.7;margin-bottom:14px;";
+    msg.textContent = mainMsg;
+
+    var subHd = document.createElement("div");
+    subHd.style.cssText = "font-size:15.5px;font-weight:900;color:#92400e;margin-bottom:6px;";
+    subHd.textContent = "📅 一致した過去の提出日時（評価レポートは作成していません）";
+
+    var ul = document.createElement("div");
+    ul.style.cssText = "background:#ffffff;border:2px solid #fcd34d;border-radius:12px;padding:12px 14px;font-size:14.5px;font-weight:700;color:#334155;line-height:1.8;margin-bottom:14px;";
+    detailLines.forEach(function (line) {
+      var row = document.createElement("div");
+      row.textContent = line;
+      ul.appendChild(row);
+    });
+
+    var note = document.createElement("div");
+    note.style.cssText = "font-size:13.5px;color:#475569;margin-bottom:16px;line-height:1.6;";
+    note.textContent = "※ 同じ内容でも書き直したりレイアウトが変わっているノート（完全一致しないもの）は、別の家庭学習として正常に評価レポートを作成します。この検知はログに自動記録されました。";
+
+    var foot = document.createElement("div");
+    foot.style.cssText = "display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;";
+    var btnLog = document.createElement("button");
+    btnLog.type = "button";
+    btnLog.textContent = "📋 ログ一覧を見る";
+    btnLog.style.cssText = "padding:10px 16px;border-radius:10px;border:2px solid #0284c7;background:#e0f2fe;color:#0369a1;font-size:15px;font-weight:900;cursor:pointer;";
+    btnLog.onclick = function () {
+      if (ov.parentNode) ov.parentNode.removeChild(ov);
+      p207OpenLogModal();
+    };
+    var btnOk = document.createElement("button");
+    btnOk.type = "button";
+    btnOk.textContent = "閉じる（添付しなおす）";
+    btnOk.style.cssText = "padding:10px 20px;border-radius:10px;border:2px solid #dc2626;background:#dc2626;color:#ffffff;font-size:15.5px;font-weight:900;cursor:pointer;";
+    btnOk.onclick = function () { if (ov.parentNode) ov.parentNode.removeChild(ov); };
+
+    foot.appendChild(btnLog);
+    foot.appendChild(btnOk);
+    box.appendChild(hd);
+    box.appendChild(msg);
+    box.appendChild(subHd);
+    box.appendChild(ul);
+    box.appendChild(note);
+    box.appendChild(foot);
+    ov.appendChild(box);
+    document.body.appendChild(ov);
+  }
+
+  function p207MatchFilter(rec, crit) {
+    if (!rec || !crit) return false;
+    var mode = crit.mode || "all";
+    if (mode === "all") return true;
+    if (mode === "past_only") {
+      var curMap = crit.currentNoSet || {};
+      return !(rec.serialNo && curMap[rec.serialNo]);
+    }
+    if (mode === "by_no") {
+      var noSet = crit.noSet || {};
+      return !!(rec.serialNo && noSet[rec.serialNo]);
+    }
+    if (mode === "by_date") {
+      var d = String(rec.ymd || "");
+      if (!d) return false;
+      if (crit.dateFrom && d < crit.dateFrom) return false;
+      if (crit.dateTo && d > crit.dateTo) return false;
+      return !!(crit.dateFrom || crit.dateTo);
+    }
+    if (mode === "by_subject") {
+      var sList = Array.isArray(crit.subjects) ? crit.subjects : [];
+      if (!sList.length) return false;
+      var subj = String(rec.subject || "未選択").trim() || "未選択";
+      return sList.indexOf(subj) >= 0;
+    }
+    if (mode === "by_keyword") {
+      var kw = String(crit.keyword || "").trim().toLowerCase();
+      if (!kw) return false;
+      var hay = (String(rec.fileName || "") + " " + String(rec.subject || "") + " NO" + String(rec.serialNo || "")).toLowerCase();
+      return hay.indexOf(kw) >= 0;
+    }
+    if (mode === "by_level") {
+      var lvs = Array.isArray(crit.levels) ? crit.levels : [];
+      if (!lvs.length) return false;
+      return lvs.indexOf(String(rec.level || "L1").toUpperCase()) >= 0;
+    }
+    if (mode === "by_printed") {
+      var pc = Number(rec.printedCount || 0);
+      return crit.printedState === "printed" ? pc > 0 : pc === 0;
+    }
+    if (mode === "keep_latest") {
+      var keepN = Math.max(0, Math.floor(Number(crit.keepLatest) || 0));
+      var rankIdx = Number(crit._reverseIdxMap && crit._reverseIdxMap[rec.id]);
+      return isFinite(rankIdx) && rankIdx >= keepN;
+    }
+    return false;
+  }
+
+  function p207PreviewDelete(crit) {
+    var ledger = p207ReadJsonArr(P207_LEDGER_KEY);
+    var c = Object.assign({}, crit || {});
+    if (c.mode === "keep_latest") {
+      var rev = {};
+      for (var i = 0; i < ledger.length; i++) {
+        rev[ledger[ledger.length - 1 - i].id] = i;
+      }
+      c._reverseIdxMap = rev;
+    }
+    if (c.mode === "clear_dup_logs") {
+      var logs = p207ReadJsonArr(P207_LOG_KEY);
+      return {
+        matched: logs.filter(function (x) { return x && x.type === "duplicate"; }),
+        total: logs.length,
+        isLogOnly: true
+      };
+    }
+    var matched = ledger.filter(function (r) { return p207MatchFilter(r, c); });
+    return { matched: matched, total: ledger.length, isLogOnly: false };
+  }
+
+  function p207ExecuteDelete(password, crit) {
+    if (!p207VerifyPassword(password)) {
+      p207AppendLog("delete_denied", "削除パスワード不一致", "不正なパスワード入力により削除を拒否しました", { mode: crit && crit.mode });
+      return { ok: false, error: "パスワードが違います。正しいパスワードを入力してください。" };
+    }
+    var c = Object.assign({}, crit || {});
+    if (c.mode === "clear_dup_logs") {
+      var logsNow = p207ReadJsonArr(P207_LOG_KEY);
+      var keptLogs = logsNow.filter(function (x) { return !x || x.type !== "duplicate"; });
+      var removedLogs = logsNow.length - keptLogs.length;
+      p207WriteJsonArr(P207_LOG_KEY, keptLogs, P207_MAX_LOGS);
+      p207AppendLog("delete", "重複ログをクリア（" + removedLogs + "件）", "パスワード認証により重複検知ログを削除しました", { mode: c.mode, removedCount: removedLogs });
+      return { ok: true, removedCount: removedLogs };
+    }
+
+    var ledger = p207ReadJsonArr(P207_LEDGER_KEY);
+    if (c.mode === "keep_latest") {
+      var rev = {};
+      for (var i = 0; i < ledger.length; i++) rev[ledger[ledger.length - 1 - i].id] = i;
+      c._reverseIdxMap = rev;
+    }
+    var kept = [];
+    var removed = [];
+    var removedNoSet = {};
+    for (var j = 0; j < ledger.length; j++) {
+      if (p207MatchFilter(ledger[j], c)) {
+        removed.push(ledger[j]);
+        if (ledger[j].serialNo) removedNoSet[Number(ledger[j].serialNo)] = true;
+      } else {
+        kept.push(ledger[j]);
+      }
+    }
+    p207WriteJsonArr(P207_LEDGER_KEY, kept, P207_MAX_LEDGER);
+
+    // NOカタログ連動削除
+    try {
+      var cat = readNoCatalogP148();
+      var changed = false;
+      Object.keys(removedNoSet).forEach(function (k) {
+        if (cat[k]) { delete cat[k]; changed = true; }
+      });
+      if (c.mode === "all") { cat = {}; changed = true; }
+      if (changed) writeNoCatalogP148(cat);
+    } catch (err) { void err; }
+
+    // 端末IndexedDBアーカイブ連動削除
+    try {
+      if (typeof indexedDB !== "undefined") {
+        openArchiveDb().then(function (db) {
+          if (!db) return;
+          if (c.mode === "all") {
+            var txAll = db.transaction(ARCHIVE_STORE, "readwrite");
+            txAll.objectStore(ARCHIVE_STORE).clear();
+            txAll.oncomplete = refreshArchiveButtonCount;
+            return;
+          }
+          listArchiveRecords().then(function (recs) {
+            var tx = db.transaction(ARCHIVE_STORE, "readwrite");
+            var st = tx.objectStore(ARCHIVE_STORE);
+            recs.forEach(function (ar) {
+              var sn = Number(ar && ar.serialNo);
+              if ((sn && removedNoSet[sn]) || p207MatchFilter({
+                id: ar.id, serialNo: sn, ymd: ar.date, subject: ar.subject, fileName: ar.fileName, level: ar.attainmentLevel
+              }, c)) {
+                st.delete(ar.id);
+              }
+            });
+            tx.oncomplete = refreshArchiveButtonCount;
+          });
+        });
+      }
+    } catch (err) { void err; }
+
+    p207AppendLog(
+      "delete",
+      "過去の家庭学習を削除（" + removed.length + "件）",
+      "条件：" + String(c.summaryLabel || c.mode || "指定条件") + "／残存記録：" + kept.length + "件",
+      { mode: c.mode, removedCount: removed.length, remainingCount: kept.length }
+    );
+    return { ok: true, removedCount: removed.length, remainingCount: kept.length };
+  }
+
+  function p207OpenLogModal() {
+    if (typeof document === "undefined" || !document.body) return;
+    var old = document.getElementById("v23-p207-log-modal");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+
+    var ov = document.createElement("div");
+    ov.id = "v23-p207-log-modal";
+    ov.setAttribute("data-v23-p207-log-modal", "1");
+    ov.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:rgba(15,23,42,.82);display:flex;align-items:center;justify-content:center;padding:14px;font-family:'BIZ UDPGothic','Yu Gothic UI',sans-serif;";
+
+    var box = document.createElement("div");
+    box.style.cssText = "width:min(960px,96vw);height:min(86vh,760px);display:flex;flex-direction:column;background:#fffbeb;border:3px solid #0284c7;border-radius:18px;overflow:hidden;color:#0f172a;box-shadow:0 20px 50px rgba(0,0,0,.45);";
+
+    var hd = document.createElement("div");
+    hd.style.cssText = "display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;background:linear-gradient(90deg,#1e3a8a,#0369a1);color:#fff;";
+    var ttl = document.createElement("div");
+    ttl.style.cssText = "font-size:19px;font-weight:900;color:#fef08a;";
+    ttl.textContent = "📋 家庭学習 提出・重複・削除ログ一覧";
+    var cls = document.createElement("button");
+    cls.type = "button";
+    cls.textContent = "✕ とじる";
+    cls.style.cssText = "padding:8px 15px;border-radius:9px;border:2px solid #fecaca;background:#dc2626;color:#fff;font-size:14.5px;font-weight:900;cursor:pointer;";
+    cls.onclick = function () { if (ov.parentNode) ov.parentNode.removeChild(ov); };
+    hd.appendChild(ttl);
+    hd.appendChild(cls);
+
+    var bar = document.createElement("div");
+    bar.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#f8fafc;border-bottom:2px solid #cbd5e1;";
+    var typeSel = document.createElement("select");
+    typeSel.style.cssText = "padding:7px 11px;border-radius:8px;border:2px solid #0284c7;font-size:14.5px;font-weight:800;background:#fff;color:#0f172a;";
+    [
+      ["all", "すべてのログ"],
+      ["duplicate", "⚠️ 重複提出ブロックのみ"],
+      ["submit", "✅ 通常提出・評価のみ"],
+      ["delete", "🗑️ 削除実行ログのみ"],
+      ["delete_denied", "🔒 パスワード不一致のみ"]
+    ].forEach(function (pair) {
+      var o = document.createElement("option");
+      o.value = pair[0];
+      o.textContent = pair[1];
+      typeSel.appendChild(o);
+    });
+    var kwInp = document.createElement("input");
+    kwInp.type = "text";
+    kwInp.placeholder = "日時・NO・教科・内容で検索…";
+    kwInp.style.cssText = "flex:1;min-width:180px;padding:7px 11px;border-radius:8px;border:2px solid #94a3b8;font-size:14.5px;font-weight:700;";
+    var cntSpan = document.createElement("span");
+    cntSpan.style.cssText = "font-size:14px;font-weight:900;color:#0369a1;";
+    bar.appendChild(typeSel);
+    bar.appendChild(kwInp);
+    bar.appendChild(cntSpan);
+
+    var body = document.createElement("div");
+    body.style.cssText = "flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px;";
+
+    function renderLogs() {
+      v23Clear(body);
+      var all = p207ReadJsonArr(P207_LOG_KEY).slice().reverse();
+      var tp = typeSel.value;
+      var q = String(kwInp.value || "").trim().toLowerCase();
+      var filtered = all.filter(function (lg) {
+        if (!lg) return false;
+        if (tp !== "all" && lg.type !== tp) return false;
+        if (q) {
+          var hay = (String(lg.jpTime || "") + " " + String(lg.title || "") + " " + String(lg.detail || "")).toLowerCase();
+          if (hay.indexOf(q) < 0) return false;
+        }
+        return true;
+      });
+      cntSpan.textContent = "表示：" + filtered.length + " / 全" + all.length + "件";
+      if (!filtered.length) {
+        var emp = document.createElement("div");
+        emp.style.cssText = "padding:24px;text-align:center;color:#64748b;font-size:15.5px;font-weight:800;";
+        emp.textContent = "該当するログはまだありません。";
+        body.appendChild(emp);
+        return;
+      }
+      var badgeStyleMap = {
+        duplicate: { bg: "#fee2e2", bd: "#ef4444", fg: "#b91c1c", label: "⚠️ 重複ブロック" },
+        submit: { bg: "#dcfce7", bd: "#22c55e", fg: "#166534", label: "✅ 提出・評価" },
+        delete: { bg: "#ffedd5", bd: "#f97316", fg: "#9a3412", label: "🗑️ 削除実行" },
+        delete_denied: { bg: "#f3e8ff", bd: "#a855f7", fg: "#6b21a8", label: "🔒 認証拒否" }
+      };
+      filtered.slice(0, 300).forEach(function (lg) {
+        var st = badgeStyleMap[lg.type] || badgeStyleMap.submit;
+        var card = document.createElement("div");
+        card.style.cssText = "background:#ffffff;border:2px solid " + st.bd + ";border-left:8px solid " + st.bd + ";border-radius:11px;padding:10px 14px;";
+        var top = document.createElement("div");
+        top.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:4px;";
+        var bdg = document.createElement("span");
+        bdg.style.cssText = "padding:2px 10px;border-radius:999px;background:" + st.bg + ";color:" + st.fg + ";font-size:13px;font-weight:900;";
+        bdg.textContent = st.label;
+        var tm = document.createElement("span");
+        tm.style.cssText = "font-size:13.5px;font-weight:800;color:#475569;";
+        tm.textContent = lg.jpTime || lg.at || "";
+        var tt = document.createElement("span");
+        tt.style.cssText = "font-size:15px;font-weight:900;color:#0f172a;";
+        tt.textContent = lg.title || "";
+        top.appendChild(bdg);
+        top.appendChild(tm);
+        top.appendChild(tt);
+        var det = document.createElement("div");
+        det.style.cssText = "font-size:14px;color:#334155;line-height:1.6;word-break:break-word;";
+        det.textContent = lg.detail || "";
+        card.appendChild(top);
+        card.appendChild(det);
+        body.appendChild(card);
+      });
+    }
+
+    typeSel.onchange = renderLogs;
+    kwInp.oninput = renderLogs;
+    renderLogs();
+
+    box.appendChild(hd);
+    box.appendChild(bar);
+    box.appendChild(body);
+    ov.appendChild(box);
+    document.body.appendChild(ov);
+  }
+
+  function p207OpenDeleteModal() {
+    if (typeof document === "undefined" || !document.body) return;
+    var old = document.getElementById("v23-p207-delete-modal");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+
+    var ledger = p207ReadJsonArr(P207_LEDGER_KEY);
+    var ov = document.createElement("div");
+    ov.id = "v23-p207-delete-modal";
+    ov.setAttribute("data-v23-p207-delete-modal", "1");
+    ov.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:rgba(15,23,42,.84);display:flex;align-items:center;justify-content:center;padding:14px;font-family:'BIZ UDPGothic','Yu Gothic UI',sans-serif;";
+
+    var box = document.createElement("div");
+    box.style.cssText = "width:min(860px,96vw);max-height:90vh;display:flex;flex-direction:column;background:#fffbeb;border:4px solid #dc2626;border-radius:18px;overflow:hidden;color:#0f172a;box-shadow:0 20px 50px rgba(0,0,0,.5);";
+
+    var hd = document.createElement("div");
+    hd.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;background:#b91c1c;color:#fff;";
+    var ttl = document.createElement("div");
+    ttl.style.cssText = "font-size:19px;font-weight:900;color:#fef08a;";
+    ttl.textContent = "🗑️ 過去の家庭学習を削除（パスワード保護）";
+    var cls = document.createElement("button");
+    cls.type = "button";
+    cls.textContent = "✕ とじる";
+    cls.style.cssText = "padding:8px 14px;border-radius:9px;border:2px solid #fecaca;background:#7f1d1d;color:#fff;font-size:14.5px;font-weight:900;cursor:pointer;";
+    cls.onclick = function () { if (ov.parentNode) ov.parentNode.removeChild(ov); };
+    hd.appendChild(ttl);
+    hd.appendChild(cls);
+
+    var body = document.createElement("div");
+    body.style.cssText = "flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:12px;";
+
+    var modeRow = document.createElement("div");
+    var modeLbl = document.createElement("div");
+    modeLbl.style.cssText = "font-size:15.5px;font-weight:900;color:#991b1b;margin-bottom:5px;";
+    modeLbl.textContent = "1. 削除する条件を選んでください";
+    var modeSel = document.createElement("select");
+    modeSel.style.cssText = "width:100%;padding:10px 12px;border-radius:10px;border:2.5px solid #dc2626;background:#fff;color:#0f172a;font-size:15.5px;font-weight:900;";
+    [
+      ["all", "以前のものを一括削除（すべての提出記録・アルバム）"],
+      ["past_only", "今回分以外の過去分のみ一括削除"],
+      ["by_no", "特定のNOを指定して削除（範囲指定・複数選択可）"],
+      ["by_date", "添付した日にちを指定して削除（単日・期間選択可）"],
+      ["by_subject", "指定した教科のみ削除（複数選択可）"],
+      ["by_keyword", "ファイル名・キーワード一致で削除"],
+      ["by_level", "到達度（L1〜L4）を指定して削除"],
+      ["by_printed", "印刷状態（印刷済み／未印刷）で削除"],
+      ["keep_latest", "最新N件を残して古いものを削除"],
+      ["clear_dup_logs", "重複ブロックログのみクリア"]
+    ].forEach(function (pair) {
+      var o = document.createElement("option");
+      o.value = pair[0];
+      o.textContent = pair[1];
+      modeSel.appendChild(o);
+    });
+    modeRow.appendChild(modeLbl);
+    modeRow.appendChild(modeSel);
+
+    var condArea = document.createElement("div");
+    condArea.style.cssText = "background:#ffffff;border:2px solid #fca5a5;border-radius:12px;padding:12px 14px;";
+
+    var previewEl = document.createElement("div");
+    previewEl.style.cssText = "padding:10px 14px;border-radius:10px;background:#fef3c7;border:2px solid #f59e0b;font-size:15.5px;font-weight:900;color:#92400e;";
+
+    var pwWrap = document.createElement("div");
+    pwWrap.style.cssText = "background:#fff1f2;border:2px solid #f43f5e;border-radius:12px;padding:12px 14px;";
+    var pwLbl = document.createElement("div");
+    pwLbl.style.cssText = "font-size:15.5px;font-weight:900;color:#9f1239;margin-bottom:6px;";
+    pwLbl.textContent = "2. 実行パスワードを入力してください";
+    var pwInp = document.createElement("input");
+    pwInp.type = "password";
+    pwInp.autocomplete = "off";
+    pwInp.placeholder = "削除用パスワードを入力…";
+    pwInp.style.cssText = "width:100%;box-sizing:border-box;padding:10px 12px;border-radius:9px;border:2px solid #e11d48;font-size:16px;font-weight:800;";
+    pwWrap.appendChild(pwLbl);
+    pwWrap.appendChild(pwInp);
+
+    var msgEl = document.createElement("div");
+    msgEl.style.cssText = "font-size:15px;font-weight:900;min-height:22px;";
+
+    var currentCritBuilder = function () { return { mode: modeSel.value, summaryLabel: modeSel.options[modeSel.selectedIndex].text }; };
+
+    function updatePreview() {
+      var crit = currentCritBuilder();
+      var pv = p207PreviewDelete(crit);
+      previewEl.textContent = pv.isLogOnly
+        ? ("削除対象（重複ログ）：" + pv.matched.length + " 件 ／ 全ログ " + pv.total + " 件")
+        : ("削除対象：" + pv.matched.length + " 件 ／ 現在の保存記録 全" + pv.total + " 件");
+    }
+
+    function renderCondInputs() {
+      v23Clear(condArea);
+      var m = modeSel.value;
+      if (m === "all" || m === "past_only" || m === "clear_dup_logs") {
+        var inf = document.createElement("div");
+        inf.style.cssText = "font-size:14.5px;font-weight:700;color:#334155;";
+        inf.textContent = m === "all"
+          ? "これまでに保存されたすべての家庭学習記録・重複判定台帳・3年アルバムを一括削除します。"
+          : m === "past_only"
+          ? "現在表示中の今回分NOを残し、それ以前の過去記録だけを一括削除します。"
+          : "重複提出の検知ログのみを削除します（提出記録自体は消えません）。";
+        condArea.appendChild(inf);
+        currentCritBuilder = function () {
+          var curSet = {};
+          if (state.lastBundle && Array.isArray(state.lastBundle.pages)) {
+            state.lastBundle.pages.forEach(function (pg) { if (pg && pg.serialNo) curSet[Number(pg.serialNo)] = true; });
+          }
+          return { mode: m, currentNoSet: curSet, summaryLabel: modeSel.options[modeSel.selectedIndex].text };
+        };
+      } else if (m === "by_no") {
+        var noInp = document.createElement("input");
+        noInp.type = "text";
+        noInp.placeholder = "NOを入力（例：1-5, 10, 15）";
+        noInp.style.cssText = "width:100%;box-sizing:border-box;padding:8px 11px;border-radius:8px;border:2px solid #94a3b8;font-size:15px;font-weight:700;margin-bottom:8px;";
+        var chkWrap = document.createElement("div");
+        chkWrap.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;max-height:130px;overflow-y:auto;";
+        var pickedMap = {};
+        var uniqNos = [];
+        var seenN = {};
+        ledger.forEach(function (r) { if (r && r.serialNo && !seenN[r.serialNo]) { seenN[r.serialNo] = true; uniqNos.push(r); } });
+        uniqNos.sort(function (a, b) { return Number(a.serialNo) - Number(b.serialNo); }).forEach(function (r) {
+          var lb = document.createElement("label");
+          lb.style.cssText = "display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:8px;border:1.5px solid #cbd5e1;background:#f8fafc;font-size:13.5px;font-weight:800;cursor:pointer;";
+          var cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.onchange = function () { pickedMap[r.serialNo] = cb.checked; updatePreview(); };
+          var sp = document.createElement("span");
+          sp.textContent = "NO" + r.serialNo + "（" + (r.subject || "未選択") + "）";
+          lb.appendChild(cb);
+          lb.appendChild(sp);
+          chkWrap.appendChild(lb);
+        });
+        noInp.oninput = updatePreview;
+        condArea.appendChild(noInp);
+        condArea.appendChild(chkWrap);
+        currentCritBuilder = function () {
+          var ns = {};
+          Object.keys(pickedMap).forEach(function (k) { if (pickedMap[k]) ns[Number(k)] = true; });
+          if (noInp.value.trim()) {
+            var parsed = parseNoSelectionP148(noInp.value, 99999);
+            parsed.forEach(function (n) { ns[n] = true; });
+          }
+          return { mode: "by_no", noSet: ns, summaryLabel: "NO指定（" + Object.keys(ns).map(function (n) { return "NO" + n; }).slice(0, 8).join(",") + "）" };
+        };
+      } else if (m === "by_date") {
+        var rowD = document.createElement("div");
+        rowD.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:10px;";
+        var dFrom = document.createElement("input");
+        dFrom.type = "date";
+        dFrom.style.cssText = "padding:8px 10px;border-radius:8px;border:2px solid #94a3b8;font-size:15px;font-weight:800;";
+        var tilde = document.createElement("span");
+        tilde.style.cssText = "font-weight:900;";
+        tilde.textContent = "〜（単日なら同じ日）";
+        var dTo = document.createElement("input");
+        dTo.type = "date";
+        dTo.style.cssText = "padding:8px 10px;border-radius:8px;border:2px solid #94a3b8;font-size:15px;font-weight:800;";
+        var todayYmd = p207FormatJpDateTime(new Date()).ymd;
+        dFrom.value = todayYmd;
+        dTo.value = todayYmd;
+        dFrom.onchange = updatePreview;
+        dTo.onchange = updatePreview;
+        rowD.appendChild(dFrom);
+        rowD.appendChild(tilde);
+        rowD.appendChild(dTo);
+        condArea.appendChild(rowD);
+        currentCritBuilder = function () {
+          return { mode: "by_date", dateFrom: dFrom.value, dateTo: dTo.value, summaryLabel: "日付指定（" + (dFrom.value || "開始なし") + "〜" + (dTo.value || "終了なし") + "）" };
+        };
+      } else if (m === "by_subject") {
+        var subjs = ["国語", "社会", "算数", "数学", "理科", "英語", "音楽", "美術", "保健体育", "技術", "家庭", "情報・総合・その他", "未選択"];
+        var sPicked = {};
+        var sWrap = document.createElement("div");
+        sWrap.style.cssText = "display:flex;flex-wrap:wrap;gap:7px;";
+        subjs.forEach(function (sn) {
+          var lb = document.createElement("label");
+          lb.style.cssText = "display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:9px;border:1.5px solid #93c5fd;background:#eff6ff;font-size:14px;font-weight:800;cursor:pointer;";
+          var cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.onchange = function () { sPicked[sn] = cb.checked; updatePreview(); };
+          var sp = document.createElement("span");
+          sp.textContent = sn;
+          lb.appendChild(cb);
+          lb.appendChild(sp);
+          sWrap.appendChild(lb);
+        });
+        condArea.appendChild(sWrap);
+        currentCritBuilder = function () {
+          var arr = Object.keys(sPicked).filter(function (k) { return !!sPicked[k]; });
+          return { mode: "by_subject", subjects: arr, summaryLabel: "教科指定（" + arr.join("・") + "）" };
+        };
+      } else if (m === "by_keyword") {
+        var kw = document.createElement("input");
+        kw.type = "text";
+        kw.placeholder = "ファイル名・教科・NOなどのキーワードを入力…";
+        kw.style.cssText = "width:100%;box-sizing:border-box;padding:8px 11px;border-radius:8px;border:2px solid #94a3b8;font-size:15px;font-weight:700;";
+        kw.oninput = updatePreview;
+        condArea.appendChild(kw);
+        currentCritBuilder = function () {
+          return { mode: "by_keyword", keyword: kw.value, summaryLabel: "キーワード（" + kw.value + "）" };
+        };
+      } else if (m === "by_level") {
+        var lPicked = {};
+        var lWrap = document.createElement("div");
+        lWrap.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;";
+        ["L1", "L2", "L3", "L4"].forEach(function (lv) {
+          var lb = document.createElement("label");
+          lb.style.cssText = "display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:9px;border:1.5px solid #fcd34d;background:#fefce8;font-size:14.5px;font-weight:900;cursor:pointer;";
+          var cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.onchange = function () { lPicked[lv] = cb.checked; updatePreview(); };
+          var sp = document.createElement("span");
+          sp.textContent = lv;
+          lb.appendChild(cb);
+          lb.appendChild(sp);
+          lWrap.appendChild(lb);
+        });
+        condArea.appendChild(lWrap);
+        currentCritBuilder = function () {
+          var arr = Object.keys(lPicked).filter(function (k) { return !!lPicked[k]; });
+          return { mode: "by_level", levels: arr, summaryLabel: "到達度指定（" + arr.join("・") + "）" };
+        };
+      } else if (m === "by_printed") {
+        var pSel = document.createElement("select");
+        pSel.style.cssText = "padding:8px 12px;border-radius:8px;border:2px solid #94a3b8;font-size:15px;font-weight:800;";
+        [["printed", "印刷済みの記録だけ削除"], ["unprinted", "未印刷の記録だけ削除"]].forEach(function (pair) {
+          var o = document.createElement("option");
+          o.value = pair[0];
+          o.textContent = pair[1];
+          pSel.appendChild(o);
+        });
+        pSel.onchange = updatePreview;
+        condArea.appendChild(pSel);
+        currentCritBuilder = function () {
+          return { mode: "by_printed", printedState: pSel.value, summaryLabel: pSel.options[pSel.selectedIndex].text };
+        };
+      } else if (m === "keep_latest") {
+        var nInp = document.createElement("input");
+        nInp.type = "number";
+        nInp.min = "0";
+        nInp.value = "10";
+        nInp.style.cssText = "width:120px;padding:8px 10px;border-radius:8px;border:2px solid #94a3b8;font-size:15.5px;font-weight:900;";
+        nInp.oninput = updatePreview;
+        var nSp = document.createElement("span");
+        nSp.style.cssText = "margin-left:8px;font-size:14.5px;font-weight:800;";
+        nSp.textContent = "件を残して、それより古い記録を削除";
+        condArea.appendChild(nInp);
+        condArea.appendChild(nSp);
+        currentCritBuilder = function () {
+          return { mode: "keep_latest", keepLatest: Number(nInp.value) || 0, summaryLabel: "最新" + (Number(nInp.value) || 0) + "件以外を削除" };
+        };
+      }
+      updatePreview();
+    }
+
+    modeSel.onchange = renderCondInputs;
+    renderCondInputs();
+
+    var foot = document.createElement("div");
+    foot.style.cssText = "display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;background:#f8fafc;border-top:2px solid #cbd5e1;";
+    var btnCancel = document.createElement("button");
+    btnCancel.type = "button";
+    btnCancel.textContent = "キャンセル";
+    btnCancel.style.cssText = "padding:10px 18px;border-radius:10px;border:2px solid #94a3b8;background:#e2e8f0;color:#1e293b;font-size:15px;font-weight:900;cursor:pointer;";
+    btnCancel.onclick = function () { if (ov.parentNode) ov.parentNode.removeChild(ov); };
+
+    var btnExec = document.createElement("button");
+    btnExec.type = "button";
+    btnExec.textContent = "🗑️ パスワード認証して削除を実行";
+    btnExec.style.cssText = "padding:10px 20px;border-radius:10px;border:2px solid #dc2626;background:#dc2626;color:#fff;font-size:15.5px;font-weight:900;cursor:pointer;";
+    btnExec.onclick = function () {
+      var res = p207ExecuteDelete(pwInp.value, currentCritBuilder());
+      if (!res.ok) {
+        msgEl.style.color = "#b91c1c";
+        msgEl.textContent = "❌ " + res.error;
+        return;
+      }
+      msgEl.style.color = "#15803d";
+      msgEl.textContent = "✅ " + res.removedCount + " 件を削除しました（ログへ記録済）。";
+      pwInp.value = "";
+      ledger = p207ReadJsonArr(P207_LEDGER_KEY);
+      renderCondInputs();
+    };
+
+    foot.appendChild(btnCancel);
+    foot.appendChild(btnExec);
+    body.appendChild(modeRow);
+    body.appendChild(condArea);
+    body.appendChild(previewEl);
+    body.appendChild(pwWrap);
+    body.appendChild(msgEl);
+    box.appendChild(hd);
+    box.appendChild(body);
+    box.appendChild(foot);
+    ov.appendChild(box);
+    document.body.appendChild(ov);
+  }
+
+  function p207CheckBeforeSubmit(opts) {
+    var o = opts || {};
+    var v19 = getV19();
+    var st = (v19 && v19.state) || {};
+    var staged = Array.isArray(st.stagedPages) ? st.stagedPages : [];
+    var items = [];
+    if (o.submitMode === "text") {
+      var tx = String(o.studyBody || "").trim();
+      if (tx) items.push({ pageNo: 1, fileName: "テキスト提出", text: tx });
+    } else if (staged.length > 0) {
+      var targets = staged.length >= 2 ? resolveTargetPages(staged, st.evalMode || "per_page", st.rangeText || "") : staged;
+      for (var i = 0; i < targets.length; i++) {
+        var pg = targets[i] || {};
+        items.push({ pageNo: Number(pg.pageNo) || (i + 1), fileName: pg.fileName || ("P" + (i + 1)), dataUrl: pg.dataUrl || "", text: pg.extractedText || "" });
+      }
+    } else if (o.dataUrl || o.studyBody) {
+      items.push({ pageNo: 1, fileName: o.fileName || "添付資料", dataUrl: o.dataUrl || "", text: o.studyBody || "" });
+    }
+    var hits = p207CheckExactDuplicates(items);
+    if (hits.length > 0) {
+      p207ShowDuplicateAlertModal(hits);
+      return { blocked: true, hits: hits };
+    }
+    return { blocked: false, hits: [] };
+  }
+
+  SL.V23P207SubmissionGuard = {
+    strictFingerprint: p207StrictFingerprint,
+    checkExactDuplicates: p207CheckExactDuplicates,
+    checkBeforeSubmit: p207CheckBeforeSubmit,
+    recordSubmissions: p207RecordSubmissions,
+    verifyPassword: p207VerifyPassword,
+    previewDelete: p207PreviewDelete,
+    executeDelete: p207ExecuteDelete,
+    getLogs: function () { return p207ReadJsonArr(P207_LOG_KEY); },
+    getLedger: function () { return p207ReadJsonArr(P207_LEDGER_KEY); },
+    openLogModal: p207OpenLogModal,
+    openDeleteModal: p207OpenDeleteModal
+  };
+/* === PHASE207_END === */
+
   function evaluateMultiPages(prevEval, params) {
     syncRangeFromInput();
     var v19 = getV19();
@@ -754,6 +1623,9 @@
         if (staged[0] && staged[0].dataUrl && isArchiveEnabled()) {
           saveImageToArchive({ subject: oneRes.subject, rank: oneRes.rank, attainmentLevel: oneRes.attainmentLevel, pageNo: 1, serialNo: singleSerial, fileName: staged[0].fileName, grade: oneRes.gradeLabel }, staged[0].dataUrl).then(refreshArchiveButtonCount);
         }
+/* === PHASE207_RECORD_SINGLE_START === */
+        p207RecordSubmissions([{ serialNo: singleSerial, pageNo: 1, subject: oneRes.subject, fileName: (staged[0] && staged[0].fileName) || "", dataUrl: (staged[0] && staged[0].dataUrl) || "", text: String((params && params.studyBody) || ""), evalResult: oneRes }], "single");
+/* === PHASE207_RECORD_SINGLE_END === */
         return oneRes;
       }
       var singleRes = prevEval(effParams);
@@ -761,6 +1633,9 @@
       if (attachMode && staged[0] && staged[0].dataUrl && isArchiveEnabled()) {
         saveImageToArchive({ subject: singleRes.subject, rank: singleRes.rank, attainmentLevel: singleRes.attainmentLevel, pageNo: 1, serialNo: singleSerial, fileName: staged[0].fileName, grade: singleRes.gradeLabel }, staged[0].dataUrl).then(refreshArchiveButtonCount);
       }
+/* === PHASE207_RECORD_SINGLE_START === */
+      p207RecordSubmissions([{ serialNo: singleSerial, pageNo: 1, subject: singleRes.subject, fileName: (staged[0] && staged[0].fileName) || "", dataUrl: (staged[0] && staged[0].dataUrl) || "", text: String((params && params.studyBody) || ""), evalResult: singleRes }], "single");
+/* === PHASE207_RECORD_SINGLE_END === */
       return singleRes;
     }
 
@@ -861,6 +1736,9 @@
       mainRes.imgMeta = modeLabel(mode) + "：" + pageEntries.length + "ページ評価済" + (selectedSubj === "複数教科" ? ("（" + bdText + "）") : "");
     }
 
+/* === PHASE207_RECORD_MULTI_START === */
+    p207RecordSubmissions(pageEntries, "multi");
+/* === PHASE207_RECORD_MULTI_END === */
     var bundle = buildAggregateSummary(pageEntries, mainRes, mode, staged.length, st.rangeText || "", selectedSubj);
     mainRes._v23MultiPage = bundle;
     state.lastBundle = bundle;
@@ -4888,6 +5766,26 @@
         gBtn.parentNode.appendChild(ab);
         refreshArchiveButtonCount();
       }
+/* === PHASE207_BTNS_START === */
+      if (gBtn && gBtn.parentNode && !document.getElementById("v23-p207-log-btn")) {
+        var lb207 = document.createElement("button");
+        lb207.type = "button";
+        lb207.id = "v23-p207-log-btn";
+        lb207.textContent = "📋 提出・重複ログ一覧";
+        lb207.style.cssText = "padding:12px 16px;border-radius:10px;background:#0369a1;color:#fff;font-size:15.5px;font-weight:800;cursor:pointer;border:1.5px solid #7dd3fc;";
+        lb207.onclick = p207OpenLogModal;
+        gBtn.parentNode.appendChild(lb207);
+      }
+      if (gBtn && gBtn.parentNode && !document.getElementById("v23-p207-del-btn")) {
+        var db207 = document.createElement("button");
+        db207.type = "button";
+        db207.id = "v23-p207-del-btn";
+        db207.textContent = "🗑️ 過去の家庭学習を削除";
+        db207.style.cssText = "padding:12px 16px;border-radius:10px;background:#b91c1c;color:#fff;font-size:15.5px;font-weight:800;cursor:pointer;border:1.5px solid #fca5a5;";
+        db207.onclick = p207OpenDeleteModal;
+        gBtn.parentNode.appendChild(db207);
+      }
+/* === PHASE207_BTNS_END === */
     } finally {
       state.tickBusy = false;
     }
