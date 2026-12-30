@@ -28791,7 +28791,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
         if (rA) { var pA = JSON.parse(rA); if (pA && typeof pA === "object") annots = pA; }
       }
     } catch (err) { void err; }
-    var rankSum = 0, maxRank = 0, favCount = 0, reviewCount = 0, memoCount = 0;
+    var rankSum = 0, maxRank = 0, favCount = 0, reviewCount = 0, resolvedCount = 0, memoCount = 0;
     var subjSet = {}, daySet = {};
     for (var i = 0; i < ledger.length; i++) {
       var rec = ledger[i];
@@ -28806,6 +28806,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       var an = annots[String(Number(rec.serialNo) || 0)] || {};
       if (an.favorite) favCount += 1;
       if (an.needsReview) reviewCount += 1;
+      if (an.resolved) resolvedCount += 1;
       if (an.memo) memoCount += 1;
     }
     var days = Object.keys(daySet).sort();
@@ -28830,6 +28831,7 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
       coveredSubjects: Object.keys(subjSet).length,
       favCount: favCount,
       reviewCount: reviewCount,
+      resolvedCount: resolvedCount,
       memoCount: memoCount
     };
   }
@@ -28842,7 +28844,9 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     { id: "p211_t_streak3", name: "三日坊主を超えし者", condText: "連続学習3日以上を達成", rewardGold: 350, rewardExp: 150, check: function (s) { return s.longestStreak >= 3; } },
     { id: "p211_t_streak7", name: "七つ星の継続王", condText: "連続学習7日以上を達成", rewardGold: 1200, rewardExp: 550, check: function (s) { return s.longestStreak >= 7; } },
     { id: "p211_t_subj5", name: "五教科の開拓者", condText: "5教科以上の家庭学習に挑戦", rewardGold: 700, rewardExp: 320, check: function (s) { return s.coveredSubjects >= 5; } },
-    { id: "p211_t_rank75", name: "自己調整の極み", condText: "最高ランク75以上または平均R65以上", rewardGold: 1500, rewardExp: 700, check: function (s) { return s.maxRank >= 75 || (s.totalCount >= 3 && s.avgRank >= 65); } }
+    { id: "p211_t_rank75", name: "自己調整の極み", condText: "最高ランク75以上または平均R65以上", rewardGold: 1500, rewardExp: 700, check: function (s) { return s.maxRank >= 75 || (s.totalCount >= 3 && s.avgRank >= 65); } },
+    { id: "p212_t_overcome", name: "壁を越えし探究者", condText: "要確認・やり直しを1件以上克服", rewardGold: 600, rewardExp: 280, check: function (s) { return (Number(s.resolvedCount) || 0) >= 1; } },
+    { id: "p212_t_balance10", name: "十教科の星渡り", condText: "10教科すべての家庭学習に挑戦", rewardGold: 2500, rewardExp: 1200, check: function (s) { return s.coveredSubjects >= 10; } }
   ];
 
   var P211_QUESTS = [
@@ -28851,7 +28855,9 @@ SL.V14BossHint={_ready:true,isBossSpecies:isBossSpecies,makeSnapshot:makeSnapsho
     { id: "p211_q_review", name: "特別クエスト：見直しチェック隊", condText: "お気に入り・要確認マークを1件以上つけよう", rewardGold: 250, rewardExp: 100, rewardItem: "", check: function (s) { return (s.favCount + s.reviewCount) >= 1; } },
     { id: "p211_q_streak2", name: "特別クエスト：2日連続ノート作戦", condText: "2日連続で家庭学習を提出しよう", rewardGold: 300, rewardExp: 140, rewardItem: "", check: function (s) { return s.longestStreak >= 2; } },
     { id: "p211_q_highrank", name: "特別クエスト：高ランク突破！", condText: "評価ランク65以上を達成しよう", rewardGold: 500, rewardExp: 240, rewardItem: "上やくそう", check: function (s) { return s.maxRank >= 65; } },
-    { id: "p211_q_all8", name: "特別クエスト：全教科バランス制覇", condText: "8教科以上の家庭学習に挑戦しよう", rewardGold: 1800, rewardExp: 800, rewardItem: "せかいじゅのしずく", check: function (s) { return s.coveredSubjects >= 8; } }
+    { id: "p211_q_all8", name: "特別クエスト：全教科バランス制覇", condText: "8教科以上の家庭学習に挑戦しよう", rewardGold: 1800, rewardExp: 800, rewardItem: "せかいじゅのしずく", check: function (s) { return s.coveredSubjects >= 8; } },
+    { id: "p212_q_overcome", name: "特別クエスト：やり直し克服チャレンジ", condText: "1ページポップアップで「やり直し完了（克服済）」を1件達成しよう", rewardGold: 450, rewardExp: 200, rewardItem: "上やくそう", check: function (s) { return (Number(s.resolvedCount) || 0) >= 1; } },
+    { id: "p212_q_memo3", name: "特別クエスト：振り返りマイスター", condText: "振り返りメモを3件以上記録しよう", rewardGold: 550, rewardExp: 250, rewardItem: "まほうのせいすい", check: function (s) { return (Number(s.memoCount) || 0) >= 3; } }
   ];
 
   function p211GrantRpgReward(gold, exp, itemName) {

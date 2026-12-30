@@ -113,6 +113,7 @@
     if (lsKeys.some(function (k) { return k.indexOf("island") >= 0; })) tags.push("ほしぞらアイランドEX");
     if (lsKeys.some(function (k) { return k.indexOf("megahub") >= 0 || k.indexOf("v17_") >= 0; })) tags.push("大型ゲーム館(MegaHub)");
     if (lsKeys.some(function (k) { return k.indexOf("park") >= 0; })) tags.push("学習パーク");
+    if (lsKeys.some(function (k) { return k.indexOf("sl_p207_") === 0 || k.indexOf("sl_p211_") === 0 || k.indexOf("sl_p212_") === 0; })) tags.push("家庭学習ポートフォリオ・目標・ログ");
     return {
       exportedAt: (data && data.exportedAt) || "不明",
       source: (data && data.source) || "不明",
