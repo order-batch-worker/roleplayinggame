@@ -1390,6 +1390,42 @@
       ".v23-p132-split-view{display:grid;grid-template-columns:minmax(240px,34%) 1fr;gap:14px;align-items:start;}" +
       "@media (max-width:960px){.v23-p132-split-view{grid-template-columns:1fr;}}" +
       ".v23-p132-purged-banner{margin:8px 0;padding:8px 12px;border-radius:8px;background:rgba(20,83,45,.55);border:1.5px solid #4ade80;color:#dcfce7;font-size:14.5px;font-weight:700;}" +
+      /* === PHASE204_CSS_START === */
+      ".v23-p131-multipage-report,.v23-p204-overlay{font-family:'BIZ UDPGothic','UD Digi Kyokasho N-R','Hiragino Maru Gothic ProN','Yu Gothic UI','Meiryo',sans-serif !important;letter-spacing:0.02em !important;}" +
+      ".v23-p131-multipage-report{background:#fffbeb !important;border:3px solid #f59e0b !important;color:#0f172a !important;}" +
+      ".v23-p139-sticky-deck{background:#ffffff !important;border-bottom:3px solid #0284c7 !important;border-radius:12px !important;padding:12px 14px !important;box-shadow:0 4px 12px rgba(15,23,42,.08) !important;}" +
+      ".v23-p139-sticky-deck>div:first-child>div:first-child>div:first-child{font-size:21px !important;color:#92400e !important;}" +
+      ".v23-p139-sticky-deck [data-v23-p165-rank-summary='1']{font-size:15px !important;font-weight:700 !important;color:#334155 !important;}" +
+      ".v23-p132-page-sheet{background:#ffffff !important;border:3px solid #38bdf8 !important;border-left:10px solid #0284c7 !important;border-radius:16px !important;padding:18px 20px !important;color:#0f172a !important;box-shadow:0 4px 16px rgba(15,23,42,.08) !important;}" +
+      ".v23-p132-page-hd{background:linear-gradient(90deg,#eff6ff 0%,#fffbeb 100%) !important;padding:12px 14px !important;border-radius:12px !important;border:2px solid #93c5fd !important;margin-bottom:14px !important;}" +
+      ".v23-p132-page-hd span[style*='#fef08a']{font-size:22px !important;font-weight:900 !important;color:#0f172a !important;}" +
+      ".v23-p137-no-badge{background:#f59e0b !important;color:#ffffff !important;font-size:18px !important;padding:3px 12px !important;border-radius:9px !important;box-shadow:0 2px 6px rgba(245,158,11,.35) !important;}" +
+      ".v23-p132-subj-badge{background:#dbeafe !important;border:2px solid #2563eb !important;color:#1e3a8a !important;font-size:15px !important;padding:4px 12px !important;font-weight:900 !important;}" +
+      ".v23-p132-page-sheet [data-v23-meta-box],.v23-p132-page-sheet select[data-v23-subj-sel]{font-size:16px !important;font-weight:800 !important;}" +
+      ".v23-p132-page-sheet select[data-v23-subj-sel]{padding:7px 12px !important;border:2.5px solid #d97706 !important;border-radius:10px !important;background:#fffbeb !important;color:#0f172a !important;}" +
+      ".v23-p132-thumb{background:#f8fafc !important;border:2px solid #94a3b8 !important;border-radius:12px !important;padding:12px !important;}" +
+      ".v23-p132-thumb>div:first-child{color:#0369a1 !important;font-size:15.5px !important;font-weight:900 !important;}" +
+      ".v23-p132-mini-btn{font-size:15px !important;padding:8px 15px !important;border-radius:10px !important;font-weight:900 !important;}" +
+      ".v23-p132-chip{font-size:14.5px !important;font-weight:800 !important;background:#f1f5f9 !important;color:#0f172a !important;border:1.5px solid #94a3b8 !important;}" +
+      ".v23-p132-chip:hover{background:#0284c7 !important;color:#ffffff !important;border-color:#0284c7 !important;}" +
+      ".v23-p204-overlay{position:fixed;inset:0;z-index:2147483645;background:rgba(15,23,42,.82);display:flex;flex-direction:column;padding:12px;box-sizing:border-box;}" +
+      ".v23-p204-shell{flex:1;min-height:0;max-width:1360px;width:100%;margin:0 auto;display:flex;flex-direction:column;background:#fffbeb;border:4px solid #f59e0b;border-radius:18px;overflow:hidden;box-shadow:0 18px 48px rgba(0,0,0,.45);}" +
+      ".v23-p204-topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;background:linear-gradient(90deg,#1e3a8a 0%,#0369a1 100%);color:#ffffff;border-bottom:3px solid #facc15;}" +
+      ".v23-p204-title{font-size:20px;font-weight:900;color:#fef08a;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}" +
+      ".v23-p204-pos-pill{display:inline-block;padding:4px 14px;border-radius:999px;background:#facc15;color:#0f172a;font-size:17px;font-weight:900;}" +
+      ".v23-p204-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}" +
+      ".v23-p204-btn{padding:10px 16px;border-radius:11px;border:2px solid #ffffff;font-size:15.5px;font-weight:900;cursor:pointer;line-height:1.2;}" +
+      ".v23-p204-btn:disabled{opacity:.42;cursor:not-allowed;}" +
+      ".v23-p204-btn-prev{background:#334155;color:#ffffff;border-color:#cbd5e1;}" +
+      ".v23-p204-btn-next{background:linear-gradient(135deg,#f59e0b,#ea580c);color:#ffffff;border-color:#fef08a;font-size:17px;padding:10px 22px;box-shadow:0 3px 10px rgba(234,88,12,.4);}" +
+      ".v23-p204-btn-print{background:#0284c7;color:#ffffff;border-color:#bae6fd;}" +
+      ".v23-p204-btn-pdf{background:#059669;color:#ffffff;border-color:#a7f3d0;}" +
+      ".v23-p204-btn-close{background:#dc2626;color:#ffffff;border-color:#fecaca;}" +
+      ".v23-p204-stage{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 18px 24px;background:#fffbeb;}" +
+      ".v23-p204-stage .v23-p132-page-sheet{margin-top:0 !important;display:block !important;}" +
+      ".v23-p204-footbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px;background:#f8fafc;border-top:2px solid #cbd5e1;}" +
+      "@media print{.v23-p204-overlay{display:none !important;}}" +
+/* === PHASE204_CSS_END === */
       ".v23-p132-dom-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:10px;}" +
       "@media (max-width:1360px){.v23-p132-dom-grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));}}";
     document.head.appendChild(st);
@@ -2622,7 +2658,7 @@
       recomputeBundleStatsP165(bundle);
       syncNoCatalogEntriesP165([ent]);
       var card = sel.closest("[data-v23-page-card]");
-      var sec = sel.closest(".v23-p131-multipage-report");
+      var sec = sel.closest(".v23-p131-multipage-report") || (sel.ownerDocument && sel.ownerDocument.querySelector(".v23-p131-multipage-report"));
       var scopeId = sec ? (sec.getAttribute("data-v23-scope") || "v23-pop") : "v23-pop";
       replacePageCardDomP167(card, ent, scopeId, bundle);
       if (sec) {
@@ -4501,6 +4537,271 @@
     updateNextNeedBtnP165();
     applyListView();
     sec._p137ApplyListView = applyListView;
+/* === PHASE204_POPUP_START === */
+    // Phase 204: 評価レポート最前面の「1ページ専用ポップアップ」（次に進む・表示中1枚のみ印刷/PDF保存）
+    (function setupPhase204SinglePagePopup() {
+      var popDoc = _v23Doc;
+      var popWin = (popDoc && popDoc.defaultView) || window;
+      var p204State = {
+        open: false,
+        index: 0,
+        overlay: null,
+        stage: null,
+        mountedCard: null,
+        placeholder: null,
+        posPill: null,
+        subInfo: null,
+        btnPrev: null,
+        btnNext: null,
+        btnPrevFoot: null,
+        btnNextFoot: null,
+        btnPrint: null,
+        btnPdf: null
+      };
+
+      function getOrderedEntriesP204() {
+        var arr = [];
+        if (bundle && Array.isArray(bundle.pages)) {
+          for (var i = 0; i < bundle.pages.length; i++) {
+            if (bundle.pages[i]) arr.push(bundle.pages[i]);
+          }
+        }
+        return arr;
+      }
+
+      function restoreMountedCardP204() {
+        try {
+          var liveCard = (p204State.stage && p204State.stage.querySelector("[data-v23-page-card]")) || p204State.mountedCard;
+          if (liveCard && p204State.placeholder && p204State.placeholder.parentNode) {
+            p204State.placeholder.parentNode.replaceChild(liveCard, p204State.placeholder);
+          }
+        } catch (err) { void err; }
+        p204State.mountedCard = null;
+        p204State.placeholder = null;
+        if (p204State.stage) v23Clear(p204State.stage);
+      }
+
+      function closeSinglePopupP204() {
+        restoreMountedCardP204();
+        p204State.open = false;
+        if (p204State.overlay && p204State.overlay.parentNode) {
+          p204State.overlay.parentNode.removeChild(p204State.overlay);
+        }
+        p204State.overlay = null;
+      }
+
+      function renderIndexInPopupP204(targetIdx) {
+        var entries = getOrderedEntriesP204();
+        if (!entries.length) {
+          closeSinglePopupP204();
+          return;
+        }
+        var idx = Math.max(0, Math.min(entries.length - 1, Number(targetIdx) || 0));
+        p204State.index = idx;
+        var ent = entries[idx];
+        var pno = Number(ent.pageNo) || (idx + 1);
+        var sno = Number(ent.serialNo) || pno;
+
+        restoreMountedCardP204();
+
+        var card = listEl ? listEl.querySelector("[data-v23-page-card='" + pno + "']") : null;
+        if (card && card.parentNode && p204State.stage) {
+          var ph = popDoc.createElement("div");
+          ph.setAttribute("data-v23-p204-placeholder", String(pno));
+          ph.style.display = "none";
+          card.parentNode.replaceChild(ph, card);
+          card.removeAttribute("data-v23-p137-hidden");
+          p204State.stage.appendChild(card);
+          p204State.mountedCard = card;
+          p204State.placeholder = ph;
+          p204State.stage.scrollTop = 0;
+        }
+
+        if (p204State.posPill) {
+          p204State.posPill.textContent = (idx + 1) + " / " + entries.length + " ページ（NO" + sno + "）";
+        }
+        if (p204State.subInfo) {
+          var subjLabel = ent.subject || (ent.evalResult && ent.evalResult.subject) || "教科：えらび待ち";
+          p204State.subInfo.textContent = "教科：" + subjLabel;
+        }
+        var atStart = idx <= 0;
+        var atEnd = idx >= entries.length - 1;
+        if (p204State.btnPrev) p204State.btnPrev.disabled = atStart;
+        if (p204State.btnPrevFoot) p204State.btnPrevFoot.disabled = atStart;
+        if (p204State.btnNext) {
+          p204State.btnNext.disabled = atEnd;
+          p204State.btnNext.textContent = atEnd ? "✅ 最後のページです" : "➡ 次に進む（" + (idx + 2) + "/" + entries.length + "）";
+        }
+        if (p204State.btnNextFoot) {
+          p204State.btnNextFoot.disabled = atEnd;
+          p204State.btnNextFoot.textContent = atEnd ? "✅ 最後のページです" : "➡ 次に進む（次の1ページへ）";
+        }
+        if (p204State.btnPrint) p204State.btnPrint.textContent = "🖨️ NO" + sno + "だけ印刷（1枚）";
+        if (p204State.btnPdf) p204State.btnPdf.textContent = "📄 NO" + sno + "だけPDF保存（1枚）";
+
+        try { syncActivePageUi(pno); } catch (err) { void err; }
+      }
+
+      function openSinglePopupP204(startPageNo) {
+        var entries = getOrderedEntriesP204();
+        if (!entries.length || !popDoc || !popDoc.body) return;
+        var startIdx = 0;
+        if (startPageNo) {
+          for (var i = 0; i < entries.length; i++) {
+            if (Number(entries[i].pageNo) === Number(startPageNo)) { startIdx = i; break; }
+          }
+        }
+        if (p204State.open && p204State.overlay && p204State.overlay.parentNode) {
+          renderIndexInPopupP204(startIdx);
+          return;
+        }
+        var oldOv = popDoc.getElementById("v23-p204-single-popup");
+        if (oldOv && oldOv.parentNode) oldOv.parentNode.removeChild(oldOv);
+
+        var ov = popDoc.createElement("div");
+        ov.id = "v23-p204-single-popup";
+        ov.className = "v23-p204-overlay";
+        ov.setAttribute("data-v23-p204-single-popup", "1");
+        ov.setAttribute("data-sl-p135-own", "1");
+
+        var shell = popDoc.createElement("div");
+        shell.className = "v23-p204-shell";
+
+        var topbar = popDoc.createElement("div");
+        topbar.className = "v23-p204-topbar";
+
+        var titleWrap = popDoc.createElement("div");
+        titleWrap.className = "v23-p204-title";
+        var titleTxt = popDoc.createElement("span");
+        titleTxt.textContent = "📖 1ページ専用 評価レポート";
+        var posPill = popDoc.createElement("span");
+        posPill.className = "v23-p204-pos-pill";
+        posPill.setAttribute("data-v23-p204-pos", "1");
+        var subInfo = popDoc.createElement("span");
+        subInfo.style.cssText = "font-size:15px;font-weight:800;color:#e0f2fe;";
+        titleWrap.appendChild(titleTxt);
+        titleWrap.appendChild(posPill);
+        titleWrap.appendChild(subInfo);
+
+        var actions = popDoc.createElement("div");
+        actions.className = "v23-p204-actions";
+
+        function mkPopBtn(cls, label, attrName) {
+          var b = popDoc.createElement("button");
+          b.type = "button";
+          b.className = "v23-p204-btn " + cls;
+          b.setAttribute(attrName, "1");
+          b.textContent = label;
+          return b;
+        }
+
+        var btnPrev = mkPopBtn("v23-p204-btn-prev", "⬅ 前のページ", "data-v23-p204-prev");
+        var btnNext = mkPopBtn("v23-p204-btn-next", "➡ 次に進む", "data-v23-p204-next");
+        var btnPrint = mkPopBtn("v23-p204-btn-print", "🖨️ このページだけ印刷（1枚）", "data-v23-p204-print-cur");
+        var btnPdf = mkPopBtn("v23-p204-btn-pdf", "📄 このページだけPDF保存（1枚）", "data-v23-p204-pdf-cur");
+        var btnClose = mkPopBtn("v23-p204-btn-close", "✕ とじて一覧を見る", "data-v23-p204-close");
+
+        actions.appendChild(btnPrev);
+        actions.appendChild(btnNext);
+        actions.appendChild(btnPrint);
+        actions.appendChild(btnPdf);
+        actions.appendChild(btnClose);
+        topbar.appendChild(titleWrap);
+        topbar.appendChild(actions);
+
+        var stage = popDoc.createElement("div");
+        stage.className = "v23-p204-stage";
+        stage.setAttribute("data-v23-p204-stage", "1");
+
+        var footbar = popDoc.createElement("div");
+        footbar.className = "v23-p204-footbar";
+        var footNote = popDoc.createElement("div");
+        footNote.style.cssText = "font-size:14.5px;font-weight:800;color:#334155;";
+        footNote.textContent = "💡 表示中の1ページだけを印刷・PDF保存できます。「次に進む」で次の1ページだけへ切り替わります。";
+        var footBtns = popDoc.createElement("div");
+        footBtns.className = "v23-p204-actions";
+        var btnPrevFoot = mkPopBtn("v23-p204-btn-prev", "⬅ 前のページ", "data-v23-p204-prev-foot");
+        var btnNextFoot = mkPopBtn("v23-p204-btn-next", "➡ 次に進む（次の1ページへ）", "data-v23-p204-next-foot");
+        footBtns.appendChild(btnPrevFoot);
+        footBtns.appendChild(btnNextFoot);
+        footbar.appendChild(footNote);
+        footbar.appendChild(footBtns);
+
+        shell.appendChild(topbar);
+        shell.appendChild(stage);
+        shell.appendChild(footbar);
+        ov.appendChild(shell);
+        popDoc.body.appendChild(ov);
+
+        p204State.open = true;
+        p204State.overlay = ov;
+        p204State.stage = stage;
+        p204State.posPill = posPill;
+        p204State.subInfo = subInfo;
+        p204State.btnPrev = btnPrev;
+        p204State.btnNext = btnNext;
+        p204State.btnPrevFoot = btnPrevFoot;
+        p204State.btnNextFoot = btnNextFoot;
+        p204State.btnPrint = btnPrint;
+        p204State.btnPdf = btnPdf;
+
+        function goPrev() { renderIndexInPopupP204(p204State.index - 1); }
+        function goNext() { renderIndexInPopupP204(p204State.index + 1); }
+        btnPrev.onclick = goPrev;
+        btnPrevFoot.onclick = goPrev;
+        btnNext.onclick = goNext;
+        btnNextFoot.onclick = goNext;
+        btnClose.onclick = closeSinglePopupP204;
+
+        btnPrint.onclick = function () {
+          var entriesNow = getOrderedEntriesP204();
+          var curEnt = entriesNow[p204State.index];
+          if (!curEnt) return;
+          printMultiPageSheets(Object.assign({}, bundle, { pages: [curEnt], evaluatedCount: 1 }), bundle.parentResult, { onlyPageNo: curEnt.pageNo });
+        };
+        btnPdf.onclick = function () {
+          var entriesNow = getOrderedEntriesP204();
+          var curEnt = entriesNow[p204State.index];
+          if (!curEnt) return;
+          downloadCombinedMultiPagePdf(Object.assign({}, bundle, { pages: [curEnt], evaluatedCount: 1 }), { onlyPageNo: curEnt.pageNo });
+        };
+
+        renderIndexInPopupP204(startIdx);
+      }
+
+      // 一覧側の操作バーに「1ページ専用ポップアップを開く」ボタンを追加＆固定枠を初期コンパクト化
+      var deckElP204 = sec.querySelector(".v23-p139-sticky-deck");
+      var btnBarP204 = deckElP204 ? deckElP204.querySelector("[data-v23-print-current='1']") : null;
+      if (btnBarP204 && btnBarP204.parentNode && !sec.querySelector("[data-v23-p204-open-btn='1']")) {
+        var openPopBtn = popDoc.createElement("button");
+        openPopBtn.type = "button";
+        openPopBtn.setAttribute("data-v23-p204-open-btn", "1");
+        openPopBtn.style.cssText = "padding:9px 15px;border-radius:10px;border:2px solid #fef08a;background:linear-gradient(135deg,#ea580c,#d97706);color:#ffffff;font-weight:900;font-size:14.5px;cursor:pointer;box-shadow:0 3px 8px rgba(217,119,6,.35);";
+        openPopBtn.textContent = "📖 1ページ専用ポップアップで開く";
+        openPopBtn.onclick = function () { openSinglePopupP204(activePageNo || (bundle.pages[0] && bundle.pages[0].pageNo) || 1); };
+        btnBarP204.parentNode.insertBefore(openPopBtn, btnBarP204);
+      }
+
+      sec._p204OpenSinglePopup = openSinglePopupP204;
+      sec._p204CloseSinglePopup = closeSinglePopupP204;
+      sec._p204GetState = function () { return p204State; };
+
+      // 評価レポート表示時に自動で最前面の1ページ専用ポップアップを開く（E2Eテストで抑止指定時のみ除外）
+      var disableAuto = false;
+      try {
+        disableAuto = !!(popWin && popWin.__SL_DISABLE_P204_AUTO_OPEN);
+      } catch (err) { void err; }
+      if (!disableAuto && bundle && Array.isArray(bundle.pages) && bundle.pages.length >= 1) {
+        setTimeout(function () {
+          try {
+            if (sec && sec.isConnected && !p204State.open) {
+              openSinglePopupP204(activePageNo || (bundle.pages[0] && bundle.pages[0].pageNo) || 1);
+            }
+          } catch (err) { void err; }
+        }, 180);
+      }
+    })();
+/* === PHASE204_POPUP_END === */
 
     // Phase 141: 教科自動判別・バックグラウンドOCRは停止
   }
