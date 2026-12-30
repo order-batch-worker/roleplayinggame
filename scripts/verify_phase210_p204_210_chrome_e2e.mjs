@@ -255,39 +255,59 @@ async function runChromeCase(label, baseDir, htmlFile, mode) {
       });
       var hasBundle = !!(evRes && evRes._v23MultiPage && Array.isArray(evRes._v23MultiPage.pages) && evRes._v23MultiPage.pages.length === 2);
       var serialCheck = hasBundle && evRes._v23MultiPage.pages[0].serialNo === 1 && evRes._v23MultiPage.pages[1].serialNo === 2;
-      // 既存のインライン/ポップアップへレポート描画をトリガーして Phase 204 オーバーレイボタンまたはオーバーレイ確認
-      var host = document.getElementById("v14-p75-inline-result-wrap");
-      if (!host) {
-        host = document.createElement("div");
-        host.id = "v14-p75-inline-result-wrap";
-        document.body.appendChild(host);
+      // 評価ポップアップホスト(#v14-p74-eval-popup > #v14-p74-popup-body)を確実に用意して描画トリガー
+      var createdTempPop = false;
+      var popWrap = document.getElementById("v14-p74-eval-popup");
+      var popBody = document.getElementById("v14-p74-popup-body");
+      if (!popWrap) {
+        popWrap = document.createElement("div");
+        popWrap.id = "v14-p74-eval-popup";
+        popBody = document.createElement("div");
+        popBody.id = "v14-p74-popup-body";
+        popWrap.appendChild(popBody);
+        document.body.appendChild(popWrap);
+        createdTempPop = true;
+      } else if (!popBody) {
+        popBody = document.createElement("div");
+        popBody.id = "v14-p74-popup-body";
+        popWrap.appendChild(popBody);
       }
       if (typeof window.__slV23TickInject === "function") window.__slV23TickInject();
-      await wait(120);
-      var ov = document.querySelector(".v23-p204-overlay");
-      if (!ov) {
-        var openBtn = document.querySelector("[data-v23-p204-open], .v23-p204-open-btn");
-        if (openBtn) {
-          openBtn.click();
-          await wait(100);
-          ov = document.querySelector(".v23-p204-overlay");
-        }
-      }
-      var navOk = true;
-      if (ov) {
-        var nextBtn = ov.querySelector(".v23-p204-btn-next");
-        var posBefore = ov.querySelector(".v23-p204-pos-pill") ? ov.querySelector(".v23-p204-pos-pill").textContent : "";
-        if (nextBtn && !nextBtn.disabled) {
-          nextBtn.click();
-          await wait(60);
-        }
-        var posAfter = ov.querySelector(".v23-p204-pos-pill") ? ov.querySelector(".v23-p204-pos-pill").textContent : "";
-        navOk = (posBefore !== posAfter) || posAfter.indexOf("2") >= 0;
-        var closeBtn = ov.querySelector(".v23-p204-btn-close");
+      var ovReady = await waitUntil(function(){
+        var o = document.getElementById("v23-p204-single-popup") || document.querySelector(".v23-p204-overlay");
+        if (o) return true;
+        var ob = document.querySelector("[data-v23-p204-open-btn='1']");
+        if (ob) { ob.click(); }
+        return !!(document.getElementById("v23-p204-single-popup") || document.querySelector(".v23-p204-overlay"));
+      }, 3000, 40);
+      var ov = document.getElementById("v23-p204-single-popup") || document.querySelector(".v23-p204-overlay");
+      var hasOverlay = !!(ovReady && ov);
+      var navOk = false;
+      var closedOk = false;
+      var pos1 = "", pos2 = "", posBack = "";
+      if (hasOverlay) {
+        var posEl = ov.querySelector("[data-v23-p204-pos='1']") || ov.querySelector(".v23-p204-pos-pill");
+        var prevBtn = ov.querySelector("[data-v23-p204-prev='1']") || ov.querySelector(".v23-p204-btn-prev");
+        var nextBtn = ov.querySelector("[data-v23-p204-next='1']") || ov.querySelector(".v23-p204-btn-next");
+        var closeBtn = ov.querySelector("[data-v23-p204-close='1']") || ov.querySelector(".v23-p204-btn-close");
+        pos1 = posEl ? String(posEl.textContent || "") : "";
+        var initOk = pos1.indexOf("1 / 2") >= 0 && pos1.indexOf("NO1") >= 0 && prevBtn && prevBtn.disabled === true && nextBtn && nextBtn.disabled === false;
+        if (nextBtn) nextBtn.click();
+        await wait(60);
+        pos2 = posEl ? String(posEl.textContent || "") : "";
+        var stepNextOk = pos2.indexOf("2 / 2") >= 0 && pos2.indexOf("NO2") >= 0 && prevBtn && prevBtn.disabled === false && nextBtn && nextBtn.disabled === true;
+        if (prevBtn) prevBtn.click();
+        await wait(60);
+        posBack = posEl ? String(posEl.textContent || "") : "";
+        var stepPrevOk = posBack.indexOf("1 / 2") >= 0 && posBack.indexOf("NO1") >= 0;
+        navOk = !!(initOk && stepNextOk && stepPrevOk);
         if (closeBtn) closeBtn.click();
+        await wait(60);
+        closedOk = !document.getElementById("v23-p204-single-popup");
       }
-      p204Ok = !!(hasBundle && serialCheck && navOk);
-      res.p204Dbg = { hasBundle: hasBundle, serialCheck: serialCheck, hasOverlay: !!ov, navOk: navOk };
+      if (createdTempPop && popWrap && popWrap.parentNode) popWrap.parentNode.removeChild(popWrap);
+      p204Ok = !!(hasBundle && serialCheck && hasOverlay && navOk && closedOk);
+      res.p204Dbg = { hasBundle: hasBundle, serialCheck: serialCheck, hasOverlay: hasOverlay, navOk: navOk, closedOk: closedOk, pos1: pos1, pos2: pos2 };
     }
     res.p204Ok = p204Ok;
 
