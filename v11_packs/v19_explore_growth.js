@@ -2019,20 +2019,15 @@
   }
 
   function pickEliteStepTowards(mapObj, rts, rt, tx, ty, allowPlayerTile, st) {
-    var dx = tx - rt.x;
-    var dy = ty - rt.y;
-    var dirs = [];
-    if (Math.abs(dx) >= Math.abs(dy)) {
-      if (dx !== 0) dirs.push({ dx: dx > 0 ? 1 : -1, dy: 0, dir: dx > 0 ? "right" : "left" });
-      if (dy !== 0) dirs.push({ dx: 0, dy: dy > 0 ? 1 : -1, dir: dy > 0 ? "down" : "up" });
-      if (dy === 0) { dirs.push({ dx: 0, dy: 1, dir: "down" }); dirs.push({ dx: 0, dy: -1, dir: "up" }); }
-      if (dx === 0) { dirs.push({ dx: 1, dy: 0, dir: "right" }); dirs.push({ dx: -1, dy: 0, dir: "left" }); }
-    } else {
-      if (dy !== 0) dirs.push({ dx: 0, dy: dy > 0 ? 1 : -1, dir: dy > 0 ? "down" : "up" });
-      if (dx !== 0) dirs.push({ dx: dx > 0 ? 1 : -1, dir: dx > 0 ? "right" : "left", dy: 0 });
-      if (dx === 0) { dirs.push({ dx: 1, dy: 0, dir: "right" }); dirs.push({ dx: -1, dy: 0, dir: "left" }); }
-      if (dy === 0) { dirs.push({ dx: 0, dy: 1, dir: "down" }); dirs.push({ dx: 0, dy: -1, dir: "up" }); }
-    }
+    var curDist = Math.abs(tx - rt.x) + Math.abs(ty - rt.y);
+    var dirs = [
+      { dx: 1, dy: 0, dir: "right" },
+      { dx: -1, dy: 0, dir: "left" },
+      { dx: 0, dy: 1, dir: "down" },
+      { dx: 0, dy: -1, dir: "up" }
+    ];
+    var best = null;
+    var bestScore = 1e9;
     for (var i = 0; i < dirs.length; i++) {
       var c = dirs[i];
       var nx = rt.x + c.dx;
@@ -2043,9 +2038,17 @@
       if (isStaticTileBlockedForElite(mapObj, nx, ny)) continue;
       if (isOccupiedByOtherElite(rts, rt, nx, ny)) continue;
       if (st && nx === st.x && ny === st.y) continue;
-      return { x: nx, y: ny, dir: c.dir, hitPlayer: false };
+      var nd = Math.abs(tx - nx) + Math.abs(ty - ny);
+      var score = nd;
+      if (rt.lastX === nx && rt.lastY === ny) score += 1.6;
+      if (rt.dir === c.dir) score -= 0.15;
+      if (nd >= curDist) score += 0.25;
+      if (score < bestScore) {
+        bestScore = score;
+        best = { x: nx, y: ny, dir: c.dir, hitPlayer: false };
+      }
     }
-    return null;
+    return best;
   }
 
   // 毎フレーム更新：強敵シンボルの徘徊・接近検出・じわじわ追跡・接触バトル起動
@@ -2073,6 +2076,8 @@
         if (rt.moveProg >= 1) {
           rt.moving = false;
           rt.moveProg = 0;
+          rt.lastX = rt.x;
+          rt.lastY = rt.y;
           rt.x = rt.toX;
           rt.y = rt.toY;
           // プレイヤー座標へ到達したら即戦闘開始
@@ -2098,8 +2103,8 @@
       if (rt.state === "patrol") {
         if (_mapEntryGraceTicks <= 0 && rt.cooldown <= 0 && dist <= detectR) {
           rt.state = "chase";
-          rt.alertTimer = 18;
-          rt.waitTicks = 12;
+          rt.alertTimer = 14;
+          rt.waitTicks = 6;
           rt.evadeCount = 0;
           rt.lastEvadeTick = -999;
           if (!rt.alertSoundPlayed) {
@@ -2144,8 +2149,8 @@
           rt.dir = step.dir;
           rt.moveProg = 0;
           // 距離が近いほど少し加速して「だんだん近づいてくる」演出（ただしプレイヤーより少し遅め）
-          rt.moveSpeed = dist <= 2 ? 0.088 : (dist === 3 ? 0.072 : 0.058);
-          rt.waitTicks = dist <= 2 ? 5 : (dist === 3 ? 8 : 12);
+          rt.moveSpeed = dist <= 2 ? 0.095 : (dist === 3 ? 0.078 : 0.062);
+          rt.waitTicks = dist <= 2 ? 4 : (dist === 3 ? 7 : 10);
         } else {
           rt.waitTicks = 12;
         }
@@ -2163,7 +2168,9 @@
             rt.moveSpeed = 0.062;
             rt.waitTicks = 14;
           } else {
-            rt.waitTicks = 20;
+            rt._stuckTicks = (rt._stuckTicks || 0) + 1;
+            if (rt._stuckTicks >= 6 && rt.cooldown <= 0) { rt.state = "patrol"; rt._stuckTicks = 0; }
+            rt.waitTicks = 18;
           }
         }
       } else {
@@ -2180,6 +2187,7 @@
           var tmp = dirs[k]; dirs[k] = dirs[r]; dirs[r] = tmp;
         }
         var moved = false;
+        var backChoice = null;
         for (var d = 0; d < dirs.length; d++) {
           var nx = rt.x + dirs[d].dx;
           var ny = rt.y + dirs[d].dy;
@@ -2187,17 +2195,28 @@
           if (isStaticTileBlockedForElite(mapObj, nx, ny)) continue;
           if (isOccupiedByOtherElite(rts, rt, nx, ny)) continue;
           if (nx === st.x && ny === st.y) continue;
+          if (nx === rt.lastX && ny === rt.lastY && !backChoice) { backChoice = { nx: nx, ny: ny, dir: dirs[d].dir }; continue; }
           rt.moving = true;
           rt.fromX = rt.x; rt.fromY = rt.y;
           rt.toX = nx; rt.toY = ny;
           rt.dir = dirs[d].dir;
           rt.moveProg = 0;
-          rt.moveSpeed = 0.048;
-          rt.waitTicks = 48 + Math.floor(Math.random() * 55);
+          rt.moveSpeed = 0.056;
+          rt.waitTicks = 28 + Math.floor(Math.random() * 34);
           moved = true;
           break;
         }
-        if (!moved) rt.waitTicks = 50;
+        if (!moved && backChoice) {
+          rt.moving = true;
+          rt.fromX = rt.x; rt.fromY = rt.y;
+          rt.toX = backChoice.nx; rt.toY = backChoice.ny;
+          rt.dir = backChoice.dir;
+          rt.moveProg = 0;
+          rt.moveSpeed = 0.054;
+          rt.waitTicks = 30 + Math.floor(Math.random() * 30);
+          moved = true;
+        }
+        if (!moved) rt.waitTicks = 36;
       }
     }
     return false;
@@ -2390,10 +2409,37 @@
       ctx.arc(ex + T * 0.5, ey + T * 0.62, T * (isChasing ? 0.52 : 0.45), 0, Math.PI * 2);
       ctx.fill();
 
+      var sc = T / 16;
+      var strideX = rt.moving ? (Math.sin(rt.moveProg * Math.PI * 2) * 0.8 * sc) : 0;
+      var shScale = Math.max(0.72, 1 - bob * 0.08);
+      if (typeof ctx.translate === "function" && typeof ctx.scale === "function") {
+        ctx.save();
+        ctx.translate(ex + strideX + T * 0.5, ey + T * 0.86);
+        ctx.scale(1, 0.42);
+        ctx.fillStyle = "rgba(15,23,42," + (cleared && !isChasing ? "0.26" : "0.42") + ")";
+        ctx.beginPath();
+        ctx.arc(0, 0, T * 0.42 * shScale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        if (isChasing && typeof ctx.stroke === "function") {
+          var pulseP202 = 0.5 + 0.5 * Math.sin(t * 0.28 + ei);
+          ctx.save();
+          ctx.translate(ex + strideX + T * 0.5, ey + T * 0.82);
+          ctx.scale(1, 0.48);
+          ctx.strokeStyle = "rgba(254,240,138," + (0.45 + 0.4 * pulseP202).toFixed(2) + ")";
+          ctx.lineWidth = Math.max(1, 1.4 * sc);
+          ctx.beginPath();
+          ctx.arc(0, 0, T * (0.52 + 0.09 * pulseP202), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
       var bodyCol = cleared ? "#0369a1" : vis.body;
       var accCol = cleared ? "#bae6fd" : vis.accent;
       var eyeCol = cleared ? "#e0f2fe" : vis.eye;
       var sh = vis.shape || "wolf";
+      if (cleared && !isChasing) ctx.globalAlpha = 0.82;
+      if (typeof ctx.translate === "function") { ctx.save(); ctx.translate(strideX, 0); }
 
       // キャラ造形別ドットシルエット
       ctx.fillStyle = bodyCol;
@@ -2451,6 +2497,12 @@
       ctx.fillStyle = eyeCol;
       ctx.fillRect(ex + 5 + edx, ey + 6 + bob + edy, 2, 2);
       ctx.fillRect(ex + 9 + edx, ey + 6 + bob + edy, 2, 2);
+      if (typeof ctx.translate === "function") ctx.restore();
+      ctx.globalAlpha = 1;
+      if (cleared && !isChasing) {
+        ctx.fillStyle = "#fde047";
+        ctx.fillRect(ex + 12 * sc, ey + 1 * sc, 2 * sc, 2 * sc);
+      }
 
       // 頭上状態インジケータ（追跡中：！＆かわし回数／逃げ切り直後：💦）
       if (isChasing) {

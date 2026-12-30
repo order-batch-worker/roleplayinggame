@@ -803,6 +803,155 @@
       document.head.appendChild(st);
     }
 
+    function ensureP199UdReportStyles() {
+      if (typeof document === "undefined" || !document.head) return;
+      var old = document.getElementById("sl-phase199-ud-report-style");
+      if (old && old.getAttribute("data-ver") === "199") return;
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      var st = document.createElement("style");
+      st.id = "sl-phase199-ud-report-style";
+      st.setAttribute("data-ver", "199");
+      st.textContent = [
+        "html[data-sl-p136-tab-root='1'],html[data-sl-p136-tab-root='1'] body{background:#fffbeb !important;color:#1e293b !important;font-family:\"BIZ UDPGothic\",\"Hiragino Kaku Gothic ProN\",\"Yu Gothic UI\",\"Meiryo\",sans-serif !important;line-height:1.75 !important;}",
+        "html body #v14-p74-eval-popup{background:rgba(255,251,235,0.97) !important;padding:12px !important;}",
+        "html[data-sl-p136-tab-root='1'] #v14-p74-eval-popup,html[data-sl-p136-tab-root='1'] #v14-p74-eval-popup[data-v14-p136-tab='1']{background:#fffbeb !important;padding:16px 14px 44px !important;}",
+        "html body #v14-p74-eval-popup .v14-p75-panel,html body #v14-p75-inline-result-wrap{background:#fffbeb !important;color:#1e293b !important;border:2.5px solid #f59e0b !important;border-radius:18px !important;box-shadow:0 8px 28px rgba(180,83,9,0.12) !important;font-family:\"BIZ UDPGothic\",\"Hiragino Kaku Gothic ProN\",\"Yu Gothic UI\",\"Meiryo\",sans-serif !important;line-height:1.75 !important;}",
+        "html body #v14-p74-eval-popup .v14-p75-panel{width:min(1160px,calc(100vw - 24px)) !important;max-width:1160px !important;padding:18px 20px 28px !important;}",
+        "#v14-p74-eval-popup .v14-p139-top-sticky{background:#ffffff !important;border:2.5px solid #f59e0b !important;border-radius:16px !important;padding:12px 16px !important;margin-bottom:14px !important;box-shadow:0 4px 12px rgba(245,158,11,0.12) !important;color:#1e293b !important;}",
+        "#v14-p74-eval-popup .v14-p139-top-sticky>div:first-child{color:#b45309 !important;font-size:clamp(19px,2.4vw,24px) !important;}",
+        "#v14-p74-eval-popup .v14-p139-top-sticky>div:first-child span{color:#475569 !important;}",
+        "#v14-p74-eval-popup .v23-p131-multipage-report,#v14-p75-inline-result-wrap .v23-p131-multipage-report{background:transparent !important;border:none !important;padding:0 !important;color:#1e293b !important;}",
+        "#v14-p74-eval-popup .v23-p139-sticky-deck,#v14-p75-inline-result-wrap .v23-p139-sticky-deck{background:#ffffff !important;border:2.5px solid #f59e0b !important;border-radius:16px !important;padding:14px 16px !important;margin-bottom:16px !important;box-shadow:0 4px 12px rgba(245,158,11,0.12) !important;color:#1e293b !important;}",
+        "#v14-p74-eval-popup .v23-p139-sticky-deck>div:first-child>div:first-child>div:first-child{color:#b45309 !important;}",
+        "#v14-p74-eval-popup [data-v23-p165-rank-summary],#v14-p74-eval-popup [data-v23-breakdown],#v14-p74-eval-popup [data-v23-p137-status]{color:#475569 !important;}",
+        "#v14-p74-eval-popup [data-v23-p137-toolbar='1'],#v14-p74-eval-popup [data-v23-p139-mprint-bar='1']{background:#f8fafc !important;border:1.5px solid #cbd5e1 !important;border-radius:12px !important;color:#1e293b !important;}",
+        "#v14-p74-eval-popup [data-v23-p137-toolbar='1'] span,#v14-p74-eval-popup [data-v23-p139-mprint-bar='1'] span{color:#334155 !important;}",
+        "#v14-p74-eval-popup [data-v23-p137-toolbar='1'] select,#v14-p74-eval-popup [data-v23-p137-toolbar='1'] input,#v14-p74-eval-popup [data-v23-p139-mprint-bar='1'] input{background:#ffffff !important;color:#0f172a !important;border:1.5px solid #94a3b8 !important;border-radius:8px !important;}",
+        "#v14-p74-eval-popup [data-v23-p137-toolbar='1'] button,#v14-p74-eval-popup [data-v23-p139-mprint-bar='1'] button,#v14-p74-eval-popup [data-v23-p139-toggle-deck='1']{background:#ffffff !important;color:#1e293b !important;border:1.5px solid #94a3b8 !important;border-radius:9px !important;}",
+        "#v14-p74-eval-popup [data-v23-p137-focus-bar='1']{background:#e0f2fe !important;border:2px solid #0284c7 !important;color:#0c4a6e !important;border-radius:12px !important;}",
+        "#v14-p74-eval-popup [data-v23-p137-focus-label='1']{color:#0369a1 !important;}",
+        "#v14-p74-eval-popup [data-v23-p137-focus-bar='1'] button{background:#ffffff !important;border:1.5px solid #0284c7 !important;color:#0369a1 !important;}",
+        "#v14-p74-eval-popup [data-v23-p137-back-list='1']{background:#0284c7 !important;border-color:#0369a1 !important;color:#ffffff !important;}",
+        "#v14-p74-eval-popup .v23-p132-chip{background:#ffffff !important;border:1.5px solid #93c5fd !important;color:#1e3a8a !important;}",
+        "#v14-p74-eval-popup .v23-p132-chip:hover{background:#e0f2fe !important;border-color:#0284c7 !important;}",
+        "#v14-p74-eval-popup [data-v23-pdf-progress='1']{background:#e0f2fe !important;color:#0369a1 !important;border:1.5px solid #38bdf8 !important;}",
+        "html body #v14-p74-eval-popup .v23-p132-page-sheet,html body #v14-p75-inline-result-wrap .v23-p132-page-sheet{background:#ffffff !important;border:2px solid #fbbf24 !important;border-radius:18px !important;padding:18px 20px !important;margin-top:16px !important;box-shadow:0 4px 14px rgba(15,23,42,0.06) !important;color:#1e293b !important;}",
+        "html body .v23-p132-page-hd{background:#ffffff !important;border-bottom:2px dashed #fde68a !important;padding-bottom:12px !important;margin-bottom:14px !important;gap:10px !important;}",
+        "html body .v23-p132-page-hd>div:first-child>span:first-child{color:#b45309 !important;font-size:clamp(18px,2.2vw,22px) !important;}",
+        "html body .v23-p137-no-badge{background:#f59e0b !important;color:#ffffff !important;border-radius:8px !important;padding:2px 10px !important;}",
+        "html body .v23-p132-subj-badge{background:#fffbeb !important;border:1.5px solid #f59e0b !important;color:#92400e !important;font-weight:800 !important;}",
+        "html body .v23-p132-page-hd label{background:#fffbeb !important;border:2px solid #f59e0b !important;color:#92400e !important;border-radius:10px !important;padding:5px 11px !important;}",
+        "#v14-p74-print-btn,#v14-p75-inline-print-btn,#v14-p74-eval-popup [data-v23-print-one],#v14-p74-eval-popup [data-v23-print-current],#v14-p74-eval-popup [data-v23-print-all],#v14-p74-eval-popup [data-v23-print-selected]{background:#e0f2fe !important;border:2px solid #0284c7 !important;color:#0369a1 !important;border-radius:11px !important;font-weight:900 !important;}",
+        "#v14-p74-eval-popup [data-v23-pdf-one],#v14-p74-eval-popup [data-v23-pdf-current],#v14-p74-eval-popup [data-v23-pdf-all],#v14-p74-eval-popup [data-v23-pdf-selected]{background:#dcfce7 !important;border:2px solid #16a34a !important;color:#166534 !important;border-radius:11px !important;font-weight:900 !important;}",
+        "#v14-p74-close-btn,#v14-p74-eval-popup [data-v23-card-back]{background:#f1f5f9 !important;border:2px solid #94a3b8 !important;color:#334155 !important;border-radius:11px !important;font-weight:900 !important;}",
+        "#v14-p74-eval-popup .v14-pk-btn{background:#f0f9ff !important;border:2px solid #0284c7 !important;color:#0369a1 !important;border-radius:11px !important;font-weight:900 !important;}",
+        "#v14-p74-eval-popup .v14-pk-btn:hover{filter:brightness(0.96) !important;}",
+        "html body .sl-p135-top-band{gap:16px !important;margin:0 0 14px !important;}",
+        "html body .sl-p135-top-band-photo{max-width:340px !important;}",
+        "html body .v23-p132-thumb,html body .sl-p135-top-thumb{background:#ffffff !important;border:2px solid #93c5fd !important;border-radius:16px !important;padding:12px 14px !important;box-shadow:0 3px 10px rgba(59,130,246,0.08) !important;color:#1e293b !important;}",
+        "html body .sl-p135-top-band-photo .v23-p132-thumb>div:first-child,html body .sl-p135-top-thumb-title{color:#1d4ed8 !important;font-size:14px !important;font-weight:900 !important;margin-bottom:8px !important;}",
+        "html body .sl-p135-top-band-photo img,html body .v23-p132-thumb img{max-width:300px !important;max-height:260px !important;border:1.5px solid #cbd5e1 !important;border-radius:10px !important;background:#f8fafc !important;}",
+        "html body .v23-p132-thumb button,html body .sl-p135-top-thumb button{background:#f0f9ff !important;border:1.5px solid #38bdf8 !important;color:#0369a1 !important;border-radius:9px !important;font-weight:800 !important;padding:5px 10px !important;font-size:12.5px !important;}",
+        "html body .v23-p132-thumb button:hover,html body .sl-p135-top-thumb button:hover{background:#e0f2fe !important;}",
+        "html body .sl-p135-top-band-right{gap:12px !important;}",
+        "html body #v14-p74-eval-popup .sl-p135-meta-compact,html body .v23-p132-page-sheet .sl-p135-meta-compact,html body #v14-p75-inline-result-wrap .sl-p135-meta-compact{background:#ffffff !important;border:2px solid #cbd5e1 !important;border-radius:14px !important;padding:12px 16px !important;color:#1e293b !important;font-size:14px !important;line-height:1.65 !important;gap:6px 14px !important;box-shadow:0 2px 8px rgba(15,23,42,0.04) !important;}",
+        "html body .sl-p135-meta-compact span[style*='#7dd3fc'],html body #v14-p74-eval-popup span[style*='#7dd3fc']{color:#0369a1 !important;}",
+        "html body .sl-p135-meta-compact .v14-p132m-print-count{color:#b45309 !important;}",
+        "html body .sl-p135-meta-compact [data-v14-print-history-btn]{background:#f0f9ff !important;border:1.5px solid #0284c7 !important;color:#0369a1 !important;}",
+        "html body .sl-p135-meta-compact input{background:#ffffff !important;border:1.5px solid #94a3b8 !important;color:#0f172a !important;border-radius:8px !important;padding:5px 10px !important;}",
+        "html body .sl-p135-meta-compact>div:nth-child(4){background:#fffbeb !important;border:1.5px solid #fcd34d !important;border-radius:10px !important;padding:8px 12px !important;}",
+        "html body .sl-p135-meta-compact label{color:#92400e !important;}",
+        "html body .sl-p135-meta-compact select{background:#ffffff !important;border:2px solid #f59e0b !important;color:#0f172a !important;border-radius:8px !important;font-weight:800 !important;padding:5px 10px !important;}",
+        "html body .sl-p135-meta-compact .v14-p132n-subj-note{color:#b45309 !important;}",
+        "html body .sl-p135-hero-type{background:#fffdf5 !important;border:2px solid #fbbf24 !important;border-radius:14px !important;padding:12px 16px !important;gap:9px !important;color:#1e293b !important;box-shadow:0 3px 10px rgba(245,158,11,0.08) !important;}",
+        "html body .sl-p135-hero-type-row .sl-p135-card-name{color:#92400e !important;font-size:15.5px !important;}",
+        "html body .sl-p135-hero-type-row>span:last-child{color:#475569 !important;font-weight:800 !important;font-size:13.5px !important;}",
+        "html body .sl-p135-type-btn{background:#ffffff !important;border:1.5px solid #cbd5e1 !important;color:#334155 !important;padding:5px 13px !important;font-size:13.5px !important;font-weight:800 !important;border-radius:999px !important;}",
+        "html body .sl-p135-type-btn.is-active{background:#0284c7 !important;border-color:#0284c7 !important;color:#ffffff !important;}",
+        "html body .sl-p135-growth-banner{background:#f0fdf4 !important;border:1.5px solid #6ee7b7 !important;border-left:6px solid #10b981 !important;border-radius:11px !important;padding:10px 14px !important;color:#14532d !important;font-size:14.5px !important;font-weight:700 !important;line-height:1.65 !important;}",
+        "html body .sl-p147-simple-bar{background:#fffbeb !important;border:2px solid #f59e0b !important;border-radius:12px !important;padding:10px 14px !important;}",
+        "html body .sl-p147-simple-bar>span{color:#78350f !important;font-size:14px !important;font-weight:800 !important;}",
+        "html body .sl-p147-simple-btn{background-color:#b45309 !important;background-image:linear-gradient(135deg,#d97706,#b45309) !important;border:2px solid #92400e !important;color:#ffffff !important;border-radius:11px !important;font-size:14.5px !important;font-weight:900 !important;padding:8px 16px !important;box-shadow:0 2px 6px rgba(180,83,9,0.22) !important;}",
+        "html body #v14-p74-eval-popup .v19-p127-purge-status,html body #v14-p75-inline-result-wrap .v19-p127-purge-status{background:#f0fdf4 !important;border:1.5px solid #86efac !important;border-radius:10px !important;padding:8px 12px !important;color:#166534 !important;font-weight:800 !important;}",
+        "html body #v14-p74-eval-popup .v18-p38-ribbon,html body #v14-p75-inline-result-wrap .v18-p38-ribbon{background:#ffffff !important;border:2px solid #93c5fd !important;border-radius:14px !important;padding:10px 14px !important;color:#1e293b !important;}",
+        "html body #v14-p74-eval-popup .v18-p38-ribbon span,html body #v14-p75-inline-result-wrap .v18-p38-ribbon span{color:#334155 !important;}",
+        "html body #v14-p74-eval-popup .v18-p38-badge,html body #v14-p75-inline-result-wrap .v18-p38-badge{background:#dcfce7 !important;border:1.5px solid #16a34a !important;color:#166534 !important;font-weight:900 !important;padding:3px 10px !important;border-radius:999px !important;}",
+        "html body #v14-p74-eval-popup .v18-p38-desc,html body #v14-p75-inline-result-wrap .v18-p38-desc{color:#334155 !important;font-weight:700 !important;}",
+        "html body #v14-p74-eval-popup .v18-p38-kw,html body #v14-p75-inline-result-wrap .v18-p38-kw{background:#fef3c7 !important;border:1.5px solid #f59e0b !important;color:#92400e !important;font-weight:800 !important;padding:2px 9px !important;border-radius:999px !important;}",
+        "html body #v14-p74-eval-popup .v18-p38-step,html body #v14-p75-inline-result-wrap .v18-p38-step{background:#f1f5f9 !important;border:1.5px solid #cbd5e1 !important;color:#334155 !important;font-weight:800 !important;}",
+        "html body #v14-p74-eval-popup .v18-p38-step.on,html body #v14-p74-eval-popup .v18-p38-step.active,html body #v14-p75-inline-result-wrap .v18-p38-step.on,html body #v14-p75-inline-result-wrap .v18-p38-step.active{background:#e0f2fe !important;border-color:#0284c7 !important;color:#0369a1 !important;}",
+        "html body #v14-p74-eval-popup .v14-pk-ev-box,html body #v14-p75-inline-result-wrap .v14-pk-ev-box{background:transparent !important;border:none !important;padding:6px 0 0 !important;color:#1e293b !important;}",
+        "html body .v14-pk-ev-box>div:first-child{background:#fffdf5 !important;border:2px solid #fbbf24 !important;border-radius:14px !important;padding:12px 16px !important;margin-bottom:14px !important;box-shadow:0 3px 10px rgba(245,158,11,0.08) !important;}",
+        "html body .v14-pk-ev-box>div:first-child>div:first-child{color:#b45309 !important;font-size:clamp(18px,2.2vw,23px) !important;}",
+        "html body .v14-pk-ev-box>div:first-child span[style*='#4ade80']{color:#15803d !important;background:#dcfce7 !important;border:1.5px solid #86efac !important;padding:4px 12px !important;border-radius:999px !important;font-size:15.5px !important;}",
+        "html body .v14-pk-ev-box .v14-n-speak-res-btn{background:#e0f2fe !important;border:2px solid #0284c7 !important;color:#0369a1 !important;border-radius:11px !important;padding:8px 15px !important;font-size:14.5px !important;font-weight:900 !important;}",
+        "html body #v14-p74-eval-popup .v14-pk-pill,html body #v14-p75-inline-result-wrap .v14-pk-pill{background:#eff6ff !important;border:1.5px solid #93c5fd !important;color:#1d4ed8 !important;font-weight:800 !important;}",
+        "html body .sl-p135-srl-wrap{gap:14px !important;margin-top:8px !important;font-size:15px !important;}",
+        "html body .sl-p135-phase-hdr{background:#eff6ff !important;border:2px solid #93c5fd !important;border-left:7px solid #0284c7 !important;border-radius:13px !important;padding:10px 15px !important;color:#0369a1 !important;font-size:16.5px !important;font-weight:900 !important;line-height:1.5 !important;margin-top:6px !important;}",
+        "html body .sl-p135-phase-hdr.sl-p199-ph-during{background:#f0fdf4 !important;border-color:#6ee7b7 !important;border-left-color:#10b981 !important;color:#047857 !important;}",
+        "html body .sl-p135-phase-hdr.sl-p199-ph-after{background:#fffbeb !important;border-color:#fcd34d !important;border-left-color:#f59e0b !important;color:#b45309 !important;}",
+        "html body .sl-p139-phase-ref{display:block !important;margin-left:0 !important;margin-top:3px !important;font-size:12px !important;font-weight:700 !important;color:#475569 !important;}",
+        "html body .sl-p135-grid,html body .sl-p135-grid-4{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:14px !important;align-items:stretch !important;}",
+        "html body .sl-p135-wide-body{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:10px 14px !important;margin-top:4px !important;}",
+        "@media (max-width:820px){html body .sl-p135-grid,html body .sl-p135-grid-4,html body .sl-p135-wide-body{grid-template-columns:1fr !important;}}",
+        "html body .sl-p135-card{background:#ffffff !important;border:2px solid #93c5fd !important;border-left:7px solid #0284c7 !important;border-radius:15px !important;padding:14px 16px !important;gap:10px !important;font-size:15px !important;line-height:1.75 !important;color:#1e293b !important;box-shadow:0 3px 10px rgba(15,23,42,0.06) !important;}",
+        "html body .sl-p135-grid-4 .sl-p135-card:not(.is-rest){border-color:#6ee7b7 !important;border-left-color:#10b981 !important;}",
+        "html body .sl-p135-grid .sl-p135-card:not(.is-rest){border-color:#fde68a !important;border-left-color:#f59e0b !important;}",
+        "html body .sl-p135-card.is-rest{opacity:1 !important;background:#f8fafc !important;border:2px dashed #cbd5e1 !important;border-left:7px solid #94a3b8 !important;color:#334155 !important;box-shadow:none !important;}",
+        "html body .sl-p135-card-top{border-bottom:2px dashed #e2e8f0 !important;padding-bottom:8px !important;margin-bottom:2px !important;gap:8px !important;}",
+        "html body .sl-p135-card-name{font-size:16.5px !important;font-weight:900 !important;color:#0f172a !important;}",
+        "html body .sl-p139-teacher-ref{font-size:12px !important;color:#475569 !important;margin-top:4px !important;line-height:1.45 !important;}",
+        "html body .sl-p135-badge{padding:4px 12px !important;font-size:13px !important;font-weight:900 !important;border-radius:999px !important;border-width:1.5px !important;}",
+        "html body .sl-p135-b-lv{background:#e0f2fe !important;border-color:#0284c7 !important;color:#0369a1 !important;}",
+        "html body .sl-p135-b-maru{background:#dcfce7 !important;border-color:#16a34a !important;color:#166534 !important;}",
+        "html body .sl-p135-b-rest{background:#f1f5f9 !important;border-color:#94a3b8 !important;color:#475569 !important;}",
+        "html body .sl-p135-b-noscore{background:#f1f5f9 !important;border-color:#94a3b8 !important;color:#475569 !important;}",
+        "html body .sl-p139-badge-sub{font-size:11px !important;color:#475569 !important;opacity:1 !important;}",
+        "html body .sl-p135-sec,html body .sl-p135-wide-body .sl-p135-sec{background:#f8fafc !important;border:1.5px solid #e2e8f0 !important;border-radius:11px !important;padding:10px 13px !important;color:#1e293b !important;font-size:15px !important;line-height:1.75 !important;}",
+        "html body .sl-p135-sec:has(.sl-p135-c-cheer){background:#fffdf5 !important;border-color:#fde68a !important;}",
+        "html body .sl-p135-sec:has(.sl-p135-c-basis){background:#f0f9ff !important;border-color:#bae6fd !important;}",
+        "html body .sl-p135-sec:has(.sl-p135-c-keep){background:#f0fdf4 !important;border-color:#bbf7d0 !important;}",
+        "html body .sl-p135-sec:has(.sl-p135-c-next){background:#fff7ed !important;border-color:#fed7aa !important;}",
+        "html body .sl-p135-lbl{font-size:14px !important;font-weight:900 !important;margin-bottom:4px !important;}",
+        "html body .sl-p135-c-cheer{color:#b45309 !important;}",
+        "html body .sl-p135-c-basis{color:#0369a1 !important;}",
+        "html body .sl-p135-c-keep{color:#15803d !important;}",
+        "html body .sl-p135-c-next{color:#c2410c !important;}",
+        "html body .sl-p135-teacher-box{background:#eff6ff !important;border:2px solid #3b82f6 !important;border-radius:15px !important;padding:12px 16px !important;color:#1e293b !important;font-size:14.5px !important;margin-top:6px !important;}",
+        "html body .sl-p135-teacher-box>summary{color:#1e3a8a !important;font-size:15.5px !important;font-weight:900 !important;}",
+        "html body .sl-p135-teacher-grid{gap:10px !important;margin-top:10px !important;}",
+        "html body .sl-p135-teacher-card{background:#ffffff !important;border:1.5px solid #93c5fd !important;border-radius:11px !important;padding:10px 13px !important;color:#1e293b !important;font-size:14px !important;line-height:1.65 !important;}",
+        "html body .sl-p135-teacher-card b{color:#1d4ed8 !important;font-size:14px !important;margin-bottom:4px !important;}",
+        "html body .sl-p135-teacher-box>div[style*='rgba(15,23,42']{background:#fffbeb !important;border:1.5px solid #fcd34d !important;color:#78350f !important;font-size:14.5px !important;padding:10px 13px !important;}",
+        "html body .sl-p135-copy-btn{background:#0284c7 !important;color:#ffffff !important;border-radius:9px !important;padding:7px 14px !important;font-size:13.5px !important;font-weight:800 !important;}",
+        "html body .sl-p135-collapsed{background:#ffffff !important;border:1.5px solid #cbd5e1 !important;border-radius:12px !important;padding:8px 12px !important;color:#1e293b !important;}",
+        "html body .sl-p135-collapsed>summary{color:#0369a1 !important;font-size:14px !important;}",
+        "html body #v14-p74-eval-popup [style*='color:#94a3b8'],html body #v14-p74-eval-popup [style*='color:#cbd5e1'],html body #v14-p75-inline-result-wrap [style*='color:#94a3b8']{color:#475569 !important;}",
+        "html body #v14-p74-eval-popup .v14-pk-adv1,html body #v14-p74-eval-popup .v14-pk-adv2{background:#ffffff !important;border:2px solid #93c5fd !important;color:#1e293b !important;}",
+        "html body #v14-p74-eval-popup .v14-pk-grid2>div{background:#ffffff !important;border:2px solid #cbd5e1 !important;color:#1e293b !important;}",
+        "html body .sl-p200-overall-cheer{background:#fffdf5 !important;border:2.5px solid #f59e0b !important;border-left:8px solid #d97706 !important;border-radius:16px !important;padding:14px 18px !important;color:#1e293b !important;box-shadow:0 4px 12px rgba(245,158,11,0.12) !important;}",
+        "html body .sl-p200-overall-cheer-ttl{font-size:16.5px !important;font-weight:900 !important;color:#b45309 !important;margin-bottom:5px !important;display:flex !important;align-items:center !important;justify-content:space-between !important;flex-wrap:wrap !important;gap:6px !important;}",
+        "html body .sl-p200-overall-cheer-body{font-size:15.5px !important;font-weight:700 !important;color:#1e293b !important;line-height:1.8 !important;}",
+        "html body .sl-p135-wide-body.sl-p200-cols-3{grid-template-columns:repeat(3,minmax(0,1fr)) !important;}",
+        "@media (max-width:900px){html body .sl-p135-wide-body.sl-p200-cols-3{grid-template-columns:1fr !important;}}",
+        "html body .sl-p135-sec.sl-p200-t-fact{background:#f0f9ff !important;border-color:#bae6fd !important;}",
+        "html body .sl-p135-sec.sl-p200-t-check{background:#faf5ff !important;border-color:#e9d5ff !important;}",
+        "html body .sl-p135-sec.sl-p200-t-keep{background:#f0fdf4 !important;border-color:#bbf7d0 !important;}",
+        "html body .sl-p135-sec.sl-p200-t-next{background:#fff7ed !important;border-color:#fed7aa !important;}",
+        "html body .sl-p135-sec.sl-p200-t-bridge{background:#ecfeff !important;border-color:#a5f3fc !important;}",
+        "html body .sl-p135-sec.sl-p200-t-role{background:#f8fafc !important;border-color:#cbd5e1 !important;}",
+        "html body .sl-p200-lbl-fact{color:#0369a1 !important;}",
+        "html body .sl-p200-lbl-check{color:#7e22ce !important;}",
+        "html body .sl-p200-lbl-keep{color:#15803d !important;}",
+        "html body .sl-p200-lbl-next{color:#c2410c !important;}",
+        "html body .sl-p200-lbl-bridge{color:#0e7490 !important;}",
+        "html body .sl-p200-lbl-role{color:#475569 !important;}",
+        "html body .sl-p200-cnt-chip{display:inline-block !important;margin-left:6px !important;padding:1px 8px !important;border-radius:999px !important;background:#f1f5f9 !important;border:1px solid #cbd5e1 !important;color:#475569 !important;font-size:11.5px !important;font-weight:800 !important;vertical-align:middle !important;}",
+        "@media print{html[data-sl-p136-tab-root='1'],html[data-sl-p136-tab-root='1'] body,#v14-p74-eval-popup,#v14-p74-eval-popup .v14-p75-panel{background:#ffffff !important;box-shadow:none !important;border:none !important;}}"
+      ].join("");
+      document.head.appendChild(st);
+    }
+
     function fmtP74DateTime(d) {
       var dt = d instanceof Date ? d : new Date();
       var y = dt.getFullYear();
@@ -1015,7 +1164,7 @@
 
       var subjSel = document.createElement("select");
       subjSel.id = "v14-p165-hist-subj";
-      subjSel.style.cssText = "padding:5px 9px;border-radius:7px;border:1px solid #38bdf8;background:#020617;color:#f8fafc;font-size:12.5px;font-weight:700;";
+      subjSel.style.cssText = "padding:5px 9px;border-radius:7px;border:1px solid #38bdf8;background:#fffbeb;color:#1e293b;font-size:12.5px;font-weight:700;";
       var subjOptAll = document.createElement("option");
       subjOptAll.value = "";
       subjOptAll.textContent = "教科：すべて";
@@ -1818,10 +1967,10 @@
           '<meta name="viewport" content="width=device-width,initial-scale=1">' +
           '<title>📋 家庭学習 評価結果レポート</title>' +
           '<style>html,body{margin:0;padding:0;min-height:100vh;background:#020617;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;display:flex;align-items:center;justify-content:center;}' +
-          '.sl-p136-wait{padding:24px 32px;border-radius:14px;border:1.5px solid rgba(56,189,248,.5);background:rgba(15,23,42,.92);text-align:center;max-width:460px;}' +
+          '.sl-p136-wait{padding:24px 32px;border-radius:16px;border:2.5px solid #f59e0b;background:#ffffff;text-align:center;max-width:460px;box-shadow:0 6px 20px rgba(180,83,9,0.12);}' +
           '<' + '/style><' + '/head><body>' +
-          '<div class="sl-p136-wait"><div style="font-size:20px;font-weight:900;color:#fef08a;margin-bottom:8px;">📊 評価レポートを作成中です…</div>' +
-          '<div style="font-size:14px;color:#cbd5e1;">まもなく表示されます。このタブを閉じると元の画面に戻ります。</div></div>' +
+          '<div class="sl-p136-wait"><div style="font-size:20px;font-weight:900;color:#b45309;margin-bottom:8px;">📊 評価レポートを作成中です…</div>' +
+          '<div style="font-size:14px;color:#475569;">まもなく表示されます。このタブを閉じると元の画面に戻ります。</div></div>' +
           '<' + '/body><' + '/html>'
         );
         return w;
@@ -1832,6 +1981,7 @@
 
     function syncStylesToReportTab(targetDoc) {
       if (!targetDoc || !targetDoc.head) return;
+      ensureP199UdReportStyles();
       try {
         if (SL.V23HomeStudyMultiPageReportPdf && typeof SL.V23HomeStudyMultiPageReportPdf.ensureP132Styles === "function") {
           SL.V23HomeStudyMultiPageReportPdf.ensureP132Styles();
@@ -1847,6 +1997,7 @@
           sid === "v14-p132-style" ||
           sid === "v23-p132-style" ||
           sid === "sl-phase135-srl-style" ||
+          sid === "sl-phase199-ud-report-style" ||
           /v14-p75|v14-pk-|v18-p38|v23-p13|sl-p135/.test(txt)
         );
         if (!relevant) continue;
@@ -1898,11 +2049,14 @@
       var p135St = targetDoc.getElementById("sl-phase135-srl-style");
       if (p135St) targetDoc.head.appendChild(p135St);
       targetDoc.head.appendChild(tabSt);
+      var p199St = targetDoc.getElementById("sl-phase199-ud-report-style");
+      if (p199St) targetDoc.head.appendChild(p199St);
     }
 
     function openEvalResultPopup(r) {
       if (!r || typeof document === "undefined" || !document.body) return;
       ensureP75PopupStyles();
+      ensureP199UdReportStyles();
       var prev = document.getElementById("v14-p74-eval-popup");
       if (prev && prev.parentNode) prev.parentNode.removeChild(prev);
 
@@ -3077,18 +3231,34 @@
     try { localStorage.setItem(HIST_KEY, JSON.stringify(h)); } catch (_) { void _; }
   }
 
+  function detectAttachedMonth(root) {
+    var text = toHalf((root && root.textContent) || (document.body && document.body.textContent) || "");
+    var dm = text.match(/作成日時[：:]\s*\d{4}年\s*(\d{1,2})月/);
+    if (dm) {
+      var mm = parseInt(dm[1], 10);
+      if (isFinite(mm) && mm >= 1 && mm <= 12) return mm;
+    }
+    var dm2 = text.match(/20\d{2}年\s*(\d{1,2})月\s*\d{1,2}日/);
+    if (dm2) {
+      var mm2 = parseInt(dm2[1], 10);
+      if (isFinite(mm2) && mm2 >= 1 && mm2 <= 12) return mm2;
+    }
+    try { return (new Date()).getMonth() + 1; } catch (_) { return 12; }
+  }
+
   function detectGradeTier(root) {
     var text = toHalf((root && root.textContent) || (document.body && document.body.textContent) || "");
+    var month = detectAttachedMonth(root);
     var m = text.match(/作成者[：:]\s*([^\n／/]{1,20})/);
     var target = m ? m[1] : text.slice(0, 800);
     var jm = target.match(/中\s*([1-3])/);
-    if (jm) return { tier: "jh", label: "中" + jm[1], gradeNum: 6 + Number(jm[1]) };
+    if (jm) return { tier: "jh", label: "中" + jm[1], gradeNum: 6 + Number(jm[1]), month: month };
     var em = target.match(/小\s*([1-6])/);
     if (em) {
       var n = Number(em[1]);
-      return { tier: n <= 2 ? "low" : (n <= 4 ? "mid" : "high"), label: "小" + n, gradeNum: n };
+      return { tier: n <= 2 ? "low" : (n <= 4 ? "mid" : "high"), label: "小" + n, gradeNum: n, month: month };
     }
-    return { tier: "high", label: "小5", gradeNum: 5 };
+    return { tier: "high", label: "小5", gradeNum: 5, month: month };
   }
 
   function normalizeSubject(raw) {
@@ -3499,7 +3669,10 @@
     if (hasRefl && sig.d4 >= 320 && sig.d3 >= 260 && colorTypes >= 3 && structScore >= 75 && rank >= 60) {
       return "inquiry";
     }
-    if ((colorTypes >= 3 && structScore >= 72 && densityScore >= 50) ||
+    var botInkP201 = Number(metrics && metrics.bottomInkRatio) || 0;
+    var edgeScP201 = Number(metrics && metrics.edgeScore) || 0;
+    if ((colorTypes >= 3 && structScore >= 62 && densityScore >= 32) ||
+        (colorTypes >= 2 && botInkP201 >= 10 && edgeScP201 >= 34) ||
         (hasRefl && structScore >= 68 && densityScore >= 45) ||
         (sig.d2 >= 280 && structScore >= 72)) {
       return "review";
@@ -3512,7 +3685,8 @@
     var iq = window.SL && window.SL.V14StudyInquiry100;
     if (!iq || typeof iq.toGradeReadableText !== "function") return s;
     var gNum = gradeInfo && gradeInfo.gradeNum ? gradeInfo.gradeNum : iq.parseGradeNum((gradeInfo && gradeInfo.label) || "小5");
-    return iq.toGradeReadableText(s, gNum);
+    var mNum = (gradeInfo && Number(gradeInfo.month) >= 1 && Number(gradeInfo.month) <= 12) ? Number(gradeInfo.month) : undefined;
+    return iq.toGradeReadableText(s, gNum, mNum);
   }
 
   function scoreToStage(val, tier, gradeInfo) {
@@ -3562,13 +3736,122 @@
     };
   }
 
-  function buildSevenItems(sig, learnType, subject, gradeInfo, hist) {
+  function buildPageProfileP201(sig, pageCtx) {
+    var pc = pageCtx || {};
+    var m = pc.metrics || null;
+    var pageNo = Math.max(0, Number(pc.pageNo) || 0);
+    var totalPages = Math.max(1, Number(pc.totalPages) || 1);
+    var isMulti = totalPages >= 2 && pageNo >= 1;
+    var pageTag = isMulti ? (pageNo + "ページ目") : "このノート";
+
+    var inkRatio = m && isFinite(Number(m.inkRatio)) ? Number(m.inkRatio) : 0;
+    var densityScore = m && isFinite(Number(m.densityScore)) ? Number(m.densityScore) : 0;
+    var structScore = m && isFinite(Number(m.structScore)) ? Number(m.structScore) : 0;
+    var colorTypes = m && isFinite(Number(m.colorTypes)) ? Number(m.colorTypes) : 0;
+    var colorNames = (m && Array.isArray(m.colorNames)) ? m.colorNames : [];
+    var redRatio = m && isFinite(Number(m.redRatio)) ? Number(m.redRatio) : 0;
+    var topInkRatio = m && isFinite(Number(m.topInkRatio)) ? Number(m.topInkRatio) : 0;
+    var midInkRatio = m && isFinite(Number(m.midInkRatio)) ? Number(m.midInkRatio) : 0;
+    var bottomInkRatio = m && isFinite(Number(m.bottomInkRatio)) ? Number(m.bottomInkRatio) : 0;
+    var edgeScore = m && isFinite(Number(m.edgeScore)) ? Number(m.edgeScore) : 0;
+    var activeBlocks = m && isFinite(Number(m.activeBlocks)) ? Number(m.activeBlocks) : 0;
+    var leftRightDiff = m && isFinite(Number(m.leftRightDiff)) ? Number(m.leftRightDiff) : 0;
+    var hasMetrics = !!(m && !m.isTextMode && (inkRatio > 0 || densityScore > 0 || activeBlocks > 0));
+
+    var densityBand = (inkRatio >= 18 || densityScore >= 62) ? "high" : ((inkRatio >= 8 || densityScore >= 34) ? "mid" : "low");
+    var hasTopGoal = hasMetrics && topInkRatio >= 8;
+    var hasRedMarks = hasMetrics && redRatio >= 0.35;
+    var hasMultiColor = hasMetrics && colorTypes >= 2;
+    var hasRichDiagram = hasMetrics && (edgeScore >= 36 || (colorTypes >= 2 && structScore >= 66));
+    var hasBottomRefl = hasMetrics && bottomInkRatio >= 9;
+    var hasMarginBalance = hasMetrics && leftRightDiff >= 18 && activeBlocks >= 6;
+
+    var rawText = String(pc.pageText || "").replace(/\s+/g, " ").trim();
+    var kwList = [];
+    if (rawText.length >= 4) {
+      var kMatches = rawText.match(/[一-龥ぁ-んァ-ヶA-Za-z0-9]{2,10}/g) || [];
+      for (var ki = 0; ki < kMatches.length && kwList.length < 3; ki++) {
+        var kw = kMatches[ki];
+        if (/^(?:です|ます|した|して|ある|いる|こと|もの|これ|それ|ページ|ノート|家庭学習|自主学習)$/.test(kw)) continue;
+        if (kwList.indexOf(kw) === -1) kwList.push(kw);
+      }
+    }
+
+    var prevM = pc.prevMetrics || null;
+    var deltaNote = "";
+    if (isMulti && prevM && hasMetrics) {
+      var prevInk = Number(prevM.inkRatio) || 0;
+      var prevRed = Number(prevM.redRatio) || 0;
+      var prevCols = Number(prevM.colorTypes) || 0;
+      var prevBot = Number(prevM.bottomInkRatio) || 0;
+      if (colorTypes > prevCols && colorTypes >= 2) {
+        deltaNote = "前ページより色分けが増え（" + prevCols + "色→" + colorTypes + "色）、見返しやすさが高まっています。";
+      } else if (redRatio >= prevRed + 0.35 && hasRedMarks) {
+        deltaNote = "前ページより赤ペンの丸付け・確かめ跡が増えており、やり直しへの意識が高まっています。";
+      } else if (bottomInkRatio >= prevBot + 4 && hasBottomRefl) {
+        deltaNote = "前ページより紙面下段の記入が増えており、まとめやふり返りの意識が育っています。";
+      } else if (inkRatio >= prevInk + 3) {
+        deltaNote = "前ページより書き込み量が増え（" + Math.round(prevInk) + "%→" + Math.round(inkRatio) + "%）、粘り強く取り組めています。";
+      } else if (prevInk >= inkRatio + 3) {
+        deltaNote = "前ページより余白を生かしたスッキリした配置（書き込み率 " + Math.round(inkRatio) + "%）になっています。";
+      } else {
+        deltaNote = "前ページから続けて取り組めており、ページごとの積み上げが安定しています。";
+      }
+    }
+
+    var pageFacts = [];
+    if (isMulti) pageFacts.push(pageNo + "/" + totalPages + "ページ目");
+    if (hasMetrics) {
+      pageFacts.push("書き込み率 " + Math.round(inkRatio) + "%（広がり " + activeBlocks + "/16区画）");
+      if (hasRedMarks) pageFacts.push("赤ペン跡あり（丸付け・強調 " + redRatio.toFixed(1) + "%）");
+      if (colorTypes >= 2) pageFacts.push("色分け " + colorTypes + "色" + (colorNames.length ? ("（" + colorNames.join("・") + "）") : ""));
+      if (hasTopGoal) pageFacts.push("紙面上段にめあて・見出し跡");
+      if (hasBottomRefl) pageFacts.push("紙面下段にまとめ・ふり返り欄の記入跡");
+      if (hasRichDiagram) pageFacts.push("図・表・途中式の線構造あり");
+    }
+    if (kwList.length) pageFacts.push("ページ内キーワード「" + kwList.slice(0, 2).join("・") + "」");
+    if (!pageFacts.length && sig && Array.isArray(sig.facts) && sig.facts.length) {
+      pageFacts = sig.facts.slice();
+    }
+
+    return {
+      isMulti: isMulti,
+      pageNo: pageNo,
+      totalPages: totalPages,
+      pageTag: pageTag,
+      hasMetrics: hasMetrics,
+      inkRatio: inkRatio,
+      densityScore: densityScore,
+      structScore: structScore,
+      colorTypes: colorTypes,
+      colorNames: colorNames,
+      redRatio: redRatio,
+      topInkRatio: topInkRatio,
+      midInkRatio: midInkRatio,
+      bottomInkRatio: bottomInkRatio,
+      edgeScore: edgeScore,
+      activeBlocks: activeBlocks,
+      densityBand: densityBand,
+      hasTopGoal: hasTopGoal,
+      hasRedMarks: hasRedMarks,
+      hasMultiColor: hasMultiColor,
+      hasRichDiagram: hasRichDiagram,
+      hasBottomRefl: hasBottomRefl,
+      hasMarginBalance: hasMarginBalance,
+      kwList: kwList,
+      deltaNote: deltaNote,
+      pageFacts: pageFacts
+    };
+  }
+
+  function buildSevenItems(sig, learnType, subject, gradeInfo, hist, pageCtx) {
     var t = gradeInfo.tier;
     var gCrit = getGradeCurriculumCriterion(gradeInfo, subject);
     var subj = subject || (t === "low" ? "きょうの べんきょう" : "今日の学習");
     var lens = getSubjectLens(subject, t);
-    var factNote = sig.facts && sig.facts.length ? ("（紙面から確認できた事実：" + sig.facts.join("／") + "）") : "";
-    var prevRec = hist.records.length ? hist.records[hist.records.length - 1] : null;
+    var pf = buildPageProfileP201(sig, pageCtx);
+    var factNote = pf.pageFacts.length ? ("（この紙面から見えた事実：" + pf.pageFacts.join("／") + "）") : "";
+    var prevRec = hist && hist.records && hist.records.length ? hist.records[hist.records.length - 1] : null;
     var prevNextHint = prevRec && prevRec.nextStep ? prevRec.nextStep : "";
 
     var focusMap = {
@@ -3579,161 +3862,339 @@
     var focus = focusMap[learnType] || focusMap.review;
 
     var scores = {
-      1: sig.d1,
-      2: Math.round(sig.d2 * 0.75 + sig.d3 * 0.25),
-      3: sig.d2,
-      4: sig.d3,
+      1: sig.d1 + (pf.hasTopGoal ? 25 : 0),
+      2: Math.round(sig.d2 * 0.75 + sig.d3 * 0.25) + (pf.hasRedMarks ? 30 : 0),
+      3: sig.d2 + (pf.hasMultiColor ? 25 : 0),
+      4: sig.d3 + (pf.hasRichDiagram ? 25 : 0),
       5: Math.round(sig.d3 * 0.65 + sig.d4 * 0.35),
-      6: sig.d5,
-      7: Math.round(sig.d5 * 0.7 + sig.d1 * 0.3)
+      6: sig.d5 + (pf.hasBottomRefl ? 20 : 0),
+      7: Math.round(sig.d5 * 0.7 + sig.d1 * 0.3) + (pf.hasBottomRefl ? 15 : 0)
     };
 
-    var f = function (s) { return filterStudentText(s, gradeInfo); };
+    var f = function (str) { return filterStudentText(str, gradeInfo); };
     var subjDisp = subj ? subj : (t === "low" ? "きょうの べんきょう" : "家庭学習");
-    var lbl = t === "low"
-      ? ["🌟 せんせいより", "🔍 ノートから わかったこと", "✅ あしたも つづけよう", "🚀 あしたの ひとくふう"]
-      : (t === "mid" || t === "high")
-      ? [f("🌟 先生からの応援"), f("🔍 ノートから分かった理由"), f("✅ 明日も続けたいよい所"), f("🚀 明日のひと工夫")]
-      : [f("🌟 先生からの応援"), f("🔍 評価の根拠（ノートから）"), f("✅ 次も続けたい強み"), f("🚀 次の具体的な作戦")];
+    var mkSec = function (tone, label, body) {
+      return { tone: tone, label: f(label), body: f(body) };
+    };
+    var kwPhrase = pf.kwList.length ? ("「" + pf.kwList.slice(0, 2).join("・") + "」") : "";
+    var colorPhrase = pf.colorNames.length ? (pf.colorTypes + "色（" + pf.colorNames.join("・") + "）") : (pf.colorTypes + "色");
+
+    // ページごとの最も際立つ強みフレーズ（1枚ごとに総合おうえんを変える）
+    var highlightMsg = pf.hasMultiColor && pf.hasBottomRefl
+      ? (pf.pageTag + "では" + colorPhrase + "の色分けと紙面下段のまとめ・ふり返りまでていねいに整えられており、見通しから振り返りまでの自己調整の流れが光っています。")
+      : pf.hasRedMarks && pf.densityBand === "high"
+      ? (pf.pageTag + "では紙面いっぱいの演習に加えて赤ペンでの丸付け・確かめ跡がはっきり残っており、基礎を自力で定着させる粘り強さが光っています。")
+      : pf.hasRedMarks
+      ? (pf.pageTag + "では赤ペンで確かめながら取り組んだ跡が見えており、やりっ放しにしないよい学びの姿勢が育っています。")
+      : pf.hasRichDiagram && pf.hasMultiColor
+      ? (pf.pageTag + "では" + colorPhrase + "の色分けと図・表・式の整理が組み合わさっており、あとで見返して分かる工夫が生きています。")
+      : pf.densityBand === "high"
+      ? (pf.pageTag + "では書き込み率" + Math.round(pf.inkRatio) + "%と最後まで手を動かし抜いた集中力が光っています。")
+      : pf.hasTopGoal
+      ? (pf.pageTag + "では紙面上段から順序立てて書き始めており、見通しを持って学習に入る土台ができています。")
+      : (pf.pageTag + "では自分で課題に向き合って書き進めた一歩がしっかり残っています。");
+
+    // 【レポート全体：1枠】先生からの総合おうえん（学習全体の粘り強さ・姿勢への承認）
+    var overallCheerTitle = f(
+      t === "low" ? "🌟 せんせいからの そうごうおうえん" + (pf.isMulti ? ("（" + pf.pageTag + "）") : "")
+      : (t === "mid" || t === "high") ? "🌟 先生からの総合おうえん" + (pf.isMulti ? ("（" + pf.pageTag + "）") : "")
+      : "🌟 先生からの総合おうえん（" + (pf.isMulti ? (pf.pageTag + "の姿勢へ") : "学習全体の姿勢へ") + "）"
+    );
+    var typeLabelJa = learnType === "drill" ? "基礎トレーニング型" : (learnType === "inquiry" ? "探究・自主学習2型" : "授業復習・まとめ型");
+    var overallCheerBody = f(
+      (t === "low"
+        ? pf.pageTag + "で じぶんで ノートを ひらいて、" + subjDisp + "を さいごまで がんばったね！" + highlightMsg
+        : t === "mid"
+        ? pf.pageTag + "の" + subjDisp + "に自分で向き合い、最後までやり抜いた姿勢がとても立派だよ！" + highlightMsg
+        : t === "high"
+        ? pf.pageTag + "で「" + typeLabelJa + "」の学びを粘り強くやり切った姿勢が素晴らしいよ！" + highlightMsg
+        : pf.pageTag + "の" + subjDisp + "（「" + typeLabelJa + "」）に粘り強く向き合った姿勢をたたえます！" + highlightMsg) +
+      (pf.deltaNote ? (" " + pf.deltaNote) : "") +
+      (!pf.deltaNote && prevNextHint ? (" 前回の作戦「" + prevNextHint + "」も意識できたか確かめてみよう。") : "")
+    );
+
+    // ① 今日のめあてと計画（3観点：国『指導と評価の一体化』見通し・中教審「予見」・県『家庭学習のスタンダード』計画的な取組）
+    var sec1Fact = (pf.hasTopGoal
+      ? (t === "low" ? pf.pageTag + "の うえの ほうから じゅんばんに かきはじめられていて すばらしいよ。" + (kwPhrase ? (kwPhrase + "に とりくんだことが わかったよ。") : "")
+        : pf.pageTag + "は紙面上段から見出しや課題を整えて着手できており、見通しを持って学習を始める行動力が強みです。" + (kwPhrase ? ("（内容：" + kwPhrase + "）") : ""))
+      : scores[1] >= gCrit.s1
+      ? (t === "low" ? pf.pageTag + "で やる ことを じぶんで きめて はじめられたね。きょう やる ところが ノートから しっかり わかったよ。"
+        : pf.pageTag + "は自ら課題を選んで着手できた行動力が強みです。取り組む内容もノートから確認できました。")
+      : (t === "low" ? pf.pageTag + "で だれかに いわれる まえに スタートできたのが すばらしいよ。ページの うえに めあてを かくと もっと よくなるよ。"
+        : pf.pageTag + "は言われる前に自分でスタートできた行動力が強みです。冒頭（紙面上段）のめあて・計画の記述は、これからさらに明確にできる段階です。")) + factNote;
+
+    var sec1Check = pf.densityBand === "high"
+      ? (t === "low" ? pf.pageTag + "は たくさん かけていて すごいよ。じかん内に おわる りょうかも はじめに たしかめると あんしんだよ。"
+        : pf.pageTag + "は書き込み量（" + Math.round(pf.inkRatio) + "%・" + pf.activeBlocks + "/16区画）が充実しています。" + gCrit.gradeLabel + "の学習量と時間配分を見比べ、重要問題から優先して配分できているか点検しよう。")
+      : pf.densityBand === "mid"
+      ? (t === "low" ? pf.pageTag + "は ちょうど よい りょうで すっきり すすめられたよ。つぎは「なんぷんで やるか」も きめてみよう。"
+        : pf.pageTag + "は" + gCrit.gradeLabel + "の学習量・抽象度に対して無理のない分量（書き込み率" + Math.round(pf.inkRatio) + "%）で進められています。開始時に「なぜこの範囲か・目安何分か」を合わせると予見がさらに安定します。")
+      : (t === "low" ? pf.pageTag + "は まず はじめの一歩が ふみだせたよ。「15ふんで ○もん」と りょうと じかんを きめると すすめやすいよ。"
+        : pf.pageTag + "は取り組みの入口を作れた段階です。" + gCrit.gradeLabel + "の学習量・難度に合うよう「なぜこの内容を選んだか」「目安何分で何問やるか」を最初に決めると見通しがぐっと明確になります。");
+
+    var sec1Next = pf.hasTopGoal
+      ? (t === "low" ? "つぎは ページの うえに かいた めあての よこに「○ふん」と じかんの めやすも 1つ そえて はじめよう！"
+        : "次は紙面上段の見出しに『" + lens + "を確かめる（目安○分）』と、ねらいと時間の2点を添えて「予見」を仕上げよう！")
+      : (t === "low" ? "つぎは ページの うえに「きょうは ○○を できるように する（○ふん）」と 1ぎょう かいて はじめよう！"
+        : "次は冒頭に『" + lens + "を確かめるために○○をやる（目安○分）』と、ゴール・やり方・目安時間の3点を1行書いてから始めよう！");
+
+    var sec1 = [
+      mkSec("fact", t === "low" ? "🔍 1. ノートから わかったこと（よいところ・いま）" : "🔍 1. ノートから見えた事実（強みと現在地）", sec1Fact),
+      mkSec("check", t === "low" ? "⏱ 2. りょうと じかんの たしかめ" : (t === "jh" ? "⏱ 2. 見通しの点検（学習量・抽象度と時間）" : "⏱ 2. 見通しの点検（量・むずかしさと時間）"), sec1Check),
+      mkSec("next", t === "low" ? "🚀 3. つぎの はじめかたの さくせん" : (t === "jh" ? "🚀 3. 次の「予見」の方略" : "🚀 3. 次の「見通し（予見）」の作戦"), sec1Next)
+    ];
+
+    // ② 基礎を身につけ・やり直す力（4観点：学習指導要領「知識・技能」・県『家庭学習のスタンダード』基礎基本の定着と解き直し）
+    var sec2Fact = (pf.densityBand === "high" && pf.hasRedMarks
+      ? (pf.pageTag + "では紙面全体（" + pf.activeBlocks + "/16区画）に手を動かし、赤ペンで確かめながら基礎・基本の定着へ粘り強く取り組めた事実がはっきり見えます。")
+      : (pf.densityBand === "high" || scores[2] >= gCrit.s2)
+      ? (pf.hasMetrics
+        ? (pf.pageTag + "では書き込み率" + Math.round(pf.inkRatio) + "%と最後まで集中して演習をやり抜いた努力と基礎力が紙面から確認できます。")
+        : (pf.pageTag + "では" + gCrit.gradeLabel + "の基礎・基本の定着に向けて、最後まで手を動かして演習をやり抜いた努力と到達度が確認できます。"))
+      : pf.hasRedMarks
+      ? (pf.pageTag + "では取り組んだ問題に赤ペンでチェックを入れた跡があり、答え合わせまでやり抜こうとする基礎定着の姿勢が強みです。")
+      : (pf.pageTag + "では基礎の練習に向かって丁寧に手を動かし始めた強みがあります。ここから量と確かめを積み上げるほど定着が安定します。")) + factNote;
+
+    var sec2Check = pf.hasRedMarks
+      ? (t === "low" ? pf.pageTag + "は 赤ペンで たしかめられたね。まちがえた ところは「しらなかった」「よみまちがい」「とちゅうの けいさん」の どれかを 1こと かいておこう。"
+        : pf.pageTag + "は赤ペンでの確認跡が見えます。赤が入った箇所を「知識不足」「途中式の省略」「問題文の読み落とし」「抽象度への戸惑い」のどれがズレの正体かで切り分けると、同じ誤答を確実に防げます。")
+      : pf.hasRichDiagram
+      ? (t === "low" ? pf.pageTag + "は 式や 図を かいて がんばったね。とちゅうで ずれた ところを 見つけられるように まるつけも してみよう。"
+        : pf.pageTag + "は途中式や図の書き込み跡が見えます。丸付けと合わせて、式や考えが途切れた箇所に「なぜずれたか」の要因を1言残すと、自分の学習方略がぐっと確かになります。")
+      : (t === "low" ? pf.pageTag + "は まず じぶんで とけたのが よいね。つぎは 答え合わせを して、「どこで つまずきやすいか」を さがしてみよう。"
+        : pf.pageTag + "はまだ赤ペンでの丸付け跡が少ない段階です。答え合わせでズレを見える化し、知識不足・途中式の省略・読み落としのどれが原因かを特定すると定着度が大きく上がります。");
+
+    var sec2Keep = pf.hasRedMarks
+      ? (t === "low" ? pf.pageTag + "では 赤ペンの あとが しっかり みえたよ！まちがえた 答えを けしゴムで けさずに、じぶんで といて ○に した あとまで のこせると はなまるだよ。"
+        : pf.pageTag + "では赤ペンによる丸付け・確かめの跡（" + pf.redRatio.toFixed(1) + "%）が確認できました。誤答を消さずに残し、解答を隠して自力で再挑戦し○にした跡（次の小テストで自力再現できる状態）まで仕上げよう。")
+      : (t === "low" ? pf.pageTag + "では とりくんだ あとが みえたよ。これから 赤ペンで まるつけをして、まちがえた ところを けさずに やりなおした あとを のこすと ぐんと のびるよ。"
+        : pf.pageTag + "では取り組みの跡は確認できますが、丸付けや誤答を消さずに自力で解き直した跡を紙面に残すことで、岡山県『家庭学習のスタンダード』が重視する基礎の定着度が大きく高まります。");
+
+    var sec2Next = pf.hasRedMarks
+      ? (t === "low" ? "赤ペンで まちがえた ところの よこに「どこで ずれたか」を 1こと かいて、答えを かくして もう1かい といて ○に しよう！"
+        : "赤ペンが入った箇所を写して終えず、横に『どこでずれたか（要因）』を1言残し、解答を隠して自力で解き直し○をつける手順を自分の型にしよう！")
+      : (t === "low" ? "ときおわったら 赤ペンで まるつけをして、まちがえた もんだいは けさずに よこに もう1かい といて ○に しよう！"
+        : "解き終えたら必ず赤ペンで丸付けし、誤答を消さずに横へ『どこでずれたか』を残して自力で解き直し○をつける手順を確立しよう！");
+
+    var sec2 = [
+      mkSec("fact", t === "low" ? "💪 1. みについた ちから・がんばり（じじつ）" : "💪 1. 身についた力・取り組みの強み（事実）", sec2Fact),
+      mkSec("check", t === "low" ? "🔎 2. まちがえ・つまずきの わけさがし" : (t === "jh" ? "🔎 2. 誤答・つまずきの要因分析" : "🔎 2. まちがい・つまずきの原因分析"), sec2Check),
+      mkSec("keep", t === "low" ? "✅ 3. まるつけ・やりなおしの いま" : "✅ 3. 丸付け・解き直しの現在地", sec2Keep),
+      mkSec("next", t === "low" ? "🚀 4. ちからが みにつく やりなおしの さくせん" : (t === "jh" ? "🚀 4. 定着を高めるやり直し方略" : "🚀 4. 定着を高めるやり直しの作戦"), sec2Next)
+    ];
+
+    // ③ 自分に合う学び方を工夫する力（3観点：中教審「個別最適な学び」・県「学び方の選択・調整」）
+    var sec3Fact = (pf.hasMultiColor
+      ? (pf.pageTag + "では" + colorPhrase + "の色分けを使い分け、大事な箇所が一目で分かる自分流の工夫が生きています。")
+      : pf.hasRichDiagram
+      ? (pf.pageTag + "では線や枠・途中式を使って見やすく並べようとする自分流の整理の工夫が見えています。")
+      : pf.hasMarginBalance
+      ? (pf.pageTag + "では紙面の左右バランスや余白を意識して見やすく書こうとする工夫が表れています。")
+      : (pf.pageTag + "では教科書やノートを手元に置き、自分の手で丁寧に書き進める基本の学び方が土台になっています。")) + factNote;
+
+    var sec3Check = ((pf.hasMultiColor && pf.structScore >= 60) || scores[3] >= gCrit.s3)
+      ? (pf.hasMetrics
+        ? (pf.pageTag + "は色分けと構成（構造度" + pf.structScore + "）がかみ合っており、テスト前の見返しやすさと" + gCrit.gradeLabel + "の学習量に耐える持続性の両面で適合度が高い状態です。")
+        : (pf.pageTag + "は書き方や整理の工夫がかみ合っており、テスト前の見返しやすさと" + gCrit.gradeLabel + "の学習量に耐える持続性の両面で適合度が高い状態です。"))
+      : pf.hasRichDiagram
+      ? (pf.pageTag + "は図・式による整理が進んでいます。色ルール（例：重要＝赤、気づき＝青）や教科書ページ番号をそろえると、テスト前の復習効率がさらに上がります。")
+      : (pf.pageTag + "は記録がしっかり残っていますが、途中式・教科書ページ番号・見直し印（★や？）を加えることで、" + gCrit.gradeLabel + "の学習量・抽象度に対応する個別最適な学び方へ一段近づきます。");
+
+    var sec3Next = !pf.hasMultiColor
+      ? (t === "low" ? "いまの ていねいな かきかたに、だいじな ところだけ 赤や 青の いろを 1色 たして みやすく アップデートしよう！"
+        : "今の丁寧な記録に、次は『重要＝赤・気づき＝青』のように色分けを1色だけ加えて、テスト前にパッと見返せるノートへアップデートしよう！")
+      : !pf.hasRichDiagram
+      ? (t === "low" ? "いまの いろわけに、やじるし（→）か きょうかしょの ページばんごうを 1つ たして もっと わかりやすくしよう！"
+        : "今の色分けを生かしつつ、次は『教科書p.○参照』や矢印・途中式を1つ加えて、復習効率をさらにアップデートしよう！")
+      : (t === "low" ? "いまの じょうずな ノートに、テストまえに みかえす ★マークや ？マークを 1つ つけてみよう！"
+        : "今の完成度の高い整理を生かし、次は『テスト直前に見返す★印／授業で確かめる？印』を加えて自分の方略をアップデートしよう！");
+
+    var sec3 = [
+      mkSec("fact", t === "low" ? "💡 1. いま できている じぶんの くふう" : "💡 1. 生きている自分流の工夫（強みと事実）", sec3Fact),
+      mkSec("check", t === "low" ? "🔎 2. あとで みかえしやすいか たしかめ" : (t === "jh" ? "🔎 2. 学び方の適合度（効率・抽象度への対応）" : "🔎 2. 学び方の合い具合（見返しやすさ・続けやすさ）"), sec3Check),
+      mkSec("next", t === "low" ? "🚀 3. じぶんの やりかたを もう1つ レベルアップ" : (t === "jh" ? "🚀 3. 自分の方略アップデート" : "🚀 3. 自分の学び方アップデート"), sec3Next)
+    ];
+
+    // ④ 自分の言葉や図で整理・伝える力（主役：3観点／焦点外：2観点）
+    var isFocus4 = !!focus[4];
+    var sec4 = isFocus4 ? [
+      mkSec("fact",
+        t === "low" ? "✏️ 1. じぶんの ことばや 図で あらわせた 強み" : (t === "jh" ? "✏️ 1. 思考の可視化・表現の強み" : "✏️ 1. 考えを見える化・表現できた強み"),
+        (pf.hasRichDiagram || pf.hasMultiColor
+          ? (pf.pageTag + "では" + (pf.hasMultiColor ? (colorPhrase + "の色分けと") : "") + "図・表・枠のまとまりが見え、丸写しに頼らず思考を可視化しようとしている強みがあります。")
+          : (pf.pageTag + "では自分で確かめながら書き進める姿勢が土台になっています。" + (kwPhrase ? (kwPhrase + "の要点を") : "") + "自分の言葉や矢印で1か所表すと、表現力が一気に伸びます。")) + factNote
+      ),
+      mkSec("check",
+        t === "low" ? "🔎 2. ともだちに つたわりやすいか" : (t === "jh" ? "🔎 2. 伝わり方・構造化の視点" : "🔎 2. 伝わりやすさ・まとまりの視点"),
+        pf.structScore >= 62
+          ? (pf.pageTag + "は紙面の区画整理（構造度" + pf.structScore + "）が進んでいます。見出し・矢印・囲みで「結論 → 理由・例」のつながりを示すと、誰が見ても30秒で伝わる構造化になります。")
+          : (pf.pageTag + "は知識を並べる段階から、「結論 → 理由／図」の順に整理する段階へ進むチャンスです。枠や矢印を1つ入れるだけで伝わり方が大きく変わります。")
+      ),
+      mkSec("next",
+        t === "low" ? "🚀 3. つぎの「みえるか」の さくせん" : (t === "jh" ? "🚀 3. 次の「見える化」方略" : "🚀 3. 次の「見える化」の作戦"),
+        t === "low" ? "つぎは 1つだけで いいので「○○だから △△になる」と じぶんの ことばか やじるし図で かいてみよう！"
+        : "次は1か所だけ『友だちに30秒で説明するなら？』を吹き出しで1〜2文、自分の言葉か矢印図で表してみよう！"
+      )
+    ] : [
+      mkSec("role",
+        t === "low" ? "🌿 1. きょうの いちづけ（べつの ちからが しゅやく）" : (t === "jh" ? "🌿 1. 今回の位置づけ（選択の承認）" : "🌿 1. 今回の位置づけ（基礎に絞った選択の承認）"),
+        pf.pageTag + "は" + (pf.hasRedMarks ? "演習と赤ペンでの確かめ" : "基礎の定着") + "に絞った学び方を選んだ回です。別の力が主役の日であり、ここが焦点外でも減点にはなりません。"
+      ),
+      mkSec("next",
+        t === "low" ? "🌱 2. でばんを つくる つぎの いっぽ" : "🌱 2. 出番をつくる次の一歩",
+        t === "low" ? "まとめの べんきょうや テストまえの 日に、1か所だけ じぶんの ことばや やじるし図を ためしてみよう！"
+        : "まとめ学習やテスト前の日に、1か所だけ『友だちに30秒で説明するなら？』を吹き出し1〜2文か矢印図で表してみよう！"
+      )
+    ];
+
+    // ⑤ 教科の「見方・考え方」で深く考える力（主役：3観点／焦点外：2観点）
+    var isFocus5 = !!focus[5];
+    var sec5 = isFocus5 ? [
+      mkSec("fact",
+        t === "low" ? "🧭 1. はたらいていた きょうかの「みかた」" : "🧭 1. 働いていた教科の「見方・考え方」",
+        (pf.hasRichDiagram || scores[5] >= 45
+          ? (pf.pageTag + "では" + subjDisp + "の「" + lens + "」につながる整理や比較の視点が紙面の構成から見えてきています。" + (kwPhrase ? ("（" + kwPhrase + "）") : ""))
+          : (pf.pageTag + "では" + subjDisp + "の基本を大切にしながら取り組めています。ここに「" + lens + "」の視点を1つ重ねると、教科らしい深い学びへ広がります。")) + factNote
+      ),
+      mkSec("check",
+        t === "low" ? "🔎 2. かんがえを ふかめる きょうかの めの つけどころ" : "🔎 2. 考えを深める教科の視点",
+        pf.hasMultiColor || pf.hasRichDiagram
+          ? ("既習単元との比較・関連づけや、「根拠（事実・出典）」と「自分の主張」を区別する視点を" + pf.pageTag + "の整理に加えると、" + gCrit.gradeLabel + "らしい抽象度の高い理解へ引き上がります。")
+          : ("「" + lens + "」を使って比べたり理由を書いたり、調べ学習では出典と「事実／自分の意見」を区別したりすると、思考の深さが大きく伸びます。")
+      ),
+      mkSec("next",
+        t === "low" ? "🚀 3. つぎの「みかた・かんがえかた」の さくせん" : (t === "jh" ? "🚀 3. 次の「見方・考え方」方略" : "🚀 3. 次の「見方・考え方」の作戦"),
+        t === "low" ? "つぎは「どうして そう いえるの？」の こたえを 1ぎょうだけ そえてみよう！"
+        : "次は「" + lens + "」を1つ使って根拠を書くか、調べ学習なら出典と『事実／自分の意見』を分けて整理してみよう！"
+      )
+    ] : [
+      mkSec("role",
+        t === "low" ? "🌿 1. きょうの いちづけ（どだいづくりの しゅやく）" : "🌿 1. 今回の位置づけ（土台づくりの承認）",
+        pf.pageTag + "は深い思考を支える土台づくり（" + (pf.densityBand === "high" ? "充実した基礎演習" : "基礎固め") + "）に集中した回です。別の力が主役の日であり、減点はありません。"
+      ),
+      mkSec("next",
+        t === "low" ? "🌱 2. でばんを つくる つぎの いっぽ" : "🌱 2. 出番をつくる次の一歩",
+        t === "low" ? "まとめや しらべがくしゅうの 日に、「どうして そう いえるの？」の わけを 1ぎょうだけ そえてみよう！"
+        : "まとめや調べ学習の日に、「" + lens + "」を1つ使って根拠を書くか、出典と『事実／自分の意見』を分けてみよう！"
+      )
+    ];
+
+    // ⑥ 学びをふり返り・うまくいく理由を見つける力（3観点：中教審「省察」・県「自立した学習者」）
+    var sec6Fact = (sig.d5 > 0
+      ? (pf.pageTag + "は学習を最後までやり切り、ふり返りの記述まで自分の言葉で残せている点が大きな強みです。")
+      : pf.hasBottomRefl
+      ? (pf.pageTag + "は紙面下段（記入率" + Math.round(pf.bottomInkRatio) + "%）までしっかり書き切っており、まとめや振り返りを残すよい流れができています。ここに「うまくいったやり方」を1文言葉で添えるとさらに伸びます。")
+      : (pf.pageTag + "は最後まで学習をやり切った事実が強みです。紙面下段のふり返り欄はまだ余白が大きいため、ここに1文だけ振り返りを足すと自己調整の伸びしろが大きく開きます。")) + factNote;
+
+    var sec6Check = pf.hasRedMarks
+      ? ("赤ペンで見つけたズレを「得意・苦手」という能力のせいにせず、「途中式を省いた」「例題を確認せず解いた」など自分で変えられる『やり方』の原因へ結びつけられているか点検しよう。")
+      : pf.hasMultiColor
+      ? ("色分けで整理した箇所をもとに、「このやり方で見返しやすくなった」「ここは図にすると分かった」など、うまくいった理由を『やり方』に帰属させると再現性が高まります。")
+      : ("「苦手・むずかしかった」と能力のせいにせず、「例題を見てから解いた」「時間を区切って集中できた」など自分で変えられる『やり方』に理由を見つけることが省察の核になります。");
+
+    var sec6Next = pf.hasBottomRefl
+      ? ("次は紙面下段のまとめの最後に、『（やり方）をしたら、（結果・気づき）になった』の形でやり方と結果の因果を1文だけ残してみよう！")
+      : ("次はページのいちばん下に2行だけスペースを取り、『（やり方）をしたら、（結果・気づき）になった』の形で1文残してみよう！");
+
+    var sec6 = [
+      mkSec("fact", t === "low" ? "🔍 1. ふりかえりの いま（じじつと よいところ）" : "🔍 1. ふり返りの現在地（事実と強み）", sec6Fact),
+      mkSec("check", t === "low" ? "🔎 2. うまくいく・ずれる わけの みつけかた" : (t === "jh" ? "🔎 2. うまくいく・ずれる理由の捉え方（原因帰属）" : "🔎 2. うまくいく・ずれる理由の捉え方"), sec6Check),
+      mkSec("next", t === "low" ? "🚀 3. つぎの「ふりかえり」の かきかた" : (t === "jh" ? "🚀 3. 次の「省察」の方略" : "🚀 3. 次の「ふり返り（省察）」の作戦"), sec6Next)
+    ];
+
+    // ⑦ 次の学びの作戦を立てる力（3観点：Keep / Next / 岡山県『家庭学習のスタンダード』授業⇔家庭学習の往還）
+    var sec7Keep = pf.hasRedMarks
+      ? (pf.pageTag + "で発揮できた「赤ペンで確かめながら最後までやり切る学び方」を、次も続ける自分の型（Keep）として残そう。")
+      : pf.hasMultiColor
+      ? (pf.pageTag + "で生かせた「" + colorPhrase + "の色分けで整理する学び方」を、次も続ける自分の型（Keep）として残そう。")
+      : pf.densityBand === "high"
+      ? (pf.pageTag + "で発揮できた「紙面いっぱいに粘り強く書き抜く集中力」を、次も続ける自分の土台（Keep）として残そう。")
+      : (pf.pageTag + "でできた「自分から課題に向き合って書き始める習慣」を、次も続ける自分の土台（Keep）として残そう。");
+
+    var sec7Next = !pf.hasRedMarks
+      ? ("次回の『①予見』へ直結するよう、最後に『明日は解き終えたら赤ペンで丸付けし、誤答を消さずに1問解き直す』のようにすぐ行動できる調整を1つ書いて終えよう！")
+      : !pf.hasBottomRefl
+      ? ("次回の『①予見』へつなぐため、最後に『明日はページの下に「うまくいったやり方」を1文書いて終える』のように1つだけ変える行動を決めて終えよう！")
+      : ("次回の『①予見』へ直結するよう、最後に『明日の最初に教科書の例題を見てから3問解き、？印を1つ見つける』のようにすぐ行動できる調整を1つ書いて終えよう！");
+
+    var sec7Bridge = pf.hasRedMarks
+      ? (pf.pageTag + "で赤ペンを入れた箇所や解き直した問題を、明日の" + subjDisp + "の授業や小テストで「自力で解けるか」確かめ、つまずいた点は先生や友だちに質問して解決しよう！")
+      : pf.hasMultiColor || pf.hasRichDiagram
+      ? (pf.pageTag + "で整理した要点や図を明日の" + subjDisp + "の授業ノートと見比べ、「授業のめあてとつながる所」に印をつけて発言や話し合いに生かそう！")
+      : (pf.pageTag + "で取り組んだ内容から見つけた疑問（？）やできるようになったことを、明日の" + subjDisp + "の授業で確かめ、授業と家庭学習をつなげていこう！");
+
+    var sec7 = [
+      mkSec("keep", t === "low" ? "✅ 1. つぎも つづける じぶんの やりかた（Keep）" : (t === "jh" ? "✅ 1. 次も続ける自分の方略（Keep）" : "✅ 1. 次も続ける自分の学び方（Keep）"), sec7Keep),
+      mkSec("next", t === "low" ? "🚀 2. つぎの べんきょうで 1つ かえる こうどう（Next）" : "🚀 2. 次の家庭学習で1つ変える行動（Next）", sec7Next),
+      mkSec("bridge", t === "low" ? "🏫 3. あしたの じゅぎょうへの つなぎ" : (t === "jh" ? "🏫 3. 明日の授業へのつなぎ（授業⇔家庭学習の往還）" : "🏫 3. 明日の授業へのつなぎ（授業⇔家庭学習）"), sec7Bridge)
+    ];
 
     var specs = [
       {
         id: 1, phase: "forethought",
         title: f(t === "low" ? "① きょうの めあてと けいかく" : "① 今日のめあてと計画"),
         teacherRef: "【" + gCrit.gradeLabel + "規準】" + gCrit.unify + "／県：岡山県「家庭学習のスタンダード」（計画的な取組）",
-        cheer: f(t === "low" ? "じぶんで ノートを ひらいて スタートできたね！ すごいよ！"
-             : t === "mid" ? "自分で" + subjDisp + "の勉強を始めたのが、とても立派だね！"
-             : t === "high" ? "自分で" + subjDisp + "の学習を始めたのが、とても立派だよ！やる気が伝わってくるね。"
-             : "自ら" + subjDisp + "の課題に向き合い、学習をスタートできた行動力が素晴らしいです！"),
-        basis: f((scores[1] >= gCrit.s1
-             ? (t === "low" ? "きょう やる ところが ノートから しっかり わかったよ。" : "今日取り組む内容やテーマがノートからしっかり分かったよ。")
-             : (t === "low" ? "がんばって はじめられたよ。「なぜ これを やるか」を 1ぎょう かくと、もっと よくなるよ。"
-               : t === "jh" ? "取り組みは確認できましたが、「なぜこの内容を選んだか」「何分目安か」を書くと見通しがさらに明確になります。"
-               : "しっかり取り組めたよ！ただ、「どうしてこれを選んだか」や目安の時間まで書くと、もっと良くなるよ。")) + factNote),
-        keep: f(t === "low" ? "じぶんで やることを きめて はじめる よい ところを つづけよう。"
-             : t === "jh" ? "言われる前に自分で課題を選んで始める力をこれからも続けよう。"
-             : "だれかに言われる前に、自分でやることを決めて始めるよい習慣を続けよう。"),
-        next: f(t === "low" ? "あしたは ページの うえに「きょうは ○○を できるように する」と 1ぎょう かいて はじめよう！"
-             : t === "jh" ? "次は冒頭に『" + lens + "を確かめるために○○をやる（目安○分）』と理由とゴールを1行書こう！"
-             : "明日はノートの上に『" + lens + "が分かるように○○をやる（○分）』と、めあてを1行書いて始めよう！")
+        sections: sec1,
+        cheer: overallCheerBody, basis: sec1[0].body, keep: sec1[1].body, next: sec1[2].body
       },
       {
         id: 2, phase: "performance",
-        title: f(t === "low" ? "② きそを かためて やりなおす力" : "② 基礎を身につけ・やり直す力"),
+        title: f(t === "low" ? "② きそを みにつけ・やりなおす力" : "② 基礎を身につけ・やり直す力"),
         teacherRef: "国：学習指導要領「知識・技能」／県：岡山県「家庭学習のスタンダード」（基礎・基本の定着と解き直し）",
-        cheer: f(t === "low" ? "さいごまで コツコツ がんばれて はなまるだよ！"
-             : t === "jh" ? "基礎の定着に向けて、最後まで手を動かしてやり抜いた努力が光っています！"
-             : "基礎をしっかり身につけるために、最後まで手を動かしてがんばれたね！"),
-        basis: f((scores[2] >= gCrit.s2
-             ? (t === "low" ? "たくさん かきこんで べんきょうした あとが しっかり みえたよ。" : "しっかり書き込んで練習したあとが見えたよ（本当に身についたか、次の授業や小テストでも確かめよう）。")
-             : (t === "low" ? "がんばった あとが あるよ。まるつけや、まちがえた ところの やりなおしを かくと ぐんと のびるよ。"
-               : t === "jh" ? "取り組みの跡はありますが、丸付けや誤答を消さずに自力で解き直した跡を残すと、定着度が大きく上がります。"
-               : "取り組んだあとはあるよ！丸つけや、まちがえた問題を消さずに自分で解き直したあとを残すと、ぐんと力が伸びるよ。")) + factNote),
-        keep: f(t === "low" ? "あきらめずに さいごまで やりきる がんばりを つづけよう。"
-             : "基礎の練習をていねいにコツコツ積み上げるよいところを続けよう。"),
-        next: f(t === "low" ? "まちがえた もんだいは けしゴムで けさずに、よこに もう1かい じぶんで といて ○に しよう！"
-             : t === "jh" ? "赤で答えを写すだけで終えず、間違えた横に『どこでずれたか』を残して自力で解き直し○にしよう！"
-             : "赤で答えを写すだけで終わらせず、まちがえた横に『どこでまちがえたか』を残して、もう一度自分で解いて○にしよう！")
+        sections: sec2,
+        cheer: sec2[0].body, basis: sec2[1].body, keep: sec2[2].body, next: sec2[3].body
       },
       {
         id: 3, phase: "performance",
-        title: f(t === "low" ? "③ じぶんに あう まなびかたの くふう" : "③ 自分に合う学び方を工夫する力"),
+        title: f(t === "low" ? "③ じぶんに あう まなびかたを くふうする力" : "③ 自分に合う学び方を工夫する力"),
         teacherRef: "国：指導と評価の一体化「自らの学習を調整」・中教審「個別最適な学び」／県：岡山型学習指導のスタンダード（学び方の選択・調整）",
-        cheer: f(t === "low" ? "じぶんの てで しっかり かけていて すばらしいね！"
-             : t === "jh" ? "ただきれいに書くのではなく、あとで見返して分かる実践的なノートづくりに近づいています！"
-             : "あとで見返したときにすぐ分かる学び方に近づいているよ！"),
-        basis: f((scores[3] >= gCrit.s3
-             ? (t === "low" ? "ノートを わかりやすく まとめる くふうが できていたよ。" : "ノートの書き方や整理のあとから、復習に役立つ工夫ができていると分かったよ。")
-             : (t === "low" ? "しっかり かけたよ。だいじな ところに ★マークを つけると、もっと みやすくなるよ。"
-               : t === "jh" ? "記録は残っていますが、途中式・教科書ページ番号・見直す印（★や？）を加えるとテスト前の復習効率が上がります。"
-               : "しっかり書けたよ！途中式や教科書のページ番号、見直す印（★や？）を足すと、あとで見返しやすいノートになるよ。")) + factNote),
-        keep: f(t === "low" ? "きょうかしょや ノートを そばに おいて ていねいに かく ところを つづけよう。"
-             : "教科書や授業ノートを手元に置いて、自分の手で整理する学び方を続けよう（音読やタブレット教材を使うのもよい工夫だよ）。"),
-        next: f(t === "low" ? "だいじな ところや まちがえやすい ところに ★マークを 1つだけ つけてみよう！"
-             : t === "jh" ? "次は『教科書p.○参照』や途中式・見直し印（★・？）など、テスト前にすぐ復習できる工夫を1つ試そう！"
-             : "明日は『教科書p.○』や途中式、見直し印（★・？）など、テスト前にパッと見て分かる工夫を1つ試してみよう！")
+        sections: sec3,
+        cheer: sec3[0].body, basis: sec3[1].body, keep: sec3[0].body, next: sec3[2].body
       },
       {
         id: 4, phase: "performance",
-        title: f(t === "low" ? "④ じぶんの ことばや 図で まとめる力" : "④ 自分の言葉や図で整理・伝える力"),
+        title: f(t === "low" ? "④ じぶんの ことばや 図で せいり・つたえる力" : "④ 自分の言葉や図で整理・伝える力"),
         teacherRef: "国：学習指導要領「思考・判断・表現」／県：岡山県 授業改善・主体的・対話的で深い学び（思考の可視化・表現）",
-        cheer: f(t === "low" ? "わかった ことを じぶんの ことばに しようとして すごいね！"
-             : t === "jh" ? "丸写しに頼らず、自分の頭で知識を組み立て直そうとする姿勢が確かな力になります！"
-             : "答えをそのまま写すだけでなく、自分の頭で考えてまとめようとするのがとてもよいね！"),
-        basis: f((scores[4] >= 45
-             ? (t === "low" ? "だいじな ところを じぶんの ことばや 図で かけていたよ。" : "大事なポイントを自分の言葉や図で表そうとしているのがノートから見えたよ。")
-             : (t === "low" ? "きその れんしゅうが できたよ。つぎは じぶんの ことばや やじるしを 1つ かいてみよう。"
-               : t === "jh" ? "基礎確認が中心の段階です。自分の言葉での要約や図・矢印による整理を1か所加えると理解が深まります。"
-               : "基礎の確認がしっかりできたよ！次は自分の言葉でのまとめや、図・矢印を使った整理を少し足すともっと伸びるよ。")) + factNote),
-        keep: f(t === "low" ? "こたえを うつすだけでなく、じぶんで かんがえて かく ところを つづけよう。"
-             : "答えやAIを丸写しにせず、自分で確かめながら書くよい姿勢を大切に続けよう。"),
-        next: f(t === "low" ? "1つだけで いいので「〇〇だから △△になる」と じぶんの ことばで かいてみよう！"
-             : t === "jh" ? "次は1か所だけ『友だちに30秒で説明するなら？』を吹き出しで1〜2文、自分の言葉か矢印図で表してみよう！"
-             : "明日は1か所だけ『友だちに30びょうで説明するなら？』を、自分の言葉や矢印・図で書いてみよう！")
+        sections: sec4,
+        cheer: sec4[0].body, basis: sec4[0].body, keep: sec4[0].body, next: sec4[sec4.length - 1].body
       },
       {
         id: 5, phase: "performance",
-        title: f(t === "low" ? "⑤ きょうかの「みかた」で ふかく かんがえる力" : "⑤ 教科の「見方・考え方」で深く考える力"),
+        title: f(t === "low" ? "⑤ きょうかの「みかた・かんがえかた」で ふかく かんがえる力" : "⑤ 教科の「見方・考え方」で深く考える力"),
         teacherRef: "国：学習指導要領「各教科等の見方・考え方」／県：岡山県「教科の見方・考え方を働かせる授業づくり」",
-        cheer: f(t === "low" ? "「なぜかな？」と かんがえる めが そだっているよ！"
-             : t === "jh" ? subjDisp + "ならではの視点で物事を捉えようとする挑戦がとても良いです！"
-             : subjDisp + "らしい見方で「どうしてかな？」と考えるチャレンジがとてもよいね！"),
-        basis: f((scores[5] >= 45
-             ? (t === "low" ? "「" + lens + "」に つながる わけが ノートに かけていたよ。" : "「" + lens + "」につながる理由や考えがノートから見えたよ。")
-             : (t === "low" ? "「" + lens + "」に めを むけて わけを ひとこと かくと、ぐんと のびるよ。"
-               : t === "jh" ? "「" + lens + "」を使った根拠づけや、調べた情報の出典・事実確認メモを添えると大きく伸びる段階です。"
-               : "「" + lens + "」を使って理由を書いたり、調べたことの本やページをメモしたりすると、ぐんと伸びるよ！")) + factNote),
-        keep: f(t === "low" ? "だいじな きまりや わけに めを むける ところを つづけよう。"
-             : subjDisp + "の基本を大切にしながら、理由やわけを確かめようとする姿勢を続けよう。"),
-        next: f(t === "low" ? "あしたは「どうして そう いえるの？」の こたえを 1ぎょうだけ そえてみよう！"
-             : t === "jh" ? "次は「" + lens + "」を1つ使って根拠を書くか、調べ学習なら出典と『事実／自分の意見』を分けてみよう！"
-             : "明日は「" + lens + "」を1つ使って理由を書くか、調べたことなら『分かった事実』と『自分の考え』を分けて書いてみよう！")
+        sections: sec5,
+        cheer: sec5[0].body, basis: sec5[0].body, keep: sec5[0].body, next: sec5[sec5.length - 1].body
       },
       {
         id: 6, phase: "reflection",
-        title: f(t === "low" ? "⑥ まなびの ふりかえりと わけさがし" : "⑥ 学びをふり返り・うまくいく理由を見つける力"),
+        title: f(t === "low" ? "⑥ まなびを ふりかえり・うまくいく わけを みつける力" : "⑥ 学びをふり返り・うまくいく理由を見つける力"),
         teacherRef: "国：指導と評価の一体化「自らの学習を調整（振り返り）」・中教審「自己調整学習：省察」／県：岡山県「自立した学習者」の育成",
-        cheer: f(t === "low" ? "きょうも さいごまで やりきったね！ じぶんの がんばりを みつけよう！"
-             : t === "jh" ? "今日の家庭学習をやり抜いた努力を称えます！振り返りは『自分の学びを調整する力』を最も伸ばします。"
-             : "今日の家庭学習を最後までやりきったね！ふり返りを書くと、勉強がもっと上手になるよ！"),
-        basis: f((scores[6] > 0
-             ? (t === "low" ? "べんきょうの あとの ふりかえりが しっかり かけていたよ。" : "学習したあとのふり返りがノートや入力欄からしっかり確認できたよ。")
-             : (t === "low" ? "ふりかえりが まだ かかれていなかったよ。1ぶんだけでも かくと ぐんと よくなるよ。"
-               : t === "jh" ? "振り返りや『どのやり方でつまずいたか』の原因メモがまだ確認できなかったため、これからの伸びしろです。"
-               : "ふり返りや『どのやり方でつまずいたか』のメモがまだなかったよ。ここを1文書くだけで大きく伸びるよ！")) + factNote),
-        keep: f(t === "low" ? "まいにち コツコツ さいごまで とりくむ がんばりを つづけよう。"
-             : "自分の力で最後まで学習をやりきる力をこのまま続けよう。"),
-        next: f(t === "low" ? "「むずかしかった」で おわらせず、「○○の やりかたを わすれていた」と 1ぶん かいてみよう！"
-             : t === "jh" ? "『苦手だから』と能力のせいにせず、『途中式を省いた』『例題を見ずに解いた』など変えられる『やり方』の原因を1文書こう！"
-             : "『むずかしかった』だけで終わらせず、『途中式をはぶいた』『例題を見ずに解いた』など、次から変えられるやり方を1文書こう！")
+        sections: sec6,
+        cheer: sec6[0].body, basis: sec6[1].body, keep: sec6[0].body, next: sec6[2].body
       },
       {
         id: 7, phase: "reflection",
         title: f(t === "low" ? "⑦ つぎの まなびの さくせんを たてる力" : "⑦ 次の学びの作戦を立てる力"),
-        teacherRef: "国：学習指導要領「学びに向かう力（粘り強い取組・調整）」／県：岡山県「家庭学習のスタンダード」（授業↔家庭学習の往還）",
-        cheer: f(prevNextHint
-             ? (t === "low" ? "まえに きめた『" + prevNextHint + "』を いしきして できたかな？ つみかさねが ちからに なるよ！" : "前回決めた『" + prevNextHint + "』を意識して進められたかな？小さな工夫の積み重ねが力になるよ！")
-             : (t === "low" ? "きょう きづいた ことを あしたに つなげると、どんどん とくいに なるよ！" : "今日の気づきを明日のやり方につなげると、同じ時間でもぐっと力が伸びるよ！")),
-        basis: f((scores[7] >= 45
-             ? (t === "low" ? "つぎに やる ことの めあてが かけていたよ。" : "次に取り組む作戦につながるメモがノートから見えたよ。")
-             : (t === "low" ? "「あした つづけること」と「あした かえること」を 1つ かくと、もっと じょうずに なるよ。"
-               : t === "jh" ? "『次も続けること（Keep）』と『次から1つ変える行動（Next）』の具体メモを書くと、次回の学習効率が上がります。"
-               : "『明日も続けること』と『明日から1つ変えてみる行動』を最後に書くと、次の学習がもっとスムーズになるよ！")) + factNote),
-        keep: f(t === "low" ? "きょう うまく いった やりかたは あしたも つづけよう。"
-             : "今日うまくいった学び方を1つ覚えておいて、明日も続けよう。"),
-        next: f(t === "low" ? "あしたは さいごに「あしたは さいしょに れいだいを みてから 3もん とく」のように すぐできる 1ことを かこう！"
-             : "明日は最後に『明日の最初に教科書の例題を見てから3問解く』のように、すぐ行動できる1つの作戦を書いて終えよう！")
+        teacherRef: "国：学習指導要領「学びに向かう力（粘り強い取組・調整）」／県：岡山県「家庭学習のスタンダード」（授業⇔家庭学習の往還）",
+        sections: sec7,
+        cheer: sec7[0].body, basis: sec7[2].body, keep: sec7[0].body, next: sec7[1].body
       }
     ];
 
     return {
-      labels: lbl,
+      overallCheer: {
+        title: overallCheerTitle,
+        body: overallCheerBody
+      },
+      pageProfile: pf,
+      labels: [f("🔍 ノートから見えた事実"), f("🔎 点検・分析"), f("✅ 続ける強み"), f("🚀 次の方略")],
       items: specs.map(function(sp) {
         var isFocus = !!focus[sp.id];
         var stg = scoreToStage(scores[sp.id], t, gradeInfo);
         return {
           id: sp.id, phase: sp.phase, title: sp.title, teacherRef: sp.teacherRef, isFocus: isFocus,
-          stage: stg, cheer: sp.cheer, basis: sp.basis, keep: sp.keep, next: sp.next
+          stage: stg, sections: sp.sections, sectionCount: sp.sections.length,
+          cheer: sp.cheer, basis: sp.basis, keep: sp.keep, next: sp.next
         };
       })
     };
@@ -4353,7 +4814,8 @@
     getSubjectLens: getSubjectLens,
     isHomeStudyStandaloneP166: isHomeStudyStandaloneP166,
     resolveAudienceModeP166: resolveAudienceModeP166,
-    buildGradeSubjectGuidesP166: buildGradeSubjectGuidesP166
+    buildGradeSubjectGuidesP166: buildGradeSubjectGuidesP166,
+    buildSevenItemsP200: buildSevenItems
   };
 
   function renderSrlSuite(root) {
@@ -4417,7 +4879,31 @@
 
     var isPageSheet = !!(root.classList && root.classList.contains("v23-p132-page-sheet"));
     var topImgSrc = isPageSheet ? "" : resolveFirstAttachmentSrc();
-    var renderKey = [gradeInfo.tier, subject, learnType, recSig, hist.maruCount, topImgSrc ? "img1" : "img0", "p135j"].join("|");
+    var p201PageCtx = (function () {
+      var ent = curEntForNo || null;
+      var m = (ent && (ent.imageMetrics || (ent.evalResult && ent.evalResult._metrics))) || null;
+      var pno = Number(ent && (ent.pageNo || (ent.evalResult && ent.evalResult._pageNo))) || 0;
+      var tot = Number(ent && (ent.totalPages || (ent.evalResult && ent.evalResult._totalPages))) || 1;
+      var pTxt = ent ? [ent.extractedText || "", ent.ocrText || "", (ent.evalResult && ent.evalResult._pageText) || ""].filter(Boolean).join(" ") : "";
+      var prevM = null;
+      try {
+        var v23m = window.SL && window.SL.V23HomeStudyMultiPageReportPdf;
+        var bPgs2 = v23m && v23m.state && v23m.state.lastBundle && v23m.state.lastBundle.pages;
+        if (pno >= 2 && Array.isArray(bPgs2)) {
+          for (var pi2 = 0; pi2 < bPgs2.length; pi2++) {
+            if (Number(bPgs2[pi2] && bPgs2[pi2].pageNo) === pno - 1) {
+              prevM = bPgs2[pi2].imageMetrics || (bPgs2[pi2].evalResult && bPgs2[pi2].evalResult._metrics) || null;
+              break;
+            }
+          }
+        }
+      } catch (_) { void _; }
+      return { pageNo: pno, totalPages: tot, serialNo: curSerialNo, metrics: m, prevMetrics: prevM, pageText: pTxt };
+    })();
+    var p201MSig = p201PageCtx.metrics
+      ? [p201PageCtx.pageNo, p201PageCtx.serialNo, Math.round(p201PageCtx.metrics.inkRatio || 0), p201PageCtx.metrics.colorTypes || 0, Math.round((p201PageCtx.metrics.redRatio || 0) * 10), Math.round(p201PageCtx.metrics.topInkRatio || 0), Math.round(p201PageCtx.metrics.bottomInkRatio || 0), p201PageCtx.metrics.edgeScore || 0].join(",")
+      : ("p" + p201PageCtx.pageNo + "_s" + p201PageCtx.serialNo);
+    var renderKey = [gradeInfo.tier, gradeInfo.month || 0, subject, learnType, recSig, hist.maruCount, topImgSrc ? "img1" : "img0", p201MSig, "p201a"].join("|");
     var existingWrap = null;
     var wraps = root.querySelectorAll(".sl-p135-srl-wrap");
     for (var w = 0; w < wraps.length; w++) {
@@ -4657,7 +5143,7 @@
 
     purgeLegacyFeedbackNodes(root);
 
-    var built = buildSevenItems(sig, learnType, subject, gradeInfo, hist);
+    var built = buildSevenItems(sig, learnType, subject, gradeInfo, hist, p201PageCtx);
     var baton = buildTeacherBaton(sig, learnType, subject, gradeInfo, hist);
 
     existingWrap.setAttribute("data-sl-p135-key", renderKey);
@@ -4705,26 +5191,35 @@
 
     function renderSingleCard(it, isWide) {
       var refTag = it.teacherRef ? ('<span class="sl-p139-teacher-ref">📘 ' + it.teacherRef + '</span>') : '';
+      var secs = Array.isArray(it.sections) && it.sections.length ? it.sections : [
+        { tone: "fact", label: built.labels[0], body: it.basis },
+        { tone: "keep", label: built.labels[2], body: it.keep },
+        { tone: "next", label: built.labels[3], body: it.next }
+      ];
+      var bodyHtml = secs.map(function (sc) {
+        var tn = sc.tone || "fact";
+        return '<div class="sl-p135-sec sl-p200-t-' + tn + '" data-p200-sec="1">' +
+          '<span class="sl-p135-lbl sl-p200-lbl-' + tn + '">' + sc.label + '</span>' +
+          '<div class="sl-p200-sec-body">' + sc.body + '</div>' +
+        '</div>';
+      }).join("");
+      var cntChip = '<span class="sl-p200-cnt-chip">' + _fStu(secs.length + "つの視点") + '</span>';
       if (!it.isFocus) {
-        return '<div class="sl-p135-card is-rest">' +
+        return '<div class="sl-p135-card is-rest" data-p200-item="' + it.id + '" data-p200-sec-cnt="' + secs.length + '">' +
           '<div class="sl-p135-card-top">' +
-            '<div><span class="sl-p135-card-name">' + it.title + '</span>' + refTag + '</div>' +
+            '<div><span class="sl-p135-card-name">' + it.title + cntChip + '</span>' + refTag + '</div>' +
             '<span class="sl-p135-badge sl-p135-b-rest">' + _fStu("きょうは べつの力が主役") + '<span class="sl-p139-badge-sub">教員：本取組の焦点外（減点なし）</span></span>' +
           '</div>' +
-          '<div>' + _fStu("今日の学び方では別の力が主役だよ（点数は下がりません）。やってみたい日は「") + it.next + _fStu("」を1つ試してみよう！") + '</div>' +
+          bodyHtml +
         '</div>';
       }
-      var bodyHtml =
-        '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-cheer">' + built.labels[0] + '</span>' + it.cheer + '</div>' +
-        '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-basis">' + built.labels[1] + '</span>' + it.basis + '</div>' +
-        '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-keep">' + built.labels[2] + '</span>' + it.keep + '</div>' +
-        '<div class="sl-p135-sec"><span class="sl-p135-lbl sl-p135-c-next">' + built.labels[3] + '</span>' + it.next + '</div>';
-      return '<div class="sl-p135-card">' +
+      var wideCls = isWide ? ('sl-p135-wide-body' + (secs.length === 3 ? ' sl-p200-cols-3' : '')) : '';
+      return '<div class="sl-p135-card" data-p200-item="' + it.id + '" data-p200-sec-cnt="' + secs.length + '">' +
         '<div class="sl-p135-card-top">' +
-          '<div><span class="sl-p135-card-name">' + it.title + '</span>' + refTag + '</div>' +
+          '<div><span class="sl-p135-card-name">' + it.title + cntChip + '</span>' + refTag + '</div>' +
           '<span class="sl-p135-badge sl-p135-b-lv">' + it.stage.name + (it.stage.teacherRef ? ('<span class="sl-p139-badge-sub">' + it.stage.teacherRef + '</span>') : '') + '</span>' +
         '</div>' +
-        (isWide ? ('<div class="sl-p135-wide-body">' + bodyHtml + '</div>') : bodyHtml) +
+        (isWide ? ('<div class="' + wideCls + '">' + bodyHtml + '</div>') : bodyHtml) +
       '</div>';
     }
 
@@ -4756,12 +5251,19 @@
       v14p2SetSafeHtml(heroTypeEl, typeHtml);
     }
 
+    var overallCheerHtml = (built.overallCheer && built.overallCheer.body)
+      ? ('<div class="sl-p200-overall-cheer" data-p200-overall-cheer="1">' +
+          '<div class="sl-p200-overall-cheer-ttl"><span>' + built.overallCheer.title + '</span><span class="sl-p139-phase-ref" style="margin:0 !important;">〔全体1枠：学習全体の粘り強さ・姿勢への承認／' + gradeInfo.label + '・' + (gradeInfo.month || "") + '月基準〕</span></div>' +
+          '<div class="sl-p200-overall-cheer-body">' + built.overallCheer.body + '</div>' +
+        '</div>')
+      : "";
     v14p2SetSafeHtml(existingWrap, (!heroTypeEl ? ('<div class="sl-p135-hero-type">' + typeHtml + '</div>') : "") +
-      '<div class="sl-p135-phase-hdr">' + _fStu("【学ぶまえ】めあてと計画を立てる（①）") + '<span class="sl-p139-phase-ref">〔国：指導と評価の一体化「自らの学習を調整（見通し）」・中教審「自己調整学習：予見」／県：家庭学習のスタンダード〕</span></div>' +
+      overallCheerHtml +
+      '<div class="sl-p135-phase-hdr sl-p199-ph-before">' + _fStu("【学ぶまえ】めあてと計画を立てる（①）") + '<span class="sl-p139-phase-ref">〔国：指導と評価の一体化「自らの学習を調整（見通し）」・中教審「自己調整学習：予見」／県：家庭学習のスタンダード〕</span></div>' +
       (item1 ? renderSingleCard(item1, true) : "") +
-      '<div class="sl-p135-phase-hdr">' + _fStu("【学ぶとき】基礎をかためて、工夫して考える（②〜⑤）") + '<span class="sl-p139-phase-ref">〔国：学習指導要領「知識・技能」「思考・判断・表現」「教科の見方・考え方」／県：岡山型学習指導のスタンダード〕</span></div>' +
+      '<div class="sl-p135-phase-hdr sl-p199-ph-during">' + _fStu("【学ぶとき】基礎をかためて、工夫して考える（②〜⑤）") + '<span class="sl-p139-phase-ref">〔国：学習指導要領「知識・技能」「思考・判断・表現」「教科の見方・考え方」／県：岡山型学習指導のスタンダード〕</span></div>' +
       '<div class="sl-p135-grid-4">' + renderPhaseCards("performance") + '</div>' +
-      '<div class="sl-p135-phase-hdr">' + _fStu("【学んだあと】ふり返って次の作戦を立てる（⑥〜⑦）") + '<span class="sl-p139-phase-ref">〔国：学習指導要領「学びに向かう力」・指導と評価の一体化「振り返り」／県：岡山県「自立した学習者」の育成〕</span></div>' +
+      '<div class="sl-p135-phase-hdr sl-p199-ph-after">' + _fStu("【学んだあと】ふり返って次の作戦を立てる（⑥〜⑦）") + '<span class="sl-p139-phase-ref">〔国：学習指導要領「学びに向かう力」・指導と評価の一体化「振り返り」／県：岡山県「自立した学習者」の育成〕</span></div>' +
       '<div class="sl-p135-grid">' + renderPhaseCards("reflection") + '</div>' +
       '<details class="sl-p135-teacher-box">' +
         '<summary>👩‍🏫 教員向け見取りバトン（AIの即時見取り → 先生の授業確認・支援・授業改善へ）</summary>' +
