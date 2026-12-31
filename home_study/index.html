@@ -5355,6 +5355,9 @@ window.addEventListener("unhandledrejection", function(ev) {
     var atk = u.atk || 5;
     var def = u.def || 5;
     var wis = u.wis || 5;
+    var spd = (window.SL && window.SL.V19P214DQ && window.SL.V19P214DQ.getEffectiveSpeed)
+      ? window.SL.V19P214DQ.getEffectiveSpeed(u, false)
+      : (u.spd || 8);
     if (u.weapon && ITEM_DEFS[u.weapon]) {
       atk += ITEM_DEFS[u.weapon].atk || 0;
       def += ITEM_DEFS[u.weapon].def || 0;
@@ -5365,7 +5368,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       def += ITEM_DEFS[u.armor].def || 0;
       wis += ITEM_DEFS[u.armor].wis || 0;
     }
-    return { atk: atk, def: def, wis: wis };
+    return { atk: atk, def: def, wis: wis, spd: spd, agi: spd };
   }
 
   function addItem(name, qty, desc) {
@@ -5409,15 +5412,18 @@ window.addEventListener("unhandledrejection", function(ev) {
     var msgs = [], spellMsgs = [];
     var cap = (window.SL && window.SL.V14Exp && window.SL.V14Exp.MAX_LV) || MAX_LV;
     var startLv = Number(u.lv || 1);
-    var totHp = 0, totMp = 0, totAtk = 0;
+    var totHp = 0, totMp = 0, totAtk = 0, totSpd = 0;
     while (u.lv < cap && u.exp >= u.nextExp) {
       u.lv++;
-      var gHp = 6 + Math.floor(Math.random() * 4);
-      var gMp = 3 + Math.floor(Math.random() * 3);
-      var gAtk = 2 + (u.lv % 2 === 0 ? 1 : 0);
-      var gDef = 2 + (u.lv % 2 === 1 ? 1 : 0);
-      var gWis = 2 + (u.lv % 3 === 0 ? 1 : 0);
-      var gSpd = 1 + (u.lv % 3 === 1 ? 1 : 0);
+      var _p214G = (window.SL && window.SL.V19P214DQ && window.SL.V19P214DQ.calcLevelUpGains)
+        ? window.SL.V19P214DQ.calcLevelUpGains(u, u.lv)
+        : null;
+      var gHp = _p214G ? _p214G.hp : (6 + Math.floor(Math.random() * 4));
+      var gMp = _p214G ? _p214G.mp : (3 + Math.floor(Math.random() * 3));
+      var gAtk = _p214G ? _p214G.atk : (2 + (u.lv % 2 === 0 ? 1 : 0));
+      var gDef = _p214G ? _p214G.def : (2 + (u.lv % 2 === 1 ? 1 : 0));
+      var gWis = _p214G ? _p214G.wis : (2 + (u.lv % 3 === 0 ? 1 : 0));
+      var gSpd = _p214G ? _p214G.spd : (1 + (u.lv % 3 === 1 ? 1 : 0));
       u.maxHp += gHp;
       if (u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + gHp);
       u.maxMp += gMp;
@@ -5425,8 +5431,9 @@ window.addEventListener("unhandledrejection", function(ev) {
       u.atk += gAtk;
       u.def += gDef;
       u.wis += gWis;
-      u.spd += gSpd;
-      totHp += gHp; totMp += gMp; totAtk += gAtk;
+      u.spd = (Number(u.spd || 8)) + gSpd;
+      u.agi = u.spd;
+      totHp += gHp; totMp += gMp; totAtk += gAtk; totSpd += gSpd;
       /*V14_EXPCURVE*/ u.prevExp = u.nextExp;
       if (u.lv >= cap) {
         u.lv = cap;
@@ -5446,7 +5453,7 @@ window.addEventListener("unhandledrejection", function(ev) {
     }
     var gained = u.lv - startLv;
     if (gained > 0) {
-      msgs.push(u.name + "は Lv." + u.lv + " にあがった！" + (gained > 1 ? ("（+" + gained + "Lv／") : "（") + "HP+" + totHp + " MP+" + totMp + " 攻+" + totAtk + "）");
+      msgs.push(u.name + "は Lv." + u.lv + " にあがった！" + (gained > 1 ? ("（+" + gained + "Lv／") : "（") + "HP+" + totHp + " MP+" + totMp + " 攻+" + totAtk + " 素+" + totSpd + "）");
       for (var _si = 0; _si < spellMsgs.length; _si++) msgs.push(spellMsgs[_si]);
     }
     return msgs;
@@ -6955,7 +6962,7 @@ window.addEventListener("unhandledrejection", function(ev) {
         '<div class="stat-row" style="align-items:center;"><span class="stat-label">主人公</span><span class="stat-val">' + esc(h.name) + ' Lv.' + h.lv + ' <button type="button" class="top-btn active" id="btn-status-rename" style="margin-left:4px;padding:1px 6px;font-size:10px;">✏ 名前変更</button></span></div>' +
         '<div class="stat-row"><span class="stat-label">次のレベルまで</span><span class="stat-val">EXP ' + Math.max(0, h.nextExp - h.exp) + ' ｜ 保存枠：スロット' + window.SL.State.getActiveSlot() + (window.SL.State.isDirty() ? '（未保存）' : '（保存済）') + '</span></div>' +
         '<div class="stat-row"><span class="stat-label">HP / MP</span><span class="stat-val">' + h.hp + '/' + h.maxHp + '  |  MP ' + h.mp + '/' + h.maxMp + '</span></div>' +
-        '<div class="stat-row"><span class="stat-label">攻 / 守 / 知</span><span class="stat-val">' + eff.atk + ' / ' + eff.def + ' / ' + eff.wis + '</span></div>' +
+        '<div class="stat-row"><span class="stat-label">攻 / 守 / 知 / 素</span><span class="stat-val">' + eff.atk + ' / ' + eff.def + ' / ' + eff.wis + ' / ' + (eff.spd || h.spd || 8) + '</span></div>' +
         '<div class="stat-row"><span class="stat-label">武器 / 防具</span><span class="stat-val">' + esc(h.weapon || "なし") + ' / ' + esc(h.armor || "なし") + '</span></div>' +
         '<div class="stat-row"><span class="stat-label">じゅもん解放</span><span class="stat-val">' + ((window.SL.DQCatalog && window.SL.DQCatalog.getUnitSpellEntries) ? (function(){ var es=window.SL.DQCatalog.getUnitSpellEntries(h); var u=es.filter(function(x){return x.unlocked;}).length; return u + " / " + es.length + " 種解放（下の一覧で確認）"; })() : esc((h.skills || []).join("・"))) + '</span></div>' +
         '<div class="stat-row"><span class="stat-label">所持金</span><span class="stat-val">' + st.gold + ' G</span></div>' +
@@ -6986,7 +6993,7 @@ window.addEventListener("unhandledrejection", function(ev) {
   function renderPartyTab() {
     var st = window.SL.State.get();
     menuTitle.textContent = "なかま編成（戦闘4人 ＋ 馬車控え8人）";
-    var html = '<div style="font-size:11px;color:#93c5fd;margin-bottom:6px;">■ 戦闘パーティ（' + st.party.length + ' / 4）</div>';
+    var html = '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;"><span style="font-size:11px;color:#93c5fd;">■ 戦闘パーティ（' + st.party.length + ' / 4）</span><button type="button" class="top-btn active" id="btn-p214-ally-compare" style="padding:3px 9px;font-size:11px;">📊 仲間くらべ</button></div>';
     for (var i = 0; i < st.party.length; i++) {
       var u = st.party[i];
       var eff = window.SL.State.getEffectiveStats(u);
@@ -6994,7 +7001,7 @@ window.addEventListener("unhandledrejection", function(ev) {
       html += '<div class="member-card in-party">' +
         '<div>' +
           '<div class="member-title">' + esc(u.name) + ' <span style="font-size:10.5px;color:#93c5fd;">Lv.' + u.lv + '</span></div>' +
-          '<div class="member-meta">' + esc(u.title) + '<br>HP ' + u.hp + '/' + u.maxHp + ' | MP ' + u.mp + '/' + u.maxMp + ' | 攻' + eff.atk + ' 守' + eff.def + ' 知' + eff.wis + '<br>装備:' + esc(u.weapon || "-") + '/' + esc(u.armor || "-") + ' 技:' + esc((u.skills || []).join("/")) + '</div>' +
+          '<div class="member-meta">' + esc(u.title) + '<br>HP ' + u.hp + '/' + u.maxHp + ' | MP ' + u.mp + '/' + u.maxMp + ' | 攻' + eff.atk + ' 守' + eff.def + ' 知' + eff.wis + ' 素' + (eff.spd || u.spd || 8) + '<br>装備:' + esc(u.weapon || "-") + '/' + esc(u.armor || "-") + ' 技:' + esc((u.skills || []).join("/")) + '</div>' +
         '</div>' +
         (canOut ? '<button type="button" class="top-btn" data-out="' + i + '">馬車へ</button>' : '<span style="font-size:10px;color:#64748b;">' + (i === 0 ? "リーダー" : "満員") + '</span>') +
       '</div>';
@@ -7011,13 +7018,15 @@ window.addEventListener("unhandledrejection", function(ev) {
         html += '<div class="member-card in-wagon">' +
           '<div>' +
             '<div class="member-title">' + esc(wu.name) + ' <span style="font-size:10.5px;color:#fde68a;">Lv.' + wu.lv + '</span></div>' +
-            '<div class="member-meta">' + esc(wu.title) + '<br>HP ' + wu.hp + '/' + wu.maxHp + ' | MP ' + wu.mp + '/' + wu.maxMp + ' | 攻' + weff.atk + ' 守' + weff.def + ' 知' + weff.wis + '</div>' +
+            '<div class="member-meta">' + esc(wu.title) + '<br>HP ' + wu.hp + '/' + wu.maxHp + ' | MP ' + wu.mp + '/' + wu.maxMp + ' | 攻' + weff.atk + ' 守' + weff.def + ' 知' + weff.wis + ' 素' + (weff.spd || wu.spd || 8) + '</div>' +
           '</div>' +
           '<button type="button" class="top-btn active" data-in="' + w + '"' + (canIn ? '' : ' disabled') + '>先発へ</button>' +
         '</div>';
       }
     }
     idxUiSetSafeHtml(menuBody, html);
+    var cmpBtn = document.getElementById("btn-p214-ally-compare");
+    if (cmpBtn) cmpBtn.addEventListener("click", function() { if (window.SL.V19P214DQ && window.SL.V19P214DQ.openAllyCompareModal) window.SL.V19P214DQ.openAllyCompareModal(); });
 
     var outBtns = menuBody.querySelectorAll("[data-out]");
     for (var a = 0; a < outBtns.length; a++) {
@@ -8200,7 +8209,7 @@ window.addEventListener("unhandledrejection", function(ev) {
 
     var px = moving ? (moveFromX + (moveToX - moveFromX) * moveProgress) * TILE : st.x * TILE;
     var py = moving ? (moveFromY + (moveToY - moveFromY) * moveProgress) * TILE : st.y * TILE;
-    var _heroBob = moving ? Math.round(Math.abs(Math.sin(moveProgress * Math.PI * 2)) * 1.4) : 0;
+    var _heroBob = 0; /* Phase 214: DQ constant-velocity linear motion */
 
     var mapW = m.grid[0].length * TILE;
     var mapH = m.grid.length * TILE;
@@ -8235,6 +8244,9 @@ window.addEventListener("unhandledrejection", function(ev) {
         var tChest = window.SL.State.isChestOpen(chObj.id) ? "chest_open" : "chest_closed";
         ctx.drawImage(sprites.getTile(tChest), chObj.x * TILE - camX, chObj.y * TILE - camY);
       }
+    }
+    if (window.SL && window.SL.V19P214DQ && window.SL.V19P214DQ.drawLandmarks2D) {
+      window.SL.V19P214DQ.drawLandmarks2D(ctx, m, camX, camY, VIEW_W, VIEW_H, TILE, animTick);
     }
 
     var npcStep = Math.floor(animTick / 30) % 2;
@@ -9287,9 +9299,11 @@ window.addEventListener("unhandledrejection", function(ev) {
   function createEnemy(species) {
     var d = window.SL.State ? window.SL.State.getDifficulty() : { hpMult: 1, atkMult: 1, defMult: 1, expMult: 1, goldMult: 1, id: "normal" };
     // Keep rare low-HP spirits' HP crisp while scaling everything else smoothly
-    var scaledHp = species.rare
-      ? Math.max(8, Math.round(species.hp * (d.id === "easy" ? 0.85 : 1.0)))
-      : Math.max(10, Math.round(species.hp * d.hpMult));
+    var scaledHp = species.isP214Rare
+      ? Math.max(3, Math.round(species.hp))
+      : (species.rare
+        ? Math.max(8, Math.round(species.hp * (d.id === "easy" ? 0.85 : 1.0)))
+        : Math.max(10, Math.round(species.hp * d.hpMult)));
     var scaledAtk = Math.max(4, Math.round(species.atk * d.atkMult));
     var scaledDef = species.rare ? species.def : Math.max(2, Math.round(species.def * d.defMult));
     var scaledExp = Math.max(1, Math.round(species.exp * d.expMult));
@@ -9314,6 +9328,10 @@ window.addEventListener("unhandledrejection", function(ev) {
       isLastBoss: !!species.isLastBoss,
       isSuperBoss: !!species.isSuperBoss,
       allSubjects: !!species.allSubjects,
+      noRecruit: !!species.noRecruit,
+      isP214Rare: !!species.isP214Rare,
+      rareKind: species.rareKind || null,
+      rareTier: species.rareTier || 0,
       skills: species.skills.slice()
     };
   }
@@ -12812,6 +12830,7 @@ window.addEventListener("unhandledrejection", function(ev) {
 
 
 
+
 <script src="../v11_packs/v18_study_inquiry_next_curriculum.js?v=74"></script>
 <script src="../v11_packs/v18_study_result_ui_pro.js?v=69"></script>
 <script src="../v11_packs/v18_study_portfolio_teacher_pro.js?v=68"></script>
@@ -12854,14 +12873,14 @@ window.addEventListener("unhandledrejection", function(ev) {
 <script src="../v11_packs/v19_quiz_srs_loop_pro.js?v=169"></script>
 </template>
 <!-- SL_WEB_BUNDLE_START -->
-<script src="../web_bundles/home_core.bundle.js?v=017da40a7d"></script>
+<script src="../web_bundles/home_core.bundle.js?v=4925c372d9"></script>
 <script>
 (function () {
   window.SL = window.SL || {};
   if (window.SL._OFFLINE_SINGLE_FILE || window.SL._isHomeStudyOfflineBundle) return;
   var STEPS = [{"id":"quiz_audio","url":"../web_bundles/home_lazy_quiz_audio.bundle.js?v=564bdeb6a2"},{"id":"park_core","url":"../v11_packs/v14_park_core.js?v=21bfa082e1"},{"id":"study_pdf","url":"../web_bundles/home_lazy_study_pdf.bundle.js?v=61492f4ac2"},{"id":"v24_sec","url":"../v11_packs/v24_security_defense_in_depth.js?v=221ceedf78"},{"id":"srs","url":"../web_bundles/home_lazy_srs.bundle.js?v=2685d32674"}];
-  var SW_URL = "./sw.js?v=d66c8773f49c";
-  var BUILD_HASH = "d66c8773f49c";
+  var SW_URL = "./sw.js?v=0499c43e840d";
+  var BUILD_HASH = "0499c43e840d";
   var loadedCount = 0;
   var started = false;
   var ready = false;

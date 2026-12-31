@@ -215,7 +215,7 @@
     var g = c.getContext("2d");
     function r(x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); }
 
-    var bob = step ? 1 : 0;
+    var bob = 0; /* Phase 214: no vertical bob */
     r(2, 15, 16, 3, "rgba(0,0,0,0.42)");
 
     if (dir === "left" || dir === "right") {
@@ -369,7 +369,7 @@
 
     var _mrs = window.SL && window.SL._moveRenderState;
     var stepFrame = moving ? ((_mrs && typeof _mrs.walkCycle === "number") ? (Math.floor(_mrs.walkCycle) & 1) : (moveProgress > 0.5 ? 1 : 0)) : 0;
-    var _stepBob = moving ? Math.round(Math.abs(Math.sin(moveProgress * Math.PI * 2)) * 1.4) : 0;
+    var _stepBob = 0; /* Phase 214: no vertical bob */
     var entities = [];
 
     var hx = moving ? (moveFromX + (moveToX - moveFromX) * moveProgress) * TILE : st.x * TILE;
@@ -386,7 +386,7 @@
       var fpy = moving ? (fromP.y + (toP.y - fromP.y) * moveProgress) * TILE : fromP.y * TILE;
       var movedThisStep = moving && (fromP.x !== toP.x || fromP.y !== toP.y);
       var fdir = movedThisStep ? dirBetween(fromP.x, fromP.y, toP.x, toP.y, fromP.dir) : (fromP.dir || st.dir || "down");
-      var allyBob = movedThisStep ? Math.round(Math.abs(Math.sin((moveProgress + (i * 0.25)) * Math.PI * 2)) * 1.2) : 0;
+      var allyBob = 0; /* Phase 214: no vertical bob */
       entities.push({
         kind: "ally", order: i, px: fpx, py: fpy - allyBob,
         dir: fdir, step: movedThisStep ? ((stepFrame + (i % 2)) % 2) : 0, unit: party[i]

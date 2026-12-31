@@ -150,8 +150,8 @@ const hpStoppedAtOne = hero.hp === 1;
 P.castPoisonWard(stateObj, { fieldSteps: 10, battleTurns: 0 });
 const swBlocked = P.onFieldStep(swampMap, stateObj, { rng: () => 0.01 });
 check(
-  '毒フィールド踏みダメージ(HP1止め救済)・毒付与・浄化の歩み無効化が機能',
-  swHit.swampHit && hpStoppedAtOne && hero._poisoned && swBlocked.avoidedSwamp && stateObj.v121PoisonWardSteps === 9,
+  '毒フィールド踏みダメージ(HP1止め救済)・非被毒・浄化の歩み無効化が機能',
+  swHit.swampHit && hpStoppedAtOne && !hero._poisoned && swBlocked.avoidedSwamp && stateObj.v121PoisonWardSteps === 9,
   `hp=${hero.hp}, wardLeft=${stateObj.v121PoisonWardSteps}`
 );
 
@@ -166,7 +166,7 @@ for (let step = 0; step < 4; step++) {
   if (r.poisonedWalkHit) walkHit = true;
 }
 check(
-  '毒状態でのフィールド歩行4歩ごとスリップダメージが機能',
+  '毒状態でのフィールド歩行1歩ごとスリップダメージ(HP1止め)が機能',
   walkHit && hero.hp < 10 && hero.hp >= 1,
   `hp 10->${hero.hp}`
 );

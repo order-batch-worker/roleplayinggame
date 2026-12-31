@@ -1847,26 +1847,112 @@
       _mapEntryGraceTicks = 45;
       _lastPlayerMoveDir = "";
     }
+    function findRouteAnchorAndOffTileP214(mObj, el, idx, usedList) {
+      var base = { routeX: el.x, routeY: el.y, offX: el.x, offY: el.y };
+      if (!mObj || !Array.isArray(mObj.grid) || !mObj.grid.length) return base;
+      var h = mObj.grid.length;
+      var w = mObj.grid[0].length;
+      var warps = Array.isArray(mObj.warps) ? mObj.warps : [];
+
+      function nearWarp(x, y, minD) {
+        for (var wi = 0; wi < warps.length; wi++) {
+          if (Math.abs(warps[wi].x - x) + Math.abs(warps[wi].y - y) < minD) return true;
+        }
+        return false;
+      }
+      function usedTooClose(x, y) {
+        for (var ui = 0; ui < usedList.length; ui++) {
+          if (Math.abs(usedList[ui].x - x) + Math.abs(usedList[ui].y - y) < 3) return true;
+        }
+        return false;
+      }
+      function isRouteChar(ch) {
+        return ch === "r" || ch === "B" || ch === "C";
+      }
+
+      // 導線（道タイル・橋・カーペット、または導線隣接）から最適な初期配置を選出
+      var bestRoute = null;
+      var bestScore = 1e9;
+      for (var y = 1; y < h - 1; y++) {
+        var row = mObj.grid[y];
+        for (var x = 1; x < w - 1; x++) {
+          if (isStaticTileBlockedForElite(mObj, x, y)) continue;
+          if (nearWarp(x, y, 3)) continue;
+          if (usedTooClose(x, y)) continue;
+          var ch = row[x];
+          var onRoad = isRouteChar(ch);
+          var adjRoad = !onRoad && (
+            isRouteChar((mObj.grid[y - 1] || "")[x]) ||
+            isRouteChar((mObj.grid[y + 1] || "")[x]) ||
+            isRouteChar(row[x - 1]) ||
+            isRouteChar(row[x + 1])
+          );
+          if (!onRoad && !adjRoad) continue;
+          var dOrig = Math.abs(x - el.x) + Math.abs(y - el.y);
+          var sc = dOrig + (onRoad ? 0 : 1.4) + (idx * 0.15);
+          if (sc < bestScore) {
+            bestScore = sc;
+            bestRoute = { x: x, y: y };
+          }
+        }
+      }
+      if (bestRoute) {
+        base.routeX = bestRoute.x;
+        base.routeY = bestRoute.y;
+      }
+
+      // 導線から2〜3マス外れた退避ポイント（offX, offY）を選出
+      var bestOff = null;
+      var bestOffScore = -1e9;
+      for (var oy = Math.max(1, base.routeY - 3); oy <= Math.min(h - 2, base.routeY + 3); oy++) {
+        for (var ox = Math.max(1, base.routeX - 3); ox <= Math.min(w - 2, base.routeX + 3); ox++) {
+          var distR = Math.abs(ox - base.routeX) + Math.abs(oy - base.routeY);
+          if (distR < 2 || distR > 3) continue;
+          if (isStaticTileBlockedForElite(mObj, ox, oy)) continue;
+          var och = mObj.grid[oy][ox];
+          var offScore = (isRouteChar(och) ? -4 : 6) + (distR === 2 ? 2 : 1) - (usedTooClose(ox, oy) ? 5 : 0);
+          if (offScore > bestOffScore) {
+            bestOffScore = offScore;
+            bestOff = { x: ox, y: oy };
+          }
+        }
+      }
+      if (bestOff) {
+        base.offX = bestOff.x;
+        base.offY = bestOff.y;
+      }
+      return base;
+    }
+
     if (!_eliteRuntimeMap[mapId]) {
       var list = pickActiveElitesForMapP213(mapId);
+      var usedAnchorsP214 = [];
       _eliteRuntimeMap[mapId] = list.map(function (el, idx) {
+        var anc = findRouteAnchorAndOffTileP214(mapObj, el, idx, usedAnchorsP214);
+        usedAnchorsP214.push({ x: anc.routeX, y: anc.routeY });
         return {
           el: el,
-          x: el.x,
-          y: el.y,
-          homeX: el.x,
-          homeY: el.y,
-          fromX: el.x,
-          fromY: el.y,
-          toX: el.x,
-          toY: el.y,
+          x: anc.routeX,
+          y: anc.routeY,
+          homeX: anc.routeX,
+          homeY: anc.routeY,
+          routeX: anc.routeX,
+          routeY: anc.routeY,
+          offX: anc.offX,
+          offY: anc.offY,
+          patrolPhase: "on_route", // on_route -> leaving_route -> off_route -> returning_route
+          phaseTicks: 115 + (idx * 35),
+          fromX: anc.routeX,
+          fromY: anc.routeY,
+          toX: anc.routeX,
+          toY: anc.routeY,
           moving: false,
           moveProg: 0,
           moveSpeed: 0.06,
           dir: "down",
           state: "patrol", // patrol | chase | retreat | defeated
           defeated: false,
-          waitTicks: 24 + (idx * 17) % 42,
+          waitTicks: 18 + (idx * 15) % 30,
           alertTimer: 0,
           cooldown: 0,
           evadeCount: 0,
@@ -2141,9 +2227,10 @@
         return true;
       }
 
-      // 状態遷移：一定距離に入ったら接近追跡へ
+      // 状態遷移：一定距離に入ったら接近追跡へ（導線から外れて待機中は索敵距離を短縮し、待ってすり抜ける駆け引きを成立させる）
       if (rt.state === "patrol") {
-        if (_mapEntryGraceTicks <= 0 && rt.cooldown <= 0 && dist <= detectR) {
+        var effDetectR = (rt.patrolPhase === "off_route") ? Math.min(2, detectR) : detectR;
+        if (_mapEntryGraceTicks <= 0 && rt.cooldown <= 0 && dist <= effDetectR) {
           rt.state = "chase";
           rt.alertTimer = 14;
           rt.waitTicks = 6;
@@ -2216,49 +2303,73 @@
           }
         }
       } else {
-        // 通常徘徊（縄張り内をランダムに1歩）
-        var dirs = [
-          { dx: 1, dy: 0, dir: "right" },
-          { dx: -1, dy: 0, dir: "left" },
-          { dx: 0, dy: 1, dir: "down" },
-          { dx: 0, dy: -1, dir: "up" }
-        ];
-        // シャッフル
-        for (var k = dirs.length - 1; k > 0; k--) {
-          var r = Math.floor(Math.random() * (k + 1));
-          var tmp = dirs[k]; dirs[k] = dirs[r]; dirs[r] = tmp;
+        // Phase 214: 導線パトロール周期（導線上待機 → 導線から外れる → すり抜け猶予待機 → 導線へ戻る）
+        var rx = typeof rt.routeX === "number" ? rt.routeX : rt.homeX;
+        var ry = typeof rt.routeY === "number" ? rt.routeY : rt.homeY;
+        var ox = typeof rt.offX === "number" ? rt.offX : rt.homeX;
+        var oy = typeof rt.offY === "number" ? rt.offY : rt.homeY;
+        if (!rt.patrolPhase) rt.patrolPhase = "on_route";
+        if (typeof rt.phaseTicks !== "number") rt.phaseTicks = 120;
+
+        if (rt.patrolPhase === "on_route") {
+          rt.phaseTicks -= Math.max(12, ds);
+          if (rt.phaseTicks <= 0) {
+            rt.patrolPhase = "leaving_route";
+            rt.waitTicks = 6;
+          } else {
+            rt.waitTicks = 12;
+          }
+        } else if (rt.patrolPhase === "leaving_route") {
+          if (rt.x === ox && rt.y === oy) {
+            rt.patrolPhase = "off_route";
+            rt.phaseTicks = 175;
+            rt.waitTicks = 14;
+          } else {
+            var stepOff = pickEliteStepTowards(mapObj, rts, rt, ox, oy, false, st);
+            if (stepOff) {
+              rt.moving = true;
+              rt.fromX = rt.x; rt.fromY = rt.y;
+              rt.toX = stepOff.x; rt.toY = stepOff.y;
+              rt.dir = stepOff.dir;
+              rt.moveProg = 0;
+              rt.moveSpeed = 0.048;
+              rt.waitTicks = 10;
+            } else {
+              rt.patrolPhase = "off_route";
+              rt.phaseTicks = 150;
+              rt.waitTicks = 18;
+            }
+          }
+        } else if (rt.patrolPhase === "off_route") {
+          rt.phaseTicks -= Math.max(12, ds);
+          if (rt.phaseTicks <= 0) {
+            rt.patrolPhase = "returning_route";
+            rt.waitTicks = 6;
+          } else {
+            rt.waitTicks = 12;
+          }
+        } else {
+          if (rt.x === rx && rt.y === ry) {
+            rt.patrolPhase = "on_route";
+            rt.phaseTicks = 135;
+            rt.waitTicks = 14;
+          } else {
+            var stepBack = pickEliteStepTowards(mapObj, rts, rt, rx, ry, false, st);
+            if (stepBack) {
+              rt.moving = true;
+              rt.fromX = rt.x; rt.fromY = rt.y;
+              rt.toX = stepBack.x; rt.toY = stepBack.y;
+              rt.dir = stepBack.dir;
+              rt.moveProg = 0;
+              rt.moveSpeed = 0.048;
+              rt.waitTicks = 10;
+            } else {
+              rt.patrolPhase = "on_route";
+              rt.phaseTicks = 120;
+              rt.waitTicks = 18;
+            }
+          }
         }
-        var moved = false;
-        var backChoice = null;
-        for (var d = 0; d < dirs.length; d++) {
-          var nx = rt.x + dirs[d].dx;
-          var ny = rt.y + dirs[d].dy;
-          if (Math.abs(nx - rt.homeX) + Math.abs(ny - rt.homeY) > patrolR) continue;
-          if (isStaticTileBlockedForElite(mapObj, nx, ny)) continue;
-          if (isOccupiedByOtherElite(rts, rt, nx, ny)) continue;
-          if (nx === st.x && ny === st.y) continue;
-          if (nx === rt.lastX && ny === rt.lastY && !backChoice) { backChoice = { nx: nx, ny: ny, dir: dirs[d].dir }; continue; }
-          rt.moving = true;
-          rt.fromX = rt.x; rt.fromY = rt.y;
-          rt.toX = nx; rt.toY = ny;
-          rt.dir = dirs[d].dir;
-          rt.moveProg = 0;
-          rt.moveSpeed = 0.056;
-          rt.waitTicks = 28 + Math.floor(Math.random() * 34);
-          moved = true;
-          break;
-        }
-        if (!moved && backChoice) {
-          rt.moving = true;
-          rt.fromX = rt.x; rt.fromY = rt.y;
-          rt.toX = backChoice.nx; rt.toY = backChoice.ny;
-          rt.dir = backChoice.dir;
-          rt.moveProg = 0;
-          rt.moveSpeed = 0.054;
-          rt.waitTicks = 30 + Math.floor(Math.random() * 30);
-          moved = true;
-        }
-        if (!moved) rt.waitTicks = 36;
       }
     }
     return false;

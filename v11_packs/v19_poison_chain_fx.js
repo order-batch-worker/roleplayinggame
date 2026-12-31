@@ -11,6 +11,7 @@
   var FIELD_BAR_ID = "v19-p121-field-poison-bar";
   var FLASH_ID = "v19-p121-poison-flash";
   var FLOAT_ID = "v19-p121-poison-float";
+  var FIELD_POISON_MIN_HP = 1; /* Phase 214: 初期設定はHP1で踏みとどまる */
 
   function getState() {
     try { return SL.State && typeof SL.State.get === "function" ? SL.State.get() : null; } catch (_) { return null; }
@@ -574,10 +575,10 @@
         playSynthSE("poison_evade");
         msgList.push("🛡️ 毒対策防具の加護で 毒の沼地をやりすごした！");
       } else {
+        // Phase 214: 毒の沼に入っているときだけ沼ダメージ（毒状態には侵されない・初期設定HP1止め）
         swampHit = true;
         playSynthSE("swamp");
         flashPoisonScreen({ perStep: true, opacity: 0.58, duration: 240 });
-        var newly = [];
         var maxSwampLoss = 0;
         var totalSwampLoss = 0;
         for (var i = 0; i < st.party.length; i++) {
@@ -585,48 +586,45 @@
           if (!u || u.hp <= 0) continue;
           var prevHpS = u.hp;
           var sDmg = Math.max(1, Math.min(4, Math.round((u.maxHp || 30) * 0.06)));
-          u.hp = Math.max(1, u.hp - sDmg); // フィールド移動死は防止（HP1止め）
+          u.hp = Math.max(FIELD_POISON_MIN_HP, u.hp - sDmg);
           var actualLoss = Math.max(0, prevHpS - u.hp);
           if (actualLoss > maxSwampLoss) maxSwampLoss = actualLoss;
           totalSwampLoss += actualLoss;
-          if (!u._poisoned) {
-            var pr = tryInflictPoison(u, { isEnemy: false, chance: 0.35, state: st, rng: rng, silentFx: true });
-            if (pr.applied) newly.push(u.name);
-          }
         }
         var floatLbl = totalSwampLoss > 0
-          ? ("🟣 毒沼 HP -" + maxSwampLoss + (newly.length ? "（☠️毒！）" : ""))
+          ? ("🟣 毒沼 HP -" + maxSwampLoss)
           : ("🟣 毒沼！（HP1 踏みとどまり）");
         showPoisonStepFloat(floatLbl);
-        msgList.push("🟣 毒の沼地をふんだ！" + (newly.length ? (" " + newly.join("・") + " が毒にかかった！") : (totalSwampLoss > 0 ? ("（HP -" + maxSwampLoss + "）") : "（HPに軽いダメージ）")));
+        msgList.push("🟣 毒の沼地に入った！" + (totalSwampLoss > 0 ? ("（HP -" + maxSwampLoss + "）") : "（HP1で踏みとどまった！）"));
       }
     }
 
-    // 既存の毒状態による歩行スリップ（4歩ごと・HP1止め）
+    // Phase 214: 戦闘で毒に侵された場合はフィールド上でも1歩歩くごとに毒ダメージ（初期設定HP1止め）
     var hasPoisoned = st.party.some(function (u) { return u && u.hp > 0 && u._poisoned; });
-    if (hasPoisoned && !isSwamp) {
-      st._v121PoisonStepCnt = (Number(st._v121PoisonStepCnt || 0) + 1);
-      if (st._v121PoisonStepCnt >= 4) {
-        st._v121PoisonStepCnt = 0;
-        poisonedWalkHit = true;
+    if (hasPoisoned) {
+      st._v121PoisonStepCnt = 0;
+      poisonedWalkHit = true;
+      if (!swampHit) {
         playSynthSE("poison");
-        flashPoisonScreen({ perStep: true, opacity: 0.52, duration: 260 });
-        var names = [];
-        var maxPoisonLoss = 0;
-        for (var j = 0; j < st.party.length; j++) {
-          var pu = st.party[j];
-          if (!pu || pu.hp <= 0 || !pu._poisoned) continue;
-          var prevHpP = pu.hp;
-          var pDmg = Math.max(1, Math.min(3, Math.round((pu.maxHp || 30) * 0.05)));
-          pu.hp = Math.max(1, pu.hp - pDmg);
-          var actP = Math.max(0, prevHpP - pu.hp);
-          if (actP > maxPoisonLoss) maxPoisonLoss = actP;
-          names.push(pu.name);
-        }
-        showPoisonStepFloat(maxPoisonLoss > 0 ? ("☠️ 毒 HP -" + maxPoisonLoss) : "☠️ 毒！（HP1）");
-        msgList.push("☠️ " + names.join("・") + " は 毒で体力を奪われた！（どくけし草・きよめの光で治そう）");
+        flashPoisonScreen({ perStep: true, opacity: 0.52, duration: 240 });
       }
-    } else if (!hasPoisoned) {
+      var names = [];
+      var maxPoisonLoss = 0;
+      for (var j = 0; j < st.party.length; j++) {
+        var pu = st.party[j];
+        if (!pu || pu.hp <= 0 || !pu._poisoned) continue;
+        var prevHpP = pu.hp;
+        var pDmg = Math.max(1, Math.min(3, Math.round((pu.maxHp || 30) * (pu._poisonHeavy ? 0.06 : 0.04))));
+        pu.hp = Math.max(FIELD_POISON_MIN_HP, pu.hp - pDmg);
+        var actP = Math.max(0, prevHpP - pu.hp);
+        if (actP > maxPoisonLoss) maxPoisonLoss = actP;
+        names.push(pu.name);
+      }
+      if (!swampHit) {
+        showPoisonStepFloat(maxPoisonLoss > 0 ? ("☠️ 毒 HP -" + maxPoisonLoss) : "☠️ 毒！（HP1）");
+      }
+      msgList.push("☠️ " + names.join("・") + " は 毒のダメージを受けた！（どくけし草・きよめの光で治そう）");
+    } else {
       st._v121PoisonStepCnt = 0;
     }
 
@@ -884,7 +882,9 @@
   }
 
   SL.V19PoisonChain = {
-    _ver: 1,
+    _ver: 2,
+    FIELD_POISON_MIN_HP: FIELD_POISON_MIN_HP,
+    setFieldPoisonMinHp: function (v) { FIELD_POISON_MIN_HP = Math.max(0, Math.floor(Number(v) || 0)); SL.V19PoisonChain.FIELD_POISON_MIN_HP = FIELD_POISON_MIN_HP; },
     getUnitPoisonResist: getUnitPoisonResist,
     hasSwampImmunity: hasSwampImmunity,
     calcPoisonElemMult: calcPoisonElemMult,

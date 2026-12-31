@@ -63,7 +63,8 @@ const RPG_CORE_SET = new Set([
   "v11_packs/v19_poison_chain_fx.js",
   "v11_packs/v19_status_tactics.js",
   "v11_packs/v19_explore_growth.js",
-  "v11_packs/v19_companion_synergy.js"
+  "v11_packs/v19_companion_synergy.js",
+  "v11_packs/v19_p214_dq_systems.js"
 ]);
 
 // 家庭学習Web版: ハブ最速起動に必須の同期Core
@@ -426,8 +427,8 @@ function main() {
   const quizPacks = extractQuizPacks(html);
   const allSrcs = packTags.map(t => t.relPath);
 
-  if (allSrcs.length !== 123) {
-    throw new Error(`Expected 123 v11_packs scripts in index.html, got ${allSrcs.length}`);
+  if (allSrcs.length !== 124) {
+    throw new Error(`Expected 124 v11_packs scripts in index.html, got ${allSrcs.length}`);
   }
 
   const idxPark = allSrcs.indexOf("v11_packs/v14_park_core.js");
@@ -629,7 +630,7 @@ function main() {
       const startPos = nextHtml.indexOf(firstTag);
       const endPos = nextHtml.lastIndexOf(lastTag) + lastTag.length;
       if (startPos < 0 || endPos <= startPos) {
-        throw new Error("Could not locate 123 script block in index.html");
+        throw new Error("Could not locate 124 script block in index.html");
       }
       const block = nextHtml.slice(startPos, endPos);
       const wrapped = `<template id="sl-source-pack-manifest">\n${block}\n</template>\n${rpgLoaderHtml}`;

@@ -1468,6 +1468,10 @@ function rebuildQuizIndex(force) {
           handleDefeat();
           return;
         }
+        if (typeof startNewRoundP214 === "function") {
+          startNewRoundP214();
+          return;
+        }
         var nextIdx = findNextAlive(0);
         if (nextIdx === -1) {
           handleDefeat();
@@ -3098,17 +3102,108 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
       syncTargetEnemy();
       advanceTurn();
     }
-    function advanceTurn() {
-      if (!active || getAliveEnemies().length === 0) { hideCommands(); return; }
-      syncTargetEnemy();
-      var next = findNextAlive(actingIdx + 1);
-      if (next !== -1) { actingIdx = next; showCommands(); }
-      else {
-        hideCommands();
-        var aliveNow = getAliveEnemies();
-        setLog((aliveNow.length > 1 ? "敵たち（" + aliveNow.length + "体）" : enemy.name) + " の ようすを うかがっている…");
-        wait(560, enemyTurn);
+    // Phase 214: 敵味方混在の素早さ順行動キュー＆リーダー一撃致死時の先制救済
+    var p214TurnQueue = [];
+    var p214RoundSleep = false;
+    var p214RoundBlind = false;
+    var p214RoundSeal = false;
+    var p214DefQuizUsed = false;
+
+    function finishBattleRoundP214() {
+      var party = window.SL.State.get().party;
+      for (var k = 0; k < party.length; k++) if (party[k]) party[k]._defending = false;
+      var _pTick = (window.SL.V19PoisonChain && window.SL.V19PoisonChain.processBattlePoisonTick)
+        ? window.SL.V19PoisonChain.processBattlePoisonTick(party, enemies, window.SL.State.get())
+        : { logs: [], anyHit: false };
+      var _bTick = (window.SL.V19StatusTactics && window.SL.V19StatusTactics.processBurnTick)
+        ? window.SL.V19StatusTactics.processBurnTick(party, enemies, window.SL.State.get())
+        : { logs: [], anyHit: false };
+      if (_bTick.logs && _bTick.logs.length) _pTick.logs = (_pTick.logs || []).concat(_bTick.logs);
+      var _proceedAfterTick = function () {
+        if (!active) return;
+        if (allPartyDead()) handleDefeat();
+        else if (getAliveEnemies().length === 0) handleVictory();
+        else { syncTargetEnemy(); renderEnemy(); renderParty(); startNewRoundP214(); }
+      };
+      if (_pTick.logs && _pTick.logs.length) {
+        renderEnemy(); renderParty();
+        setLog(_pTick.logs.slice(0, 3).join("\n"));
+        wait(850, _proceedAfterTick);
+      } else {
+        _proceedAfterTick();
       }
+    }
+
+    function startNewRoundP214() {
+      if (!active) return;
+      if (allPartyDead()) { handleDefeat(); return; }
+      if (getAliveEnemies().length === 0) { handleVictory(); return; }
+      syncTargetEnemy();
+      roundCount++;
+      p214RoundSleep = enemySleepTurns > 0; if (p214RoundSleep) enemySleepTurns--;
+      p214RoundBlind = enemyBlindTurns > 0; if (p214RoundBlind) enemyBlindTurns--;
+      p214RoundSeal = enemySealTurns > 0; if (p214RoundSeal) enemySealTurns--;
+      p214DefQuizUsed = false;
+      var party = window.SL.State.get().party;
+      if (window.SL.V19P214DQ && typeof window.SL.V19P214DQ.buildRoundTurnQueue === "function") {
+        var resQ = window.SL.V19P214DQ.buildRoundTurnQueue(party, enemies, {
+          enemyAtkMult: enemyAtkMult,
+          defBuff: defBuff,
+          mdefMult: mdefMult
+        });
+        p214TurnQueue = resQ.queue || [];
+      } else {
+        p214TurnQueue = [];
+        for (var pi = 0; pi < party.length; pi++) if (party[pi] && party[pi].hp > 0) p214TurnQueue.push({ side: "ally", idx: pi, unit: party[pi], spd: Number(party[pi].spd || 8) });
+        for (var ei = 0; ei < enemies.length; ei++) if (enemies[ei] && enemies[ei].hp > 0 && !enemies[ei]._fled) p214TurnQueue.push({ side: "enemy", idx: ei, enemy: enemies[ei], spd: Number(enemies[ei].spd || 8) });
+        p214TurnQueue.sort(function (a, b) { return b.spd - a.spd; });
+      }
+      dispatchNextTurnP214();
+    }
+
+    function dispatchNextTurnP214() {
+      if (!active) return;
+      if (allPartyDead()) { handleDefeat(); return; }
+      var aliveEnemiesNow = getAliveEnemies();
+      if (aliveEnemiesNow.length === 0) {
+        var anyKilled = enemies.some(function (e) { return e && !e._fled; });
+        if (anyKilled) handleVictory();
+        else endBattle(false);
+        return;
+      }
+      syncTargetEnemy();
+      var party = window.SL.State.get().party;
+      while (p214TurnQueue.length > 0) {
+        var nextItem = p214TurnQueue.shift();
+        if (nextItem.side === "ally") {
+          var au = party[nextItem.idx];
+          if (!au || au.hp <= 0) continue;
+          actingIdx = nextItem.idx;
+          showCommands();
+          return;
+        } else if (nextItem.side === "enemy") {
+          var en = nextItem.enemy;
+          if (!en || en.hp <= 0 || en._fled) continue;
+          hideCommands();
+          executeSingleEnemyActionP214(en, dispatchNextTurnP214);
+          return;
+        }
+      }
+      hideCommands();
+      finishBattleRoundP214();
+    }
+
+    function advanceTurn() {
+      if (!active) { hideCommands(); return; }
+      if (getAliveEnemies().length === 0) {
+        hideCommands();
+        var anyKilledA = enemies.some(function (e) { return e && !e._fled; });
+        if (anyKilledA) handleVictory();
+        else endBattle(false);
+        return;
+      }
+      syncTargetEnemy();
+      dispatchNextTurnP214();
     }
 
     function triggerScreenShake() {
@@ -3130,60 +3225,36 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
       }
     }
 
-    function enemyTurn() {
-      var aliveEnemies = getAliveEnemies();
-      if (!active || aliveEnemies.length === 0) { hideCommands(); return; }
-      syncTargetEnemy();
-      if (window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.onBattleStateTick) { window.SL.MP.Bridge.onBattleStateTick(enemy, window.SL.State.get(), null, 'enemy'); }
-      hideCommands();
-      roundCount++;
+    function executeSingleEnemyActionP214(curE, onDone) {
+      if (!active || !curE || curE.hp <= 0 || curE._fled) { if (onDone) onDone(); return; }
+      if (allPartyDead()) { handleDefeat(); return; }
+      if (window.SL && window.SL.MP && window.SL.MP.Bridge && window.SL.MP.Bridge.onBattleStateTick) { window.SL.MP.Bridge.onBattleStateTick(curE, window.SL.State.get(), null, 'enemy'); }
       var party = window.SL.State.get().party;
       var dObj = window.SL.State.getDifficulty();
-      var sleepThisRound = enemySleepTurns > 0; if (sleepThisRound) enemySleepTurns--;
-      var blindThisRound = enemyBlindTurns > 0; if (blindThisRound) enemyBlindTurns--;
-      var sealThisRound = enemySealTurns > 0; if (sealThisRound) enemySealTurns--;
-      var defQuizUsedThisRound = false;
+      var sleepThisRound = p214RoundSleep;
+      var blindThisRound = p214RoundBlind;
+      var sealThisRound = p214RoundSeal;
+      var aliveEnemies = getAliveEnemies();
+      var defQuizUsedThisRound = p214DefQuizUsed;
 
-      function finishEnemyRound() {
-        for (var k = 0; k < party.length; k++) party[k]._defending = false;
-        var _pTick = (window.SL.V19PoisonChain && window.SL.V19PoisonChain.processBattlePoisonTick)
-          ? window.SL.V19PoisonChain.processBattlePoisonTick(party, enemies, window.SL.State.get())
-          : { logs: [], anyHit: false };
-        var _bTick = (window.SL.V19StatusTactics && window.SL.V19StatusTactics.processBurnTick)
-          ? window.SL.V19StatusTactics.processBurnTick(party, enemies, window.SL.State.get())
-          : { logs: [], anyHit: false };
-        if (_bTick.logs && _bTick.logs.length) _pTick.logs = (_pTick.logs || []).concat(_bTick.logs);
-        var _proceedAfterPoison = function () {
-          if (!active) return;
-          if (allPartyDead()) handleDefeat();
-          else if (getAliveEnemies().length === 0) handleVictory();
-          else { syncTargetEnemy(); renderEnemy(); renderParty(); actingIdx = findNextAlive(0); showCommands(); }
-        };
-        if (_pTick.logs && _pTick.logs.length) {
-          renderEnemy(); renderParty();
-          setLog(_pTick.logs.slice(0, 3).join("\n"));
-          wait(850, _proceedAfterPoison);
-        } else {
-          _proceedAfterPoison();
-        }
-      }
-
-      function stepActor(actorIdx) {
+      function stepActor() {
         if (!active) return;
         if (allPartyDead()) { handleDefeat(); return; }
-        if (actorIdx >= aliveEnemies.length) { finishEnemyRound(); return; }
-        var curE = aliveEnemies[actorIdx];
-        if (!curE || curE.hp <= 0) { stepActor(actorIdx + 1); return; }
+        if (!curE || curE.hp <= 0) { if (onDone) onDone(); return; }
 
         if (curE.species && curE.species.isMetal && !curE._metalSealed) {
-          var _fleeRate = curE.species.fleeRate || 0.50;
+          var _fleeRate = typeof curE.species.fleeRate === "number" ? curE.species.fleeRate : 0.375;
           if (Math.random() < _fleeRate) {
-            try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("escape"); } catch (_) { void _; }
+            try { window.SL.Audio && window.SL.Audio.playSE && window.SL.Audio.playSE("escape"); } catch (errF) { void errF; }
             curE.hp = 0; curE._countedDead = true; curE._fled = true;
             renderEnemy();
-            setLog(curE.name + " は 素早く身をひるがえして 逃げ出してしまった！\n（ヒント：『メタル封じのすず』を使うと逃走を止められるぞ！）");
-            if (getAliveEnemies().length === 0) { wait(1000, function(){ endBattle(false); }); return; }
-            wait(850, function(){ stepActor(actorIdx + 1); });
+            setLog(curE.name + " は 素早く身をひるがえして 逃げ出してしまった！\n（ヒント：素早さの高い仲間や『メタル封じのすず』で逃走前に仕留めよう！）");
+            if (getAliveEnemies().length === 0) {
+              var anyDefeated = enemies.some(function (x) { return x && !x._fled; });
+              wait(950, function () { if (anyDefeated) handleVictory(); else endBattle(false); });
+              return;
+            }
+            wait(820, function () { if (onDone) onDone(); });
             return;
           }
         }
@@ -3194,7 +3265,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
 
         if (sleepThisRound) {
           setLog("💤 " + curE.name + " は ぐっすり 眠っている…！");
-          wait(680, function(){ stepActor(actorIdx + 1); });
+          wait(680, function(){ if (onDone) onDone(); });
           return;
         }
         if (window.SL.V19StatusTactics && window.SL.V19StatusTactics.checkActorBeforeTurn) {
@@ -3202,14 +3273,14 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
           if (_stPreE && _stPreE.skip) {
             renderEnemy();
             setLog(_stPreE.msg);
-            wait(680, function(){ stepActor(actorIdx + 1); });
+            wait(680, function(){ if (onDone) onDone(); });
             return;
           }
         }
         if (blindThisRound && Math.random() < 0.48) {
           window.SL.Audio.playSE("cancel");
           setLog(curE.name + " の こうげき！\n……しかし 幻影に惑わされ 空を切った！（ミス！）");
-          wait(680, function(){ stepActor(actorIdx + 1); });
+          wait(680, function(){ if (onDone) onDone(); });
           return;
         }
 
@@ -3355,7 +3426,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
             }
             if (curE.allSubjects && roundCount % 2 === 0) { var nextAttr = pickValidEnemyAttr(null); curE.attrSubject = nextAttr; renderEnemy(); msg += "\n⚡ " + curE.name + " の教科属性が【" + nextAttr + "】に変化した！"; }
             renderParty(); setLog(msg);
-            wait(aliveEnemies.length > 1 ? 740 : 900, function() { stepActor(actorIdx + 1); });
+            wait(aliveEnemies.length > 1 ? 700 : 840, function() { if (onDone) onDone(); });
           };
           if (!blocked && window.SL.V18BattlePro && typeof window.SL.V18BattlePro.playEnemyAction === "function") {
             setLog(curE.name + (_isEnemyMagic ? (" は 「" + usedSkillName + "」 を となえた！") : (" の " + (usedSkillName ? "「" + usedSkillName + "」！" : "こうげき！"))));
@@ -3365,14 +3436,18 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         };
 
         if (!defQuizUsedThisRound && window.SL.V12 && window.SL.V12.maybeEnemyDefenseQuiz) {
-          defQuizUsedThisRound = true;
+          p214DefQuizUsed = true;
           window.SL.V12.maybeEnemyDefenseQuiz(curE, tgt, dmg, roundCount, resolveEnemyHit);
         } else {
           resolveEnemyHit(dmg, false);
         }
       }
 
-      stepActor(0);
+      stepActor();
+    }
+
+    function enemyTurn() {
+      dispatchNextTurnP214();
     }
 
     function handleVictory() {
@@ -3461,7 +3536,7 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
         var recInfo = (window.SL.V14Balance && window.SL.V14Balance.calcRecruitRate)
           ? window.SL.V14Balance.calcRecruitRate(sp, { sparkBonus: sparkBonus, diffBonus: dObjV.recruitBonus || 0 })
           : { rate: Math.min(0.25, (sp.recruitRate || 0) * 0.4), canRecruit: !enemy.isBoss };
-        if (!enemy.isBoss && !enemy.isSuperBoss && !enemy.isLastBoss && recInfo.canRecruit && totalAllies < 12 && Math.random() < recInfo.rate) askRecruit(sp);
+        if (!enemy.isBoss && !enemy.isSuperBoss && !enemy.isLastBoss && !(sp && sp.noRecruit) && !enemy.noRecruit && recInfo.canRecruit && totalAllies < 12 && Math.random() < recInfo.rate) askRecruit(sp);
         else showContinueBtn("victory");
       }
       function showVictoryPage() {
@@ -3629,9 +3704,10 @@ enemy.hp = Math.max(0, enemy.hp - dmg);
       /*V14_BAL_ST*/ window.__slV14LogNote="";var _v14bn=(window.SL&&window.SL.V14Balance?window.SL.V14Balance.battleBanner(enemy):"");
       if (window.SL.V19PoisonChain && window.SL.V19PoisonChain.onBattleStart) window.SL.V19PoisonChain.onBattleStart(enemies, window.SL.State.get());
       if (window.SL.V19StatusTactics && window.SL.V19StatusTactics.onBattleStart) window.SL.V19StatusTactics.onBattleStart(enemies, window.SL.State.get());
+      if (window.SL.V19P214DQ && window.SL.V19P214DQ.onRareBattleStart) window.SL.V19P214DQ.onRareBattleStart(enemy, overlay);
       setLog((window.SL.V18MultiBattle && window.SL.V18MultiBattle.formatAppearanceLog) ? window.SL.V18MultiBattle.formatAppearanceLog(enemies, _v14bn) : ((enemy.isBoss ? "【ボス出現！】" : "") + enemy.name + "（属性：" + enemy.attrSubject + "）が あらわれた！" + (_v14bn ? "\n" + _v14bn : "")));
-      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (_) { void _; }
-      wait(850, showCommands);
+      try { window.SL.V18MultiBattle && window.SL.V18MultiBattle.setTargetSelectMode && window.SL.V18MultiBattle.setTargetSelectMode(overlay, false); } catch (errTs) { void errTs; }
+      wait(850, startNewRoundP214);
     }
 
     // 戦闘フリーズ自動検知ウォッチドッグ（コマンドもサブパネルも閉じたまま待機タイマー無しの異常を自動復旧）

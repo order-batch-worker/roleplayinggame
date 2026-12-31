@@ -1,10 +1,10 @@
 {
   "phase": 194,
-  "generatedAt": "2026-12-30T19:03:14.280Z",
+  "generatedAt": "2026-12-31T04:08:01.298Z",
   "quizPackCount": 35,
   "rpg": {
-    "buildHash": "8e0100c2472e",
-    "coreUrl": "web_bundles/rpg_core.bundle.js?v=fc6439705f",
+    "buildHash": "b3afbee38a02",
+    "coreUrl": "web_bundles/rpg_core.bundle.js?v=29718bc55b",
     "lazySteps": [
       {
         "id": "quiz_mp",
@@ -31,11 +31,11 @@
         "url": "web_bundles/rpg_lazy_retro_srs.bundle.js?v=e6023237c2"
       }
     ],
-    "swUrl": "./sw.js?v=8e0100c2472e",
+    "swUrl": "./sw.js?v=b3afbee38a02",
     "bundles": {
       "core": {
         "file": "web_bundles/rpg_core.bundle.js",
-        "count": 42,
+        "count": 43,
         "files": [
           "v11_packs/v14_student_quiz.js",
           "v11_packs/v14_exp_ui.js",
@@ -78,12 +78,13 @@
           "v11_packs/v19_poison_chain_fx.js",
           "v11_packs/v19_status_tactics.js",
           "v11_packs/v19_explore_growth.js",
-          "v11_packs/v19_companion_synergy.js"
+          "v11_packs/v19_companion_synergy.js",
+          "v11_packs/v19_p214_dq_systems.js"
         ],
-        "rawBytes": 1523190,
-        "outBytes": 1528672,
-        "sha256": "fc6439705f384df0ad9728b9d1617100f68d54a5943b95f614ec593edec8cece",
-        "shortHash": "fc6439705f"
+        "rawBytes": 1593931,
+        "outBytes": 1599545,
+        "sha256": "29718bc55b6a798c13093cec8d46fbf8d5a6816f6c036efd55004f9396e7e15e",
+        "shortHash": "29718bc55b"
       },
       "quizMp": {
         "file": "web_bundles/rpg_lazy_quiz_mp.bundle.js",
@@ -207,8 +208,8 @@
     }
   },
   "homeStudy": {
-    "buildHash": "d66c8773f49c",
-    "coreRelUrl": "../web_bundles/home_core.bundle.js?v=017da40a7d",
+    "buildHash": "0499c43e840d",
+    "coreRelUrl": "../web_bundles/home_core.bundle.js?v=4925c372d9",
     "lazyStepsRel": [
       {
         "id": "quiz_audio",
@@ -231,8 +232,8 @@
         "url": "../web_bundles/home_lazy_srs.bundle.js?v=2685d32674"
       }
     ],
-    "swUrl": "./sw.js?v=d66c8773f49c",
-    "loaderHtml": "<!-- SL_WEB_BUNDLE_START -->\n<script src=\"../web_bundles/home_core.bundle.js?v=017da40a7d\"></script>\n<script>\n(function () {\n  window.SL = window.SL || {};\n  if (window.SL._OFFLINE_SINGLE_FILE || window.SL._isHomeStudyOfflineBundle) return;\n  var STEPS = [{\"id\":\"quiz_audio\",\"url\":\"../web_bundles/home_lazy_quiz_audio.bundle.js?v=564bdeb6a2\"},{\"id\":\"park_core\",\"url\":\"../v11_packs/v14_park_core.js?v=21bfa082e1\"},{\"id\":\"study_pdf\",\"url\":\"../web_bundles/home_lazy_study_pdf.bundle.js?v=61492f4ac2\"},{\"id\":\"v24_sec\",\"url\":\"../v11_packs/v24_security_defense_in_depth.js?v=221ceedf78\"},{\"id\":\"srs\",\"url\":\"../web_bundles/home_lazy_srs.bundle.js?v=2685d32674\"}];\n  var SW_URL = \"./sw.js?v=d66c8773f49c\";\n  var BUILD_HASH = \"d66c8773f49c\";\n  var loadedCount = 0;\n  var started = false;\n  var ready = false;\n  var readyPromise = null;\n  var resolveReady = null;\n  var readyCallbacks = [];\n  var origDocAdd = document.addEventListener.bind(document);\n  var origWinAdd = window.addEventListener.bind(window);\n  var shimInstalled = false;\n\n  function installLifecycleShim() {\n    if (shimInstalled) return;\n    shimInstalled = true;\n    document.addEventListener = function (type, listener, options) {\n      if (type === \"DOMContentLoaded\" && document.readyState !== \"loading\" && typeof listener === \"function\") {\n        setTimeout(function () {\n          try { listener.call(document, { type: \"DOMContentLoaded\" }); } catch (err) { console.error(err); }\n        }, 0);\n        return;\n      }\n      return origDocAdd(type, listener, options);\n    };\n    window.addEventListener = function (type, listener, options) {\n      if (type === \"load\" && document.readyState === \"complete\" && typeof listener === \"function\") {\n        setTimeout(function () {\n          try { listener.call(window, { type: \"load\" }); } catch (err) { console.error(err); }\n        }, 0);\n        return;\n      }\n      return origWinAdd(type, listener, options);\n    };\n  }\n\n  function prefetchAll() {\n    var head = document.head || document.documentElement;\n    if (!head || typeof document.createElement !== \"function\") return;\n    for (var i = 0; i < STEPS.length; i++) {\n      try {\n        var link = document.createElement(\"link\");\n        link.rel = \"preload\";\n        link.as = \"script\";\n        link.href = STEPS[i].url;\n        head.appendChild(link);\n      } catch (err) { void err; }\n    }\n  }\n\n  function loadScriptSequential(step) {\n    return new Promise(function (resolve) {\n      var s = document.createElement(\"script\");\n      s.src = step.url;\n      s.async = false;\n      s.setAttribute(\"data-sl-lazy-chunk\", step.id);\n      s.onload = function () { loadedCount++; resolve(true); };\n      s.onerror = function () { loadedCount++; resolve(false); };\n      (document.body || document.head || document.documentElement).appendChild(s);\n    });\n  }\n\n  function registerSwSafe() {\n    try {\n      if (!SW_URL) return;\n      if (location.protocol === \"file:\") return;\n      if (!window.isSecureContext) return;\n      if (!(\"serviceWorker\" in navigator)) return;\n      navigator.serviceWorker.register(SW_URL, { updateViaCache: \"none\" }).catch(function (err) { void err; });\n    } catch (err) { void err; }\n  }\n\n  function finishAll() {\n    ready = true;\n    if (resolveReady) resolveReady(true);\n    var cbs = readyCallbacks.slice();\n    readyCallbacks.length = 0;\n    for (var i = 0; i < cbs.length; i++) {\n      try { cbs[i](); } catch (err) { console.error(err); }\n    }\n    setTimeout(registerSwSafe, 150);\n  }\n\n  function startLazyPipeline() {\n    if (started) return readyPromise;\n    started = true;\n    installLifecycleShim();\n    prefetchAll();\n    readyPromise = new Promise(function (resolve) {\n      resolveReady = resolve;\n      var idx = 0;\n      function next() {\n        if (idx >= STEPS.length) {\n          finishAll();\n          return;\n        }\n        var step = STEPS[idx++];\n        loadScriptSequential(step).then(function () {\n          setTimeout(next, 0);\n        });\n      }\n      next();\n    });\n    return readyPromise;\n  }\n\n  window.SL.WebLoader = {\n    edition: \"home-study-web\",\n    buildHash: BUILD_HASH,\n    totalSteps: STEPS.length,\n    isReady: function () { return ready; },\n    getProgress: function () { return { loaded: loadedCount, total: STEPS.length, ready: ready }; },\n    ensureAll: function () {\n      if (ready) return Promise.resolve(true);\n      return startLazyPipeline();\n    },\n    onReady: function (cb) {\n      if (typeof cb !== \"function\") return;\n      if (ready) {\n        try { cb(); } catch (err) { console.error(err); }\n      } else {\n        readyCallbacks.push(cb);\n      }\n    }\n  };\n\n  function scheduleStart() {\n    if (typeof requestAnimationFrame === \"function\") {\n      requestAnimationFrame(function () {\n        setTimeout(startLazyPipeline, 0);\n      });\n    } else {\n      setTimeout(startLazyPipeline, 0);\n    }\n  }\n  if (document.readyState === \"loading\") {\n    origDocAdd(\"DOMContentLoaded\", scheduleStart, { once: true });\n  } else {\n    scheduleStart();\n  }\n})();\n</script>\n<!-- SL_WEB_BUNDLE_END -->",
+    "swUrl": "./sw.js?v=0499c43e840d",
+    "loaderHtml": "<!-- SL_WEB_BUNDLE_START -->\n<script src=\"../web_bundles/home_core.bundle.js?v=4925c372d9\"></script>\n<script>\n(function () {\n  window.SL = window.SL || {};\n  if (window.SL._OFFLINE_SINGLE_FILE || window.SL._isHomeStudyOfflineBundle) return;\n  var STEPS = [{\"id\":\"quiz_audio\",\"url\":\"../web_bundles/home_lazy_quiz_audio.bundle.js?v=564bdeb6a2\"},{\"id\":\"park_core\",\"url\":\"../v11_packs/v14_park_core.js?v=21bfa082e1\"},{\"id\":\"study_pdf\",\"url\":\"../web_bundles/home_lazy_study_pdf.bundle.js?v=61492f4ac2\"},{\"id\":\"v24_sec\",\"url\":\"../v11_packs/v24_security_defense_in_depth.js?v=221ceedf78\"},{\"id\":\"srs\",\"url\":\"../web_bundles/home_lazy_srs.bundle.js?v=2685d32674\"}];\n  var SW_URL = \"./sw.js?v=0499c43e840d\";\n  var BUILD_HASH = \"0499c43e840d\";\n  var loadedCount = 0;\n  var started = false;\n  var ready = false;\n  var readyPromise = null;\n  var resolveReady = null;\n  var readyCallbacks = [];\n  var origDocAdd = document.addEventListener.bind(document);\n  var origWinAdd = window.addEventListener.bind(window);\n  var shimInstalled = false;\n\n  function installLifecycleShim() {\n    if (shimInstalled) return;\n    shimInstalled = true;\n    document.addEventListener = function (type, listener, options) {\n      if (type === \"DOMContentLoaded\" && document.readyState !== \"loading\" && typeof listener === \"function\") {\n        setTimeout(function () {\n          try { listener.call(document, { type: \"DOMContentLoaded\" }); } catch (err) { console.error(err); }\n        }, 0);\n        return;\n      }\n      return origDocAdd(type, listener, options);\n    };\n    window.addEventListener = function (type, listener, options) {\n      if (type === \"load\" && document.readyState === \"complete\" && typeof listener === \"function\") {\n        setTimeout(function () {\n          try { listener.call(window, { type: \"load\" }); } catch (err) { console.error(err); }\n        }, 0);\n        return;\n      }\n      return origWinAdd(type, listener, options);\n    };\n  }\n\n  function prefetchAll() {\n    var head = document.head || document.documentElement;\n    if (!head || typeof document.createElement !== \"function\") return;\n    for (var i = 0; i < STEPS.length; i++) {\n      try {\n        var link = document.createElement(\"link\");\n        link.rel = \"preload\";\n        link.as = \"script\";\n        link.href = STEPS[i].url;\n        head.appendChild(link);\n      } catch (err) { void err; }\n    }\n  }\n\n  function loadScriptSequential(step) {\n    return new Promise(function (resolve) {\n      var s = document.createElement(\"script\");\n      s.src = step.url;\n      s.async = false;\n      s.setAttribute(\"data-sl-lazy-chunk\", step.id);\n      s.onload = function () { loadedCount++; resolve(true); };\n      s.onerror = function () { loadedCount++; resolve(false); };\n      (document.body || document.head || document.documentElement).appendChild(s);\n    });\n  }\n\n  function registerSwSafe() {\n    try {\n      if (!SW_URL) return;\n      if (location.protocol === \"file:\") return;\n      if (!window.isSecureContext) return;\n      if (!(\"serviceWorker\" in navigator)) return;\n      navigator.serviceWorker.register(SW_URL, { updateViaCache: \"none\" }).catch(function (err) { void err; });\n    } catch (err) { void err; }\n  }\n\n  function finishAll() {\n    ready = true;\n    if (resolveReady) resolveReady(true);\n    var cbs = readyCallbacks.slice();\n    readyCallbacks.length = 0;\n    for (var i = 0; i < cbs.length; i++) {\n      try { cbs[i](); } catch (err) { console.error(err); }\n    }\n    setTimeout(registerSwSafe, 150);\n  }\n\n  function startLazyPipeline() {\n    if (started) return readyPromise;\n    started = true;\n    installLifecycleShim();\n    prefetchAll();\n    readyPromise = new Promise(function (resolve) {\n      resolveReady = resolve;\n      var idx = 0;\n      function next() {\n        if (idx >= STEPS.length) {\n          finishAll();\n          return;\n        }\n        var step = STEPS[idx++];\n        loadScriptSequential(step).then(function () {\n          setTimeout(next, 0);\n        });\n      }\n      next();\n    });\n    return readyPromise;\n  }\n\n  window.SL.WebLoader = {\n    edition: \"home-study-web\",\n    buildHash: BUILD_HASH,\n    totalSteps: STEPS.length,\n    isReady: function () { return ready; },\n    getProgress: function () { return { loaded: loadedCount, total: STEPS.length, ready: ready }; },\n    ensureAll: function () {\n      if (ready) return Promise.resolve(true);\n      return startLazyPipeline();\n    },\n    onReady: function (cb) {\n      if (typeof cb !== \"function\") return;\n      if (ready) {\n        try { cb(); } catch (err) { console.error(err); }\n      } else {\n        readyCallbacks.push(cb);\n      }\n    }\n  };\n\n  function scheduleStart() {\n    if (typeof requestAnimationFrame === \"function\") {\n      requestAnimationFrame(function () {\n        setTimeout(startLazyPipeline, 0);\n      });\n    } else {\n      setTimeout(startLazyPipeline, 0);\n    }\n  }\n  if (document.readyState === \"loading\") {\n    origDocAdd(\"DOMContentLoaded\", scheduleStart, { once: true });\n  } else {\n    scheduleStart();\n  }\n})();\n</script>\n<!-- SL_WEB_BUNDLE_END -->",
     "bundles": {
       "core": {
         "file": "web_bundles/home_core.bundle.js",
@@ -253,10 +254,10 @@
           "v11_packs/v15_study_quick.js",
           "v11_packs/v18_home_study_restore.js"
         ],
-        "rawBytes": 589783,
-        "outBytes": 591653,
-        "sha256": "017da40a7d7001004a24dfc37158abc086bdb116b32fdabae505155b1bf3ee75",
-        "shortHash": "017da40a7d"
+        "rawBytes": 592772,
+        "outBytes": 594642,
+        "sha256": "4925c372d9a34c90a445bd3dc1d800bbc5c5a4e56e2506cbc65d1ddf586a9fbd",
+        "shortHash": "4925c372d9"
       },
       "quizAudio": {
         "file": "web_bundles/home_lazy_quiz_audio.bundle.js",
